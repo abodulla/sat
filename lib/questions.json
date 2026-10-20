@@ -1,0 +1,1570 @@
+[
+  {
+    "id": "rw01",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "passage": "In her notes on early astronomy, the researcher described the new telescope as an instrument that would “illuminate” questions scientists could not previously investigate.",
+    "prompt": "As used in the text, “illuminate” most nearly means",
+    "options": [
+      "Decorate",
+      "Clarify",
+      "Photograph",
+      "Conceal"
+    ],
+    "correct": 1,
+    "explanation": "“Illuminate” is figurative here: the telescope would clarify unanswered scientific questions."
+  },
+  {
+    "id": "rw02",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "passage": "Although the proposal initially met resistance, the committee eventually endorsed it after reviewing the pilot results.",
+    "prompt": "Which choice best describes the function of “Although” in the sentence?",
+    "options": [
+      "It introduces a contrast",
+      "It gives an example",
+      "It signals chronological order",
+      "It states a cause"
+    ],
+    "correct": 0,
+    "explanation": "The sentence contrasts initial resistance with eventual endorsement."
+  },
+  {
+    "id": "rw03",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Hard",
+    "passage": "Some historians portray the canal as a triumph of engineering. Others, noting its environmental cost, offer a more qualified assessment.",
+    "prompt": "The second sentence primarily serves to",
+    "options": [
+      "Repeat the first claim",
+      "Provide a numerical estimate",
+      "Present a contrasting perspective",
+      "Describe how canals operate"
+    ],
+    "correct": 2,
+    "explanation": "The second sentence qualifies the positive appraisal by introducing a different viewpoint."
+  },
+  {
+    "id": "rw04",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "passage": "The botanist called the desert plant “resilient” because it recovered quickly after months without rain.",
+    "prompt": "Which choice is closest in meaning to “resilient”?",
+    "options": [
+      "Fragile",
+      "Persistent",
+      "Ordinary",
+      "Colorful"
+    ],
+    "correct": 1,
+    "explanation": "A resilient plant can recover from challenging conditions; persistent is the closest option."
+  },
+  {
+    "id": "rw05",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "passage": "A library surveyed 200 visitors. Of those surveyed, 130 said they visited at least once a week and 70 said they visited less often.",
+    "prompt": "What percentage of surveyed visitors reported weekly visits?",
+    "options": [
+      "35%",
+      "50%",
+      "65%",
+      "70%"
+    ],
+    "correct": 2,
+    "explanation": "130 ÷ 200 = 0.65, so 65% visited weekly."
+  },
+  {
+    "id": "rw06",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "passage": "In a school experiment, seedlings in blue light averaged 12 cm in height; seedlings in red light averaged 10 cm. Both groups received equal amounts of water and light exposure.",
+    "prompt": "Which conclusion is best supported by these data?",
+    "options": [
+      "Blue light always produces taller plants",
+      "In this experiment, blue-light seedlings grew taller on average",
+      "Water did not affect growth",
+      "Red light prevents growth"
+    ],
+    "correct": 1,
+    "explanation": "The result applies to the studied seedlings; the data cannot support a universal claim."
+  },
+  {
+    "id": "rw07",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Easy",
+    "passage": "Mina rehearsed the presentation three times before the competition. During the event, she spoke clearly and finished within the time limit.",
+    "prompt": "Which detail best supports the claim that Mina prepared beforehand?",
+    "options": [
+      "She spoke clearly",
+      "She attended an event",
+      "She rehearsed three times",
+      "She finished within the limit"
+    ],
+    "correct": 2,
+    "explanation": "The three rehearsals are the clearest evidence of preparation."
+  },
+  {
+    "id": "rw08",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "passage": "Researchers counted 25 birds in Park A and 41 in Park B on the same morning. Park B contains more trees than Park A.",
+    "prompt": "Which statement is supported by the text?",
+    "options": [
+      "Trees caused the difference in bird counts",
+      "Park B had 16 more birds counted than Park A",
+      "All birds prefer Park B",
+      "Park A has no trees"
+    ],
+    "correct": 1,
+    "explanation": "41 − 25 = 16. The observations do not establish causation."
+  },
+  {
+    "id": "rw09",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Easy",
+    "passage": "The collection of rare coins ____ displayed in the museum.",
+    "prompt": "Which choice completes the sentence using standard English?",
+    "options": [
+      "are",
+      "is",
+      "were",
+      "have"
+    ],
+    "correct": 1,
+    "explanation": "The subject is singular “collection,” so it takes “is.”"
+  },
+  {
+    "id": "rw10",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "passage": "The engineer tested the model ____ recorded the results in a notebook.",
+    "prompt": "Which choice completes the sentence correctly?",
+    "options": [
+      ", and",
+      "; and",
+      ", however",
+      ": and"
+    ],
+    "correct": 0,
+    "explanation": "Two independent clauses can be joined with a comma and a coordinating conjunction."
+  },
+  {
+    "id": "rw11",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "passage": "A successful science fair project requires careful planning ____ it also demands clear communication.",
+    "prompt": "Which choice correctly joins the two independent clauses?",
+    "options": [
+      ", it",
+      "; it",
+      ": it",
+      " it"
+    ],
+    "correct": 1,
+    "explanation": "A semicolon correctly separates two closely related independent clauses."
+  },
+  {
+    "id": "rw12",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "passage": "The students, along with their instructor, ____ preparing the exhibition.",
+    "prompt": "Which choice completes the sentence correctly?",
+    "options": [
+      "is",
+      "was",
+      "are",
+      "has"
+    ],
+    "correct": 2,
+    "explanation": "The plural subject “students” requires “are”; the intervening phrase does not change agreement."
+  },
+  {
+    "id": "rw13",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "passage": "The community garden provides fresh produce. It also creates a place for neighbors to meet.",
+    "prompt": "Which transition best connects the second sentence to the first?",
+    "options": [
+      "Nevertheless,",
+      "In addition,",
+      "Instead,",
+      "For example,"
+    ],
+    "correct": 1,
+    "explanation": "The second sentence adds another benefit; “In addition” is the logical transition."
+  },
+  {
+    "id": "rw14",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "passage": "Notes: A new bridge opened in 2023. It connects the north and south neighborhoods. Travel time dropped by 12 minutes.",
+    "prompt": "Which sentence most effectively emphasizes the travel-time benefit?",
+    "options": [
+      "The bridge has two ends.",
+      "The bridge, which opened in 2023, reduced travel time between the neighborhoods by 12 minutes.",
+      "Bridges connect places.",
+      "The north neighborhood is north."
+    ],
+    "correct": 1,
+    "explanation": "The second choice efficiently and accurately conveys the opening and key benefit."
+  },
+  {
+    "id": "rw15",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Hard",
+    "passage": "The team built a low-cost air sensor. ____ the prototype detected changes in pollution levels during a week of testing.",
+    "prompt": "Which transition best completes the text?",
+    "options": [
+      "For instance,",
+      "However,",
+      "Conversely,",
+      "Despite this,"
+    ],
+    "correct": 0,
+    "explanation": "The test result supplies an example of what the sensor accomplished."
+  },
+  {
+    "id": "rw16",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Easy",
+    "passage": "Notes: Scientist Laila Hassan studies coral reefs. She tracks water temperatures. Her aim is to understand reef health.",
+    "prompt": "Which choice best combines these notes into a clear sentence?",
+    "options": [
+      "Water temperatures are temperatures.",
+      "Laila Hassan is a scientist, and there are reefs.",
+      "To understand reef health, scientist Laila Hassan tracks water temperatures.",
+      "Reefs are in water, which has temperatures."
+    ],
+    "correct": 2,
+    "explanation": "This sentence clearly combines the researcher, method, and purpose."
+  },
+  {
+    "id": "m01",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "passage": "Solve the equation.",
+    "prompt": "If 3x + 7 = 25, what is x?",
+    "options": [
+      "4",
+      "5",
+      "6",
+      "8"
+    ],
+    "correct": 2,
+    "explanation": "Subtract 7 to get 3x = 18; divide by 3, so x = 6."
+  },
+  {
+    "id": "m02",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "passage": "A linear relationship is given by y = 4x − 3.",
+    "prompt": "What is the y-intercept?",
+    "options": [
+      "−3",
+      "3",
+      "4",
+      "−4"
+    ],
+    "correct": 0,
+    "explanation": "In y = mx + b, b is the y-intercept, so it is −3."
+  },
+  {
+    "id": "m03",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "passage": "Two equations are given: x + y = 13 and x − y = 5.",
+    "prompt": "What is x?",
+    "options": [
+      "4",
+      "6",
+      "8",
+      "9"
+    ],
+    "correct": 3,
+    "explanation": "Add the equations: 2x = 18, so x = 9."
+  },
+  {
+    "id": "m04",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "passage": "The quadratic function f(x) = x² − 6x + 8 is given.",
+    "prompt": "What are the zeros of f?",
+    "options": [
+      "2 and 4",
+      "−2 and −4",
+      "1 and 8",
+      "−1 and −8"
+    ],
+    "correct": 0,
+    "explanation": "Factor x² − 6x + 8 = (x − 2)(x − 4)."
+  },
+  {
+    "id": "m05",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "passage": "Consider f(x) = (x − 3)² + 5.",
+    "prompt": "What is the minimum value of f(x)?",
+    "options": [
+      "−5",
+      "3",
+      "5",
+      "8"
+    ],
+    "correct": 2,
+    "explanation": "A square cannot be negative. Its minimum is 0 at x = 3, so the minimum of f is 5."
+  },
+  {
+    "id": "m06",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "passage": "A function satisfies f(x) = 2x².",
+    "prompt": "What is f(−3)?",
+    "options": [
+      "−18",
+      "−12",
+      "12",
+      "18"
+    ],
+    "correct": 3,
+    "explanation": "f(−3) = 2 × (−3)² = 2 × 9 = 18."
+  },
+  {
+    "id": "m07",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "passage": "A jacket originally costs $80 and is discounted by 25%.",
+    "prompt": "What is the sale price?",
+    "options": [
+      "$20",
+      "$55",
+      "$60",
+      "$75"
+    ],
+    "correct": 2,
+    "explanation": "25% of $80 is $20, so the sale price is $60."
+  },
+  {
+    "id": "m08",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "passage": "The five test results are 4, 7, 7, 10, and 12.",
+    "prompt": "What is the mean?",
+    "options": [
+      "7",
+      "8",
+      "9",
+      "10"
+    ],
+    "correct": 1,
+    "explanation": "The sum is 40. Divide by 5 to obtain a mean of 8."
+  },
+  {
+    "id": "m09",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "passage": "A machine produces 150 parts in 6 hours at a constant rate.",
+    "prompt": "At the same rate, how many parts would it produce in 10 hours?",
+    "options": [
+      "200",
+      "225",
+      "250",
+      "300"
+    ],
+    "correct": 2,
+    "explanation": "The rate is 150 ÷ 6 = 25 parts per hour, so 10 hours yields 250 parts."
+  },
+  {
+    "id": "m10",
+    "section": "math",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Easy",
+    "passage": "A rectangle has a length of 11 cm and a width of 4 cm.",
+    "prompt": "What is its area in square centimeters?",
+    "options": [
+      "15",
+      "22",
+      "30",
+      "44"
+    ],
+    "correct": 3,
+    "explanation": "Area = length × width = 11 × 4 = 44."
+  },
+  {
+    "id": "m11",
+    "section": "math",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "passage": "A right triangle has legs of lengths 5 and 12.",
+    "prompt": "What is the length of its hypotenuse?",
+    "options": [
+      "13",
+      "15",
+      "17",
+      "20"
+    ],
+    "correct": 0,
+    "explanation": "By the Pythagorean theorem: √(5² + 12²) = √169 = 13."
+  },
+  {
+    "id": "m12",
+    "section": "math",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "passage": "A circle has a radius of 6.",
+    "prompt": "What is its circumference?",
+    "options": [
+      "6π",
+      "12π",
+      "18π",
+      "36π"
+    ],
+    "correct": 1,
+    "explanation": "Circumference is 2πr, so 2π(6) = 12π."
+  },
+  {
+    "id": "rw-extended-001",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Easy",
+    "passage": "A local historian called the newly recovered diary a “valuable window” into daily life a century ago.",
+    "prompt": "As used here, “window” most nearly means",
+    "options": [
+      "A literal opening",
+      "A source of insight",
+      "A framed picture",
+      "A barrier"
+    ],
+    "correct": 1,
+    "explanation": "The diary offers insight into the past; “window” is figurative."
+  },
+  {
+    "id": "rw-extended-002",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "passage": "The team described the findings as preliminary, noting that a much larger sample would be needed before they could draw a firm conclusion.",
+    "prompt": "The word “preliminary” most nearly means",
+    "options": [
+      "Final",
+      "Unrelated",
+      "Initial",
+      "Unbiased"
+    ],
+    "correct": 2,
+    "explanation": "Preliminary findings are initial results that require additional evidence."
+  },
+  {
+    "id": "rw-extended-003",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Hard",
+    "passage": "Although the poet often draws on traditional images of nature, she occasionally disrupts familiar patterns by introducing industrial sounds and objects.",
+    "prompt": "Which choice best describes how the sentence is organized?",
+    "options": [
+      "A general pattern followed by an exception",
+      "A problem followed by a solution",
+      "An event followed by its effects",
+      "A claim supported by numerical evidence"
+    ],
+    "correct": 0,
+    "explanation": "The sentence establishes a tendency then contrasts it with exceptions."
+  },
+  {
+    "id": "rw-extended-004",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Easy",
+    "passage": "The scientist remained skeptical of the initial estimate, asking the team to verify each measurement.",
+    "prompt": "“Skeptical” most nearly means",
+    "options": [
+      "Doubtful",
+      "Delighted",
+      "Careless",
+      "Unaware"
+    ],
+    "correct": 0,
+    "explanation": "A skeptical scientist questions the accuracy of an estimate."
+  },
+  {
+    "id": "rw-extended-005",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "passage": "Some critics regarded the building as ordinary. Its architect, however, insisted that the simple design represented a deliberate rejection of excess.",
+    "prompt": "The second sentence primarily",
+    "options": [
+      "Gives the same opinion using different words",
+      "Offers a contrasting interpretation",
+      "Lists building dimensions",
+      "Explains a construction delay"
+    ],
+    "correct": 1,
+    "explanation": "The architect sees significance where critics see little distinction."
+  },
+  {
+    "id": "rw-extended-006",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "passage": "Researchers placed sensors in three urban parks. On average, the heavily shaded park registered lower daytime surface temperatures than the other two parks.",
+    "prompt": "Which conclusion is best supported?",
+    "options": [
+      "All cities with parks have cool summers",
+      "Shade may help reduce surface temperatures in parks",
+      "The sensors were inaccurate",
+      "Parks without shade have no plants"
+    ],
+    "correct": 1,
+    "explanation": "Only the relationship between shade and surface temperature was observed."
+  },
+  {
+    "id": "rw-extended-007",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Easy",
+    "passage": "During a six-week study, four of five plants in the sunny plot bloomed, while two of five in the shaded plot bloomed.",
+    "prompt": "Which statement accurately summarizes these results?",
+    "options": [
+      "More plants bloomed in the sunny plot",
+      "No plants bloomed in the shaded plot",
+      "All sunny plants bloomed",
+      "The shaded plot contained fewer plants"
+    ],
+    "correct": 0,
+    "explanation": "Four is greater than two; each plot had five plants."
+  },
+  {
+    "id": "rw-extended-008",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "passage": "A researcher surveyed 90 residents before and after a new bus route opened. Reported satisfaction increased, but the survey did not ask whether respondents had actually used the route.",
+    "prompt": "What is a limitation of the survey?",
+    "options": [
+      "It proves ridership doubled",
+      "It cannot establish that route use caused the change in satisfaction",
+      "It tested weather forecasts",
+      "It used no residents"
+    ],
+    "correct": 1,
+    "explanation": "Satisfaction improved, but route usage was not measured, so causation cannot be established."
+  },
+  {
+    "id": "rw-extended-009",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "passage": "In a lab test, seedlings watered with solution A averaged 12 centimeters after two weeks, while seedlings watered with solution B averaged 9 centimeters. Both groups received the same light.",
+    "prompt": "Which comparison is supported?",
+    "options": [
+      "Solution A seedlings were taller on average",
+      "Solution B seedlings received less light",
+      "All solution A seedlings were exactly 12 cm",
+      "Solution B cannot support plant growth"
+    ],
+    "correct": 0,
+    "explanation": "The reported averages are 12 cm versus 9 cm under the same lighting conditions."
+  },
+  {
+    "id": "rw-extended-010",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "passage": "A museum saw a 20% rise in attendance after extending weekend hours. At the same time, it launched a popular advertising campaign.",
+    "prompt": "Why should the museum avoid attributing the entire increase to longer hours?",
+    "options": [
+      "The advertising campaign is an alternative explanation",
+      "Attendance cannot be counted",
+      "Weekend hours are irrelevant to attendance",
+      "A percentage cannot describe visitors"
+    ],
+    "correct": 0,
+    "explanation": "Because two changes occurred together, the increase cannot be assigned to only one without more evidence."
+  },
+  {
+    "id": "rw-extended-011",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Easy",
+    "passage": "The collection of rare postcards ____ displayed in the library.",
+    "prompt": "Which choice completes the sentence according to Standard English conventions?",
+    "options": [
+      "are",
+      "is",
+      "were",
+      "have"
+    ],
+    "correct": 1,
+    "explanation": "The subject is singular “collection,” so use “is.”"
+  },
+  {
+    "id": "rw-extended-012",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "passage": "A marine biologist, along with two assistants, ____ the survey each spring.",
+    "prompt": "Which choice completes the sentence?",
+    "options": [
+      "conduct",
+      "conducts",
+      "have conducted",
+      "are conducting"
+    ],
+    "correct": 1,
+    "explanation": "The subject is singular “biologist”; the intervening phrase does not change agreement."
+  },
+  {
+    "id": "rw-extended-013",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "passage": "The telescope was repaired in May ____ observations resumed in June.",
+    "prompt": "Which choice completes the sentence correctly?",
+    "options": [
+      ", and",
+      " and,",
+      "; and",
+      ", but,"
+    ],
+    "correct": 0,
+    "explanation": "A comma followed by a coordinating conjunction correctly joins the two independent clauses."
+  },
+  {
+    "id": "rw-extended-014",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "passage": "The team tested three designs ____ only one satisfied every requirement.",
+    "prompt": "Which choice completes the sentence correctly?",
+    "options": [
+      "; however,",
+      "however,",
+      ", however",
+      "; however"
+    ],
+    "correct": 0,
+    "explanation": "The semicolon joins independent clauses; “however” is followed by a comma."
+  },
+  {
+    "id": "rw-extended-015",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "passage": "The data ____ collected over several months, reveal a steady trend.",
+    "prompt": "Which choice correctly punctuates the sentence?",
+    "options": [
+      ", which were",
+      ", which was",
+      " which were",
+      "; which were"
+    ],
+    "correct": 0,
+    "explanation": "The plural “data” take “were,” and the nonessential clause is set off with commas."
+  },
+  {
+    "id": "rw-extended-016",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Easy",
+    "passage": "Each of the volunteers ____ a different task.",
+    "prompt": "Which choice is grammatically correct?",
+    "options": [
+      "have",
+      "are having",
+      "has",
+      "were"
+    ],
+    "correct": 2,
+    "explanation": "“Each” is singular, so it takes “has.”"
+  },
+  {
+    "id": "rw-extended-017",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "passage": "The notebooks ____ on the table belong to the robotics team.",
+    "prompt": "Which choice completes the sentence most effectively?",
+    "options": [
+      "lying",
+      "laying",
+      "lies",
+      "is lying"
+    ],
+    "correct": 0,
+    "explanation": "“Lying” describes the location of the plural notebooks; “laying” requires an object."
+  },
+  {
+    "id": "rw-extended-018",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "passage": "Dr. Chen described the process as ____ gradual improvement.",
+    "prompt": "Which choice completes the sentence?",
+    "options": [
+      "a",
+      "an",
+      "the an",
+      "no article"
+    ],
+    "correct": 0,
+    "explanation": "“Gradual” begins with a consonant sound, so “a” is appropriate."
+  },
+  {
+    "id": "rw-extended-019",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Easy",
+    "passage": "The city planted 500 trees last year. ____ the parks department plans to plant another 700 this year.",
+    "prompt": "Which transition best completes the text?",
+    "options": [
+      "However,",
+      "Similarly,",
+      "For example,",
+      "Nevertheless,"
+    ],
+    "correct": 1,
+    "explanation": "Both sentences describe additional tree planting; “Similarly” signals the related action."
+  },
+  {
+    "id": "rw-extended-020",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "passage": "Many bees can navigate using the position of the sun. ____ cloudy weather can make this method less reliable.",
+    "prompt": "Which transition best fits?",
+    "options": [
+      "Therefore,",
+      "For instance,",
+      "However,",
+      "Likewise,"
+    ],
+    "correct": 2,
+    "explanation": "Clouds pose a limitation, contrasting with the bee navigation ability."
+  },
+  {
+    "id": "rw-extended-021",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Hard",
+    "passage": "Notes: A scientist developed a low-cost filter. The filter uses recycled fibers. Tests showed it removed 80% of a target pollutant. Goal: emphasize the filter’s cost-conscious design and effectiveness.",
+    "prompt": "Which sentence best achieves the goal?",
+    "options": [
+      "The scientist works on pollutants.",
+      "Made from recycled fibers, the inexpensive filter removed 80% of a target pollutant during tests.",
+      "Eighty is a percentage.",
+      "The filter uses fibers, which are sometimes recycled."
+    ],
+    "correct": 1,
+    "explanation": "Choice B connects the low-cost recycled materials with a specific effectiveness result."
+  },
+  {
+    "id": "rw-extended-022",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "passage": "An engineer designed a bridge model with fewer supports than conventional designs. ____ the model remained stable in wind tests.",
+    "prompt": "Which transition best indicates the unexpected outcome?",
+    "options": [
+      "Nevertheless,",
+      "In addition,",
+      "For example,",
+      "Earlier,"
+    ],
+    "correct": 0,
+    "explanation": "“Nevertheless” highlights the unexpected stability despite fewer supports."
+  },
+  {
+    "id": "rw-extended-023",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Easy",
+    "passage": "A student wants to introduce the main benefit of an app that reminds users to take breaks.",
+    "prompt": "Which sentence most directly explains its benefit?",
+    "options": [
+      "Applications are common today.",
+      "The app sends break reminders that help users organize their study time.",
+      "The app uses software and a screen.",
+      "Users have many devices."
+    ],
+    "correct": 1,
+    "explanation": "Choice B states the specific feature and the useful outcome."
+  },
+  {
+    "id": "rw-extended-024",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Hard",
+    "passage": "Notes: Experiment A used 20 participants and lasted one week. Experiment B used 120 participants and lasted six weeks. Both studied study habits. Goal: contrast sample size and duration.",
+    "prompt": "Which sentence best achieves the goal?",
+    "options": [
+      "The studies were about study habits.",
+      "Study habits vary widely among students.",
+      "While Experiment A followed 20 people for one week, Experiment B followed 120 people for six weeks.",
+      "Researchers often conduct experiments."
+    ],
+    "correct": 2,
+    "explanation": "The sentence accurately contrasts both number of participants and study length."
+  },
+  {
+    "id": "math-extended-025",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "passage": "",
+    "prompt": "If 4x + 9 = 33, what is x?",
+    "options": [
+      "4",
+      "6",
+      "8",
+      "12"
+    ],
+    "correct": 1,
+    "explanation": "Subtract 9 from both sides to get 4x=24, then divide by 4."
+  },
+  {
+    "id": "math-extended-026",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "For 3x - 2y = 12, which equation gives y in terms of x?",
+    "options": [
+      "y = (3x - 12)/2",
+      "y = (12 - 3x)/2",
+      "y = 3x - 6",
+      "y = (3x + 12)/2"
+    ],
+    "correct": 0,
+    "explanation": "Subtract 3x and divide by -2: y=(3x-12)/2."
+  },
+  {
+    "id": "math-extended-027",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "A line passes through (2, 5) and (6, 13). What is its slope?",
+    "options": [
+      "1/2",
+      "2",
+      "4",
+      "8"
+    ],
+    "correct": 1,
+    "explanation": "Slope=(13-5)/(6-2)=8/4=2."
+  },
+  {
+    "id": "math-extended-028",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "passage": "",
+    "prompt": "What value of a makes the system 2x + 3y = 8 and 4x + ay = 16 have infinitely many solutions?",
+    "options": [
+      "3",
+      "4",
+      "6",
+      "8"
+    ],
+    "correct": 2,
+    "explanation": "Doubling the first equation gives 4x+6y=16, so a=6."
+  },
+  {
+    "id": "math-extended-029",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "passage": "",
+    "prompt": "If a notebook costs $7, how many notebooks cost $35?",
+    "options": [
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "correct": 1,
+    "explanation": "35 divided by 7 is 5."
+  },
+  {
+    "id": "math-extended-030",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "What is the positive solution to x² - 5x + 6 = 0? (Choose the greater root.)",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "6"
+    ],
+    "correct": 2,
+    "explanation": "Factor (x−2)(x−3)=0. The greater root is 3."
+  },
+  {
+    "id": "math-extended-031",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "If f(x) = 2x² - 3, what is f(4)?",
+    "options": [
+      "13",
+      "29",
+      "32",
+      "35"
+    ],
+    "correct": 1,
+    "explanation": "Evaluate 2(4²)−3=32−3=29."
+  },
+  {
+    "id": "math-extended-032",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "passage": "",
+    "prompt": "What is the x-coordinate of the vertex of y = x² - 8x + 11?",
+    "options": [
+      "-4",
+      "2",
+      "4",
+      "8"
+    ],
+    "correct": 2,
+    "explanation": "For y=ax²+bx+c, the vertex x-coordinate is −b/(2a)=8/2=4."
+  },
+  {
+    "id": "math-extended-033",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "passage": "",
+    "prompt": "If (x - 4) is a factor of x² + kx - 12, what is k?",
+    "options": [
+      "-1",
+      "1",
+      "4",
+      "7"
+    ],
+    "correct": 0,
+    "explanation": "Substitute x=4: 16+4k−12=0, so 4k=−4 and k=−1."
+  },
+  {
+    "id": "math-extended-034",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Easy",
+    "passage": "",
+    "prompt": "Simplify (x³)(x⁴).",
+    "options": [
+      "x⁷",
+      "x¹²",
+      "2x⁷",
+      "x"
+    ],
+    "correct": 0,
+    "explanation": "When multiplying powers with the same base, add exponents: 3+4=7."
+  },
+  {
+    "id": "math-extended-035",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "passage": "",
+    "prompt": "A store reduces the price of a $60 item by 25%. What is the sale price?",
+    "options": [
+      "$15",
+      "$35",
+      "$45",
+      "$55"
+    ],
+    "correct": 2,
+    "explanation": "25% of $60 is $15; subtract from $60 to get $45."
+  },
+  {
+    "id": "math-extended-036",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "A sample contains 12 red, 8 blue, and 5 green beads. What is the probability of selecting blue?",
+    "options": [
+      "8/25",
+      "8/20",
+      "1/5",
+      "1/8"
+    ],
+    "correct": 0,
+    "explanation": "There are 25 beads in total, including 8 blue."
+  },
+  {
+    "id": "math-extended-037",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "A data set is 4, 6, 6, 9, 15. What is its median?",
+    "options": [
+      "6",
+      "8",
+      "9",
+      "15"
+    ],
+    "correct": 0,
+    "explanation": "The median is the middle value of five ordered numbers, which is 6."
+  },
+  {
+    "id": "math-extended-038",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "passage": "",
+    "prompt": "In a survey of 200 students, 30% prefer option A. If an additional 50 students who all prefer A are included, what percentage prefer A now?",
+    "options": [
+      "24%",
+      "40%",
+      "44%",
+      "55%"
+    ],
+    "correct": 2,
+    "explanation": "Initially 60 prefer A; after 50 more, 110 of 250 prefer A, so 44%."
+  },
+  {
+    "id": "math-extended-039",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "passage": "",
+    "prompt": "A bicycle travels 18 miles in 2 hours at a constant rate. What is its rate in miles per hour?",
+    "options": [
+      "6",
+      "9",
+      "16",
+      "36"
+    ],
+    "correct": 1,
+    "explanation": "Rate = distance ÷ time = 18÷2 = 9 mph."
+  },
+  {
+    "id": "math-extended-040",
+    "section": "math",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Easy",
+    "passage": "",
+    "prompt": "A rectangle has length 9 and width 4. What is its area?",
+    "options": [
+      "13",
+      "26",
+      "36",
+      "81"
+    ],
+    "correct": 2,
+    "explanation": "Area = length × width = 9×4 = 36."
+  },
+  {
+    "id": "math-extended-041",
+    "section": "math",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "A right triangle has legs of lengths 5 and 12. What is its hypotenuse?",
+    "options": [
+      "11",
+      "12",
+      "13",
+      "17"
+    ],
+    "correct": 2,
+    "explanation": "Use the Pythagorean theorem: √(25+144)=13."
+  },
+  {
+    "id": "math-extended-042",
+    "section": "math",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "What is the circumference of a circle with radius 6?",
+    "options": [
+      "6π",
+      "12π",
+      "18π",
+      "36π"
+    ],
+    "correct": 1,
+    "explanation": "Circumference = 2πr = 12π."
+  },
+  {
+    "id": "math-extended-043",
+    "section": "math",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "passage": "",
+    "prompt": "The angles of a triangle measure x°, (2x)°, and (3x)°. What is the largest angle?",
+    "options": [
+      "30°",
+      "60°",
+      "90°",
+      "120°"
+    ],
+    "correct": 2,
+    "explanation": "The angles total 6x=180°, so x=30° and the largest is 3x=90°."
+  },
+  {
+    "id": "math-extended-044",
+    "section": "math",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "passage": "",
+    "prompt": "A circle with center (0,0) passes through (3,4). What is its radius?",
+    "options": [
+      "4",
+      "5",
+      "7",
+      "25"
+    ],
+    "correct": 1,
+    "explanation": "Distance from origin to (3,4) is √(3²+4²)=5."
+  },
+  {
+    "id": "math-extended-045",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Solve for x: 3x − 6 = 6.",
+    "options": [
+      "7",
+      "2",
+      "5",
+      "4"
+    ],
+    "correct": 3,
+    "explanation": "Isolate x: 3x=12, then divide by 3 to obtain x=4."
+  },
+  {
+    "id": "math-extended-046",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Solve for x: 4x − 5 = 15.",
+    "options": [
+      "5",
+      "6",
+      "8",
+      "3"
+    ],
+    "correct": 0,
+    "explanation": "Isolate x: 4x=20, then divide by 4 to obtain x=5."
+  },
+  {
+    "id": "math-extended-047",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "passage": "",
+    "prompt": "Solve for x: 5x − 4 = 26.",
+    "options": [
+      "9",
+      "4",
+      "7",
+      "6"
+    ],
+    "correct": 3,
+    "explanation": "Isolate x: 5x=30, then divide by 5 to obtain x=6."
+  },
+  {
+    "id": "math-extended-048",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Solve for x: 6x − 3 = 39.",
+    "options": [
+      "8",
+      "5",
+      "10",
+      "7"
+    ],
+    "correct": 3,
+    "explanation": "Isolate x: 6x=42, then divide by 6 to obtain x=7."
+  },
+  {
+    "id": "math-extended-049",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Solve for x: 7x − 2 = 54.",
+    "options": [
+      "6",
+      "8",
+      "11",
+      "9"
+    ],
+    "correct": 1,
+    "explanation": "Isolate x: 7x=56, then divide by 7 to obtain x=8."
+  },
+  {
+    "id": "math-extended-050",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "passage": "",
+    "prompt": "Solve for x: 8x − 1 = 71.",
+    "options": [
+      "12",
+      "10",
+      "9",
+      "7"
+    ],
+    "correct": 2,
+    "explanation": "Isolate x: 8x=72, then divide by 8 to obtain x=9."
+  },
+  {
+    "id": "math-extended-051",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Solve for x: 9x + 0 = 90.",
+    "options": [
+      "13",
+      "10",
+      "8",
+      "11"
+    ],
+    "correct": 1,
+    "explanation": "Isolate x: 9x=90, then divide by 9 to obtain x=10."
+  },
+  {
+    "id": "math-extended-052",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Solve for x: 10x + 1 = 111.",
+    "options": [
+      "9",
+      "12",
+      "14",
+      "11"
+    ],
+    "correct": 3,
+    "explanation": "Isolate x: 10x=110, then divide by 10 to obtain x=11."
+  },
+  {
+    "id": "math-extended-053",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "passage": "",
+    "prompt": "Solve for x: 11x + 2 = 134.",
+    "options": [
+      "10",
+      "12",
+      "13",
+      "15"
+    ],
+    "correct": 1,
+    "explanation": "Isolate x: 11x=132, then divide by 11 to obtain x=12."
+  },
+  {
+    "id": "math-extended-054",
+    "section": "math",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Solve for x: 12x + 3 = 159.",
+    "options": [
+      "16",
+      "14",
+      "13",
+      "11"
+    ],
+    "correct": 2,
+    "explanation": "Isolate x: 12x=156, then divide by 12 to obtain x=13."
+  },
+  {
+    "id": "math-extended-055",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Let f(x) = (x + 3)² + 2. What is f(3)?",
+    "options": [
+      "43",
+      "40",
+      "38",
+      "36"
+    ],
+    "correct": 2,
+    "explanation": "Substitute x=3 to get (6)²+2=38."
+  },
+  {
+    "id": "math-extended-056",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Let f(x) = (x + 2)² + 4. What is f(4)?",
+    "options": [
+      "42",
+      "45",
+      "38",
+      "40"
+    ],
+    "correct": 3,
+    "explanation": "Substitute x=4 to get (6)²+4=40."
+  },
+  {
+    "id": "math-extended-057",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "passage": "",
+    "prompt": "Let f(x) = (x + 1)² + 6. What is f(5)?",
+    "options": [
+      "42",
+      "40",
+      "47",
+      "44"
+    ],
+    "correct": 0,
+    "explanation": "Substitute x=5 to get (6)²+6=42."
+  },
+  {
+    "id": "math-extended-058",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Let f(x) = (x - 0)² + 8. What is f(6)?",
+    "options": [
+      "46",
+      "49",
+      "42",
+      "44"
+    ],
+    "correct": 3,
+    "explanation": "Substitute x=6 to get (6)²+8=44."
+  },
+  {
+    "id": "math-extended-059",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Let f(x) = (x - 1)² + 10. What is f(7)?",
+    "options": [
+      "51",
+      "48",
+      "46",
+      "44"
+    ],
+    "correct": 2,
+    "explanation": "Substitute x=7 to get (6)²+10=46."
+  },
+  {
+    "id": "math-extended-060",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "passage": "",
+    "prompt": "Let f(x) = (x - 2)² + 12. What is f(8)?",
+    "options": [
+      "46",
+      "50",
+      "53",
+      "48"
+    ],
+    "correct": 3,
+    "explanation": "Substitute x=8 to get (6)²+12=48."
+  },
+  {
+    "id": "math-extended-061",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Let f(x) = (x - 3)² + 14. What is f(9)?",
+    "options": [
+      "55",
+      "48",
+      "52",
+      "50"
+    ],
+    "correct": 3,
+    "explanation": "Substitute x=9 to get (6)²+14=50."
+  },
+  {
+    "id": "math-extended-062",
+    "section": "math",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "Let f(x) = (x - 4)² + 16. What is f(10)?",
+    "options": [
+      "57",
+      "50",
+      "54",
+      "52"
+    ],
+    "correct": 3,
+    "explanation": "Substitute x=10 to get (6)²+16=52."
+  },
+  {
+    "id": "math-extended-063",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "A school store offers a 20% discount on a backpack priced at $80. What is the discounted price in dollars?",
+    "options": [
+      "80",
+      "84",
+      "16",
+      "64"
+    ],
+    "correct": 3,
+    "explanation": "Subtract 20% of $80. The final price is $64."
+  },
+  {
+    "id": "math-extended-064",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "A school store offers a 30% discount on a backpack priced at $100. What is the discounted price in dollars?",
+    "options": [
+      "30",
+      "70",
+      "100",
+      "90"
+    ],
+    "correct": 1,
+    "explanation": "Subtract 30% of $100. The final price is $70."
+  },
+  {
+    "id": "math-extended-065",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "A school store offers a 10% discount on a backpack priced at $120. What is the discounted price in dollars?",
+    "options": [
+      "12",
+      "128",
+      "120",
+      "108"
+    ],
+    "correct": 3,
+    "explanation": "Subtract 10% of $120. The final price is $108."
+  },
+  {
+    "id": "math-extended-066",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "A school store offers a 20% discount on a backpack priced at $140. What is the discounted price in dollars?",
+    "options": [
+      "112",
+      "132",
+      "140",
+      "28"
+    ],
+    "correct": 0,
+    "explanation": "Subtract 20% of $140. The final price is $112."
+  },
+  {
+    "id": "math-extended-067",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "A school store offers a 30% discount on a backpack priced at $160. What is the discounted price in dollars?",
+    "options": [
+      "48",
+      "112",
+      "132",
+      "160"
+    ],
+    "correct": 1,
+    "explanation": "Subtract 30% of $160. The final price is $112."
+  },
+  {
+    "id": "math-extended-068",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "A school store offers a 10% discount on a backpack priced at $180. What is the discounted price in dollars?",
+    "options": [
+      "182",
+      "162",
+      "18",
+      "180"
+    ],
+    "correct": 1,
+    "explanation": "Subtract 10% of $180. The final price is $162."
+  },
+  {
+    "id": "math-extended-069",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "A school store offers a 20% discount on a backpack priced at $200. What is the discounted price in dollars?",
+    "options": [
+      "160",
+      "40",
+      "200",
+      "180"
+    ],
+    "correct": 0,
+    "explanation": "Subtract 20% of $200. The final price is $160."
+  },
+  {
+    "id": "math-extended-070",
+    "section": "math",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "passage": "",
+    "prompt": "A school store offers a 30% discount on a backpack priced at $220. What is the discounted price in dollars?",
+    "options": [
+      "220",
+      "154",
+      "66",
+      "174"
+    ],
+    "correct": 1,
+    "explanation": "Subtract 30% of $220. The final price is $154."
+  }
+]

@@ -20,6 +20,10 @@ A complete SAT **learning and classroom portfolio application** preserving the o
 ## Use your own teaching materials
 All 98 included SAT-style questions are independently authored for this sample app. They are **not official College Board past papers** and question accuracy is not a scaled SAT score. Teachers can manually enter original or properly licensed questions. Do **not** upload, republish, or extract copyrighted official Bluebook/SAT exam questions without appropriate permissions. This is an independent project, not affiliated with College Board.
 
+## Development architecture
+
+See [Editing SAT Studio](docs/ARCHITECTURE.md) for the feature map, design patterns, editing examples, and validation commands.
+
 ## Local setup
 1. Node.js 22+, `npm install`
 2. `npm run dev`, open http://localhost:3000.

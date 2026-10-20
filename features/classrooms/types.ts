@@ -1,0 +1,71 @@
+import type { AssignmentKind } from "@/lib/academy";
+import type { ReviewItem } from "@/lib/core";
+export interface RoomSummary {
+  id: string;
+  name: string;
+  description: string;
+  code: string | null;
+  teacherName: string;
+  role: "teacher" | "student";
+  students: number;
+  assignments: number;
+  completed: number;
+}
+export interface ActivitySummary {
+  id: string;
+  title: string;
+  description: string;
+  kind: AssignmentKind;
+  section: string;
+  difficulty: string;
+  durationMinutes: number;
+  dueAt: string | null;
+  count: number;
+  createdAt: string;
+  customQuestionCount: number;
+}
+export interface StudentSubmission {
+  id: string;
+  assignmentId: string;
+  studentId: string;
+  studentName: string;
+  submittedAt: string;
+  seconds: number;
+  correct: number;
+  total: number;
+  review: ReviewItem[];
+  optInLeaderboard: boolean;
+  alias: string;
+}
+export interface RoomDetail {
+  id: string;
+  name: string;
+  description: string;
+  teacherName: string;
+  role: "teacher" | "student";
+  code: string | null;
+  members: { id: string; name: string; joinedAt: string }[];
+  assignments: ActivitySummary[];
+  submissions: StudentSubmission[];
+  leaderboard: { alias: string; points: number; completed: number }[];
+}
+export interface PublicQuestion {
+  id: string;
+  section: "rw" | "math";
+  category: string;
+  difficulty: string;
+  passage: string;
+  prompt: string;
+  options: string[];
+}
+export interface Attempt {
+  assignment: {
+    id: string;
+    title: string;
+    durationMinutes: number;
+    description: string;
+    kind: AssignmentKind;
+  };
+  startedAt: string;
+  questions: PublicQuestion[];
+}

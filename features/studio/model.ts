@@ -1,0 +1,40 @@
+import { RW_CATEGORIES } from "@/lib/core";
+import type { PublicQuestion } from "@/lib/questions";
+export type Mode = "loading" | "auth" | "local" | "demo" | "cloud";
+export type Page =
+  | "dashboard"
+  | "practice"
+  | "history"
+  | "plan"
+  | "settings"
+  | "add-test"
+  | "classrooms"
+  | "mistakes"
+  | "insights"
+  | "daily"
+  | "tutor"
+  | "calculator";
+export type SectionChoice = "rw" | "math" | "all";
+export type PracticeSetup = {
+  section: SectionChoice;
+  category: string;
+  difficulty: "all" | "easy" | "medium" | "hard";
+  count: number;
+  timerMinutes: number;
+  questions: PublicQuestion[] | null;
+  answers: Record<string, number>;
+  index: number;
+  start: number;
+};
+export const startSetup = (): PracticeSetup => ({
+  section: "rw",
+  category: "all",
+  difficulty: "all",
+  count: 8,
+  timerMinutes: 0,
+  questions: null,
+  answers: {},
+  index: 0,
+  start: 0,
+});
+export const isRW = (s: string) => RW_CATEGORIES.some((c) => c === s);

@@ -1,0 +1,402 @@
+"use client";
+import { Head, Note, fmtDate } from "@/features/academy/shared";
+import { ChevronLeft, Copy, Play, Trophy } from "lucide-react";
+import { AssignmentComposer } from "./AssignmentComposer";
+import type { ClassroomsViewProps } from "./useClassroomsController";
+export function ClassroomDetail({
+  title,
+  room,
+  description,
+  setRoom,
+  setReview,
+  code,
+  onToast,
+  review,
+  section,
+  kind,
+  count,
+  dueAt,
+  busy,
+  now,
+  start,
+  assign,
+  setTitle,
+  setDescription,
+  setKind,
+  setSection,
+  difficulty,
+  setDifficulty,
+  setCount,
+  duration,
+  setDuration,
+  setDueAt,
+  setCustomOpen,
+  customOpen,
+  customQuestions,
+  customPrompt,
+  setCustomPrompt,
+  customOptions,
+  setCustomOptions,
+  customCorrect,
+  setCustomCorrect,
+  customExplanation,
+  setCustomExplanation,
+  customSection,
+  setCustomSection,
+  setCustomCategory,
+  customCategory,
+  saveCustom,
+  rightsConfirmed,
+  setRightsConfirmed,
+  leaderboardOptIn,
+  setLeaderboardOptIn,
+  alias,
+  setAlias,
+}: Pick<
+  ClassroomsViewProps,
+  | "title"
+  | "room"
+  | "description"
+  | "setRoom"
+  | "setReview"
+  | "code"
+  | "onToast"
+  | "review"
+  | "section"
+  | "kind"
+  | "count"
+  | "dueAt"
+  | "busy"
+  | "now"
+  | "start"
+  | "assign"
+  | "setTitle"
+  | "setDescription"
+  | "setKind"
+  | "setSection"
+  | "difficulty"
+  | "setDifficulty"
+  | "setCount"
+  | "duration"
+  | "setDuration"
+  | "setDueAt"
+  | "setCustomOpen"
+  | "customOpen"
+  | "customQuestions"
+  | "customPrompt"
+  | "setCustomPrompt"
+  | "customOptions"
+  | "setCustomOptions"
+  | "customCorrect"
+  | "setCustomCorrect"
+  | "customExplanation"
+  | "setCustomExplanation"
+  | "customSection"
+  | "setCustomSection"
+  | "setCustomCategory"
+  | "customCategory"
+  | "saveCustom"
+  | "rightsConfirmed"
+  | "setRightsConfirmed"
+  | "leaderboardOptIn"
+  | "setLeaderboardOptIn"
+  | "alias"
+  | "setAlias"
+> & { room: NonNullable<ClassroomsViewProps["room"]> }) {
+  return (
+    <>
+      <Head
+        title={room.name}
+        description={`${room.teacherName} · ${room.role === "teacher" ? "Teacher dashboard" : "Student classroom"}`}
+      >
+        <button
+          className="btn ghost"
+          onClick={() => {
+            setRoom(null);
+            setReview(null);
+          }}
+        >
+          <ChevronLeft size={16} /> All classrooms
+        </button>
+      </Head>
+      <div className="academy-metrics">
+        <div className="card">
+          <span className="muted">Published activities</span>
+          <strong>{room.assignments.length}</strong>
+        </div>
+        <div className="card">
+          <span className="muted">Students</span>
+          <strong>{room.role === "teacher" ? room.members.length : "—"}</strong>
+        </div>
+        <div className="card">
+          <span className="muted">Submissions</span>
+          <strong>{room.submissions.length}</strong>
+        </div>
+      </div>
+      {room.role === "teacher" && (
+        <div className="card academy-class-code">
+          <div>
+            <span className="muted">Private invite code</span>
+            <strong>{room.code}</strong>
+            <p>Only share this with students you want to enroll.</p>
+          </div>
+          <button
+            className="btn ghost"
+            onClick={() => {
+              void navigator.clipboard.writeText(room.code ?? "");
+              onToast("Join code copied.");
+            }}
+          >
+            <Copy size={16} /> Copy code
+          </button>
+        </div>
+      )}
+      {room.description && (
+        <p className="muted" style={{ margin: "18px 0" }}>
+          {room.description}
+        </p>
+      )}
+      {review && (
+        <div className="card">
+          <div className="card-title">
+            <h3>Graded submission</h3>
+            <span className="tag lime">
+              {review.correct}/{review.total} correct
+            </span>
+          </div>
+          {review.review.map((r, i) => (
+            <div className="academy-question" key={i}>
+              <span className="tag">
+                {r.isCorrect ? "Correct" : "Review"} · {r.category}
+              </span>
+              <h3>{r.prompt}</h3>
+              <p>
+                Your answer:{" "}
+                {r.selected === -1 ? "Unanswered" : r.options[r.selected]}
+              </p>
+              <p>Correct: {r.options[r.correct]}</p>
+              <p className="muted">{r.explanation}</p>
+            </div>
+          ))}
+          <button className="btn ghost" onClick={() => setReview(null)}>
+            Close review
+          </button>
+        </div>
+      )}
+      <div className="academy-two">
+        <section className="card">
+          <div className="card-title">
+            <h3>Assignments, quizzes & exams</h3>
+            <span className="tag">{room.assignments.length} ACTIVITIES</span>
+          </div>
+          {!room.assignments.length ? (
+            <Note>Your classroom doesn't have any activities yet.</Note>
+          ) : (
+            <div className="academy-stack">
+              {room.assignments.map((a) => {
+                const submission = room.submissions.find(
+                  (s) => s.assignmentId === a.id,
+                );
+                return (
+                  <div className="academy-activity" key={a.id}>
+                    <div className="academy-row">
+                      <span className="tag">{a.kind}</span>
+                      <small className="muted">
+                        {a.count} questions · {a.durationMinutes} min
+                      </small>
+                    </div>
+                    <h3>{a.title}</h3>
+                    <p className="muted">{a.description}</p>
+                    {a.dueAt && (
+                      <small className="muted">Due: {fmtDate(a.dueAt)}</small>
+                    )}
+                    {room.role === "student" && (
+                      <div style={{ marginTop: 12 }}>
+                        {submission ? (
+                          <>
+                            <span className="academy-answer good">
+                              Submitted · {submission.correct}/
+                              {submission.total} correct
+                            </span>
+                            <button
+                              className="btn ghost small"
+                              onClick={() => setReview(submission)}
+                            >
+                              Review answers
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            className="btn primary small"
+                            disabled={
+                              busy ||
+                              !!(a.dueAt && Date.now() > Date.parse(a.dueAt))
+                            }
+                            onClick={() => start(a)}
+                          >
+                            <Play size={15} /> Start {a.kind}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+        {room.role === "teacher" ? (
+          <AssignmentComposer
+            section={section}
+            assign={assign}
+            title={title}
+            setTitle={setTitle}
+            description={description}
+            setDescription={setDescription}
+            kind={kind}
+            setKind={setKind}
+            setSection={setSection}
+            difficulty={difficulty}
+            setDifficulty={setDifficulty}
+            count={count}
+            setCount={setCount}
+            duration={duration}
+            setDuration={setDuration}
+            dueAt={dueAt}
+            setDueAt={setDueAt}
+            setCustomOpen={setCustomOpen}
+            customOpen={customOpen}
+            customQuestions={customQuestions}
+            customPrompt={customPrompt}
+            setCustomPrompt={setCustomPrompt}
+            customOptions={customOptions}
+            setCustomOptions={setCustomOptions}
+            customCorrect={customCorrect}
+            setCustomCorrect={setCustomCorrect}
+            customExplanation={customExplanation}
+            setCustomExplanation={setCustomExplanation}
+            customSection={customSection}
+            setCustomSection={setCustomSection}
+            setCustomCategory={setCustomCategory}
+            customCategory={customCategory}
+            saveCustom={saveCustom}
+            rightsConfirmed={rightsConfirmed}
+            setRightsConfirmed={setRightsConfirmed}
+            busy={busy}
+          />
+        ) : (
+          <section className="card">
+            <div className="card-title">
+              <h3>Your classroom progress</h3>
+            </div>
+            {room.submissions.length ? (
+              <div className="academy-stack">
+                {room.submissions.map((s) => (
+                  <div className="academy-row" key={s.id}>
+                    <span>
+                      {room.assignments.find((a) => a.id === s.assignmentId)
+                        ?.title ?? "Assignment"}
+                    </span>
+                    <strong>
+                      {s.correct}/{s.total}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <Note>
+                Complete a classroom quiz or assignment to see your progress
+                here.
+              </Note>
+            )}
+            <div className="hr" />
+            <label className="academy-check">
+              <input
+                type="checkbox"
+                checked={leaderboardOptIn}
+                onChange={(e) => setLeaderboardOptIn(e.target.checked)}
+              />{" "}
+              Opt in to anonymous classroom rankings on future submissions
+            </label>
+            {leaderboardOptIn && (
+              <label className="field">
+                <span>Leaderboard nickname (not your full name)</span>
+                <input
+                  maxLength={25}
+                  value={alias}
+                  onChange={(e) => setAlias(e.target.value)}
+                />
+              </label>
+            )}
+          </section>
+        )}
+      </div>
+      <div className="academy-two">
+        <section className="card">
+          <div className="card-title">
+            <h3>
+              <Trophy size={17} style={{ verticalAlign: "middle" }} /> Optional
+              leaderboard
+            </h3>
+          </div>
+          {room.leaderboard.length ? (
+            <div className="academy-stack">
+              {room.leaderboard.map((x, i) => (
+                <div className="academy-row" key={i}>
+                  <span>
+                    #{i + 1} · {x.alias}
+                  </span>
+                  <span>
+                    {x.points} correct · {x.completed} activities
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Note>
+              No one has opted in to the nickname-only leaderboard yet.
+            </Note>
+          )}
+        </section>
+        {room.role === "teacher" && (
+          <section className="card">
+            <div className="card-title">
+              <h3>Student results</h3>
+            </div>
+            {room.submissions.length ? (
+              <div className="academy-stack">
+                {room.submissions.map((s) => (
+                  <div className="academy-row" key={s.id}>
+                    <span>
+                      <strong>{s.studentName}</strong>
+                      <small className="muted" style={{ display: "block" }}>
+                        {
+                          room.assignments.find((a) => a.id === s.assignmentId)
+                            ?.title
+                        }
+                      </small>
+                    </span>
+                    <strong>
+                      {s.correct}/{s.total}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <Note>
+                Scores and completed sessions will appear when students submit.
+              </Note>
+            )}
+            <div className="hr" />
+            <h3>Enrolled students</h3>
+            {room.members.map((m) => (
+              <p key={m.id} className="muted" style={{ marginTop: 8 }}>
+                {m.name} · joined {fmtDate(m.joinedAt)}
+              </p>
+            ))}
+          </section>
+        )}
+      </div>
+    </>
+  );
+}

@@ -1,162 +1,228 @@
-'use client';
+"use client";
+import { Brand, Toast } from "@/components/ui/StudioUI";
+import { type Page } from "@/features/studio/model";
+import { dateToday, displayDate, fmt } from "@/lib/client/format";
+import {
+  BookMarked,
+  BookOpen,
+  Calculator,
+  ChartColumn,
+  ClipboardList,
+  History,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Plus,
+  School,
+  Settings,
+} from "lucide-react";
 
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import type {FormEvent,ReactNode} from 'react';
-import {LayoutDashboard,BookOpen,History,ClipboardList,Settings,Plus,LogOut,Menu,X,Target,TrendingUp,Brain,ArrowRight,Download,Upload,Timer,CheckCircle2,Sparkles,Trash2,ChevronLeft,ChevronRight,Play,RotateCcw,ShieldCheck,ChartColumnIncreasing,Save,SquarePen,Lightbulb,Check,Cloud,HardDrive} from 'lucide-react';
-import {RW_CATEGORIES,MATH_CATEGORIES,demoData,emptyData,latestTest,progressTests,nextRecommendation,totalsByCategory,weakestArea,accuracy,validScore,validTarget,csvExport,parseImport,formatMinutes,sumScore} from '@/lib/core';
-import type {Data,TestRecord,PracticeRecord,StudyTask,ReviewItem} from '@/lib/core';
-import type {PublicQuestion} from '@/lib/questions';
-import type {AccountRole} from '@/lib/roles';
-import {ClassroomsPanel,MistakePanel,InsightsPanel,DailyPlanPanel,TutorPanel,GraphPanel} from './Academy';
-import {School,BookMarked,ChartColumn,MessageCircle,Calculator} from 'lucide-react';
+import { useStudioController } from "@/features/studio/useStudioController";
+import { AddTestView } from "@/features/studio/views/AddTestView";
+import { AuthView } from "@/features/studio/views/AuthView";
+import { CalculatorView } from "@/features/studio/views/CalculatorView";
+import { ClassroomsView } from "@/features/studio/views/ClassroomsView";
+import { DailyView } from "@/features/studio/views/DailyView";
+import { DashboardView } from "@/features/studio/views/DashboardView";
+import { HistoryView } from "@/features/studio/views/HistoryView";
+import { InsightsView } from "@/features/studio/views/InsightsView";
+import { MistakesView } from "@/features/studio/views/MistakesView";
+import { PlanView } from "@/features/studio/views/PlanView";
+import { PracticeView } from "@/features/studio/views/PracticeView";
+import { SettingsView } from "@/features/studio/views/SettingsView";
+import { TutorView } from "@/features/studio/views/TutorView";
+export default function Studio() {
+  const controller = useStudioController();
+  const {
+    mode,
+    data,
+    mobileOpen,
+    setMobileOpen,
+    page,
+    navigate,
+    total,
+    gap,
+    accountRole,
+    logout,
+    saving,
+    toastMessage,
+  } = controller;
+  if (mode === "loading")
+    return (
+      <div className="boot">
+        <div className="boot-logo">
+          SAT<span>✦</span> STUDIO
+        </div>
+        <p>Preparing your workspace…</p>
+      </div>
+    );
+  if (mode === "auth" || !data) return <AuthView {...controller} />;
 
-type Mode='loading'|'auth'|'local'|'demo'|'cloud';
-type Page='dashboard'|'practice'|'history'|'plan'|'settings'|'add-test'|'classrooms'|'mistakes'|'insights'|'daily'|'tutor'|'calculator';
-type SectionChoice='rw'|'math'|'all';
-type PracticeSetup={section:SectionChoice;category:string;difficulty:'all'|'easy'|'medium'|'hard';count:number;timerMinutes:number;questions:PublicQuestion[]|null;answers:Record<string,number>;index:number;start:number};
-const startSetup=():PracticeSetup=>({section:'rw',category:'all',difficulty:'all',count:8,timerMinutes:0,questions:null,answers:{},index:0,start:0});
-const dateToday=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-const displayDate=(input:string)=>{const d=new Date(input.length===10?`${input}T12:00:00`:input);return Number.isNaN(d.getTime())?input:d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});};
-const fmt=(n:number)=>n.toLocaleString('en-US');
-const req=async <T,>(url:string,method='GET',payload?:unknown):Promise<T>=>{
- const response=await fetch(url,{method,headers:{'X-SAT-Request':'1',...(payload===undefined?{}:{'Content-Type':'application/json'})},...(payload===undefined?{}:{body:JSON.stringify(payload)})});
- const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error??`Request failed (${response.status}).`);return result as T;
-};
-const isRW=(s:string)=>RW_CATEGORIES.some(c=>c===s);
-const buttonIcon=(Icon:typeof ArrowRight)=><Icon className="button-icon" size={15}/>;
-function fileDownload(filename:string,text:string,mime='application/json'){const blob=new Blob([text],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);}
-
-export default function Studio(){
- const [mode,setMode]=useState<Mode>('loading');
- const [cloudEnabled,setCloudEnabled]=useState(false);
- const [accountRole,setAccountRole]=useState<AccountRole|null>(null);
- const [tutorQuestion,setTutorQuestion]=useState<string|null>(null);
- const [data,setData]=useState<Data|null>(null);
- const [page,setPage]=useState<Page>('dashboard');
- const [mobileOpen,setMobileOpen]=useState(false);
- const [toastMessage,setToastMessage]=useState<{message:string;error:boolean}|null>(null);
- const [authMode,setAuthMode]=useState<'login'|'register'>('login');
- const [authInput,setAuthInput]=useState<{name:string;email:string;password:string;role:AccountRole;instructorCode:string}>({name:'',email:'',password:'',role:'student',instructorCode:''});
- const [authBusy,setAuthBusy]=useState(false);
- const [instructorInvite,setInstructorInvite]=useState('');
- const [instructorUpgradeBusy,setInstructorUpgradeBusy]=useState(false);
- const [saving,setSaving]=useState(false);
- const [practice,setPractice]=useState<PracticeSetup>(startSetup);
- const [elapsed,setElapsed]=useState(0);
- const [practiceBusy,setPracticeBusy]=useState(false);
- const [review,setReview]=useState<PracticeRecord|null>(null);
- const [historyFilter,setHistoryFilter]=useState<'all'|'tests'|'practice'>('all');
- const [testInput,setTestInput]=useState({date:dateToday(),rw:'',math:'',source:'Bluebook practice',notes:'',mistakes:Object.fromEntries(RW_CATEGORIES.map(c=>[c,'0'])) as Record<string,string>});
- const [taskText,setTaskText]=useState('');
- const [taskCategory,setTaskCategory]=useState<string>('General');
- const [profileName,setProfileName]=useState('');
- const [profileTarget,setProfileTarget]=useState('1500');
- const cloudSkip=useRef(true);
- const toastRef=useRef<ReturnType<typeof setTimeout>|null>(null);
- const showToast=useCallback((message:string,error=false)=>{setToastMessage({message,error});if(toastRef.current)clearTimeout(toastRef.current);toastRef.current=setTimeout(()=>setToastMessage(null),4200);},[]);
-
- useEffect(()=>{
-  let live=true;
-  (async()=>{try{const result=await req<{user:{id:string;name:string;role:AccountRole}|null;data?:Data;cloudEnabled?:boolean}>('/api/auth/me');if(!live)return;
-   if(result.user&&result.data){setCloudEnabled(true);setAccountRole(result.user.role);cloudSkip.current=true;setMode('cloud');setData(result.data);setProfileName(result.data.name);setProfileTarget(String(result.data.target));return;}
-   setCloudEnabled(Boolean(result.cloudEnabled));
-  }catch{/* Still permit offline guest mode. */}
-  if(!live)return;
-  try{const savedMode=localStorage.getItem('sat-studio-mode-v2');
-   if(savedMode==='demo'||savedMode==='local'){const key=savedMode==='demo'?'sat-studio-demo-v2':'sat-studio-local-v2';const stored=localStorage.getItem(key);const loaded=stored?parseImport(JSON.parse(stored)):savedMode==='demo'?demoData():emptyData();setData(loaded);setMode(savedMode);setProfileName(loaded.name);setProfileTarget(String(loaded.target));return;}
-  }catch{/* Corrupt cache should not lock out the visitor. */}
-  setMode('auth');})();return()=>{live=false;};
- },[]);
-
- useEffect(()=>{if(!data||!['local','demo'].includes(mode))return;
-  localStorage.setItem('sat-studio-mode-v2',mode);localStorage.setItem(mode==='demo'?'sat-studio-demo-v2':'sat-studio-local-v2',JSON.stringify(data));
- },[mode,data]);
- useEffect(()=>{if(mode!=='cloud'||!data)return;
-  if(cloudSkip.current){cloudSkip.current=false;return;}
-  setSaving(true);
-  const timer=setTimeout(()=>{req<{ok:boolean}>('/api/workspace','PUT',{data}).then(()=>setSaving(false)).catch((e:Error)=>{setSaving(false);showToast(`Cloud save failed: ${e.message}`,true);});},650);
-  return()=>{clearTimeout(timer);};
- },[data,mode,showToast]);
- useEffect(()=>{if(!practice.questions)return;const update=()=>setElapsed(Math.max(0,Math.floor((Date.now()-practice.start)/1000)));update();const timer=setInterval(update,1000);return()=>clearInterval(timer);},[practice.questions,practice.start]);
-
- const tests=useMemo(()=>data?progressTests(data.tests):[],[data]);
- const current=tests.at(-1),previous=tests.at(-2);
- const total=current?sumScore(current):null;
- const gap=data&&total!==null?Math.max(0,data.target-total):null;
- const change=current&&previous?sumScore(current)-sumScore(previous):null;
- const totals=useMemo(()=>data?totalsByCategory(data):null,[data]);
- const weakest=useMemo(()=>data?weakestArea(data):null,[data]);
- const recommendation=useMemo(()=>data?nextRecommendation(data):null,[data]);
- const completed=data?.tasks.filter(t=>t.done).length??0;
- const navigate=(to:Page)=>{setPage(to);setMobileOpen(false);if(to!=='practice'){setPractice(startSetup());setReview(null);}window.scrollTo({top:0,behavior:'smooth'});};
- const changeData=(update:(previous:Data)=>Data)=>setData(prev=>prev?update(prev):prev);
- const initLocal=(kind:'local'|'demo')=>{const fresh=kind==='demo'?demoData():emptyData();setData(fresh);setMode(kind);setAccountRole(null);setPage('dashboard');setProfileName(fresh.name);setProfileTarget(String(fresh.target));showToast(kind==='demo'?'Sample dashboard ready. Scores are fictional.':'Your private workspace is ready. Data saves in this browser.');};
- const signin=async(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();setAuthBusy(true);try{const result=await req<{user:{id:string;name:string;role:AccountRole};data:Data}>(`/api/auth/${authMode}`,'POST',authInput);setAccountRole(result.user.role);cloudSkip.current=true;setData(result.data);setMode('cloud');setProfileName(result.data.name);setProfileTarget(String(result.data.target));setPage('dashboard');localStorage.removeItem('sat-studio-mode-v2');showToast(authMode==='register'?'Account created!':'Welcome back!');}catch(e){showToast((e as Error).message,true);}finally{setAuthBusy(false);}};
- const upgradeInstructor=async(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();if(!confirm('Changing to instructor access means you will no longer take assignments as a student. Your SAT history will be preserved. Continue?'))return;setInstructorUpgradeBusy(true);try{const result=await req<{user:{role:AccountRole}}>('/api/auth/activate-instructor','POST',{instructorCode:instructorInvite});setAccountRole(result.user.role);setInstructorInvite('');showToast('Instructor access activated. You can now create classrooms.');}catch(e){showToast((e as Error).message,true);}finally{setInstructorUpgradeBusy(false);}};
- const logout=async()=>{if(mode==='cloud'){try{await req('/api/auth/logout','POST',{});}catch(e){showToast((e as Error).message,true);return;}}else localStorage.removeItem('sat-studio-mode-v2');setMode('auth');setData(null);setAccountRole(null);setAuthMode('login');setAuthInput({name:'',email:'',password:'',role:'student',instructorCode:''});setReview(null);setPractice(startSetup());setPage('dashboard');showToast('You have signed out.');};
- const saveTest=(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const rw=Number(testInput.rw),math=Number(testInput.math);
-  if(!validScore(rw)||!validScore(math)){showToast('Section scores must be 200–800 in 10-point increments.',true);return;}
-  if(testInput.date>dateToday()||!/^\d{4}-\d{2}-\d{2}$/.test(testInput.date)){showToast('Choose a valid test date that is not in the future.',true);return;}
-  const mistakes:Record<string,number>={};for(const cat of RW_CATEGORIES){const n=Number(testInput.mistakes[cat]);if(!Number.isInteger(n)||n<0||n>27){showToast('Each mistake count must be between 0 and 27.',true);return;}mistakes[cat]=n;}
-  const record:TestRecord={id:crypto.randomUUID(),date:testInput.date,rw,math,source:testInput.source.slice(0,80),notes:testInput.notes.slice(0,500),mistakes};
-  changeData(d=>({...d,tests:[...d.tests,record]}));setTestInput({date:dateToday(),rw:'',math:'',source:'Bluebook practice',notes:'',mistakes:Object.fromEntries(RW_CATEGORIES.map(c=>[c,'0']))});navigate('history');showToast('Practice test added to your history.');};
- const deleteTest=(id:string)=>{if(!confirm('Delete this test result? This cannot be undone.'))return;changeData(d=>({...d,tests:d.tests.filter(t=>t.id!==id)}));showToast('Test removed.');};
- const addTask=(title:string,category='General')=>{const value=title.trim();if(value.length<3){showToast('Enter a task with at least 3 characters.',true);return;}if(value.length>120){showToast('Task title is too long.',true);return;}changeData(d=>({...d,tasks:[{id:crypto.randomUUID(),title:value,category,done:false,createdAt:new Date().toISOString()},...d.tasks]}));showToast('Task added to your study plan.');};
- const toggleTask=(id:string,done:boolean)=>changeData(d=>({...d,tasks:d.tasks.map(t=>t.id===id?{...t,done}:t)}));
- const deleteTask=(id:string)=>changeData(d=>({...d,tasks:d.tasks.filter(t=>t.id!==id)}));
- const beginPractice=async()=>{setPracticeBusy(true);try{const query=new URLSearchParams({section:practice.section,category:practice.category,count:String(practice.count),difficulty:practice.difficulty});const result=await req<{questions:PublicQuestion[]}>(`/api/questions?${query}`);if(!result.questions.length)throw new Error('No questions found for those filters.');setReview(null);setPractice(p=>({...p,questions:result.questions,answers:{},index:0,start:Date.now()}));setElapsed(0);}catch(e){showToast((e as Error).message,true);}finally{setPracticeBusy(false);}};
- const finishPractice=async()=>{if(!practice.questions)return;const unanswered=practice.questions.length-Object.keys(practice.answers).length;
-  if(unanswered>0&&!confirm(`${unanswered} questions are unanswered. Submit anyway?`))return;
-  setPracticeBusy(true);
-  try{const response=await req<{correct:number;total:number;review:ReviewItem[];categoryStats:Record<string,{correct:number;total:number}>}>('/api/practice/grade','POST',{answers:practice.questions.map(q=>({id:q.id,answer:practice.answers[q.id]??-1}))});
-   const categories=[...new Set(practice.questions.map(q=>q.category))];const sections=[...new Set(practice.questions.map(q=>q.section))];
-   const session:PracticeRecord={id:crypto.randomUUID(),date:new Date().toISOString(),section:sections.length===1?sections[0]:'rw',category:categories.length===1?categories[0]:'Mixed',correct:response.correct,total:response.total,seconds:elapsed,categoryStats:response.categoryStats,answers:practice.answers,questionIds:practice.questions.map(q=>q.id),review:response.review};
-   changeData(d=>({...d,practices:[session,...d.practices]}));setReview(session);setPractice(startSetup());showToast(`Session completed: ${response.correct} out of ${response.total} correct.`);
-  }catch(e){showToast((e as Error).message,true);}finally{setPracticeBusy(false);}};
- const openReview=(record:PracticeRecord)=>{if(record.review?.length){setReview(record);setPractice(startSetup());navigate('practice');setReview(record);}else showToast('This session was imported without detailed answer review.',true);};
- const focusPractice=(cat:string)=>{setPractice({...startSetup(),section:isRW(cat)?'rw':MATH_CATEGORIES.some(c=>c===cat)?'math':'all',category:cat,count:8});setReview(null);navigate('practice');};
- const updateProfile=(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const name=profileName.trim(),target=Number(profileTarget);if(name.length<2||name.length>60){showToast('Your name must have 2–60 characters.',true);return;}if(!validTarget(target)){showToast('Target must be 400–1600 in 10-point increments.',true);return;}changeData(d=>({...d,name,target}));showToast('Profile and target saved.');};
- const loadBackup=async(file:File|undefined)=>{if(!file)return;try{if(file.size>1_000_000)throw Error('Backup is too large (max 1 MB).');const imported=parseImport(JSON.parse(await file.text()));if(!confirm('Replace your current progress with this backup?'))return;setData(imported);setProfileName(imported.name);setProfileTarget(String(imported.target));showToast('Backup restored successfully.');}catch(e){showToast((e as Error).message,true);}};
-
- if(mode==='loading')return <div className="boot"><div className="boot-logo">SAT<span>✦</span> STUDIO</div><p>Preparing your workspace…</p></div>;
- if(mode==='auth'||!data)return <><div className="auth-page"><section className="auth-showcase"><Brand/><div className="auth-hero"><div className="badge-new">✦ YOUR SAT JOURNEY, REIMAGINED</div><h1>Your score,<br/><em>in progress.</em></h1><p>Turn every practice test into an advantage. Track progress, find your weak spots, and make every study session count.</p><div className="landing-benefits"><span>Smart analytics</span><span>Practice questions</span><span>Personalized plans</span></div></div><div className="auth-preview"><div className="muted tiny">YOUR LEARNING DASHBOARD</div><div className="preview-metrics"><div><small>TARGET SCORE</small><strong>1,500</strong></div><div><small>YOUR MOMENTUM</small><strong style={{color:'var(--lime)'}}>↗ +90</strong></div><div><small>STUDY FOCUS</small><strong style={{fontSize:14}}>Craft & Structure</strong></div></div><div className="mini-bars">{[32,46,57,70,81,95].map((h,i)=><div key={i} style={{height:`${h}%`}}/>)}</div><p className="cloud-note">Illustrative data · Not an official SAT score prediction</p></div><div className="auth-footer">© {new Date().getFullYear()} SAT Studio · An independent learning project</div></section><section className="auth-form-side"><div className="auth-card"><div className="auth-icon"><Sparkles/></div><h2>{authMode==='login'?'Welcome back':'Create your account'}</h2><p>{authMode==='login'?'Pick up where your progress left off.':'Start your path to a stronger SAT score.'}</p><div className="auth-mode"><button className={`muted-button ${authMode==='login'?'selected':''}`} onClick={()=>setAuthMode('login')}>Sign in</button><button className={`muted-button ${authMode==='register'?'selected':''}`} onClick={()=>setAuthMode('register')}>Sign up</button></div><form onSubmit={signin}>{authMode==='register'&&<><div className="field"><label htmlFor="auth-name">Your name</label><input id="auth-name" required minLength={2} maxLength={60} value={authInput.name} onChange={e=>setAuthInput(a=>({...a,name:e.target.value}))} placeholder="Your name" autoComplete="name"/></div><div className="field"><label htmlFor="auth-role">Account type</label><select id="auth-role" value={authInput.role} onChange={e=>setAuthInput(a=>({...a,role:e.target.value as AccountRole,instructorCode:''}))}><option value="student">Student — join classes and solve assignments</option><option value="instructor">Instructor — create classes and publish quizzes</option></select></div>{authInput.role==='instructor'&&<div className="field"><label htmlFor="auth-instructor-code">Instructor invitation code</label><input id="auth-instructor-code" required minLength={12} maxLength={128} type="password" value={authInput.instructorCode} onChange={e=>setAuthInput(a=>({...a,instructorCode:e.target.value}))} placeholder="Code provided by the administrator" autoComplete="off"/><small className="muted">Instructors must have an invitation code. Selecting Instructor alone does not grant permission. If you already registered as a student, sign in and use Settings → Activate instructor access. This is NOT the 10-character classroom join code.</small></div>}</>}<div className="field"><label htmlFor="auth-email">Email address</label><input id="auth-email" type="email" required value={authInput.email} onChange={e=>setAuthInput(a=>({...a,email:e.target.value}))} placeholder="you@example.com" autoComplete="email"/></div><div className="field"><label htmlFor="auth-password">Password</label><input id="auth-password" type="password" minLength={8} maxLength={128} required value={authInput.password} onChange={e=>setAuthInput(a=>({...a,password:e.target.value}))} placeholder="At least 8 characters" autoComplete={authMode==='login'?'current-password':'new-password'}/></div><button type="submit" className="btn primary wide" disabled={authBusy||!cloudEnabled}>{authBusy?'Working…':authMode==='login'?'Sign in to SAT Studio':'Create account'} {buttonIcon(ArrowRight)}</button></form>{!cloudEnabled&&<div className="notice" style={{marginTop:16}}><strong>Cloud sign-in is not configured yet.</strong><br/>Both options below are fully usable. Accounts will be available after the secure database is connected to this deployment.</div>}<div className="auth-divider">or start without an account</div><button className="btn wide secondary" onClick={()=>initLocal('local')}><HardDrive size={17}/> Continue on this device</button><button className="btn wide ghost" style={{marginTop:11}} onClick={()=>initLocal('demo')}>✦ Explore sample dashboard</button><p className="auth-footnote">Local progress is private to this browser. Demo scores are fictional. SAT Studio is not affiliated with College Board.</p></div></section></div>{toastMessage&&<Toast {...toastMessage}/>}</>;
-
- const menuItems:{id:Page;label:string;icon:typeof LayoutDashboard}[]=[{id:'dashboard',label:'Dashboard',icon:LayoutDashboard},{id:'classrooms',label:'Classrooms',icon:School},{id:'practice',label:'Practice Lab',icon:BookOpen},{id:'mistakes',label:'Mistake Notebook',icon:BookMarked},{id:'insights',label:'Analytics',icon:ChartColumn},{id:'daily',label:'Smart Daily Plan',icon:ClipboardList},{id:'tutor',label:'SAT Tutor',icon:MessageCircle},{id:'calculator',label:'Math Graphing Lab',icon:Calculator},{id:'history',label:'Test History',icon:History},{id:'plan',label:'Study Planner',icon:ClipboardList},{id:'settings',label:'Settings',icon:Settings}];
- const pageTitles:Record<Page,string>={dashboard:'Overview',practice:'Practice Lab',history:'Test History',plan:'Study Plan',settings:'Settings','add-test':'Log a test',classrooms:'Classrooms',mistakes:'Mistake Notebook',insights:'Analytics',daily:'Smart Daily Plan',tutor:'SAT Tutor',calculator:'Math Graphing Lab'};
- return <><div className="layout"><aside className={`sidebar ${mobileOpen?'open':''}`}><div style={{display:'flex',alignItems:'center'}}><Brand/><button className="sidebar-close" onClick={()=>setMobileOpen(false)} aria-label="Close menu">×</button></div><div className="caption-label">WORKSPACE</div><nav className="nav" aria-label="Main navigation">{menuItems.map(({id,label,icon:Icon})=><button key={id} className={`nav-btn ${page===id?'active':''}`} onClick={()=>navigate(id)}><span className="icon"><Icon size={19}/></span>{label}</button>)}</nav><div className="sidebar-bottom"><div className="mini-goal"><div className="small">YOUR TARGET SCORE</div><strong>{fmt(data.target)} <span style={{color:'var(--lime)',fontSize:17}}>◎</span></strong><div className="goalbar"><span style={{width:total===null?'0%':`${Math.min(100,100*total/data.target)}%`}}/></div><div className="small">{total!==null?`${fmt(total)} latest score · ${gap} to go`:'Log a test to begin'}</div></div><div className="user-mini"><div className="avatar">{data.name.slice(0,1).toUpperCase()}</div><div style={{flex:1,minWidth:0}}><strong>{data.name}</strong><small>{mode==='demo'?'Demo workspace':mode==='cloud'?(accountRole==='instructor'?'Instructor account':'Student account'):'Local workspace'}</small></div><button className="text-btn" onClick={logout} aria-label="Sign out" title="Sign out"><LogOut size={18}/></button></div></div></aside><div className="main"><header className="topbar"><div style={{display:'flex',alignItems:'center',gap:14}}><button className="mobile-menu" onClick={()=>setMobileOpen(true)} aria-label="Open navigation"><Menu size={20}/></button><div><div className="eyebrow">SAT STUDIO / {page.replace('-',' ')}</div><h1>{pageTitles[page]}</h1></div></div><div className="top-right">{mode==='demo'&&<span className="demo-badge">DEMO</span>}<span className="saved-indicator">{saving?'Saving…':mode==='cloud'?'Cloud workspace':'Saved in browser'}</span><span className="date-chip">{displayDate(dateToday())}</span><button className="btn small primary" onClick={()=>navigate('add-test')}><Plus size={16}/> Log a test</button></div></header><main className="content">
- {page==='dashboard'&&<><SectionHeading title={<>Good to see you, {data.name.split(' ')[0]} <span style={{color:'var(--lime)'}}>✦</span></>} description="Small sessions. Stronger skills. Better scores." action={<button className="btn ghost" onClick={()=>navigate('history')}>View history {buttonIcon(ArrowRight)}</button>}/><div className="grid stats-grid"><Metric title="Latest total score" value={total===null?'—':fmt(total)} foot={change===null?'Add your first practice test':`${change>=0?'↑':'↓'} ${Math.abs(change)} points vs. previous`} Icon={TrendingUp} color="lime"/><Metric title="Reading & Writing" value={current?fmt(current.rw):'—'} foot="Out of 800 points" Icon={BookOpen}/><Metric title="Math" value={current?fmt(current.math):'—'} foot="Out of 800 points" Icon={Brain} color="blue"/><Metric title="Points to target" value={gap===null?'—':fmt(gap)} foot={`Target: ${fmt(data.target)} / 1600`} Icon={Target} color="yellow"/></div><div className="grid two-col"><section className="card"><div className="card-title"><h3>Score progression</h3><div className="legend"><span>Total</span><span>Reading & Writing</span><span>Math</span></div></div><ScoreChart tests={tests} onAdd={()=>navigate('add-test')}/></section><section className="card"><div className="card-title"><h3>Reading & Writing focus</h3><span className="tag">ALL LOGGED DATA</span></div><MistakeChart totals={totals??{}}/>{weakest&&<div className="insight"><span className="insight-icon">✦</span><div><strong>Focus next: {weakest}</strong><p>This category has the most logged mistakes. Focused practice can help you improve.</p></div></div>}</section></div><section className="card feature-card" style={{marginBottom:18}}><div className="feature-icon">✧</div><div style={{flex:1}}><h3>Your next move: {recommendation?.title}</h3><p>{recommendation?.detail}</p></div><button className="btn primary" onClick={()=>recommendation?.category&&recommendation.category!=='Full test'?focusPractice(recommendation.category):navigate('add-test')}>Start now {buttonIcon(ArrowRight)}</button></section><div className="grid two-col"><section className="card"><div className="card-title"><h3>Recent test results</h3><button className="btn ghost small" onClick={()=>navigate('history')}>All tests {buttonIcon(ArrowRight)}</button></div><TestsTable tests={[...tests].reverse().slice(0,4)} compact/></section><section className="card"><div className="card-title"><h3>Your weekly momentum</h3><span className="tag lime">KEEP IT UP</span></div><div className="grid two-col"><div className="range-visual" style={{margin:0,flexDirection:'column',alignItems:'start'}}><div className="muted tiny">Practice sessions</div><strong>{data.practices.length}</strong></div><div className="range-visual" style={{margin:0,flexDirection:'column',alignItems:'start'}}><div className="muted tiny">Study tasks finished</div><strong>{completed}/{data.tasks.length}</strong></div></div><div className="hr"/><p className="muted">{accuracy(data)===null?'Complete a practice session to see your accuracy.':`Overall practice accuracy: ${accuracy(data)}%. Review missed questions to improve.`}</p><button className="btn ghost" style={{marginTop:15}} onClick={()=>navigate('plan')}>Open study planner {buttonIcon(ArrowRight)}</button></section></div></>}
- {page==='add-test'&&<><SectionHeading title="Log your SAT result" description="Enter scores reported by a practice test. Practice questions here do not convert into official SAT scores." action={<button className="btn ghost" onClick={()=>navigate('history')}>← History</button>}/><section className="card" style={{maxWidth:860}}><form onSubmit={saveTest}><div className="form-grid"><div className="field"><label htmlFor="test-date">Test date</label><input id="test-date" type="date" max={dateToday()} required value={testInput.date} onChange={e=>setTestInput(p=>({...p,date:e.target.value}))}/></div><div className="field"><label htmlFor="test-source">Test source</label><select id="test-source" value={testInput.source} onChange={e=>setTestInput(p=>({...p,source:e.target.value}))}><option>Bluebook practice</option><option>Official SAT</option><option>Teacher trial</option><option>Other practice test</option></select></div><div className="field"><label htmlFor="rw-score">Reading & Writing (200–800)</label><input id="rw-score" type="number" required min={200} max={800} step={10} value={testInput.rw} onChange={e=>setTestInput(p=>({...p,rw:e.target.value}))} placeholder="e.g. 580"/></div><div className="field"><label htmlFor="math-score">Math (200–800)</label><input id="math-score" type="number" required min={200} max={800} step={10} value={testInput.math} onChange={e=>setTestInput(p=>({...p,math:e.target.value}))} placeholder="e.g. 670"/></div></div><div className="range-visual"><div><div className="muted tiny">COMBINED SAT SCORE</div><p>Reading & Writing + Math</p></div><strong>{validScore(Number(testInput.rw))&&validScore(Number(testInput.math))?fmt(Number(testInput.rw)+Number(testInput.math)):'—'} <small style={{fontSize:12}}> / 1600</small></strong></div><h3 style={{marginBottom:5}}>Reading & Writing mistakes <span className="muted tiny">(optional)</span></h3><p className="muted" style={{marginBottom:16}}>Enter how many you missed in each domain to identify your weakest skills.</p><div className="category-grid">{RW_CATEGORIES.map(cat=><div className="field" key={cat}><label htmlFor={`m-${cat}`}>{cat}</label><input id={`m-${cat}`} type="number" min={0} max={27} value={testInput.mistakes[cat]} onChange={e=>setTestInput(p=>({...p,mistakes:{...p.mistakes,[cat]:e.target.value}}))}/></div>)}</div><div className="field" style={{marginTop:19}}><label htmlFor="test-notes">Notes (optional)</label><textarea id="test-notes" maxLength={500} placeholder="What went well? What will you work on next?" value={testInput.notes} onChange={e=>setTestInput(p=>({...p,notes:e.target.value}))}/></div><div className="form-actions"><button className="btn ghost" type="button" onClick={()=>navigate('history')}>Cancel</button><button className="btn primary" type="submit"><Plus size={16}/> Save test result</button></div></form></section></>}
- {page==='history'&&<><SectionHeading title="Your performance timeline" description="Track every reported SAT result and every practice session." action={<button className="btn primary" onClick={()=>navigate('add-test')}><Plus size={16}/> Log a test</button>}/><div className="tab-row">{(['all','tests','practice'] as const).map(f=><button key={f} onClick={()=>setHistoryFilter(f)} className={`filter-btn ${historyFilter===f?'selected':''}`}>{f==='all'?'All activity':f==='tests'?'Score reports':'Practice sessions'}</button>)}</div>{historyFilter!=='practice'&&<section className="card" style={{marginBottom:18}}><div className="card-title"><h3>Recorded SAT tests</h3><span className="tag">{data.tests.length} TESTS</span></div><TestsTable tests={[...tests].reverse()} onDelete={deleteTest}/></section>}{historyFilter!=='tests'&&<section className="card"><div className="card-title"><h3>Practice session history</h3><span className="tag">{data.practices.length} SESSIONS</span></div>{data.practices.length===0?<Empty title="No practice sessions yet" detail="Finish a few questions in Practice Lab to create your first session."/>:<div className="table-wrapper"><table className="data-table"><thead><tr><th>Date</th><th>Focus</th><th>Correct</th><th>Accuracy</th><th>Duration</th><th>Review</th></tr></thead><tbody>{data.practices.map(p=><tr key={p.id}><td>{displayDate(p.date)}</td><td><strong>{p.category}</strong></td><td>{p.correct} / {p.total}</td><td><span className="pill green">{Math.round(100*p.correct/p.total)}%</span></td><td>{formatMinutes(p.seconds)}</td><td><button className="btn ghost small" disabled={!p.review?.length} onClick={()=>openReview(p)}>Answers {buttonIcon(ArrowRight)}</button></td></tr>)}</tbody></table></div>}</section>}</>}
- {page==='plan'&&<><SectionHeading title="Your smarter study plan" description="Turn weak areas into focused sessions. Every completed task is progress."/><div className="grid study-grid"><section className="card"><div className="card-title"><h3>Recommended next sessions</h3><span className="tag lime">PERSONALIZED</span></div><div className="cards-spaced">{[{title:weakest?`Target ${weakest}`:'Complete a baseline set',description:'Practice questions and read each explanation.',category:weakest??'Mixed practice'},{title:'Timed mixed SAT practice',description:'Switch between sections to build flexibility.',category:'Mixed practice'},{title:'Review your last test',description:'Study your incorrect answers and log your next goal.',category:'Review'}].map((r,i)=><div className="recommend" key={i}><div className="badge-icon">{i+1}</div><div style={{flex:1}}><h4>{r.title}</h4><p>{r.description}</p><div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:11}}><button className="btn ghost small" onClick={()=>addTask(r.title,r.category)}><Plus size={13}/> Add to tasks</button><button className="btn small primary" onClick={()=>r.category==='Review'?navigate('history'):r.category==='Mixed practice'?(setPractice({...startSetup(),section:'all'}),navigate('practice')):focusPractice(r.category)}>Start {buttonIcon(ArrowRight)}</button></div></div></div>)}</div></section><section className="card"><div className="card-title"><h3>Your checklist</h3><span className="tag">{completed} / {data.tasks.length} DONE</span></div><div className="goalbar" style={{marginBottom:17}}><span style={{width:`${data.tasks.length?100*completed/data.tasks.length:0}%`}}/></div><form onSubmit={e=>{e.preventDefault();addTask(taskText,taskCategory);if(taskText.trim().length>=3)setTaskText('');}}><div className="field"><label htmlFor="task-new">Add a study task</label><input id="task-new" placeholder="e.g. Review main idea questions" value={taskText} onChange={e=>setTaskText(e.target.value)} maxLength={120}/></div><div style={{display:'flex',gap:8,marginTop:9}}><select aria-label="Task category" value={taskCategory} onChange={e=>setTaskCategory(e.target.value)}>{['General',...RW_CATEGORIES,...MATH_CATEGORIES,'Math','Mixed practice'].map(c=><option key={c}>{c}</option>)}</select><button className="btn primary" type="submit"><Plus size={17}/> Add</button></div></form><div style={{marginTop:18}}>{data.tasks.length===0?<Empty title="A fresh start" detail="Add your first study task or choose a recommendation."/>:data.tasks.map(task=><div key={task.id} className={`task ${task.done?'done':''}`}><input type="checkbox" aria-label={`Mark ${task.title} complete`} checked={task.done} onChange={e=>toggleTask(task.id,e.target.checked)}/><div style={{flex:1,minWidth:0}}><span>{task.title}</span><small style={{display:'block'}}>{task.category}</small></div><button className="text-btn" aria-label={`Remove ${task.title}`} onClick={()=>deleteTask(task.id)}><Trash2 size={15}/></button></div>)}</div></section></div></>}
- {page==='practice'&&(review?<ReviewPanel record={review} onAgain={()=>{setReview(null);setPractice(startSetup());}}/>:practice.questions?<><SectionHeading title="Practice in progress" description="Work through the questions and review the explanations after submitting." action={<span className="session-tag"><Timer size={13} style={{verticalAlign:'middle'}}/> {practice.timerMinutes?`Remaining ${formatMinutes(Math.max(0,practice.timerMinutes*60-elapsed))}`:formatMinutes(elapsed)}</span>}/><div className="card practice-setup"><div className="session-top"><span className="question-count">QUESTION {practice.index+1} OF {practice.questions.length}</span><span className="tag">{practice.questions[practice.index].category}</span></div><div className="progress-track"><div style={{width:`${100*(practice.index+1)/practice.questions.length}%`}}/></div><div style={{display:'flex',gap:7,flexWrap:'wrap',marginTop:18}}>{practice.questions.map((q,i)=><button key={q.id} className={`filter-btn ${practice.index===i?'selected':''}`} style={{padding:'6px 10px',minWidth:35,borderColor:practice.answers[q.id]!==undefined?'#9de584':undefined}} onClick={()=>setPractice(p=>({...p,index:i}))}>{i+1}</button>)}</div>{practice.timerMinutes>0&&elapsed>=practice.timerMinutes*60&&<div className="notice">Time is up. Submit your answers to complete this practice.</div>}{practice.questions[practice.index].passage&&<div className="passage">{practice.questions[practice.index].passage}</div>}<div className="question-title">{practice.questions[practice.index].prompt}</div>{practice.questions[practice.index].options.map((option,i)=><button key={`${practice.questions![practice.index].id}-${i}`} className={`option ${practice.answers[practice.questions![practice.index].id]===i?'selected':''}`} onClick={()=>setPractice(p=>({...p,answers:{...p.answers,[p.questions![p.index].id]:i}}))}><span className="option-letter">{String.fromCharCode(65+i)}</span><span>{option}</span></button>)}<div className="practice-bottom"><button className="btn ghost" disabled={practice.index===0} onClick={()=>setPractice(p=>({...p,index:p.index-1}))}><ChevronLeft size={15}/> Previous</button><span className="question-count">{Object.keys(practice.answers).length} / {practice.questions.length} answered</span>{(practice.index===practice.questions.length-1||!!(practice.timerMinutes&&elapsed>=practice.timerMinutes*60))?<button className="btn primary" disabled={practiceBusy} onClick={finishPractice}>{practiceBusy?'Grading…':'Submit answers'} <CheckCircle2 size={17}/></button>:<button className="btn primary" onClick={()=>setPractice(p=>({...p,index:p.index+1}))}>Next <ChevronRight size={15}/></button>}</div><div style={{textAlign:'center',marginTop:18}}><button className="btn-link" onClick={()=>{if(confirm('End this session without saving?'))setPractice(startSetup());}}>End session</button></div></div></>:<><SectionHeading title="Build your next breakthrough" description="Choose a focus, set your question count, and practice with original SAT-style questions."/><section className="card practice-setup"><div className="card-title"><h3>1. Choose your practice section</h3><span className="tag lime">98 ORIGINAL QUESTIONS</span></div><div className="practice-options">{[{key:'rw',name:'Reading & Writing',Icon:BookOpen},{key:'math',name:'Math',Icon:Brain},{key:'all',name:'Mixed practice',Icon:Sparkles}].map(({key,name,Icon})=><button key={key} className={`filter-btn ${practice.section===key?'selected':''}`} onClick={()=>setPractice(p=>({...p,section:key as SectionChoice,category:'all'}))}><Icon size={15} style={{verticalAlign:'middle',marginRight:6}}/>{name}</button>)}</div><div className="hr"/><div className="card-title"><h3>2. Focus on a topic</h3><span className="tag">OPTIONAL</span></div><div className="practice-options">{['all',...(practice.section==='rw'?RW_CATEGORIES:practice.section==='math'?MATH_CATEGORIES:[...RW_CATEGORIES,...MATH_CATEGORIES])].map(c=><button key={c} className={`filter-btn ${practice.category===c?'selected':''}`} onClick={()=>setPractice(p=>({...p,category:c}))}>{c==='all'?'All topics':c}</button>)}</div><div className="hr"/><div className="card-title"><h3>3. Set your session length</h3></div><div className="practice-options">{[5,8,10,12,20,27].map(n=><button key={n} className={`filter-btn ${practice.count===n?'selected':''}`} onClick={()=>setPractice(p=>({...p,count:n}))}>{n} questions</button>)}</div><div className="hr"/><div className="card-title"><h3>4. Choose difficulty</h3></div><div className="practice-options">{(['all','easy','medium','hard'] as const).map(d=><button key={d} className={`filter-btn ${practice.difficulty===d?'selected':''}`} onClick={()=>setPractice(p=>({...p,difficulty:d}))}>{d==='all'?'All levels':d[0].toUpperCase()+d.slice(1)}</button>)}</div><div className="hr"/><div className="card-title"><h3>5. Session timer</h3></div><div className="practice-options">{[0,15,25,32,35,60].map(n=><button key={n} className={`filter-btn ${practice.timerMinutes===n?'selected':''}`} onClick={()=>setPractice(p=>({...p,timerMinutes:n}))}>{n===0?'Untimed':`${n} min`}</button>)}</div><div className="notice"><strong>Practice scores ≠ official SAT scores.</strong> Questions are independently written examples; this session grades question accuracy but does not estimate a College Board scaled score.</div><button className="btn primary wide" onClick={beginPractice} disabled={practiceBusy}><Play size={18}/> {practiceBusy?'Preparing questions…':'Start practice session'} {buttonIcon(ArrowRight)}</button></section></>)}
- {page==='classrooms'&&<ClassroomsPanel mode={mode} accountRole={accountRole} data={data} onToast={showToast} onRecord={record=>{const stats:Record<string,{correct:number;total:number}>={};for(const r of record.review){if(!stats[r.category])stats[r.category]={correct:0,total:0};stats[r.category].total++;if(r.isCorrect)stats[r.category].correct++;}const practiceRecord:PracticeRecord={id:crypto.randomUUID(),date:new Date().toISOString(),section:record.review[0]?.section??'rw',category:'Classroom · '+record.assignmentTitle,correct:record.correct,total:record.total,seconds:record.seconds,categoryStats:stats,answers:Object.fromEntries(record.review.map(r=>[r.id,r.selected])),questionIds:record.review.map(r=>r.id),review:record.review};changeData(d=>({...d,practices:[practiceRecord,...d.practices]}));}}/>}
- {page==='mistakes'&&<MistakePanel data={data} onFocus={focusPractice} onTutor={id=>{setTutorQuestion(id);navigate('tutor');}}/>}
- {page==='insights'&&<InsightsPanel data={data} onFocus={focusPractice}/>}
- {page==='daily'&&<DailyPlanPanel data={data} onAddTask={addTask} onFocus={focusPractice}/>}
- {page==='tutor'&&<TutorPanel data={data} initialQuestion={tutorQuestion}/>}
- {page==='calculator'&&<GraphPanel/>}
- {page==='settings'&&<><SectionHeading title="Your workspace settings" description="Change your SAT target, manage saved results, and back up your work."/><div className="grid two-col"><section className="card setting-panel"><div className="card-title"><h3>Profile & SAT goal</h3><span className="tag">YOUR WORKSPACE</span></div><form onSubmit={updateProfile}><div className="field"><label htmlFor="profile-name">Your name</label><input id="profile-name" value={profileName} onChange={e=>setProfileName(e.target.value)} minLength={2} maxLength={60}/></div><div className="field" style={{marginTop:16}}><label htmlFor="profile-target">Your target SAT score</label><input id="profile-target" type="number" min={400} max={1600} step={10} value={profileTarget} onChange={e=>setProfileTarget(e.target.value)}/><p className="hint">Current target: {data.target} out of 1600.</p></div><button className="btn primary" style={{marginTop:18}} type="submit"><Save size={16}/> Save profile</button></form><div className="hr"/><div className="settings-row"><div><strong>Storage mode</strong><p>{mode==='cloud'?'Cloud-synced using your account':mode==='demo'?'Fictional demonstration dataset':'Private to this device and browser'}</p></div>{mode==='cloud'?<Cloud color="var(--lime)"/>:<HardDrive color="var(--lime)"/>}</div></section><section className="card"><div className="card-title"><h3>Export & import</h3></div><p className="muted">Download copies of your progress for safekeeping and your portfolio.</p><div className="cards-spaced" style={{marginTop:20}}><button className="btn secondary" onClick={()=>fileDownload('sat-studio-backup.json',JSON.stringify(data,null,2))}><Download size={16}/> Export JSON backup</button><button className="btn secondary" onClick={()=>fileDownload('sat-studio-score-history.csv',csvExport(data.tests),'text/csv;charset=utf-8')}><Download size={16}/> Export score history (CSV)</button><label className="btn ghost upload-label"><Upload size={16}/> Restore from JSON <input type="file" accept=".json,application/json" hidden onChange={e=>{void loadBackup(e.target.files?.[0]);e.target.value='';}}/></label></div><div className="hr"/><div className="notice"><strong>For your privacy:</strong> Do not include real passwords or private SAT reports in a public GitHub repository. JSON backups contain your progress and notes.</div></section></div>{mode==='cloud'&&accountRole==='student'&&<section className="card" style={{marginTop:18}}><div className="card-title"><h3>Activate instructor access</h3><span className="tag">INVITATION REQUIRED</span></div><p className="muted">Students can join classrooms and submit quizzes. To create classes and publish assignments, request an instructor invitation from the administrator. Your scores stay saved if you switch roles. The instructor invitation is different from the shorter classroom join code your teacher gives students. Paste the invitation exactly as provided; spaces and dashes are ignored.</p><form onSubmit={upgradeInstructor} style={{marginTop:16}}><div className="field"><label htmlFor="instructor-upgrade">Instructor invitation code</label><input id="instructor-upgrade" type="password" minLength={12} maxLength={128} required autoComplete="off" placeholder="Administrator-provided code" value={instructorInvite} onChange={e=>setInstructorInvite(e.target.value)}/></div><button className="btn secondary" style={{marginTop:14}} disabled={instructorUpgradeBusy} type="submit"><ShieldCheck size={16}/> {instructorUpgradeBusy?'Activating…':'Activate instructor account'}</button></form></section>}{mode==='cloud'&&accountRole==='instructor'&&<section className="card" style={{marginTop:18}}><div className="card-title"><h3>Classroom permissions</h3><span className="tag lime">INSTRUCTOR</span></div><p className="muted">You can create classes, publish quizzes and assignments, and review submissions. Students can only join classes and complete their assigned work.</p></section>}<section className="card" style={{marginTop:18}}><div className="card-title"><h3>Workspace access</h3></div><div className="settings-row"><div><strong>Leave this workspace</strong><p>{mode==='cloud'?'You can sign back into this cloud account.':'Your saved browser data stays available when you return.'}</p></div><button className="btn ghost" onClick={logout}><LogOut size={16}/> Sign out</button></div></section></>}
- </main><footer className="footer-small" style={{padding:'0 30px 24px'}}>SAT Studio is an independent educational portfolio project, not affiliated with or endorsed by College Board.</footer></div></div>{toastMessage&&<Toast {...toastMessage}/>}</>;
-}
-
-function Brand(){return <div className="brand"><span className="brand-mark">S</span><span>SAT<span className="brand-dot">.</span>STUDIO</span></div>;}
-function Toast({message,error}:{message:string;error:boolean}){return <div role="status" className={`toast-react ${error?'error':''}`}>{message}</div>;}
-function SectionHeading({title,description,action}:{title:ReactNode;description:string;action?:ReactNode}){return <div className="section-head"><div><h2>{title}</h2><p>{description}</p></div>{action}</div>;}
-function Metric({title,value,foot,Icon,color=''}:{title:string;value:string;foot:string;Icon:typeof TrendingUp;color?:string}){return <article className="card stat"><div className={`stat-icon ${color}`}><Icon/></div><div className="stat-label">{title}</div><div className="stat-number">{value}</div><div className="stat-note">{foot}</div></article>;}
-function Empty({title,detail}:{title:string;detail:string}){return <div className="empty-state"><Sparkles size={27} style={{margin:'0 auto 10px',color:'var(--lime)'}}/><strong>{title}</strong><p>{detail}</p></div>;}
-function TestsTable({tests,onDelete,compact}:{tests:TestRecord[];onDelete?:(id:string)=>void;compact?:boolean}){if(!tests.length)return <Empty title="No tests recorded" detail="Your results appear here after you log a practice test."/>;return <div className="table-wrapper"><table className="data-table"><thead><tr><th>Date</th><th>Reading & Writing</th><th>Math</th><th>Total</th>{!compact&&<th>Source</th>}{onDelete&&<th>Action</th>}</tr></thead><tbody>{tests.map(t=><tr key={t.id}><td>{displayDate(t.date)}</td><td>{t.rw}</td><td>{t.math}</td><td><strong>{sumScore(t)}</strong></td>{!compact&&<td><span className="pill">{t.source}</span></td>}{onDelete&&<td><button className="text-btn danger" aria-label={`Delete test from ${t.date}`} onClick={()=>onDelete(t.id)}><Trash2 size={15}/></button></td>}</tr>)}</tbody></table></div>;}
-function ScoreChart({tests,onAdd}:{tests:TestRecord[];onAdd:()=>void}){
- if(!tests.length)return <div style={{minHeight:240}}><Empty title="Your graph starts with one test" detail="Log a Reading & Writing and Math score to see your progress over time."/><div style={{textAlign:'center'}}><button className="btn ghost small" onClick={onAdd}>Log first test {buttonIcon(ArrowRight)}</button></div></div>;
- const w=700,h=278,axisL=50,axisR=18,top=18,bottom=36,plotW=w-axisL-axisR,plotH=h-top-bottom,min=200,max=1600;
- const x=(i:number)=>axisL+(tests.length===1?plotW/2:i/(tests.length-1)*plotW);
- const y=(n:number)=>top+plotH-(n-min)/(max-min)*plotH;
- const draw=(vals:number[],color:string)=><g><polyline fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" points={vals.map((n,i)=>`${x(i)},${y(n)}`).join(' ')}/>{vals.map((n,i)=><circle key={i} cx={x(i)} cy={y(n)} r="4.5" fill={color} stroke="#111829" strokeWidth="2"><title>{n} points on {displayDate(tests[i].date)}</title></circle>)}</g>;
- return <div className="chart-box"><svg className="chart-svg" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Score progression graph showing total, Reading and Writing, and Math scores by test date">{[400,800,1200,1600].map(n=><g key={n}><line x1={axisL} y1={y(n)} x2={w-axisR} y2={y(n)} stroke="#33415b" strokeDasharray="4 5"/><text x={axisL-10} y={y(n)+4} textAnchor="end" className="graph-label">{n}</text></g>)}{draw(tests.map(t=>sumScore(t)),'#b8ff88')}{draw(tests.map(t=>t.rw),'#a599ff')}{draw(tests.map(t=>t.math),'#75baff')}{tests.map((t,i)=><text key={t.id} x={x(i)} y={h-9} textAnchor="middle" className="graph-label">{displayDate(t.date).replace(/, \d{4}/,'')}</text>)}</svg><div className="legend" style={{justifyContent:'center',marginTop:10}}><span>Total</span><span>Reading & Writing</span><span>Math</span></div></div>;
-}
-function MistakeChart({totals}:{totals:Record<string,{wrong:number;seen:number;right:number}>}){const entries=RW_CATEGORIES.map(c=>({name:c,wrong:totals[c]?.wrong??0})),max=Math.max(1,...entries.map(e=>e.wrong));if(entries.every(e=>e.wrong===0))return <div style={{minHeight:246}}><Empty title="No mistake patterns yet" detail="Log category mistakes or complete a practice session to reveal your focus areas."/></div>;
- return <div style={{padding:'12px 0 10px'}}>{entries.map(({name,wrong})=><div key={name} style={{marginBottom:19}}><div style={{display:'flex',justifyContent:'space-between',gap:10,marginBottom:8,fontSize:12}}><span>{name}</span><strong>{wrong} mistakes</strong></div><div className="goalbar" style={{height:9,margin:0,background:'#28334c'}}><span style={{width:`${Math.max(wrong?3:0,100*wrong/max)}%`,background:wrong===max?'var(--lime)':'#7c87ba'}}/></div></div>)}</div>;
-}
-function ReviewPanel({record,onAgain}:{record:PracticeRecord;onAgain:()=>void}){
- const percent=Math.round(100*record.correct/record.total);
- return <><SectionHeading title="Session complete" description="Review every explanation. That's where the learning happens." action={<button className="btn ghost" onClick={onAgain}><RotateCcw size={16}/> New session</button>}/><section className="card"><div className="review-header"><div className="count-circle"><strong>{percent}%</strong><small>ACCURACY</small></div><h2>{record.correct} of {record.total} correct</h2><p className="muted" style={{marginTop:8}}>{record.category} · {formatMinutes(record.seconds)} of practice</p><div className="score-split" style={{justifyContent:'center',marginTop:17}}><span><strong>{record.correct}</strong> correct</span><span><strong>{record.total-record.correct}</strong> incorrect or unanswered</span><span><strong>{record.total}</strong> questions</span></div></div></section><section className="card" style={{marginTop:18}}><div className="card-title"><h3>Answer-by-answer review</h3><span className="tag">EXPLANATIONS</span></div>{record.review?.map((q,i)=><div className="review-item" key={`${q.id}-${i}`}><div className="history-card-head"><span className="muted tiny">QUESTION {i+1} · {q.category}</span><span className={`pill ${q.isCorrect?'green':'orange'}`}>{q.isCorrect?'Correct':'Review needed'}</span></div>{q.passage&&<div className="passage">{q.passage}</div>}<h4>{q.prompt}</h4>{q.options.map((op,j)=><div className={`option review-option ${j===q.correct?'correct':j===q.selected?'incorrect':''}`} key={j} style={{cursor:'default'}}><span className="option-letter">{String.fromCharCode(65+j)}</span><span>{op}</span>{j===q.correct&&<Check size={17} style={{marginLeft:'auto',color:'var(--lime)'}}/>}{j===q.selected&&j!==q.correct&&<X size={17} style={{marginLeft:'auto',color:'var(--red)'}}/>}</div>)}<div className="answer-feedback"><strong>{q.selected===-1?'Not answered':q.isCorrect?'Well done!':'Correct answer: '+String.fromCharCode(65+q.correct)}</strong><p style={{marginTop:6}}>{q.explanation}</p></div></div>)}</section></>;
+  const viewProps = { ...controller, data };
+  const menuItems: { id: Page; label: string; icon: typeof LayoutDashboard }[] =
+    [
+      { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { id: "classrooms", label: "Classrooms", icon: School },
+      { id: "practice", label: "Practice Lab", icon: BookOpen },
+      { id: "mistakes", label: "Mistake Notebook", icon: BookMarked },
+      { id: "insights", label: "Analytics", icon: ChartColumn },
+      { id: "daily", label: "Smart Daily Plan", icon: ClipboardList },
+      { id: "tutor", label: "SAT Tutor", icon: MessageCircle },
+      { id: "calculator", label: "Math Graphing Lab", icon: Calculator },
+      { id: "history", label: "Test History", icon: History },
+      { id: "plan", label: "Study Planner", icon: ClipboardList },
+      { id: "settings", label: "Settings", icon: Settings },
+    ];
+  const pageTitles: Record<Page, string> = {
+    dashboard: "Overview",
+    practice: "Practice Lab",
+    history: "Test History",
+    plan: "Study Plan",
+    settings: "Settings",
+    "add-test": "Log a test",
+    classrooms: "Classrooms",
+    mistakes: "Mistake Notebook",
+    insights: "Analytics",
+    daily: "Smart Daily Plan",
+    tutor: "SAT Tutor",
+    calculator: "Math Graphing Lab",
+  };
+  return (
+    <>
+      <div className="layout">
+        <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
+          <div style={{ display: "flex", alignItems: "center" }}>
+            <Brand />
+            <button
+              className="sidebar-close"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close menu"
+            >
+              ×
+            </button>
+          </div>
+          <div className="caption-label">WORKSPACE</div>
+          <nav className="nav" aria-label="Main navigation">
+            {menuItems.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                className={`nav-btn ${page === id ? "active" : ""}`}
+                onClick={() => navigate(id)}
+              >
+                <span className="icon">
+                  <Icon size={19} />
+                </span>
+                {label}
+              </button>
+            ))}
+          </nav>
+          <div className="sidebar-bottom">
+            <div className="mini-goal">
+              <div className="small">YOUR TARGET SCORE</div>
+              <strong>
+                {fmt(data.target)}{" "}
+                <span style={{ color: "var(--lime)", fontSize: 17 }}>◎</span>
+              </strong>
+              <div className="goalbar">
+                <span
+                  style={{
+                    width:
+                      total === null
+                        ? "0%"
+                        : `${Math.min(100, (100 * total) / data.target)}%`,
+                  }}
+                />
+              </div>
+              <div className="small">
+                {total !== null
+                  ? `${fmt(total)} latest score · ${gap} to go`
+                  : "Log a test to begin"}
+              </div>
+            </div>
+            <div className="user-mini">
+              <div className="avatar">
+                {data.name.slice(0, 1).toUpperCase()}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <strong>{data.name}</strong>
+                <small>
+                  {mode === "demo"
+                    ? "Demo workspace"
+                    : mode === "cloud"
+                      ? accountRole === "instructor"
+                        ? "Instructor account"
+                        : "Student account"
+                      : "Local workspace"}
+                </small>
+              </div>
+              <button
+                className="text-btn"
+                onClick={logout}
+                aria-label="Sign out"
+                title="Sign out"
+              >
+                <LogOut size={18} />
+              </button>
+            </div>
+          </div>
+        </aside>
+        <div className="main">
+          <header className="topbar">
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <button
+                className="mobile-menu"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Open navigation"
+              >
+                <Menu size={20} />
+              </button>
+              <div>
+                <div className="eyebrow">
+                  SAT STUDIO / {page.replace("-", " ")}
+                </div>
+                <h1>{pageTitles[page]}</h1>
+              </div>
+            </div>
+            <div className="top-right">
+              {mode === "demo" && <span className="demo-badge">DEMO</span>}
+              <span className="saved-indicator">
+                {saving
+                  ? "Saving…"
+                  : mode === "cloud"
+                    ? "Cloud workspace"
+                    : "Saved in browser"}
+              </span>
+              <span className="date-chip">{displayDate(dateToday())}</span>
+              <button
+                className="btn small primary"
+                onClick={() => navigate("add-test")}
+              >
+                <Plus size={16} /> Log a test
+              </button>
+            </div>
+          </header>
+          <main className="content">
+            {page === "dashboard" && <DashboardView {...viewProps} />}
+            {page === "add-test" && <AddTestView {...viewProps} />}
+            {page === "history" && <HistoryView {...viewProps} />}
+            {page === "plan" && <PlanView {...viewProps} />}
+            {page === "practice" && <PracticeView {...viewProps} />}
+            {page === "classrooms" && <ClassroomsView {...viewProps} />}
+            {page === "mistakes" && <MistakesView {...viewProps} />}
+            {page === "insights" && <InsightsView {...viewProps} />}
+            {page === "daily" && <DailyView {...viewProps} />}
+            {page === "tutor" && <TutorView {...viewProps} />}
+            {page === "calculator" && <CalculatorView />}
+            {page === "settings" && <SettingsView {...viewProps} />}
+          </main>
+          <footer className="footer-small" style={{ padding: "0 30px 24px" }}>
+            SAT Studio is an independent educational portfolio project, not
+            affiliated with or endorsed by College Board.
+          </footer>
+        </div>
+      </div>
+      {toastMessage && <Toast {...toastMessage} />}
+    </>
+  );
 }

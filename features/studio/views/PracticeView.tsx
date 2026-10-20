@@ -1,0 +1,289 @@
+"use client";
+import { SectionHeading, buttonIcon } from "@/components/ui/StudioUI";
+import { startSetup, type SectionChoice } from "@/features/studio/model";
+import { ReviewPanel } from "@/features/studio/ReviewPanel";
+import { MATH_CATEGORIES, RW_CATEGORIES, formatMinutes } from "@/lib/core";
+import {
+  ArrowRight,
+  BookOpen,
+  Brain,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  Sparkles,
+  Timer,
+} from "lucide-react";
+
+import type { StudioViewProps } from "../useStudioController";
+export function PracticeView({
+  review,
+  setReview,
+  setPractice,
+  practice,
+  elapsed,
+  practiceBusy,
+  finishPractice,
+  beginPractice,
+}: Pick<
+  StudioViewProps,
+  | "review"
+  | "setReview"
+  | "setPractice"
+  | "practice"
+  | "elapsed"
+  | "practiceBusy"
+  | "finishPractice"
+  | "beginPractice"
+>) {
+  return review ? (
+    <ReviewPanel
+      record={review}
+      onAgain={() => {
+        setReview(null);
+        setPractice(startSetup());
+      }}
+    />
+  ) : practice.questions ? (
+    <>
+      <SectionHeading
+        title="Practice in progress"
+        description="Work through the questions and review the explanations after submitting."
+        action={
+          <span className="session-tag">
+            <Timer size={13} style={{ verticalAlign: "middle" }} />{" "}
+            {practice.timerMinutes
+              ? `Remaining ${formatMinutes(Math.max(0, practice.timerMinutes * 60 - elapsed))}`
+              : formatMinutes(elapsed)}
+          </span>
+        }
+      />
+      <div className="card practice-setup">
+        <div className="session-top">
+          <span className="question-count">
+            QUESTION {practice.index + 1} OF {practice.questions.length}
+          </span>
+          <span className="tag">
+            {practice.questions[practice.index].category}
+          </span>
+        </div>
+        <div className="progress-track">
+          <div
+            style={{
+              width: `${(100 * (practice.index + 1)) / practice.questions.length}%`,
+            }}
+          />
+        </div>
+        <div
+          style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 18 }}
+        >
+          {practice.questions.map((q, i) => (
+            <button
+              key={q.id}
+              className={`filter-btn ${practice.index === i ? "selected" : ""}`}
+              style={{
+                padding: "6px 10px",
+                minWidth: 35,
+                borderColor:
+                  practice.answers[q.id] !== undefined ? "#9de584" : undefined,
+              }}
+              onClick={() => setPractice((p) => ({ ...p, index: i }))}
+            >
+              {i + 1}
+            </button>
+          ))}
+        </div>
+        {practice.timerMinutes > 0 && elapsed >= practice.timerMinutes * 60 && (
+          <div className="notice">
+            Time is up. Submit your answers to complete this practice.
+          </div>
+        )}
+        {practice.questions[practice.index].passage && (
+          <div className="passage">
+            {practice.questions[practice.index].passage}
+          </div>
+        )}
+        <div className="question-title">
+          {practice.questions[practice.index].prompt}
+        </div>
+        {practice.questions[practice.index].options.map((option, i) => (
+          <button
+            key={`${practice.questions![practice.index].id}-${i}`}
+            className={`option ${practice.answers[practice.questions![practice.index].id] === i ? "selected" : ""}`}
+            onClick={() =>
+              setPractice((p) => ({
+                ...p,
+                answers: { ...p.answers, [p.questions![p.index].id]: i },
+              }))
+            }
+          >
+            <span className="option-letter">{String.fromCharCode(65 + i)}</span>
+            <span>{option}</span>
+          </button>
+        ))}
+        <div className="practice-bottom">
+          <button
+            className="btn ghost"
+            disabled={practice.index === 0}
+            onClick={() => setPractice((p) => ({ ...p, index: p.index - 1 }))}
+          >
+            <ChevronLeft size={15} /> Previous
+          </button>
+          <span className="question-count">
+            {Object.keys(practice.answers).length} / {practice.questions.length}{" "}
+            answered
+          </span>
+          {practice.index === practice.questions.length - 1 ||
+          !!(practice.timerMinutes && elapsed >= practice.timerMinutes * 60) ? (
+            <button
+              className="btn primary"
+              disabled={practiceBusy}
+              onClick={finishPractice}
+            >
+              {practiceBusy ? "Grading…" : "Submit answers"}{" "}
+              <CheckCircle2 size={17} />
+            </button>
+          ) : (
+            <button
+              className="btn primary"
+              onClick={() => setPractice((p) => ({ ...p, index: p.index + 1 }))}
+            >
+              Next <ChevronRight size={15} />
+            </button>
+          )}
+        </div>
+        <div style={{ textAlign: "center", marginTop: 18 }}>
+          <button
+            className="btn-link"
+            onClick={() => {
+              if (confirm("End this session without saving?"))
+                setPractice(startSetup());
+            }}
+          >
+            End session
+          </button>
+        </div>
+      </div>
+    </>
+  ) : (
+    <>
+      <SectionHeading
+        title="Build your next breakthrough"
+        description="Choose a focus, set your question count, and practice with original SAT-style questions."
+      />
+      <section className="card practice-setup">
+        <div className="card-title">
+          <h3>1. Choose your practice section</h3>
+          <span className="tag lime">98 ORIGINAL QUESTIONS</span>
+        </div>
+        <div className="practice-options">
+          {[
+            { key: "rw", name: "Reading & Writing", Icon: BookOpen },
+            { key: "math", name: "Math", Icon: Brain },
+            { key: "all", name: "Mixed practice", Icon: Sparkles },
+          ].map(({ key, name, Icon }) => (
+            <button
+              key={key}
+              className={`filter-btn ${practice.section === key ? "selected" : ""}`}
+              onClick={() =>
+                setPractice((p) => ({
+                  ...p,
+                  section: key as SectionChoice,
+                  category: "all",
+                }))
+              }
+            >
+              <Icon
+                size={15}
+                style={{ verticalAlign: "middle", marginRight: 6 }}
+              />
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="hr" />
+        <div className="card-title">
+          <h3>2. Focus on a topic</h3>
+          <span className="tag">OPTIONAL</span>
+        </div>
+        <div className="practice-options">
+          {[
+            "all",
+            ...(practice.section === "rw"
+              ? RW_CATEGORIES
+              : practice.section === "math"
+                ? MATH_CATEGORIES
+                : [...RW_CATEGORIES, ...MATH_CATEGORIES]),
+          ].map((c) => (
+            <button
+              key={c}
+              className={`filter-btn ${practice.category === c ? "selected" : ""}`}
+              onClick={() => setPractice((p) => ({ ...p, category: c }))}
+            >
+              {c === "all" ? "All topics" : c}
+            </button>
+          ))}
+        </div>
+        <div className="hr" />
+        <div className="card-title">
+          <h3>3. Set your session length</h3>
+        </div>
+        <div className="practice-options">
+          {[5, 8, 10, 12, 20, 27].map((n) => (
+            <button
+              key={n}
+              className={`filter-btn ${practice.count === n ? "selected" : ""}`}
+              onClick={() => setPractice((p) => ({ ...p, count: n }))}
+            >
+              {n} questions
+            </button>
+          ))}
+        </div>
+        <div className="hr" />
+        <div className="card-title">
+          <h3>4. Choose difficulty</h3>
+        </div>
+        <div className="practice-options">
+          {(["all", "easy", "medium", "hard"] as const).map((d) => (
+            <button
+              key={d}
+              className={`filter-btn ${practice.difficulty === d ? "selected" : ""}`}
+              onClick={() => setPractice((p) => ({ ...p, difficulty: d }))}
+            >
+              {d === "all" ? "All levels" : d[0].toUpperCase() + d.slice(1)}
+            </button>
+          ))}
+        </div>
+        <div className="hr" />
+        <div className="card-title">
+          <h3>5. Session timer</h3>
+        </div>
+        <div className="practice-options">
+          {[0, 15, 25, 32, 35, 60].map((n) => (
+            <button
+              key={n}
+              className={`filter-btn ${practice.timerMinutes === n ? "selected" : ""}`}
+              onClick={() => setPractice((p) => ({ ...p, timerMinutes: n }))}
+            >
+              {n === 0 ? "Untimed" : `${n} min`}
+            </button>
+          ))}
+        </div>
+        <div className="notice">
+          <strong>Practice scores ≠ official SAT scores.</strong> Questions are
+          independently written examples; this session grades question accuracy
+          but does not estimate a College Board scaled score.
+        </div>
+        <button
+          className="btn primary wide"
+          onClick={beginPractice}
+          disabled={practiceBusy}
+        >
+          <Play size={18} />{" "}
+          {practiceBusy ? "Preparing questions…" : "Start practice session"}{" "}
+          {buttonIcon(ArrowRight)}
+        </button>
+      </section>
+    </>
+  );
+}

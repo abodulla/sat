@@ -1,0 +1,301 @@
+"use client";
+import { isRW, startSetup, type Page } from "@/features/studio/model";
+import { dateToday } from "@/lib/client/format";
+import type { Data, PracticeRecord, TestRecord } from "@/lib/core";
+import {
+  MATH_CATEGORIES,
+  RW_CATEGORIES,
+  nextRecommendation,
+  progressTests,
+  sumScore,
+  totalsByCategory,
+  validScore,
+  weakestArea,
+} from "@/lib/core";
+import type { FormEvent } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { usePracticeSession } from "./usePracticeSession";
+import { useWorkspace } from "./useWorkspace";
+export function useStudioController() {
+  const [tutorQuestion, setTutorQuestion] = useState<string | null>(null);
+
+  const [page, setPage] = useState<Page>("dashboard");
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<{
+    message: string;
+    error: boolean;
+  } | null>(null);
+
+  const [historyFilter, setHistoryFilter] = useState<
+    "all" | "tests" | "practice"
+  >("all");
+  const [testInput, setTestInput] = useState({
+    date: dateToday(),
+    rw: "",
+    math: "",
+    source: "Bluebook practice",
+    notes: "",
+    mistakes: Object.fromEntries(RW_CATEGORIES.map((c) => [c, "0"])) as Record<
+      string,
+      string
+    >,
+  });
+  const [taskText, setTaskText] = useState("");
+  const [taskCategory, setTaskCategory] = useState<string>("General");
+
+  const toastRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = useCallback((message: string, error = false) => {
+    setToastMessage({ message, error });
+    if (toastRef.current) clearTimeout(toastRef.current);
+    toastRef.current = setTimeout(() => setToastMessage(null), 4200);
+  }, []);
+  const {
+    mode,
+    cloudEnabled,
+    accountRole,
+    data,
+    setData,
+    authMode,
+    setAuthMode,
+    authInput,
+    setAuthInput,
+    authBusy,
+    instructorInvite,
+    setInstructorInvite,
+    instructorUpgradeBusy,
+    saving,
+    profileName,
+    setProfileName,
+    profileTarget,
+    setProfileTarget,
+    changeData,
+    initLocal,
+    signin,
+    upgradeInstructor,
+    logout,
+    updateProfile,
+    loadBackup,
+  } = useWorkspace({
+    showToast,
+    onDashboard: () => setPage("dashboard"),
+    onLogout: () => {
+      setReview(null);
+      setPractice(startSetup());
+      setPage("dashboard");
+    },
+  });
+  const {
+    practice,
+    setPractice,
+    elapsed,
+    practiceBusy,
+    review,
+    setReview,
+    beginPractice,
+    finishPractice,
+  } = usePracticeSession({ changeData, showToast });
+
+  const tests = useMemo(() => (data ? progressTests(data.tests) : []), [data]);
+  const current = tests.at(-1),
+    previous = tests.at(-2);
+  const total = current ? sumScore(current) : null;
+  const gap = data && total !== null ? Math.max(0, data.target - total) : null;
+  const change =
+    current && previous ? sumScore(current) - sumScore(previous) : null;
+  const totals = useMemo(() => (data ? totalsByCategory(data) : null), [data]);
+  const weakest = useMemo(() => (data ? weakestArea(data) : null), [data]);
+  const recommendation = useMemo(
+    () => (data ? nextRecommendation(data) : null),
+    [data],
+  );
+  const completed = data?.tasks.filter((t) => t.done).length ?? 0;
+  const navigate = (to: Page) => {
+    setPage(to);
+    setMobileOpen(false);
+    if (to !== "practice") {
+      setPractice(startSetup());
+      setReview(null);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const saveTest = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const rw = Number(testInput.rw),
+      math = Number(testInput.math);
+    if (!validScore(rw) || !validScore(math)) {
+      showToast("Section scores must be 200–800 in 10-point increments.", true);
+      return;
+    }
+    if (
+      testInput.date > dateToday() ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(testInput.date)
+    ) {
+      showToast("Choose a valid test date that is not in the future.", true);
+      return;
+    }
+    const mistakes: Record<string, number> = {};
+    for (const cat of RW_CATEGORIES) {
+      const n = Number(testInput.mistakes[cat]);
+      if (!Number.isInteger(n) || n < 0 || n > 27) {
+        showToast("Each mistake count must be between 0 and 27.", true);
+        return;
+      }
+      mistakes[cat] = n;
+    }
+    const record: TestRecord = {
+      id: crypto.randomUUID(),
+      date: testInput.date,
+      rw,
+      math,
+      source: testInput.source.slice(0, 80),
+      notes: testInput.notes.slice(0, 500),
+      mistakes,
+    };
+    changeData((d) => ({ ...d, tests: [...d.tests, record] }));
+    setTestInput({
+      date: dateToday(),
+      rw: "",
+      math: "",
+      source: "Bluebook practice",
+      notes: "",
+      mistakes: Object.fromEntries(RW_CATEGORIES.map((c) => [c, "0"])),
+    });
+    navigate("history");
+    showToast("Practice test added to your history.");
+  };
+  const deleteTest = (id: string) => {
+    if (!confirm("Delete this test result? This cannot be undone.")) return;
+    changeData((d) => ({ ...d, tests: d.tests.filter((t) => t.id !== id) }));
+    showToast("Test removed.");
+  };
+  const addTask = (title: string, category = "General") => {
+    const value = title.trim();
+    if (value.length < 3) {
+      showToast("Enter a task with at least 3 characters.", true);
+      return;
+    }
+    if (value.length > 120) {
+      showToast("Task title is too long.", true);
+      return;
+    }
+    changeData((d) => ({
+      ...d,
+      tasks: [
+        {
+          id: crypto.randomUUID(),
+          title: value,
+          category,
+          done: false,
+          createdAt: new Date().toISOString(),
+        },
+        ...d.tasks,
+      ],
+    }));
+    showToast("Task added to your study plan.");
+  };
+  const toggleTask = (id: string, done: boolean) =>
+    changeData((d) => ({
+      ...d,
+      tasks: d.tasks.map((t) => (t.id === id ? { ...t, done } : t)),
+    }));
+  const deleteTask = (id: string) =>
+    changeData((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== id) }));
+
+  const openReview = (record: PracticeRecord) => {
+    if (record.review?.length) {
+      setReview(record);
+      setPractice(startSetup());
+      navigate("practice");
+      setReview(record);
+    } else
+      showToast(
+        "This session was imported without detailed answer review.",
+        true,
+      );
+  };
+  const focusPractice = (cat: string) => {
+    setPractice({
+      ...startSetup(),
+      section: isRW(cat)
+        ? "rw"
+        : MATH_CATEGORIES.some((c) => c === cat)
+          ? "math"
+          : "all",
+      category: cat,
+      count: 8,
+    });
+    setReview(null);
+    navigate("practice");
+  };
+
+  return {
+    mode,
+    data,
+    authMode,
+    setAuthMode,
+    signin,
+    authInput,
+    setAuthInput,
+    authBusy,
+    cloudEnabled,
+    initLocal,
+    toastMessage,
+    mobileOpen,
+    setMobileOpen,
+    page,
+    navigate,
+    total,
+    gap,
+    accountRole,
+    logout,
+    saving,
+    change,
+    current,
+    tests,
+    totals,
+    weakest,
+    recommendation,
+    focusPractice,
+    completed,
+    saveTest,
+    testInput,
+    setTestInput,
+    setHistoryFilter,
+    historyFilter,
+    deleteTest,
+    openReview,
+    addTask,
+    setPractice,
+    taskText,
+    taskCategory,
+    setTaskText,
+    setTaskCategory,
+    toggleTask,
+    deleteTask,
+    review,
+    setReview,
+    practice,
+    elapsed,
+    practiceBusy,
+    finishPractice,
+    beginPractice,
+    showToast,
+    changeData,
+    setTutorQuestion,
+    tutorQuestion,
+    updateProfile,
+    profileName,
+    setProfileName,
+    profileTarget,
+    setProfileTarget,
+    loadBackup,
+    upgradeInstructor,
+    instructorInvite,
+    setInstructorInvite,
+    instructorUpgradeBusy,
+  };
+}
+export type StudioViewProps = ReturnType<typeof useStudioController> & {
+  data: Data;
+};

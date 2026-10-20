@@ -1,0 +1,111 @@
+"use client";
+import { fmtDate, Head, Note } from "@/features/academy/shared";
+import { wrongAnswers } from "@/lib/academy";
+import type { Data } from "@/lib/core";
+import { ArrowRight } from "lucide-react";
+import { useState } from "react";
+export function MistakePanel({
+  data,
+  onFocus,
+  onTutor,
+}: {
+  data: Data;
+  onFocus: (category: string) => void;
+  onTutor: (questionId: string) => void;
+}) {
+  const wrong = wrongAnswers(data);
+  const [cat, setCat] = useState("all");
+  const [show, setShow] = useState<string | null>(null);
+  const filtered = wrong.filter(
+    (x) => cat === "all" || x.review.category === cat,
+  );
+  const counts = [...new Set(wrong.map((x) => x.review.category))];
+  return (
+    <>
+      <Head
+        title="Mistake Notebook"
+        description="Every missed question is an opportunity. Review explanations, then retry the topic."
+      />
+      <div className="academy-metrics">
+        <div className="card">
+          <span className="muted">Questions to review</span>
+          <strong>{wrong.length}</strong>
+        </div>
+        <div className="card">
+          <span className="muted">Weakest topic</span>
+          <strong style={{ fontSize: 18 }}>{counts[0] || "Not yet"}</strong>
+        </div>
+        <div className="card">
+          <span className="muted">Reviewed sessions</span>
+          <strong>
+            {data.practices.filter((p) => p.review?.length).length}
+          </strong>
+        </div>
+      </div>
+      <div className="card">
+        <div className="academy-controls">
+          <label className="academy-select-label">
+            Topic
+            <select value={cat} onChange={(e) => setCat(e.target.value)}>
+              <option value="all">All mistakes</option>
+              {counts.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="btn primary"
+            onClick={() =>
+              onFocus(cat === "all" ? (counts[0] ?? "Craft & Structure") : cat)
+            }
+          >
+            Practice weak topic <ArrowRight size={15} />
+          </button>
+        </div>
+        {filtered.length === 0 ? (
+          <Note>
+            Your notebook fills automatically when you answer practice questions
+            incorrectly. Start a practice session to get your first review.
+          </Note>
+        ) : (
+          <div className="academy-stack">
+            {filtered.map(({ review: r, practice: p }, index) => (
+              <article
+                className="academy-question"
+                key={`${p.id}-${r.id}-${index}`}
+              >
+                <div className="academy-row">
+                  <span className="tag">{r.category}</span>
+                  <small className="muted">{fmtDate(p.date)}</small>
+                </div>
+                <h3>{r.prompt}</h3>
+                <div className="academy-answer wrong">
+                  Your answer:{" "}
+                  {r.selected < 0 ? "Skipped" : r.options[r.selected]}
+                </div>
+                <div className="academy-answer good">
+                  Correct: {r.options[r.correct]}
+                </div>
+                <button
+                  className="btn ghost small"
+                  onClick={() => setShow(show === r.id ? null : r.id)}
+                >
+                  {show === r.id ? "Hide explanation" : "Explain this mistake"}
+                </button>
+                {show === r.id && (
+                  <p className="academy-explanation">{r.explanation}</p>
+                )}
+                <button
+                  className="btn ghost small"
+                  onClick={() => onTutor(r.id)}
+                >
+                  Discuss with tutor
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,21 @@
+/** Shared browser HTTP adapter. Keeps request verification and error handling consistent. */
+export async function request<T>(
+  url: string,
+  method = "GET",
+  payload?: unknown,
+): Promise<T> {
+  const response = await fetch(url, {
+    method,
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: {
+      "X-SAT-Request": "1",
+      ...(payload === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok)
+    throw new Error(result.error ?? `Request failed (${response.status}).`);
+  return result as T;
+}

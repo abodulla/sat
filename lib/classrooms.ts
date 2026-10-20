@@ -1,84 +1,374 @@
-import 'server-only';
-import {randomBytes,randomUUID} from 'node:crypto';
-import {kvGet,kvSet,kvSetNX,type Account} from './cloud';
-import {questions,publicQuestion} from './questions';
-import {gradePractice} from './scoring';
-import {classLeaderboard,sanitizeAssignment,type Classroom,type ClassAssignment,type ClassQuestion,type ClassroomSubmission,type Difficulty,type AssignmentKind} from './academy';
-import type {Question} from './core';
-import {canCreateClassroom,canJoinClassroom} from './roles';
+import "server-only";
+import { randomBytes, randomUUID } from "node:crypto";
+import { kvGet, kvSet, kvSetNX, type Account } from "./cloud";
+import { questions, publicQuestion } from "./questions";
+import { gradePractice } from "./scoring";
+import {
+  classLeaderboard,
+  sanitizeAssignment,
+  type Classroom,
+  type ClassAssignment,
+  type ClassQuestion,
+  type ClassroomSubmission,
+  type Difficulty,
+  type AssignmentKind,
+} from "./academy";
+import type { Question } from "./core";
+import { canCreateClassroom, canJoinClassroom } from "./roles";
 
-const indexKey=(uid:string)=>`academy-index:${uid}`;
-const roomKey=(id:string)=>`academy-room:${id}`;
-const attemptKey=(room:string,assignment:string,uid:string)=>`academy-attempt:${room}:${assignment}:${uid}`;
-const clean=(x:unknown,max=120)=>String(x??'').trim().slice(0,max);
-export function allowedRole(room:Classroom,user:Account):'teacher'|'student'|null{return room.teacherId===user.id&&canCreateClassroom(user.role)?'teacher':room.members.some(m=>m.id===user.id)&&canJoinClassroom(user.role)?'student':null;}
-export async function userClassrooms(uid:string){const ids=await kvGet<string[]>(indexKey(uid))??[];const rooms=await Promise.all(ids.slice(0,40).map(id=>kvGet<Classroom>(roomKey(id))));return rooms.filter((room):room is Classroom=>!!room).map(room=>({id:room.id,name:room.name,description:room.description,code:room.teacherId===uid?room.code:null,teacherName:room.teacherName,role:room.teacherId===uid?'teacher':'student',students:room.members.length,assignments:room.assignments.length,completed:room.submissions.filter(s=>s.studentId===uid).length}));}
-async function addIndex(userId:string,id:string){const current=await kvGet<string[]>(indexKey(userId))??[];if(!current.includes(id))await kvSet(indexKey(userId),[...current,id].slice(-40));}
-export async function createClassroom(user:Account,name:string,description:string){
- if(!canCreateClassroom(user.role))throw Error('Only instructor accounts can create classrooms.');
- if(name.length<3||name.length>85)throw Error('Classroom name must be 3–85 characters.');
- const id=randomUUID();let code='';let reserved=false;
- for(let i=0;i<8;i++){code=randomBytes(5).toString('hex').toUpperCase();if(await kvSetNX('academy-code:'+code,id)){reserved=true;break;}}
- if(!reserved)throw Error('Could not generate classroom code. Try again.');
- const room:Classroom={id,name,description:description.slice(0,500),teacherId:user.id,teacherName:user.name,code,createdAt:new Date().toISOString(),members:[],assignments:[],submissions:[]};
- await kvSet(roomKey(id),room);await addIndex(user.id,id);return room;
+const indexKey = (uid: string) => `academy-index:${uid}`;
+const roomKey = (id: string) => `academy-room:${id}`;
+const attemptKey = (room: string, assignment: string, uid: string) =>
+  `academy-attempt:${room}:${assignment}:${uid}`;
+const clean = (x: unknown, max = 120) =>
+  String(x ?? "")
+    .trim()
+    .slice(0, max);
+export function allowedRole(
+  room: Classroom,
+  user: Account,
+): "teacher" | "student" | null {
+  return room.teacherId === user.id && canCreateClassroom(user.role)
+    ? "teacher"
+    : room.members.some((m) => m.id === user.id) && canJoinClassroom(user.role)
+      ? "student"
+      : null;
 }
-export async function joinClassroom(user:Account,rawCode:string){if(!canJoinClassroom(user.role))throw Error('Only student accounts can join classrooms.');const code=rawCode.toUpperCase().replace(/\s/g,'');if(!/^[A-F0-9]{10}$/.test(code))throw Error('Enter a valid 10-character classroom code.');const id=await kvGet<string>('academy-code:'+code);if(!id)throw Error('Classroom code not found.');const room=await kvGet<Classroom>(roomKey(id));if(!room)throw Error('Classroom no longer exists.');if(room.teacherId===user.id)throw Error('You already own this classroom.');if(!room.members.some(m=>m.id===user.id)){if(room.members.length>=200)throw Error('Classroom is full.');room.members.push({id:user.id,name:user.name,joinedAt:new Date().toISOString()});await kvSet(roomKey(id),room);}await addIndex(user.id,id);return room;}
-export async function getRoomForUser(id:string,user:Account){if(!/^[a-f\d-]{36}$/i.test(id))throw Error('Invalid classroom.');const room=await kvGet<Classroom>(roomKey(id));if(!room)throw Error('Classroom not found.');const role=allowedRole(room,user);if(!role)throw Error('You are not enrolled in this classroom.');return {room,role};}
-export function safeRoom(room:Classroom,role:'teacher'|'student',uid:string){
- return {id:room.id,name:room.name,description:room.description,teacherName:room.teacherName,createdAt:room.createdAt,role,code:role==='teacher'?room.code:null,
- members:role==='teacher'?room.members:[],assignments:room.assignments.map(a=>({...sanitizeAssignment(a),questions:[],customQuestionCount:a.customQuestions.length,count:a.questionIds.length+a.customQuestions.length})),
- submissions:role==='teacher'?room.submissions:room.submissions.filter(s=>s.studentId===uid),leaderboard:classLeaderboard(room)};
+export async function userClassrooms(uid: string) {
+  const ids = (await kvGet<string[]>(indexKey(uid))) ?? [];
+  const rooms = await Promise.all(
+    ids.slice(0, 40).map((id) => kvGet<Classroom>(roomKey(id))),
+  );
+  return rooms
+    .filter((room): room is Classroom => !!room)
+    .map((room) => ({
+      id: room.id,
+      name: room.name,
+      description: room.description,
+      code: room.teacherId === uid ? room.code : null,
+      teacherName: room.teacherName,
+      role: room.teacherId === uid ? "teacher" : "student",
+      students: room.members.length,
+      assignments: room.assignments.length,
+      completed: room.submissions.filter((s) => s.studentId === uid).length,
+    }));
 }
-export async function addAssignment(room:Classroom,user:Account,input:Record<string,unknown>){
- if(!canCreateClassroom(user.role)||room.teacherId!==user.id)throw Error('Only the classroom instructor can create assignments.');
- const title=clean(input.title,120),description=clean(input.description,1200),kind=clean(input.kind,20) as AssignmentKind;
- if(title.length<3)throw Error('Enter an assignment title (3+ characters).');
- if(!['assignment','quiz','exam'].includes(kind))throw Error('Invalid activity kind.');
- const section=clean(input.section,10) as 'rw'|'math'|'all';if(!['rw','math','all'].includes(section))throw Error('Invalid section.');
- const difficulty=clean(input.difficulty,10) as Difficulty;if(!['all','easy','medium','hard'].includes(difficulty))throw Error('Invalid difficulty.');
- const count=Number(input.count),durationMinutes=Number(input.durationMinutes);if(!Number.isInteger(count)||count<1||count>40||!Number.isInteger(durationMinutes)||durationMinutes<1||durationMinutes>180)throw Error('Invalid question count or time limit.');
- const dueAt=clean(input.dueAt,36)||null;if(dueAt&&(!Number.isFinite(Date.parse(dueAt))||dueAt.length<16))throw Error('Invalid deadline.');
- const rights=input.materialsDeclaration==='authorized'?'authorized':input.materialsDeclaration==='original'?'original':null;
- if(!rights)throw Error('Confirm content is original or you have redistribution rights.');
- const pool=questions.filter(q=>(section==='all'||q.section===section)&&(difficulty==='all'||q.difficulty.toLowerCase()===difficulty));
- const seed=[...pool].sort(()=>Math.random()-.5);
- const customQuestions:ClassQuestion[]=[];
- if(Array.isArray(input.customQuestions))for(const raw of input.customQuestions.slice(0,40)){
-  if(typeof raw!=='object'||raw===null)throw Error('Invalid custom question.');const q=raw as Record<string,unknown>;
-  const prompt=clean(q.prompt,1800),passage=clean(q.passage,2500),explanation=clean(q.explanation,1800);
-  const options=Array.isArray(q.options)?q.options.map(x=>clean(x,500)):[];
-  const correct=Number(q.correct),qSection=clean(q.section,10) as 'rw'|'math';
-  if(prompt.length<8||options.length!==4||options.some(o=>!o)||!Number.isInteger(correct)||correct<0||correct>3||!['rw','math'].includes(qSection)||explanation.length<8)throw Error('Every teacher question needs a prompt, four options, one correct answer, and an explanation.');
-  customQuestions.push({id:'teacher-'+randomUUID(),section:qSection,category:clean(q.category,90)||'Teacher material',difficulty,passage,prompt,options,correct,explanation});
- }
- const needed=Math.max(0,count-customQuestions.length),questionIds=seed.slice(0,needed).map(q=>q.id);
- if(questionIds.length+customQuestions.length===0)throw Error('No questions match these filters.');
- const assignment:ClassAssignment={id:randomUUID(),title,description,kind,section,difficulty,questionIds,customQuestions:customQuestions.slice(0,count),durationMinutes,dueAt,createdAt:new Date().toISOString(),materialsDeclaration:rights};
- if(room.assignments.length>=150)throw Error('Classroom activity limit reached.');room.assignments.push(assignment);await kvSet(roomKey(room.id),room);return assignment;
+async function addIndex(userId: string, id: string) {
+  const current = (await kvGet<string[]>(indexKey(userId))) ?? [];
+  if (!current.includes(id))
+    await kvSet(indexKey(userId), [...current, id].slice(-40));
 }
-export function assignmentBank(a:ClassAssignment):Question[]{const bank=questions.filter(q=>a.questionIds.includes(q.id));return [...bank,...a.customQuestions as Question[]];}
-export async function startAttempt(room:Classroom,user:Account,assignmentId:string){
- if(!canJoinClassroom(user.role)||allowedRole(room,user)!=='student')throw Error('Only enrolled students can take assignments.');const a=room.assignments.find(a=>a.id===assignmentId);if(!a)throw Error('Activity not found.');
- if(a.dueAt&&Date.now()>Date.parse(a.dueAt))throw Error('This activity is past its deadline.');
- if(room.submissions.some(s=>s.assignmentId===assignmentId&&s.studentId===user.id))throw Error('You already submitted this activity.');
- const key=attemptKey(room.id,a.id,user.id);let startedAt=await kvGet<string>(key);
- if(!startedAt){startedAt=new Date().toISOString();await kvSetNX(key,startedAt);startedAt=await kvGet<string>(key)??startedAt;}
- if(Date.now()>Date.parse(startedAt)+a.durationMinutes*60000+60000)throw Error('This timed attempt has expired. Ask your teacher for a new assignment.');
- const bank=assignmentBank(a);return {assignment:{id:a.id,title:a.title,description:a.description,kind:a.kind,durationMinutes:a.durationMinutes,dueAt:a.dueAt},startedAt,questions:bank.map(publicQuestion)};
+export async function createClassroom(
+  user: Account,
+  name: string,
+  description: string,
+) {
+  if (!canCreateClassroom(user.role))
+    throw Error("Only instructor accounts can create classrooms.");
+  if (name.length < 3 || name.length > 85)
+    throw Error("Classroom name must be 3–85 characters.");
+  const id = randomUUID();
+  let code = "";
+  let reserved = false;
+  for (let i = 0; i < 8; i++) {
+    code = randomBytes(5).toString("hex").toUpperCase();
+    if (await kvSetNX("academy-code:" + code, id)) {
+      reserved = true;
+      break;
+    }
+  }
+  if (!reserved) throw Error("Could not generate classroom code. Try again.");
+  const room: Classroom = {
+    id,
+    name,
+    description: description.slice(0, 500),
+    teacherId: user.id,
+    teacherName: user.name,
+    code,
+    createdAt: new Date().toISOString(),
+    members: [],
+    assignments: [],
+    submissions: [],
+  };
+  await kvSet(roomKey(id), room);
+  await addIndex(user.id, id);
+  return room;
 }
-export async function submitAttempt(room:Classroom,user:Account,assignmentId:string,answers:{id:string;answer:number}[],optInLeaderboard:boolean,alias:string){
- const a=room.assignments.find(a=>a.id===assignmentId);if(!a)throw Error('Activity not found.');
- if(!canJoinClassroom(user.role)||room.teacherId===user.id||!room.members.some(m=>m.id===user.id))throw Error('Only enrolled students can submit.');
- if(a.dueAt&&Date.now()>Date.parse(a.dueAt))throw Error('This activity has closed.');
- if(room.submissions.some(s=>s.assignmentId===a.id&&s.studentId===user.id))throw Error('You have already submitted.');
- const startedAt=await kvGet<string>(attemptKey(room.id,a.id,user.id));if(!startedAt)throw Error('Start the activity before submitting.');
- const seconds=Math.floor((Date.now()-Date.parse(startedAt))/1000);
- if(seconds>a.durationMinutes*60+60)throw Error('Time limit exceeded.');
- const bank=assignmentBank(a);if(!Array.isArray(answers)||answers.length!==bank.length||new Set(answers.map(x=>x.id)).size!==bank.length||answers.some(x=>!bank.some(q=>q.id===x.id)))throw Error('Submit an answer or skip (-1) for every assigned question.');
- // gradePractice supports up to 12; larger activity sets are graded in chunks.
- const parts=[];for(let i=0;i<answers.length;i+=12)parts.push(gradePractice(bank,answers.slice(i,i+12)));
- const review=parts.flatMap(x=>x.review),correct=parts.reduce((x,p)=>x+p.correct,0);
- const submission:ClassroomSubmission={id:randomUUID(),assignmentId:a.id,studentId:user.id,studentName:user.name,submittedAt:new Date().toISOString(),startedAt,seconds,correct,total:review.length,review,optInLeaderboard:!!optInLeaderboard,alias:clean(alias,25)||'Learner'};
- room.submissions.push(submission);await kvSet(roomKey(room.id),room);return submission;
+export async function joinClassroom(user: Account, rawCode: string) {
+  if (!canJoinClassroom(user.role))
+    throw Error("Only student accounts can join classrooms.");
+  const code = rawCode.toUpperCase().replace(/\s/g, "");
+  if (!/^[A-F0-9]{10}$/.test(code))
+    throw Error("Enter a valid 10-character classroom code.");
+  const id = await kvGet<string>("academy-code:" + code);
+  if (!id) throw Error("Classroom code not found.");
+  const room = await kvGet<Classroom>(roomKey(id));
+  if (!room) throw Error("Classroom no longer exists.");
+  if (room.teacherId === user.id)
+    throw Error("You already own this classroom.");
+  if (!room.members.some((m) => m.id === user.id)) {
+    if (room.members.length >= 200) throw Error("Classroom is full.");
+    room.members.push({
+      id: user.id,
+      name: user.name,
+      joinedAt: new Date().toISOString(),
+    });
+    await kvSet(roomKey(id), room);
+  }
+  await addIndex(user.id, id);
+  return room;
+}
+export async function getRoomForUser(id: string, user: Account) {
+  if (!/^[a-f\d-]{36}$/i.test(id)) throw Error("Invalid classroom.");
+  const room = await kvGet<Classroom>(roomKey(id));
+  if (!room) throw Error("Classroom not found.");
+  const role = allowedRole(room, user);
+  if (!role) throw Error("You are not enrolled in this classroom.");
+  return { room, role };
+}
+export function safeRoom(
+  room: Classroom,
+  role: "teacher" | "student",
+  uid: string,
+) {
+  return {
+    id: room.id,
+    name: room.name,
+    description: room.description,
+    teacherName: room.teacherName,
+    createdAt: room.createdAt,
+    role,
+    code: role === "teacher" ? room.code : null,
+    members: role === "teacher" ? room.members : [],
+    assignments: room.assignments.map((a) => ({
+      ...sanitizeAssignment(a),
+      questions: [],
+      customQuestionCount: a.customQuestions.length,
+      count: a.questionIds.length + a.customQuestions.length,
+    })),
+    submissions:
+      role === "teacher"
+        ? room.submissions
+        : room.submissions.filter((s) => s.studentId === uid),
+    leaderboard: classLeaderboard(room),
+  };
+}
+export async function addAssignment(
+  room: Classroom,
+  user: Account,
+  input: Record<string, unknown>,
+) {
+  if (!canCreateClassroom(user.role) || room.teacherId !== user.id)
+    throw Error("Only the classroom instructor can create assignments.");
+  const title = clean(input.title, 120),
+    description = clean(input.description, 1200),
+    kind = clean(input.kind, 20) as AssignmentKind;
+  if (title.length < 3)
+    throw Error("Enter an assignment title (3+ characters).");
+  if (!["assignment", "quiz", "exam"].includes(kind))
+    throw Error("Invalid activity kind.");
+  const section = clean(input.section, 10) as "rw" | "math" | "all";
+  if (!["rw", "math", "all"].includes(section)) throw Error("Invalid section.");
+  const difficulty = clean(input.difficulty, 10) as Difficulty;
+  if (!["all", "easy", "medium", "hard"].includes(difficulty))
+    throw Error("Invalid difficulty.");
+  const count = Number(input.count),
+    durationMinutes = Number(input.durationMinutes);
+  if (
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > 40 ||
+    !Number.isInteger(durationMinutes) ||
+    durationMinutes < 1 ||
+    durationMinutes > 180
+  )
+    throw Error("Invalid question count or time limit.");
+  const dueAt = clean(input.dueAt, 36) || null;
+  if (dueAt && (!Number.isFinite(Date.parse(dueAt)) || dueAt.length < 16))
+    throw Error("Invalid deadline.");
+  const rights =
+    input.materialsDeclaration === "authorized"
+      ? "authorized"
+      : input.materialsDeclaration === "original"
+        ? "original"
+        : null;
+  if (!rights)
+    throw Error(
+      "Confirm content is original or you have redistribution rights.",
+    );
+  const pool = questions.filter(
+    (q) =>
+      (section === "all" || q.section === section) &&
+      (difficulty === "all" || q.difficulty.toLowerCase() === difficulty),
+  );
+  const seed = [...pool].sort(() => Math.random() - 0.5);
+  const customQuestions: ClassQuestion[] = [];
+  if (Array.isArray(input.customQuestions))
+    for (const raw of input.customQuestions.slice(0, 40)) {
+      if (typeof raw !== "object" || raw === null)
+        throw Error("Invalid custom question.");
+      const q = raw as Record<string, unknown>;
+      const prompt = clean(q.prompt, 1800),
+        passage = clean(q.passage, 2500),
+        explanation = clean(q.explanation, 1800);
+      const options = Array.isArray(q.options)
+        ? q.options.map((x) => clean(x, 500))
+        : [];
+      const correct = Number(q.correct),
+        qSection = clean(q.section, 10) as "rw" | "math";
+      if (
+        prompt.length < 8 ||
+        options.length !== 4 ||
+        options.some((o) => !o) ||
+        !Number.isInteger(correct) ||
+        correct < 0 ||
+        correct > 3 ||
+        !["rw", "math"].includes(qSection) ||
+        explanation.length < 8
+      )
+        throw Error(
+          "Every teacher question needs a prompt, four options, one correct answer, and an explanation.",
+        );
+      customQuestions.push({
+        id: "teacher-" + randomUUID(),
+        section: qSection,
+        category: clean(q.category, 90) || "Teacher material",
+        difficulty,
+        passage,
+        prompt,
+        options,
+        correct,
+        explanation,
+      });
+    }
+  const needed = Math.max(0, count - customQuestions.length),
+    questionIds = seed.slice(0, needed).map((q) => q.id);
+  if (questionIds.length + customQuestions.length === 0)
+    throw Error("No questions match these filters.");
+  const assignment: ClassAssignment = {
+    id: randomUUID(),
+    title,
+    description,
+    kind,
+    section,
+    difficulty,
+    questionIds,
+    customQuestions: customQuestions.slice(0, count),
+    durationMinutes,
+    dueAt,
+    createdAt: new Date().toISOString(),
+    materialsDeclaration: rights,
+  };
+  if (room.assignments.length >= 150)
+    throw Error("Classroom activity limit reached.");
+  room.assignments.push(assignment);
+  await kvSet(roomKey(room.id), room);
+  return assignment;
+}
+export function assignmentBank(a: ClassAssignment): Question[] {
+  const bank = questions.filter((q) => a.questionIds.includes(q.id));
+  return [...bank, ...(a.customQuestions as Question[])];
+}
+export async function startAttempt(
+  room: Classroom,
+  user: Account,
+  assignmentId: string,
+) {
+  if (!canJoinClassroom(user.role) || allowedRole(room, user) !== "student")
+    throw Error("Only enrolled students can take assignments.");
+  const a = room.assignments.find((a) => a.id === assignmentId);
+  if (!a) throw Error("Activity not found.");
+  if (a.dueAt && Date.now() > Date.parse(a.dueAt))
+    throw Error("This activity is past its deadline.");
+  if (
+    room.submissions.some(
+      (s) => s.assignmentId === assignmentId && s.studentId === user.id,
+    )
+  )
+    throw Error("You already submitted this activity.");
+  const key = attemptKey(room.id, a.id, user.id);
+  let startedAt = await kvGet<string>(key);
+  if (!startedAt) {
+    startedAt = new Date().toISOString();
+    await kvSetNX(key, startedAt);
+    startedAt = (await kvGet<string>(key)) ?? startedAt;
+  }
+  if (Date.now() > Date.parse(startedAt) + a.durationMinutes * 60000 + 60000)
+    throw Error(
+      "This timed attempt has expired. Ask your teacher for a new assignment.",
+    );
+  const bank = assignmentBank(a);
+  return {
+    assignment: {
+      id: a.id,
+      title: a.title,
+      description: a.description,
+      kind: a.kind,
+      durationMinutes: a.durationMinutes,
+      dueAt: a.dueAt,
+    },
+    startedAt,
+    questions: bank.map(publicQuestion),
+  };
+}
+export async function submitAttempt(
+  room: Classroom,
+  user: Account,
+  assignmentId: string,
+  answers: { id: string; answer: number }[],
+  optInLeaderboard: boolean,
+  alias: string,
+) {
+  const a = room.assignments.find((a) => a.id === assignmentId);
+  if (!a) throw Error("Activity not found.");
+  if (
+    !canJoinClassroom(user.role) ||
+    room.teacherId === user.id ||
+    !room.members.some((m) => m.id === user.id)
+  )
+    throw Error("Only enrolled students can submit.");
+  if (a.dueAt && Date.now() > Date.parse(a.dueAt))
+    throw Error("This activity has closed.");
+  if (
+    room.submissions.some(
+      (s) => s.assignmentId === a.id && s.studentId === user.id,
+    )
+  )
+    throw Error("You have already submitted.");
+  const startedAt = await kvGet<string>(attemptKey(room.id, a.id, user.id));
+  if (!startedAt) throw Error("Start the activity before submitting.");
+  const seconds = Math.floor((Date.now() - Date.parse(startedAt)) / 1000);
+  if (seconds > a.durationMinutes * 60 + 60)
+    throw Error("Time limit exceeded.");
+  const bank = assignmentBank(a);
+  if (
+    !Array.isArray(answers) ||
+    answers.length !== bank.length ||
+    new Set(answers.map((x) => x.id)).size !== bank.length ||
+    answers.some((x) => !bank.some((q) => q.id === x.id))
+  )
+    throw Error("Submit an answer or skip (-1) for every assigned question.");
+  // gradePractice supports up to 12; larger activity sets are graded in chunks.
+  const parts = [];
+  for (let i = 0; i < answers.length; i += 12)
+    parts.push(gradePractice(bank, answers.slice(i, i + 12)));
+  const review = parts.flatMap((x) => x.review),
+    correct = parts.reduce((x, p) => x + p.correct, 0);
+  const submission: ClassroomSubmission = {
+    id: randomUUID(),
+    assignmentId: a.id,
+    studentId: user.id,
+    studentName: user.name,
+    submittedAt: new Date().toISOString(),
+    startedAt,
+    seconds,
+    correct,
+    total: review.length,
+    review,
+    optInLeaderboard: !!optInLeaderboard,
+    alias: clean(alias, 25) || "Learner",
+  };
+  room.submissions.push(submission);
+  await kvSet(roomKey(room.id), room);
+  return submission;
 }

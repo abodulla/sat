@@ -1,0 +1,74 @@
+export const RW_CATEGORIES = [
+  "Craft & Structure",
+  "Information & Ideas",
+  "Standard English Conventions",
+  "Expression of Ideas",
+] as const;
+export const MATH_CATEGORIES = [
+  "Algebra",
+  "Advanced Math",
+  "Problem Solving & Data Analysis",
+  "Geometry & Trigonometry",
+] as const;
+export type Section = "rw" | "math";
+export type Category =
+  (typeof RW_CATEGORIES)[number] | (typeof MATH_CATEGORIES)[number];
+export interface Question {
+  id: string;
+  section: Section;
+  category: Category;
+  difficulty: string;
+  passage: string;
+  prompt: string;
+  options: string[];
+  correct: number;
+  explanation: string;
+}
+export interface TestRecord {
+  id: string;
+  date: string;
+  rw: number;
+  math: number;
+  mistakes: Record<string, number>;
+  source: string;
+  notes: string;
+}
+export interface ReviewItem {
+  id: string;
+  section: Section;
+  category: string;
+  passage: string;
+  prompt: string;
+  options: string[];
+  selected: number;
+  correct: number;
+  explanation: string;
+  isCorrect: boolean;
+}
+export interface PracticeRecord {
+  review?: ReviewItem[];
+  id: string;
+  date: string;
+  section: Section;
+  category: string;
+  correct: number;
+  total: number;
+  seconds: number;
+  categoryStats: Record<string, { correct: number; total: number }>;
+  answers: Record<string, number>;
+  questionIds: string[];
+}
+export interface StudyTask {
+  id: string;
+  title: string;
+  category: string;
+  done: boolean;
+  createdAt: string;
+}
+export interface Data {
+  name: string;
+  target: number;
+  tests: TestRecord[];
+  practices: PracticeRecord[];
+  tasks: StudyTask[];
+}

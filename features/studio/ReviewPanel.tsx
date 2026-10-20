@@ -1,0 +1,110 @@
+"use client";
+import { SectionHeading } from "@/components/ui/StudioUI";
+import type { PracticeRecord } from "@/lib/core";
+import { formatMinutes } from "@/lib/core";
+import { Check, RotateCcw, X } from "lucide-react";
+export function ReviewPanel({
+  record,
+  onAgain,
+}: {
+  record: PracticeRecord;
+  onAgain: () => void;
+}) {
+  const percent = Math.round((100 * record.correct) / record.total);
+  return (
+    <>
+      <SectionHeading
+        title="Session complete"
+        description="Review every explanation. That's where the learning happens."
+        action={
+          <button className="btn ghost" onClick={onAgain}>
+            <RotateCcw size={16} /> New session
+          </button>
+        }
+      />
+      <section className="card">
+        <div className="review-header">
+          <div className="count-circle">
+            <strong>{percent}%</strong>
+            <small>ACCURACY</small>
+          </div>
+          <h2>
+            {record.correct} of {record.total} correct
+          </h2>
+          <p className="muted" style={{ marginTop: 8 }}>
+            {record.category} · {formatMinutes(record.seconds)} of practice
+          </p>
+          <div
+            className="score-split"
+            style={{ justifyContent: "center", marginTop: 17 }}
+          >
+            <span>
+              <strong>{record.correct}</strong> correct
+            </span>
+            <span>
+              <strong>{record.total - record.correct}</strong> incorrect or
+              unanswered
+            </span>
+            <span>
+              <strong>{record.total}</strong> questions
+            </span>
+          </div>
+        </div>
+      </section>
+      <section className="card" style={{ marginTop: 18 }}>
+        <div className="card-title">
+          <h3>Answer-by-answer review</h3>
+          <span className="tag">EXPLANATIONS</span>
+        </div>
+        {record.review?.map((q, i) => (
+          <div className="review-item" key={`${q.id}-${i}`}>
+            <div className="history-card-head">
+              <span className="muted tiny">
+                QUESTION {i + 1} · {q.category}
+              </span>
+              <span className={`pill ${q.isCorrect ? "green" : "orange"}`}>
+                {q.isCorrect ? "Correct" : "Review needed"}
+              </span>
+            </div>
+            {q.passage && <div className="passage">{q.passage}</div>}
+            <h4>{q.prompt}</h4>
+            {q.options.map((op, j) => (
+              <div
+                className={`option review-option ${j === q.correct ? "correct" : j === q.selected ? "incorrect" : ""}`}
+                key={j}
+                style={{ cursor: "default" }}
+              >
+                <span className="option-letter">
+                  {String.fromCharCode(65 + j)}
+                </span>
+                <span>{op}</span>
+                {j === q.correct && (
+                  <Check
+                    size={17}
+                    style={{ marginLeft: "auto", color: "var(--lime)" }}
+                  />
+                )}
+                {j === q.selected && j !== q.correct && (
+                  <X
+                    size={17}
+                    style={{ marginLeft: "auto", color: "var(--red)" }}
+                  />
+                )}
+              </div>
+            ))}
+            <div className="answer-feedback">
+              <strong>
+                {q.selected === -1
+                  ? "Not answered"
+                  : q.isCorrect
+                    ? "Well done!"
+                    : "Correct answer: " + String.fromCharCode(65 + q.correct)}
+              </strong>
+              <p style={{ marginTop: 6 }}>{q.explanation}</p>
+            </div>
+          </div>
+        ))}
+      </section>
+    </>
+  );
+}

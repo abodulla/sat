@@ -22,8 +22,36 @@ export function sameOrigin(req: NextRequest) {
   }
   return req.headers.get("x-sat-request") === "1";
 }
-export async function body(req: NextRequest) {
-  const raw = await req.text();
-  if (raw.length > 250000) throw new Error("Request too large.");
-  return JSON.parse(raw || "{}") as Record<string, unknown>;
+export async function body(
+  req: NextRequest,
+  maxBytes = 250000,
+): Promise<Record<string, unknown>> {
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes)
+    throw new Error("Request too large.");
+  const reader = req.body?.getReader();
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  if (reader) {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > maxBytes) {
+        await reader.cancel();
+        throw new Error("Request too large.");
+      }
+      chunks.push(value);
+    }
+  }
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes) || "{}");
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    throw new Error("Request body must be a JSON object.");
+  return parsed as Record<string, unknown>;
 }

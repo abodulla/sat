@@ -1,14 +1,18 @@
 "use client";
 import { SectionHeading } from "@/components/ui/StudioUI";
-import type { PracticeRecord } from "@/lib/core";
+import type { PracticeRecord, ReviewItem } from "@/lib/core";
 import { formatMinutes } from "@/lib/core";
-import { Check, RotateCcw, X } from "lucide-react";
+import { Bookmark as BookmarkIcon, Check, RotateCcw, X } from "lucide-react";
 export function ReviewPanel({
   record,
   onAgain,
+  onBookmark,
+  savedQuestionIds = [],
 }: {
   record: PracticeRecord;
   onAgain: () => void;
+  onBookmark?: (question: ReviewItem) => void;
+  savedQuestionIds?: string[];
 }) {
   const percent = Math.round((100 * record.correct) / record.total);
   return (
@@ -68,6 +72,18 @@ export function ReviewPanel({
             </div>
             {q.passage && <div className="passage">{q.passage}</div>}
             <h4>{q.prompt}</h4>
+            {onBookmark && (
+              <button
+                className="btn ghost small"
+                aria-pressed={savedQuestionIds.includes(q.id)}
+                onClick={() => onBookmark(q)}
+              >
+                <BookmarkIcon size={15} />
+                {savedQuestionIds.includes(q.id)
+                  ? "Saved question"
+                  : "Save question"}
+              </button>
+            )}
             {q.options.map((op, j) => (
               <div
                 className={`option review-option ${j === q.correct ? "correct" : j === q.selected ? "incorrect" : ""}`}

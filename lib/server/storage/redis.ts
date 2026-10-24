@@ -1,5 +1,7 @@
 import type { KeyValueStore } from "./types.ts";
 const PREFIX = "sat-studio:next:v2:";
+export const REDIS_COMPARE_AND_SET_SCRIPT =
+  "if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end if ARGV[3] ~= '' then redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3]) else redis.call('SET', KEYS[1], ARGV[2]) end return 1";
 /** Redis REST adapter. The fetch dependency can be replaced in isolated tests. */
 export class RedisStore implements KeyValueStore {
   private readonly url: string;
@@ -53,6 +55,33 @@ export class RedisStore implements KeyValueStore {
   }
   async delete(key: string) {
     await this.command("DEL", PREFIX + key);
+  }
+  async compareAndSet(
+    key: string,
+    expected: unknown,
+    value: unknown,
+    ttlSeconds?: number,
+  ) {
+    const snapshot = JSON.stringify(expected);
+    const replacement = JSON.stringify(value);
+    if (snapshot === undefined || replacement === undefined)
+      throw new TypeError("Storage values must be JSON serializable.");
+    if (
+      ttlSeconds !== undefined &&
+      (!Number.isInteger(ttlSeconds) || ttlSeconds < 1)
+    )
+      throw new TypeError("Storage expiry must be a positive integer.");
+    return (
+      (await this.command<number>(
+        "EVAL",
+        REDIS_COMPARE_AND_SET_SCRIPT,
+        1,
+        PREFIX + key,
+        snapshot,
+        replacement,
+        ttlSeconds === undefined ? "" : String(ttlSeconds),
+      )) === 1
+    );
   }
   async isRateLimited(key: string, max: number, windowSeconds: number) {
     const count = await this.command<number>(

@@ -27,6 +27,12 @@ export const kvSet = (key: string, value: unknown, ttlSeconds?: number) =>
   storage.set(key, value, ttlSeconds);
 export const kvSetNX = (key: string, value: unknown) =>
   storage.setIfAbsent(key, value);
+export const kvCompareAndSet = (
+  key: string,
+  expected: unknown,
+  value: unknown,
+  ttlSeconds?: number,
+) => storage.compareAndSet(key, expected, value, ttlSeconds);
 export const kvDel = (key: string) => storage.delete(key);
 export const rateLimited = (key: string, max: number, windowSeconds: number) =>
   storage.isRateLimited(key, max, windowSeconds);

@@ -13,7 +13,11 @@ export type Page =
   | "insights"
   | "daily"
   | "tutor"
-  | "calculator";
+  | "calculator"
+  | "calendar"
+  | "bookmarks"
+  | "exams"
+  | "methodology";
 export type SectionChoice = "rw" | "math" | "all";
 export type PracticeSetup = {
   section: SectionChoice;

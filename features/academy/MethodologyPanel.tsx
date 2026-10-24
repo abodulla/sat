@@ -1,0 +1,129 @@
+"use client";
+import { BookOpen, Brain, MessageCircle, Target } from "lucide-react";
+import { Head, Note } from "./shared";
+
+const learningSteps = [
+  {
+    title: "Set a baseline",
+    detail:
+      "Take an official practice test in Bluebook, then record the Reading & Writing and Math scores in Test History. Use the score report to choose one or two topics to work on.",
+  },
+  {
+    title: "Practice with a purpose",
+    detail:
+      "Choose a topic in Practice Lab. Explain why an answer works before checking the review. Accuracy and the quality of your reasoning matter more than finishing quickly.",
+  },
+  {
+    title: "Turn errors into a review list",
+    detail:
+      "Read the explanation, identify the step you missed, and save the question. Group saved questions into your own review lists and revisit them after a few days.",
+  },
+  {
+    title: "Space your work",
+    detail:
+      "Schedule small sessions in Study Calendar. Set a realistic daily goal, alternate topics, and compare the practice time you actually complete with your goal.",
+  },
+  {
+    title: "Build pacing gradually",
+    detail:
+      "Use the timed mock to practice moving between modules. These compact mocks use original Studio questions; official Bluebook tests are the place to practice the complete digital SAT experience.",
+  },
+];
+export function MethodologyPanel({
+  onAskTutor,
+}: {
+  onAskTutor: (context: "studio" | "methodology") => void;
+}) {
+  return (
+    <>
+      <Head
+        title="Study Methodology"
+        description="A practical learning routine, with help when a concept or a Studio feature is unclear."
+      />
+      <div className="academy-two">
+        <section className="card">
+          <div className="card-title">
+            <h3>
+              <Brain size={19} /> Learn, review, repeat
+            </h3>
+          </div>
+          <div className="academy-stack">
+            {learningSteps.map((step, index) => (
+              <article className="academy-planner-item" key={step.title}>
+                <span className="academy-plan-number">{index + 1}</span>
+                <div>
+                  <h4>{step.title}</h4>
+                  <p className="muted">{step.detail}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+          <button
+            className="btn primary"
+            onClick={() => onAskTutor("methodology")}
+          >
+            <MessageCircle size={17} /> Ask about study methodology
+          </button>
+        </section>
+        <div className="academy-stack">
+          <section className="card">
+            <div className="card-title">
+              <h3>
+                <Target size={18} /> Understand your results
+              </h3>
+            </div>
+            <p className="muted">
+              Practice and mock results show the percentage of questions
+              answered correctly. They are not official SAT scores. Record a
+              scaled SAT score only from an official test report.
+            </p>
+            <Note>
+              Review a mistake by asking: What was the question testing? Which
+              evidence or calculation supports the answer? What will I do
+              differently next time?
+            </Note>
+          </section>
+          <section className="card">
+            <div className="card-title">
+              <h3>
+                <BookOpen size={18} /> Real SAT practice
+              </h3>
+            </div>
+            <p className="muted">
+              Use College Board’s official resources for real SAT practice
+              tests. Studio’s included question bank is independently written.
+            </p>
+            <div className="academy-stack">
+              <a
+                className="btn secondary"
+                href="https://bluebook.collegeboard.org/students"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Official Bluebook practice
+              </a>
+              <a
+                className="btn ghost"
+                href="https://satsuite.collegeboard.org/practice/practice-tests"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Official practice tests and paper resources
+              </a>
+            </div>
+          </section>
+          <section className="card">
+            <h3>Need help using Studio?</h3>
+            <p className="muted">
+              Ask how to save questions, plan study time, request classroom
+              access, or review your results.
+            </p>
+            <button className="btn ghost" onClick={() => onAskTutor("studio")}>
+              <MessageCircle size={16} /> Ask about Studio
+            </button>
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}

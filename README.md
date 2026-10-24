@@ -3,17 +3,24 @@
 A complete SAT **learning and classroom portfolio application** preserving the original SAT Studio dark navy/lime interface, score history, login, and cloud-synced workspace. Written in **Next.js 15, React 19, TypeScript**, with a private Vercel Blob backend or Upstash Redis.
 
 ## Student tools
+- Study Calendar with scheduled/reschedulable tasks and configurable daily practice goals.
+- Saved Questions with named review lists, search, topic filters, and explanations from completed reviews.
+- Compact timed mock exams: four modules, 32 original questions, 44 minutes total, resumable progress and detailed accuracy results. This is not a full-length or adaptive official SAT.
+- Study Methodology guidance and links to official College Board/Bluebook practice tests. Official exam content is not republished inside Studio.
 - Score history, target tracking, analytics, and daily study checklist.
 - 98 independently written SAT-style questions covering 4 Reading & Writing and 4 Math domains.
 - Timed practice modules (5–27 questions), difficulty filters, server-side grading, detailed answer reviews.
 - Mistake Notebook, topic accuracy, study streaks, optional badge achievements, a clearly labeled unvalidated score-trend range.
-- Tutor-style explanations based on completed questions. Optional AI-powered replies when `OPENAI_API_KEY` is configured on the **server**; without one, the site identifies its responses as guided explanations.
+- Tutor-style explanations based on completed questions. Conversational AI-powered replies when `OPENAI_API_KEY` is configured on the **server**, with SAT study, Studio help, and Methodology contexts; without one, the site identifies its responses as guided help.
 - Safe interactive graphing calculator supporting basic functions, powers, and coordinate grids (not official Desmos).
 
 ## Teacher & student classrooms
 - Teachers can create classrooms, get private join codes, publish assignments, quizzes, and past-exam-style activities.
 - Teachers can write original multiple-choice questions, choose test difficulty and time limits, set optional deadlines, and see individual enrolled-student results.
-- Students can join with codes, solve assigned activities, get graded answers with explanations, and review performance.
+- Students request enrollment with a classroom code. The owning instructor approves or rejects each request before materials or assignments become accessible. Existing approved memberships are retained.
+- Each instructor sees and manages only their own classrooms and account workspace. Other instructors cannot change assignments, enrollment, or files.
+- Instructors can share private classroom files (1 MiB per file, 30 files per room). Only the owner uploads/removes; only the owner and approved students can download. PDF, text, CSV, images, and Office document formats are supported.
+- Approved students solve assigned activities, get graded answers with explanations, and review performance.
 - Timer is enforced on the server. Attempts expire at the end of the teacher-set time (with up to one minute allowance for network latency). One submitted attempt per assignment.
 - Nickname-only classroom leaderboard is **opt in**; student email addresses are not shown in a leaderboard.
 
@@ -27,7 +34,9 @@ See [Editing SAT Studio](docs/ARCHITECTURE.md) for the feature map, design patte
 ## Local setup
 1. Node.js 22+, `npm install`
 2. `npm run dev`, open http://localhost:3000.
-3. `npm test`, `npm run typecheck`, `npm run build`.
+3. `npm test`, `npm run typecheck -- --incremental false`, `npm run build`, then `npm run test:integration`.
+
+Mock progress survives page reloads. Without cloud storage, attempts are tied to the same running server instance and expire on restart; configured cloud storage supports persistent attempts. Server deadlines reject late answer edits; conditional Redis/Blob writes prevent stale saves from rolling back module progress. Each attempt expires after 24 hours.
 
 Local and demo workspaces work without cloud credentials. Classrooms and account registration require authenticated server-side storage. To use classrooms, connect a **private Vercel Blob store** (provides `BLOB_READ_WRITE_TOKEN`) or set server-only `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Existing cloud accounts and saved progress are preserved because the auth keys and workspace document format are not migrated or deleted.
 
@@ -36,6 +45,8 @@ Local and demo workspaces work without cloud credentials. Classrooms and account
 
 ## API overview
 Existing `/api/auth/[action]`, `/api/workspace`, `/api/questions`, `/api/practice/grade`, `/api/health` remain.
+Additional routes: `POST /api/exams`, `GET/POST /api/exams/:id`, `POST /api/classrooms/:id/members`, `POST /api/classrooms/:id/files`, `GET/DELETE /api/classrooms/:id/files/:fileId`.
+
 New endpoints: `GET/POST /api/classrooms`, `GET /api/classrooms/:id`, `POST /api/classrooms/:id/assignments`, `POST /api/classrooms/:id/attempt`, `POST /api/tutor`. Each classroom route checks the cookie session and membership/ownership on the server. Teacher answer keys and question explanations are not returned to students before grading.
 
 ## Production considerations
@@ -44,7 +55,7 @@ The current private Blob implementation is a **portfolio MVP**, not a production
 
 ## Classroom account roles
 
-- **Students** (the default account type) can join classrooms using a teacher-provided code, take timed quizzes and assignments, and review their own results. Student requests to create classrooms or publish work are rejected by the backend (HTTP 403).
+- **Students** (the default account type) can request enrollment using a teacher-provided code and join after approval, take timed quizzes and assignments, and review their own results. Student requests to create classrooms or publish work are rejected by the backend (HTTP 403).
 - **Instructors** can create classrooms and publish their own or appropriately licensed questions, view student submissions, and issue join codes. They cannot join student classrooms or submit quizzes as students.
 - New instructors must enter the confidential `INSTRUCTOR_INVITE_CODE` configured by the deployment administrator. Do not put the code in browser code or commit it to GitHub. If this variable is missing, new instructor enrollment is disabled.
 - Existing cloud accounts are migrated in place when they next authenticate. Legacy classroom owners become instructors; all other previous accounts become students. **Practice history and classroom records are not deleted or rewritten.**

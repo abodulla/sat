@@ -13,7 +13,7 @@ export async function GET() {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to access classrooms.", 401);
-    return json({ classrooms: await userClassrooms(user.id) });
+    return json({ classrooms: await userClassrooms(user) });
   } catch {
     return fail("Classrooms are unavailable.", 503);
   }
@@ -38,7 +38,15 @@ export async function POST(req: NextRequest) {
       if (!canJoinClassroom(user.role))
         return fail("Only students can join classrooms.", 403);
       const room = await joinClassroom(user, String(input.code ?? ""));
-      return json({ id: room.id }, 200);
+      return json(
+        {
+          id: room.id,
+          status: room.members.some((member) => member.id === user.id)
+            ? "approved"
+            : "pending",
+        },
+        200,
+      );
     }
     return fail("Unknown action.");
   } catch (e) {

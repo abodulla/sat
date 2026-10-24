@@ -18,7 +18,7 @@ export async function PUT(req: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Not signed in.", 401);
-    const input = await body(req);
+    const input = await body(req, 2 * 1024 * 1024);
     const data = parseImport(input.data);
     await saveWorkspace(user.id, data);
     return json({ ok: true });

@@ -28,13 +28,15 @@ export type ClassroomsProps = {
 export function useClassroomsController({
   mode,
   accountRole,
-  data,
   onRecord,
   onToast,
 }: ClassroomsProps) {
   const [rooms, setRooms] = useState<RoomSummary[]>([]),
     [room, setRoom] = useState<RoomDetail | null>(null),
     [busy, setBusy] = useState(false),
+    [listLoading, setListLoading] = useState(false),
+    [listError, setListError] = useState(""),
+    [membershipBusyId, setMembershipBusyId] = useState<string | null>(null),
     [newName, setNewName] = useState(""),
     [newDescription, setNewDescription] = useState(""),
     [code, setCode] = useState(""),
@@ -73,10 +75,23 @@ export function useClassroomsController({
     >([]);
   useEffect(() => {
     if (mode !== "cloud") return;
+    let active = true;
+    setListLoading(true);
+    setListError("");
     api<{ classrooms: RoomSummary[] }>("/api/classrooms")
-      .then((x) => setRooms(x.classrooms))
-      .catch((e) => onToast((e as Error).message, true));
-  }, [mode]);
+      .then((result) => {
+        if (active) setRooms(result.classrooms);
+      })
+      .catch((error: Error) => {
+        if (active) setListError(error.message);
+      })
+      .finally(() => {
+        if (active) setListLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, accountRole]);
   useEffect(() => {
     if (!activity) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -90,8 +105,18 @@ export function useClassroomsController({
       )
     : 0;
   const syncList = async () => {
-    const res = await api<{ classrooms: RoomSummary[] }>("/api/classrooms");
-    setRooms(res.classrooms);
+    setListLoading(true);
+    setListError("");
+    try {
+      const res = await api<{ classrooms: RoomSummary[] }>("/api/classrooms");
+      setRooms(res.classrooms);
+    } catch (error) {
+      const message = (error as Error).message;
+      setListError(message);
+      onToast(message, true);
+    } finally {
+      setListLoading(false);
+    }
   };
   const openRoom = async (roomId: string) => {
     setBusy(true);
@@ -107,7 +132,35 @@ export function useClassroomsController({
     }
   };
   const refreshRoom = async () => {
-    if (room) await openRoom(room.id);
+    if (!room) return;
+    const result = await api<{ room: RoomDetail }>(
+      `/api/classrooms/${room.id}`,
+    );
+    setRoom(result.room);
+  };
+  const resolveMember = async (
+    studentId: string,
+    action: "approve" | "reject",
+  ) => {
+    if (!room || room.role !== "teacher") return;
+    setMembershipBusyId(studentId);
+    try {
+      await api(`/api/classrooms/${room.id}/members`, "POST", {
+        studentId,
+        action,
+      });
+      await refreshRoom();
+      await syncList();
+      onToast(
+        action === "approve"
+          ? "Student approved. They can now access classroom materials."
+          : "Enrollment request rejected.",
+      );
+    } catch (error) {
+      onToast((error as Error).message, true);
+    } finally {
+      setMembershipBusyId(null);
+    }
   };
   const create = async (e: FormEvent) => {
     e.preventDefault();
@@ -160,14 +213,24 @@ export function useClassroomsController({
     }
     setBusy(true);
     try {
-      const res = await api<{ id: string }>("/api/classrooms", "POST", {
-        action: "join",
-        code: joinCode,
-      });
+      const res = await api<{ id: string; status?: "pending" | "approved" }>(
+        "/api/classrooms",
+        "POST",
+        {
+          action: "join",
+          code: joinCode,
+        },
+      );
       setCode("");
       await syncList();
-      await openRoom(res.id);
-      onToast("Welcome to your new classroom!");
+      if (res.status === "approved") {
+        await openRoom(res.id);
+        onToast("Welcome back to your classroom!");
+      } else {
+        onToast(
+          "Enrollment requested. Your instructor must approve it before you can enter.",
+        );
+      }
     } catch (e) {
       onToast((e as Error).message, true);
     } finally {
@@ -293,6 +356,11 @@ export function useClassroomsController({
     }
   };
   return {
+    listLoading,
+    listError,
+    membershipBusyId,
+    resolveMember,
+    refreshRoom,
     title,
     description,
     section,

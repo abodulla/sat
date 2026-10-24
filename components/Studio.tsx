@@ -2,10 +2,21 @@
 import { Brand, Toast } from "@/components/ui/StudioUI";
 import { type Page } from "@/features/studio/model";
 import { dateToday, displayDate, fmt } from "@/lib/client/format";
+import { useState } from "react";
+import { CalendarPanel } from "@/features/study/CalendarPanel";
+import { BookmarksPanel } from "@/features/study/BookmarksPanel";
+import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
+import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import {
   BookMarked,
   BookOpen,
   Calculator,
+  CalendarDays,
+  Bookmark,
+  FileCheck2,
+  Lightbulb,
+  PanelLeftClose,
+  PanelLeftOpen,
   ChartColumn,
   ClipboardList,
   History,
@@ -34,6 +45,7 @@ import { SettingsView } from "@/features/studio/views/SettingsView";
 import { TutorView } from "@/features/studio/views/TutorView";
 export default function Studio() {
   const controller = useStudioController();
+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const {
     mode,
     data,
@@ -65,9 +77,13 @@ export default function Studio() {
       { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
       { id: "classrooms", label: "Classrooms", icon: School },
       { id: "practice", label: "Practice Lab", icon: BookOpen },
+      { id: "exams", label: "Mock Exams", icon: FileCheck2 },
+      { id: "bookmarks", label: "Saved Questions", icon: Bookmark },
       { id: "mistakes", label: "Mistake Notebook", icon: BookMarked },
       { id: "insights", label: "Analytics", icon: ChartColumn },
       { id: "daily", label: "Smart Daily Plan", icon: ClipboardList },
+      { id: "calendar", label: "Study Calendar", icon: CalendarDays },
+      { id: "methodology", label: "Methodology", icon: Lightbulb },
       { id: "tutor", label: "SAT Tutor", icon: MessageCircle },
       { id: "calculator", label: "Math Graphing Lab", icon: Calculator },
       { id: "history", label: "Test History", icon: History },
@@ -87,13 +103,31 @@ export default function Studio() {
     daily: "Smart Daily Plan",
     tutor: "SAT Tutor",
     calculator: "Math Graphing Lab",
+    calendar: "Study Calendar",
+    bookmarks: "Saved Questions",
+    exams: "Mock Exams",
+    methodology: "Methodology",
   };
   return (
     <>
-      <div className="layout">
-        <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
+      <div
+        className={`layout ${sidebarExpanded ? "navigation-expanded" : "navigation-collapsed"}`}
+      >
+        <aside
+          id="workspace-navigation"
+          className={`sidebar ${mobileOpen ? "open" : ""}`}
+          aria-label="Workspace sidebar"
+        >
           <div style={{ display: "flex", alignItems: "center" }}>
             <Brand />
+            <button
+              className="sidebar-desktop-close"
+              onClick={() => setSidebarExpanded(false)}
+              aria-label="Hide sidebar"
+              title="Hide sidebar"
+            >
+              <PanelLeftClose size={18} />
+            </button>
             <button
               className="sidebar-close"
               onClick={() => setMobileOpen(false)}
@@ -172,10 +206,30 @@ export default function Studio() {
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <button
                 className="mobile-menu"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Open navigation"
+                onClick={() => setMobileOpen((open) => !open)}
+                aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+                aria-expanded={mobileOpen}
+                aria-controls="workspace-navigation"
               >
                 <Menu size={20} />
+              </button>
+              <button
+                className="desktop-navigation-toggle"
+                onClick={() => setSidebarExpanded((expanded) => !expanded)}
+                aria-label={
+                  sidebarExpanded ? "Collapse navigation" : "Open navigation"
+                }
+                aria-expanded={sidebarExpanded}
+                aria-controls="workspace-navigation"
+                title={
+                  sidebarExpanded ? "Collapse navigation" : "Open navigation"
+                }
+              >
+                {sidebarExpanded ? (
+                  <PanelLeftClose size={20} />
+                ) : (
+                  <PanelLeftOpen size={20} />
+                )}
               </button>
               <div>
                 <div className="eyebrow">
@@ -194,6 +248,12 @@ export default function Studio() {
                     : "Saved in browser"}
               </span>
               <span className="date-chip">{displayDate(dateToday())}</span>
+              <button
+                className="btn ghost small"
+                onClick={() => controller.openTutor("studio")}
+              >
+                <MessageCircle size={16} /> Ask tutor
+              </button>
               <button
                 className="btn small primary"
                 onClick={() => navigate("add-test")}
@@ -215,6 +275,37 @@ export default function Studio() {
             {page === "tutor" && <TutorView {...viewProps} />}
             {page === "calculator" && <CalculatorView />}
             {page === "settings" && <SettingsView {...viewProps} />}
+            {page === "calendar" && (
+              <CalendarPanel
+                data={data}
+                onChange={controller.changeData}
+                onToast={controller.showToast}
+                onFocus={controller.focusPractice}
+              />
+            )}
+            {page === "bookmarks" && (
+              <BookmarksPanel
+                onTutor={(id) => controller.openTutor("study", id)}
+                data={data}
+                onChange={controller.changeData}
+                onToast={controller.showToast}
+                onFocus={controller.focusPractice}
+              />
+            )}
+            {page === "exams" && (
+              <MockExamsPanel
+                onBookmark={controller.saveBookmark}
+                savedQuestionIds={data.bookmarks?.map(
+                  (bookmark) => bookmark.question.id,
+                )}
+                data={data}
+                onChange={controller.changeData}
+                onToast={controller.showToast}
+              />
+            )}
+            {page === "methodology" && (
+              <MethodologyPanel onAskTutor={controller.openTutor} />
+            )}
           </main>
           <footer className="footer-small" style={{ padding: "0 30px 24px" }}>
             SAT Studio is an independent educational portfolio project, not

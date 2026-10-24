@@ -7,19 +7,45 @@ import { setTimeout as delay } from "node:timers/promises";
 // Isolated Redis REST fixture. No production accounts or external services are used.
 const values = new Map();
 const expirations = new Map();
+const staleReads = new Map();
 const fixture = createServer(async (req, res) => {
   try {
     let raw = "";
     for await (const chunk of req) raw += chunk;
-    const [command, key, value, ...options] = JSON.parse(raw);
+    const commandArgs = JSON.parse(raw);
+    const [command, key, value, ...options] = commandArgs;
     if (expirations.has(key) && expirations.get(key) <= Date.now()) {
       values.delete(key);
       expirations.delete(key);
     }
     let result = null;
     switch (command) {
+      case "EVAL": {
+        // Storage compare-and-set Lua contract: script,1,key,expected,next,ttl.
+        const [, , numberOfKeys, atomicKey, expectedValue, nextValue, ttl] =
+          commandArgs;
+        assert.equal(numberOfKeys, 1);
+        if (
+          expirations.has(atomicKey) &&
+          expirations.get(atomicKey) <= Date.now()
+        ) {
+          values.delete(atomicKey);
+          expirations.delete(atomicKey);
+        }
+        if (values.get(atomicKey) === expectedValue) {
+          values.set(atomicKey, nextValue);
+          if (Number(ttl) > 0)
+            expirations.set(atomicKey, Date.now() + Number(ttl) * 1000);
+          else expirations.delete(atomicKey);
+          result = 1;
+        } else result = 0;
+        break;
+      }
       case "GET":
-        result = values.get(key) ?? null;
+        result = staleReads.has(key)
+          ? staleReads.get(key)
+          : (values.get(key) ?? null);
+        staleReads.delete(key);
         break;
       case "SET":
         if (!options.includes("NX") || !values.has(key)) {
@@ -120,6 +146,26 @@ async function request(
   );
   return result;
 }
+async function fileRequest(
+  path,
+  { method = "GET", user = "guest", body, status = 200 } = {},
+) {
+  const response = await fetch(base + path, {
+    method,
+    headers: {
+      "x-sat-request": "1",
+      origin: base,
+      cookie: cookieJars.get(user) ?? "",
+    },
+    ...(body ? { body } : {}),
+  });
+  assert.equal(
+    response.status,
+    status,
+    `${method} ${path}: expected ${status}`,
+  );
+  return response;
+}
 try {
   let ready = false;
   for (let attempt = 0; attempt < 100; attempt++) {
@@ -174,7 +220,59 @@ try {
       instructorCode: "integration-instructor-invitation",
     },
   });
-  const workspace = { ...student.data, name: "Saved Student", target: 1450 };
+  for (const [user, role] of [
+    ["teacher2", "instructor"],
+    ["pending-student", "student"],
+  ]) {
+    await request("/api/auth/register", {
+      method: "POST",
+      user,
+      status: 201,
+      body: {
+        name: `Test ${user}`,
+        email: `${user}@example.test`,
+        password: "another-test-password",
+        role,
+        ...(role === "instructor"
+          ? { instructorCode: "integration-instructor-invitation" }
+          : {}),
+      },
+    });
+  }
+  const teacherWorkspace = {
+    ...student.data,
+    name: "Teacher One Private",
+    target: 1400,
+  };
+  const teacher2Workspace = {
+    ...student.data,
+    name: "Teacher Two Private",
+    target: 1550,
+  };
+  await request("/api/workspace", {
+    method: "PUT",
+    user: "teacher",
+    body: { data: teacherWorkspace, userId: "teacher2" },
+  });
+  await request("/api/workspace", {
+    method: "PUT",
+    user: "teacher2",
+    body: { data: teacher2Workspace },
+  });
+  assert.deepEqual(
+    (await request("/api/workspace", { user: "teacher" })).data,
+    teacherWorkspace,
+  );
+  assert.deepEqual(
+    (await request("/api/workspace", { user: "teacher2" })).data,
+    teacher2Workspace,
+  );
+  const workspace = {
+    ...student.data,
+    name: "Saved Student",
+    target: 1450,
+    studyGoalMinutes: 45,
+  };
   await request("/api/workspace", {
     method: "PUT",
     user: "student",
@@ -204,6 +302,113 @@ try {
     method: "POST",
     user: "student",
     body: { action: "join", code: room.code },
+  });
+  const pendingList = await request("/api/classrooms", { user: "student" });
+  assert.equal(pendingList.classrooms[0].status, "pending");
+  await request(`/api/classrooms/${room.id}`, { user: "student", status: 403 });
+  await request(`/api/classrooms/${room.id}`, {
+    user: "teacher2",
+    status: 403,
+  });
+  await request(`/api/classrooms/${room.id}/members`, {
+    method: "POST",
+    user: "teacher2",
+    status: 403,
+    body: { studentId: student.user.id, action: "approve" },
+  });
+  const ownerDetail = (
+    await request(`/api/classrooms/${room.id}`, { user: "teacher" })
+  ).room;
+  assert.equal(ownerDetail.pendingMembers.length, 1);
+  await request(`/api/classrooms/${room.id}/members`, {
+    method: "POST",
+    user: "teacher",
+    body: { studentId: student.user.id, action: "approve" },
+  });
+  assert.equal(
+    (await request("/api/classrooms", { user: "student" })).classrooms[0]
+      .status,
+    "approved",
+  );
+  await request("/api/classrooms", {
+    method: "POST",
+    user: "pending-student",
+    body: { action: "join", code: room.code },
+  });
+  const fileContents = "Algebra notes: review linear equations.";
+  const form = new FormData();
+  form.append(
+    "file",
+    new Blob([fileContents], { type: "text/plain" }),
+    "lesson-notes.txt",
+  );
+  const upload = await (
+    await fileRequest(`/api/classrooms/${room.id}/files`, {
+      method: "POST",
+      user: "teacher",
+      body: form,
+      status: 201,
+    })
+  ).json();
+  const fileUrl = `/api/classrooms/${room.id}/files/${upload.file.id}`;
+  await fileRequest(fileUrl, { status: 401 });
+  await fileRequest(fileUrl, { user: "pending-student", status: 403 });
+  await fileRequest(fileUrl, { user: "teacher2", status: 403 });
+  await fileRequest(fileUrl, {
+    method: "DELETE",
+    user: "student",
+    status: 403,
+  });
+  await fileRequest(fileUrl, {
+    method: "DELETE",
+    user: "teacher2",
+    status: 403,
+  });
+  const download = await fileRequest(fileUrl, { user: "student" });
+  assert.equal(await download.text(), fileContents);
+  assert.match(download.headers.get("content-disposition"), /^attachment/);
+  assert.equal(download.headers.get("x-content-type-options"), "nosniff");
+  const unauthorizedUpload = new FormData();
+  unauthorizedUpload.append(
+    "file",
+    new Blob(["private"], { type: "text/plain" }),
+    "no.txt",
+  );
+  await fileRequest(`/api/classrooms/${room.id}/files`, {
+    method: "POST",
+    user: "teacher2",
+    body: unauthorizedUpload,
+    status: 403,
+  });
+  const badForm = new FormData();
+  badForm.append(
+    "file",
+    new Blob(["<script>bad</script>"], { type: "text/html" }),
+    "no.html",
+  );
+  await fileRequest(`/api/classrooms/${room.id}/files`, {
+    method: "POST",
+    user: "teacher",
+    body: badForm,
+    status: 400,
+  });
+  const tooBig = new FormData();
+  tooBig.append(
+    "file",
+    new Blob([new Uint8Array(1024 * 1024 + 1)], { type: "application/pdf" }),
+    "oversize.pdf",
+  );
+  await fileRequest(`/api/classrooms/${room.id}/files`, {
+    method: "POST",
+    user: "teacher",
+    body: tooBig,
+    status: 400,
+  });
+  await request(`/api/classrooms/${room.id}/assignments`, {
+    method: "POST",
+    user: "teacher2",
+    status: 403,
+    body: { title: "Not my room" },
   });
   await request(`/api/classrooms/${room.id}/assignments`, {
     method: "POST",
@@ -261,6 +466,51 @@ try {
       answers: attempt.questions.map((q) => ({ id: q.id, answer: 0 })),
     },
   });
+  const reviewedQuestion = submission.submission.review[0];
+  workspace.bookmarks = [
+    {
+      id: reviewedQuestion.id,
+      savedAt: new Date().toISOString(),
+      list: "Algebra review",
+      question: reviewedQuestion,
+    },
+  ];
+  workspace.tasks = [
+    {
+      id: "scheduled-task",
+      title: "Review algebra",
+      category: "Algebra",
+      done: false,
+      createdAt: new Date().toISOString(),
+      scheduledFor: "2026-11-05",
+      estimatedMinutes: 20,
+    },
+  ];
+  await request("/api/workspace", {
+    method: "PUT",
+    user: "student",
+    body: { data: workspace },
+  });
+  assert.deepEqual(
+    (await request("/api/workspace", { user: "student" })).data,
+    workspace,
+  );
+  const pendingUser = (
+    await request("/api/auth/me", { user: "pending-student" })
+  ).user;
+  await request(`/api/classrooms/${room.id}/members`, {
+    method: "POST",
+    user: "teacher",
+    body: { studentId: pendingUser.id, action: "reject" },
+  });
+  assert.equal(
+    (await request("/api/classrooms", { user: "pending-student" })).classrooms
+      .length,
+    0,
+  );
+  await fileRequest(fileUrl, { user: "pending-student", status: 403 });
+  await fileRequest(fileUrl, { method: "DELETE", user: "teacher" });
+  await fileRequest(fileUrl, { user: "student", status: 404 });
   const tutor = await request("/api/tutor", {
     method: "POST",
     user: "student",
@@ -271,6 +521,136 @@ try {
     },
   });
   assert.equal(tutor.mode, "guided");
+  for (const context of ["study", "studio", "methodology"]) {
+    const chat = await request("/api/tutor", {
+      method: "POST",
+      user: "student",
+      body: {
+        context,
+        message: "How can I improve my study routine?",
+        history: [{ role: "user", content: "I need help learning" }],
+      },
+    });
+    assert.equal(chat.mode, "guided");
+    assert.ok(chat.message.length > 30);
+  }
+  const started = await request("/api/exams", {
+    method: "POST",
+    user: "student",
+    status: 201,
+    body: { action: "start" },
+  });
+  const examId = started.exam.id;
+  const activeWorkspace = {
+    ...workspace,
+    activeExam: {
+      id: examId,
+      accessToken: started.accessToken,
+      answers: {},
+      questionIndex: 0,
+      moduleIndex: 0,
+    },
+  };
+  await request("/api/workspace", {
+    method: "PUT",
+    user: "student",
+    body: { data: activeWorkspace },
+  });
+  assert.deepEqual(
+    (await request("/api/workspace", { user: "student" })).data,
+    activeWorkspace,
+  );
+  const examHeaders = {
+    "content-type": "application/json",
+    "x-sat-request": "1",
+    origin: base,
+    "x-exam-token": started.accessToken,
+    cookie: cookieJars.get("student"),
+  };
+  const examCall = async (
+    method,
+    body,
+    status = 200,
+    token = started.accessToken,
+  ) => {
+    const response = await fetch(`${base}/api/exams/${examId}`, {
+      method,
+      headers: { ...examHeaders, "x-exam-token": token },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    const result = await response.json();
+    assert.equal(response.status, status, JSON.stringify(result));
+    return result;
+  };
+  await examCall("GET", undefined, 404, "wrong-token");
+  let exam = started.exam;
+  for (let moduleIndex = 0; moduleIndex < 4; moduleIndex++) {
+    assert.equal(exam.moduleIndex, moduleIndex);
+    assert.ok(
+      exam.module.questions.every(
+        (q) => !("correct" in q) && !("explanation" in q),
+      ),
+    );
+    assert.ok(!exam.result);
+    const answers = exam.module.questions.map((q) => ({ id: q.id, answer: 0 }));
+    await examCall("POST", { action: "save", moduleIndex, answers });
+    const resumed = await examCall("GET");
+    assert.equal(resumed.moduleIndex, moduleIndex);
+    const preSubmitSnapshot = values.get(
+      `sat-studio:next:v2:mock-exam:${examId}`,
+    );
+    let submittedAnswers = answers;
+    if (moduleIndex === 3) {
+      const key = `sat-studio:next:v2:mock-exam:${examId}`;
+      const stored = JSON.parse(values.get(key));
+      stored.moduleStartedAt = new Date(Date.now() - 725000).toISOString();
+      values.set(key, JSON.stringify(stored));
+      submittedAnswers = answers.map((answer) => ({ ...answer, answer: 1 }));
+    }
+    exam = await examCall("POST", {
+      action: "submit",
+      moduleIndex,
+      answers: submittedAnswers,
+    });
+    if (moduleIndex === 0) {
+      staleReads.set(
+        `sat-studio:next:v2:mock-exam:${examId}`,
+        preSubmitSnapshot,
+      );
+      const staleSaved = await examCall("POST", {
+        action: "save",
+        moduleIndex,
+        answers,
+      });
+      assert.equal(staleSaved.moduleIndex, 1);
+      assert.equal(staleSaved.module.deadline, exam.module.deadline);
+      const repeated = await examCall("POST", {
+        action: "submit",
+        moduleIndex,
+        answers,
+      });
+      assert.equal(repeated.moduleIndex, exam.moduleIndex);
+    }
+  }
+  assert.equal(exam.result.modules[3].timedOut, true);
+  assert.ok(
+    exam.result.modules[3].review.every((review) => review.selected === 0),
+  );
+  workspace.mockExams = [exam.result];
+  await request("/api/workspace", {
+    method: "PUT",
+    user: "student",
+    body: { data: workspace },
+  });
+  assert.deepEqual(
+    (await request("/api/workspace", { user: "student" })).data,
+    workspace,
+  );
+  assert.ok(exam.result);
+  assert.equal(exam.result.total, 32);
+  assert.ok(
+    exam.result.modules.flatMap((m) => m.review).every((q) => q.explanation),
+  );
   await request("/api/auth/activate-instructor", {
     method: "POST",
     user: "student",
@@ -295,7 +675,7 @@ try {
     workspace,
   );
   console.log(
-    "PASS: accounts, role restrictions, sessions, workspace persistence, classrooms, assignments, sanitized attempts, grading, duplicate rejection, guided tutor, instructor upgrade and re-login (isolated Redis fixture).",
+    "PASS: per-instructor workspaces, owner-only classrooms, pending approval/rejection, private files and size/type limits, assignments/grading, study data round-trip, tutor contexts, resumable mock modules, duplicate rejection, sessions and instructor upgrade (isolated Redis fixture).",
   );
 } catch (error) {
   console.error(output);

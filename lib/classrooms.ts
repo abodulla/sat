@@ -15,6 +15,12 @@ import {
 } from "./academy";
 import type { Question } from "./core";
 import { canCreateClassroom, canJoinClassroom } from "./roles";
+import {
+  classroomRole,
+  classroomMembershipStatus,
+  requireClassroomOwner,
+} from "./server/classroom-access";
+import { ApplicationError } from "./server/errors";
 
 const indexKey = (uid: string) => `academy-index:${uid}`;
 const roomKey = (id: string) => `academy-room:${id}`;
@@ -24,34 +30,37 @@ const clean = (x: unknown, max = 120) =>
   String(x ?? "")
     .trim()
     .slice(0, max);
-export function allowedRole(
-  room: Classroom,
-  user: Account,
-): "teacher" | "student" | null {
-  return room.teacherId === user.id && canCreateClassroom(user.role)
-    ? "teacher"
-    : room.members.some((m) => m.id === user.id) && canJoinClassroom(user.role)
-      ? "student"
-      : null;
-}
-export async function userClassrooms(uid: string) {
-  const ids = (await kvGet<string[]>(indexKey(uid))) ?? [];
+export const allowedRole = classroomRole;
+export async function userClassrooms(user: Account) {
+  const ids = (await kvGet<string[]>(indexKey(user.id))) ?? [];
   const rooms = await Promise.all(
     ids.slice(0, 40).map((id) => kvGet<Classroom>(roomKey(id))),
   );
-  return rooms
-    .filter((room): room is Classroom => !!room)
-    .map((room) => ({
-      id: room.id,
-      name: room.name,
-      description: room.description,
-      code: room.teacherId === uid ? room.code : null,
-      teacherName: room.teacherName,
-      role: room.teacherId === uid ? "teacher" : "student",
-      students: room.members.length,
-      assignments: room.assignments.length,
-      completed: room.submissions.filter((s) => s.studentId === uid).length,
-    }));
+  return rooms.flatMap((room) => {
+    if (!room) return [];
+    const status = classroomMembershipStatus(room, user);
+    if (!status) return [];
+    const owner = allowedRole(room, user) === "teacher";
+    return [
+      {
+        id: room.id,
+        name: room.name,
+        description: room.description,
+        code: owner ? room.code : null,
+        teacherName: room.teacherName,
+        role: owner ? "teacher" : "student",
+        status,
+        students: status === "approved" ? room.members.length : 0,
+        assignments: status === "approved" ? room.assignments.length : 0,
+        completed:
+          status === "approved"
+            ? room.submissions.filter(
+                (submission) => submission.studentId === user.id,
+              ).length
+            : 0,
+      },
+    ];
+  });
 }
 async function addIndex(userId: string, id: string) {
   const current = (await kvGet<string[]>(indexKey(userId))) ?? [];
@@ -87,6 +96,8 @@ export async function createClassroom(
     code,
     createdAt: new Date().toISOString(),
     members: [],
+    pendingMembers: [],
+    files: [],
     assignments: [],
     submissions: [],
   };
@@ -106,16 +117,43 @@ export async function joinClassroom(user: Account, rawCode: string) {
   if (!room) throw Error("Classroom no longer exists.");
   if (room.teacherId === user.id)
     throw Error("You already own this classroom.");
-  if (!room.members.some((m) => m.id === user.id)) {
+  if (!room.members.some((member) => member.id === user.id)) {
     if (room.members.length >= 200) throw Error("Classroom is full.");
-    room.members.push({
-      id: user.id,
-      name: user.name,
-      joinedAt: new Date().toISOString(),
-    });
-    await kvSet(roomKey(id), room);
+    const pending = room.pendingMembers ?? [];
+    if (!pending.some((member) => member.id === user.id)) {
+      if (pending.length >= 200)
+        throw Error(
+          "Classroom request limit reached. Ask the instructor to review requests.",
+        );
+      room.pendingMembers = [
+        ...pending,
+        { id: user.id, name: user.name, joinedAt: new Date().toISOString() },
+      ];
+      await kvSet(roomKey(id), room);
+    }
   }
   await addIndex(user.id, id);
+  return room;
+}
+export async function reviewMembership(
+  id: string,
+  user: Account,
+  studentId: string,
+  action: "approve" | "reject",
+) {
+  const { room } = await getRoomForUser(id, user);
+  requireClassroomOwner(room, user);
+  const pending = room.pendingMembers ?? [];
+  const applicant = pending.find((member) => member.id === studentId);
+  if (!applicant) throw new ApplicationError("Student request not found.", 404);
+  if (action === "approve") {
+    if (room.members.length >= 200)
+      throw new ApplicationError("Classroom is full.", 400);
+    if (!room.members.some((member) => member.id === applicant.id))
+      room.members.push(applicant);
+  }
+  room.pendingMembers = pending.filter((member) => member.id !== studentId);
+  await kvSet(roomKey(id), room);
   return room;
 }
 export async function getRoomForUser(id: string, user: Account) {
@@ -123,7 +161,11 @@ export async function getRoomForUser(id: string, user: Account) {
   const room = await kvGet<Classroom>(roomKey(id));
   if (!room) throw Error("Classroom not found.");
   const role = allowedRole(room, user);
-  if (!role) throw Error("You are not enrolled in this classroom.");
+  if (!role)
+    throw new ApplicationError(
+      "Instructor approval is required to access this classroom.",
+      403,
+    );
   return { room, role };
 }
 export function safeRoom(
@@ -140,6 +182,8 @@ export function safeRoom(
     role,
     code: role === "teacher" ? room.code : null,
     members: role === "teacher" ? room.members : [],
+    pendingMembers: role === "teacher" ? (room.pendingMembers ?? []) : [],
+    files: room.files ?? [],
     assignments: room.assignments.map((a) => ({
       ...sanitizeAssignment(a),
       questions: [],
@@ -158,8 +202,8 @@ export async function addAssignment(
   user: Account,
   input: Record<string, unknown>,
 ) {
-  if (!canCreateClassroom(user.role) || room.teacherId !== user.id)
-    throw Error("Only the classroom instructor can create assignments.");
+  room = (await getRoomForUser(room.id, user)).room;
+  requireClassroomOwner(room, user);
   const title = clean(input.title, 120),
     description = clean(input.description, 1200),
     kind = clean(input.kind, 20) as AssignmentKind;
@@ -274,6 +318,7 @@ export async function startAttempt(
   user: Account,
   assignmentId: string,
 ) {
+  room = (await getRoomForUser(room.id, user)).room;
   if (!canJoinClassroom(user.role) || allowedRole(room, user) !== "student")
     throw Error("Only enrolled students can take assignments.");
   const a = room.assignments.find((a) => a.id === assignmentId);
@@ -319,6 +364,7 @@ export async function submitAttempt(
   optInLeaderboard: boolean,
   alias: string,
 ) {
+  room = (await getRoomForUser(room.id, user)).room;
   const a = room.assignments.find((a) => a.id === assignmentId);
   if (!a) throw Error("Activity not found.");
   if (
@@ -348,7 +394,7 @@ export async function submitAttempt(
     answers.some((x) => !bank.some((q) => q.id === x.id))
   )
     throw Error("Submit an answer or skip (-1) for every assigned question.");
-  // gradePractice supports up to 12; larger activity sets are graded in chunks.
+  // Grade larger classroom activities in bounded chunks.
   const parts = [];
   for (let i = 0; i < answers.length; i += 12)
     parts.push(gradePractice(bank, answers.slice(i, i + 12)));

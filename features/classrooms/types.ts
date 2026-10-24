@@ -10,6 +10,7 @@ export interface RoomSummary {
   students: number;
   assignments: number;
   completed: number;
+  status?: "pending" | "approved";
 }
 export interface ActivitySummary {
   id: string;
@@ -37,6 +38,19 @@ export interface StudentSubmission {
   optInLeaderboard: boolean;
   alias: string;
 }
+export interface ClassroomMember {
+  id: string;
+  name: string;
+  joinedAt: string;
+}
+export interface ClassroomFile {
+  id: string;
+  name: string;
+  size: number;
+  contentType: string;
+  createdAt: string;
+  uploadedBy: string;
+}
 export interface RoomDetail {
   id: string;
   name: string;
@@ -44,7 +58,9 @@ export interface RoomDetail {
   teacherName: string;
   role: "teacher" | "student";
   code: string | null;
-  members: { id: string; name: string; joinedAt: string }[];
+  members: ClassroomMember[];
+  pendingMembers?: ClassroomMember[];
+  files?: ClassroomFile[];
   assignments: ActivitySummary[];
   submissions: StudentSubmission[];
   leaderboard: { alias: string; points: number; completed: number }[];

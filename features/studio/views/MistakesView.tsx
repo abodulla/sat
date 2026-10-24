@@ -5,20 +5,18 @@ import type { StudioViewProps } from "../useStudioController";
 export function MistakesView({
   data,
   focusPractice,
-  setTutorQuestion,
-  navigate,
+  openTutor,
+  saveBookmark,
 }: Pick<
   StudioViewProps,
-  "data" | "focusPractice" | "setTutorQuestion" | "navigate"
+  "data" | "focusPractice" | "openTutor" | "saveBookmark"
 >) {
   return (
     <MistakePanel
       data={data}
       onFocus={focusPractice}
-      onTutor={(id) => {
-        setTutorQuestion(id);
-        navigate("tutor");
-      }}
+      onTutor={(id) => openTutor("study", id)}
+      onBookmark={saveBookmark}
     />
   );
 }

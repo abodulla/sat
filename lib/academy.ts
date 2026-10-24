@@ -13,6 +13,14 @@ export interface ClassroomMember {
   name: string;
   joinedAt: string;
 }
+export interface ClassroomFile {
+  id: string;
+  name: string;
+  size: number;
+  contentType: string;
+  createdAt: string;
+  uploadedBy: string;
+}
 export interface ClassQuestion {
   id: string;
   section: "rw" | "math";
@@ -61,6 +69,8 @@ export interface Classroom {
   code: string;
   createdAt: string;
   members: ClassroomMember[];
+  pendingMembers?: ClassroomMember[];
+  files?: ClassroomFile[];
   assignments: ClassAssignment[];
   submissions: ClassroomSubmission[];
 }
@@ -125,7 +135,9 @@ export function studyStreak(data: Data, today = new Date()): number {
   const days = new Set([
     ...data.practices.map((p) => p.date.slice(0, 10)),
     ...data.tests.map((t) => t.date),
-    ...data.tasks.filter((t) => t.done).map((t) => t.createdAt.slice(0, 10)),
+    ...data.tasks
+      .filter((t) => t.done)
+      .map((t) => (t.completedAt ?? t.createdAt).slice(0, 10)),
   ]);
   const d = new Date(
     Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()),

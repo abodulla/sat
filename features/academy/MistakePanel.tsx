@@ -1,17 +1,19 @@
 "use client";
 import { fmtDate, Head, Note } from "@/features/academy/shared";
 import { wrongAnswers } from "@/lib/academy";
-import type { Data } from "@/lib/core";
+import type { Data, ReviewItem } from "@/lib/core";
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 export function MistakePanel({
   data,
   onFocus,
   onTutor,
+  onBookmark,
 }: {
   data: Data;
   onFocus: (category: string) => void;
   onTutor: (questionId: string) => void;
+  onBookmark?: (question: ReviewItem) => void;
 }) {
   const wrong = wrongAnswers(data);
   const [cat, setCat] = useState("all");
@@ -94,6 +96,20 @@ export function MistakePanel({
                 </button>
                 {show === r.id && (
                   <p className="academy-explanation">{r.explanation}</p>
+                )}
+                {onBookmark && (
+                  <button
+                    className="btn ghost small"
+                    aria-pressed={
+                      data.bookmarks?.some((b) => b.question.id === r.id) ??
+                      false
+                    }
+                    onClick={() => onBookmark(r)}
+                  >
+                    {data.bookmarks?.some((b) => b.question.id === r.id)
+                      ? "Saved question"
+                      : "Save question"}
+                  </button>
                 )}
                 <button
                   className="btn ghost small"

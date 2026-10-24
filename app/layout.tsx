@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./academy.css";
+import "@/features/study/study.css";
+import "@/features/exams/exams.css";
+import "@/features/classrooms/classrooms.css";
+import "@/features/academy/tutor.css";
 export const metadata: Metadata = {
   title: "SAT Studio | Intelligent SAT Preparation",
   description:

@@ -1,132 +1,242 @@
 "use client";
 import { Head, Note } from "@/features/academy/shared";
-import { request as api } from "@/lib/client/api";
 import type { Data } from "@/lib/core";
-import { Sparkles } from "lucide-react";
-import type { FormEvent } from "react";
-import { useEffect, useState } from "react";
+import {
+  savedTutorReviews,
+  type TutorContext,
+} from "@/lib/server/tutor-guidance";
+import { MessageCircle, Send, Sparkles, RotateCcw } from "lucide-react";
+import { useEffect, useMemo, useRef } from "react";
+import { useTutorChat } from "./useTutorChat";
+
+const CONTEXTS: {
+  id: TutorContext;
+  label: string;
+  description: string;
+  prompts: string[];
+}[] = [
+  {
+    id: "study",
+    label: "SAT study",
+    description: "Understand a concept or work through your reasoning.",
+    prompts: [
+      "How do I choose a method for an algebra question?",
+      "How can I find evidence for a reading answer?",
+      "Explain semicolons with a simple example.",
+    ],
+  },
+  {
+    id: "studio",
+    label: "Studio help",
+    description: "Get help using your workspace, study tools, and classrooms.",
+    prompts: [
+      "How do I join a classroom and get approved?",
+      "How do I make a study plan and set a daily goal?",
+      "How can I back up my progress?",
+    ],
+  },
+  {
+    id: "methodology",
+    label: "Methodology",
+    description:
+      "Learn how active recall, spaced review, and error analysis help.",
+    prompts: [
+      "Why is active recall better than rereading?",
+      "How should I review a mistake?",
+      "How can I improve timing without rushing?",
+    ],
+  },
+];
+
 export function TutorPanel({
   data,
   initialQuestion,
+  initialContext = "study",
 }: {
   data: Data;
   initialQuestion?: string | null;
+  initialContext?: TutorContext;
 }) {
-  const reviews = data.practices.flatMap((p) => p.review ?? []).slice(0, 100);
-  const [qId, setQId] = useState(initialQuestion || reviews[0]?.id || "");
+  const chat = useTutorChat(initialContext, initialQuestion);
+  const reviews = useMemo(() => savedTutorReviews(data), [data]);
+  const selected = reviews.find((review) => review.id === chat.questionId);
+  const context = CONTEXTS.find((item) => item.id === chat.context)!;
+  const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (initialQuestion) setQId(initialQuestion);
-  }, [initialQuestion]);
-  const [message, setMessage] = useState(
-    "Can you explain the reasoning behind this question?",
-  );
-  const [answer, setAnswer] = useState("");
-  const [mode, setMode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const selected = reviews.find((r) => r.id === qId);
-  const send = async (e: FormEvent) => {
-    e.preventDefault();
-    setError("");
-    if (!qId) {
-      setError(
-        "Complete a practice session first to unlock question-specific tutoring.",
-      );
-      return;
-    }
-    setBusy(true);
-    try {
-      const res = await api<{ mode: "ai" | "guided"; message: string }>(
-        "/api/tutor",
-        "POST",
-        { questionId: qId, message, attempted: true },
-      );
-      setAnswer(res.message);
-      setMode(res.mode);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
+    if (chat.messages.length)
+      end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [chat.messages.length]);
+
   return (
     <>
       <Head
         title="SAT Tutor"
-        description="Ask about a question you've worked on, examine your reasoning, and learn from mistakes."
+        description="Ask follow-up questions about SAT skills, your Studio workspace, or the way you study."
       />
-      <section className="card academy-tutor">
+      <section className="card tutor-chat">
         <div className="card-title">
-          <h3>One question at a time</h3>
-          <span className="tag">GUIDED / AI WHEN CONFIGURED</span>
+          <h3>
+            <MessageCircle size={19} aria-hidden="true" /> Let's work through it
+          </h3>
+          <button
+            type="button"
+            className="btn ghost small"
+            onClick={chat.clear}
+            disabled={chat.busy || chat.messages.length === 0}
+          >
+            <RotateCcw size={14} /> New chat
+          </button>
         </div>
-        {reviews.length === 0 ? (
-          <Note>
-            Complete any Practice Lab session first. Your tutor will then let
-            you review the questions and their explanations.
-          </Note>
-        ) : (
-          <>
-            <label className="field">
-              <span>Choose a completed question</span>
-              <select
-                value={qId}
-                onChange={(e) => {
-                  setQId(e.target.value);
-                  setAnswer("");
-                }}
-              >
-                {reviews.map((r, i) => (
-                  <option key={`${r.id}-${i}`} value={r.id}>
-                    {r.category} · {r.prompt.slice(0, 70)}…
+        <div className="tutor-contexts" aria-label="Tutor topic">
+          {CONTEXTS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`filter-btn ${chat.context === item.id ? "selected" : ""}`}
+              aria-pressed={chat.context === item.id}
+              disabled={chat.busy}
+              onClick={() => chat.chooseContext(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <p className="muted">{context.description}</p>
+        {chat.context === "study" && (
+          <label className="field tutor-question-select">
+            <span>Question context (optional)</span>
+            <select
+              value={chat.questionId}
+              disabled={chat.busy}
+              onChange={(event) => chat.chooseQuestion(event.target.value)}
+            >
+              <option value="">General question — no practice needed</option>
+              {initialQuestion &&
+                !reviews.some((review) => review.id === initialQuestion) && (
+                  <option value={initialQuestion}>
+                    Selected practice question
                   </option>
-                ))}
-              </select>
-            </label>
-            {selected && (
-              <div className="academy-question">
-                <span className="tag">{selected.category}</span>
-                <h3>{selected.prompt}</h3>
-                <p className="muted">{selected.explanation}</p>
-              </div>
-            )}
-            <form onSubmit={send}>
-              <label className="field">
-                <span>What would you like to understand?</span>
-                <textarea
-                  rows={3}
-                  maxLength={600}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  required
-                />
-              </label>
-              <button
-                className="btn primary"
-                disabled={busy || message.trim().length < 2}
-                style={{ marginTop: 14 }}
-              >
-                <Sparkles size={16} />
-                {busy ? "Thinking…" : "Get an explanation"}
-              </button>
-            </form>
-            {error && (
-              <p className="academy-error" role="alert">
-                {error}
-              </p>
-            )}
-            {answer && (
-              <div className="academy-tutor-reply">
-                <span className="tag">
-                  {mode === "ai"
-                    ? "AI-generated explanation"
-                    : "Guided explanation (no AI key configured)"}
-                </span>
-                <p>{answer}</p>
-              </div>
-            )}
-          </>
+                )}
+              {reviews.map((review) => (
+                <option key={review.id} value={review.id}>
+                  {review.category} · {review.prompt.slice(0, 70)}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
+        {chat.context === "study" && selected && (
+          <details className="tutor-selected-question">
+            <summary>Review your selected question</summary>
+            <div className="academy-question">
+              <span className="tag">{selected.category}</span>
+              {selected.passage && <p className="muted">{selected.passage}</p>}
+              <h4>{selected.prompt}</h4>
+              <p>{selected.explanation}</p>
+            </div>
+          </details>
+        )}
+        {chat.messages.length === 0 && (
+          <div className="tutor-welcome">
+            <Sparkles size={26} aria-hidden="true" />
+            <h4>Start anywhere you feel stuck</h4>
+            <p className="muted">
+              Describe what you tried and the step that confused you. You can
+              ask follow-up questions.
+            </p>
+            <div className="tutor-suggestions">
+              {context.prompts.map((prompt) => (
+                <button
+                  type="button"
+                  className="tutor-suggestion"
+                  key={prompt}
+                  onClick={() => void chat.send(prompt)}
+                  disabled={chat.busy}
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div
+          className="tutor-conversation"
+          role="log"
+          aria-label="Tutor conversation"
+          aria-live="polite"
+          aria-relevant="additions text"
+        >
+          {chat.messages.map((message) => (
+            <article
+              key={message.id}
+              className={`tutor-message ${message.role}`}
+            >
+              <div className="tutor-message-label">
+                {message.role === "user"
+                  ? "You"
+                  : message.mode === "ai"
+                    ? "AI tutor"
+                    : "Guided help"}
+              </div>
+              {message.role === "assistant" && message.mode === "guided" && (
+                <span className="tutor-mode-note">
+                  {message.reason === "provider-unavailable"
+                    ? "AI is temporarily unavailable; this reply uses built-in guidance."
+                    : "Built-in guidance · AI is not connected."}
+                </span>
+              )}
+              <p>{message.content}</p>
+            </article>
+          ))}
+          {chat.busy && (
+            <p className="tutor-thinking" role="status">
+              Preparing a helpful reply…
+            </p>
+          )}
+          <div ref={end} />
+        </div>
+        {chat.error && (
+          <p className="academy-error" role="alert">
+            {chat.error}
+          </p>
+        )}
+        <form
+          className="tutor-composer"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void chat.send();
+          }}
+        >
+          <label className="field">
+            <span>What would you like to understand?</span>
+            <textarea
+              rows={3}
+              value={chat.draft}
+              onChange={(event) => chat.setDraft(event.target.value)}
+              minLength={2}
+              maxLength={1500}
+              required
+              disabled={chat.busy}
+              placeholder="For example: I understand the formula, but why do we use it here?"
+            />
+          </label>
+          <div className="tutor-composer-actions">
+            <small className="muted">{chat.draft.length}/1,500</small>
+            <button
+              type="submit"
+              className="btn primary"
+              disabled={chat.busy || chat.draft.trim().length < 2}
+            >
+              <Send size={16} />
+              {chat.busy ? "Sending…" : "Send message"}
+            </button>
+          </div>
+        </form>
+        <Note>
+          AI-generated chat is available when connected by the site
+          administrator. Guided help works without a connection. The tutor
+          cannot view private classroom files or perform account actions.
+        </Note>
       </section>
     </>
   );

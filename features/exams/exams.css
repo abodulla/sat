@@ -1,0 +1,116 @@
+.exam-module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+.exam-module-description {
+  padding: 15px;
+  border: 1px solid var(--border, #2b354a);
+  border-radius: 12px;
+}
+.exam-module-description p {
+  margin-top: 7px;
+  color: var(--muted, #a7b0c2);
+}
+.exam-active-header,
+.exam-question-actions,
+.exam-result-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.exam-time {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--lime);
+}
+.exam-time.danger {
+  color: var(--red, #ff9b9b);
+}
+.exam-question-navigation {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.exam-question h3 {
+  margin: 22px 0;
+  font-size: 19px;
+  line-height: 1.6;
+}
+.exam-question-actions {
+  margin-top: 22px;
+}
+.exam-question-actions .btn.primary {
+  margin-left: auto;
+}
+.exam-result-summary h3 {
+  font-size: 42px;
+  color: var(--lime);
+  margin: 8px 0;
+}
+.exam-result-summary p {
+  color: var(--muted, #a7b0c2);
+}
+.exam-review,
+.exam-history,
+.exam-official-resources {
+  margin-top: 20px;
+}
+.exam-review details {
+  padding: 17px 0;
+  border-bottom: 1px solid var(--border, #2b354a);
+}
+.exam-review summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.exam-review p,
+.exam-review h4 {
+  margin-top: 12px;
+  line-height: 1.6;
+}
+.exam-history h3,
+.exam-official-resources h3 {
+  margin-bottom: 15px;
+}
+.exam-history-row {
+  justify-content: space-between;
+  width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.exam-history-row > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.exam-official-resources > a {
+  display: inline-flex;
+  margin: 14px 12px 14px 0;
+}
+.exam-official-resources p {
+  line-height: 1.7;
+}
+@media (max-width: 620px) {
+  .exam-module-grid {
+    grid-template-columns: 1fr;
+  }
+  .exam-question-actions .btn {
+    flex: 1;
+  }
+  .exam-history-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .exam-active-header {
+    align-items: flex-start;
+  }
+  .exam-question-navigation .filter-btn {
+    min-width: 40px;
+  }
+}

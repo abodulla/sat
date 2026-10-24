@@ -1,20 +1,22 @@
 "use client";
 import { Head, Note } from "@/features/academy/shared";
 import {
+  Clock3,
   GraduationCap,
   LockKeyhole,
   Plus,
   RefreshCw,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 import type { ClassroomsViewProps } from "./useClassroomsController";
+
 export function ClassroomList({
-  title,
   accountRole,
-  description,
   syncList,
   busy,
-  section,
+  listLoading,
+  listError,
   create,
   newName,
   setNewName,
@@ -27,12 +29,11 @@ export function ClassroomList({
   openRoom,
 }: Pick<
   ClassroomsViewProps,
-  | "title"
   | "accountRole"
-  | "description"
   | "syncList"
   | "busy"
-  | "section"
+  | "listLoading"
+  | "listError"
   | "create"
   | "newName"
   | "setNewName"
@@ -44,35 +45,35 @@ export function ClassroomList({
   | "rooms"
   | "openRoom"
 >) {
+  const isInstructor = accountRole === "instructor";
   return (
     <>
       <Head
-        title={
-          accountRole === "instructor"
-            ? "Instructor Classrooms"
-            : "My SAT Classrooms"
-        }
+        title={isInstructor ? "Instructor Classrooms" : "My SAT Classrooms"}
         description={
-          accountRole === "instructor"
-            ? "Create classes, publish assignments and quizzes, and review student results."
-            : "Join a class with your instructor’s invite code and complete your assigned work."
+          isInstructor
+            ? "Your classrooms, teaching files, approvals, and student results stay under your control."
+            : "Request enrollment with your instructor’s code, then access your approved classrooms."
         }
       >
         <button
           className="btn ghost"
           onClick={() => void syncList()}
-          disabled={busy}
+          disabled={busy || listLoading}
         >
-          <RefreshCw size={16} /> Refresh
+          <RefreshCw
+            size={16}
+            className={listLoading ? "classroom-spin" : undefined}
+          />
+          {listLoading ? "Refreshing…" : "Refresh"}
         </button>
       </Head>
       <div className="academy-two">
-        {accountRole === "instructor" ? (
+        {isInstructor ? (
           <section className="card">
             <div className="card-title">
               <h3>
-                <GraduationCap size={18} style={{ verticalAlign: "middle" }} />{" "}
-                Create an instructor classroom
+                <GraduationCap size={18} /> Create your classroom
               </h3>
             </div>
             <form onSubmit={create} className="academy-stack">
@@ -84,7 +85,7 @@ export function ClassroomList({
                   maxLength={85}
                   placeholder="Grade 11 SAT · Group A"
                   value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
+                  onChange={(event) => setNewName(event.target.value)}
                 />
               </label>
               <label className="field">
@@ -94,24 +95,24 @@ export function ClassroomList({
                   maxLength={500}
                   placeholder="Math practice on Mondays, English on Wednesdays"
                   value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
+                  onChange={(event) => setNewDescription(event.target.value)}
                 />
               </label>
               <button disabled={busy} className="btn primary" type="submit">
-                <Plus size={16} /> Create classroom
+                <Plus size={16} /> {busy ? "Creating…" : "Create classroom"}
               </button>
             </form>
             <Note>
-              Only accounts approved using an instructor invitation code can
-              create classrooms and publish work.
+              <ShieldCheck size={16} /> Only you can publish activities, approve
+              students, and manage files in a classroom you own. Other
+              instructors cannot access it.
             </Note>
           </section>
         ) : (
           <section className="card">
             <div className="card-title">
               <h3>
-                <Users size={18} style={{ verticalAlign: "middle" }} /> Join a
-                classroom
+                <Users size={18} /> Request classroom access
               </h3>
             </div>
             <form onSubmit={join} className="academy-stack">
@@ -121,55 +122,106 @@ export function ClassroomList({
                   required
                   maxLength={128}
                   value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  onChange={(event) =>
+                    setCode(event.target.value.toUpperCase())
+                  }
                   placeholder="A1B2C3D4E5"
                 />
               </label>
               <button disabled={busy} className="btn secondary" type="submit">
-                <LockKeyhole size={16} /> Join class
+                <LockKeyhole size={16} />{" "}
+                {busy ? "Sending request…" : "Request to join"}
               </button>
             </form>
             <Note>
-              Classroom join codes are 10 characters. The longer instructor
-              invitation code is only for activating a teacher account under
-              Settings. Your instructor sees your activity results.
+              Your instructor must approve each enrollment request before you
+              can see assignments or shared files. The classroom code is
+              different from the longer instructor invitation code.
             </Note>
           </section>
         )}
       </div>
-      <section className="card" style={{ marginTop: 18 }}>
+      <section
+        className="card"
+        style={{ marginTop: 18 }}
+        aria-busy={listLoading}
+      >
         <div className="card-title">
-          <h3>My classrooms</h3>
+          <h3>
+            {isInstructor ? "Classrooms you own" : "My classrooms and requests"}
+          </h3>
           <span className="tag">{rooms.length} CLASSES</span>
         </div>
-        {rooms.length ? (
-          <div className="academy-room-grid">
-            {rooms.map((r) => (
-              <button
-                className="academy-room-card"
-                onClick={() => void openRoom(r.id)}
-                key={r.id}
-              >
-                <div className="academy-row">
-                  <span className="tag">{r.role}</span>
-                  <GraduationCap size={19} />
-                </div>
-                <h3>{r.name}</h3>
-                <p>
-                  {r.teacherName} · {r.students} students · {r.assignments}{" "}
-                  activities
-                </p>
-                <span>Open classroom →</span>
-              </button>
-            ))}
+        {listError && (
+          <div className="classroom-error" role="alert">
+            <p>{listError}</p>
+            <button
+              className="btn ghost small"
+              onClick={() => void syncList()}
+              disabled={listLoading}
+            >
+              Try again
+            </button>
           </div>
-        ) : (
-          <Note>
-            {accountRole === "instructor"
-              ? "Create a classroom to get started."
-              : "Enter the 10-character classroom code from your teacher to see your lessons, quizzes and assignments."}
-          </Note>
         )}
+        {listLoading && rooms.length === 0 ? (
+          <p className="muted" role="status">
+            Loading your classrooms…
+          </p>
+        ) : rooms.length ? (
+          <div className="academy-room-grid">
+            {rooms.map((classroom) => {
+              const pending = classroom.status === "pending";
+              return (
+                <button
+                  className={`academy-room-card ${pending ? "classroom-pending-card" : ""}`}
+                  onClick={() => void openRoom(classroom.id)}
+                  disabled={pending || busy}
+                  key={classroom.id}
+                  aria-label={
+                    pending
+                      ? `${classroom.name}: waiting for instructor approval`
+                      : `Open ${classroom.name}`
+                  }
+                >
+                  <div className="academy-row">
+                    <span
+                      className={`tag ${pending ? "classroom-pending-tag" : ""}`}
+                    >
+                      {pending
+                        ? "Approval pending"
+                        : classroom.role === "teacher"
+                          ? "Owner"
+                          : "Approved"}
+                    </span>
+                    {pending ? (
+                      <Clock3 size={19} />
+                    ) : (
+                      <GraduationCap size={19} />
+                    )}
+                  </div>
+                  <h3>{classroom.name}</h3>
+                  <p>
+                    {pending
+                      ? classroom.teacherName
+                      : `${classroom.teacherName} · ${classroom.students} students · ${classroom.assignments} activities`}
+                  </p>
+                  <span>
+                    {pending
+                      ? "Your instructor is reviewing your request"
+                      : "Open classroom →"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : !listError ? (
+          <Note>
+            {isInstructor
+              ? "Create your first classroom to invite students and share your teaching materials."
+              : "Enter the 10-character classroom code from your instructor. Your request will appear here while you wait for approval."}
+          </Note>
+        ) : null}
       </section>
     </>
   );

@@ -1,3 +1,4 @@
+import type { ActiveMockExam, MockExamResult } from "./exam-types.ts";
 export const RW_CATEGORIES = [
   "Craft & Structure",
   "Information & Ideas",
@@ -64,6 +65,15 @@ export interface StudyTask {
   category: string;
   done: boolean;
   createdAt: string;
+  scheduledFor?: string;
+  estimatedMinutes?: number;
+  completedAt?: string;
+}
+export interface Bookmark {
+  id: string;
+  savedAt: string;
+  list: string;
+  question: ReviewItem;
 }
 export interface Data {
   name: string;
@@ -71,4 +81,8 @@ export interface Data {
   tests: TestRecord[];
   practices: PracticeRecord[];
   tasks: StudyTask[];
+  studyGoalMinutes?: number;
+  bookmarks?: Bookmark[];
+  mockExams?: MockExamResult[];
+  activeExam?: ActiveMockExam;
 }

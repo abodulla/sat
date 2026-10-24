@@ -25,6 +25,10 @@ The app uses feature folders, React controller hooks, application services, and 
 | Redis and private Blob implementations | `lib/server/storage/` |
 | Tutor response generation | `lib/server/tutor.ts` |
 | HTTP routes, request verification, response status codes | `app/api/`, `lib/http.ts` |
+| Calendar, goals, saved questions/review lists | `features/study/`, `lib/domain/study.ts` |
+| Timed mock interface/state and server transitions | `features/exams/`, `lib/domain/mock-exams.ts`, `lib/server/mock-exams.ts` |
+| Approval, private attachment policy and bounded upload parsing | `lib/server/classroom-access.ts`, `lib/server/classroom-files.ts`, `lib/server/classroom-upload.ts` |
+| General tutor, Studio help, Methodology | `features/academy/TutorPanel.tsx`, `MethodologyPanel.tsx`, `lib/server/tutor-guidance.ts` |
 | Question content | `lib/questions.json` |
 | Colors, spacing, responsive layout | `app/globals.css`, `app/academy.css` |
 
@@ -76,6 +80,17 @@ The unit tests exercise score/role rules, backups, grading, graph parsing, HTTP 
 
 Keep browser keys `sat-studio-mode-v2`, `sat-studio-local-v2`, and `sat-studio-demo-v2`, Redis prefix `sat-studio:next:v2:`, Blob path prefix `sat-studio-accounts-v3/`, and session cookie `sat_session_next` compatible. Persisted passwords use `salt:digest`. Changing these requires an explicit migration.
 
-No cloud credentials are necessary for local/demo study. Cloud accounts and classrooms need private Blob or Upstash Redis configuration. The existing no-storage rate limiter fails closed, so `/api/tutor` returns 429 without a provider; this known behavior is preserved by the refactor. The production build may also report the existing CSS `end`/`flex-end` compatibility warning.
+No cloud credentials are necessary for local/demo study. Cloud accounts and classrooms need private Blob or Upstash Redis configuration. Authentication still fails closed without storage; the tutor has its own bounded local limiter so guided conversations work in local/demo mode. The production build may also report the existing CSS `end`/`flex-end` compatibility warning.
 
 To add a page, add its identifier to `features/studio/model.ts`, add a view, and register its title/menu entry and render condition in `components/Studio.tsx`. Put new state in the relevant hook, calculations in the domain modules, and test behavior at the layer that owns it. Favor a small function or component over adding another abstraction without a concrete use.
+
+
+## Study feature persistence and authorization
+
+Optional `studyGoalMinutes`, `bookmarks`, `mockExams`, and `activeExam` fields extend existing workspace documents without changing legacy keys. `parseImport` delegates to study/exam normalizers so JSON import and cloud saves preserve the new data. Scheduled tasks use date-only `scheduledFor` keys; `completedAt` records completion rather than task creation. Goals count actual practice and completed mock time. Review snapshots let bookmarks preserve teacher-written questions absent from the built-in bank. Lists are capped at 200 bookmarks/512 KiB; mock history keeps at most 20 recent results/800,000 bytes. Workspace requests and backup imports are bounded at 2 MiB.
+
+Mock modules are assigned and graded on the server. Their answers are saved before the deadline; late payloads cannot replace them. Capability tokens are required for attempt access; only their hashes are stored in server session documents. Atomic Redis compare-and-set or Blob ETag conditions protect transitions against stale writes from other server instances, with bounded retries. Local no-cloud attempts use bounded in-process memory and need the same server instance; they are suitable for development/local study. The compact practice mock is not the official adaptive SAT and never converts accuracy to a scaled SAT score.
+
+Every classroom write checks the owning instructor on the server. Pending requests grant no material/assignment access; approved memberships are retained from older records. Private file bytes are stored in bounded chunks through the same storage adapter, with integrity checks; downloads authenticate on each request and return attachments with `nosniff`. File metadata never contains a public storage URL. Other instructors have no access even if a stale classroom index refers to the room. General classroom records still use the existing read/write model, so simultaneous roster/assignment changes may race; exam conditional transitions do not make unrelated classroom writes transactional.
+
+Tutor conversations accept bounded user/assistant history, never arbitrary system messages. Model context contains question text and the learner's own saved review when available; it does not include hidden bank answers or private classroom files. The client `attempted` flag is not authorization. Set server-only `OPENAI_API_KEY` (optional `OPENAI_MODEL`) on Vercel for live AI replies; missing keys/provider failures use explicitly labeled guided help. The sidebar and topbar participate in normal page flow, and navigation can be collapsed at all screen sizes.

@@ -5,6 +5,13 @@ import type { StudioViewProps } from "../useStudioController";
 export function TutorView({
   data,
   tutorQuestion,
-}: Pick<StudioViewProps, "data" | "tutorQuestion">) {
-  return <TutorPanel data={data} initialQuestion={tutorQuestion} />;
+  tutorContext,
+}: Pick<StudioViewProps, "data" | "tutorQuestion" | "tutorContext">) {
+  return (
+    <TutorPanel
+      data={data}
+      initialQuestion={tutorQuestion}
+      initialContext={tutorContext}
+    />
+  );
 }

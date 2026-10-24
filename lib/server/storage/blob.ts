@@ -1,15 +1,37 @@
-import { get, put, del } from "@vercel/blob";
+import {
+  get,
+  put,
+  del,
+  BlobNotFoundError,
+  BlobPreconditionFailedError,
+} from "@vercel/blob";
 import type { KeyValueStore } from "./types.ts";
+export type BlobOperations = {
+  get: typeof get;
+  put: typeof put;
+  del: typeof del;
+};
+const defaultOperations: BlobOperations = { get, put, del };
 type Stored<T> = { value: T; expiresAt?: number };
 // Blob SDK handles URL escaping itself. Avoid percent escapes in input paths.
 const pathFor = (key: string) =>
   `sat-studio-accounts-v3/${key.replace(/[^a-zA-Z0-9_-]/g, "_")}.json`;
-async function blobRead<T>(key: string): Promise<T | null> {
+async function blobRead<T>(
+  key: string,
+  operations = defaultOperations,
+): Promise<T | null> {
   let result;
   try {
-    result = await get(pathFor(key), { access: "private", useCache: false });
+    result = await operations.get(pathFor(key), {
+      access: "private",
+      useCache: false,
+    });
   } catch (e) {
-    if ((e as Error)?.name === "BlobNotFoundError") return null;
+    if (
+      e instanceof BlobNotFoundError ||
+      (e as Error)?.name === "BlobNotFoundError"
+    )
+      return null;
     throw e;
   }
   if (!result) return null;
@@ -24,13 +46,14 @@ async function blobWrite(
   value: unknown,
   ttlSeconds?: number,
   onlyIfAbsent = false,
+  operations = defaultOperations,
 ): Promise<boolean> {
   const wrapped: Stored<unknown> = {
     value,
     ...(ttlSeconds ? { expiresAt: Date.now() + ttlSeconds * 1000 } : {}),
   };
   try {
-    await put(pathFor(key), JSON.stringify(wrapped), {
+    await operations.put(pathFor(key), JSON.stringify(wrapped), {
       access: "private",
       contentType: "application/json",
       addRandomSuffix: false,
@@ -52,17 +75,84 @@ async function blobWrite(
 
 /** Private Blob adapter; writes preserve the existing document and expiry format. */
 export class BlobStore implements KeyValueStore {
+  private readonly operations: BlobOperations;
+  constructor(operations: BlobOperations = defaultOperations) {
+    this.operations = operations;
+  }
   get<T>(key: string) {
-    return blobRead<T>(key);
+    return blobRead<T>(key, this.operations);
   }
   async set(key: string, value: unknown, ttlSeconds?: number) {
-    await blobWrite(key, value, ttlSeconds);
+    await blobWrite(key, value, ttlSeconds, false, this.operations);
   }
   setIfAbsent(key: string, value: unknown) {
-    return blobWrite(key, value, undefined, true);
+    return blobWrite(key, value, undefined, true, this.operations);
   }
   async delete(key: string) {
-    await del(pathFor(key));
+    await this.operations.del(pathFor(key));
+  }
+  async compareAndSet(
+    key: string,
+    expected: unknown,
+    value: unknown,
+    ttlSeconds?: number,
+  ) {
+    const snapshot = JSON.stringify(expected);
+    const replacement = JSON.stringify(value);
+    if (snapshot === undefined || replacement === undefined)
+      throw new TypeError("Storage values must be JSON serializable.");
+    if (
+      ttlSeconds !== undefined &&
+      (!Number.isInteger(ttlSeconds) || ttlSeconds < 1)
+    )
+      throw new TypeError("Storage expiry must be a positive integer.");
+    let result;
+    try {
+      result = await this.operations.get(pathFor(key), {
+        access: "private",
+        useCache: false,
+      });
+    } catch (error) {
+      if (
+        error instanceof BlobNotFoundError ||
+        (error as Error)?.name === "BlobNotFoundError"
+      )
+        return false;
+      throw error;
+    }
+    if (!result || result.statusCode !== 200) return false;
+    const stored = JSON.parse(
+      await new Response(result.stream).text(),
+    ) as Stored<unknown>;
+    if (
+      (stored.expiresAt && Date.now() > stored.expiresAt) ||
+      JSON.stringify(stored.value) !== snapshot
+    )
+      return false;
+    const etag = result.blob.etag;
+    if (!etag)
+      throw new Error("Cloud storage cannot safely compare this version.");
+    const wrapped: Stored<unknown> = {
+      value,
+      ...(ttlSeconds ? { expiresAt: Date.now() + ttlSeconds * 1000 } : {}),
+    };
+    try {
+      await this.operations.put(pathFor(key), JSON.stringify(wrapped), {
+        access: "private",
+        contentType: "application/json",
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        ifMatch: etag,
+      });
+      return true;
+    } catch (error) {
+      if (
+        error instanceof BlobPreconditionFailedError ||
+        (error as Error)?.name === "BlobPreconditionFailedError"
+      )
+        return false;
+      throw error;
+    }
   }
   async isRateLimited(key: string, max: number, windowSeconds: number) {
     const storageKey = "throttle:" + key;

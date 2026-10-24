@@ -1,0 +1,23 @@
+.tutor-chat .card-title h3 { display: flex; align-items: center; gap: 9px; }
+.tutor-contexts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.tutor-question-select { margin: 18px 0; }
+.tutor-selected-question { padding: 13px 15px; margin-bottom: 15px; border: 1px solid var(--border, #2b3650); border-radius: 12px; }
+.tutor-selected-question summary { cursor: pointer; font-size: 13px; color: var(--lime); }
+.tutor-welcome { padding: 26px 12px 18px; text-align: center; }
+.tutor-welcome > svg { color: var(--lime); margin: 0 auto 12px; }
+.tutor-welcome h4 { margin-bottom: 9px; }
+.tutor-suggestions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 20px 0 8px; }
+.tutor-suggestion { background: #172137; color: inherit; border: 1px solid #33415c; border-radius: 12px; padding: 14px; font: inherit; font-size: 12px; text-align: left; cursor: pointer; line-height: 1.6; }
+.tutor-suggestion:hover { border-color: var(--lime); }
+.tutor-conversation { display: flex; flex-direction: column; gap: 15px; max-height: 580px; overflow-y: auto; padding: 10px 5px; scrollbar-width: thin; }
+.tutor-message { max-width: min(90%, 740px); padding: 15px 18px; border-radius: 14px; border: 1px solid #303e57; background: #172238; }
+.tutor-message.user { align-self: flex-end; background: #263b32; border-color: #4a6454; }
+.tutor-message-label { font-size: 11px; font-weight: 700; color: var(--lime); margin-bottom: 7px; }
+.tutor-message.user .tutor-message-label { color: #d8ecd9; }
+.tutor-message p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.8; }
+.tutor-mode-note { display: block; font-size: 10px; color: #9caac1; margin: 0 0 9px; }
+.tutor-thinking { font-size: 12px; color: #b4c5e0; }
+.tutor-composer { margin-top: 18px; border-top: 1px solid #2c3850; padding-top: 18px; }
+.tutor-composer textarea { resize: vertical; min-height: 92px; }
+.tutor-composer-actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; }
+@media (max-width: 680px) { .tutor-suggestions { grid-template-columns: 1fr; } .tutor-message { max-width: 100%; padding: 13px; } .tutor-chat .card-title { align-items: flex-start; gap: 12px; } .tutor-chat .card-title h3 { font-size: 15px; } }

@@ -1,3 +1,5 @@
+import { normalizeStudyData, normalizeTaskSchedule } from "./study.ts";
+import { normalizeExamData } from "./mock-exams.ts";
 import { RW_CATEGORIES, type Data, type TestRecord } from "./types.ts";
 import { sumScore, validScore, validTarget } from "./scores.ts";
 export function csvExport(tests: TestRecord[]) {
@@ -101,6 +103,7 @@ export function parseImport(input: unknown): Data {
       category: String(t.category ?? "General").slice(0, 80),
       done: !!t.done,
       createdAt: String(t.createdAt ?? new Date().toISOString()),
+      ...normalizeTaskSchedule(t as unknown as Record<string, unknown>),
     }));
   return {
     name: String(x.name || "Student").slice(0, 60),
@@ -108,5 +111,7 @@ export function parseImport(input: unknown): Data {
     tests,
     practices,
     tasks,
+    ...normalizeStudyData(input as Record<string, unknown>),
+    ...normalizeExamData(input as Record<string, unknown>),
   };
 }

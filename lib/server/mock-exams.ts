@@ -1,0 +1,249 @@
+import "server-only";
+import {
+  createHash,
+  randomBytes,
+  randomUUID,
+  timingSafeEqual,
+} from "node:crypto";
+import { questions, publicQuestion } from "../questions";
+import {
+  cloudEnabled,
+  kvGet,
+  kvSet,
+  kvCompareAndSet,
+  rateLimited,
+} from "./storage";
+import {
+  createExamStartLimiter,
+  mutateExamSnapshot,
+  completeExam,
+  createExamQuestionSets,
+  gradeExamModule,
+  MOCK_EXAM_MODULES,
+  validateExamAnswers,
+} from "../domain/mock-exams";
+import type {
+  MockExamModuleResult,
+  MockExamResult,
+  MockExamView,
+} from "../domain/exam-types";
+
+interface ExamSession {
+  id: string;
+  tokenHash: string;
+  startedAt: string;
+  expiresAt: number;
+  moduleIndex: number;
+  moduleStartedAt: string;
+  questionSets: string[][];
+  answers: Record<string, number>;
+  modules: MockExamModuleResult[];
+  result: MockExamResult | null;
+}
+const SESSION_SECONDS = 60 * 60 * 24;
+// Route bundles and development recompiles share the same process-local fallback.
+const runtime = globalThis as typeof globalThis & {
+  __satStudioExamStartLimiter?: ReturnType<typeof createExamStartLimiter>;
+  __satStudioExamRequestLimiter?: ReturnType<typeof createExamStartLimiter>;
+  __satStudioMockExams?: {
+    memory: Map<string, ExamSession>;
+    pending: Map<string, Promise<unknown>>;
+  };
+};
+const state = (runtime.__satStudioMockExams ??= {
+  memory: new Map<string, ExamSession>(),
+  pending: new Map<string, Promise<unknown>>(),
+});
+const { memory, pending } = state;
+const digest = (value: string) =>
+  createHash("sha256").update(value).digest("hex");
+const storageKey = (id: string) => "mock-exam:" + id;
+const limitStart = (runtime.__satStudioExamStartLimiter ??=
+  createExamStartLimiter());
+export async function isMockExamStartLimited(address: string) {
+  const key = digest(address);
+  return cloudEnabled
+    ? rateLimited("exam-start:" + key, 10, 3600)
+    : limitStart(key);
+}
+const limitRequest = (runtime.__satStudioExamRequestLimiter ??=
+  createExamStartLimiter(300, 3_600_000, 1000));
+export async function isMockExamRequestLimited(address: string) {
+  const key = digest(address);
+  return cloudEnabled
+    ? rateLimited("exam-request:" + key, 300, 3600)
+    : limitRequest(key);
+}
+export class MockExamOverloadError extends Error {}
+function assertCapabilityFormat(id: string, token: string) {
+  if (!/^[a-f0-9-]{36}$/i.test(id) || !/^[a-f0-9]{64}$/i.test(token))
+    throw Error("This exam session is unavailable.");
+}
+async function persist(session: ExamSession) {
+  if (cloudEnabled)
+    await kvSet(storageKey(session.id), session, SESSION_SECONDS);
+  else {
+    memory.set(session.id, structuredClone(session));
+    if (memory.size > 1000) memory.delete(memory.keys().next().value!);
+  }
+}
+async function load(id: string, token: string) {
+  assertCapabilityFormat(id, token);
+  const session = cloudEnabled
+    ? await kvGet<ExamSession>(storageKey(id))
+    : memory.get(id);
+  if (!session || session.expiresAt < Date.now())
+    throw Error(
+      "This exam session expired. Local sessions also expire when the server restarts; please start another mock.",
+    );
+  if (
+    !timingSafeEqual(
+      Buffer.from(session.tokenHash, "hex"),
+      Buffer.from(digest(token), "hex"),
+    )
+  )
+    throw Error("This exam session is unavailable.");
+  return structuredClone(session);
+}
+function view(session: ExamSession): MockExamView {
+  const module = MOCK_EXAM_MODULES[session.moduleIndex];
+  return {
+    id: session.id,
+    startedAt: session.startedAt,
+    serverNow: new Date().toISOString(),
+    moduleIndex: session.moduleIndex,
+    totalModules: MOCK_EXAM_MODULES.length,
+    completedModules: session.modules.map(({ title, correct, total }) => ({
+      title,
+      correct,
+      total,
+    })),
+    module: module
+      ? {
+          title: module.title,
+          section: module.section,
+          deadline: new Date(
+            Date.parse(session.moduleStartedAt) + module.durationSeconds * 1000,
+          ).toISOString(),
+          durationSeconds: module.durationSeconds,
+          questions: session.questionSets[session.moduleIndex].map((id) =>
+            publicQuestion(questions.find((q) => q.id === id)!),
+          ),
+          answers: session.answers,
+        }
+      : null,
+    result: session.result,
+  };
+}
+/** Serialize mutations in this server instance; module indexes also make resubmission idempotent. */
+async function locked<T>(id: string, operation: () => Promise<T>): Promise<T> {
+  if (!pending.has(id) && pending.size >= 1000)
+    throw new MockExamOverloadError(
+      "The exam service is busy. Please retry shortly.",
+    );
+  const prior = pending.get(id) ?? Promise.resolve();
+  const next = prior.catch(() => {}).then(operation);
+  pending.set(id, next);
+  try {
+    return await next;
+  } finally {
+    if (pending.get(id) === next) pending.delete(id);
+  }
+}
+export async function startMockExam() {
+  const now = new Date().toISOString(),
+    accessToken = randomBytes(32).toString("hex");
+  const session: ExamSession = {
+    id: randomUUID(),
+    tokenHash: digest(accessToken),
+    startedAt: now,
+    expiresAt: Date.now() + SESSION_SECONDS * 1000,
+    moduleIndex: 0,
+    moduleStartedAt: now,
+    questionSets: createExamQuestionSets(questions),
+    answers: {},
+    modules: [],
+    result: null,
+  };
+  await persist(session);
+  return { accessToken, exam: view(session) };
+}
+export async function getMockExam(id: string, token: string) {
+  return view(await load(id, token));
+}
+export async function updateMockExam(
+  id: string,
+  token: string,
+  input: Record<string, unknown>,
+) {
+  assertCapabilityFormat(id, token);
+  return locked(id, () =>
+    mutateExamSnapshot(
+      () => load(id, token),
+      (session) => {
+        if (
+          !Number.isInteger(input.moduleIndex) ||
+          Number(input.moduleIndex) < 0 ||
+          Number(input.moduleIndex) >= MOCK_EXAM_MODULES.length
+        )
+          throw Error("Invalid exam module.");
+        if (Number(input.moduleIndex) < session.moduleIndex)
+          return { value: view(session) };
+        if (input.moduleIndex !== session.moduleIndex || session.result)
+          throw Error("This exam module is not active.");
+        if (input.action !== "save" && input.action !== "submit")
+          throw Error("Unknown exam action.");
+        const module = MOCK_EXAM_MODULES[session.moduleIndex],
+          now = Date.now();
+        const deadline =
+          Date.parse(session.moduleStartedAt) + module.durationSeconds * 1000;
+        if (now < deadline) {
+          const assigned = session.questionSets[session.moduleIndex].map((id) =>
+            questions.find((q) => q.id === id)!,
+          );
+          session.answers = validateExamAnswers(assigned, input.answers);
+        }
+        if (input.action === "save" && now >= deadline)
+          return { value: view(session) };
+        // Late payloads cannot change answers. Only answers saved before the deadline are graded.
+        if (input.action === "submit") {
+          const seconds = Math.floor(
+            (now - Date.parse(session.moduleStartedAt)) / 1000,
+          );
+          session.modules.push(
+            gradeExamModule(
+              questions,
+              session.questionSets[session.moduleIndex],
+              session.answers,
+              session.moduleIndex,
+              seconds,
+              now >= deadline,
+            ),
+          );
+          session.moduleIndex++;
+          session.answers = {};
+          session.moduleStartedAt = new Date(now).toISOString();
+          if (session.moduleIndex === MOCK_EXAM_MODULES.length)
+            session.result = completeExam(
+              session.id,
+              session.startedAt,
+              new Date(now).toISOString(),
+              session.modules,
+            );
+        }
+        return { replacement: session, value: view(session) };
+      },
+      async (expected, replacement) => {
+        if (cloudEnabled)
+          return kvCompareAndSet(
+            storageKey(id),
+            expected,
+            replacement,
+            SESSION_SECONDS,
+          );
+        await persist(replacement);
+        return true;
+      },
+    ),
+  );
+}

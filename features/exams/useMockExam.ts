@@ -1,0 +1,273 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Data } from "@/lib/core";
+import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
+import type { MockExamView, MockExamResult } from "@/lib/domain/exam-types";
+
+type Props = {
+  data: Data;
+  onChange: (update: (previous: Data) => Data) => void;
+  onToast: (message: string, error?: boolean) => void;
+};
+async function examRequest<T>(
+  url: string,
+  token?: string,
+  payload?: unknown,
+): Promise<T> {
+  const response = await fetch(url, {
+    method: payload === undefined ? "GET" : "POST",
+    cache: "no-store",
+    headers: {
+      "X-SAT-Request": "1",
+      ...(token ? { "X-Exam-Token": token } : {}),
+      ...(payload === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+  });
+  const result = await response.json();
+  if (!response.ok)
+    throw Error(result.error ?? "Unable to contact the exam service.");
+  return result as T;
+}
+export function useMockExam({ data, onChange, onToast }: Props) {
+  const [exam, setExam] = useState<MockExamView | null>(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [now, setNow] = useState(Date.now()),
+    [selectedResult, setSelectedResult] = useState<MockExamResult | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const current = useRef({ data, onChange, onToast });
+  current.current = { data, onChange, onToast };
+  const offset = useRef(0),
+    queue = useRef<Promise<unknown>>(Promise.resolve()),
+    submitting = useRef(false),
+    timeoutSubmitted = useRef("");
+  const active = data.activeExam;
+  const receive = useCallback((response: MockExamView) => {
+    if (!mounted.current) return;
+    offset.current = Date.parse(response.serverNow) - Date.now();
+    setNow(Date.now() + offset.current);
+    setExam(response);
+    setError("");
+    if (response.result) {
+      setSelectedResult(response.result);
+      const candidates = [
+        response.result,
+        ...(current.current.data.mockExams ?? []).filter(
+          (result) => result.id !== response.id,
+        ),
+      ];
+      if (pruneMockExamHistory(candidates).length < candidates.length)
+        current.current.onToast(
+          "To keep backups small, older or oversized mock exam reviews were removed.",
+        );
+      current.current.onChange((d) =>
+        d.activeExam?.id !== response.id
+          ? d
+          : {
+              ...d,
+              activeExam: undefined,
+              mockExams: pruneMockExamHistory([
+                response.result!,
+                ...(d.mockExams ?? []).filter(
+                  (result) => result.id !== response.id,
+                ),
+              ]),
+            },
+      );
+    } else
+      current.current.onChange((d) =>
+        d.activeExam?.id === response.id
+          ? {
+              ...d,
+              activeExam: {
+                ...d.activeExam,
+                answers: response.module?.answers ?? {},
+                questionIndex:
+                  (d.activeExam.moduleIndex ?? response.moduleIndex) ===
+                  response.moduleIndex
+                    ? d.activeExam.questionIndex
+                    : 0,
+                moduleIndex: response.moduleIndex,
+              },
+            }
+          : d,
+      );
+  }, []);
+  useEffect(() => {
+    if (!active) {
+      setExam(null);
+      return;
+    }
+    let live = true;
+    setBusy(true);
+    setError("");
+    examRequest<MockExamView>(`/api/exams/${active.id}`, active.accessToken)
+      .then((response) => {
+        if (live) receive(response);
+      })
+      .catch((error) => {
+        if (live) setError((error as Error).message);
+      })
+      .finally(() => {
+        if (live) setBusy(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [active?.id, active?.accessToken, receive]);
+  useEffect(() => {
+    if (!exam?.module) return;
+    const timer = setInterval(() => setNow(Date.now() + offset.current), 1000);
+    return () => clearInterval(timer);
+  }, [exam?.module?.deadline]);
+  const remaining = exam?.module
+    ? Math.max(0, Math.ceil((Date.parse(exam.module.deadline) - now) / 1000))
+    : 0;
+  const start = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await examRequest<{
+        accessToken: string;
+        exam: MockExamView;
+      }>("/api/exams", undefined, { action: "start" });
+      if (!mounted.current) return;
+      setSelectedResult(null);
+      queue.current = Promise.resolve();
+      timeoutSubmitted.current = "";
+      current.current.onChange((d) => ({
+        ...d,
+        activeExam: {
+          id: result.exam.id,
+          accessToken: result.accessToken,
+          answers: {},
+          questionIndex: 0,
+          moduleIndex: 0,
+        },
+      }));
+      setExam(result.exam);
+    } catch (error) {
+      setError((error as Error).message);
+      current.current.onToast((error as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const answer = (id: string, value: number) => {
+    const session = current.current.data.activeExam;
+    if (!session || !exam?.module || remaining <= 0 || submitting.current)
+      return;
+    const answers = { ...session.answers, [id]: value };
+    const moduleIndex = exam.moduleIndex;
+    current.current.onChange((d) =>
+      d.activeExam?.id === session.id
+        ? { ...d, activeExam: { ...d.activeExam, answers } }
+        : d,
+    );
+    setExam((previous) =>
+      previous?.module
+        ? { ...previous, module: { ...previous.module, answers } }
+        : previous,
+    );
+    const save = () =>
+      examRequest<MockExamView>(
+        `/api/exams/${session.id}`,
+        session.accessToken,
+        {
+          action: "save",
+          moduleIndex,
+          answers: Object.entries(answers).map(([id, answer]) => ({
+            id,
+            answer,
+          })),
+        },
+      );
+    const next = queue.current.catch(() => {}).then(save);
+    queue.current = next;
+    next.catch((error) => {
+      setError("An answer could not be saved. Submit again when connected.");
+      current.current.onToast((error as Error).message, true);
+    });
+  };
+  const submit = useCallback(
+    async (auto = false) => {
+      const session = current.current.data.activeExam;
+      if (!session || !exam?.module || submitting.current) return;
+      if (
+        !auto &&
+        Object.keys(session.answers).length < exam.module.questions.length &&
+        !window.confirm("Some questions are unanswered. Submit this module?")
+      )
+        return;
+      submitting.current = true;
+      setBusy(true);
+      setError("");
+      try {
+        await queue.current.catch(() => {});
+        const response = await examRequest<MockExamView>(
+          `/api/exams/${session.id}`,
+          session.accessToken,
+          {
+            action: "submit",
+            moduleIndex: exam.moduleIndex,
+            answers: Object.entries(
+              current.current.data.activeExam?.answers ?? {},
+            ).map(([id, answer]) => ({ id, answer })),
+          },
+        );
+        receive(response);
+      } catch (error) {
+        setError((error as Error).message);
+        current.current.onToast((error as Error).message, true);
+      } finally {
+        submitting.current = false;
+        setBusy(false);
+      }
+    },
+    [exam, receive],
+  );
+  useEffect(() => {
+    if (!active || !exam?.module || remaining !== 0 || busy) return;
+    const key = `${active.id}:${exam.moduleIndex}`;
+    if (timeoutSubmitted.current === key) return;
+    timeoutSubmitted.current = key;
+    void submit(true);
+  }, [active?.id, exam?.moduleIndex, remaining, busy, submit]);
+  const move = (questionIndex: number) =>
+    current.current.onChange((d) =>
+      d.activeExam
+        ? { ...d, activeExam: { ...d.activeExam, questionIndex } }
+        : d,
+    );
+  const discard = () => {
+    if (
+      window.confirm(
+        "Leave this mock exam? Its current attempt will no longer be shown in your workspace.",
+      )
+    ) {
+      current.current.onChange((d) => ({ ...d, activeExam: undefined }));
+      setExam(null);
+      setError("");
+    }
+  };
+  return {
+    exam,
+    busy,
+    error,
+    remaining,
+    start,
+    answer,
+    submit,
+    move,
+    discard,
+    selectedResult,
+    setSelectedResult,
+  };
+}

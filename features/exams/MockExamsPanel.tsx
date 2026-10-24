@@ -1,0 +1,344 @@
+"use client";
+import {
+  Clock3,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  ExternalLink,
+  CheckCircle2,
+} from "lucide-react";
+import { Head, Note } from "@/features/academy/shared";
+import type { Data, ReviewItem } from "@/lib/core";
+import { MOCK_EXAM_MODULES } from "@/lib/domain/mock-exams";
+import { useMockExam } from "./useMockExam";
+
+type Props = {
+  data: Data;
+  onChange: (update: (previous: Data) => Data) => void;
+  onToast: (message: string, error?: boolean) => void;
+  onBookmark?: (review: ReviewItem) => void;
+  savedQuestionIds?: string[];
+};
+const clock = (seconds: number) =>
+  `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+export function MockExamsPanel(props: Props) {
+  const { data } = props;
+  const controller = useMockExam(props);
+  const { exam, busy, error, remaining, selectedResult } = controller;
+  const module = exam?.module;
+  const questionIndex = Math.min(
+    data.activeExam?.questionIndex ?? 0,
+    Math.max(0, (module?.questions.length ?? 1) - 1),
+  );
+  const question = module?.questions[questionIndex];
+  if (selectedResult)
+    return (
+      <>
+        <Head
+          title="Mock exam results"
+          description="Review accuracy across your four practice modules. These are not official SAT scaled scores."
+        />
+        <section className="card exam-result-summary">
+          <div>
+            <span className="muted">Overall accuracy</span>
+            <h3>
+              {Math.round(
+                (selectedResult.correct / selectedResult.total) * 100,
+              )}
+              %
+            </h3>
+            <p>
+              {selectedResult.correct} of {selectedResult.total} correct ·{" "}
+              {clock(selectedResult.seconds)} spent answering
+            </p>
+          </div>
+          <button
+            className="btn ghost"
+            onClick={() => controller.setSelectedResult(null)}
+          >
+            Back to mock exams
+          </button>
+        </section>
+        <div className="exam-module-grid">
+          {selectedResult.modules.map((result) => (
+            <article className="card" key={result.index}>
+              <h3>{result.title}</h3>
+              <p>
+                {result.correct}/{result.total} correct
+              </p>
+              <small className="muted">
+                {clock(result.seconds)}
+                {result.timedOut ? " · Time expired" : ""}
+              </small>
+            </article>
+          ))}
+        </div>
+        {selectedResult.modules.map((result) => (
+          <section className="card exam-review" key={result.index}>
+            <h3>{result.title} · answer review</h3>
+            {result.review.map((q, index) => (
+              <details key={q.id}>
+                <summary>
+                  {q.isCorrect ? "✓" : "○"} Question {index + 1} · {q.category}
+                </summary>
+                {q.passage && <p className="passage">{q.passage}</p>}
+                <h4>{q.prompt}</h4>
+                <p>
+                  Your answer:{" "}
+                  {q.selected < 0 ? "Unanswered" : q.options[q.selected]}
+                </p>
+                <p>Correct answer: {q.options[q.correct]}</p>
+                <p className="muted">{q.explanation}</p>
+                {props.onBookmark && (
+                  <button
+                    className="btn ghost small"
+                    onClick={() => props.onBookmark?.(q)}
+                  >
+                    {props.savedQuestionIds?.includes(q.id)
+                      ? "Remove bookmark"
+                      : "Save question"}
+                  </button>
+                )}
+              </details>
+            ))}
+          </section>
+        ))}
+      </>
+    );
+  if (data.activeExam)
+    return (
+      <>
+        <Head
+          title={module?.title ?? "Resume mock exam"}
+          description="Your answers save as you work. Each module has its own server-enforced deadline."
+        />
+        {error && (
+          <div className="notice" role="alert">
+            {error}
+          </div>
+        )}
+        {!module ? (
+          <section className="card">
+            <p>
+              {busy
+                ? "Loading your saved exam…"
+                : "Your exam could not be resumed."}
+            </p>
+            <button className="btn ghost" onClick={controller.discard}>
+              Leave this attempt
+            </button>
+          </section>
+        ) : (
+          <>
+            <section className="card exam-active-header">
+              <span className="tag">
+                Module {(exam?.moduleIndex ?? 0) + 1} of {exam?.totalModules}
+              </span>
+              <strong
+                className={remaining < 60 ? "exam-time danger" : "exam-time"}
+                aria-label="Time remaining"
+              >
+                <Clock3 size={18} />
+                {clock(remaining)}
+              </strong>
+              <span>
+                {Object.keys(data.activeExam.answers).length}/
+                {module.questions.length} answered
+              </span>
+            </section>
+            <div
+              className="exam-question-navigation"
+              aria-label="Exam questions"
+            >
+              {module.questions.map((q, index) => (
+                <button
+                  key={q.id}
+                  aria-label={`Question ${index + 1}`}
+                  aria-current={questionIndex === index ? "step" : undefined}
+                  className={`filter-btn ${questionIndex === index ? "selected" : ""}`}
+                  onClick={() => controller.move(index)}
+                >
+                  {index + 1}
+                  {data.activeExam?.answers[q.id] !== undefined ? " ✓" : ""}
+                </button>
+              ))}
+            </div>
+            {question && (
+              <section className="card exam-question">
+                <span className="tag">{question.category}</span>
+                {question.passage && (
+                  <p className="passage">{question.passage}</p>
+                )}
+                <h3>{question.prompt}</h3>
+                <div className="academy-choices">
+                  {question.options.map((option, index) => (
+                    <button
+                      key={index}
+                      className={`option ${data.activeExam?.answers[question.id] === index ? "selected" : ""}`}
+                      disabled={busy || remaining === 0}
+                      onClick={() => controller.answer(question.id, index)}
+                    >
+                      <span className="option-letter">
+                        {String.fromCharCode(65 + index)}
+                      </span>
+                      {option}
+                    </button>
+                  ))}
+                </div>
+                <div className="exam-question-actions">
+                  <button
+                    className="btn ghost"
+                    disabled={questionIndex === 0}
+                    onClick={() => controller.move(questionIndex - 1)}
+                  >
+                    <ChevronLeft size={16} />
+                    Previous
+                  </button>
+                  {questionIndex < module.questions.length - 1 && (
+                    <button
+                      className="btn secondary"
+                      onClick={() => controller.move(questionIndex + 1)}
+                    >
+                      Next
+                      <ChevronRight size={16} />
+                    </button>
+                  )}
+                  <button
+                    className="btn primary"
+                    disabled={busy}
+                    onClick={() => void controller.submit(remaining === 0)}
+                  >
+                    {busy
+                      ? "Saving…"
+                      : remaining === 0
+                        ? "Retry timed submission"
+                        : (exam?.moduleIndex ?? 0) === 3
+                          ? "Finish exam"
+                          : "Submit module"}
+                    <CheckCircle2 size={16} />
+                  </button>
+                </div>
+              </section>
+            )}
+            {remaining === 0 && (
+              <Note>
+                Time has expired. Only answers saved before the deadline count.
+                A timed submission runs automatically; use Retry timed
+                submission if the connection was interrupted.
+              </Note>
+            )}
+            <button className="btn-link" onClick={controller.discard}>
+              Leave this mock exam
+            </button>
+          </>
+        )}
+      </>
+    );
+  return (
+    <>
+      <Head
+        title="Timed mock exams"
+        description="Build exam stamina with four original SAT-style practice modules, followed by a full answer review."
+      />
+      {error && (
+        <div className="notice" role="alert">
+          {error}
+        </div>
+      )}
+      <section className="card">
+        <div className="card-title">
+          <h3>Compact SAT-style mock</h3>
+          <span className="tag lime">32 ORIGINAL QUESTIONS</span>
+        </div>
+        <p className="muted">
+          Two Reading & Writing modules and two Math modules. This is a compact,
+          nonadaptive practice format with 44 minutes of answer time, not an
+          official full-length SAT or score prediction.
+        </p>
+        <div className="exam-module-grid">
+          {MOCK_EXAM_MODULES.map((module, index) => (
+            <div className="exam-module-description" key={module.title}>
+              <strong>
+                {index + 1}. {module.title}
+              </strong>
+              <p>
+                {module.count} questions · {module.durationSeconds / 60} minutes
+              </p>
+            </div>
+          ))}
+        </div>
+        <button
+          className="btn primary"
+          disabled={busy}
+          onClick={() => void controller.start()}
+        >
+          <Play size={16} />
+          {busy ? "Preparing exam…" : "Start timed mock"}
+        </button>
+        <Note>
+          The next module starts when you submit the current one. Progress
+          survives page reloads. Without cloud storage, an attempt is tied to
+          one running server instance and becomes unavailable if it restarts;
+          finish it within 24 hours.
+        </Note>
+      </section>
+      <section className="card exam-history">
+        <h3>Previous mock exams</h3>
+        {(data.mockExams ?? []).length ? (
+          <div className="academy-stack">
+            {data.mockExams!.map((result) => (
+              <button
+                className="btn ghost exam-history-row"
+                key={result.id}
+                onClick={() => controller.setSelectedResult(result)}
+              >
+                <span>
+                  {new Date(result.completedAt).toLocaleDateString()} ·{" "}
+                  {result.correct}/{result.total} correct
+                </span>
+                <span>
+                  Review results <ChevronRight size={16} />
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="muted">
+            Completed mock exams and their reviews appear here. Up to 20 recent
+            results are retained within the workspace storage limit.
+          </p>
+        )}
+      </section>
+      <section className="card exam-official-resources">
+        <h3>Real SAT practice from College Board</h3>
+        <p className="muted">
+          Use the official sources below for authentic released exams. These
+          links open College Board resources; official exam content is not
+          copied into SAT Studio.
+        </p>
+        <a
+          className="btn secondary"
+          href="https://bluebook.collegeboard.org/students/practice"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Official Bluebook practice
+          <ExternalLink size={16} />
+        </a>
+        <a
+          className="btn ghost"
+          href="https://satsuite.collegeboard.org/practice/practice-tests/paper"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Official downloadable practice tests
+          <ExternalLink size={16} />
+        </a>
+        <p className="muted">
+          Instructors can share their own or licensed exam materials privately
+          in their classrooms.
+        </p>
+      </section>
+    </>
+  );
+}

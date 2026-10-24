@@ -1,7 +1,8 @@
 "use client";
 import { isRW, startSetup, type Page } from "@/features/studio/model";
 import { dateToday } from "@/lib/client/format";
-import type { Data, PracticeRecord, TestRecord } from "@/lib/core";
+import { toggleBookmark, setTaskCompletion } from "@/lib/domain/study";
+import type { Data, PracticeRecord, TestRecord, ReviewItem } from "@/lib/core";
 import {
   MATH_CATEGORIES,
   RW_CATEGORIES,
@@ -18,6 +19,9 @@ import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
 export function useStudioController() {
   const [tutorQuestion, setTutorQuestion] = useState<string | null>(null);
+  const [tutorContext, setTutorContext] = useState<
+    "study" | "studio" | "methodology"
+  >("study");
 
   const [page, setPage] = useState<Page>("dashboard");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -197,7 +201,7 @@ export function useStudioController() {
   const toggleTask = (id: string, done: boolean) =>
     changeData((d) => ({
       ...d,
-      tasks: d.tasks.map((t) => (t.id === id ? { ...t, done } : t)),
+      tasks: d.tasks.map((t) => (t.id === id ? setTaskCompletion(t, done) : t)),
     }));
   const deleteTask = (id: string) =>
     changeData((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== id) }));
@@ -229,7 +233,38 @@ export function useStudioController() {
     navigate("practice");
   };
 
+  const openTutor = (
+    context: "study" | "studio" | "methodology" = "study",
+    questionId?: string,
+  ) => {
+    setTutorContext(context);
+    setTutorQuestion(questionId ?? null);
+    navigate("tutor");
+  };
+  const saveBookmark = (question: ReviewItem) => {
+    if (!data) return;
+    const alreadySaved = data.bookmarks?.some(
+      (bookmark) => bookmark.question.id === question.id,
+    );
+    try {
+      const next = toggleBookmark(data, question);
+      changeData(() => next);
+      showToast(
+        alreadySaved
+          ? "Question removed from saved questions."
+          : "Question saved. Open Saved Questions to organize your review lists.",
+      );
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Unable to save question.",
+        true,
+      );
+    }
+  };
   return {
+    openTutor,
+    tutorContext,
+    saveBookmark,
     mode,
     data,
     authMode,

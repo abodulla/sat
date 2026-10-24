@@ -1,0 +1,54 @@
+import type { ReviewItem, Section } from "./types.ts";
+
+export interface ActiveMockExam {
+  id: string;
+  accessToken: string;
+  answers: Record<string, number>;
+  questionIndex: number;
+  moduleIndex?: number;
+}
+export interface MockExamModuleResult {
+  index: number;
+  title: string;
+  section: Section;
+  correct: number;
+  total: number;
+  seconds: number;
+  timedOut: boolean;
+  review: ReviewItem[];
+}
+export interface MockExamResult {
+  id: string;
+  startedAt: string;
+  completedAt: string;
+  correct: number;
+  total: number;
+  seconds: number;
+  modules: MockExamModuleResult[];
+}
+export interface ExamPublicQuestion {
+  id: string;
+  section: Section;
+  category: string;
+  difficulty: string;
+  passage: string;
+  prompt: string;
+  options: string[];
+}
+export interface MockExamView {
+  id: string;
+  startedAt: string;
+  serverNow: string;
+  moduleIndex: number;
+  totalModules: number;
+  completedModules: { title: string; correct: number; total: number }[];
+  module: {
+    title: string;
+    section: Section;
+    deadline: string;
+    durationSeconds: number;
+    questions: ExamPublicQuestion[];
+    answers: Record<string, number>;
+  } | null;
+  result: MockExamResult | null;
+}

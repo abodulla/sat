@@ -225,7 +225,8 @@ export function useWorkspace({
   const loadBackup = async (file: File | undefined) => {
     if (!file) return;
     try {
-      if (file.size > 1_000_000) throw Error("Backup is too large (max 1 MB).");
+      if (file.size > 2 * 1024 * 1024)
+        throw Error("Backup is too large (max 2 MiB).");
       const imported = parseImport(JSON.parse(await file.text()));
       if (!confirm("Replace your current progress with this backup?")) return;
       setData(imported);

@@ -1,9 +1,14 @@
 "use client";
 import { Head, Note, fmtDate } from "@/features/academy/shared";
-import { ChevronLeft, Copy, Play, Trophy } from "lucide-react";
+import { ChevronLeft, Copy, Play, Trophy, RefreshCw } from "lucide-react";
 import { AssignmentComposer } from "./AssignmentComposer";
+import { MembershipRequests } from "./MembershipRequests";
+import { ClassroomFiles } from "./ClassroomFiles";
 import type { ClassroomsViewProps } from "./useClassroomsController";
 export function ClassroomDetail({
+  membershipBusyId,
+  resolveMember,
+  refreshRoom,
   title,
   room,
   description,
@@ -54,6 +59,9 @@ export function ClassroomDetail({
   setAlias,
 }: Pick<
   ClassroomsViewProps,
+  | "membershipBusyId"
+  | "resolveMember"
+  | "refreshRoom"
   | "title"
   | "room"
   | "description"
@@ -109,15 +117,29 @@ export function ClassroomDetail({
         title={room.name}
         description={`${room.teacherName} · ${room.role === "teacher" ? "Teacher dashboard" : "Student classroom"}`}
       >
-        <button
-          className="btn ghost"
-          onClick={() => {
-            setRoom(null);
-            setReview(null);
-          }}
-        >
-          <ChevronLeft size={16} /> All classrooms
-        </button>
+        <div className="classroom-heading-actions">
+          <button
+            className="btn ghost"
+            onClick={() =>
+              void refreshRoom().catch((error: Error) =>
+                onToast(error.message, true),
+              )
+            }
+            disabled={busy}
+          >
+            <RefreshCw size={16} />
+            Refresh
+          </button>
+          <button
+            className="btn ghost"
+            onClick={() => {
+              setRoom(null);
+              setReview(null);
+            }}
+          >
+            <ChevronLeft size={16} /> All classrooms
+          </button>
+        </div>
       </Head>
       <div className="academy-metrics">
         <div className="card">
@@ -138,19 +160,43 @@ export function ClassroomDetail({
           <div>
             <span className="muted">Private invite code</span>
             <strong>{room.code}</strong>
-            <p>Only share this with students you want to enroll.</p>
+            <p>
+              Students request access with this code. You approve each request.
+            </p>
           </div>
           <button
             className="btn ghost"
             onClick={() => {
-              void navigator.clipboard.writeText(room.code ?? "");
-              onToast("Join code copied.");
+              void navigator.clipboard
+                .writeText(room.code ?? "")
+                .then(() => onToast("Join code copied."))
+                .catch(() =>
+                  onToast(
+                    "Could not copy the code. Please select and copy it manually.",
+                    true,
+                  ),
+                );
             }}
           >
             <Copy size={16} /> Copy code
           </button>
         </div>
       )}
+      {room.role === "teacher" && (
+        <MembershipRequests
+          members={room.pendingMembers ?? []}
+          busyId={membershipBusyId}
+          onResolve={resolveMember}
+        />
+      )}
+      <ClassroomFiles
+        key={room.id}
+        roomId={room.id}
+        files={room.files ?? []}
+        isOwner={room.role === "teacher"}
+        onRefresh={refreshRoom}
+        onToast={onToast}
+      />
       {room.description && (
         <p className="muted" style={{ margin: "18px 0" }}>
           {room.description}
@@ -389,6 +435,11 @@ export function ClassroomDetail({
             )}
             <div className="hr" />
             <h3>Enrolled students</h3>
+            {room.members.length === 0 && (
+              <p className="muted" style={{ marginTop: 8 }}>
+                No approved students yet. Review new enrollment requests above.
+              </p>
+            )}
             {room.members.map((m) => (
               <p key={m.id} className="muted" style={{ marginTop: 8 }}>
                 {m.name} · joined {fmtDate(m.joinedAt)}

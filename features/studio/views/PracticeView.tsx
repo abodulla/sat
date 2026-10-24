@@ -17,6 +17,8 @@ import {
 
 import type { StudioViewProps } from "../useStudioController";
 export function PracticeView({
+  data,
+  saveBookmark,
   review,
   setReview,
   setPractice,
@@ -27,6 +29,8 @@ export function PracticeView({
   beginPractice,
 }: Pick<
   StudioViewProps,
+  | "data"
+  | "saveBookmark"
   | "review"
   | "setReview"
   | "setPractice"
@@ -39,6 +43,8 @@ export function PracticeView({
   return review ? (
     <ReviewPanel
       record={review}
+      onBookmark={saveBookmark}
+      savedQuestionIds={data.bookmarks?.map((b) => b.question.id)}
       onAgain={() => {
         setReview(null);
         setPractice(startSetup());

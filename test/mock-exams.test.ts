@@ -1,0 +1,215 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  mutateExamSnapshot,
+  pruneMockExamHistory,
+  createExamStartLimiter,
+  createExamQuestionSets,
+  validateExamAnswers,
+  gradeExamModule,
+  completeExam,
+  normalizeExamData,
+  MOCK_EXAM_MODULES,
+} from "../lib/domain/mock-exams.ts";
+import type { Question } from "../lib/domain/types.ts";
+const bank: Question[] = Array.from({ length: 40 }, (_, index) => ({
+  id: `question-${index}`,
+  section: index < 20 ? "rw" : "math",
+  category: index < 20 ? "Craft & Structure" : "Algebra",
+  difficulty: "easy",
+  passage: "",
+  prompt: `Question ${index}`,
+  options: ["A", "B", "C", "D"],
+  correct: index % 4,
+  explanation: `Explanation ${index}`,
+}));
+
+test("mock exam assigns four section-specific modules without repeated questions", () => {
+  const sets = createExamQuestionSets(bank, () => 0.5);
+  assert.equal(sets.length, 4);
+  assert.equal(new Set(sets.flat()).size, 32);
+  for (let index = 0; index < sets.length; index++) {
+    assert.equal(sets[index].length, 8);
+    assert.ok(
+      sets[index].every(
+        (id) =>
+          bank.find((q) => q.id === id)?.section ===
+          MOCK_EXAM_MODULES[index].section,
+      ),
+    );
+  }
+  assert.throws(() => createExamQuestionSets(bank.slice(0, 8)), /too small/);
+});
+
+test("mock exam answer validation rejects unassigned, duplicate and invalid choices", () => {
+  const assigned = bank.slice(0, 8);
+  assert.deepEqual(
+    validateExamAnswers(assigned, [
+      { id: "question-0", answer: 2 },
+      { id: "question-1", answer: -1 },
+    ]),
+    { "question-0": 2, "question-1": -1 },
+  );
+  for (const answers of [
+    [{ id: "question-35", answer: 0 }],
+    [
+      { id: "question-0", answer: 0 },
+      { id: "question-0", answer: 1 },
+    ],
+    [{ id: "question-0", answer: 4 }],
+    [{ id: "question-0", answer: 1.5 }],
+    null,
+  ])
+    assert.throws(() => validateExamAnswers(assigned, answers), /Invalid/);
+});
+
+test("mock grading counts skipped answers, caps elapsed time, and consolidates results", () => {
+  const sets = createExamQuestionSets(bank, () => 0.5);
+  const modules = sets.map((ids, index) =>
+    gradeExamModule(
+      bank,
+      ids,
+      { [ids[0]]: bank.find((q) => q.id === ids[0])!.correct },
+      index,
+      99999,
+      true,
+    ),
+  );
+  assert.ok(
+    modules.every((module) => module.correct === 1 && module.total === 8),
+  );
+  assert.equal(modules[0].review.filter((q) => q.selected === -1).length, 7);
+  assert.equal(modules[0].seconds, 600);
+  assert.equal(modules[2].seconds, 720);
+  const result = completeExam(
+    "attempt",
+    "2026-10-24T10:00:00Z",
+    "2026-10-24T10:44:00Z",
+    modules,
+  );
+  assert.equal(result.correct, 4);
+  assert.equal(result.total, 32);
+  assert.equal(result.seconds, 2640);
+  assert.ok(!("scaledScore" in result));
+});
+
+test("exam backup normalization accepts old data and derives totals from bounded reviews", () => {
+  assert.deepEqual(normalizeExamData({}), {});
+  const sets = createExamQuestionSets(bank, () => 0.5),
+    modules = sets.map((ids, index) =>
+      gradeExamModule(bank, ids, {}, index, 10, false),
+    );
+  const result = {
+    ...completeExam(
+      "attempt",
+      "2026-10-24T10:00:00Z",
+      "2026-10-24T10:44:00Z",
+      modules,
+    ),
+    correct: 999,
+    total: 999,
+  };
+  const activeExam = {
+    id: "12345678-1234-1234-1234-123456789abc",
+    accessToken: "a".repeat(64),
+    answers: { "question-0": 1, "question-1": 99 },
+    questionIndex: 999,
+  };
+  const normalized = normalizeExamData({ mockExams: [result], activeExam });
+  assert.equal(normalized.mockExams?.[0].correct, 0);
+  assert.equal(normalized.mockExams?.[0].total, 32);
+  assert.equal(normalized.activeExam?.questionIndex, 26);
+  assert.deepEqual(normalized.activeExam?.answers, { "question-0": 1 });
+  assert.deepEqual(
+    normalizeExamData({
+      mockExams: [{ ...result, modules: [] }],
+      activeExam: { ...activeExam, accessToken: "bad" },
+    }),
+    { mockExams: [] },
+  );
+});
+
+test("anonymous mock starts are limited per window and new key floods are bounded", () => {
+  const limit = createExamStartLimiter(2, 1000, 2);
+  assert.equal(limit("one", 0), false);
+  assert.equal(limit("one", 1), false);
+  assert.equal(limit("one", 2), true);
+  assert.equal(limit("two", 2), false);
+  assert.equal(limit("three", 3), true);
+  assert.equal(limit("one", 1000), false);
+  assert.equal(limit("three", 1002), false);
+  assert.equal(limit("three", 1003), false);
+  assert.equal(limit("three", 1004), true);
+});
+
+test("mock result retention keeps recent reviews within count and serialized byte limits", () => {
+  const sets = createExamQuestionSets(bank, () => 0.5),
+    modules = sets.map((ids, index) =>
+      gradeExamModule(bank, ids, {}, index, 10, false),
+    );
+  const example = completeExam(
+    "newest",
+    "2026-10-24T10:00:00Z",
+    "2026-10-24T10:44:00Z",
+    modules,
+  );
+  const histories = Array.from({ length: 30 }, (_, index) => ({
+    ...example,
+    id: `result-${index}`,
+  }));
+  const limited = pruneMockExamHistory(histories);
+  assert.equal(limited.length, 20);
+  assert.equal(limited[0].id, "result-0");
+  assert.equal(limited[19].id, "result-19");
+  const budget = new TextEncoder().encode(
+    JSON.stringify([histories[0]]),
+  ).byteLength;
+  const bounded = pruneMockExamHistory(histories, budget);
+  assert.equal(bounded.length, 1);
+  assert.equal(bounded[0].id, "result-0");
+  assert.equal(pruneMockExamHistory([example, example]).length, 1);
+  assert.equal(pruneMockExamHistory([example], 10).length, 0);
+});
+
+test("a stale save reloads after a competing submit instead of restoring the prior module", async () => {
+  let stored = { moduleIndex: 0, deadline: 1000, answers: { q1: 0 } };
+  let replacements = 0;
+  const result = await mutateExamSnapshot(
+    async () => structuredClone(stored),
+    (snapshot) =>
+      snapshot.moduleIndex > 0
+        ? { value: snapshot }
+        : { replacement: { ...snapshot, answers: { q1: 1 } }, value: snapshot },
+    async () => {
+      replacements++;
+      stored = { moduleIndex: 1, deadline: 2000, answers: { q1: 2 } };
+      return false;
+    },
+  );
+  assert.equal(replacements, 1);
+  assert.equal(result.moduleIndex, 1);
+  assert.equal(result.deadline, 2000);
+  assert.deepEqual(stored.answers, { q1: 2 });
+});
+
+test("exam CAS retries are bounded and never fall back to an unconditional write", async () => {
+  let reads = 0,
+    writes = 0;
+  await assert.rejects(
+    () =>
+      mutateExamSnapshot(
+        async () => ({ revision: ++reads }),
+        (snapshot) => ({
+          replacement: { revision: snapshot.revision + 1 },
+          value: true,
+        }),
+        async () => {
+          writes++;
+          return false;
+        },
+      ),
+    /changed too often/,
+  );
+  assert.equal(reads, 5);
+  assert.equal(writes, 5);
+});

@@ -1,3 +1,4 @@
+import { ApplicationError } from "@/lib/server/errors";
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
 import { addAssignment, getRoomForUser } from "@/lib/classrooms";
@@ -22,7 +23,7 @@ export async function POST(
   } catch (e) {
     return fail(
       e instanceof Error ? e.message : "Unable to create assignment.",
-      400,
+      e instanceof ApplicationError ? e.status : 400,
     );
   }
 }

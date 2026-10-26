@@ -1,5 +1,6 @@
 "use client";
 import { MistakePanel } from "@/features/academy/MistakePanel";
+import { MasteryPanel } from "@/features/academy/MasteryPanel";
 
 import type { StudioViewProps } from "../useStudioController";
 export function MistakesView({
@@ -7,16 +8,21 @@ export function MistakesView({
   focusPractice,
   openTutor,
   saveBookmark,
+  tagMistake,
 }: Pick<
   StudioViewProps,
-  "data" | "focusPractice" | "openTutor" | "saveBookmark"
+  "data" | "focusPractice" | "openTutor" | "saveBookmark" | "tagMistake"
 >) {
   return (
+    <>
+    <MasteryPanel data={data} onFocus={focusPractice} />
     <MistakePanel
       data={data}
       onFocus={focusPractice}
       onTutor={(id) => openTutor("study", id)}
       onBookmark={saveBookmark}
+      onTag={tagMistake}
     />
+    </>
   );
 }

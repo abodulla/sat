@@ -37,6 +37,8 @@ export interface StudentSubmission {
   review: ReviewItem[];
   optInLeaderboard: boolean;
   alias: string;
+  teacherFeedback?: string;
+  feedbackUpdatedAt?: string;
 }
 export interface ClassroomMember {
   id: string;

@@ -11,6 +11,7 @@ import { Head, Note } from "@/features/academy/shared";
 import type { Data, ReviewItem } from "@/lib/core";
 import { MOCK_EXAM_MODULES } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
+import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
 
 type Props = {
   data: Data;
@@ -309,6 +310,7 @@ export function MockExamsPanel(props: Props) {
           </p>
         )}
       </section>
+      <ExamBlueprintPanel />
       <section className="card exam-official-resources">
         <h3>Real SAT practice from College Board</h3>
         <p className="muted">

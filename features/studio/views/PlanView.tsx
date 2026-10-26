@@ -2,6 +2,7 @@
 import { Empty, SectionHeading, buttonIcon } from "@/components/ui/StudioUI";
 import { startSetup } from "@/features/studio/model";
 import { MATH_CATEGORIES, RW_CATEGORIES } from "@/lib/core";
+import { spacedReviewSchedule } from "@/lib/domain/revision";
 import { ArrowRight, Plus, Trash2 } from "lucide-react";
 
 import type { StudioViewProps } from "../useStudioController";
@@ -35,12 +36,26 @@ export function PlanView({
   | "toggleTask"
   | "deleteTask"
 >) {
+  const dueReviews = spacedReviewSchedule(data).filter(r => r.status === "due").slice(0, 4);
   return (
     <>
       <SectionHeading
         title="Your smarter study plan"
         description="Turn weak areas into focused sessions. Every completed task is progress."
       />
+      <section className="card" style={{marginBottom:18}}>
+        <div className="card-title">
+          <h3>Spaced review due</h3>
+          <span className="tag">{dueReviews.length} SKILLS TO REVISIT</span>
+        </div>
+        <p className="muted">A simple reminder schedule based on your previous answers. Review intervals are estimates, not official SAT metrics.</p>
+        {dueReviews.length ? <div className="academy-stack">
+          {dueReviews.map(item=><div className="academy-row" key={item.section+item.category}>
+            <div><strong>{item.category}</strong><small className="muted" style={{display:"block"}}>Due {item.dueOn} · last practiced {item.lastPracticed}</small></div>
+            <button className="btn primary small" onClick={()=>focusPractice(item.category)}>Review now</button>
+          </div>)}
+        </div> : <p className="muted">Nothing due from your completed reviews. Continue a focused practice session to build your schedule.</p>}
+      </section>
       <div className="grid study-grid">
         <section className="card">
           <div className="card-title">

@@ -455,6 +455,21 @@ try {
     },
   });
   assert.equal(submission.submission.total, 3);
+
+  await request(`/api/classrooms/${room.id}/feedback`, {
+    method: "POST",user:"student",status:403,
+    body:{submissionId:submission.submission.id,feedback:"Cannot grade myself"},
+  });
+  await request(`/api/classrooms/${room.id}/feedback`, {
+    method: "POST",user:"teacher2",status:403,
+    body:{submissionId:submission.submission.id,feedback:"Not my student"},
+  });
+  await request(`/api/classrooms/${room.id}/feedback`, {
+    method: "POST",user:"teacher",
+    body:{submissionId:submission.submission.id,feedback:"Review the algebra rule."},
+  });
+  const withFeedback=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room;
+  assert.equal(withFeedback.submissions[0].teacherFeedback,"Review the algebra rule.");
   assert.ok(submission.submission.review.every((q) => q.explanation));
   await request(`/api/classrooms/${room.id}/attempt`, {
     method: "POST",

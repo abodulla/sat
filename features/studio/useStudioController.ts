@@ -2,6 +2,7 @@
 import { isRW, startSetup, type Page } from "@/features/studio/model";
 import { dateToday } from "@/lib/client/format";
 import { toggleBookmark, setTaskCompletion } from "@/lib/domain/study";
+import type { MistakeReason } from "@/lib/domain/mistakes";
 import type { Data, PracticeRecord, TestRecord, ReviewItem } from "@/lib/core";
 import {
   MATH_CATEGORIES,
@@ -241,6 +242,15 @@ export function useStudioController() {
     setTutorQuestion(questionId ?? null);
     navigate("tutor");
   };
+  const tagMistake = (questionId: string, reason: MistakeReason) => {
+    if (!data || ["__proto__","constructor","prototype"].includes(questionId) || !/^[\w-]{1,120}$/.test(questionId)) return;
+    if (!["unknown","concept","evidence","calculation","timing","careless"].includes(reason)) return;
+    if (!data.mistakeReasons?.[questionId] && Object.keys(data.mistakeReasons ?? {}).length >= 500) {
+      showToast("Your reflection notebook is full. Export a backup before removing older tags.",true);
+      return;
+    }
+    changeData(d=>({...d,mistakeReasons:{...(d.mistakeReasons ?? {}),[questionId]:reason}}));
+  };
   const saveBookmark = (question: ReviewItem) => {
     if (!data) return;
     const alreadySaved = data.bookmarks?.some(
@@ -265,6 +275,7 @@ export function useStudioController() {
     openTutor,
     tutorContext,
     saveBookmark,
+    tagMistake,
     mode,
     data,
     authMode,

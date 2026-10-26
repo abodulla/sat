@@ -4,6 +4,8 @@ import { ChevronLeft, Copy, Play, Trophy, RefreshCw } from "lucide-react";
 import { AssignmentComposer } from "./AssignmentComposer";
 import { MembershipRequests } from "./MembershipRequests";
 import { ClassroomFiles } from "./ClassroomFiles";
+import { TeacherIntelligencePanel } from "./TeacherIntelligencePanel";
+import { TeacherFeedbackPanel } from "./TeacherFeedbackPanel";
 import type { ClassroomsViewProps } from "./useClassroomsController";
 export function ClassroomDetail({
   membershipBusyId,
@@ -189,6 +191,8 @@ export function ClassroomDetail({
           onResolve={resolveMember}
         />
       )}
+      {room.role === "teacher" && <TeacherIntelligencePanel room={room} />}
+      {room.role === "teacher" && <TeacherFeedbackPanel room={room} onRefresh={refreshRoom} onToast={onToast} />}
       <ClassroomFiles
         key={room.id}
         roomId={room.id}
@@ -224,6 +228,9 @@ export function ClassroomDetail({
               <p className="muted">{r.explanation}</p>
             </div>
           ))}
+          {review.teacherFeedback && <div className="academy-answer good" role="note">
+            <strong>Instructor feedback</strong><p>{review.teacherFeedback}</p>
+          </div>}
           <button className="btn ghost" onClick={() => setReview(null)}>
             Close review
           </button>
@@ -268,7 +275,7 @@ export function ClassroomDetail({
                               className="btn ghost small"
                               onClick={() => setReview(submission)}
                             >
-                              Review answers
+                              Review answers {submission.teacherFeedback ? "and feedback" : ""}
                             </button>
                           </>
                         ) : (

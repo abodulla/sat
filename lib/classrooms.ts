@@ -21,6 +21,7 @@ import {
   requireClassroomOwner,
 } from "./server/classroom-access";
 import { ApplicationError } from "./server/errors";
+import { validateTeacherFeedback } from "./domain/teacher-feedback";
 
 const indexKey = (uid: string) => `academy-index:${uid}`;
 const roomKey = (id: string) => `academy-room:${id}`;
@@ -104,6 +105,22 @@ export async function createClassroom(
   await kvSet(roomKey(id), room);
   await addIndex(user.id, id);
   return room;
+}
+/** Only the owning instructor can annotate a submitted attempt. */
+export async function saveSubmissionFeedback(
+  id: string, user: Account, submissionId: string, feedback: unknown
+) {
+  const { room } = await getRoomForUser(id, user);
+  requireClassroomOwner(room, user);
+  if (typeof submissionId !== "string" || !/^[a-f\d-]{36}$/i.test(submissionId))
+    throw new ApplicationError("Invalid submission.",400);
+  const item = room.submissions.find(s=>s.id===submissionId);
+  if (!item) throw new ApplicationError("Submission not found.",404);
+  const value = validateTeacherFeedback(feedback);
+  item.teacherFeedback = value;
+  item.feedbackUpdatedAt = new Date().toISOString();
+  await kvSet(roomKey(id),room);
+  return {id:item.id,teacherFeedback:value,feedbackUpdatedAt:item.feedbackUpdatedAt};
 }
 export async function joinClassroom(user: Account, rawCode: string) {
   if (!canJoinClassroom(user.role))

@@ -4,6 +4,7 @@ import { ChevronLeft, Copy, Play, Trophy, RefreshCw } from "lucide-react";
 import { AssignmentComposer } from "./AssignmentComposer";
 import { MembershipRequests } from "./MembershipRequests";
 import { ClassroomFiles } from "./ClassroomFiles";
+import { TeacherIntelligencePanel } from "./TeacherIntelligencePanel";
 import type { ClassroomsViewProps } from "./useClassroomsController";
 export function ClassroomDetail({
   membershipBusyId,
@@ -189,6 +190,7 @@ export function ClassroomDetail({
           onResolve={resolveMember}
         />
       )}
+      {room.role === "teacher" && <TeacherIntelligencePanel room={room} />}
       <ClassroomFiles
         key={room.id}
         roomId={room.id}

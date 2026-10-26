@@ -136,6 +136,25 @@ export function TutorPanel({
             </div>
           </details>
         )}
+        {chat.context === "study" && <section aria-label="Guided learning actions" className="card" style={{margin:"12px 0"}}>
+          <h4>Learn from this question</h4>
+          <p className="muted">Choose a teaching step. Your tutor will ask you to reason through it; it cannot verify a misconception just from a wrong choice.</p>
+          <div className="tutor-suggestions">
+            {[
+              {label:"Find my misconception", prompt:"Help me diagnose my mistake. Ask why I chose my answer, identify a possible misconception, and then teach the missing rule."},
+              {label:"Give a hint", prompt:"Give me one hint toward this question without revealing an ungraded answer."},
+              {label:"Explain the rule", prompt:"Teach the key rule behind this skill with a short original example."},
+              {label:"Check understanding", prompt:"Ask me a new short original question on this skill and wait for my reasoning before giving feedback."}
+            ].map(action=><button key={action.label} type="button"
+              className="tutor-suggestion"
+              disabled={chat.busy}
+              onClick={()=>chat.setDraft(action.prompt+(selected ? " My current review topic is "+selected.category+"." : ""))}>
+                {action.label}
+              </button>)}
+          </div>
+          {selected && data.mistakeReasons?.[selected.id] && data.mistakeReasons[selected.id] !== "unknown" &&
+            <p className="muted">Your own mistake label: <strong>{data.mistakeReasons[selected.id]}</strong>. You can discuss or revise this interpretation.</p>}
+        </section>}
         {chat.messages.length === 0 && (
           <div className="tutor-welcome">
             <Sparkles size={26} aria-hidden="true" />

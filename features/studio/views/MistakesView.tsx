@@ -8,9 +8,10 @@ export function MistakesView({
   focusPractice,
   openTutor,
   saveBookmark,
+  tagMistake,
 }: Pick<
   StudioViewProps,
-  "data" | "focusPractice" | "openTutor" | "saveBookmark"
+  "data" | "focusPractice" | "openTutor" | "saveBookmark" | "tagMistake"
 >) {
   return (
     <>
@@ -20,6 +21,7 @@ export function MistakesView({
       onFocus={focusPractice}
       onTutor={(id) => openTutor("study", id)}
       onBookmark={saveBookmark}
+      onTag={tagMistake}
     />
     </>
   );

@@ -76,6 +76,7 @@ export interface Bookmark {
   question: ReviewItem;
 }
 export interface Data {
+  mistakeReasons?: Record<string, import("./mistakes.ts").MistakeReason>;
   name: string;
   target: number;
   tests: TestRecord[];

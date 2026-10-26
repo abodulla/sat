@@ -2,6 +2,7 @@
 import { fmtDate, Head, Note } from "@/features/academy/shared";
 import { wrongAnswers } from "@/lib/academy";
 import type { Data, ReviewItem } from "@/lib/core";
+import type { MistakeReason } from "@/lib/domain/mistakes";
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 export function MistakePanel({
@@ -9,11 +10,13 @@ export function MistakePanel({
   onFocus,
   onTutor,
   onBookmark,
+  onTag,
 }: {
   data: Data;
   onFocus: (category: string) => void;
   onTutor: (questionId: string) => void;
   onBookmark?: (question: ReviewItem) => void;
+  onTag?: (questionId: string, reason: MistakeReason) => void;
 }) {
   const wrong = wrongAnswers(data);
   const [cat, setCat] = useState("all");
@@ -88,6 +91,19 @@ export function MistakePanel({
                 <div className="academy-answer good">
                   Correct: {r.options[r.correct]}
                 </div>
+                {onTag && <label className="field" style={{marginTop:12}}>
+                  <span>Why do you think you missed this? (your own reflection)</span>
+                  <select aria-label={"Mistake cause for "+r.category}
+                    value={data.mistakeReasons?.[r.id] ?? "unknown"}
+                    onChange={e=>onTag(r.id,e.target.value as MistakeReason)}>
+                    <option value="unknown">Not sure yet</option>
+                    <option value="concept">Didn't understand the concept</option>
+                    <option value="evidence">Misread or missed the evidence</option>
+                    <option value="calculation">Calculation or process error</option>
+                    <option value="timing">Ran out of time / rushed</option>
+                    <option value="careless">Missed a detail</option>
+                  </select>
+                </label>}
                 <button
                   className="btn ghost small"
                   onClick={() => setShow(show === r.id ? null : r.id)}

@@ -243,7 +243,7 @@ export function useStudioController() {
     navigate("tutor");
   };
   const tagMistake = (questionId: string, reason: MistakeReason) => {
-    if (!data || !/^[\w-]{1,120}$/.test(questionId)) return;
+    if (!data || ["__proto__","constructor","prototype"].includes(questionId) || !/^[\w-]{1,120}$/.test(questionId)) return;
     if (!["unknown","concept","evidence","calculation","timing","careless"].includes(reason)) return;
     if (!data.mistakeReasons?.[questionId] && Object.keys(data.mistakeReasons ?? {}).length >= 500) {
       showToast("Your reflection notebook is full. Export a backup before removing older tags.",true);

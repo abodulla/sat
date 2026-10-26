@@ -8,7 +8,7 @@ export function normalizeMistakeReasons(input: Record<string, unknown>): {
  if (!source || typeof source !== "object" || Array.isArray(source)) return {};
  const safe:Record<string,MistakeReason>={};
  for (const [key,value] of Object.entries(source).slice(0,500)) {
-   if (/^[\w-]{1,120}$/.test(key) &&
+   if (!["__proto__","constructor","prototype"].includes(key) && /^[\w-]{1,120}$/.test(key) &&
        typeof value === "string" &&
        (MISTAKE_REASONS as readonly string[]).includes(value))
        safe[key]=value as MistakeReason;

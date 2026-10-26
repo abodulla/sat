@@ -32,7 +32,7 @@ export function analyzeSkillMastery(reviews: readonly MasteryReview[]): SkillMas
   }
   return [...groups.values()].map(group => {
     const accuracy = Math.round((100 * group.correct) / group.attempted);
-    const mastery = group.attempted >= 8 && accuracy >= 85 ? "proficient"
+    const mastery: SkillMastery["mastery"] = group.attempted >= 8 && accuracy >= 85 ? "proficient"
       : group.attempted >= 5 && accuracy >= 65 ? "developing" : "needs-practice";
     return {
       ...group, accuracy, mastery,

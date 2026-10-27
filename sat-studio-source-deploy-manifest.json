@@ -1,4 +1,1 @@
-{
-  "source": "0dc1ca9052b04c91098c9ec29e4a8acdcac2a5e4",
-  "files": []
-}
+{"source":"0dc1ca9052b04c91098c9ec29e4a8acdcac2a5e4","files":[{"file":".env.example","sha":"3ae065a44296fa1703abd1afaa7ec5733784aff8","size":637},{"file":".github/workflows/validate.yml","sha":"1071d42c14c8bfbe637d8f2f823cfb54b7e1a97c","size":487},{"file":".gitignore","sha":"6a943a5e4b1589adde84a7ad4afe63c271b0d1ad","size":67},{"file":"README.md","sha":"c9020f83920b221527f48b2fb69f6429f6d5f20f","size":8297},{"file":"app/academy.css","sha":"8278427772945973e0baaa3b6cacc4e2f4b8ca01","size":4748},{"file":"app/api/auth/[action]/route.ts","sha":"fa4fcf4e0410aa9b678c0ae000145b4c81e01ba4","size":2634},{"file":"app/api/classrooms/[id]/assignments/route.ts","sha":"8e1237b1fd56f6d7e24800eb1aa95ea55191ac86","size":1143},{"file":"app/api/classrooms/[id]/attempt/route.ts","sha":"69cd72cae7fbc2c15511b9ccb94e4f30795bc00e","size":1557}]}

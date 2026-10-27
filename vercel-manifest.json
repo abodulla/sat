@@ -224,47 +224,47 @@
     {
       "file": "features/classrooms/TeacherFeedbackPanel.tsx",
       "size": 2558,
-      "sha": null
+      "sha": "ea4c45663f506b131b25f73a2bdae98826507277"
     },
     {
       "file": "features/classrooms/TeacherIntelligencePanel.tsx",
       "size": 3227,
-      "sha": null
+      "sha": "2336a639c5350170bf7fc764e07966a11027a99a"
     },
     {
       "file": "features/classrooms/TeacherQuestionBank.tsx",
       "size": 9914,
-      "sha": null
+      "sha": "2737bc03ef25d88c6a001756fe96803a69e0195f"
     },
     {
       "file": "features/classrooms/classrooms.css",
       "size": 2684,
-      "sha": null
+      "sha": "b861ec3aefb78e8b48a29fcfd33661cbab7d4b2d"
     },
     {
       "file": "features/classrooms/types.ts",
       "size": 1989,
-      "sha": null
+      "sha": "547a1c8576f9250607bd35cbe763ffc5cc299606"
     },
     {
       "file": "features/classrooms/useClassroomsController.ts",
       "size": 12007,
-      "sha": null
+      "sha": "01f4eddb16b428773c432eeb9877a4f83200b4c8"
     },
     {
       "file": "features/exams/ExamBlueprintPanel.tsx",
       "size": 2903,
-      "sha": null
+      "sha": "7ee31b5c30676e1fbea3b957bd93b18be157ad4e"
     },
     {
       "file": "features/exams/MathResponsePanel.tsx",
       "size": 5302,
-      "sha": null
+      "sha": "29d2e3f50ddb6d4b9f0e58cff704d20dedc77a0a"
     },
     {
       "file": "features/exams/MockExamsPanel.tsx",
       "size": 15384,
-      "sha": null
+      "sha": "16e4a658770dafd0ddb4025056b3fc94b6d75551"
     },
     {
       "file": "features/exams/exams.css",

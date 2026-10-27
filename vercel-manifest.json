@@ -719,47 +719,47 @@
     {
       "file": "test/math-response.test.ts",
       "size": 1828,
-      "sha": null
+      "sha": "2949370097bace1ac0a6f1ea51971406dcb0ca59"
     },
     {
       "file": "test/mistakes.test.ts",
       "size": 547,
-      "sha": null
+      "sha": "5138f12471d2169a7c003fec31662b9aec0663b6"
     },
     {
       "file": "test/mock-exams.test.ts",
       "size": 10641,
-      "sha": null
+      "sha": "9f59338406eb8da5b68f91f8e5196d281baa8cac"
     },
     {
       "file": "test/revision.test.ts",
       "size": 1240,
-      "sha": null
+      "sha": "ed51decb209a64cbe9ef58ed1bf38a0d0ad41c1a"
     },
     {
       "file": "test/roles.test.ts",
       "size": 1731,
-      "sha": null
+      "sha": "9ffcbbf77d906ce0c730478629aed8c1ec899066"
     },
     {
       "file": "test/scoring.test.ts",
       "size": 2081,
-      "sha": null
+      "sha": "9af272d725b5c45dba80f806c8c5ade746792c3b"
     },
     {
       "file": "test/storage.test.ts",
       "size": 10307,
-      "sha": null
+      "sha": "1e4afeabdcadcb6bb1a9f141749d56980633765b"
     },
     {
       "file": "test/study.test.ts",
       "size": 10703,
-      "sha": null
+      "sha": "d9d5dd775c0ebd9ce08510c2867b9471359deef4"
     },
     {
       "file": "test/teacher-bank.test.ts",
       "size": 1739,
-      "sha": null
+      "sha": "0af43451db0d5d143c13b8e71aedd3866ff2011d"
     },
     {
       "file": "test/teacher-feedback.test.ts",

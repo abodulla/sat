@@ -764,32 +764,32 @@
     {
       "file": "test/teacher-feedback.test.ts",
       "size": 482,
-      "sha": null
+      "sha": "aa81e40f24dad5985538f5660462b1b994d7e0b7"
     },
     {
       "file": "test/teacher-intelligence.test.ts",
       "size": 1356,
-      "sha": null
+      "sha": "679dc9da1dcfed711e12c0f077f1bb971c300b85"
     },
     {
       "file": "test/tutor.test.ts",
       "size": 6297,
-      "sha": null
+      "sha": "0647e3495f702f0017d84f4d693798d770c8fb0e"
     },
     {
       "file": "test/workspace-revisions.test.ts",
       "size": 604,
-      "sha": null
+      "sha": "57fc4c4d763dc8e17119c64a21b7d03c1c3d2caf"
     },
     {
       "file": "test/write-queue.test.ts",
       "size": 1164,
-      "sha": null
+      "sha": "be0e0ec236ac70f9452a4373265dac9c6970870e"
     },
     {
       "file": "tsconfig.json",
       "size": 706,
-      "sha": null
+      "sha": "063b4214ae2ae7eac829656fa4e15e9f66999a4b"
     }
   ]
 }

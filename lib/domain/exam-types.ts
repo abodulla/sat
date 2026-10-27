@@ -7,7 +7,7 @@ export type ExamFormat = "compact" | "sat-practice" | "adaptive-practice" | "sat
 export interface ActiveMockExam {
   id: string;
   accessToken: string;
-  answers: Record<string, number>;
+  answers: Record<string, number | string>;
   questionIndex: number;
   moduleIndex?: number;
   /** Module-local flags are saved in the learner workspace, not on the exam server. */
@@ -41,6 +41,7 @@ export interface ExamPublicQuestion {
   passage: string;
   prompt: string;
   options: string[];
+  answerType?: "numeric";
 }
 export interface MockExamView {
   format?: ExamFormat;
@@ -58,7 +59,7 @@ export interface MockExamView {
     deadline: string;
     durationSeconds: number;
     questions: ExamPublicQuestion[];
-    answers: Record<string, number>;
+    answers: Record<string, number | string>;
   } | null;
   result: MockExamResult | null;
 }

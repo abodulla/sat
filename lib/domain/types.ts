@@ -45,6 +45,9 @@ export interface ReviewItem {
   correct: number;
   explanation: string;
   isCorrect: boolean;
+  answerType?: "numeric";
+  numericResponse?: string;
+  numericAnswer?: string;
 }
 export interface PracticeRecord {
   review?: ReviewItem[];

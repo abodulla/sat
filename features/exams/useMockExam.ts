@@ -127,12 +127,15 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     };
   }, [active?.id, active?.accessToken, receive]);
   useEffect(() => {
-    if (!exam?.module) return;
+    if (!exam?.module && !exam?.breakUntil) return;
     const timer = setInterval(() => setNow(Date.now() + offset.current), 1000);
     return () => clearInterval(timer);
-  }, [exam?.module?.deadline]);
+  }, [exam?.module?.deadline, exam?.breakUntil]);
   const remaining = exam?.module
     ? Math.max(0, Math.ceil((Date.parse(exam.module.deadline) - now) / 1000))
+    : 0;
+  const breakRemaining = exam?.breakUntil
+    ? Math.max(0, Math.ceil((Date.parse(exam.breakUntil) - now) / 1000))
     : 0;
   const start = async (format: "compact" | "sat-practice" | "adaptive-practice" = "compact") => {
 
@@ -246,6 +249,24 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     timeoutSubmitted.current = key;
     void submit(true);
   }, [active?.id, exam?.moduleIndex, remaining, busy, submit]);
+  const resumeAfterBreak = async () => {
+    const session = current.current.data.activeExam;
+    if (!session || !exam?.breakUntil || exam.module || breakRemaining > 0 || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await examRequest<MockExamView>(
+        `/api/exams/${session.id}`, session.accessToken,
+        { action: "resume", moduleIndex: exam.moduleIndex },
+      );
+      receive(response);
+    } catch (error) {
+      setError((error as Error).message);
+      current.current.onToast((error as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
   const move = (questionIndex: number) =>
     current.current.onChange((d) =>
       d.activeExam
@@ -285,6 +306,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     busy,
     error,
     remaining,
+    breakRemaining,
+    resumeAfterBreak,
     start,
     answer,
     submit,

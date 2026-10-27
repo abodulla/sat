@@ -728,6 +728,59 @@ try {
   assert.ok(
     exam.result.modules.flatMap((m) => m.review).every((q) => q.explanation),
   );
+
+  // SAT-length attempts enforce a distinct break between R&W and Math.
+  // The fixture moves the break clock, rather than making tests wait 10 minutes.
+  const full = await request("/api/exams", {
+    method: "POST", user: "student", status: 201,
+    body: { action: "start", format: "sat-practice" },
+  });
+  const fullKey = `sat-studio:next:v2:mock-exam:${full.exam.id}`;
+  const fullCall = async (method, action, expectedStatus = 200) => {
+    const response = await fetch(`${base}/api/exams/${full.exam.id}`, {
+      method,
+      headers: {
+        "content-type": "application/json",
+        "x-sat-request": "1",
+        origin: base,
+        "x-exam-token": full.accessToken,
+      },
+      ...(action ? { body: JSON.stringify(action) } : {}),
+    });
+    const payload = await response.json();
+    assert.equal(response.status, expectedStatus, JSON.stringify(payload));
+    return payload;
+  };
+  let fullView = full.exam;
+  assert.equal(fullView.module.questions.length, 27);
+  for (let index = 0; index < 2; index++) {
+    fullView = await fullCall("POST", { action: "submit", moduleIndex: index, answers: [] });
+  }
+  assert.equal(fullView.moduleIndex, 2);
+  assert.equal(fullView.module, null, "Math must not be disclosed during break");
+  assert.equal(typeof fullView.breakUntil, "string");
+  const hidden = await fullCall("GET");
+  assert.equal(hidden.module, null);
+  await fullCall("POST", { action: "resume", moduleIndex: 2 }, 400);
+  await fullCall("POST", { action: "save", moduleIndex: 2, answers: [] }, 400);
+  const storedBreak = JSON.parse(values.get(fullKey));
+  storedBreak.breakUntil = new Date(Date.now() - 5000).toISOString();
+  values.set(fullKey, JSON.stringify(storedBreak));
+  const beforeResume = await fullCall("GET");
+  assert.equal(beforeResume.module, null, "Math requires explicit resume even when break elapsed");
+  fullView = await fullCall("POST", { action: "resume", moduleIndex: 2 });
+  assert.equal(fullView.module.questions.length, 22);
+  assert.equal(fullView.breakUntil, undefined);
+  const firstMathDeadline = fullView.module.deadline;
+  const idempotentResume = await fullCall("POST", { action: "resume", moduleIndex: 2 });
+  assert.equal(idempotentResume.module.deadline, firstMathDeadline);
+  for (let index = 2; index < 4; index++) {
+    fullView = await fullCall("POST", { action: "submit", moduleIndex: index, answers: [] });
+  }
+  assert.equal(fullView.result.total, 98);
+  assert.equal(fullView.result.format, "sat-practice");
+  assert.equal(fullView.module, null);
+  assert.equal(fullView.breakUntil, undefined);
   await request("/api/auth/activate-instructor", {
     method: "POST",
     user: "student",

@@ -47,6 +47,8 @@ export interface MockExamView {
   id: string;
   startedAt: string;
   serverNow: string;
+  /** Present only between R&W and Math on newly started SAT-length attempts. */
+  breakUntil?: string;
   moduleIndex: number;
   totalModules: number;
   completedModules: { title: string; correct: number; total: number }[];

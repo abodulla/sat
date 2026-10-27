@@ -27,7 +27,7 @@ const clock = (seconds: number) =>
 export function MockExamsPanel(props: Props) {
   const { data } = props;
   const controller = useMockExam(props);
-  const { exam, busy, error, remaining, selectedResult } = controller;
+  const { exam, busy, error, remaining, breakRemaining, selectedResult } = controller;
   const module = exam?.module;
   const questionIndex = Math.min(
     data.activeExam?.questionIndex ?? 0,
@@ -119,7 +119,7 @@ export function MockExamsPanel(props: Props) {
     return (
       <>
         <Head
-          title={module?.title ?? "Resume mock exam"}
+          title={module?.title ?? (exam?.breakUntil ? "SAT-style scheduled break" : "Resume mock exam")}
           description="Your answers save as you work. Each module has its own server-enforced deadline."
         />
         {error && (
@@ -127,7 +127,39 @@ export function MockExamsPanel(props: Props) {
             {error}
           </div>
         )}
-        {!module ? (
+        {!module && exam?.breakUntil ? (
+          <section className="card exam-question" aria-label="Scheduled exam break">
+            <span className="tag lime">READING & WRITING COMPLETE</span>
+            <h3>10-minute break before Math</h3>
+            <p className="muted">
+              Your Reading & Writing modules are submitted. Math questions are
+              locked during the break. Your 35-minute Math timer will begin
+              only after you choose Continue to Math.
+            </p>
+            <strong className="exam-time" aria-label="Break remaining">
+              <Clock3 size={18} />
+              {clock(breakRemaining)}
+            </strong>
+            <div className="exam-question-actions">
+              <button
+                className="btn primary"
+                disabled={busy || breakRemaining > 0}
+                onClick={() => void controller.resumeAfterBreak()}
+              >
+                <Play size={16} />
+                {busy ? "Starting Math…" : "Continue to Math"}
+              </button>
+            </div>
+            <Note>
+              {breakRemaining > 0
+                ? "The break is enforced by the server. You can safely reload this page."
+                : "The break is complete. Continue when you are ready; your Math clock has not started yet."}
+            </Note>
+            <button className="btn-link" onClick={controller.discard}>
+              Leave this mock exam
+            </button>
+          </section>
+        ) : !module ? (
           <section className="card">
             <p>
               {busy
@@ -352,9 +384,10 @@ export function MockExamsPanel(props: Props) {
           {busy ? "Preparing SAT-length practice…" : "Start 98-question practice"}
         </button>
         <Note>
-          Questions do not repeat within one attempt. Your result reports accuracy,
-          not a predicted SAT score. Each module starts when the previous one is
-          submitted; saved attempts expire after 24 hours.
+          Questions do not repeat within one attempt. New SAT-length attempts
+          include a server-enforced 10-minute break after Reading & Writing;
+          the Math timer starts only after you resume. Your result reports
+          accuracy, not a predicted SAT score. Saved attempts expire after 24 hours.
         </Note>
       </section>
       <section className="card">

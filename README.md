@@ -8,7 +8,7 @@ A complete SAT **learning and classroom portfolio application** preserving the o
 - Compact timed mock exams: four modules, 32 original questions, 44 minutes total, resumable progress and detailed accuracy results.
 - Adaptive-difficulty 32-question mini mock: second Reading & Writing and Math modules select fresh questions based on prior-module accuracy. This is an **independent learning aid, not official SAT adaptive routing**.
 - 12 original student-produced Math response practice questions: numeric/fraction input, server-side grading, explanation review, and practice-history tracking. This is separate from the SAT-length simulator.
-- SAT-length timed practice: four modules (27 + 27 Reading & Writing and 22 + 22 Math), 98 non-repeating original multiple-choice questions and 134 minutes. **Not adaptive, official, or score-calibrated; no Math student-produced responses.** Existing 32-question attempts remain available.
+- SAT-length timed practice: four modules (27 + 27 Reading & Writing and 22 + 22 Math), 98 non-repeating original multiple-choice questions and 134 minutes of testing, plus a server-enforced 10-minute break before Math. The Math clock begins only when the learner explicitly resumes. **Not adaptive, official, or score-calibrated; no Math student-produced responses.** Existing 32-question attempts and in-progress older SAT attempts remain compatible.
 - Study Methodology guidance and links to official College Board/Bluebook practice tests. Official exam content is not republished inside Studio.
 - Score history, target tracking, analytics, and daily study checklist.
 - 112 independently written SAT-style questions covering 4 Reading & Writing and 4 Math domains.

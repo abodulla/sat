@@ -12,6 +12,9 @@ import {
   normalizeExamData,
   MOCK_EXAM_MODULES,
   SAT_PRACTICE_MODULES,
+  SAT_BREAK_SECONDS,
+  scheduledSatBreak,
+  breakCanResume,
   selectAdaptiveQuestions,
 } from "../lib/domain/mock-exams.ts";
 import type { Question } from "../lib/domain/types.ts";
@@ -26,6 +29,21 @@ const bank: Question[] = Array.from({ length: 40 }, (_, index) => ({
   correct: index % 4,
   explanation: `Explanation ${index}`,
 }));
+
+test("SAT-style break starts after R&W module 2 and only for opted-in new attempts", () => {
+  const now = Date.parse("2026-10-27T12:00:00Z");
+  assert.equal(SAT_BREAK_SECONDS, 600);
+  assert.equal(scheduledSatBreak("sat-practice", true, 1, now),
+    "2026-10-27T12:10:00.000Z");
+  for (const index of [0, 2, 3])
+    assert.equal(scheduledSatBreak("sat-practice", true, index, now), null);
+  assert.equal(scheduledSatBreak("sat-practice", false, 1, now), null);
+  assert.equal(scheduledSatBreak("compact", true, 1, now), null);
+  assert.equal(scheduledSatBreak("adaptive-practice", true, 1, now), null);
+  assert.equal(breakCanResume("2026-10-27T12:10:00Z", now), false);
+  assert.equal(breakCanResume("2026-10-27T12:10:00Z", now + 600000), true);
+  assert.equal(breakCanResume("invalid", now + 600000), false);
+});
 
 test("mock exam assigns four section-specific modules without repeated questions", () => {
   const sets = createExamQuestionSets(bank, () => 0.5);

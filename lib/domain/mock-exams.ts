@@ -31,6 +31,25 @@ export const SAT_PRACTICE_MODULES = [
   { title: "Math · Module 2", section: "math", count: 22, durationSeconds: 35 * 60 },
 ] as const;
 
+/** The SAT-style 10-minute rest occurs after the second Reading & Writing module. */
+export const SAT_BREAK_SECONDS = 10 * 60;
+
+/** Only newly started SAT-length sessions opt into the rest; saved legacy sessions are unchanged. */
+export function scheduledSatBreak(
+  format: ExamFormat,
+  breakEnabled: boolean,
+  finishedModuleIndex: number,
+  now: number,
+): string | null {
+  return format === "sat-practice" && breakEnabled && finishedModuleIndex === 1
+    ? new Date(now + SAT_BREAK_SECONDS * 1000).toISOString()
+    : null;
+}
+
+export function breakCanResume(breakUntil: string, now = Date.now()) {
+  return Number.isFinite(Date.parse(breakUntil)) && now >= Date.parse(breakUntil);
+}
+
 export function examModules(format: ExamFormat = "compact") {
   return format === "sat-practice" ? SAT_PRACTICE_MODULES : MOCK_EXAM_MODULES;
 }

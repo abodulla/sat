@@ -22,6 +22,8 @@ import {
   examModules,
   selectAdaptiveQuestions,
   validateExamAnswers,
+  scheduledSatBreak,
+  breakCanResume,
 } from "../domain/mock-exams";
 import type {
   ExamFormat,
@@ -32,6 +34,10 @@ import type {
 
 interface ExamSession {
   format?: ExamFormat;
+  /** Versioned opt-in: pre-upgrade sessions never gain a surprise break. */
+  breakMode?: "sat-10m";
+  /** While present, Math questions remain hidden and its timer has not started. */
+  breakUntil?: string;
   id: string;
   tokenHash: string;
   startedAt: string;
@@ -112,11 +118,13 @@ function view(session: ExamSession): MockExamView {
   const format = session.format ?? "compact";
   const definitions = examModules(format);
   const module = definitions[session.moduleIndex];
+  const onBreak = Boolean(session.breakUntil);
   return {
     format,
     id: session.id,
     startedAt: session.startedAt,
     serverNow: new Date().toISOString(),
+    ...(session.breakUntil ? { breakUntil: session.breakUntil } : {}),
     moduleIndex: session.moduleIndex,
     totalModules: definitions.length,
     completedModules: session.modules.map(({ title, correct, total }) => ({
@@ -124,7 +132,7 @@ function view(session: ExamSession): MockExamView {
       correct,
       total,
     })),
-    module: module
+    module: module && !onBreak
       ? {
           title: module.title,
           section: module.section,
@@ -161,6 +169,7 @@ export async function startMockExam(format: ExamFormat = "compact") {
     accessToken = randomBytes(32).toString("hex");
   const session: ExamSession = {
     format,
+    ...(format === "sat-practice" ? { breakMode: "sat-10m" as const } : {}),
     id: randomUUID(),
     tokenHash: digest(accessToken),
     startedAt: now,
@@ -200,8 +209,19 @@ export async function updateMockExam(
           return { value: view(session) };
         if (input.moduleIndex !== session.moduleIndex || session.result)
           throw Error("This exam module is not active.");
+        if (input.action === "resume") {
+          if (!session.breakUntil) return { value: view(session) };
+          if (!breakCanResume(session.breakUntil))
+            throw Error("The scheduled 10-minute break has not finished.");
+          delete session.breakUntil;
+          // The Math module clock begins on explicit resume, not during the break.
+          session.moduleStartedAt = new Date().toISOString();
+          return { replacement: session, value: view(session) };
+        }
         if (input.action !== "save" && input.action !== "submit")
           throw Error("Unknown exam action.");
+        if (session.breakUntil)
+          throw Error("Finish the scheduled break and resume Math first.");
         const module = definitions[session.moduleIndex],
           now = Date.now();
         const deadline =
@@ -240,9 +260,13 @@ export async function updateMockExam(
               firstModule.total,
             );
           }
+          const breakUntil = scheduledSatBreak(
+            format, session.breakMode === "sat-10m", session.moduleIndex, now,
+          );
           session.moduleIndex++;
           session.answers = {};
           session.moduleStartedAt = new Date(now).toISOString();
+          if (breakUntil) session.breakUntil = breakUntil;
           if (session.moduleIndex === definitions.length)
             session.result = completeExam(
               session.id,

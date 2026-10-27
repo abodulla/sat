@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches:
+      - main
       - feature/**
 jobs:
   test:
@@ -14,35 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: File integrity manifest
-        run: |
-          node --input-type=module <<'NODE'
-          import { readdirSync, statSync, readFileSync } from 'node:fs';
-          import { createHash } from 'node:crypto';
-          const files=[];
-          const visit=(path)=>{
-            for(const entry of readdirSync(path,{withFileTypes:true})){
-              const next=path+'/'+entry.name;
-              if(entry.isDirectory())visit(next);
-              else if(entry.isFile())files.push(next);
-            }
-          };
-          for(const dir of ['app','components','features','lib','public']){
-            try{if(statSync(dir).isDirectory())visit(dir)}catch{}
-          }
-          for(const name of ['package.json','package-lock.json','bun.lock','tsconfig.json','next-env.d.ts','next.config.ts']) {
-            try{if(statSync(name).isFile())files.push(name)}catch{}
-          }
-          files.sort();
-          const manifest=files.map(file=>{
-            const bytes=readFileSync(file);
-            return [file,createHash('sha1').update(bytes).digest('hex'),bytes.length];
-          });
-          console.log('SOURCE_MANIFEST_JSON_START');
-          console.log(JSON.stringify(manifest));
-          console.log('SOURCE_MANIFEST_JSON_END');
-          NODE
-      - run: npm install --no-audit --no-fund
+
+      - run: npm ci --no-audit --no-fund
       - run: npm run typecheck -- --incremental false
       - run: npm test
       - run: npm run build

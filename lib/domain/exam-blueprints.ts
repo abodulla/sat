@@ -1,5 +1,5 @@
 import type { Section } from "./types.ts";
-export type ExamName = "sat" | "est-i";
+export type ExamName = "sat" | "est-i" | "act";
 export interface ExamBlueprint {
   id: ExamName; title: string; description: string; adaptive: boolean;
   sourceUrl: string;
@@ -8,7 +8,7 @@ export interface ExamBlueprint {
 export const EXAM_BLUEPRINTS: readonly ExamBlueprint[] = [
   {
     id:"sat", title:"Digital SAT",adaptive:true,
-    description:"The official SAT has adaptive second modules and includes Math student-produced responses. SAT Studio's current compact practice does not reproduce official scoring or adaptive behavior.",
+    description:"The official SAT has adaptive second modules and includes Math student-produced responses. SAT Studio offers SAT-length, independently written multiple-choice practice, without official scoring, student-produced Math responses, or adaptive routing.",
     sourceUrl:"https://satsuite.collegeboard.org/sat/whats-on-the-test/structure",
     modules:[
       {title:"Reading & Writing 1",section:"rw",questions:27,minutes:32},
@@ -24,6 +24,16 @@ export const EXAM_BLUEPRINTS: readonly ExamBlueprint[] = [
     modules:[
       {title:"Literacy",section:"rw",questions:85,minutes:90},
       {title:"Math",section:"math",questions:50,minutes:75}
+    ]
+  },
+  {
+    id:"act",title:"Enhanced ACT",adaptive:false,
+    description:"The enhanced ACT core exam has English, Math, and Reading. Science (40 questions / 40 minutes) and Writing (one 40-minute essay) are optional and are not currently simulated. These exam structures are plans, not official ACT content or scoring.",
+    sourceUrl:"https://www.act.org/content/act/en/products-and-services/the-act/test-preparation/act-exam-sections-and-structure.html",
+    modules:[
+      {title:"English",section:"rw",questions:50,minutes:35},
+      {title:"Math",section:"math",questions:45,minutes:50},
+      {title:"Reading",section:"rw",questions:36,minutes:40},
     ]
   }
 ];

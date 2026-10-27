@@ -26,3 +26,12 @@ test("readiness checks section shortages rather than overall total",()=>{
  assert.equal(c.shortage.rw,14);
  assert.equal(c.shortage.math,0);
 });
+
+test("ACT core enhanced blueprint has 131 questions in 125 minutes",()=>{
+ const act=EXAM_BLUEPRINTS.find(e=>e.id==="act")!;
+ const c=examQuestionCoverage(act,[]);
+ assert.equal(c.totalQuestions,131);
+ assert.equal(c.totalMinutes,125);
+ assert.equal(c.required.rw,86);
+ assert.equal(c.required.math,45);
+});

@@ -180,7 +180,7 @@ export function PracticeView({
       <section className="card practice-setup">
         <div className="card-title">
           <h3>1. Choose your practice section</h3>
-          <span className="tag lime">98 ORIGINAL QUESTIONS</span>
+          <span className="tag lime">112 ORIGINAL QUESTIONS</span>
         </div>
         <div className="practice-options">
           {[

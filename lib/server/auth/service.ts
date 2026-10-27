@@ -8,7 +8,7 @@ import {
 } from "./credentials";
 import { publicAccount, ensureAccountRole, type Account } from "./accounts";
 import { establishSession } from "./sessions";
-import { getWorkspace } from "../workspaces";
+import { getWorkspaceVersioned } from "../workspaces";
 import { requestedRole } from "../../roles";
 import { validInstructorCode } from "./invitations";
 import { reject } from "../errors";
@@ -84,7 +84,7 @@ export async function authenticate(
     await establishSession(id);
     return {
       user: publicAccount(account),
-      data: await getWorkspace(id),
+      ...(await getWorkspaceVersioned(id)),
       status: 201,
     };
   }
@@ -96,7 +96,7 @@ export async function authenticate(
   await establishSession(upgraded.id);
   return {
     user: publicAccount(upgraded),
-    data: await getWorkspace(upgraded.id),
+    ...(await getWorkspaceVersioned(upgraded.id)),
     status: 200,
   };
 }

@@ -7,6 +7,9 @@ export function GET(req: NextRequest) {
   const category = req.nextUrl.searchParams.get("category") || "all";
   const count = Number(req.nextUrl.searchParams.get("count") || 8);
   const difficulty = req.nextUrl.searchParams.get("difficulty") || "all";
+  const excluded = req.nextUrl.searchParams.get("exclude") || "";
+  if (excluded.length > 1000 || (excluded && excluded.split(",").length > 25))
+    return fail("Too many excluded questions.");
   if (!["rw", "math", "all"].includes(section)) return fail("Invalid section.");
   if (
     category !== "all" &&
@@ -18,6 +21,7 @@ export function GET(req: NextRequest) {
   if (!["all", "easy", "medium", "hard"].includes(difficulty))
     return fail("Invalid difficulty.");
   return json({
-    questions: selectQuestions(section, category, count, difficulty),
+    questions: selectQuestions(section, category, count, difficulty,
+      new Set(excluded.split(",").filter(Boolean))),
   });
 }

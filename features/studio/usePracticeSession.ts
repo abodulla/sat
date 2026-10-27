@@ -7,8 +7,9 @@ import { startSetup, type PracticeSetup } from "./model";
 type Dependencies = {
   changeData: (update: (previous: Data) => Data) => void;
   showToast: (message: string, error?: boolean) => void;
+  data: Data | null;
 };
-export function usePracticeSession({ changeData, showToast }: Dependencies) {
+export function usePracticeSession({ changeData, showToast, data }: Dependencies) {
   const [practice, setPractice] = useState<PracticeSetup>(startSetup);
   const [elapsed, setElapsed] = useState(0);
   const [practiceBusy, setPracticeBusy] = useState(false);
@@ -30,6 +31,11 @@ export function usePracticeSession({ changeData, showToast }: Dependencies) {
         count: String(practice.count),
         difficulty: practice.difficulty,
       });
+      // Prefer unseen questions so mastery is confirmed by fresh work, not memorized answers.
+      const recentlySeen = [...new Set((data?.practices ?? []).flatMap(p => (p.review ?? [])
+        .filter(q => practice.category === "all" || q.category === practice.category)
+        .map(q => q.id)))].slice(0, 25);
+      if (recentlySeen.length) query.set("exclude",recentlySeen.join(","));
       const result = await req<{ questions: PublicQuestion[] }>(
         `/api/questions?${query}`,
       );

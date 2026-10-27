@@ -11,7 +11,9 @@ const questions = JSON.parse(
   ),
 ) as Question[];
 test("original question bank covers all SAT categories and has unique IDs", () => {
-  assert.equal(questions.length, 98);
+  assert.equal(questions.length, 112);
+  assert.equal(questions.filter((q) => q.section === "rw").length, 54);
+  assert.ok(questions.filter((q) => q.section === "math").length >= 44);
   assert.equal(new Set(questions.map((q) => q.id)).size, questions.length);
   for (const q of questions) {
     assert.ok(q.options.length >= 2);

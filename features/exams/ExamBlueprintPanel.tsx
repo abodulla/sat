@@ -23,9 +23,9 @@ export function ExamBlueprintPanel() {
       });
     return ()=>controller.abort();
   },[]);
-  return <section className="card" aria-label="SAT and EST exam blueprints">
-    <div className="card-title"><h3>Full exam blueprints</h3><span className="tag">IN DEVELOPMENT</span></div>
-    <p className="muted">These official test structures are provided for planning only. Full-length SAT and EST I simulations are not yet enabled. Original question coverage, accurate timing, accessibility, and reliable scoring must all be validated first.</p>
+  return <section className="card" aria-label="SAT, EST and ACT exam blueprints">
+    <div className="card-title"><h3>Full exam blueprints</h3><span className="tag">PRACTICE & ROADMAP</span></div>
+    <p className="muted">These official exam structures help with planning. SAT-length original practice is now available, but it is nonadaptive, multiple-choice-only, and not a validated SAT simulator. Full EST I and ACT practice, accessibility review, and calibrated scoring remain future work.</p>
     {error && <p role="alert" className="muted">{error}</p>}
     {!error && !plans.length && <p className="muted">Loading exam structures…</p>}
     <div className="exam-module-grid">
@@ -38,7 +38,7 @@ export function ExamBlueprintPanel() {
         </p>)}
         <p className="muted">Original questions in Studio's shared bank: {plan.coverage.available.rw} Reading & Writing and {plan.coverage.available.math} Math.
         Additional questions needed for this blueprint: {plan.coverage.shortage.rw} Reading & Writing and {plan.coverage.shortage.math} Math.</p>
-        <p><strong>Full simulation: Not available yet.</strong></p>
+        <p><strong>{plan.id === "sat" && plan.availableInStudio ? "SAT-length practice: Available above (nonadaptive, not official)." : "Full simulation: Not available yet."}</strong></p>
         <a href={plan.sourceUrl} target="_blank" rel="noopener noreferrer" className="btn ghost small">Official exam structure</a>
       </article>)}
     </div>

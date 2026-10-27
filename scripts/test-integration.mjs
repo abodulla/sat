@@ -781,6 +781,50 @@ try {
   assert.equal(fullView.result.format, "sat-practice");
   assert.equal(fullView.module, null);
   assert.equal(fullView.breakUntil, undefined);
+  // A second independent SAT-length route must populate second modules only after
+  // the first module is graded and preserve 98 distinct questions in the result.
+  const adaptive = await request("/api/exams", {
+    method: "POST", user: "student", status: 201,
+    body: { action: "start", format: "sat-adaptive" },
+  });
+  const adaptiveKey = `sat-studio:next:v2:mock-exam:${adaptive.exam.id}`;
+  const adaptiveCall = async (action, status = 200) => {
+    const response = await fetch(`${base}/api/exams/${adaptive.exam.id}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-sat-request": "1",
+        origin: base,
+        "x-exam-token": adaptive.accessToken,
+      },
+      body: JSON.stringify(action),
+    });
+    const payload = await response.json();
+    assert.equal(response.status, status, JSON.stringify(payload));
+    return payload;
+  };
+  let adaptiveView = adaptive.exam;
+  const firstSet = JSON.parse(values.get(adaptiveKey)).questionSets;
+  assert.deepEqual(firstSet.map(set => set.length), [27, 0, 22, 0]);
+  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:0,answers:[]});
+  assert.equal(adaptiveView.module.questions.length, 27);
+  assert.equal(new Set([...firstSet[0], ...adaptiveView.module.questions.map(q=>q.id)]).size, 54);
+  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:1,answers:[]});
+  assert.equal(adaptiveView.module, null);
+  assert.equal(typeof adaptiveView.breakUntil, "string");
+  await adaptiveCall({action:"resume",moduleIndex:2},400);
+  const broken = JSON.parse(values.get(adaptiveKey));
+  broken.breakUntil = new Date(Date.now()-2000).toISOString();
+  values.set(adaptiveKey, JSON.stringify(broken));
+  adaptiveView = await adaptiveCall({action:"resume",moduleIndex:2});
+  assert.equal(adaptiveView.module.questions.length,22);
+  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:2,answers:[]});
+  assert.equal(adaptiveView.module.questions.length,22);
+  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:3,answers:[]});
+  assert.equal(adaptiveView.result.format,"sat-adaptive");
+  assert.equal(adaptiveView.result.total,98);
+  assert.equal(new Set(adaptiveView.result.modules.flatMap(m=>m.review.map(q=>q.id))).size,98);
+
   await request("/api/auth/activate-instructor", {
     method: "POST",
     user: "student",

@@ -38,6 +38,7 @@ test("SAT-style break starts after R&W module 2 and only for opted-in new attemp
   for (const index of [0, 2, 3])
     assert.equal(scheduledSatBreak("sat-practice", true, index, now), null);
   assert.equal(scheduledSatBreak("sat-practice", false, 1, now), null);
+  assert.equal(scheduledSatBreak("sat-adaptive", true, 1, now), "2026-10-27T12:10:00.000Z");
   assert.equal(scheduledSatBreak("compact", true, 1, now), null);
   assert.equal(scheduledSatBreak("adaptive-practice", true, 1, now), null);
   assert.equal(breakCanResume("2026-10-27T12:10:00Z", now), false);

@@ -674,47 +674,47 @@
     {
       "file": "scripts/test-integration.mjs",
       "size": 23634,
-      "sha": null
+      "sha": "b1023fa3c2d3269e20ebb425d67359ec40a4c28e"
     },
     {
       "file": "test/academy.test.ts",
       "size": 3370,
-      "sha": null
+      "sha": "296f3e996ce58902ef2c4f7f614bd8d6bb4740a2"
     },
     {
       "file": "test/classroom-access.test.ts",
       "size": 5015,
-      "sha": null
+      "sha": "927d9e0f6eb9d2cdbc1a2662426277b7cf6e9712"
     },
     {
       "file": "test/client-api.test.ts",
       "size": 1487,
-      "sha": null
+      "sha": "3eb6ccbabaed842e4014eac798ed5af4726b6ac9"
     },
     {
       "file": "test/core.test.ts",
       "size": 1930,
-      "sha": null
+      "sha": "7931e927201de27854c98333cb9e00920a124339"
     },
     {
       "file": "test/credentials.test.ts",
       "size": 1475,
-      "sha": null
+      "sha": "bd24bf509d7dc89f1a149b1120e1d49a87ef99d4"
     },
     {
       "file": "test/exam-blueprints.test.ts",
       "size": 1439,
-      "sha": null
+      "sha": "17a042f4e4bc3f8b74ebfb2bf937d4ce3f95e01f"
     },
     {
       "file": "test/mastery-cycle.test.ts",
       "size": 1763,
-      "sha": null
+      "sha": "f51d8be9a6e341597fd934d8dfb6a0d5bad7e989"
     },
     {
       "file": "test/mastery.test.ts",
       "size": 1290,
-      "sha": null
+      "sha": "bd071c7c0a81e338bd029a39e6c97f73ee0b2fae"
     },
     {
       "file": "test/math-response.test.ts",

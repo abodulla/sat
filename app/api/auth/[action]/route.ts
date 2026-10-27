@@ -78,11 +78,6 @@ export async function POST(
   } catch (error) {
     return error instanceof ApplicationError
       ? fail(error.message, error.status)
-      : fail(
-          error instanceof Error
-            ? error.message
-            : "Authentication unavailable.",
-          503,
-        );
+      : fail("Authentication is temporarily unavailable. Please retry.", 503);
   }
 }

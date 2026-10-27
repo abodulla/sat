@@ -134,47 +134,47 @@
     {
       "file": "features/academy/DailyPlanPanel.tsx",
       "size": 1941,
-      "sha": null
+      "sha": "6f680c396015b2cef6a899440a683ec7065db6e7"
     },
     {
       "file": "features/academy/GraphPanel.tsx",
       "size": 5540,
-      "sha": null
+      "sha": "86b28f6fe3fd59c20bfe92dc6b9c090c01ba0137"
     },
     {
       "file": "features/academy/InsightsPanel.tsx",
       "size": 3615,
-      "sha": null
+      "sha": "5667612391305e30dfee3c381960790371b0db96"
     },
     {
       "file": "features/academy/MasteryPanel.tsx",
       "size": 1701,
-      "sha": null
+      "sha": "94a8eb25c72b54f788bd45d4e1cfc16130d21bed"
     },
     {
       "file": "features/academy/MethodologyPanel.tsx",
       "size": 4815,
-      "sha": null
+      "sha": "19a01a3f1e778b02ce364ae7fc4cd9ea87264d59"
     },
     {
       "file": "features/academy/MistakePanel.tsx",
       "size": 5527,
-      "sha": null
+      "sha": "7aab034511d3000160d98284299d70397ae56892"
     },
     {
       "file": "features/academy/RecoveryPanel.tsx",
       "size": 2039,
-      "sha": null
+      "sha": "8ed5c29a5552f4d28885785eb5bdff544d9ceea8"
     },
     {
       "file": "features/academy/TutorPanel.tsx",
       "size": 9911,
-      "sha": null
+      "sha": "3d151fbf04774447d909d09bdc20744ca8c05b85"
     },
     {
       "file": "features/academy/shared.tsx",
       "size": 786,
-      "sha": null
+      "sha": "b3d6c07c0512c84517b467a739455ee11f2c2bd9"
     },
     {
       "file": "features/academy/tutor.css",

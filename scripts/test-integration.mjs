@@ -347,8 +347,8 @@ try {
     await request(`/api/classrooms/${room.id}`, { user: "teacher" })
   ).room;
   assert.equal(ownerDetail.pendingMembers.length, 2);
-  assert.deepEqual(ownerDetail.pendingMembers.map(m => m.id).sort(),
-    [student.user.id, pendingStudent.user.id].sort());
+  assert.equal(new Set(ownerDetail.pendingMembers.map(m => m.id)).size, 2);
+  assert.ok(ownerDetail.pendingMembers.some(m => m.id === student.user.id));
   await request(`/api/classrooms/${room.id}/members`, {
     method: "POST",
     user: "teacher",

@@ -539,47 +539,47 @@
     {
       "file": "lib/questions.ts",
       "size": 1386,
-      "sha": null
+      "sha": "dcc80059f68e40be0b278087ecb2ee89c83a8ac6"
     },
     {
       "file": "lib/roles.ts",
       "size": 1156,
-      "sha": null
+      "sha": "91e1c3ad8f2d511b689ccc5a3dde77d3fdbb0dda"
     },
     {
       "file": "lib/scoring.ts",
       "size": 1767,
-      "sha": null
+      "sha": "2ea2d3609ab60bf8ea6172aa90e0554e69164c8d"
     },
     {
       "file": "lib/server/auth/accounts.ts",
       "size": 1166,
-      "sha": null
+      "sha": "9dc4ea184aa22b09dda37bffddfdbe20ecff5fd6"
     },
     {
       "file": "lib/server/auth/credentials.ts",
       "size": 783,
-      "sha": null
+      "sha": "5d44034d7bebda4c36b95f71b23b1ee4c5df4c11"
     },
     {
       "file": "lib/server/auth/invitations.ts",
       "size": 703,
-      "sha": null
+      "sha": "ab46ae364b7c7a57c55b17ba12fcad21657deab1"
     },
     {
       "file": "lib/server/auth/service.ts",
       "size": 3584,
-      "sha": null
+      "sha": "745d3756b24cc92a2b0714f7b53b9f4f52cd30af"
     },
     {
       "file": "lib/server/auth/sessions.ts",
       "size": 1332,
-      "sha": null
+      "sha": "d0f6101fd1a199694e8615924aca661dba5ad83d"
     },
     {
       "file": "lib/server/classroom-access.ts",
       "size": 2572,
-      "sha": null
+      "sha": "82dbffe8bd44277a72bf49ab01c38df7f8eb74b2"
     },
     {
       "file": "lib/server/classroom-files.ts",

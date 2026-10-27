@@ -484,18 +484,39 @@ try {
   assert.ok(
     attempt.questions.every((q) => !("correct" in q) && !("explanation" in q)),
   );
-  const submission = await request(`/api/classrooms/${room.id}/attempt`, {
-    method: "POST",
-    user: "student",
-    body: {
-      action: "submit",
-      assignmentId: assignment.id,
-      answers: attempt.questions.map((q) => ({ id: q.id, answer: 0 })),
-      optInLeaderboard: false,
-      alias: "Learner",
-    },
+  // Two identical submissions race for the same room record. Exactly one
+  // may persist; the second must see the winner and cannot duplicate grades.
+  const submitBody = JSON.stringify({
+    action: "submit",
+    assignmentId: assignment.id,
+    answers: attempt.questions.map((q) => ({ id: q.id, answer: 0 })),
+    optInLeaderboard: false,
+    alias: "Learner",
   });
+  const submittedTogether = await Promise.all(
+    Array.from({ length: 2 }, () =>
+      fetch(base + `/api/classrooms/${room.id}/attempt`, {
+        method: "POST",
+        headers: {
+          "x-sat-request": "1",
+          origin: base,
+          "content-type": "application/json",
+          cookie: cookieJars.get("student") ?? "",
+        },
+        body: submitBody,
+      }),
+    ),
+  );
+  assert.deepEqual(submittedTogether.map((response) => response.status).sort(), [200, 400]);
+  const results = await Promise.all(submittedTogether.map((response) => response.json()));
+  const submission = results[submittedTogether.findIndex((response) => response.status === 200)];
   assert.equal(submission.submission.total, 3);
+  const submittedDetail = (await request(`/api/classrooms/${room.id}`, {
+    user: "teacher",
+  })).room;
+  assert.equal(submittedDetail.submissions.filter(
+    (item) => item.assignmentId === assignment.id && item.studentId === student.user.id,
+  ).length, 1);
 
   await request(`/api/classrooms/${room.id}/feedback`, {
     method: "POST",user:"student",status:403,

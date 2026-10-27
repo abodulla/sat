@@ -359,47 +359,47 @@
     {
       "file": "features/studio/views/PracticeView.tsx",
       "size": 9773,
-      "sha": null
+      "sha": "05541003676f596d1bbd32a71e04e013c1639b05"
     },
     {
       "file": "features/studio/views/SettingsView.tsx",
       "size": 7921,
-      "sha": null
+      "sha": "79c0d8e5f65c1867d94fc31a571415579509ce16"
     },
     {
       "file": "features/studio/views/TutorView.tsx",
       "size": 411,
-      "sha": null
+      "sha": "eda264adb15e63ac4000be16ebc4b52f2680b18f"
     },
     {
       "file": "features/study/BookmarksPanel.tsx",
       "size": 8494,
-      "sha": null
+      "sha": "7fcd9102f293b0262433bbcae7eb34e55f8adb10"
     },
     {
       "file": "features/study/CalendarPanel.tsx",
       "size": 12584,
-      "sha": null
+      "sha": "07f9cf8cb39d1e70a10827a0d83a2a976111d975"
     },
     {
       "file": "features/study/study.css",
       "size": 6529,
-      "sha": null
+      "sha": "5c1f14d9564bd590fdf1e75e9fd8bd4755d65a92"
     },
     {
       "file": "features/study/useStudyCalendar.ts",
       "size": 3398,
-      "sha": null
+      "sha": "7ef9651805dcd4560aced04da2abee84d8e22bd9"
     },
     {
       "file": "lib/academy.ts",
       "size": 6809,
-      "sha": null
+      "sha": "21b39eacbfa0b9e780c2e4acadf41d2afc7974b4"
     },
     {
       "file": "lib/classrooms.ts",
       "size": 15769,
-      "sha": null
+      "sha": "58695b7f38500f6ac03d6f72e64ff4caf648e1e0"
     },
     {
       "file": "lib/client/api.ts",

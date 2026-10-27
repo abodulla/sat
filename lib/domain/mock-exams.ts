@@ -1,4 +1,5 @@
 import type { Question, ReviewItem } from "./types.ts";
+import { parseMathResponse, type MathInputQuestion } from "./math-response.ts";
 import type {
   ActiveMockExam,
   MockExamResult,
@@ -31,8 +32,27 @@ export const SAT_PRACTICE_MODULES = [
   { title: "Math · Module 2", section: "math", count: 22, durationSeconds: 35 * 60 },
 ] as const;
 
+/** The SAT-style 10-minute rest occurs after the second Reading & Writing module. */
+export const SAT_BREAK_SECONDS = 10 * 60;
+
+/** Only newly started SAT-length sessions opt into the rest; saved legacy sessions are unchanged. */
+export function scheduledSatBreak(
+  format: ExamFormat,
+  breakEnabled: boolean,
+  finishedModuleIndex: number,
+  now: number,
+): string | null {
+  return (format === "sat-practice" || format === "sat-adaptive") && breakEnabled && finishedModuleIndex === 1
+    ? new Date(now + SAT_BREAK_SECONDS * 1000).toISOString()
+    : null;
+}
+
+export function breakCanResume(breakUntil: string, now = Date.now()) {
+  return Number.isFinite(Date.parse(breakUntil)) && now >= Date.parse(breakUntil);
+}
+
 export function examModules(format: ExamFormat = "compact") {
-  return format === "sat-practice" ? SAT_PRACTICE_MODULES : MOCK_EXAM_MODULES;
+  return format === "sat-practice" || format === "sat-adaptive" ? SAT_PRACTICE_MODULES : MOCK_EXAM_MODULES;
 }
 
 /** Select once on the server; modules never repeat a question within an attempt. */
@@ -61,10 +81,58 @@ export function createExamQuestionSets(
     if (selected.length !== module.count)
       throw Error("The question bank is too small for this mock exam.");
     offsets[module.section] += module.count;
-    return format === "adaptive-practice" && (index === 1 || index === 3)
+    return (format === "adaptive-practice" || format === "sat-adaptive") && (index === 1 || index === 3)
       ? [] // Chosen only after module 1 of this section is graded.
       : selected.map((q) => q.id);
   });
+}
+
+export const NUMERIC_MATH_PER_MODULE = 6;
+export const CHOICE_MATH_PER_MODULE = 16;
+const numericPositions = new Set([3, 7, 11, 15, 19, 21]);
+
+export function mixMathItems(choices: string[], numeric: string[]): string[] {
+  if (choices.length !== 16 || numeric.length !== 6 ||
+      new Set([...choices, ...numeric]).size !== 22)
+    throw Error("Math modules require 16 distinct choice and six numeric questions.");
+  const result: string[] = [];
+  let c = 0, n = 0;
+  for (let i = 0; i < 22; i++)
+    result.push(numericPositions.has(i) ? numeric[n++] : choices[c++]);
+  return result;
+}
+
+/** Only newly started SAT-length sessions use these mixed question sets. */
+export function createMixedExamQuestionSets(
+  bank: Question[], numericBank: readonly MathInputQuestion[],
+  random = Math.random,
+  format: "sat-practice" | "sat-adaptive" = "sat-practice",
+): string[][] {
+  if (numericBank.length < 12) throw Error("Not enough original numeric Math items.");
+  const sets = createExamQuestionSets(bank, random, format);
+  const ids = numericBank.map(q => q.id);
+  if (new Set(ids).size !== ids.length ||
+      ids.some(id => bank.some(q => q.id === id)))
+    throw Error("Math item IDs must be unique.");
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  sets[2] = mixMathItems(sets[2].slice(0, 16), ids.slice(0, 6));
+  if (format === "sat-practice")
+    sets[3] = mixMathItems(sets[3].slice(0, 16), ids.slice(6, 12));
+  return sets;
+}
+
+export function selectAdaptiveMixedMathQuestions(
+  bank: Question[], numericBank: readonly MathInputQuestion[],
+  assigned: readonly string[], correct: number, total: number,
+): string[] {
+  const choice = selectAdaptiveQuestions(bank, "math", assigned, correct, total, 16);
+  const excluded = new Set(assigned);
+  const numeric = numericBank.filter(q => !excluded.has(q.id))
+    .slice(0, 6).map(q => q.id);
+  return mixMathItems(choice, numeric);
 }
 
 /** Select fresh second-module questions based on actual first-module accuracy.
@@ -93,25 +161,29 @@ export function selectAdaptiveQuestions(
 }
 
 export function validateExamAnswers(
-  assigned: Question[],
+  assigned: readonly (Question | MathInputQuestion)[],
   input: unknown,
-): Record<string, number> {
+): Record<string, number | string> {
   if (!Array.isArray(input) || input.length > assigned.length)
     throw Error("Invalid exam answers.");
-  const result: Record<string, number> = {};
+  const result: Record<string, number | string> = {};
   for (const answer of input) {
     if (!answer || typeof answer !== "object")
       throw Error("Invalid exam answers.");
     const q = assigned.find((q) => q.id === answer.id);
-    if (
-      !q ||
-      Object.hasOwn(result, q.id) ||
-      !Number.isInteger(answer.answer) ||
-      answer.answer < -1 ||
-      answer.answer >= q.options.length
-    )
+    if (!q || Object.hasOwn(result, q.id))
       throw Error("Invalid or unassigned exam answer.");
-    result[q.id] = answer.answer;
+    if ("options" in q) {
+      if (!Number.isInteger(answer.answer) || answer.answer < -1 ||
+          answer.answer >= q.options.length)
+        throw Error("Invalid multiple-choice exam answer.");
+      result[q.id] = answer.answer;
+    } else {
+      if (typeof answer.answer !== "string" || answer.answer.length > 40 ||
+          !/^[0-9+\-./\s]*$/.test(answer.answer))
+        throw Error("Invalid numeric exam answer.");
+      result[q.id] = answer.answer;
+    }
   }
   return result;
 }
@@ -119,18 +191,33 @@ export function validateExamAnswers(
 export function gradeExamModule(
   bank: Question[],
   ids: string[],
-  answers: Record<string, number>,
+  answers: Record<string, number | string>,
   index: number,
   seconds: number,
   timedOut: boolean,
   format: ExamFormat = "compact",
+  numericBank: readonly MathInputQuestion[] = [],
 ): MockExamModuleResult {
   const module = examModules(format)[index];
   if (!module) throw Error("Invalid exam module.");
   const review: ReviewItem[] = ids.map((id) => {
+    const numeric = numericBank.find(q => q.id === id);
+    if (numeric) {
+      const response = typeof answers[id] === "string" ? answers[id] as string : "";
+      const parsed = parseMathResponse(response);
+      return {
+        id: numeric.id, section: "math", category: numeric.category,
+        passage: "", prompt: numeric.prompt, options: [],
+        selected: -1, correct: -1, answerType: "numeric",
+        numericResponse: response, numericAnswer: String(numeric.answer),
+        explanation: numeric.explanation,
+        isCorrect: parsed !== null &&
+          Math.abs(parsed - numeric.answer) <= (numeric.tolerance ?? 1e-8),
+      };
+    }
     const q = bank.find((q) => q.id === id);
     if (!q) throw Error("Exam question is unavailable.");
-    const selected = answers[id] ?? -1;
+    const selected = typeof answers[id] === "number" ? answers[id] as number : -1;
     return {
       id: q.id,
       section: q.section,
@@ -210,6 +297,27 @@ function date(value: unknown) {
 }
 function normalizeReview(value: unknown): ReviewItem | null {
   const q = object(value);
+  if (q?.answerType === "numeric") {
+    if (q.section !== "math" || typeof q.id !== "string" ||
+        typeof q.prompt !== "string" || typeof q.explanation !== "string" ||
+        q.selected !== -1 || q.correct !== -1 ||
+        !Array.isArray(q.options) || q.options.length !== 0 ||
+        typeof q.numericResponse !== "string" || q.numericResponse.length > 40 ||
+        typeof q.numericAnswer !== "string" || q.numericAnswer.length > 40)
+      return null;
+    const actual = parseMathResponse(q.numericResponse);
+    const expected = parseMathResponse(q.numericAnswer);
+    if (expected === null) return null;
+    return {
+      id: q.id.slice(0, 120), section: "math",
+      category: String(q.category ?? "").slice(0, 100),
+      passage: "", prompt: q.prompt.slice(0, 5000),
+      options: [], selected: -1, correct: -1,
+      answerType: "numeric", numericResponse: q.numericResponse,
+      numericAnswer: q.numericAnswer, explanation: q.explanation.slice(0, 5000),
+      isCorrect: actual !== null && Math.abs(actual - expected) <= 1e-8,
+    };
+  }
   if (
     !q ||
     typeof q.id !== "string" ||
@@ -264,7 +372,7 @@ export function normalizeExamData(input: Record<string, unknown>): {
         )
           return [];
 
-        const format: ExamFormat = record.format === "sat-practice" || record.format === "adaptive-practice" ? record.format : "compact";
+        const format: ExamFormat = record.format === "sat-practice" || record.format === "adaptive-practice" || record.format === "sat-adaptive" ? record.format : "compact";
         const definitions = examModules(format);
         const modules: MockExamModuleResult[] = [];
         for (let index = 0; index < definitions.length; index++) {
@@ -311,21 +419,30 @@ export function normalizeExamData(input: Record<string, unknown>): {
     typeof active.accessToken === "string" &&
     /^[a-f0-9]{64}$/i.test(active.accessToken)
   ) {
-    const answers: Record<string, number> = {};
+    const answers: Record<string, number | string> = {};
     const raw = object(active.answers);
     if (raw)
       for (const [id, value] of Object.entries(raw).slice(0, 27))
         if (
           /^[\w-]{1,120}$/.test(id) &&
-          Number.isInteger(value) &&
-          Number(value) >= -1 &&
-          Number(value) <= 3
+          !["__proto__", "constructor", "prototype"].includes(id) &&
+          (Number.isInteger(value) && Number(value) >= -1 && Number(value) <= 3 ||
+           typeof value === "string" && value.length <= 40 && /^[0-9+\-./\s]*$/.test(value))
         )
-          answers[id] = Number(value);
+          answers[id] = typeof value === "string" ? value : Number(value);
     normalized.activeExam = {
       id: active.id,
       accessToken: active.accessToken,
       answers,
+      ...(Array.isArray(active.flaggedQuestionIds)
+        ? {
+            flaggedQuestionIds: [...new Set(
+              active.flaggedQuestionIds.slice(0, 27).filter(
+                (id): id is string => typeof id === "string" && /^[\w-]{1,120}$/.test(id) && !["__proto__", "constructor", "prototype"].includes(id),
+              ),
+            )],
+          }
+        : {}),
       ...(Number.isInteger(active.moduleIndex) &&
       Number(active.moduleIndex) >= 0 &&
       Number(active.moduleIndex) < 4

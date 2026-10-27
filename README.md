@@ -7,11 +7,12 @@ A complete SAT **learning and classroom portfolio application** preserving the o
 - Saved Questions with named review lists, search, topic filters, and explanations from completed reviews.
 - Compact timed mock exams: four modules, 32 original questions, 44 minutes total, resumable progress and detailed accuracy results.
 - Adaptive-difficulty 32-question mini mock: second Reading & Writing and Math modules select fresh questions based on prior-module accuracy. This is an **independent learning aid, not official SAT adaptive routing**.
-- 12 original student-produced Math response practice questions: numeric/fraction input, server-side grading, explanation review, and practice-history tracking. This is separate from the SAT-length simulator.
-- SAT-length timed practice: four modules (27 + 27 Reading & Writing and 22 + 22 Math), 98 non-repeating original multiple-choice questions and 134 minutes. **Not adaptive, official, or score-calibrated; no Math student-produced responses.** Existing 32-question attempts remain available.
+- 12 original Math numeric-response questions: numeric/fraction input, server-side grading, explanation review and progress tracking. Newly started 98-question exams include six of these questions per Math module; standalone numeric practice remains available.
+- New 98-question adaptive-difficulty SAT-style practice offers easier/harder second-module sets using original questions, a server-enforced break, and 134 minutes of timed modules. It is not College Board adaptive routing or calibrated scoring, and Math numeric-entry items are included in new attempts.
+- SAT-length timed practice: four modules (27 + 27 Reading & Writing and 22 + 22 Math), 98 non-repeating original multiple-choice questions and 134 minutes of testing, plus a server-enforced 10-minute break before Math. The Math clock begins only when the learner explicitly resumes. **Not adaptive, official, or score-calibrated; new attempts include 12 Math student-produced responses.** Existing 32-question attempts and in-progress older SAT attempts remain compatible.
 - Study Methodology guidance and links to official College Board/Bluebook practice tests. Official exam content is not republished inside Studio.
 - Score history, target tracking, analytics, and daily study checklist.
-- 112 independently written SAT-style questions covering 4 Reading & Writing and 4 Math domains.
+- 120 independently written SAT-style questions covering 4 Reading & Writing and 4 Math domains.
 - Timed practice modules (5–27 questions), difficulty filters, server-side grading, detailed answer reviews.
 - Mistake Notebook, topic accuracy, study streaks, optional badge achievements, a clearly labeled unvalidated score-trend range.
 - Tutor-style explanations based on completed questions. Conversational AI-powered replies when `OPENAI_API_KEY` is configured on the **server**, with SAT study, Studio help, and Methodology contexts; without one, the site identifies its responses as guided help.
@@ -53,7 +54,7 @@ Additional routes: `POST /api/exams`, `GET/POST /api/exams/:id`, `POST /api/clas
 New endpoints: `GET/POST /api/classrooms`, `GET /api/classrooms/:id`, `POST /api/classrooms/:id/assignments`, `POST /api/classrooms/:id/attempt`, `POST /api/tutor`. Each classroom route checks the cookie session and membership/ownership on the server. Teacher answer keys and question explanations are not returned to students before grading.
 
 ## Production considerations
-The current private Blob implementation is a **portfolio MVP**, not a production-grade school information system. Blob overwrites are not transactional, so simultaneous enrollment/submission requests can race; there is no teacher identity verification, consent workflow, audit log, backup policy, student-parent controls, bulk administration, or full school compliance review. For real classrooms with many minors, use a transactional database, verified staff roles, student safeguarding/privacy policies, data lifecycle, audit logs, and independent security testing. Keep the GitHub repository private until reviewed.
+The current private Blob implementation is a **portfolio MVP**, not a production-grade school information system. Classroom room/index updates now use provider-atomic conditional writes with bounded retries for enrollment, assignments, submissions, feedback and file metadata; this is not a multi-record database transaction. Creating a room and indexing it, and separately stored file chunks, are still not one atomic transaction; there is no teacher identity verification, consent workflow, audit log, backup policy, student-parent controls, bulk administration, or full school compliance review. For real classrooms with many minors, use a transactional database, verified staff roles, student safeguarding/privacy policies, data lifecycle, audit logs, and independent security testing. Keep the GitHub repository private until reviewed.
 
 
 ## Classroom account roles

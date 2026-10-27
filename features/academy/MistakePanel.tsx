@@ -86,10 +86,12 @@ export function MistakePanel({
                 <h3>{r.prompt}</h3>
                 <div className="academy-answer wrong">
                   Your answer:{" "}
-                  {r.selected < 0 ? "Skipped" : r.options[r.selected]}
+                  {r.answerType === "numeric"
+                    ? (r.numericResponse || "Skipped")
+                    : r.selected < 0 ? "Skipped" : r.options[r.selected]}
                 </div>
                 <div className="academy-answer good">
-                  Correct: {r.options[r.correct]}
+                  Correct: {r.answerType === "numeric" ? r.numericAnswer : r.options[r.correct]}
                 </div>
                 {onTag && <label className="field" style={{marginTop:12}}>
                   <span>Why do you think you missed this? (your own reflection)</span>

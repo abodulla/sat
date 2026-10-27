@@ -1,15 +1,17 @@
 import type { ReviewItem, Section } from "./types.ts";
 
 
-export type ExamFormat = "compact" | "sat-practice" | "adaptive-practice";
+export type ExamFormat = "compact" | "sat-practice" | "adaptive-practice" | "sat-adaptive";
 
 
 export interface ActiveMockExam {
   id: string;
   accessToken: string;
-  answers: Record<string, number>;
+  answers: Record<string, number | string>;
   questionIndex: number;
   moduleIndex?: number;
+  /** Module-local flags are saved in the learner workspace, not on the exam server. */
+  flaggedQuestionIds?: string[];
 }
 export interface MockExamModuleResult {
   index: number;
@@ -39,12 +41,15 @@ export interface ExamPublicQuestion {
   passage: string;
   prompt: string;
   options: string[];
+  answerType?: "numeric";
 }
 export interface MockExamView {
   format?: ExamFormat;
   id: string;
   startedAt: string;
   serverNow: string;
+  /** Present only between R&W and Math on newly started SAT-length attempts. */
+  breakUntil?: string;
   moduleIndex: number;
   totalModules: number;
   completedModules: { title: string; correct: number; total: number }[];
@@ -54,7 +59,7 @@ export interface MockExamView {
     deadline: string;
     durationSeconds: number;
     questions: ExamPublicQuestion[];
-    answers: Record<string, number>;
+    answers: Record<string, number | string>;
   } | null;
   result: MockExamResult | null;
 }

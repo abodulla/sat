@@ -1,4 +1,5 @@
 import type { Bookmark, Data, ReviewItem, StudyTask } from "./types.ts";
+import { parseMathResponse } from "./math-response.ts";
 
 export const DEFAULT_STUDY_GOAL = 30;
 export const MAX_BOOKMARKS = 200;
@@ -125,6 +126,27 @@ export function normalizeTaskSchedule(
 function normalizeReviewedQuestion(value: unknown): ReviewItem | null {
   if (typeof value !== "object" || value === null) return null;
   const q = value as Record<string, unknown>;
+  if (q.answerType === "numeric") {
+    if (q.section !== "math" || typeof q.id !== "string" || !q.id ||
+        q.id.length > 100 || typeof q.prompt !== "string" || !q.prompt.trim() ||
+        typeof q.explanation !== "string" || !q.explanation.trim() ||
+        !Array.isArray(q.options) || q.options.length !== 0 ||
+        q.correct !== -1 || q.selected !== -1 ||
+        typeof q.numericResponse !== "string" || q.numericResponse.length > 40 ||
+        typeof q.numericAnswer !== "string" ||
+        parseMathResponse(q.numericAnswer) === null) return null;
+    const actual = parseMathResponse(q.numericResponse);
+    const expected = parseMathResponse(q.numericAnswer)!;
+    return {
+      id: q.id, section: "math",
+      category: String(q.category ?? "General").slice(0, 100),
+      passage: "", prompt: q.prompt.slice(0, 4000),
+      options: [], selected: -1, correct: -1,
+      answerType: "numeric", numericResponse: q.numericResponse,
+      numericAnswer: q.numericAnswer, explanation: q.explanation.slice(0, 4000),
+      isCorrect: actual !== null && Math.abs(actual - expected) <= 1e-8,
+    };
+  }
   if (
     typeof q.id !== "string" ||
     !q.id ||

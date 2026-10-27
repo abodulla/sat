@@ -89,6 +89,10 @@ export function useMockExam({ data, onChange, onToast }: Props) {
               activeExam: {
                 ...d.activeExam,
                 answers: response.module?.answers ?? {},
+                flaggedQuestionIds:
+                  (d.activeExam.moduleIndex ?? response.moduleIndex) === response.moduleIndex
+                    ? (d.activeExam.flaggedQuestionIds ?? [])
+                    : [],
                 questionIndex:
                   (d.activeExam.moduleIndex ?? response.moduleIndex) ===
                   response.moduleIndex
@@ -123,14 +127,17 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     };
   }, [active?.id, active?.accessToken, receive]);
   useEffect(() => {
-    if (!exam?.module) return;
+    if (!exam?.module && !exam?.breakUntil) return;
     const timer = setInterval(() => setNow(Date.now() + offset.current), 1000);
     return () => clearInterval(timer);
-  }, [exam?.module?.deadline]);
+  }, [exam?.module?.deadline, exam?.breakUntil]);
   const remaining = exam?.module
     ? Math.max(0, Math.ceil((Date.parse(exam.module.deadline) - now) / 1000))
     : 0;
-  const start = async (format: "compact" | "sat-practice" | "adaptive-practice" = "compact") => {
+  const breakRemaining = exam?.breakUntil
+    ? Math.max(0, Math.ceil((Date.parse(exam.breakUntil) - now) / 1000))
+    : 0;
+  const start = async (format: "compact" | "sat-practice" | "adaptive-practice" | "sat-adaptive" = "compact") => {
 
     setBusy(true);
     setError("");
@@ -151,6 +158,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
           answers: {},
           questionIndex: 0,
           moduleIndex: 0,
+          flaggedQuestionIds: [],
         },
       }));
       setExam(result.exam);
@@ -161,7 +169,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       setBusy(false);
     }
   };
-  const answer = (id: string, value: number) => {
+  const answer = (id: string, value: number | string) => {
     const session = current.current.data.activeExam;
     if (!session || !exam?.module || remaining <= 0 || submitting.current)
       return;
@@ -241,12 +249,47 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     timeoutSubmitted.current = key;
     void submit(true);
   }, [active?.id, exam?.moduleIndex, remaining, busy, submit]);
+  const resumeAfterBreak = async () => {
+    const session = current.current.data.activeExam;
+    if (!session || !exam?.breakUntil || exam.module || breakRemaining > 0 || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await examRequest<MockExamView>(
+        `/api/exams/${session.id}`, session.accessToken,
+        { action: "resume", moduleIndex: exam.moduleIndex },
+      );
+      receive(response);
+    } catch (error) {
+      setError((error as Error).message);
+      current.current.onToast((error as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
   const move = (questionIndex: number) =>
     current.current.onChange((d) =>
       d.activeExam
         ? { ...d, activeExam: { ...d.activeExam, questionIndex } }
         : d,
     );
+  const toggleFlag = (id: string) => {
+    if (!exam?.module || remaining <= 0 || !exam.module.questions.some((q) => q.id === id)) return;
+    current.current.onChange((d) => {
+      if (d.activeExam?.id !== exam.id ||
+          (d.activeExam.moduleIndex ?? exam.moduleIndex) !== exam.moduleIndex) return d;
+      const flags = d.activeExam.flaggedQuestionIds ?? [];
+      return {
+        ...d,
+        activeExam: {
+          ...d.activeExam,
+          flaggedQuestionIds: flags.includes(id)
+            ? flags.filter((flag) => flag !== id)
+            : [...flags, id],
+        },
+      };
+    });
+  };
   const discard = () => {
     if (
       window.confirm(
@@ -263,10 +306,13 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     busy,
     error,
     remaining,
+    breakRemaining,
+    resumeAfterBreak,
     start,
     answer,
     submit,
     move,
+    toggleFlag,
     discard,
     selectedResult,
     setSelectedResult,

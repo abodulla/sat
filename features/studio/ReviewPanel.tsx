@@ -84,7 +84,12 @@ export function ReviewPanel({
                   : "Save question"}
               </button>
             )}
-            {q.options.map((op, j) => (
+            {q.answerType === "numeric" ? (
+              <div className="answer-feedback">
+                <strong>Your response: {q.numericResponse || "Unanswered"}</strong>
+                <p>Correct response: {q.numericAnswer}</p>
+              </div>
+            ) : q.options.map((op, j) => (
               <div
                 className={`option review-option ${j === q.correct ? "correct" : j === q.selected ? "incorrect" : ""}`}
                 key={j}
@@ -110,7 +115,9 @@ export function ReviewPanel({
             ))}
             <div className="answer-feedback">
               <strong>
-                {q.selected === -1
+                {q.answerType === "numeric"
+                  ? (q.isCorrect ? "Well done!" : "Review the numeric response above")
+                  : q.selected === -1
                   ? "Not answered"
                   : q.isCorrect
                     ? "Well done!"

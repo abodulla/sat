@@ -322,11 +322,14 @@ try {
       description: "Test fixture",
     },
   });
-  await request("/api/classrooms", {
-    method: "POST",
-    user: "student",
-    body: { action: "join", code: room.code },
-  });
+  // Distinct learners can join simultaneously without losing pending enrollment.
+  await Promise.all(["student", "pending-student"].map(user =>
+    request("/api/classrooms", {
+      method: "POST",
+      user,
+      body: { action: "join", code: room.code },
+    }),
+  ));
   const pendingList = await request("/api/classrooms", { user: "student" });
   assert.equal(pendingList.classrooms[0].status, "pending");
   await request(`/api/classrooms/${room.id}`, { user: "student", status: 403 });
@@ -343,7 +346,9 @@ try {
   const ownerDetail = (
     await request(`/api/classrooms/${room.id}`, { user: "teacher" })
   ).room;
-  assert.equal(ownerDetail.pendingMembers.length, 1);
+  assert.equal(ownerDetail.pendingMembers.length, 2);
+  assert.equal(new Set(ownerDetail.pendingMembers.map(m => m.id)).size, 2);
+  assert.ok(ownerDetail.pendingMembers.some(m => m.id === student.user.id));
   await request(`/api/classrooms/${room.id}/members`, {
     method: "POST",
     user: "teacher",
@@ -479,18 +484,39 @@ try {
   assert.ok(
     attempt.questions.every((q) => !("correct" in q) && !("explanation" in q)),
   );
-  const submission = await request(`/api/classrooms/${room.id}/attempt`, {
-    method: "POST",
-    user: "student",
-    body: {
-      action: "submit",
-      assignmentId: assignment.id,
-      answers: attempt.questions.map((q) => ({ id: q.id, answer: 0 })),
-      optInLeaderboard: false,
-      alias: "Learner",
-    },
+  // Two identical submissions race for the same room record. Exactly one
+  // may persist; the second must see the winner and cannot duplicate grades.
+  const submitBody = JSON.stringify({
+    action: "submit",
+    assignmentId: assignment.id,
+    answers: attempt.questions.map((q) => ({ id: q.id, answer: 0 })),
+    optInLeaderboard: false,
+    alias: "Learner",
   });
+  const submittedTogether = await Promise.all(
+    Array.from({ length: 2 }, () =>
+      fetch(base + `/api/classrooms/${room.id}/attempt`, {
+        method: "POST",
+        headers: {
+          "x-sat-request": "1",
+          origin: base,
+          "content-type": "application/json",
+          cookie: cookieJars.get("student") ?? "",
+        },
+        body: submitBody,
+      }),
+    ),
+  );
+  assert.deepEqual(submittedTogether.map((response) => response.status).sort(), [200, 400]);
+  const results = await Promise.all(submittedTogether.map((response) => response.json()));
+  const submission = results[submittedTogether.findIndex((response) => response.status === 200)];
   assert.equal(submission.submission.total, 3);
+  const submittedDetail = (await request(`/api/classrooms/${room.id}`, {
+    user: "teacher",
+  })).room;
+  assert.equal(submittedDetail.submissions.filter(
+    (item) => item.assignmentId === assignment.id && item.studentId === student.user.id,
+  ).length, 1);
 
   await request(`/api/classrooms/${room.id}/feedback`, {
     method: "POST",user:"student",status:403,
@@ -702,6 +728,114 @@ try {
   assert.ok(
     exam.result.modules.flatMap((m) => m.review).every((q) => q.explanation),
   );
+
+  // SAT-length attempts enforce a distinct break between R&W and Math.
+  // The fixture moves the break clock, rather than making tests wait 10 minutes.
+  const full = await request("/api/exams", {
+    method: "POST", user: "student", status: 201,
+    body: { action: "start", format: "sat-practice" },
+  });
+  const fullKey = `sat-studio:next:v2:mock-exam:${full.exam.id}`;
+  const fullCall = async (method, action, expectedStatus = 200) => {
+    const response = await fetch(`${base}/api/exams/${full.exam.id}`, {
+      method,
+      headers: {
+        "content-type": "application/json",
+        "x-sat-request": "1",
+        origin: base,
+        "x-exam-token": full.accessToken,
+      },
+      ...(action ? { body: JSON.stringify(action) } : {}),
+    });
+    const payload = await response.json();
+    assert.equal(response.status, expectedStatus, JSON.stringify(payload));
+    return payload;
+  };
+  let fullView = full.exam;
+  assert.equal(fullView.module.questions.length, 27);
+  for (let index = 0; index < 2; index++) {
+    fullView = await fullCall("POST", { action: "submit", moduleIndex: index, answers: [] });
+  }
+  assert.equal(fullView.moduleIndex, 2);
+  assert.equal(fullView.module, null, "Math must not be disclosed during break");
+  assert.equal(typeof fullView.breakUntil, "string");
+  const hidden = await fullCall("GET");
+  assert.equal(hidden.module, null);
+  await fullCall("POST", { action: "resume", moduleIndex: 2 }, 400);
+  await fullCall("POST", { action: "save", moduleIndex: 2, answers: [] }, 400);
+  const storedBreak = JSON.parse(values.get(fullKey));
+  storedBreak.breakUntil = new Date(Date.now() - 5000).toISOString();
+  values.set(fullKey, JSON.stringify(storedBreak));
+  const beforeResume = await fullCall("GET");
+  assert.equal(beforeResume.module, null, "Math requires explicit resume even when break elapsed");
+  fullView = await fullCall("POST", { action: "resume", moduleIndex: 2 });
+  assert.equal(fullView.module.questions.length, 22);
+  assert.equal(fullView.module.questions.filter(q => q.answerType === "numeric").length, 6);
+  assert.ok(fullView.module.questions.every(q => !("correct" in q) && !("answer" in q)));
+  const sampleNumeric = fullView.module.questions.find(q => q.answerType === "numeric");
+  await fullCall("POST", {action:"save",moduleIndex:2,answers:[{id:sampleNumeric.id,answer:"1/4"}]});
+  const savedNumeric = await fullCall("GET");
+  assert.equal(savedNumeric.module.answers[sampleNumeric.id], "1/4");
+  await fullCall("POST", {action:"save",moduleIndex:2,
+    answers:[{id:sampleNumeric.id,answer:1}]},400);
+  assert.equal(fullView.breakUntil, undefined);
+  const firstMathDeadline = fullView.module.deadline;
+  const idempotentResume = await fullCall("POST", { action: "resume", moduleIndex: 2 });
+  assert.equal(idempotentResume.module.deadline, firstMathDeadline);
+  for (let index = 2; index < 4; index++) {
+    fullView = await fullCall("POST", { action: "submit", moduleIndex: index, answers: [] });
+  }
+  assert.equal(fullView.result.total, 98);
+  assert.equal(fullView.result.format, "sat-practice");
+  assert.equal(fullView.result.modules.flatMap(m=>m.review).filter(q=>q.answerType==="numeric").length, 12);
+  assert.equal(fullView.module, null);
+  assert.equal(fullView.breakUntil, undefined);
+  // A second independent SAT-length route must populate second modules only after
+  // the first module is graded and preserve 98 distinct questions in the result.
+  const adaptive = await request("/api/exams", {
+    method: "POST", user: "student", status: 201,
+    body: { action: "start", format: "sat-adaptive" },
+  });
+  const adaptiveKey = `sat-studio:next:v2:mock-exam:${adaptive.exam.id}`;
+  const adaptiveCall = async (action, status = 200) => {
+    const response = await fetch(`${base}/api/exams/${adaptive.exam.id}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-sat-request": "1",
+        origin: base,
+        "x-exam-token": adaptive.accessToken,
+      },
+      body: JSON.stringify(action),
+    });
+    const payload = await response.json();
+    assert.equal(response.status, status, JSON.stringify(payload));
+    return payload;
+  };
+  let adaptiveView = adaptive.exam;
+  const firstSet = JSON.parse(values.get(adaptiveKey)).questionSets;
+  assert.deepEqual(firstSet.map(set => set.length), [27, 0, 22, 0]);
+  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:0,answers:[]});
+  assert.equal(adaptiveView.module.questions.length, 27);
+  assert.equal(new Set([...firstSet[0], ...adaptiveView.module.questions.map(q=>q.id)]).size, 54);
+  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:1,answers:[]});
+  assert.equal(adaptiveView.module, null);
+  assert.equal(typeof adaptiveView.breakUntil, "string");
+  await adaptiveCall({action:"resume",moduleIndex:2},400);
+  const broken = JSON.parse(values.get(adaptiveKey));
+  broken.breakUntil = new Date(Date.now()-2000).toISOString();
+  values.set(adaptiveKey, JSON.stringify(broken));
+  adaptiveView = await adaptiveCall({action:"resume",moduleIndex:2});
+  assert.equal(adaptiveView.module.questions.length,22);
+  assert.equal(adaptiveView.module.questions.filter(q=>q.answerType==="numeric").length,6);
+  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:2,answers:[]});
+  assert.equal(adaptiveView.module.questions.length,22);
+  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:3,answers:[]});
+  assert.equal(adaptiveView.result.format,"sat-adaptive");
+  assert.equal(adaptiveView.result.total,98);
+  assert.equal(adaptiveView.result.modules.flatMap(m=>m.review).filter(q=>q.answerType==="numeric").length,12);
+  assert.equal(new Set(adaptiveView.result.modules.flatMap(m=>m.review.map(q=>q.id))).size,98);
+
   await request("/api/auth/activate-instructor", {
     method: "POST",
     user: "student",

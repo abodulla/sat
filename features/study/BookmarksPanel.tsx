@@ -53,7 +53,7 @@ function SavedQuestion({
         ·{" "}
         {question.isCorrect
           ? "Answered correctly"
-          : question.selected === -1
+          : (question.answerType === "numeric" ? !question.numericResponse : question.selected === -1)
             ? "Previously skipped"
             : "Needs another look"}
       </p>
@@ -68,7 +68,12 @@ function SavedQuestion({
       </button>
       {expanded && (
         <div className="study-bookmark-review">
-          {question.options.map((option, index) => (
+          {question.answerType === "numeric" ? (
+            <div className="answer-feedback">
+              <strong>Your response: {question.numericResponse || "Unanswered"}</strong>
+              <p>Correct response: {question.numericAnswer}</p>
+            </div>
+          ) : question.options.map((option, index) => (
             <div
               key={index}
               className={`option review-option ${index === question.correct ? "correct" : index === question.selected ? "incorrect" : ""}`}
@@ -83,9 +88,9 @@ function SavedQuestion({
             </div>
           ))}
           <div className="answer-feedback">
-            <strong>
-              Correct answer: {String.fromCharCode(65 + question.correct)}
-            </strong>
+            {question.answerType !== "numeric" && (
+              <strong>Correct answer: {String.fromCharCode(65 + question.correct)}</strong>
+            )}
             <p>{question.explanation}</p>
           </div>
         </div>

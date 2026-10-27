@@ -6,6 +6,7 @@ import {
   Play,
   ExternalLink,
   CheckCircle2,
+  Flag,
 } from "lucide-react";
 import { Head, Note } from "@/features/academy/shared";
 import type { Data, ReviewItem } from "@/lib/core";
@@ -26,13 +27,25 @@ const clock = (seconds: number) =>
 export function MockExamsPanel(props: Props) {
   const { data } = props;
   const controller = useMockExam(props);
-  const { exam, busy, error, remaining, selectedResult } = controller;
+  const { exam, busy, error, remaining, breakRemaining, selectedResult } = controller;
   const module = exam?.module;
   const questionIndex = Math.min(
     data.activeExam?.questionIndex ?? 0,
     Math.max(0, (module?.questions.length ?? 1) - 1),
   );
   const question = module?.questions[questionIndex];
+  const flaggedIds = data.activeExam?.flaggedQuestionIds ?? [];
+  const flaggedIndexes = module?.questions.flatMap((q, index) =>
+    flaggedIds.includes(q.id) ? [index] : [],
+  ) ?? [];
+  const unansweredIndexes = module?.questions.flatMap((q, index) =>
+    data.activeExam?.answers[q.id] === undefined ||
+    data.activeExam?.answers[q.id] === "" ? [index] : [],
+  ) ?? [];
+  const answeredCount = module?.questions.filter(q => {
+    const answer = data.activeExam?.answers[q.id];
+    return answer !== undefined && answer !== "";
+  }).length ?? 0;
   if (selectedResult)
     return (
       <>
@@ -42,7 +55,7 @@ export function MockExamsPanel(props: Props) {
         />
         <section className="card exam-result-summary">
           <div>
-            <span className="muted">{selectedResult.format === "sat-practice" ? "SAT-length practice accuracy" : selectedResult.format === "adaptive-practice" ? "Adaptive practice accuracy" : "Compact mock accuracy"}</span>
+            <span className="muted">{selectedResult.format === "sat-practice" ? "SAT-length practice accuracy" : selectedResult.format === "sat-adaptive" ? "SAT-length adaptive accuracy" : selectedResult.format === "adaptive-practice" ? "Adaptive practice accuracy" : "Compact mock accuracy"}</span>
             <h3>
               {Math.round(
                 (selectedResult.correct / selectedResult.total) * 100,
@@ -87,9 +100,12 @@ export function MockExamsPanel(props: Props) {
                 <h4>{q.prompt}</h4>
                 <p>
                   Your answer:{" "}
-                  {q.selected < 0 ? "Unanswered" : q.options[q.selected]}
+                  {q.answerType === "numeric"
+                    ? (q.numericResponse || "Unanswered")
+                    : q.selected < 0 ? "Unanswered" : q.options[q.selected]}
                 </p>
-                <p>Correct answer: {q.options[q.correct]}</p>
+                <p>Correct answer: {q.answerType === "numeric"
+                  ? q.numericAnswer : q.options[q.correct]}</p>
                 <p className="muted">{q.explanation}</p>
                 {props.onBookmark && (
                   <button
@@ -111,7 +127,7 @@ export function MockExamsPanel(props: Props) {
     return (
       <>
         <Head
-          title={module?.title ?? "Resume mock exam"}
+          title={module?.title ?? (exam?.breakUntil ? "SAT-style scheduled break" : "Resume mock exam")}
           description="Your answers save as you work. Each module has its own server-enforced deadline."
         />
         {error && (
@@ -119,7 +135,39 @@ export function MockExamsPanel(props: Props) {
             {error}
           </div>
         )}
-        {!module ? (
+        {!module && exam?.breakUntil ? (
+          <section className="card exam-question" aria-label="Scheduled exam break">
+            <span className="tag lime">READING & WRITING COMPLETE</span>
+            <h3>10-minute break before Math</h3>
+            <p className="muted">
+              Your Reading & Writing modules are submitted. Math questions are
+              locked during the break. Your 35-minute Math timer will begin
+              only after you choose Continue to Math.
+            </p>
+            <strong className="exam-time" aria-label="Break remaining">
+              <Clock3 size={18} />
+              {clock(breakRemaining)}
+            </strong>
+            <div className="exam-question-actions">
+              <button
+                className="btn primary"
+                disabled={busy || breakRemaining > 0}
+                onClick={() => void controller.resumeAfterBreak()}
+              >
+                <Play size={16} />
+                {busy ? "Starting Math…" : "Continue to Math"}
+              </button>
+            </div>
+            <Note>
+              {breakRemaining > 0
+                ? "The break is enforced by the server. You can safely reload this page."
+                : "The break is complete. Continue when you are ready; your Math clock has not started yet."}
+            </Note>
+            <button className="btn-link" onClick={controller.discard}>
+              Leave this mock exam
+            </button>
+          </section>
+        ) : !module ? (
           <section className="card">
             <p>
               {busy
@@ -144,8 +192,8 @@ export function MockExamsPanel(props: Props) {
                 {clock(remaining)}
               </strong>
               <span>
-                {Object.keys(data.activeExam.answers).length}/
-                {module.questions.length} answered
+                {answeredCount}/
+                {module.questions.length} answered · {flaggedIndexes.length} flagged
               </span>
             </section>
             <div
@@ -155,23 +203,71 @@ export function MockExamsPanel(props: Props) {
               {module.questions.map((q, index) => (
                 <button
                   key={q.id}
-                  aria-label={`Question ${index + 1}`}
+                  aria-label={`Question ${index + 1}${flaggedIds.includes(q.id) ? ", flagged for review" : ""}`}
                   aria-current={questionIndex === index ? "step" : undefined}
                   className={`filter-btn ${questionIndex === index ? "selected" : ""}`}
                   onClick={() => controller.move(index)}
                 >
                   {index + 1}
                   {data.activeExam?.answers[q.id] !== undefined ? " ✓" : ""}
+                  {flaggedIds.includes(q.id) ? " ⚑" : ""}
                 </button>
               ))}
             </div>
+            <div className="exam-question-actions" aria-label="Module review shortcuts">
+              <button
+                className="btn ghost small"
+                type="button"
+                disabled={!unansweredIndexes.length}
+                onClick={() => controller.move(unansweredIndexes[0])}
+              >
+                Review unanswered ({unansweredIndexes.length})
+              </button>
+              <button
+                className="btn ghost small"
+                type="button"
+                disabled={!flaggedIndexes.length}
+                onClick={() => controller.move(flaggedIndexes[0])}
+              >
+                <Flag size={14} /> Review flagged ({flaggedIndexes.length})
+              </button>
+            </div>
             {question && (
               <section className="card exam-question">
-                <span className="tag">{question.category}</span>
+                <div className="exam-question-actions" style={{ justifyContent: "space-between" }}>
+                  <span className="tag">{question.category}</span>
+                  <button
+                    className="btn ghost small"
+                    type="button"
+                    aria-pressed={flaggedIds.includes(question.id)}
+                    disabled={remaining === 0 || busy}
+                    onClick={() => controller.toggleFlag(question.id)}
+                  >
+                    <Flag size={15} />
+                    {flaggedIds.includes(question.id) ? "Remove review flag" : "Flag for review"}
+                  </button>
+                </div>
                 {question.passage && (
                   <p className="passage">{question.passage}</p>
                 )}
                 <h3>{question.prompt}</h3>
+                {question.answerType === "numeric" ? (
+                  <label className="field">
+                    <span>Student-produced Math answer (integer, decimal or fraction)</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      maxLength={40}
+                      aria-label="Math student-produced response"
+                      placeholder="e.g. 3/4 or 0.75"
+                      value={typeof data.activeExam?.answers[question.id] === "string"
+                        ? data.activeExam.answers[question.id] as string : ""}
+                      disabled={busy || remaining === 0}
+                      onChange={event => controller.answer(question.id, event.target.value)}
+                    />
+                  </label>
+                ) : (
                 <div className="academy-choices">
                   {question.options.map((option, index) => (
                     <button
@@ -187,6 +283,7 @@ export function MockExamsPanel(props: Props) {
                     </button>
                   ))}
                 </div>
+                )}
                 <div className="exam-question-actions">
                   <button
                     className="btn ghost"
@@ -292,9 +389,9 @@ export function MockExamsPanel(props: Props) {
         <p className="muted">
           Practice with 54 Reading &amp; Writing and 44 Math questions across
           four timed modules. This is an <strong>independently written,
-          nonadaptive, multiple-choice-only</strong> SAT-length exercise.
-          It does not include student-produced Math responses or College Board
-          scaled scoring. For authentic adaptive practice, use Bluebook below.
+          nonadaptive</strong> SAT-length exercise.
+          New attempts contain six student-produced Math responses per Math module.
+          It does not include College Board scaled scoring. For authentic adaptive practice, use Bluebook below.
         </p>
         <div className="exam-module-grid">
           {SAT_PRACTICE_MODULES.map((item, index) => (
@@ -313,10 +410,30 @@ export function MockExamsPanel(props: Props) {
           {busy ? "Preparing SAT-length practice…" : "Start 98-question practice"}
         </button>
         <Note>
-          Questions do not repeat within one attempt. Your result reports accuracy,
-          not a predicted SAT score. Each module starts when the previous one is
-          submitted; saved attempts expire after 24 hours.
+          Questions do not repeat within one attempt. New SAT-length attempts
+          include a server-enforced 10-minute break after Reading & Writing;
+          the Math timer starts only after you resume. Your result reports
+          accuracy, not a predicted SAT score. Saved attempts expire after 24 hours.
         </Note>
+      </section>
+      <section className="card">
+        <div className="card-title">
+          <h3>Full-length adaptive-difficulty SAT practice</h3>
+          <span className="tag lime">98 QUESTIONS · 134 MINUTES</span>
+        </div>
+        <p className="muted">
+          Complete four SAT-length modules (27/27/22/22). After the first
+          module of each section, the server selects easier or harder fresh
+          questions for the second module based on accuracy. A 10-minute
+          break separates Reading &amp; Writing from Math. This is original,
+          independent practice—not official adaptive routing or calibrated
+          SAT scoring. New attempts contain six numeric-entry Math questions per module.
+        </p>
+        <button className="btn primary" disabled={busy}
+          onClick={() => void controller.start("sat-adaptive")}>
+          <Play size={16} />
+          {busy ? "Preparing adaptive exam…" : "Start 98-question adaptive practice"}
+        </button>
       </section>
       <section className="card">
         <div className="card-title">
@@ -347,7 +464,7 @@ export function MockExamsPanel(props: Props) {
               >
                 <span>
                   {new Date(result.completedAt).toLocaleDateString()} ·{" "}
-                  {result.correct}/{result.total} correct · {result.format === "sat-practice" ? "SAT-length" : result.format === "adaptive-practice" ? "Adaptive" : "Compact"}
+                  {result.correct}/{result.total} correct · {result.format === "sat-practice" ? "SAT-length" : result.format === "sat-adaptive" ? "SAT-length adaptive" : result.format === "adaptive-practice" ? "Adaptive" : "Compact"}
                 </span>
                 <span>
                   Review results <ChevronRight size={16} />

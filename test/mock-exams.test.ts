@@ -363,7 +363,7 @@ test("new SAT-length exams mix 16 choice and 6 original numeric Math items in ea
   const other = selectAdaptiveMixedMathQuestions(original, mathInputQuestions, adaptive.flat(), 15, 22);
   assert.equal(other.length, 22);
   assert.equal(other.filter(id => mathInputQuestions.some(q => q.id === id)).length, 6);
-  assert.equal(new Set([...adaptive.flat(),...other]).size, 49);
+  assert.equal(new Set([...adaptive.flat(),...other]).size, 71);
 });
 
 test("numeric Math answers are type-checked, safely graded, and preserved in exam/backup reviews", () => {

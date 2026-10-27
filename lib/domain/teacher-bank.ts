@@ -15,7 +15,7 @@ export type TeacherQuestionDraft = {
   status: "draft" | "published";
   rights: "original" | "authorized";
 };
-export type TeacherQuestion = TeacherQuestionDraft & {
+export type TeacherQuestion = Omit<TeacherQuestionDraft, "status"> & {
   id: string;
   version: number;
   createdAt: string;

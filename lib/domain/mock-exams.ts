@@ -326,6 +326,15 @@ export function normalizeExamData(input: Record<string, unknown>): {
       id: active.id,
       accessToken: active.accessToken,
       answers,
+      ...(Array.isArray(active.flaggedQuestionIds)
+        ? {
+            flaggedQuestionIds: [...new Set(
+              active.flaggedQuestionIds.slice(0, 27).filter(
+                (id): id is string => typeof id === "string" && /^[\w-]{1,120}$/.test(id) && !["__proto__", "constructor", "prototype"].includes(id),
+              ),
+            )],
+          }
+        : {}),
       ...(Number.isInteger(active.moduleIndex) &&
       Number(active.moduleIndex) >= 0 &&
       Number(active.moduleIndex) < 4

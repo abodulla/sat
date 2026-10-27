@@ -6,6 +6,7 @@ import {
   Play,
   ExternalLink,
   CheckCircle2,
+  Flag,
 } from "lucide-react";
 import { Head, Note } from "@/features/academy/shared";
 import type { Data, ReviewItem } from "@/lib/core";
@@ -33,6 +34,13 @@ export function MockExamsPanel(props: Props) {
     Math.max(0, (module?.questions.length ?? 1) - 1),
   );
   const question = module?.questions[questionIndex];
+  const flaggedIds = data.activeExam?.flaggedQuestionIds ?? [];
+  const flaggedIndexes = module?.questions.flatMap((q, index) =>
+    flaggedIds.includes(q.id) ? [index] : [],
+  ) ?? [];
+  const unansweredIndexes = module?.questions.flatMap((q, index) =>
+    data.activeExam?.answers[q.id] === undefined ? [index] : [],
+  ) ?? [];
   if (selectedResult)
     return (
       <>
@@ -145,7 +153,7 @@ export function MockExamsPanel(props: Props) {
               </strong>
               <span>
                 {Object.keys(data.activeExam.answers).length}/
-                {module.questions.length} answered
+                {module.questions.length} answered · {flaggedIndexes.length} flagged
               </span>
             </section>
             <div
@@ -155,19 +163,50 @@ export function MockExamsPanel(props: Props) {
               {module.questions.map((q, index) => (
                 <button
                   key={q.id}
-                  aria-label={`Question ${index + 1}`}
+                  aria-label={`Question ${index + 1}${flaggedIds.includes(q.id) ? ", flagged for review" : ""}`}
                   aria-current={questionIndex === index ? "step" : undefined}
                   className={`filter-btn ${questionIndex === index ? "selected" : ""}`}
                   onClick={() => controller.move(index)}
                 >
                   {index + 1}
                   {data.activeExam?.answers[q.id] !== undefined ? " ✓" : ""}
+                  {flaggedIds.includes(q.id) ? " ⚑" : ""}
                 </button>
               ))}
             </div>
+            <div className="exam-question-actions" aria-label="Module review shortcuts">
+              <button
+                className="btn ghost small"
+                type="button"
+                disabled={!unansweredIndexes.length}
+                onClick={() => controller.move(unansweredIndexes[0])}
+              >
+                Review unanswered ({unansweredIndexes.length})
+              </button>
+              <button
+                className="btn ghost small"
+                type="button"
+                disabled={!flaggedIndexes.length}
+                onClick={() => controller.move(flaggedIndexes[0])}
+              >
+                <Flag size={14} /> Review flagged ({flaggedIndexes.length})
+              </button>
+            </div>
             {question && (
               <section className="card exam-question">
-                <span className="tag">{question.category}</span>
+                <div className="exam-question-actions" style={{ justifyContent: "space-between" }}>
+                  <span className="tag">{question.category}</span>
+                  <button
+                    className="btn ghost small"
+                    type="button"
+                    aria-pressed={flaggedIds.includes(question.id)}
+                    disabled={remaining === 0 || busy}
+                    onClick={() => controller.toggleFlag(question.id)}
+                  >
+                    <Flag size={15} />
+                    {flaggedIds.includes(question.id) ? "Remove review flag" : "Flag for review"}
+                  </button>
+                </div>
                 {question.passage && (
                   <p className="passage">{question.passage}</p>
                 )}

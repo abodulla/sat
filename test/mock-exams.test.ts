@@ -132,6 +132,25 @@ test("exam backup normalization accepts old data and derives totals from bounded
   );
 });
 
+test("exam review flags survive compatible workspace normalization and reject unsafe entries", () => {
+  const activeExam = {
+    id: "12345678-1234-1234-1234-123456789abc",
+    accessToken: "a".repeat(64),
+    questionIndex: 4,
+    answers: {},
+    flaggedQuestionIds: ["rw-01", "rw-01", "math_2", "__proto__", "bad id", "x".repeat(121), 77],
+  };
+  const normalized = normalizeExamData({ activeExam });
+  assert.deepEqual(normalized.activeExam?.flaggedQuestionIds, ["rw-01", "math_2"]);
+  assert.equal(normalized.activeExam?.questionIndex, 4);
+  assert.equal(normalizeExamData({ activeExam: {...activeExam, flaggedQuestionIds: []} }).activeExam?.flaggedQuestionIds?.length, 0);
+  const legacy = {...activeExam};
+  delete (legacy as Partial<typeof legacy>).flaggedQuestionIds;
+  assert.equal(normalizeExamData({activeExam:legacy}).activeExam?.flaggedQuestionIds, undefined);
+  const massive = Array.from({length: 40}, (_,i)=>`item-${i}`);
+  assert.equal(normalizeExamData({activeExam:{...activeExam, flaggedQuestionIds: massive}}).activeExam?.flaggedQuestionIds?.length, 27);
+});
+
 test("anonymous mock starts are limited per window and new key floods are bounded", () => {
   const limit = createExamStartLimiter(2, 1000, 2);
   assert.equal(limit("one", 0), false);

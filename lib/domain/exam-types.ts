@@ -10,6 +10,8 @@ export interface ActiveMockExam {
   answers: Record<string, number>;
   questionIndex: number;
   moduleIndex?: number;
+  /** Module-local flags are saved in the learner workspace, not on the exam server. */
+  flaggedQuestionIds?: string[];
 }
 export interface MockExamModuleResult {
   index: number;

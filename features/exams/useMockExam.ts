@@ -89,6 +89,10 @@ export function useMockExam({ data, onChange, onToast }: Props) {
               activeExam: {
                 ...d.activeExam,
                 answers: response.module?.answers ?? {},
+                flaggedQuestionIds:
+                  (d.activeExam.moduleIndex ?? response.moduleIndex) === response.moduleIndex
+                    ? (d.activeExam.flaggedQuestionIds ?? [])
+                    : [],
                 questionIndex:
                   (d.activeExam.moduleIndex ?? response.moduleIndex) ===
                   response.moduleIndex
@@ -151,6 +155,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
           answers: {},
           questionIndex: 0,
           moduleIndex: 0,
+          flaggedQuestionIds: [],
         },
       }));
       setExam(result.exam);
@@ -247,6 +252,23 @@ export function useMockExam({ data, onChange, onToast }: Props) {
         ? { ...d, activeExam: { ...d.activeExam, questionIndex } }
         : d,
     );
+  const toggleFlag = (id: string) => {
+    if (!exam?.module || remaining <= 0 || !exam.module.questions.some((q) => q.id === id)) return;
+    current.current.onChange((d) => {
+      if (d.activeExam?.id !== exam.id ||
+          (d.activeExam.moduleIndex ?? exam.moduleIndex) !== exam.moduleIndex) return d;
+      const flags = d.activeExam.flaggedQuestionIds ?? [];
+      return {
+        ...d,
+        activeExam: {
+          ...d.activeExam,
+          flaggedQuestionIds: flags.includes(id)
+            ? flags.filter((flag) => flag !== id)
+            : [...flags, id],
+        },
+      };
+    });
+  };
   const discard = () => {
     if (
       window.confirm(
@@ -267,6 +289,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     answer,
     submit,
     move,
+    toggleFlag,
     discard,
     selectedResult,
     setSelectedResult,

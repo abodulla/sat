@@ -584,47 +584,47 @@
     {
       "file": "lib/server/classroom-files.ts",
       "size": 5606,
-      "sha": null
+      "sha": "546403d292ec920527c63aa542f17f7e02b8841f"
     },
     {
       "file": "lib/server/classroom-upload.ts",
       "size": 1757,
-      "sha": null
+      "sha": "6e249698a1bd994d6c93034e62be16b6fcb40d7e"
     },
     {
       "file": "lib/server/errors.ts",
       "size": 401,
-      "sha": null
+      "sha": "9ed4081fafaf966c0b1fc1d59c4d76de29e5e842"
     },
     {
       "file": "lib/server/mock-exams.ts",
       "size": 8947,
-      "sha": null
+      "sha": "3850677abc03991c5fe09ab214b5c934fb3e3d31"
     },
     {
       "file": "lib/server/storage/blob.ts",
       "size": 5030,
-      "sha": null
+      "sha": "b4962b8e36400106bcf580c900093f5fc733fe39"
     },
     {
       "file": "lib/server/storage/index.ts",
       "size": 1639,
-      "sha": null
+      "sha": "4f1f2a7bde693f69c74e3ffc8be657e4670d4082"
     },
     {
       "file": "lib/server/storage/redis.ts",
       "size": 3203,
-      "sha": null
+      "sha": "4c3f9d5bdc28fa51ef22a830bc426e37ee87436c"
     },
     {
       "file": "lib/server/storage/types.ts",
       "size": 656,
-      "sha": null
+      "sha": "68d53f7141b76dee9073275661c7df905cec0b9c"
     },
     {
       "file": "lib/server/storage/unconfigured.ts",
       "size": 1019,
-      "sha": null
+      "sha": "943a7e82798c9498e924a6d1fdc7d41e4565a8ea"
     },
     {
       "file": "lib/server/teacher-bank.ts",

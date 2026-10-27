@@ -1,6 +1,8 @@
 import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { kvGet, kvSet, kvSetNX, type Account } from "./cloud";
+import { kvCompareAndSet } from "./server/storage";
+import { AtomicConflictError, retryAtomicUpdate } from "./domain/atomic-update";
 import { questions, publicQuestion } from "./questions";
 import { gradePractice } from "./scoring";
 import {
@@ -33,6 +35,28 @@ const clean = (x: unknown, max = 120) =>
     .trim()
     .slice(0, max);
 export const allowedRole = classroomRole;
+
+/** All updates to a room use provider-atomic CAS, preserving unrelated writes. */
+export async function editClassroom<T>(
+  id: string,
+  change: (room: Classroom) => { result: T; changed: boolean },
+): Promise<T> {
+  try {
+    return await retryAtomicUpdate(
+      () => kvGet<Classroom>(roomKey(id)),
+      (room) => {
+        if (!room) throw new ApplicationError("Classroom not found.", 404);
+        const edit = change(room);
+        return { result: edit.result, ...(edit.changed ? { next: room } : {}) };
+      },
+      (previous, next) => kvCompareAndSet(roomKey(id), previous, next),
+    );
+  } catch (error) {
+    if (error instanceof AtomicConflictError)
+      throw new ApplicationError(error.message, 409);
+    throw error;
+  }
+}
 export async function userClassrooms(user: Account) {
   const ids = (await kvGet<string[]>(indexKey(user.id))) ?? [];
   const rooms = await Promise.all(
@@ -65,9 +89,21 @@ export async function userClassrooms(user: Account) {
   });
 }
 async function addIndex(userId: string, id: string) {
-  const current = (await kvGet<string[]>(indexKey(userId))) ?? [];
-  if (!current.includes(id))
-    await kvSet(indexKey(userId), [...current, id].slice(-40));
+  try {
+    await retryAtomicUpdate(
+      () => kvGet<string[]>(indexKey(userId)),
+      (current) => current?.includes(id)
+        ? { result: null }
+        : { next: [...(current ?? []), id].slice(-40), result: null },
+      (current, next) => current === null
+        ? kvSetNX(indexKey(userId), next)
+        : kvCompareAndSet(indexKey(userId), current, next),
+    );
+  } catch (error) {
+    if (error instanceof AtomicConflictError)
+      throw new ApplicationError(error.message, 409);
+    throw error;
+  }
 }
 export async function createClassroom(
   user: Account,
@@ -111,17 +147,20 @@ export async function createClassroom(
 export async function saveSubmissionFeedback(
   id: string, user: Account, submissionId: string, feedback: unknown
 ) {
-  const { room } = await getRoomForUser(id, user);
-  requireClassroomOwner(room, user);
   if (typeof submissionId !== "string" || !/^[a-f\d-]{36}$/i.test(submissionId))
-    throw new ApplicationError("Invalid submission.",400);
-  const item = room.submissions.find(s=>s.id===submissionId);
-  if (!item) throw new ApplicationError("Submission not found.",404);
+    throw new ApplicationError("Invalid submission.", 400);
   const value = validateTeacherFeedback(feedback);
-  item.teacherFeedback = value;
-  item.feedbackUpdatedAt = new Date().toISOString();
-  await kvSet(roomKey(id),room);
-  return {id:item.id,teacherFeedback:value,feedbackUpdatedAt:item.feedbackUpdatedAt};
+  return editClassroom(id, (room) => {
+    requireClassroomOwner(room, user);
+    const item = room.submissions.find((s) => s.id === submissionId);
+    if (!item) throw new ApplicationError("Submission not found.", 404);
+    item.teacherFeedback = value;
+    item.feedbackUpdatedAt = new Date().toISOString();
+    return {
+      changed: true,
+      result: { id: item.id, teacherFeedback: value, feedbackUpdatedAt: item.feedbackUpdatedAt },
+    };
+  });
 }
 export async function joinClassroom(user: Account, rawCode: string) {
   if (!canJoinClassroom(user.role))
@@ -131,25 +170,22 @@ export async function joinClassroom(user: Account, rawCode: string) {
     throw Error("Enter a valid 10-character classroom code.");
   const id = await kvGet<string>("academy-code:" + code);
   if (!id) throw Error("Classroom code not found.");
-  const room = await kvGet<Classroom>(roomKey(id));
-  if (!room) throw Error("Classroom no longer exists.");
-  if (room.teacherId === user.id)
-    throw Error("You already own this classroom.");
-  if (!room.members.some((member) => member.id === user.id)) {
+  const room = await editClassroom(id, (room) => {
+    if (room.teacherId === user.id)
+      throw Error("You already own this classroom.");
+    if (room.members.some((member) => member.id === user.id))
+      return { result: room, changed: false };
     if (room.members.length >= 200) throw Error("Classroom is full.");
     const pending = room.pendingMembers ?? [];
-    if (!pending.some((member) => member.id === user.id)) {
-      if (pending.length >= 200)
-        throw Error(
-          "Classroom request limit reached. Ask the instructor to review requests.",
-        );
-      room.pendingMembers = [
-        ...pending,
-        { id: user.id, name: user.name, joinedAt: new Date().toISOString() },
-      ];
-      await kvSet(roomKey(id), room);
-    }
-  }
+    if (pending.some((member) => member.id === user.id))
+      return { result: room, changed: false };
+    if (pending.length >= 200)
+      throw Error("Classroom request limit reached. Ask the instructor to review requests.");
+    room.pendingMembers = [...pending, {
+      id: user.id, name: user.name, joinedAt: new Date().toISOString(),
+    }];
+    return { result: room, changed: true };
+  });
   await addIndex(user.id, id);
   return room;
 }
@@ -159,20 +195,20 @@ export async function reviewMembership(
   studentId: string,
   action: "approve" | "reject",
 ) {
-  const { room } = await getRoomForUser(id, user);
-  requireClassroomOwner(room, user);
-  const pending = room.pendingMembers ?? [];
-  const applicant = pending.find((member) => member.id === studentId);
-  if (!applicant) throw new ApplicationError("Student request not found.", 404);
-  if (action === "approve") {
-    if (room.members.length >= 200)
-      throw new ApplicationError("Classroom is full.", 400);
-    if (!room.members.some((member) => member.id === applicant.id))
-      room.members.push(applicant);
-  }
-  room.pendingMembers = pending.filter((member) => member.id !== studentId);
-  await kvSet(roomKey(id), room);
-  return room;
+  return editClassroom(id, (room) => {
+    requireClassroomOwner(room, user);
+    const pending = room.pendingMembers ?? [];
+    const applicant = pending.find((member) => member.id === studentId);
+    if (!applicant) throw new ApplicationError("Student request not found.", 404);
+    if (action === "approve") {
+      if (room.members.length >= 200)
+        throw new ApplicationError("Classroom is full.", 400);
+      if (!room.members.some((member) => member.id === applicant.id))
+        room.members.push(applicant);
+    }
+    room.pendingMembers = pending.filter((member) => member.id !== studentId);
+    return { result: room, changed: true };
+  });
 }
 export async function getRoomForUser(id: string, user: Account) {
   if (!/^[a-f\d-]{36}$/i.test(id)) throw Error("Invalid classroom.");
@@ -220,8 +256,7 @@ export async function addAssignment(
   user: Account,
   input: Record<string, unknown>,
 ) {
-  room = (await getRoomForUser(room.id, user)).room;
-  requireClassroomOwner(room, user);
+  // Validate and construct outside the retry loop; commit against fresh room data.
   const title = clean(input.title, 120),
     description = clean(input.description, 1200),
     kind = clean(input.kind, 20) as AssignmentKind;
@@ -327,11 +362,13 @@ export async function addAssignment(
     createdAt: new Date().toISOString(),
     materialsDeclaration: rights,
   };
-  if (room.assignments.length >= 150)
-    throw Error("Classroom activity limit reached.");
-  room.assignments.push(assignment);
-  await kvSet(roomKey(room.id), room);
-  return assignment;
+  return editClassroom(room.id, (current) => {
+    requireClassroomOwner(current, user);
+    if (current.assignments.length >= 150)
+      throw Error("Classroom activity limit reached.");
+    current.assignments.push(assignment);
+    return { result: assignment, changed: true };
+  });
 }
 export function assignmentBank(a: ClassAssignment): Question[] {
   const bank = questions.filter((q) => a.questionIds.includes(q.id));
@@ -438,7 +475,22 @@ export async function submitAttempt(
     optInLeaderboard: !!optInLeaderboard,
     alias: clean(alias, 25) || "Learner",
   };
-  room.submissions.push(submission);
-  await kvSet(roomKey(room.id), room);
-  return submission;
+  return editClassroom(room.id, (current) => {
+    if (
+      !canJoinClassroom(user.role) ||
+      current.teacherId === user.id ||
+      !current.members.some((member) => member.id === user.id)
+    ) throw Error("Only enrolled students can submit.");
+    const liveAssignment = current.assignments.find((item) => item.id === assignmentId);
+    if (!liveAssignment) throw Error("Activity not found.");
+    if (liveAssignment.dueAt && Date.now() > Date.parse(liveAssignment.dueAt))
+      throw Error("This activity has closed.");
+    if (Date.now() > Date.parse(startedAt) + liveAssignment.durationMinutes * 60000 + 60000)
+      throw Error("Time limit exceeded.");
+    if (current.submissions.some(
+      (item) => item.assignmentId === a.id && item.studentId === user.id,
+    )) throw Error("You have already submitted.");
+    current.submissions.push(submission);
+    return { result: submission, changed: true };
+  });
 }

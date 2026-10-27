@@ -322,11 +322,14 @@ try {
       description: "Test fixture",
     },
   });
-  await request("/api/classrooms", {
-    method: "POST",
-    user: "student",
-    body: { action: "join", code: room.code },
-  });
+  // Distinct learners can join simultaneously without losing pending enrollment.
+  await Promise.all(["student", "pending-student"].map(user =>
+    request("/api/classrooms", {
+      method: "POST",
+      user,
+      body: { action: "join", code: room.code },
+    }),
+  ));
   const pendingList = await request("/api/classrooms", { user: "student" });
   assert.equal(pendingList.classrooms[0].status, "pending");
   await request(`/api/classrooms/${room.id}`, { user: "student", status: 403 });
@@ -343,7 +346,9 @@ try {
   const ownerDetail = (
     await request(`/api/classrooms/${room.id}`, { user: "teacher" })
   ).room;
-  assert.equal(ownerDetail.pendingMembers.length, 1);
+  assert.equal(ownerDetail.pendingMembers.length, 2);
+  assert.deepEqual(ownerDetail.pendingMembers.map(m => m.id).sort(),
+    [student.user.id, pendingStudent.user.id].sort());
   await request(`/api/classrooms/${room.id}/members`, {
     method: "POST",
     user: "teacher",

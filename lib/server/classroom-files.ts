@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { kvGet, kvSet, kvDel, type Account } from "../cloud";
 import type { ClassroomFile } from "../academy";
-import { getRoomForUser } from "../classrooms";
+import { editClassroom, getRoomForUser } from "../classrooms";
 import { ApplicationError } from "./errors";
 import {
   classroomFileName,
@@ -18,7 +18,6 @@ const CHUNK_BYTES = 192 * 1024;
 const MAX_CHUNKS = Math.ceil(MAX_CLASSROOM_FILE_BYTES / CHUNK_BYTES);
 const fileKey = (roomId: string, fileId: string) =>
   `academy-file:${roomId}:${fileId}`;
-const roomKey = (roomId: string) => `academy-room:${roomId}`;
 const validId = (id: string) =>
   /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id);
 
@@ -71,13 +70,14 @@ export async function uploadClassroomFile(
       sha256: createHash("sha256").update(bytes).digest("hex"),
     } satisfies StoredFile);
     writtenKeys.push(key);
-    // Preserve membership/assignment updates that arrived while the bytes were being stored.
-    const current = (await getRoomForUser(roomId, user)).room;
-    requireClassroomOwner(current, user);
-    if ((current.files?.length ?? 0) >= MAX_CLASSROOM_FILES)
-      throw new ApplicationError("Classroom file limit reached.", 400);
-    current.files = [...(current.files ?? []), metadata];
-    await kvSet(roomKey(roomId), current);
+    // Atomically publish metadata only after all private file chunks exist.
+    await editClassroom(roomId, (current) => {
+      requireClassroomOwner(current, user);
+      if ((current.files?.length ?? 0) >= MAX_CLASSROOM_FILES)
+        throw new ApplicationError("Classroom file limit reached.", 400);
+      current.files = [...(current.files ?? []), metadata];
+      return { result: null, changed: true };
+    });
   } catch (error) {
     await Promise.allSettled(
       writtenKeys.map((writtenKey) => kvDel(writtenKey)),
@@ -151,8 +151,13 @@ export async function deleteClassroomFile(
   }
   const key = fileKey(roomId, fileId);
   const stored = await kvGet<StoredFile>(key);
-  room.files = room.files.filter((file) => file.id !== fileId);
-  await kvSet(roomKey(roomId), room);
+  await editClassroom(roomId, (current) => {
+    requireClassroomOwner(current, user);
+    if (!current.files?.some((file) => file.id === fileId))
+      throw new ApplicationError("File not found.", 404);
+    current.files = current.files.filter((file) => file.id !== fileId);
+    return { result: null, changed: true };
+  });
   if (
     stored &&
     Number.isInteger(stored.chunks) &&

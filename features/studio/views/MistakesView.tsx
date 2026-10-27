@@ -1,6 +1,7 @@
 "use client";
 import { MistakePanel } from "@/features/academy/MistakePanel";
 import { MasteryPanel } from "@/features/academy/MasteryPanel";
+import { RecoveryPanel } from "@/features/academy/RecoveryPanel";
 
 import type { StudioViewProps } from "../useStudioController";
 export function MistakesView({
@@ -16,6 +17,7 @@ export function MistakesView({
   return (
     <>
     <MasteryPanel data={data} onFocus={focusPractice} />
+    <RecoveryPanel data={data} onFocus={focusPractice} />
     <MistakePanel
       data={data}
       onFocus={focusPractice}

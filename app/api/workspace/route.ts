@@ -1,5 +1,7 @@
 import { NextRequest } from "next/server";
-import { loggedInAccount, getWorkspace, saveWorkspace } from "@/lib/cloud";
+import { loggedInAccount } from "@/lib/cloud";
+import { getWorkspaceVersioned, saveWorkspaceVersioned } from "@/lib/server/workspaces";
+import { ApplicationError } from "@/lib/server/errors";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 import { parseImport } from "@/lib/core";
 export const runtime = "nodejs";
@@ -8,7 +10,7 @@ export async function GET() {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Not signed in.", 401);
-    return json({ data: await getWorkspace(user.id) });
+    return json(await getWorkspaceVersioned(user.id));
   } catch {
     return fail("Cloud storage unavailable.", 503);
   }
@@ -20,9 +22,14 @@ export async function PUT(req: NextRequest) {
     if (!user) return fail("Not signed in.", 401);
     const input = await body(req, 2 * 1024 * 1024);
     const data = parseImport(input.data);
-    await saveWorkspace(user.id, data);
-    return json({ ok: true });
-  } catch (e) {
-    return fail(e instanceof Error ? e.message : "Save failed.", 400);
+    if (input.expectedRevision !== undefined && typeof input.expectedRevision !== "string")
+      return fail("Invalid workspace revision.",400);
+    const revision = await saveWorkspaceVersioned(user.id,data,input.expectedRevision as string | undefined);
+    return json({ok:true,revision});
+  } catch (error) {
+    return fail(error instanceof ApplicationError ? error.message :
+      error instanceof TypeError ? error.message : "Cloud save temporarily unavailable.",
+      error instanceof ApplicationError ? error.status :
+      error instanceof TypeError ? 400 : 503);
   }
 }

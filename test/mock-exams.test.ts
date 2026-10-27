@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   mutateExamSnapshot,
   pruneMockExamHistory,
@@ -10,6 +11,8 @@ import {
   completeExam,
   normalizeExamData,
   MOCK_EXAM_MODULES,
+  SAT_PRACTICE_MODULES,
+  selectAdaptiveQuestions,
 } from "../lib/domain/mock-exams.ts";
 import type { Question } from "../lib/domain/types.ts";
 const bank: Question[] = Array.from({ length: 40 }, (_, index) => ({
@@ -212,4 +215,75 @@ test("exam CAS retries are bounded and never fall back to an unconditional write
   );
   assert.equal(reads, 5);
   assert.equal(writes, 5);
+});
+
+test("SAT-length practice assigns 98 distinct questions with official-length module timing", () => {
+  const originals = JSON.parse(
+    readFileSync(new URL("../lib/questions.json", import.meta.url), "utf8"),
+  ) as Question[];
+  const assigned = createExamQuestionSets(originals, () => 0.5, "sat-practice");
+  assert.deepEqual(assigned.map((set) => set.length), [27, 27, 22, 22]);
+  assert.equal(new Set(assigned.flat()).size, 98);
+  assert.deepEqual(
+    SAT_PRACTICE_MODULES.map((module) => module.durationSeconds / 60),
+    [32, 32, 35, 35],
+  );
+  for (let index = 0; index < assigned.length; index++) {
+    assert.ok(
+      assigned[index].every((id) =>
+        originals.some((q) => q.id === id && q.section === SAT_PRACTICE_MODULES[index].section),
+      ),
+    );
+  }
+  assert.throws(
+    () => createExamQuestionSets(originals.filter((q) => q.id !== "rw-rework-041"), () => 0.5, "sat-practice"),
+    /too small/,
+  );
+});
+
+test("SAT-length grading and workspace history preserve complete 98-item answer reviews", () => {
+  const originals = JSON.parse(
+    readFileSync(new URL("../lib/questions.json", import.meta.url), "utf8"),
+  ) as Question[];
+  const sets = createExamQuestionSets(originals, () => 0.25, "sat-practice");
+  const modules = sets.map((ids, index) =>
+    gradeExamModule(originals, ids, {}, index, 5000, true, "sat-practice"),
+  );
+  assert.deepEqual(modules.map((module) => module.total), [27, 27, 22, 22]);
+  assert.equal(modules.reduce((total, module) => total + module.seconds, 0), 134 * 60);
+  const result = completeExam(
+    "full-sat-test", new Date("2026-10-01").toISOString(),
+    new Date("2026-10-02").toISOString(), modules, "sat-practice",
+  );
+  assert.equal(result.total, 98);
+  assert.equal(result.format, "sat-practice");
+  const normalized = normalizeExamData({ mockExams: [result] });
+  assert.equal(normalized.mockExams?.[0].total, 98);
+  assert.equal(normalized.mockExams?.[0].format, "sat-practice");
+  assert.equal(normalized.mockExams?.[0].modules.flatMap((module) => module.review).length, 98);
+});
+
+test("adaptive routing selects new easy or hard section questions after first-module score", () => {
+  const originals = JSON.parse(readFileSync(new URL("../lib/questions.json", import.meta.url), "utf8")) as Question[];
+  const sets = createExamQuestionSets(originals, () => 0.5, "adaptive-practice");
+  assert.deepEqual(sets.map(s => s.length), [8, 0, 8, 0]);
+  const rwLow = selectAdaptiveQuestions(originals,"rw",sets.flat(),1,8);
+  const rwHigh = selectAdaptiveQuestions(originals,"rw",sets.flat(),7,8);
+  assert.equal(rwLow.length,8);
+  assert.equal(rwHigh.length,8);
+  assert.equal(new Set([...sets[0],...rwHigh]).size,16);
+  assert.ok(rwLow.every(id=>originals.some(q=>q.id===id && q.section==="rw")));
+  assert.ok(rwHigh.every(id=>originals.some(q=>q.id===id && q.section==="rw")));
+  const difficulty = (id:string) => originals.find(q=>q.id===id)!.difficulty.toLowerCase();
+  const levels:Record<string,number> = {easy:1,medium:2,hard:3};
+  const avg = (ids:string[]) => ids.reduce((sum,id)=>sum+(levels[difficulty(id)]??0),0)/ids.length;
+  assert.ok(avg(rwHigh)>=avg(rwLow));
+  const math = selectAdaptiveQuestions(originals,"math",sets.flat(),7,8);
+  assert.equal(new Set([...sets[2],...math]).size,16);
+  const mock = [sets[0],rwHigh,sets[2],math].map((ids,index)=>
+    gradeExamModule(originals,ids,{},index,1,false,"adaptive-practice"));
+  const record = completeExam("adaptive-test","2026-10-01","2026-10-02",mock,"adaptive-practice");
+  assert.equal(record.total,32);
+  assert.equal(record.format,"adaptive-practice");
+  assert.equal(normalizeExamData({mockExams:[record]}).mockExams?.[0].format,"adaptive-practice");
 });

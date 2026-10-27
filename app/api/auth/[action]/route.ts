@@ -4,8 +4,8 @@ import {
   loggedInAccount,
   dropSession,
   publicAccount,
-  getWorkspace,
 } from "@/lib/cloud";
+import { getWorkspaceVersioned } from "@/lib/server/workspaces";
 import { activateInstructor, authenticate } from "@/lib/server/auth/service";
 import { ApplicationError } from "@/lib/server/errors";
 import { body, fail, json, sameOrigin } from "@/lib/http";
@@ -22,7 +22,7 @@ export async function GET(
     return account
       ? json({
           user: publicAccount(account),
-          data: await getWorkspace(account.id),
+          ...(await getWorkspaceVersioned(account.id)),
         })
       : json({ user: null, cloudEnabled });
   } catch {

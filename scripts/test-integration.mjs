@@ -239,6 +239,21 @@ try {
       },
     });
   }
+  // Only the owner of a question bank can read or change its contents.
+  await request("/api/question-bank", {user:"student",status:403});
+  const bankCreated = await request("/api/question-bank", {
+    method:"POST",user:"teacher",status:201,
+    body:{action:"create",exam:"sat",section:"math",category:"Algebra",
+      difficulty:"Medium",passage:"",prompt:"If 3x + 2 = 20, what is x?",
+      options:["4","5","6","7"],correct:2,
+      explanation:"Subtract two and divide by three to find x = 6.",
+      tags:["linear equations"],status:"published",rights:"original"}
+  });
+  const bankId = bankCreated.question.id;
+  assert.equal((await request("/api/question-bank",{user:"teacher"})).questions.length,1);
+  assert.deepEqual((await request("/api/question-bank",{user:"teacher2"})).questions,[]);
+  await request("/api/question-bank",{method:"POST",user:"student",status:403,
+    body:{action:"archive",id:bankId}});
   const teacherWorkspace = {
     ...student.data,
     name: "Teacher One Private",
@@ -288,6 +303,15 @@ try {
     status: 403,
     body: { action: "create", name: "Forbidden classroom" },
   });
+  const versioned = await request("/api/workspace",{user:"student"});
+  assert.equal(typeof versioned.revision,"string");
+  const later = {...versioned.data,target:1460};
+  const savedVersion = await request("/api/workspace",{method:"PUT",user:"student",
+    body:{data:later,expectedRevision:versioned.revision}});
+  assert.notEqual(savedVersion.revision,versioned.revision);
+  await request("/api/workspace",{method:"PUT",user:"student",status:409,
+    body:{data:workspace,expectedRevision:versioned.revision}});
+  assert.equal((await request("/api/workspace",{user:"student"})).data.target,1460);
   const room = await request("/api/classrooms", {
     method: "POST",
     user: "teacher",
@@ -424,6 +448,7 @@ try {
       durationMinutes: 25,
       materialsDeclaration: "original",
       customQuestions: [],
+      bankQuestionIds:[bankId],
     },
   });
   const detail = (
@@ -440,6 +465,17 @@ try {
     body: { action: "start", assignmentId: assignment.id },
   });
   assert.equal(attempt.questions.length, 3);
+  assert.ok(attempt.questions.some(q=>q.id==="teacher-"+bankId+"-v1"));
+  // Editing the bank must not change an already published assignment.
+  await request("/api/question-bank",{method:"POST",user:"teacher",
+    body:{action:"update",id:bankId,exam:"sat",section:"math",category:"Algebra",
+      difficulty:"Medium",passage:"",prompt:"If 3x + 2 = 20, what is x now?",
+      options:["3","4","5","6"],correct:3,
+      explanation:"Subtract two and divide by three to find x = 6.",
+      tags:[],status:"published",rights:"original"}});
+  const reopened = await request(`/api/classrooms/${room.id}/attempt`,{
+    method:"POST",user:"student",body:{action:"start",assignmentId:assignment.id}});
+  assert.ok(reopened.questions.some(q=>q.prompt==="If 3x + 2 = 20, what is x?"));
   assert.ok(
     attempt.questions.every((q) => !("correct" in q) && !("explanation" in q)),
   );

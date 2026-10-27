@@ -98,7 +98,7 @@ export function useStudioController() {
     setReview,
     beginPractice,
     finishPractice,
-  } = usePracticeSession({ changeData, showToast });
+  } = usePracticeSession({ changeData, showToast, data });
 
   const tests = useMemo(() => (data ? progressTests(data.tests) : []), [data]);
   const current = tests.at(-1),
@@ -227,7 +227,7 @@ export function useStudioController() {
         : MATH_CATEGORIES.some((c) => c === cat)
           ? "math"
           : "all",
-      category: cat,
+      category: [...RW_CATEGORIES,...MATH_CATEGORIES].includes(cat as never) ? cat : "all",
       count: 8,
     });
     setReview(null);

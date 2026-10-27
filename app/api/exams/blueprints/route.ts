@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
  const payload=EXAM_BLUEPRINTS.map(blueprint=>({
   ...blueprint, coverage:examQuestionCoverage(blueprint,questions),
-  availableInStudio:false
+  availableInStudio:blueprint.id==="sat" && examQuestionCoverage(blueprint,questions).questionCountReady
  }));
- return NextResponse.json({blueprints:payload,practiceAvailable:"compact-32-question"});
+ return NextResponse.json({blueprints:payload,practiceAvailable:["compact-32-question","sat-length-98-question-nonadaptive"]});
 }

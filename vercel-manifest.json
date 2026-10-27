@@ -1,0 +1,795 @@
+{
+  "commit": "e6e8a9f595cbcf4dcb97cd8885263b23229f442a",
+  "files": [
+    {
+      "file": "app/academy.css",
+      "size": 4748,
+      "sha": null
+    },
+    {
+      "file": "app/api/auth/[action]/route.ts",
+      "size": 2634,
+      "sha": null
+    },
+    {
+      "file": "app/api/classrooms/[id]/assignments/route.ts",
+      "size": 1143,
+      "sha": null
+    },
+    {
+      "file": "app/api/classrooms/[id]/attempt/route.ts",
+      "size": 1557,
+      "sha": null
+    },
+    {
+      "file": "app/api/classrooms/[id]/feedback/route.ts",
+      "size": 1024,
+      "sha": null
+    },
+    {
+      "file": "app/api/classrooms/[id]/files/[fileId]/route.ts",
+      "size": 1898,
+      "sha": null
+    },
+    {
+      "file": "app/api/classrooms/[id]/files/route.ts",
+      "size": 1219,
+      "sha": null
+    },
+    {
+      "file": "app/api/classrooms/[id]/members/route.ts",
+      "size": 1250,
+      "sha": null
+    },
+    {
+      "file": "app/api/classrooms/[id]/route.ts",
+      "size": 700,
+      "sha": null
+    },
+    {
+      "file": "app/api/classrooms/route.ts",
+      "size": 1877,
+      "sha": null
+    },
+    {
+      "file": "app/api/exams/[id]/route.ts",
+      "size": 1766,
+      "sha": null
+    },
+    {
+      "file": "app/api/exams/blueprints/route.ts",
+      "size": 636,
+      "sha": null
+    },
+    {
+      "file": "app/api/exams/math-input/route.ts",
+      "size": 1191,
+      "sha": null
+    },
+    {
+      "file": "app/api/exams/route.ts",
+      "size": 1229,
+      "sha": null
+    },
+    {
+      "file": "app/api/health/route.ts",
+      "size": 754,
+      "sha": null
+    },
+    {
+      "file": "app/api/practice/grade/route.ts",
+      "size": 588,
+      "sha": null
+    },
+    {
+      "file": "app/api/question-bank/route.ts",
+      "size": 1511,
+      "sha": null
+    },
+    {
+      "file": "app/api/questions/route.ts",
+      "size": 1290,
+      "sha": null
+    },
+    {
+      "file": "app/api/tutor/route.ts",
+      "size": 2679,
+      "sha": null
+    },
+    {
+      "file": "app/api/workspace/route.ts",
+      "size": 1561,
+      "sha": null
+    },
+    {
+      "file": "app/globals.css",
+      "size": 24156,
+      "sha": null
+    },
+    {
+      "file": "app/layout.tsx",
+      "size": 675,
+      "sha": null
+    },
+    {
+      "file": "app/page.tsx",
+      "size": 98,
+      "sha": null
+    },
+    {
+      "file": "components/Academy.tsx",
+      "size": 405,
+      "sha": null
+    },
+    {
+      "file": "components/Studio.tsx",
+      "size": 11893,
+      "sha": null
+    },
+    {
+      "file": "components/ui/StudioUI.tsx",
+      "size": 1698,
+      "sha": null
+    },
+    {
+      "file": "features/academy/DailyPlanPanel.tsx",
+      "size": 1941,
+      "sha": null
+    },
+    {
+      "file": "features/academy/GraphPanel.tsx",
+      "size": 5540,
+      "sha": null
+    },
+    {
+      "file": "features/academy/InsightsPanel.tsx",
+      "size": 3615,
+      "sha": null
+    },
+    {
+      "file": "features/academy/MasteryPanel.tsx",
+      "size": 1701,
+      "sha": null
+    },
+    {
+      "file": "features/academy/MethodologyPanel.tsx",
+      "size": 4815,
+      "sha": null
+    },
+    {
+      "file": "features/academy/MistakePanel.tsx",
+      "size": 5527,
+      "sha": null
+    },
+    {
+      "file": "features/academy/RecoveryPanel.tsx",
+      "size": 2039,
+      "sha": null
+    },
+    {
+      "file": "features/academy/TutorPanel.tsx",
+      "size": 9911,
+      "sha": null
+    },
+    {
+      "file": "features/academy/shared.tsx",
+      "size": 786,
+      "sha": null
+    },
+    {
+      "file": "features/academy/tutor.css",
+      "size": 2283,
+      "sha": null
+    },
+    {
+      "file": "features/academy/useTutorChat.ts",
+      "size": 3178,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/AssignmentComposer.tsx",
+      "size": 9001,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/ClassroomAttempt.tsx",
+      "size": 2790,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/ClassroomDetail.tsx",
+      "size": 15021,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/ClassroomFiles.tsx",
+      "size": 7264,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/ClassroomList.tsx",
+      "size": 7421,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/ClassroomsPanel.tsx",
+      "size": 1299,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/MembershipRequests.tsx",
+      "size": 2315,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/TeacherFeedbackPanel.tsx",
+      "size": 2558,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/TeacherIntelligencePanel.tsx",
+      "size": 3227,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/TeacherQuestionBank.tsx",
+      "size": 9914,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/classrooms.css",
+      "size": 2684,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/types.ts",
+      "size": 1989,
+      "sha": null
+    },
+    {
+      "file": "features/classrooms/useClassroomsController.ts",
+      "size": 12007,
+      "sha": null
+    },
+    {
+      "file": "features/exams/ExamBlueprintPanel.tsx",
+      "size": 2903,
+      "sha": null
+    },
+    {
+      "file": "features/exams/MathResponsePanel.tsx",
+      "size": 5302,
+      "sha": null
+    },
+    {
+      "file": "features/exams/MockExamsPanel.tsx",
+      "size": 15384,
+      "sha": null
+    },
+    {
+      "file": "features/exams/exams.css",
+      "size": 2134,
+      "sha": null
+    },
+    {
+      "file": "features/exams/useMockExam.ts",
+      "size": 8570,
+      "sha": null
+    },
+    {
+      "file": "features/studio/Charts.tsx",
+      "size": 6320,
+      "sha": null
+    },
+    {
+      "file": "features/studio/ReviewPanel.tsx",
+      "size": 4330,
+      "sha": null
+    },
+    {
+      "file": "features/studio/model.ts",
+      "size": 1021,
+      "sha": null
+    },
+    {
+      "file": "features/studio/usePracticeSession.ts",
+      "size": 4196,
+      "sha": null
+    },
+    {
+      "file": "features/studio/useStudioController.ts",
+      "size": 9635,
+      "sha": null
+    },
+    {
+      "file": "features/studio/useWorkspace.ts",
+      "size": 9894,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/AddTestView.tsx",
+      "size": 5455,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/AuthView.tsx",
+      "size": 9347,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/CalculatorView.tsx",
+      "size": 136,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/ClassroomsView.tsx",
+      "size": 1566,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/DailyView.tsx",
+      "size": 373,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/DashboardView.tsx",
+      "size": 5975,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/HistoryView.tsx",
+      "size": 3881,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/InsightsView.tsx",
+      "size": 320,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/MistakesView.tsx",
+      "size": 802,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/PlanView.tsx",
+      "size": 7664,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/PracticeView.tsx",
+      "size": 9773,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/SettingsView.tsx",
+      "size": 7921,
+      "sha": null
+    },
+    {
+      "file": "features/studio/views/TutorView.tsx",
+      "size": 411,
+      "sha": null
+    },
+    {
+      "file": "features/study/BookmarksPanel.tsx",
+      "size": 8494,
+      "sha": null
+    },
+    {
+      "file": "features/study/CalendarPanel.tsx",
+      "size": 12584,
+      "sha": null
+    },
+    {
+      "file": "features/study/study.css",
+      "size": 6529,
+      "sha": null
+    },
+    {
+      "file": "features/study/useStudyCalendar.ts",
+      "size": 3398,
+      "sha": null
+    },
+    {
+      "file": "lib/academy.ts",
+      "size": 6809,
+      "sha": null
+    },
+    {
+      "file": "lib/classrooms.ts",
+      "size": 15769,
+      "sha": null
+    },
+    {
+      "file": "lib/client/api.ts",
+      "size": 691,
+      "sha": null
+    },
+    {
+      "file": "lib/client/download.ts",
+      "size": 338,
+      "sha": null
+    },
+    {
+      "file": "lib/client/format.ts",
+      "size": 529,
+      "sha": null
+    },
+    {
+      "file": "lib/client/write-queue.ts",
+      "size": 506,
+      "sha": null
+    },
+    {
+      "file": "lib/cloud.ts",
+      "size": 635,
+      "sha": null
+    },
+    {
+      "file": "lib/core.ts",
+      "size": 259,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/analytics.ts",
+      "size": 2040,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/backups.ts",
+      "size": 3469,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/exam-blueprints.ts",
+      "size": 2951,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/exam-types.ts",
+      "size": 1322,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/mastery-cycle.ts",
+      "size": 1921,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/mastery.ts",
+      "size": 2260,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/math-response.ts",
+      "size": 4163,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/mistakes.ts",
+      "size": 877,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/mock-exams.ts",
+      "size": 12491,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/revision.ts",
+      "size": 2464,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/scores.ts",
+      "size": 773,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/study.ts",
+      "size": 8411,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/teacher-bank.ts",
+      "size": 3527,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/teacher-feedback.ts",
+      "size": 384,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/teacher-intelligence.ts",
+      "size": 4551,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/types.ts",
+      "size": 2036,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/workspace-revisions.ts",
+      "size": 380,
+      "sha": null
+    },
+    {
+      "file": "lib/domain/workspace.ts",
+      "size": 1698,
+      "sha": null
+    },
+    {
+      "file": "lib/graph.ts",
+      "size": 2919,
+      "sha": null
+    },
+    {
+      "file": "lib/http.ts",
+      "size": 1722,
+      "sha": null
+    },
+    {
+      "file": "lib/questions.json",
+      "size": 55276,
+      "sha": null
+    },
+    {
+      "file": "lib/questions.ts",
+      "size": 1386,
+      "sha": null
+    },
+    {
+      "file": "lib/roles.ts",
+      "size": 1156,
+      "sha": null
+    },
+    {
+      "file": "lib/scoring.ts",
+      "size": 1767,
+      "sha": null
+    },
+    {
+      "file": "lib/server/auth/accounts.ts",
+      "size": 1166,
+      "sha": null
+    },
+    {
+      "file": "lib/server/auth/credentials.ts",
+      "size": 783,
+      "sha": null
+    },
+    {
+      "file": "lib/server/auth/invitations.ts",
+      "size": 703,
+      "sha": null
+    },
+    {
+      "file": "lib/server/auth/service.ts",
+      "size": 3584,
+      "sha": null
+    },
+    {
+      "file": "lib/server/auth/sessions.ts",
+      "size": 1332,
+      "sha": null
+    },
+    {
+      "file": "lib/server/classroom-access.ts",
+      "size": 2572,
+      "sha": null
+    },
+    {
+      "file": "lib/server/classroom-files.ts",
+      "size": 5606,
+      "sha": null
+    },
+    {
+      "file": "lib/server/classroom-upload.ts",
+      "size": 1757,
+      "sha": null
+    },
+    {
+      "file": "lib/server/errors.ts",
+      "size": 401,
+      "sha": null
+    },
+    {
+      "file": "lib/server/mock-exams.ts",
+      "size": 8947,
+      "sha": null
+    },
+    {
+      "file": "lib/server/storage/blob.ts",
+      "size": 5030,
+      "sha": null
+    },
+    {
+      "file": "lib/server/storage/index.ts",
+      "size": 1639,
+      "sha": null
+    },
+    {
+      "file": "lib/server/storage/redis.ts",
+      "size": 3203,
+      "sha": null
+    },
+    {
+      "file": "lib/server/storage/types.ts",
+      "size": 656,
+      "sha": null
+    },
+    {
+      "file": "lib/server/storage/unconfigured.ts",
+      "size": 1019,
+      "sha": null
+    },
+    {
+      "file": "lib/server/teacher-bank.ts",
+      "size": 3125,
+      "sha": null
+    },
+    {
+      "file": "lib/server/tutor-guidance.ts",
+      "size": 16994,
+      "sha": null
+    },
+    {
+      "file": "lib/server/tutor.ts",
+      "size": 1677,
+      "sha": null
+    },
+    {
+      "file": "lib/server/workspaces.ts",
+      "size": 1938,
+      "sha": null
+    },
+    {
+      "file": "next-env.d.ts",
+      "size": 262,
+      "sha": null
+    },
+    {
+      "file": "next.config.ts",
+      "size": 195,
+      "sha": null
+    },
+    {
+      "file": "package-lock.json",
+      "size": 37292,
+      "sha": null
+    },
+    {
+      "file": "package.json",
+      "size": 972,
+      "sha": null
+    },
+    {
+      "file": "public/favicon.svg",
+      "size": 311,
+      "sha": null
+    },
+    {
+      "file": "scripts/test-integration.mjs",
+      "size": 23634,
+      "sha": null
+    },
+    {
+      "file": "test/academy.test.ts",
+      "size": 3370,
+      "sha": null
+    },
+    {
+      "file": "test/classroom-access.test.ts",
+      "size": 5015,
+      "sha": null
+    },
+    {
+      "file": "test/client-api.test.ts",
+      "size": 1487,
+      "sha": null
+    },
+    {
+      "file": "test/core.test.ts",
+      "size": 1930,
+      "sha": null
+    },
+    {
+      "file": "test/credentials.test.ts",
+      "size": 1475,
+      "sha": null
+    },
+    {
+      "file": "test/exam-blueprints.test.ts",
+      "size": 1439,
+      "sha": null
+    },
+    {
+      "file": "test/mastery-cycle.test.ts",
+      "size": 1763,
+      "sha": null
+    },
+    {
+      "file": "test/mastery.test.ts",
+      "size": 1290,
+      "sha": null
+    },
+    {
+      "file": "test/math-response.test.ts",
+      "size": 1828,
+      "sha": null
+    },
+    {
+      "file": "test/mistakes.test.ts",
+      "size": 547,
+      "sha": null
+    },
+    {
+      "file": "test/mock-exams.test.ts",
+      "size": 10641,
+      "sha": null
+    },
+    {
+      "file": "test/revision.test.ts",
+      "size": 1240,
+      "sha": null
+    },
+    {
+      "file": "test/roles.test.ts",
+      "size": 1731,
+      "sha": null
+    },
+    {
+      "file": "test/scoring.test.ts",
+      "size": 2081,
+      "sha": null
+    },
+    {
+      "file": "test/storage.test.ts",
+      "size": 10307,
+      "sha": null
+    },
+    {
+      "file": "test/study.test.ts",
+      "size": 10703,
+      "sha": null
+    },
+    {
+      "file": "test/teacher-bank.test.ts",
+      "size": 1739,
+      "sha": null
+    },
+    {
+      "file": "test/teacher-feedback.test.ts",
+      "size": 482,
+      "sha": null
+    },
+    {
+      "file": "test/teacher-intelligence.test.ts",
+      "size": 1356,
+      "sha": null
+    },
+    {
+      "file": "test/tutor.test.ts",
+      "size": 6297,
+      "sha": null
+    },
+    {
+      "file": "test/workspace-revisions.test.ts",
+      "size": 604,
+      "sha": null
+    },
+    {
+      "file": "test/write-queue.test.ts",
+      "size": 1164,
+      "sha": null
+    },
+    {
+      "file": "tsconfig.json",
+      "size": 706,
+      "sha": null
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 import type { ReviewItem, Section } from "./types.ts";
 
+export type ExamFormat = "compact" | "sat-practice";
+
 export interface ActiveMockExam {
   id: string;
   accessToken: string;
@@ -18,6 +20,7 @@ export interface MockExamModuleResult {
   review: ReviewItem[];
 }
 export interface MockExamResult {
+  format?: ExamFormat;
   id: string;
   startedAt: string;
   completedAt: string;
@@ -36,6 +39,7 @@ export interface ExamPublicQuestion {
   options: string[];
 }
 export interface MockExamView {
+  format?: ExamFormat;
   id: string;
   startedAt: string;
   serverNow: string;

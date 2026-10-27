@@ -43,12 +43,16 @@ export function useWorkspace({
   const [profileName, setProfileName] = useState("");
   const [profileTarget, setProfileTarget] = useState("1500");
   const cloudSkip = useRef(true);
+  const revisionRef = useRef<string | null>(null);
   const cloudWriteQueue = useRef<ReturnType<typeof createWriteQueue<Data>> | null>(null);
   const latestCloudData = useRef<Data | null>(null);
   latestCloudData.current = mode === "cloud" ? data : null;
   if (!cloudWriteQueue.current) {
     cloudWriteQueue.current = createWriteQueue<Data>((snapshot) =>
-      req("/api/workspace", "PUT", { data: snapshot }),
+      req<{revision:string}>("/api/workspace", "PUT", { data: snapshot,
+        expectedRevision: revisionRef.current ?? undefined }).then(result => {
+          revisionRef.current = result.revision;
+        }),
     );
   }
   useEffect(() => {
@@ -59,10 +63,12 @@ export function useWorkspace({
           user: { id: string; name: string; role: AccountRole } | null;
           data?: Data;
           cloudEnabled?: boolean;
+          revision?: string;
         }>("/api/auth/me");
         if (!live) return;
         if (result.user && result.data) {
           setCloudEnabled(true);
+          revisionRef.current = result.revision ?? null;
           setAccountRole(result.user.role);
           cloudSkip.current = true;
           setMode("cloud");
@@ -147,6 +153,7 @@ export function useWorkspace({
   }
   const initLocal = (kind: "local" | "demo") => {
     const fresh = kind === "demo" ? demoData() : emptyData();
+    revisionRef.current = null;
     setData(fresh);
     setMode(kind);
     setAccountRole(null);
@@ -166,7 +173,9 @@ export function useWorkspace({
       const result = await req<{
         user: { id: string; name: string; role: AccountRole };
         data: Data;
+        revision?: string;
       }>(`/api/auth/${authMode}`, "POST", authInput);
+      revisionRef.current = result.revision ?? null;
       setAccountRole(result.user.role);
       cloudSkip.current = true;
       setData(result.data);
@@ -219,6 +228,7 @@ export function useWorkspace({
       }
     } else localStorage.removeItem("sat-studio-mode-v2");
     setMode("auth");
+    revisionRef.current = null;
     setData(null);
     setAccountRole(null);
     setAuthMode("login");

@@ -275,7 +275,8 @@ test("adaptive routing selects new easy or hard section questions after first-mo
   assert.ok(rwLow.every(id=>originals.some(q=>q.id===id && q.section==="rw")));
   assert.ok(rwHigh.every(id=>originals.some(q=>q.id===id && q.section==="rw")));
   const difficulty = (id:string) => originals.find(q=>q.id===id)!.difficulty.toLowerCase();
-  const avg = (ids:string[]) => ids.reduce((sum,id)=>sum+({easy:1,medium:2,hard:3}[difficulty(id)]??0),0)/ids.length;
+  const levels:Record<string,number> = {easy:1,medium:2,hard:3};
+  const avg = (ids:string[]) => ids.reduce((sum,id)=>sum+(levels[difficulty(id)]??0),0)/ids.length;
   assert.ok(avg(rwHigh)>=avg(rwLow));
   const math = selectAdaptiveQuestions(originals,"math",sets.flat(),7,8);
   assert.equal(new Set([...sets[2],...math]).size,16);

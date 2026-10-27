@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateTeacherQuestion, snapshotBankQuestion } from "../lib/domain/teacher-bank.ts";
+import { validateTeacherQuestion, snapshotBankQuestion, type TeacherQuestion } from "../lib/domain/teacher-bank.ts";
 const input = {
   exam: "sat", section: "math", category: "Algebra", difficulty: "Medium",
   passage: "", prompt: "What is the value of x when 2x + 5 = 13?",

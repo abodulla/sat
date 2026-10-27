@@ -6,6 +6,9 @@ import {
   pruneMockExamHistory,
   createExamStartLimiter,
   createExamQuestionSets,
+  createMixedExamQuestionSets,
+  selectAdaptiveMixedMathQuestions,
+  NUMERIC_MATH_PER_MODULE,
   validateExamAnswers,
   gradeExamModule,
   completeExam,
@@ -18,6 +21,8 @@ import {
   selectAdaptiveQuestions,
 } from "../lib/domain/mock-exams.ts";
 import type { Question } from "../lib/domain/types.ts";
+import { mathInputQuestions } from "../lib/domain/math-response.ts";
+import { normalizeStudyData } from "../lib/domain/study.ts";
 const bank: Question[] = Array.from({ length: 40 }, (_, index) => ({
   id: `question-${index}`,
   section: index < 20 ? "rw" : "math",
@@ -343,4 +348,66 @@ test("full-length adaptive routes select different unseen R&W and Math questions
  assert.equal(result.total,98);
  assert.equal(new Set(modules.flatMap(m=>m.review.map(r=>r.id))).size,98);
  assert.equal(normalizeExamData({mockExams:[result]}).mockExams?.[0].format,"sat-adaptive");
+});
+
+test("new SAT-length exams mix 16 choice and 6 original numeric Math items in each module", () => {
+  const original = JSON.parse(readFileSync(new URL("../lib/questions.json", import.meta.url), "utf8")) as Question[];
+  const sets = createMixedExamQuestionSets(original, mathInputQuestions, () => 0.5, "sat-practice");
+  assert.deepEqual(sets.map(ids => ids.length), [27, 27, 22, 22]);
+  assert.equal(NUMERIC_MATH_PER_MODULE, 6);
+  assert.equal(new Set(sets.flat()).size, 98);
+  assert.equal(sets[2].filter(id => mathInputQuestions.some(q => q.id === id)).length, 6);
+  assert.equal(sets[3].filter(id => mathInputQuestions.some(q => q.id === id)).length, 6);
+  const adaptive = createMixedExamQuestionSets(original, mathInputQuestions, () => 0.5, "sat-adaptive");
+  assert.deepEqual(adaptive.map(ids => ids.length), [27, 0, 22, 0]);
+  const other = selectAdaptiveMixedMathQuestions(original, mathInputQuestions, adaptive.flat(), 15, 22);
+  assert.equal(other.length, 22);
+  assert.equal(other.filter(id => mathInputQuestions.some(q => q.id === id)).length, 6);
+  assert.equal(new Set([...adaptive.flat(),...other]).size, 49);
+});
+
+test("numeric Math answers are type-checked, safely graded, and preserved in exam/backup reviews", () => {
+  const original = JSON.parse(readFileSync(new URL("../lib/questions.json", import.meta.url), "utf8")) as Question[];
+  const assigned = [original.find(q => q.section === "math")!, mathInputQuestions[0], mathInputQuestions[9]];
+  assert.deepEqual(validateExamAnswers(assigned, [
+    {id:assigned[0].id,answer:1}, {id:mathInputQuestions[0].id,answer:"9"},
+    {id:mathInputQuestions[9].id,answer:"1/4"}
+  ]), {[assigned[0].id]:1,[mathInputQuestions[0].id]:"9",[mathInputQuestions[9].id]:"1/4"});
+  for (const input of [999, null, "1".repeat(41), "9<script>", "2e4"]) {
+    assert.throws(() => validateExamAnswers([mathInputQuestions[0]], [{id:mathInputQuestions[0].id,answer:input}]),
+      /Invalid numeric/);
+  }
+  assert.throws(() => validateExamAnswers([assigned[0]], [{id:assigned[0].id,answer:"2"}]),
+    /Invalid multiple-choice/);
+  const sets = createMixedExamQuestionSets(original, mathInputQuestions, () => 0.5, "sat-practice");
+  const answers: Record<string,number|string> = {};
+  for (const id of sets[2]) if (mathInputQuestions.some(q => q.id === id)) {
+    const q = mathInputQuestions.find(q => q.id === id)!;
+    answers[id] = q.id === "grid-10" ? "1/4" : String(q.answer);
+  }
+  const reviewed = gradeExamModule(original,sets[2],answers,2,100,false,"sat-practice",mathInputQuestions);
+  assert.equal(reviewed.total,22);
+  const numeric = reviewed.review.filter(q => q.answerType === "numeric");
+  assert.equal(numeric.length,6);
+  assert.ok(numeric.every(q => q.isCorrect));
+  assert.ok(numeric.every(q => q.options.length === 0 && q.numericAnswer && q.numericResponse));
+  const result = completeExam("mixed", "2026-10-27", "2026-10-27", [
+    gradeExamModule(original,sets[0],{},0,10,false,"sat-practice"),
+    gradeExamModule(original,sets[1],{},1,10,false,"sat-practice"),
+    reviewed,
+    gradeExamModule(original,sets[3],{},3,10,false,"sat-practice",mathInputQuestions),
+  ],"sat-practice");
+  const restored = normalizeExamData({mockExams:[result]});
+  assert.equal(restored.mockExams?.[0].total,98);
+  assert.equal(restored.mockExams?.[0].modules[2].review.filter(q => q.answerType === "numeric").length,6);
+  const saved = normalizeStudyData({bookmarks:[{
+    id:numeric[0].id,list:"Math",savedAt:"2026-10-27T00:00:00Z",question:numeric[0],
+  }]});
+  assert.equal(saved.bookmarks?.[0].question.answerType,"numeric");
+  const workspace = normalizeExamData({activeExam:{
+    id:"12345678-1234-1234-1234-123456789abc",
+    accessToken:"a".repeat(64), answers:{[mathInputQuestions[0].id]:"1/4",x:2}, questionIndex:5,
+  }});
+  assert.equal(workspace.activeExam?.answers[mathInputQuestions[0].id],"1/4");
+  assert.equal(workspace.activeExam?.answers.x,2);
 });

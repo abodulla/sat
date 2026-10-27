@@ -425,6 +425,7 @@ export function normalizeExamData(input: Record<string, unknown>): {
       for (const [id, value] of Object.entries(raw).slice(0, 27))
         if (
           /^[\w-]{1,120}$/.test(id) &&
+          !["__proto__", "constructor", "prototype"].includes(id) &&
           (Number.isInteger(value) && Number(value) >= -1 && Number(value) <= 3 ||
            typeof value === "string" && value.length <= 40 && /^[0-9+\-./\s]*$/.test(value))
         )

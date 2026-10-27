@@ -53,7 +53,7 @@ function SavedQuestion({
         ·{" "}
         {question.isCorrect
           ? "Answered correctly"
-          : question.answerType === "numeric" && !question.numericResponse || question.selected === -1
+          : (question.answerType === "numeric" ? !question.numericResponse : question.selected === -1)
             ? "Previously skipped"
             : "Needs another look"}
       </p>

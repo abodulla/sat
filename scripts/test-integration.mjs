@@ -770,6 +770,14 @@ try {
   assert.equal(beforeResume.module, null, "Math requires explicit resume even when break elapsed");
   fullView = await fullCall("POST", { action: "resume", moduleIndex: 2 });
   assert.equal(fullView.module.questions.length, 22);
+  assert.equal(fullView.module.questions.filter(q => q.answerType === "numeric").length, 6);
+  assert.ok(fullView.module.questions.every(q => !("correct" in q) && !("answer" in q)));
+  const sampleNumeric = fullView.module.questions.find(q => q.answerType === "numeric");
+  await fullCall("POST", {action:"save",moduleIndex:2,answers:[{id:sampleNumeric.id,answer:"1/4"}]});
+  const savedNumeric = await fullCall("GET");
+  assert.equal(savedNumeric.module.answers[sampleNumeric.id], "1/4");
+  await fullCall("POST", {action:"save",moduleIndex:2,
+    answers:[{id:sampleNumeric.id,answer:1}]},400);
   assert.equal(fullView.breakUntil, undefined);
   const firstMathDeadline = fullView.module.deadline;
   const idempotentResume = await fullCall("POST", { action: "resume", moduleIndex: 2 });
@@ -779,6 +787,7 @@ try {
   }
   assert.equal(fullView.result.total, 98);
   assert.equal(fullView.result.format, "sat-practice");
+  assert.equal(fullView.result.modules.flatMap(m=>m.review).filter(q=>q.answerType==="numeric").length, 12);
   assert.equal(fullView.module, null);
   assert.equal(fullView.breakUntil, undefined);
   // A second independent SAT-length route must populate second modules only after
@@ -818,11 +827,13 @@ try {
   values.set(adaptiveKey, JSON.stringify(broken));
   adaptiveView = await adaptiveCall({action:"resume",moduleIndex:2});
   assert.equal(adaptiveView.module.questions.length,22);
+  assert.equal(adaptiveView.module.questions.filter(q=>q.answerType==="numeric").length,6);
   adaptiveView = await adaptiveCall({action:"submit",moduleIndex:2,answers:[]});
   assert.equal(adaptiveView.module.questions.length,22);
   adaptiveView = await adaptiveCall({action:"submit",moduleIndex:3,answers:[]});
   assert.equal(adaptiveView.result.format,"sat-adaptive");
   assert.equal(adaptiveView.result.total,98);
+  assert.equal(adaptiveView.result.modules.flatMap(m=>m.review).filter(q=>q.answerType==="numeric").length,12);
   assert.equal(new Set(adaptiveView.result.modules.flatMap(m=>m.review.map(q=>q.id))).size,98);
 
   await request("/api/auth/activate-instructor", {

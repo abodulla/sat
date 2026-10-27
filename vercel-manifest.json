@@ -494,47 +494,47 @@
     {
       "file": "lib/domain/teacher-bank.ts",
       "size": 3527,
-      "sha": null
+      "sha": "97d44ec1fceb4f507b7203a22ec7ec2d981c45bf"
     },
     {
       "file": "lib/domain/teacher-feedback.ts",
       "size": 384,
-      "sha": null
+      "sha": "fb1929999238c820f370fad026a1ac3d04126d15"
     },
     {
       "file": "lib/domain/teacher-intelligence.ts",
       "size": 4551,
-      "sha": null
+      "sha": "1e357f2f3a83e8b37f8bdbb6a8978886d399f48c"
     },
     {
       "file": "lib/domain/types.ts",
       "size": 2036,
-      "sha": null
+      "sha": "8d8850b2aab40546b8d2a3cd83ec27b669407867"
     },
     {
       "file": "lib/domain/workspace-revisions.ts",
       "size": 380,
-      "sha": null
+      "sha": "9e7dc83f8f8a16b1e228b38d2ed4adf08de483bb"
     },
     {
       "file": "lib/domain/workspace.ts",
       "size": 1698,
-      "sha": null
+      "sha": "caf229c2663561d6e36aa2c251df7ac8bbf183b9"
     },
     {
       "file": "lib/graph.ts",
       "size": 2919,
-      "sha": null
+      "sha": "ca54ffacc3e2fea1128a697e44a65f7e2aeabd85"
     },
     {
       "file": "lib/http.ts",
       "size": 1722,
-      "sha": null
+      "sha": "23e4f24c6179000f97107d7e684235201833b97e"
     },
     {
       "file": "lib/questions.json",
       "size": 55276,
-      "sha": null
+      "sha": "e7fed4b3e3575331c3ef25e25765eac2bebba429"
     },
     {
       "file": "lib/questions.ts",

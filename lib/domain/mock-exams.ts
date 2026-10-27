@@ -3,6 +3,7 @@ import type {
   ActiveMockExam,
   MockExamResult,
   MockExamModuleResult,
+  ExamFormat,
 } from "./exam-types.ts";
 
 export const MOCK_EXAM_MODULES = [
@@ -22,10 +23,23 @@ export const MOCK_EXAM_MODULES = [
   { title: "Math · Module 2", section: "math", count: 8, durationSeconds: 720 },
 ] as const;
 
+/** SAT-length, original multiple-choice practice only: no calibrated score or official adaptivity. */
+export const SAT_PRACTICE_MODULES = [
+  { title: "Reading & Writing · Module 1", section: "rw", count: 27, durationSeconds: 32 * 60 },
+  { title: "Reading & Writing · Module 2", section: "rw", count: 27, durationSeconds: 32 * 60 },
+  { title: "Math · Module 1", section: "math", count: 22, durationSeconds: 35 * 60 },
+  { title: "Math · Module 2", section: "math", count: 22, durationSeconds: 35 * 60 },
+] as const;
+
+export function examModules(format: ExamFormat = "compact") {
+  return format === "sat-practice" ? SAT_PRACTICE_MODULES : MOCK_EXAM_MODULES;
+}
+
 /** Select once on the server; modules never repeat a question within an attempt. */
 export function createExamQuestionSets(
   bank: Question[],
   random = Math.random,
+  format: ExamFormat = "compact",
 ): string[][] {
   const pools = {
     rw: bank.filter((q) => q.section === "rw"),
@@ -37,7 +51,7 @@ export function createExamQuestionSets(
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
   const offsets = { rw: 0, math: 0 };
-  return MOCK_EXAM_MODULES.map((module) => {
+  return examModules(format).map((module) => {
     const selected = pools[module.section].slice(
       offsets[module.section],
       offsets[module.section] + module.count,
@@ -80,8 +94,9 @@ export function gradeExamModule(
   index: number,
   seconds: number,
   timedOut: boolean,
+  format: ExamFormat = "compact",
 ): MockExamModuleResult {
-  const module = MOCK_EXAM_MODULES[index];
+  const module = examModules(format)[index];
   if (!module) throw Error("Invalid exam module.");
   const review: ReviewItem[] = ids.map((id) => {
     const q = bank.find((q) => q.id === id);
@@ -117,8 +132,10 @@ export function completeExam(
   startedAt: string,
   completedAt: string,
   modules: MockExamModuleResult[],
+  format: ExamFormat = "compact",
 ): MockExamResult {
   return {
+    ...(format === "sat-practice" ? { format } : {}),
     id,
     startedAt,
     completedAt,
@@ -217,13 +234,15 @@ export function normalizeExamData(input: Record<string, unknown>): {
           record.modules.length !== 4
         )
           return [];
+        const format: ExamFormat = record.format === "sat-practice" ? "sat-practice" : "compact";
+        const definitions = examModules(format);
         const modules: MockExamModuleResult[] = [];
-        for (let index = 0; index < 4; index++) {
+        for (let index = 0; index < definitions.length; index++) {
           const raw = object(record.modules[index]);
           if (
             !raw ||
             !Array.isArray(raw.review) ||
-            raw.review.length !== MOCK_EXAM_MODULES[index].count
+            raw.review.length !== definitions[index].count
           )
             return [];
           const review = raw.review.map(normalizeReview);
@@ -231,12 +250,12 @@ export function normalizeExamData(input: Record<string, unknown>): {
           const valid = review as ReviewItem[];
           modules.push({
             index,
-            title: MOCK_EXAM_MODULES[index].title,
-            section: MOCK_EXAM_MODULES[index].section,
+            title: definitions[index].title,
+            section: definitions[index].section,
             correct: valid.filter((q) => q.isCorrect).length,
             total: valid.length,
             seconds: Math.min(
-              MOCK_EXAM_MODULES[index].durationSeconds,
+              definitions[index].durationSeconds,
               Math.max(0, Number(raw.seconds) || 0),
             ),
             timedOut: raw.timedOut === true,
@@ -249,6 +268,7 @@ export function normalizeExamData(input: Record<string, unknown>): {
             String(record.startedAt),
             String(record.completedAt),
             modules,
+            format,
           ),
         ];
       }),

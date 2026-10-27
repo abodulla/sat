@@ -1566,5 +1566,229 @@
     ],
     "correct": 1,
     "explanation": "Subtract 30% of $220. The final price is $154."
+  },
+  {
+    "id": "rw-rework-041",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Easy",
+    "passage": "The archaeologist described the new evidence as tentative because only a small portion of the site had been excavated.",
+    "prompt": "As used in the text, 'tentative' most nearly means",
+    "options": [
+      "provisional",
+      "unrelated",
+      "final",
+      "widely publicized"
+    ],
+    "correct": 0,
+    "explanation": "The limited excavation makes the conclusion provisional rather than final."
+  },
+  {
+    "id": "rw-rework-042",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "passage": "In her review of the novel, the critic first praises its vivid setting. She then notes that its central mystery is resolved too quickly to feel satisfying.",
+    "prompt": "What is the primary function of the second sentence?",
+    "options": [
+      "To introduce the novel's author",
+      "To qualify the critic's initial praise",
+      "To describe the setting in greater detail",
+      "To compare the novel with a different work"
+    ],
+    "correct": 1,
+    "explanation": "The critic balances an earlier compliment with a limitation of the novel."
+  },
+  {
+    "id": "rw-rework-043",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "passage": "The community garden yielded enough vegetables to supply the neighborhood pantry throughout the summer.",
+    "prompt": "As used in the text, 'yielded' most nearly means",
+    "options": [
+      "requested",
+      "borrowed",
+      "produced",
+      "discarded"
+    ],
+    "correct": 2,
+    "explanation": "The garden produced vegetables that could be supplied to the pantry."
+  },
+  {
+    "id": "rw-rework-044",
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Hard",
+    "passage": "Some observers describe the restored wetland as an ecological success because birds have returned. Researchers caution, however, that the water's chemical composition has not yet returned to preindustrial levels.",
+    "prompt": "How do the researchers' comments relate to the observers' assessment?",
+    "options": [
+      "They identify an additional factor that complicates the assessment.",
+      "They prove that no birds have returned.",
+      "They explain how preindustrial measurements were collected.",
+      "They suggest that wetland restoration is unnecessary."
+    ],
+    "correct": 0,
+    "explanation": "The restoration has one positive sign, but water chemistry shows that ecological recovery is not complete."
+  },
+  {
+    "id": "rw-rework-045",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Easy",
+    "passage": "At a school, 24 of the 60 students surveyed said they usually walked to school. The other students reported using a different form of transportation.",
+    "prompt": "Which statement is supported by the data?",
+    "options": [
+      "Exactly half of the students walked to school.",
+      "Fewer than half of the students walked to school.",
+      "All students walked to school.",
+      "More than 50 students walked to school."
+    ],
+    "correct": 1,
+    "explanation": "24 is less than half of 60, so fewer than half reported walking."
+  },
+  {
+    "id": "rw-rework-046",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "passage": "Researchers compared seedlings grown in identical soil under blue, red, and white light. After four weeks, the average heights were 11 cm, 8 cm, and 10 cm, respectively.",
+    "prompt": "Which statement best summarizes the results?",
+    "options": [
+      "Seedlings under red light were tallest.",
+      "Seedlings under white light were shorter than those under red light.",
+      "Seedlings under blue light had the greatest average height.",
+      "Light color had no relationship to average height."
+    ],
+    "correct": 2,
+    "explanation": "The average height under blue light was 11 cm, greater than 10 cm and 8 cm."
+  },
+  {
+    "id": "rw-rework-047",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "passage": "A town installed new bicycle lanes. The next year, bicycle commuting increased, but gasoline prices also rose sharply during that period.",
+    "prompt": "Which conclusion is most justified by the information?",
+    "options": [
+      "The bicycle lanes alone caused the entire increase.",
+      "The increase cannot have been affected by gasoline prices.",
+      "The change in commuting could have more than one contributing cause.",
+      "The town removed all car lanes."
+    ],
+    "correct": 2,
+    "explanation": "Because multiple conditions changed, the information does not establish a single cause."
+  },
+  {
+    "id": "rw-rework-048",
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "passage": "A museum recorded 320 visitors in January and 400 in February. Admission prices and opening hours stayed the same during both months.",
+    "prompt": "Which finding is directly supported?",
+    "options": [
+      "February attendance was 80 visitors higher than January attendance.",
+      "The museum made twice as much money in February.",
+      "Every visitor in January returned in February.",
+      "Longer opening hours increased February attendance."
+    ],
+    "correct": 0,
+    "explanation": "400 minus 320 equals 80. The other claims require information not supplied."
+  },
+  {
+    "id": "rw-rework-049",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "passage": "The collection of rare maps, along with two handwritten journals, ____ stored in a climate-controlled room.",
+    "prompt": "Which choice completes the sentence so that it conforms to Standard English conventions?",
+    "options": [
+      "are",
+      "were",
+      "is",
+      "have been"
+    ],
+    "correct": 2,
+    "explanation": "The singular subject 'collection' takes the singular verb 'is'; the intervening phrase does not change agreement."
+  },
+  {
+    "id": "rw-rework-050",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "passage": "The battery had reached the end of its useful life ____ the engineers replaced it before the next test.",
+    "prompt": "Which choice completes the sentence so that it conforms to Standard English conventions?",
+    "options": [
+      ", therefore",
+      "; therefore,",
+      " therefore,",
+      "; therefore"
+    ],
+    "correct": 1,
+    "explanation": "The two independent clauses are joined with a semicolon, and 'therefore' is followed by a comma."
+  },
+  {
+    "id": "rw-rework-051",
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "passage": "After analyzing the survey responses, ____",
+    "prompt": "Which choice completes the sentence so that it conforms to Standard English conventions?",
+    "options": [
+      "a pattern of student preferences was identified by the researcher.",
+      "the student preferences showed a clear pattern to the researcher.",
+      "the researcher identified a pattern of student preferences.",
+      "there was a pattern of student preferences."
+    ],
+    "correct": 2,
+    "explanation": "The introductory modifying phrase must logically describe the person doing the analyzing: the researcher."
+  },
+  {
+    "id": "rw-rework-052",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Easy",
+    "passage": "The first prototype was inexpensive to produce. ____, it failed several durability tests, so the team revised its design.",
+    "prompt": "Which choice most logically completes the text?",
+    "options": [
+      "For example",
+      "Similarly",
+      "However",
+      "As a result"
+    ],
+    "correct": 2,
+    "explanation": "'However' signals a contrast between the prototype's low cost and its poor durability."
+  },
+  {
+    "id": "rw-rework-053",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "passage": "A student has taken these notes: (1) A school installed rainwater tanks in 2024. (2) The tanks collect water from the roof. (3) Collected water is used to irrigate the school garden. The student wants to explain the tanks' purpose.",
+    "prompt": "Which choice most effectively uses relevant information from the notes to accomplish the goal?",
+    "options": [
+      "The school installed equipment in 2024.",
+      "The school's 2024 rainwater tanks collect roof runoff for garden irrigation.",
+      "The school has a roof and a garden.",
+      "Rainwater tanks can be installed in many buildings."
+    ],
+    "correct": 1,
+    "explanation": "This choice clearly connects collection from the roof with the intended use of irrigation."
+  },
+  {
+    "id": "rw-rework-054",
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Hard",
+    "passage": "An engineer tested three bridge designs. Design A supported 800 newtons, design B supported 1,050 newtons, and design C supported 950 newtons before bending.",
+    "prompt": "The writer wants to emphasize which design supported the greatest load. Which choice best accomplishes the goal?",
+    "options": [
+      "Several designs were tested by an engineer.",
+      "Design C bent after supporting 950 newtons.",
+      "All three bridges supported at least 800 newtons.",
+      "Design B supported the greatest load at 1,050 newtons."
+    ],
+    "correct": 3,
+    "explanation": "Design B has the largest recorded load, and this wording emphasizes that comparison."
   }
 ]

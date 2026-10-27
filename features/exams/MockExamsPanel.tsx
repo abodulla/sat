@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { Head, Note } from "@/features/academy/shared";
 import type { Data, ReviewItem } from "@/lib/core";
-import { MOCK_EXAM_MODULES } from "@/lib/domain/mock-exams";
+import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
 
@@ -37,11 +37,11 @@ export function MockExamsPanel(props: Props) {
       <>
         <Head
           title="Mock exam results"
-          description="Review accuracy across your four practice modules. These are not official SAT scaled scores."
+          description="Review accuracy across all four practice modules. These are original practice questions, not official SAT scaled scores."
         />
         <section className="card exam-result-summary">
           <div>
-            <span className="muted">Overall accuracy</span>
+            <span className="muted">{selectedResult.format === "sat-practice" ? "SAT-length practice accuracy" : "Compact mock accuracy"}</span>
             <h3>
               {Math.round(
                 (selectedResult.correct / selectedResult.total) * 100,
@@ -239,7 +239,7 @@ export function MockExamsPanel(props: Props) {
     <>
       <Head
         title="Timed mock exams"
-        description="Build exam stamina with four original SAT-style practice modules, followed by a full answer review."
+        description="Choose a quick 32-question mock or a 98-question SAT-length practice. Both use original questions and include answer review."
       />
       {error && (
         <div className="notice" role="alert">
@@ -283,6 +283,40 @@ export function MockExamsPanel(props: Props) {
           finish it within 24 hours.
         </Note>
       </section>
+      <section className="card">
+        <div className="card-title">
+          <h3>Full-length SAT-style practice</h3>
+          <span className="tag lime">98 QUESTIONS · 134 MINUTES</span>
+        </div>
+        <p className="muted">
+          Practice with 54 Reading &amp; Writing and 44 Math questions across
+          four timed modules. This is an <strong>independently written,
+          nonadaptive, multiple-choice-only</strong> SAT-length exercise.
+          It does not include student-produced Math responses or College Board
+          scaled scoring. For authentic adaptive practice, use Bluebook below.
+        </p>
+        <div className="exam-module-grid">
+          {SAT_PRACTICE_MODULES.map((item, index) => (
+            <div className="exam-module-description" key={item.title}>
+              <strong>{index + 1}. {item.title}</strong>
+              <p>{item.count} questions · {item.durationSeconds / 60} minutes</p>
+            </div>
+          ))}
+        </div>
+        <button
+          className="btn primary"
+          disabled={busy}
+          onClick={() => void controller.start("sat-practice")}
+        >
+          <Play size={16} />
+          {busy ? "Preparing SAT-length practice…" : "Start 98-question practice"}
+        </button>
+        <Note>
+          Questions do not repeat within one attempt. Your result reports accuracy,
+          not a predicted SAT score. Each module starts when the previous one is
+          submitted; saved attempts expire after 24 hours.
+        </Note>
+      </section>
       <section className="card exam-history">
         <h3>Previous mock exams</h3>
         {(data.mockExams ?? []).length ? (
@@ -295,7 +329,7 @@ export function MockExamsPanel(props: Props) {
               >
                 <span>
                   {new Date(result.completedAt).toLocaleDateString()} ·{" "}
-                  {result.correct}/{result.total} correct
+                  {result.correct}/{result.total} correct · {result.format === "sat-practice" ? "SAT-length" : "Compact"}
                 </span>
                 <span>
                   Review results <ChevronRight size={16} />

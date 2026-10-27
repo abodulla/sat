@@ -8,7 +8,7 @@ export interface ExamBlueprint {
 export const EXAM_BLUEPRINTS: readonly ExamBlueprint[] = [
   {
     id:"sat", title:"Digital SAT",adaptive:true,
-    description:"The official SAT has adaptive second modules and includes Math student-produced responses. SAT Studio's current compact practice does not reproduce official scoring or adaptive behavior.",
+    description:"The official SAT has adaptive second modules and includes Math student-produced responses. SAT Studio offers SAT-length, independently written multiple-choice practice, without official scoring, student-produced Math responses, or adaptive routing.",
     sourceUrl:"https://satsuite.collegeboard.org/sat/whats-on-the-test/structure",
     modules:[
       {title:"Reading & Writing 1",section:"rw",questions:27,minutes:32},

@@ -130,14 +130,14 @@ export function useMockExam({ data, onChange, onToast }: Props) {
   const remaining = exam?.module
     ? Math.max(0, Math.ceil((Date.parse(exam.module.deadline) - now) / 1000))
     : 0;
-  const start = async () => {
+  const start = async (format: "compact" | "sat-practice" = "compact") => {
     setBusy(true);
     setError("");
     try {
       const result = await examRequest<{
         accessToken: string;
         exam: MockExamView;
-      }>("/api/exams", undefined, { action: "start" });
+      }>("/api/exams", undefined, { action: "start", format });
       if (!mounted.current) return;
       setSelectedResult(null);
       queue.current = Promise.resolve();

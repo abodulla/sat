@@ -19,16 +19,18 @@ import {
   completeExam,
   createExamQuestionSets,
   gradeExamModule,
-  MOCK_EXAM_MODULES,
+  examModules,
   validateExamAnswers,
 } from "../domain/mock-exams";
 import type {
+  ExamFormat,
   MockExamModuleResult,
   MockExamResult,
   MockExamView,
 } from "../domain/exam-types";
 
 interface ExamSession {
+  format?: ExamFormat;
   id: string;
   tokenHash: string;
   startedAt: string;
@@ -106,13 +108,16 @@ async function load(id: string, token: string) {
   return structuredClone(session);
 }
 function view(session: ExamSession): MockExamView {
-  const module = MOCK_EXAM_MODULES[session.moduleIndex];
+  const format = session.format ?? "compact";
+  const definitions = examModules(format);
+  const module = definitions[session.moduleIndex];
   return {
+    format,
     id: session.id,
     startedAt: session.startedAt,
     serverNow: new Date().toISOString(),
     moduleIndex: session.moduleIndex,
-    totalModules: MOCK_EXAM_MODULES.length,
+    totalModules: definitions.length,
     completedModules: session.modules.map(({ title, correct, total }) => ({
       title,
       correct,
@@ -150,17 +155,18 @@ async function locked<T>(id: string, operation: () => Promise<T>): Promise<T> {
     if (pending.get(id) === next) pending.delete(id);
   }
 }
-export async function startMockExam() {
+export async function startMockExam(format: ExamFormat = "compact") {
   const now = new Date().toISOString(),
     accessToken = randomBytes(32).toString("hex");
   const session: ExamSession = {
+    format,
     id: randomUUID(),
     tokenHash: digest(accessToken),
     startedAt: now,
     expiresAt: Date.now() + SESSION_SECONDS * 1000,
     moduleIndex: 0,
     moduleStartedAt: now,
-    questionSets: createExamQuestionSets(questions),
+    questionSets: createExamQuestionSets(questions, Math.random, format),
     answers: {},
     modules: [],
     result: null,
@@ -181,10 +187,12 @@ export async function updateMockExam(
     mutateExamSnapshot(
       () => load(id, token),
       (session) => {
+        const format = session.format ?? "compact";
+        const definitions = examModules(format);
         if (
           !Number.isInteger(input.moduleIndex) ||
           Number(input.moduleIndex) < 0 ||
-          Number(input.moduleIndex) >= MOCK_EXAM_MODULES.length
+          Number(input.moduleIndex) >= definitions.length
         )
           throw Error("Invalid exam module.");
         if (Number(input.moduleIndex) < session.moduleIndex)
@@ -193,7 +201,7 @@ export async function updateMockExam(
           throw Error("This exam module is not active.");
         if (input.action !== "save" && input.action !== "submit")
           throw Error("Unknown exam action.");
-        const module = MOCK_EXAM_MODULES[session.moduleIndex],
+        const module = definitions[session.moduleIndex],
           now = Date.now();
         const deadline =
           Date.parse(session.moduleStartedAt) + module.durationSeconds * 1000;
@@ -218,17 +226,19 @@ export async function updateMockExam(
               session.moduleIndex,
               seconds,
               now >= deadline,
+              format,
             ),
           );
           session.moduleIndex++;
           session.answers = {};
           session.moduleStartedAt = new Date(now).toISOString();
-          if (session.moduleIndex === MOCK_EXAM_MODULES.length)
+          if (session.moduleIndex === definitions.length)
             session.result = completeExam(
               session.id,
               session.startedAt,
               new Date(now).toISOString(),
               session.modules,
+              format,
             );
         }
         return { replacement: session, value: view(session) };

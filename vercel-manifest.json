@@ -314,47 +314,47 @@
     {
       "file": "features/studio/views/AuthView.tsx",
       "size": 9347,
-      "sha": null
+      "sha": "9839b01877955a7ff84e29a89fc6dfbb6fe0bef5"
     },
     {
       "file": "features/studio/views/CalculatorView.tsx",
       "size": 136,
-      "sha": null
+      "sha": "4fc8a64813b15bde394647d72995a62635b9a1e2"
     },
     {
       "file": "features/studio/views/ClassroomsView.tsx",
       "size": 1566,
-      "sha": null
+      "sha": "d462ba43ac9d554475cb2f3d7d754d3372c20d19"
     },
     {
       "file": "features/studio/views/DailyView.tsx",
       "size": 373,
-      "sha": null
+      "sha": "ecd8d44b0d2e64d5a507e509192ecb5ef7f410cc"
     },
     {
       "file": "features/studio/views/DashboardView.tsx",
       "size": 5975,
-      "sha": null
+      "sha": "e172707feb987b719431b6f2786a1d219f5a6400"
     },
     {
       "file": "features/studio/views/HistoryView.tsx",
       "size": 3881,
-      "sha": null
+      "sha": "b72ad5404fb42c34187c8b7ad2dec6852d7da0af"
     },
     {
       "file": "features/studio/views/InsightsView.tsx",
       "size": 320,
-      "sha": null
+      "sha": "c0a6d67d46a11667ca29c12d731f69445e3561b4"
     },
     {
       "file": "features/studio/views/MistakesView.tsx",
       "size": 802,
-      "sha": null
+      "sha": "6465fd8c08c738ff2adad92b2dd8821dbe4fe11e"
     },
     {
       "file": "features/studio/views/PlanView.tsx",
       "size": 7664,
-      "sha": null
+      "sha": "1fce17ad8724eb78b2dd36f8fb123d845a4ae67c"
     },
     {
       "file": "features/studio/views/PracticeView.tsx",

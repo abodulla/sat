@@ -179,47 +179,47 @@
     {
       "file": "features/academy/tutor.css",
       "size": 2283,
-      "sha": null
+      "sha": "bfb3c632136992c50f4ec48b86fffef907a1b52e"
     },
     {
       "file": "features/academy/useTutorChat.ts",
       "size": 3178,
-      "sha": null
+      "sha": "5fb2e60025bd37becad03501d88e1d9b2a0905a8"
     },
     {
       "file": "features/classrooms/AssignmentComposer.tsx",
       "size": 9001,
-      "sha": null
+      "sha": "119683d716af9937c962208d45172932274db050"
     },
     {
       "file": "features/classrooms/ClassroomAttempt.tsx",
       "size": 2790,
-      "sha": null
+      "sha": "caeebf667b18be01c07ea49808f29bce34f4099d"
     },
     {
       "file": "features/classrooms/ClassroomDetail.tsx",
       "size": 15021,
-      "sha": null
+      "sha": "7266063a140095cfe44961399dca439c1633b101"
     },
     {
       "file": "features/classrooms/ClassroomFiles.tsx",
       "size": 7264,
-      "sha": null
+      "sha": "281076dc0cd0e90fd672a696067324dbde179374"
     },
     {
       "file": "features/classrooms/ClassroomList.tsx",
       "size": 7421,
-      "sha": null
+      "sha": "3cf73031b2888b0c18b62a32b7909c0212cde241"
     },
     {
       "file": "features/classrooms/ClassroomsPanel.tsx",
       "size": 1299,
-      "sha": null
+      "sha": "b6e3c57cd93f7c46cc9867dfb370113a7a6dd57b"
     },
     {
       "file": "features/classrooms/MembershipRequests.tsx",
       "size": 2315,
-      "sha": null
+      "sha": "580c45bd07666e4b83db5f12a71540464734f20a"
     },
     {
       "file": "features/classrooms/TeacherFeedbackPanel.tsx",

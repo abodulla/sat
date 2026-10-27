@@ -180,7 +180,7 @@ export function validateExamAnswers(
       result[q.id] = answer.answer;
     } else {
       if (typeof answer.answer !== "string" || answer.answer.length > 40 ||
-          !/^[0-9+\\-./\\s]*$/.test(answer.answer))
+          !/^[0-9+\-./\s]*$/.test(answer.answer))
         throw Error("Invalid numeric exam answer.");
       result[q.id] = answer.answer;
     }
@@ -426,7 +426,7 @@ export function normalizeExamData(input: Record<string, unknown>): {
         if (
           /^[\w-]{1,120}$/.test(id) &&
           (Number.isInteger(value) && Number(value) >= -1 && Number(value) <= 3 ||
-           typeof value === "string" && value.length <= 40 && /^[0-9+\\-./\\s]*$/.test(value))
+           typeof value === "string" && value.length <= 40 && /^[0-9+\-./\s]*$/.test(value))
         )
           answers[id] = typeof value === "string" ? value : Number(value);
     normalized.activeExam = {

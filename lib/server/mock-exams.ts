@@ -6,6 +6,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { questions, publicQuestion } from "../questions";
+import { mathInputQuestions } from "../domain/math-response";
 import {
   cloudEnabled,
   kvGet,
@@ -18,6 +19,8 @@ import {
   mutateExamSnapshot,
   completeExam,
   createExamQuestionSets,
+  createMixedExamQuestionSets,
+  selectAdaptiveMixedMathQuestions,
   gradeExamModule,
   examModules,
   selectAdaptiveQuestions,
@@ -36,6 +39,7 @@ interface ExamSession {
   format?: ExamFormat;
   /** Versioned opt-in: pre-upgrade sessions never gain a surprise break. */
   breakMode?: "sat-10m";
+  mathInputMode?: "mixed-v1";
   /** While present, Math questions remain hidden and its timer has not started. */
   breakUntil?: string;
   id: string;
@@ -45,7 +49,7 @@ interface ExamSession {
   moduleIndex: number;
   moduleStartedAt: string;
   questionSets: string[][];
-  answers: Record<string, number>;
+  answers: Record<string, number | string>;
   modules: MockExamModuleResult[];
   result: MockExamResult | null;
 }
@@ -140,9 +144,19 @@ function view(session: ExamSession): MockExamView {
             Date.parse(session.moduleStartedAt) + module.durationSeconds * 1000,
           ).toISOString(),
           durationSeconds: module.durationSeconds,
-          questions: session.questionSets[session.moduleIndex].map((id) =>
-            publicQuestion(questions.find((q) => q.id === id)!),
-          ),
+          questions: session.questionSets[session.moduleIndex].map(id => {
+            const numeric = session.mathInputMode === "mixed-v1"
+              ? mathInputQuestions.find(q => q.id === id) : undefined;
+            if (numeric) return {
+              id: numeric.id, section: "math" as const,
+              category: numeric.category, difficulty: "Medium",
+              passage: "", prompt: numeric.prompt, options: [],
+              answerType: "numeric" as const,
+            };
+            const choice = questions.find(q => q.id === id);
+            if (!choice) throw Error("Exam question is unavailable.");
+            return publicQuestion(choice);
+          }),
           answers: session.answers,
         }
       : null,
@@ -170,13 +184,16 @@ export async function startMockExam(format: ExamFormat = "compact") {
   const session: ExamSession = {
     format,
     ...((format === "sat-practice" || format === "sat-adaptive") ? { breakMode: "sat-10m" as const } : {}),
+    ...((format === "sat-practice" || format === "sat-adaptive") ? { mathInputMode: "mixed-v1" as const } : {}),
     id: randomUUID(),
     tokenHash: digest(accessToken),
     startedAt: now,
     expiresAt: Date.now() + SESSION_SECONDS * 1000,
     moduleIndex: 0,
     moduleStartedAt: now,
-    questionSets: createExamQuestionSets(questions, Math.random, format),
+    questionSets: format === "sat-practice" || format === "sat-adaptive"
+      ? createMixedExamQuestionSets(questions, mathInputQuestions, Math.random, format)
+      : createExamQuestionSets(questions, Math.random, format),
     answers: {},
     modules: [],
     result: null,
@@ -227,9 +244,14 @@ export async function updateMockExam(
         const deadline =
           Date.parse(session.moduleStartedAt) + module.durationSeconds * 1000;
         if (now < deadline) {
-          const assigned = session.questionSets[session.moduleIndex].map((id) =>
-            questions.find((q) => q.id === id)!,
-          );
+          const assigned = session.questionSets[session.moduleIndex].map(id => {
+            const choice = questions.find(q => q.id === id);
+            const numeric = session.mathInputMode === "mixed-v1"
+              ? mathInputQuestions.find(q => q.id === id) : undefined;
+            const item = choice ?? numeric;
+            if (!item) throw Error("Exam question is unavailable.");
+            return item;
+          });
           session.answers = validateExamAnswers(assigned, input.answers);
         }
         if (input.action === "save" && now >= deadline)
@@ -248,18 +270,22 @@ export async function updateMockExam(
               seconds,
               now >= deadline,
               format,
+              session.mathInputMode === "mixed-v1" ? mathInputQuestions : [],
             ),
           );
           if ((format === "adaptive-practice" || format === "sat-adaptive") && (session.moduleIndex === 0 || session.moduleIndex === 2)) {
             const firstModule = session.modules[session.modules.length - 1];
-            session.questionSets[session.moduleIndex + 1] = selectAdaptiveQuestions(
-              questions,
-              firstModule.section,
-              session.questionSets.flat(),
-              firstModule.correct,
-              firstModule.total,
-              definitions[session.moduleIndex + 1].count,
-            );
+            session.questionSets[session.moduleIndex + 1] =
+              session.mathInputMode === "mixed-v1" && firstModule.section === "math"
+                ? selectAdaptiveMixedMathQuestions(
+                    questions, mathInputQuestions, session.questionSets.flat(),
+                    firstModule.correct, firstModule.total,
+                  )
+                : selectAdaptiveQuestions(
+                    questions, firstModule.section, session.questionSets.flat(),
+                    firstModule.correct, firstModule.total,
+                    definitions[session.moduleIndex + 1].count,
+                  );
           }
           const breakUntil = scheduledSatBreak(
             format, session.breakMode === "sat-10m", session.moduleIndex, now,

@@ -169,7 +169,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       setBusy(false);
     }
   };
-  const answer = (id: string, value: number) => {
+  const answer = (id: string, value: number | string) => {
     const session = current.current.data.activeExam;
     if (!session || !exam?.module || remaining <= 0 || submitting.current)
       return;

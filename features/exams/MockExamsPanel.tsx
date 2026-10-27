@@ -39,8 +39,13 @@ export function MockExamsPanel(props: Props) {
     flaggedIds.includes(q.id) ? [index] : [],
   ) ?? [];
   const unansweredIndexes = module?.questions.flatMap((q, index) =>
-    data.activeExam?.answers[q.id] === undefined ? [index] : [],
+    data.activeExam?.answers[q.id] === undefined ||
+    data.activeExam?.answers[q.id] === "" ? [index] : [],
   ) ?? [];
+  const answeredCount = module?.questions.filter(q => {
+    const answer = data.activeExam?.answers[q.id];
+    return answer !== undefined && answer !== "";
+  }).length ?? 0;
   if (selectedResult)
     return (
       <>
@@ -95,9 +100,12 @@ export function MockExamsPanel(props: Props) {
                 <h4>{q.prompt}</h4>
                 <p>
                   Your answer:{" "}
-                  {q.selected < 0 ? "Unanswered" : q.options[q.selected]}
+                  {q.answerType === "numeric"
+                    ? (q.numericResponse || "Unanswered")
+                    : q.selected < 0 ? "Unanswered" : q.options[q.selected]}
                 </p>
-                <p>Correct answer: {q.options[q.correct]}</p>
+                <p>Correct answer: {q.answerType === "numeric"
+                  ? q.numericAnswer : q.options[q.correct]}</p>
                 <p className="muted">{q.explanation}</p>
                 {props.onBookmark && (
                   <button
@@ -184,7 +192,7 @@ export function MockExamsPanel(props: Props) {
                 {clock(remaining)}
               </strong>
               <span>
-                {Object.keys(data.activeExam.answers).length}/
+                {answeredCount}/
                 {module.questions.length} answered · {flaggedIndexes.length} flagged
               </span>
             </section>
@@ -243,6 +251,23 @@ export function MockExamsPanel(props: Props) {
                   <p className="passage">{question.passage}</p>
                 )}
                 <h3>{question.prompt}</h3>
+                {question.answerType === "numeric" ? (
+                  <label className="field">
+                    <span>Student-produced Math answer (integer, decimal or fraction)</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      maxLength={40}
+                      aria-label="Math student-produced response"
+                      placeholder="e.g. 3/4 or 0.75"
+                      value={typeof data.activeExam?.answers[question.id] === "string"
+                        ? data.activeExam.answers[question.id] as string : ""}
+                      disabled={busy || remaining === 0}
+                      onChange={event => controller.answer(question.id, event.target.value)}
+                    />
+                  </label>
+                ) : (
                 <div className="academy-choices">
                   {question.options.map((option, index) => (
                     <button
@@ -258,6 +283,7 @@ export function MockExamsPanel(props: Props) {
                     </button>
                   ))}
                 </div>
+                )}
                 <div className="exam-question-actions">
                   <button
                     className="btn ghost"
@@ -363,9 +389,9 @@ export function MockExamsPanel(props: Props) {
         <p className="muted">
           Practice with 54 Reading &amp; Writing and 44 Math questions across
           four timed modules. This is an <strong>independently written,
-          nonadaptive, multiple-choice-only</strong> SAT-length exercise.
-          It does not include student-produced Math responses or College Board
-          scaled scoring. For authentic adaptive practice, use Bluebook below.
+          nonadaptive</strong> SAT-length exercise.
+          New attempts contain six student-produced Math responses per Math module.
+          It does not include College Board scaled scoring. For authentic adaptive practice, use Bluebook below.
         </p>
         <div className="exam-module-grid">
           {SAT_PRACTICE_MODULES.map((item, index) => (
@@ -401,7 +427,7 @@ export function MockExamsPanel(props: Props) {
           questions for the second module based on accuracy. A 10-minute
           break separates Reading &amp; Writing from Math. This is original,
           independent practice—not official adaptive routing or calibrated
-          SAT scoring. Math numeric-entry items are not yet included.
+          SAT scoring. New attempts contain six numeric-entry Math questions per module.
         </p>
         <button className="btn primary" disabled={busy}
           onClick={() => void controller.start("sat-adaptive")}>

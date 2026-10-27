@@ -1,6 +1,7 @@
 "use client";
 import { type Mode } from "@/features/studio/model";
 import { request as req } from "@/lib/client/api";
+import { createWriteQueue } from "@/lib/client/write-queue";
 import type { Data } from "@/lib/core";
 import { demoData, emptyData, parseImport, validTarget } from "@/lib/core";
 import type { AccountRole } from "@/lib/roles";
@@ -42,6 +43,14 @@ export function useWorkspace({
   const [profileName, setProfileName] = useState("");
   const [profileTarget, setProfileTarget] = useState("1500");
   const cloudSkip = useRef(true);
+  const cloudWriteQueue = useRef<ReturnType<typeof createWriteQueue<Data>> | null>(null);
+  const latestCloudData = useRef<Data | null>(null);
+  latestCloudData.current = mode === "cloud" ? data : null;
+  if (!cloudWriteQueue.current) {
+    cloudWriteQueue.current = createWriteQueue<Data>((snapshot) =>
+      req("/api/workspace", "PUT", { data: snapshot }),
+    );
+  }
   useEffect(() => {
     let live = true;
     (async () => {
@@ -109,10 +118,13 @@ export function useWorkspace({
     }
     setSaving(true);
     const timer = setTimeout(() => {
-      req<{ ok: boolean }>("/api/workspace", "PUT", { data })
-        .then(() => setSaving(false))
+      cloudWriteQueue.current!
+        .enqueue(data)
+        .then(() => {
+          if (latestCloudData.current === data) setSaving(false);
+        })
         .catch((e: Error) => {
-          setSaving(false);
+          if (latestCloudData.current === data) setSaving(false);
           showToast(`Cloud save failed: ${e.message}`, true);
         });
     }, 650);
@@ -120,6 +132,16 @@ export function useWorkspace({
       clearTimeout(timer);
     };
   }, [data, mode, showToast]);
+  // Warn before closing the tab if there is a cloud update still pending.
+  useEffect(() => {
+    if (mode !== "cloud" || !saving) return;
+    const warnOnExit = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnOnExit);
+    return () => window.removeEventListener("beforeunload", warnOnExit);
+  }, [mode, saving]);
   function changeData(update: (previous: Data) => Data) {
     setData((prev) => (prev ? update(prev) : prev));
   }
@@ -187,9 +209,12 @@ export function useWorkspace({
   const logout = async () => {
     if (mode === "cloud") {
       try {
+        // Persist the latest state, even when the 650 ms debounce has not fired.
+        // The queue also waits for any older request to complete first.
+        if (data) await cloudWriteQueue.current!.enqueue(data);
         await req("/api/auth/logout", "POST", {});
       } catch (e) {
-        showToast((e as Error).message, true);
+        showToast(`Could not safely sign out: ${(e as Error).message}`, true);
         return;
       }
     } else localStorage.removeItem("sat-studio-mode-v2");

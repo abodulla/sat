@@ -20,8 +20,8 @@ test("teacher bank rejects invalid answer keys and missing permissions", () => {
   assert.throws(() => validateTeacherQuestion({...input, options: ["1"]}), /four answers/);
 });
 test("teacher bank assignment snapshots are immutable copies and exclude unpublished content", () => {
-  const original = { ...validateTeacherQuestion(input), id:"q-id", version:3,
-    createdAt:"2026-10-20T00:00:00Z", updatedAt:"2026-10-20T00:00:00Z" } as const;
+  const original: TeacherQuestion = { ...validateTeacherQuestion(input), id:"q-id", version:3,
+    createdAt:"2026-10-20T00:00:00Z", updatedAt:"2026-10-20T00:00:00Z" };
   const copy = snapshotBankQuestion(original);
   assert.equal(copy.id,"teacher-q-id-v3");
   copy.options[0] = "edited";

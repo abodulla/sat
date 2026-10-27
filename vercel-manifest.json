@@ -269,47 +269,47 @@
     {
       "file": "features/exams/exams.css",
       "size": 2134,
-      "sha": null
+      "sha": "6075841537905012474af974a19a021f3b791cdb"
     },
     {
       "file": "features/exams/useMockExam.ts",
       "size": 8570,
-      "sha": null
+      "sha": "3aa60b3da30930fbeeaf30e10c072180bac4557f"
     },
     {
       "file": "features/studio/Charts.tsx",
       "size": 6320,
-      "sha": null
+      "sha": "2956ece56f466ebb8bafa90e0191b3917e2c72b7"
     },
     {
       "file": "features/studio/ReviewPanel.tsx",
       "size": 4330,
-      "sha": null
+      "sha": "d430831f4d180522835f708cce39bdbc28cc4d82"
     },
     {
       "file": "features/studio/model.ts",
       "size": 1021,
-      "sha": null
+      "sha": "aa1b3d14d9cc6f94768158a0bce0a0be01178f3d"
     },
     {
       "file": "features/studio/usePracticeSession.ts",
       "size": 4196,
-      "sha": null
+      "sha": "ac4cd5fb45451b44252d7f3df131f56e9019b0e5"
     },
     {
       "file": "features/studio/useStudioController.ts",
       "size": 9635,
-      "sha": null
+      "sha": "4715209b642d6cb4578d6e4589e5dca973c2ba83"
     },
     {
       "file": "features/studio/useWorkspace.ts",
       "size": 9894,
-      "sha": null
+      "sha": "150b4e4174fe15e3a94b2e7054ea5fb781cf7091"
     },
     {
       "file": "features/studio/views/AddTestView.tsx",
       "size": 5455,
-      "sha": null
+      "sha": "7a459c591b51ffafb4b68ce351a094d1557009cb"
     },
     {
       "file": "features/studio/views/AuthView.tsx",

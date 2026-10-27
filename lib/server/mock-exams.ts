@@ -169,7 +169,7 @@ export async function startMockExam(format: ExamFormat = "compact") {
     accessToken = randomBytes(32).toString("hex");
   const session: ExamSession = {
     format,
-    ...(format === "sat-practice" ? { breakMode: "sat-10m" as const } : {}),
+    ...((format === "sat-practice" || format === "sat-adaptive") ? { breakMode: "sat-10m" as const } : {}),
     id: randomUUID(),
     tokenHash: digest(accessToken),
     startedAt: now,
@@ -250,7 +250,7 @@ export async function updateMockExam(
               format,
             ),
           );
-          if (format === "adaptive-practice" && (session.moduleIndex === 0 || session.moduleIndex === 2)) {
+          if ((format === "adaptive-practice" || format === "sat-adaptive") && (session.moduleIndex === 0 || session.moduleIndex === 2)) {
             const firstModule = session.modules[session.modules.length - 1];
             session.questionSets[session.moduleIndex + 1] = selectAdaptiveQuestions(
               questions,
@@ -258,6 +258,7 @@ export async function updateMockExam(
               session.questionSets.flat(),
               firstModule.correct,
               firstModule.total,
+              definitions[session.moduleIndex + 1].count,
             );
           }
           const breakUntil = scheduledSatBreak(

@@ -1,7 +1,7 @@
 import type { ReviewItem, Section } from "./types.ts";
 
 
-export type ExamFormat = "compact" | "sat-practice" | "adaptive-practice";
+export type ExamFormat = "compact" | "sat-practice" | "adaptive-practice" | "sat-adaptive";
 
 
 export interface ActiveMockExam {

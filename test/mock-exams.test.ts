@@ -273,7 +273,7 @@ test("SAT-length practice assigns 98 distinct questions with official-length mod
     );
   }
   assert.throws(
-    () => createExamQuestionSets(originals.filter((q) => q.id !== "rw-rework-041"), () => 0.5, "sat-practice"),
+    () => createExamQuestionSets([...originals.filter(q=>q.section==="rw").slice(0,53),...originals.filter(q=>q.section==="math")], () => 0.5, "sat-practice"),
     /too small/,
   );
 });
@@ -325,3 +325,21 @@ test("adaptive routing selects new easy or hard section questions after first-mo
   assert.equal(normalizeExamData({mockExams:[record]}).mockExams?.[0].format,"adaptive-practice");
 });
 
+
+test("full-length adaptive routes select different unseen R&W and Math questions", () => {
+ const bank=JSON.parse(readFileSync(new URL("../lib/questions.json",import.meta.url),"utf8")) as Question[];
+ assert.equal(bank.length,120);
+ const first=createExamQuestionSets(bank,()=>0.5,"sat-adaptive");
+ assert.deepEqual(first.map(x=>x.length),[27,0,22,0]);
+ const easy=selectAdaptiveQuestions(bank,"rw",first.flat(),3,27,27);
+ const hard=selectAdaptiveQuestions(bank,"rw",first.flat(),25,27,27);
+ assert.notDeepEqual(easy,hard);
+ const easyM=selectAdaptiveQuestions(bank,"math",[...first[0],...easy,...first[2]],3,22,22);
+ const hardM=selectAdaptiveQuestions(bank,"math",[...first[0],...hard,...first[2]],20,22,22);
+ assert.notDeepEqual(easyM,hardM);
+ const modules=[first[0],hard,first[2],easyM].map((ids,i)=>gradeExamModule(bank,ids,{},i,10,false,"sat-adaptive"));
+ const result=completeExam("adaptive-98","2026-10-27","2026-10-27",modules,"sat-adaptive");
+ assert.equal(result.total,98);
+ assert.equal(new Set(modules.flatMap(m=>m.review.map(r=>r.id))).size,98);
+ assert.equal(normalizeExamData({mockExams:[result]}).mockExams?.[0].format,"sat-adaptive");
+});

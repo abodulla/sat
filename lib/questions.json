@@ -1790,5 +1790,133 @@
     ],
     "correct": 3,
     "explanation": "Design B has the largest recorded load, and this wording emphasizes that comparison."
+  },
+  {
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Easy",
+    "passage": "The lamp used a matte coating so that reflected light would not obscure the lettering on a museum exhibit.",
+    "prompt": "As used in the text, “obscure” most nearly means",
+    "options": [
+      "protect",
+      "hide",
+      "repair",
+      "enlarge"
+    ],
+    "correct": 1,
+    "explanation": "Light that obscures the lettering makes it difficult to see.",
+    "id": "rw-adaptive-001"
+  },
+  {
+    "section": "rw",
+    "category": "Craft & Structure",
+    "difficulty": "Hard",
+    "passage": "A critic called the poet's brief lines “measured, not meager,” suggesting that the unspoken ideas invite the reader to participate.",
+    "prompt": "What is the main purpose of the quoted phrase?",
+    "options": [
+      "To reject a negative interpretation of the poet's deliberate brevity",
+      "To question whether the poet wrote any lines",
+      "To summarize the poem's setting",
+      "To list the poet's influences"
+    ],
+    "correct": 0,
+    "explanation": "The critic treats short lines as intentional restraint rather than a lack of substance.",
+    "id": "rw-adaptive-002"
+  },
+  {
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Easy",
+    "passage": "After the library extended its Friday hours, 120 more students visited on Fridays than in the month before the change.",
+    "prompt": "Which conclusion is best supported?",
+    "options": [
+      "The school hired 120 new staff members.",
+      "The library closed on Saturday.",
+      "Friday library attendance increased after hours were extended.",
+      "All visitors stayed until closing."
+    ],
+    "correct": 2,
+    "explanation": "The passage reports an increase of 120 Friday visitors; the other claims lack evidence.",
+    "id": "rw-adaptive-003"
+  },
+  {
+    "section": "rw",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "passage": "Scientists recorded steadier bus arrivals after a route change but excluded days of heavy snowfall from the study.",
+    "prompt": "Which statement most accurately describes a limitation of the evidence?",
+    "options": [
+      "No buses operated during the study.",
+      "The results do not establish arrival reliability in heavy snow.",
+      "Travelers were never surveyed.",
+      "The route could not have improved travel."
+    ],
+    "correct": 1,
+    "explanation": "Snow days were not included, so the findings cannot be generalized to those conditions.",
+    "id": "rw-adaptive-004"
+  },
+  {
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Easy",
+    "passage": "The collection of ancient maps ____ kept in the museum archive.",
+    "prompt": "Which choice completes the sentence according to Standard English conventions?",
+    "options": [
+      "are",
+      "were",
+      "have been",
+      "is"
+    ],
+    "correct": 3,
+    "explanation": "The singular subject “collection” requires the singular verb “is.”",
+    "id": "rw-adaptive-005"
+  },
+  {
+    "section": "rw",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "passage": "The reservoir's level fell during the dry season ____ residents began collecting rainwater.",
+    "prompt": "Which choice completes the sentence according to Standard English conventions?",
+    "options": [
+      "however",
+      ";",
+      "because,",
+      "and,"
+    ],
+    "correct": 1,
+    "explanation": "A semicolon joins the two related independent clauses correctly.",
+    "id": "rw-adaptive-006"
+  },
+  {
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Easy",
+    "passage": "The first garden received compost each week. ____, the second garden received none.",
+    "prompt": "Which choice most logically completes the text?",
+    "options": [
+      "Similarly",
+      "For example",
+      "Therefore",
+      "In contrast"
+    ],
+    "correct": 3,
+    "explanation": "“In contrast” marks the different treatments of the two gardens.",
+    "id": "rw-adaptive-007"
+  },
+  {
+    "section": "rw",
+    "category": "Expression of Ideas",
+    "difficulty": "Hard",
+    "passage": "Building A's solar panels made 240 kilowatt-hours in April. Building B's panels made 300 kilowatt-hours in April. Both buildings had an equal number of panels.",
+    "prompt": "Which choice best compares their output?",
+    "options": [
+      "Building B produced 60 more kilowatt-hours with the same panel count.",
+      "The buildings produced identical amounts.",
+      "Building A had fewer panels.",
+      "Both buildings used fossil fuels exclusively."
+    ],
+    "correct": 0,
+    "explanation": "300 minus 240 equals 60, and the panel counts are stated to be equal.",
+    "id": "rw-adaptive-008"
   }
 ]

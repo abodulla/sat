@@ -50,7 +50,7 @@ export function MockExamsPanel(props: Props) {
         />
         <section className="card exam-result-summary">
           <div>
-            <span className="muted">{selectedResult.format === "sat-practice" ? "SAT-length practice accuracy" : selectedResult.format === "adaptive-practice" ? "Adaptive practice accuracy" : "Compact mock accuracy"}</span>
+            <span className="muted">{selectedResult.format === "sat-practice" ? "SAT-length practice accuracy" : selectedResult.format === "sat-adaptive" ? "SAT-length adaptive accuracy" : selectedResult.format === "adaptive-practice" ? "Adaptive practice accuracy" : "Compact mock accuracy"}</span>
             <h3>
               {Math.round(
                 (selectedResult.correct / selectedResult.total) * 100,
@@ -392,6 +392,25 @@ export function MockExamsPanel(props: Props) {
       </section>
       <section className="card">
         <div className="card-title">
+          <h3>Full-length adaptive-difficulty SAT practice</h3>
+          <span className="tag lime">98 QUESTIONS · 134 MINUTES</span>
+        </div>
+        <p className="muted">
+          Complete four SAT-length modules (27/27/22/22). After the first
+          module of each section, the server selects easier or harder fresh
+          questions for the second module based on accuracy. A 10-minute
+          break separates Reading &amp; Writing from Math. This is original,
+          independent practice—not official adaptive routing or calibrated
+          SAT scoring. Math numeric-entry items are not yet included.
+        </p>
+        <button className="btn primary" disabled={busy}
+          onClick={() => void controller.start("sat-adaptive")}>
+          <Play size={16} />
+          {busy ? "Preparing adaptive exam…" : "Start 98-question adaptive practice"}
+        </button>
+      </section>
+      <section className="card">
+        <div className="card-title">
           <h3>Adaptive difficulty practice</h3>
           <span className="tag lime">32 QUESTIONS</span>
         </div>
@@ -419,7 +438,7 @@ export function MockExamsPanel(props: Props) {
               >
                 <span>
                   {new Date(result.completedAt).toLocaleDateString()} ·{" "}
-                  {result.correct}/{result.total} correct · {result.format === "sat-practice" ? "SAT-length" : result.format === "adaptive-practice" ? "Adaptive" : "Compact"}
+                  {result.correct}/{result.total} correct · {result.format === "sat-practice" ? "SAT-length" : result.format === "sat-adaptive" ? "SAT-length adaptive" : result.format === "adaptive-practice" ? "Adaptive" : "Compact"}
                 </span>
                 <span>
                   Review results <ChevronRight size={16} />

@@ -41,7 +41,7 @@ export function scheduledSatBreak(
   finishedModuleIndex: number,
   now: number,
 ): string | null {
-  return format === "sat-practice" && breakEnabled && finishedModuleIndex === 1
+  return (format === "sat-practice" || format === "sat-adaptive") && breakEnabled && finishedModuleIndex === 1
     ? new Date(now + SAT_BREAK_SECONDS * 1000).toISOString()
     : null;
 }
@@ -51,7 +51,7 @@ export function breakCanResume(breakUntil: string, now = Date.now()) {
 }
 
 export function examModules(format: ExamFormat = "compact") {
-  return format === "sat-practice" ? SAT_PRACTICE_MODULES : MOCK_EXAM_MODULES;
+  return format === "sat-practice" || format === "sat-adaptive" ? SAT_PRACTICE_MODULES : MOCK_EXAM_MODULES;
 }
 
 /** Select once on the server; modules never repeat a question within an attempt. */
@@ -80,7 +80,7 @@ export function createExamQuestionSets(
     if (selected.length !== module.count)
       throw Error("The question bank is too small for this mock exam.");
     offsets[module.section] += module.count;
-    return format === "adaptive-practice" && (index === 1 || index === 3)
+    return (format === "adaptive-practice" || format === "sat-adaptive") && (index === 1 || index === 3)
       ? [] // Chosen only after module 1 of this section is graded.
       : selected.map((q) => q.id);
   });
@@ -283,7 +283,7 @@ export function normalizeExamData(input: Record<string, unknown>): {
         )
           return [];
 
-        const format: ExamFormat = record.format === "sat-practice" || record.format === "adaptive-practice" ? record.format : "compact";
+        const format: ExamFormat = record.format === "sat-practice" || record.format === "adaptive-practice" || record.format === "sat-adaptive" ? record.format : "compact";
         const definitions = examModules(format);
         const modules: MockExamModuleResult[] = [];
         for (let index = 0; index < definitions.length; index++) {

@@ -3,6 +3,8 @@ import { Empty, SectionHeading, buttonIcon } from "@/components/ui/StudioUI";
 import { startSetup } from "@/features/studio/model";
 import { MATH_CATEGORIES, RW_CATEGORIES } from "@/lib/core";
 import { spacedReviewSchedule } from "@/lib/domain/revision";
+import { ScorePlannerPanel } from "@/features/study/ScorePlannerPanel";
+import { ReadinessMapPanel } from "@/features/study/ReadinessMapPanel";
 import { ArrowRight, Plus, Trash2 } from "lucide-react";
 
 import type { StudioViewProps } from "../useStudioController";
@@ -43,6 +45,13 @@ export function PlanView({
         title="Your smarter study plan"
         description="Turn weak areas into focused sessions. Every completed task is progress."
       />
+      <ScorePlannerPanel
+        key={`${data.target}-${data.tests.length}-${data.tests[data.tests.length - 1]?.id ?? "none"}`}
+        data={data}
+        onLogTest={() => navigate("add-test")}
+        onAddTask={addTask}
+      />
+      <ReadinessMapPanel data={data} onFocus={focusPractice} />
       <section className="card" style={{marginBottom:18}}>
         <div className="card-title">
           <h3>Spaced review due</h3>

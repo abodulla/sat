@@ -12,6 +12,7 @@ import {
   normalizeExamData,
   MOCK_EXAM_MODULES,
   SAT_PRACTICE_MODULES,
+  selectAdaptiveQuestions,
 } from "../lib/domain/mock-exams.ts";
 import type { Question } from "../lib/domain/types.ts";
 const bank: Question[] = Array.from({ length: 40 }, (_, index) => ({
@@ -261,3 +262,29 @@ test("SAT-length grading and workspace history preserve complete 98-item answer 
   assert.equal(normalized.mockExams?.[0].format, "sat-practice");
   assert.equal(normalized.mockExams?.[0].modules.flatMap((module) => module.review).length, 98);
 });
+
+test("adaptive routing selects new easy or hard section questions after first-module score", () => {
+  const originals = JSON.parse(readFileSync(new URL("../lib/questions.json", import.meta.url), "utf8")) as Question[];
+  const sets = createExamQuestionSets(originals, () => 0.5, "adaptive-practice");
+  assert.deepEqual(sets.map(s => s.length), [8, 0, 8, 0]);
+  const rwLow = selectAdaptiveQuestions(originals,"rw",sets.flat(),1,8);
+  const rwHigh = selectAdaptiveQuestions(originals,"rw",sets.flat(),7,8);
+  assert.equal(rwLow.length,8);
+  assert.equal(rwHigh.length,8);
+  assert.equal(new Set([...sets[0],...rwHigh]).size,16);
+  assert.ok(rwLow.every(id=>originals.some(q=>q.id===id && q.section==="rw")));
+  assert.ok(rwHigh.every(id=>originals.some(q=>q.id===id && q.section==="rw")));
+  const difficulty = (id:string) => originals.find(q=>q.id===id)!.difficulty.toLowerCase();
+  const levels:Record<string,number> = {easy:1,medium:2,hard:3};
+  const avg = (ids:string[]) => ids.reduce((sum,id)=>sum+(levels[difficulty(id)]??0),0)/ids.length;
+  assert.ok(avg(rwHigh)>=avg(rwLow));
+  const math = selectAdaptiveQuestions(originals,"math",sets.flat(),7,8);
+  assert.equal(new Set([...sets[2],...math]).size,16);
+  const mock = [sets[0],rwHigh,sets[2],math].map((ids,index)=>
+    gradeExamModule(originals,ids,{},index,1,false,"adaptive-practice"));
+  const record = completeExam("adaptive-test","2026-10-01","2026-10-02",mock,"adaptive-practice");
+  assert.equal(record.total,32);
+  assert.equal(record.format,"adaptive-practice");
+  assert.equal(normalizeExamData({mockExams:[record]}).mockExams?.[0].format,"adaptive-practice");
+});
+

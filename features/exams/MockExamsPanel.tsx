@@ -12,6 +12,7 @@ import type { Data, ReviewItem } from "@/lib/core";
 import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
+import { MathResponsePanel } from "./MathResponsePanel";
 
 type Props = {
   data: Data;
@@ -41,7 +42,7 @@ export function MockExamsPanel(props: Props) {
         />
         <section className="card exam-result-summary">
           <div>
-            <span className="muted">{selectedResult.format === "sat-practice" ? "SAT-length practice accuracy" : "Compact mock accuracy"}</span>
+            <span className="muted">{selectedResult.format === "sat-practice" ? "SAT-length practice accuracy" : selectedResult.format === "adaptive-practice" ? "Adaptive practice accuracy" : "Compact mock accuracy"}</span>
             <h3>
               {Math.round(
                 (selectedResult.correct / selectedResult.total) * 100,
@@ -317,6 +318,23 @@ export function MockExamsPanel(props: Props) {
           submitted; saved attempts expire after 24 hours.
         </Note>
       </section>
+      <section className="card">
+        <div className="card-title">
+          <h3>Adaptive difficulty practice</h3>
+          <span className="tag lime">32 QUESTIONS</span>
+        </div>
+        <p className="muted">
+          Four original practice modules. After each first module, your accuracy
+          chooses a fresh easier or harder second-module question set. This is
+          an educational difficulty exercise, not official digital SAT
+          adaptive routing or score calibration.
+        </p>
+        <button className="btn secondary" disabled={busy}
+          onClick={() => void controller.start("adaptive-practice")}>
+          <Play size={16} />
+          {busy ? "Preparing adaptive practice…" : "Start adaptive practice"}
+        </button>
+      </section>
       <section className="card exam-history">
         <h3>Previous mock exams</h3>
         {(data.mockExams ?? []).length ? (
@@ -329,7 +347,7 @@ export function MockExamsPanel(props: Props) {
               >
                 <span>
                   {new Date(result.completedAt).toLocaleDateString()} ·{" "}
-                  {result.correct}/{result.total} correct · {result.format === "sat-practice" ? "SAT-length" : "Compact"}
+                  {result.correct}/{result.total} correct · {result.format === "sat-practice" ? "SAT-length" : result.format === "adaptive-practice" ? "Adaptive" : "Compact"}
                 </span>
                 <span>
                   Review results <ChevronRight size={16} />
@@ -344,6 +362,7 @@ export function MockExamsPanel(props: Props) {
           </p>
         )}
       </section>
+      <MathResponsePanel onChange={props.onChange} onToast={props.onToast} />
       <ExamBlueprintPanel />
       <section className="card exam-official-resources">
         <h3>Real SAT practice from College Board</h3>

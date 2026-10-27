@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
   try {
     const input = await body(req);
     if (input.action !== "start") return fail("Unknown exam action.");
-    if (input.format !== undefined && input.format !== "compact" && input.format !== "sat-practice")
+    if (input.format !== undefined && input.format !== "compact" && input.format !== "sat-practice" && input.format !== "adaptive-practice")
       return fail("Unknown exam format.", 400);
     const address =
       req.headers.get("x-real-ip") ||
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
       "unknown";
     if (await isMockExamStartLimited(address))
       return fail("Mock exam start limit reached. Try again in an hour.", 429);
-    return json(await startMockExam(input.format === "sat-practice" ? "sat-practice" : "compact"), 201);
+    return json(await startMockExam(input.format === "sat-practice" || input.format === "adaptive-practice" ? input.format : "compact"), 201);
   } catch (error) {
     return fail(
       error instanceof Error ? error.message : "Mock exam is unavailable.",

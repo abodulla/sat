@@ -51,7 +51,9 @@ export function createExamQuestionSets(
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
   const offsets = { rw: 0, math: 0 };
-  return examModules(format).map((module) => {
+
+  return examModules(format).map((module, index) => {
+
     const selected = pools[module.section].slice(
       offsets[module.section],
       offsets[module.section] + module.count,
@@ -59,8 +61,35 @@ export function createExamQuestionSets(
     if (selected.length !== module.count)
       throw Error("The question bank is too small for this mock exam.");
     offsets[module.section] += module.count;
-    return selected.map((q) => q.id);
+    return format === "adaptive-practice" && (index === 1 || index === 3)
+      ? [] // Chosen only after module 1 of this section is graded.
+      : selected.map((q) => q.id);
   });
+}
+
+/** Select fresh second-module questions based on actual first-module accuracy.
+ * Educational difficulty routing, NOT the College Board adaptive algorithm.
+ */
+export function selectAdaptiveQuestions(
+  bank: Question[],
+  section: "rw" | "math",
+  alreadyAssigned: readonly string[],
+  correct: number,
+  total: number,
+  count = 8,
+): string[] {
+  const excluded = new Set(alreadyAssigned);
+  const score = total ? correct / total : 0;
+  const advanced = score >= 0.625;
+  const rank = (difficulty: string): number => {
+    const level = difficulty.toLowerCase();
+    return level === "hard" ? 3 : level === "medium" ? 2 : 1;
+  };
+  const pool = bank
+    .filter(q => q.section === section && !excluded.has(q.id))
+    .sort((a,b) => (advanced ? rank(b.difficulty) - rank(a.difficulty) : rank(a.difficulty) - rank(b.difficulty)) || a.id.localeCompare(b.id));
+  if (pool.length < count) throw Error("Not enough original questions for adaptive practice.");
+  return pool.slice(0, count).map(q => q.id);
 }
 
 export function validateExamAnswers(
@@ -135,7 +164,7 @@ export function completeExam(
   format: ExamFormat = "compact",
 ): MockExamResult {
   return {
-    ...(format === "sat-practice" ? { format } : {}),
+    ...(format !== "compact" ? { format } : {}),
     id,
     startedAt,
     completedAt,
@@ -234,7 +263,8 @@ export function normalizeExamData(input: Record<string, unknown>): {
           record.modules.length !== 4
         )
           return [];
-        const format: ExamFormat = record.format === "sat-practice" ? "sat-practice" : "compact";
+
+        const format: ExamFormat = record.format === "sat-practice" || record.format === "adaptive-practice" ? record.format : "compact";
         const definitions = examModules(format);
         const modules: MockExamModuleResult[] = [];
         for (let index = 0; index < definitions.length; index++) {

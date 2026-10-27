@@ -20,6 +20,7 @@ import {
   createExamQuestionSets,
   gradeExamModule,
   examModules,
+  selectAdaptiveQuestions,
   validateExamAnswers,
 } from "../domain/mock-exams";
 import type {
@@ -229,6 +230,16 @@ export async function updateMockExam(
               format,
             ),
           );
+          if (format === "adaptive-practice" && (session.moduleIndex === 0 || session.moduleIndex === 2)) {
+            const firstModule = session.modules[session.modules.length - 1];
+            session.questionSets[session.moduleIndex + 1] = selectAdaptiveQuestions(
+              questions,
+              firstModule.section,
+              session.questionSets.flat(),
+              firstModule.correct,
+              firstModule.total,
+            );
+          }
           session.moduleIndex++;
           session.answers = {};
           session.moduleStartedAt = new Date(now).toISOString();

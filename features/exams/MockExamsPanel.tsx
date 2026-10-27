@@ -12,6 +12,7 @@ import type { Data, ReviewItem } from "@/lib/core";
 import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
+import { MathResponsePanel } from "./MathResponsePanel";
 
 type Props = {
   data: Data;
@@ -361,6 +362,7 @@ export function MockExamsPanel(props: Props) {
           </p>
         )}
       </section>
+      <MathResponsePanel onChange={props.onChange} onToast={props.onToast} />
       <ExamBlueprintPanel />
       <section className="card exam-official-resources">
         <h3>Real SAT practice from College Board</h3>

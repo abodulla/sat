@@ -287,3 +287,4 @@ test("adaptive routing selects new easy or hard section questions after first-mo
   assert.equal(record.format,"adaptive-practice");
   assert.equal(normalizeExamData({mockExams:[record]}).mockExams?.[0].format,"adaptive-practice");
 });
+

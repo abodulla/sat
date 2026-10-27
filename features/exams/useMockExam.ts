@@ -131,6 +131,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     ? Math.max(0, Math.ceil((Date.parse(exam.module.deadline) - now) / 1000))
     : 0;
   const start = async (format: "compact" | "sat-practice" | "adaptive-practice" = "compact") => {
+
     setBusy(true);
     setError("");
     try {

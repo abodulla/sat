@@ -51,7 +51,9 @@ export function createExamQuestionSets(
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
   const offsets = { rw: 0, math: 0 };
+
   return examModules(format).map((module, index) => {
+
     const selected = pools[module.section].slice(
       offsets[module.section],
       offsets[module.section] + module.count,
@@ -261,6 +263,7 @@ export function normalizeExamData(input: Record<string, unknown>): {
           record.modules.length !== 4
         )
           return [];
+
         const format: ExamFormat = record.format === "sat-practice" || record.format === "adaptive-practice" ? record.format : "compact";
         const definitions = examModules(format);
         const modules: MockExamModuleResult[] = [];

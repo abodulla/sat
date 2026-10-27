@@ -629,47 +629,47 @@
     {
       "file": "lib/server/teacher-bank.ts",
       "size": 3125,
-      "sha": null
+      "sha": "666a9115c95eb3c3e9dade1c22a6ad9a1b4d817d"
     },
     {
       "file": "lib/server/tutor-guidance.ts",
       "size": 16994,
-      "sha": null
+      "sha": "3538e318cd8c03c3c97f7248e6409c177d2fa074"
     },
     {
       "file": "lib/server/tutor.ts",
       "size": 1677,
-      "sha": null
+      "sha": "07720e047e5a7685f888fac5250c86d1bc1137c3"
     },
     {
       "file": "lib/server/workspaces.ts",
       "size": 1938,
-      "sha": null
+      "sha": "a6aca322724983154a076e2b3b2a9d248da60fd2"
     },
     {
       "file": "next-env.d.ts",
       "size": 262,
-      "sha": null
+      "sha": "79ea33d5bd6bf5319667f287c6aec3a5e0ce256a"
     },
     {
       "file": "next.config.ts",
       "size": 195,
-      "sha": null
+      "sha": "062798ccb1f39122d30ebb44265edef1b3c375b7"
     },
     {
       "file": "package-lock.json",
       "size": 37292,
-      "sha": null
+      "sha": "1097197dcad964e7cea849f29f73203e585c0c61"
     },
     {
       "file": "package.json",
       "size": 972,
-      "sha": null
+      "sha": "dbed899120f50e5a11d3c6006a63f6df4afa0620"
     },
     {
       "file": "public/favicon.svg",
       "size": 311,
-      "sha": null
+      "sha": "952096e49c1e4288bb10035ff6a037d5013e95e6"
     },
     {
       "file": "scripts/test-integration.mjs",

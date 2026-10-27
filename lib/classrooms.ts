@@ -22,6 +22,7 @@ import {
 } from "./server/classroom-access";
 import { ApplicationError } from "./server/errors";
 import { validateTeacherFeedback } from "./domain/teacher-feedback";
+import { publishedBankSnapshots } from "./server/teacher-bank";
 
 const indexKey = (uid: string) => `academy-index:${uid}`;
 const roomKey = (id: string) => `academy-room:${id}`;
@@ -302,9 +303,15 @@ export async function addAssignment(
         explanation,
       });
     }
-  const needed = Math.max(0, count - customQuestions.length),
+  // Save instructor bank questions as immutable snapshots: later edits must not
+  // silently change a quiz that students have already started or submitted.
+  const reusableQuestions = await publishedBankSnapshots(user, input.bankQuestionIds ?? []);
+  const allCustomQuestions = [...reusableQuestions, ...customQuestions];
+  if (allCustomQuestions.length > count)
+    throw Error("Selected teacher questions exceed the assessment question count.");
+  const needed = Math.max(0, count - allCustomQuestions.length),
     questionIds = seed.slice(0, needed).map((q) => q.id);
-  if (questionIds.length + customQuestions.length === 0)
+  if (questionIds.length + allCustomQuestions.length === 0)
     throw Error("No questions match these filters.");
   const assignment: ClassAssignment = {
     id: randomUUID(),
@@ -314,7 +321,7 @@ export async function addAssignment(
     section,
     difficulty,
     questionIds,
-    customQuestions: customQuestions.slice(0, count),
+    customQuestions: allCustomQuestions.slice(0, count),
     durationMinutes,
     dueAt,
     createdAt: new Date().toISOString(),

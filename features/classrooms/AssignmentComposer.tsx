@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import type { ClassroomsViewProps } from "./useClassroomsController";
 
 export function AssignmentComposer({
+  bankQuestionIds,
   section,
   assign,
   title,
@@ -44,6 +45,7 @@ export function AssignmentComposer({
   busy,
 }: Pick<
   ClassroomsViewProps,
+  | "bankQuestionIds"
   | "section"
   | "assign"
   | "title"
@@ -263,6 +265,7 @@ export function AssignmentComposer({
             </button>
           </div>
         )}
+        {bankQuestionIds.length > 0 && <p className="academy-answer good" role="status">{bankQuestionIds.length} saved questions selected from your Question Bank. They will be published as independent snapshots in this activity.</p>}
         {customQuestions.length > 0 && (
           <small className="muted">
             {customQuestions.length} teacher-written questions added. Remaining

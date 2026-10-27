@@ -46,6 +46,8 @@ export function useClassroomsController({
     [review, setReview] = useState<StudentSubmission | null>(null),
     [leaderboardOptIn, setLeaderboardOptIn] = useState(false),
     [alias, setAlias] = useState("Learner");
+  const [bankQuestionIds, setBankQuestionIds] = useState<string[]>([]);
+  const toggleBankQuestion = (id: string) => setBankQuestionIds(prev => prev.includes(id) ? prev.filter(x=>x!==id) : prev.length >= 40 ? prev : [...prev,id]);
   const [title, setTitle] = useState(""),
     [description, setDescription] = useState(""),
     [kind, setKind] = useState<AssignmentKind>("quiz"),
@@ -123,6 +125,7 @@ export function useClassroomsController({
     try {
       const res = await api<{ room: RoomDetail }>(`/api/classrooms/${roomId}`);
       setRoom(res.room);
+      setBankQuestionIds([]);
       setReview(null);
       setActivity(null);
     } catch (e) {
@@ -288,11 +291,13 @@ export function useClassroomsController({
         durationMinutes: duration,
         dueAt: dueAt ? new Date(dueAt).toISOString() : null,
         customQuestions,
+        bankQuestionIds,
         materialsDeclaration: "original",
       });
       setTitle("");
       setDescription("");
       setCustomQuestions([]);
+      setBankQuestionIds([]);
       setRightsConfirmed(false);
       setDueAt("");
       onToast("Activity published to your students.");
@@ -356,6 +361,8 @@ export function useClassroomsController({
     }
   };
   return {
+    bankQuestionIds,
+    toggleBankQuestion,
     listLoading,
     listError,
     membershipBusyId,

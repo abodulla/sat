@@ -141,3 +141,221 @@
     flex: 1;
   }
 }
+
+
+/* Classroom announcement feed: visually consistent with SAT Studio's navy/lime UI. */
+.class-announcements{margin:18px 0 20px}
+.class-announcements-heading,.class-announcements-title,.class-announcements-actions,.class-announcement-meta,.class-announcement-top,.class-announcement-controls,.class-announcement-form-actions{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.class-announcements-heading,.class-announcement-top{justify-content:space-between}
+.class-announcements-title{flex:1;min-width:220px}
+.class-announcements-title h3{font-size:16px;margin:0 0 5px}
+.class-announcements-title p{font-size:12px;line-height:1.5}
+.class-announcements-symbol{display:grid;place-items:center;background:#293e45;border:1px solid #405d50;color:var(--lime);width:43px;height:43px;border-radius:13px;flex-shrink:0}
+.class-announcement-form{margin-top:20px;padding:19px;border:1px solid #465574;background:#19263b;border-radius:14px;display:grid;gap:14px}
+.class-announcement-form .field{display:grid;gap:8px}
+.class-announcement-form p{font-size:12px;line-height:1.6}
+.class-announcement-feed{display:grid;gap:12px;margin-top:20px}
+.class-announcement{border:1px solid #394963;border-radius:14px;padding:18px 20px;background:#162239;min-width:0}
+.class-announcement.is-pinned{border-color:#749369;background:linear-gradient(130deg,#21352f,#162239 70%)}
+.class-announcement-meta{gap:10px 13px;font-size:11px;color:#b3c3d8}
+.class-announcement-meta>span{display:inline-flex;align-items:center;gap:5px}
+.class-announcement-meta .class-announcement-pin{font-size:10px;font-weight:850;letter-spacing:1px;color:var(--lime)}
+.class-announcement h4{font-size:16px;line-height:1.45;margin:9px 0}
+.class-announcement-text{font-size:13px;line-height:1.75;color:#d7e2f0;white-space:pre-wrap;overflow-wrap:anywhere}
+.class-announcement-controls .btn{font-size:11px;min-height:31px}
+.class-announcement-empty{display:grid;gap:8px;justify-items:center;text-align:center;padding:34px 18px;margin-top:18px;border:1px dashed #41506a;border-radius:13px;color:#adc1d9}
+.class-announcement-empty svg{color:#a7cb81}
+.class-announcement-empty strong{color:#e7f1ff}
+.class-announcement-empty p{font-size:12px}
+.class-announcement-limit{margin-top:15px;font-size:12px}
+.class-announcements button:focus-visible{outline:3px solid #b8ff8d;outline-offset:3px}
+@media(max-width:640px){
+.class-announcements-heading{align-items:flex-start}
+.class-announcements-actions,.class-announcements-actions .btn{width:100%}
+.class-announcement-form{padding:14px}
+.class-announcement{padding:15px}
+.class-announcement-top{align-items:flex-start}
+.class-announcement-controls{width:100%;justify-content:flex-end}
+.class-announcement-form-actions{flex-direction:column;align-items:stretch}
+.class-announcement-form-actions .btn{width:100%}
+}
+
+
+/* Teacher gradebook: clean, mobile-friendly, readable results and private exports. */
+.gradebook-shell{margin-bottom:20px;min-width:0}
+.gradebook-header,.gradebook-heading,.gradebook-privacy,.gradebook-filter-heading,.gradebook-footer{display:flex;gap:12px;align-items:center}
+.gradebook-header{justify-content:space-between;flex-wrap:wrap}
+.gradebook-heading{flex:1;min-width:200px}
+.gradebook-heading h3{font-size:17px;margin:0 0 4px}
+.gradebook-heading p{font-size:12px;line-height:1.6}
+.gradebook-symbol{display:grid;place-items:center;flex-shrink:0;width:42px;height:42px;border-radius:12px;background:#273b4b;color:var(--lime);border:1px solid #48616b}
+.gradebook-export{min-height:40px;white-space:normal}
+.gradebook-privacy{color:#b9d3c4;background:#1c302f;border:1px solid #3e6150;border-radius:10px;padding:11px 13px;margin:16px 0;font-size:12px;line-height:1.6;align-items:flex-start}
+.gradebook-privacy svg{flex-shrink:0;margin-top:2px;color:var(--lime)}
+.gradebook-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px;margin:17px 0;border-radius:12px;border:1px solid #3a4b65;background:#17243a}
+.gradebook-filter-heading{grid-column:1/-1;font-weight:750;font-size:12px;color:#c5d3e5;gap:8px}
+.gradebook-filters .field{min-width:0;display:grid;gap:8px}
+.gradebook-filters .field span{font-size:11px;color:#b6c5d7}
+.gradebook-filters select{min-width:0;max-width:100%;font-size:12px}
+.gradebook-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 19px}
+.gradebook-metrics>div{background:#18273a;border:1px solid #354861;padding:14px;border-radius:11px;display:grid;gap:4px}
+.gradebook-metrics strong{font-size:21px;font-weight:850;color:#d8fbbb}
+.gradebook-metrics span{font-size:10px;color:#acbfd5;line-height:1.4}
+.gradebook-table-wrap{max-width:100%;overflow-x:auto;border-radius:12px;border:1px solid #3a4a60}
+.gradebook-table{width:100%;border-collapse:collapse;min-width:840px;text-align:left;font-size:12px}
+.gradebook-table caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.gradebook-table thead{background:#25364d}
+.gradebook-table th{padding:14px 12px;color:#dfecfa;font-size:11px;font-weight:800;white-space:nowrap;letter-spacing:.2px}
+.gradebook-table td{padding:12px;border-top:1px solid #324158;color:#d6e1f0;line-height:1.5}
+.gradebook-table tbody tr:nth-child(even){background:#172438}
+.gradebook-table tbody tr:hover{background:#213148}
+.gradebook-status{display:inline-flex;padding:5px 8px;border-radius:7px;font-size:10px;font-weight:850;white-space:nowrap;border:1px solid transparent}
+.gradebook-status.submitted{color:#c8f3b8;background:#233f35;border-color:#42654e}
+.gradebook-status.overdue{color:#ffd2b6;background:#46322e;border-color:#755040}
+.gradebook-status.pending{color:#cbd6ec;background:#303a53;border-color:#4d5a78}
+.gradebook-footer{justify-content:space-between;flex-wrap:wrap;margin-top:14px;font-size:12px}
+.gradebook-empty{padding:30px 18px;border:1px dashed #485b70;border-radius:12px;text-align:center;display:grid;gap:7px}
+.gradebook-empty strong{color:#e5f2ff}
+.gradebook-empty p{font-size:12px;line-height:1.5;color:#b0bed4}
+.gradebook-shell :is(a,button,select):focus-visible{outline:3px solid #b9fca0;outline-offset:3px}
+@media(max-width:720px){.gradebook-filters{grid-template-columns:1fr}.gradebook-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.gradebook-header{align-items:flex-start}.gradebook-export{width:100%;justify-content:center}}
+
+
+/* Shared class calendar — approachable scheduling UI within the existing SAT Studio palette */
+.class-calendar{margin:18px 0 22px;min-width:0}
+.class-calendar-heading,.class-calendar-heading-left,.class-calendar-month-heading,.class-calendar-form-actions,.class-calendar-item-top,.class-calendar-item-actions{display:flex;align-items:center;gap:11px}
+.class-calendar-heading{justify-content:space-between;flex-wrap:wrap;margin-bottom:19px}
+.class-calendar-heading-left{flex:1;min-width:220px}
+.class-calendar-heading h3{margin:0 0 5px;font-size:17px}
+.class-calendar-heading .muted{font-size:12px;line-height:1.6}
+.class-calendar-icon{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border-radius:13px;background:#2b3e46;color:var(--lime);border:1px solid #48635b}
+.class-calendar-layout{display:grid;grid-template-columns:minmax(250px,.95fr) minmax(0,1.05fr);gap:17px}
+.class-calendar-month{background:#17243a;border:1px solid #394a64;border-radius:14px;padding:16px;min-width:0}
+.class-calendar-month-heading{justify-content:space-between;margin-bottom:16px}
+.class-calendar-month-heading div{display:grid;gap:4px;text-align:center}
+.class-calendar-month-heading strong{font-size:15px;color:#eaf4ff}
+.class-calendar-month-heading span{font-size:11px;color:#b0c1d4}
+.class-calendar-arrow{width:35px;height:35px;display:grid;place-items:center;flex-shrink:0;background:#263852;color:#e3efff;border:1px solid #4a5f7a;border-radius:10px}
+.class-calendar-arrow:hover{background:#344a68}
+.class-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.class-calendar-day-name{text-align:center;font-size:10px;font-weight:800;color:#b2c4d9;padding:8px 1px}
+.class-calendar-day{position:relative;display:grid;place-items:center;align-content:center;gap:4px;aspect-ratio:1;border-radius:10px;border:1px solid transparent;background:transparent;color:#dbe6f5;font-size:12px;font-weight:650;padding:1px;min-width:0}
+.class-calendar-day.outside{opacity:.35}
+.class-calendar-day:hover{background:#2f445e}
+.class-calendar-day.today{border-color:#759e82}
+.class-calendar-day.selected{background:#45624c;border-color:#b3eda5;color:#f7fff4}
+.class-calendar-dot{width:5px;height:5px;background:#b6f992;border-radius:50%}
+.class-calendar-today{margin-top:15px}
+.class-calendar-agenda{min-width:0;background:#121e30;border:1px solid #344560;border-radius:14px;padding:19px}
+.class-calendar-agenda-heading{display:grid;gap:5px;padding-bottom:16px;border-bottom:1px solid #35445b}
+.class-calendar-agenda-heading>span{font-size:10px;letter-spacing:1.5px;color:var(--lime);font-weight:850}
+.class-calendar-agenda-heading h4{font-size:17px;color:#f1f7ff}
+.class-calendar-list{display:grid;gap:10px;margin-top:14px;max-height:430px;overflow-y:auto;scrollbar-width:thin}
+.class-calendar-item{display:grid;gap:10px;padding:15px;background:#1c2b40;border:1px solid #43526a;border-left:3px solid #a3b2ed;border-radius:11px;min-width:0}
+.class-calendar-item.assignment{border-left-color:#b2e998}
+.class-calendar-item-top{justify-content:space-between;align-items:start;flex-wrap:wrap;gap:7px}
+.class-calendar-kind{display:inline-flex;gap:6px;align-items:center;font-size:10px;font-weight:850;text-transform:uppercase;letter-spacing:.7px;color:#c6d4f3}
+.class-calendar-item.assignment .class-calendar-kind{color:#c6f1bb}
+.class-calendar-item time{font-size:11px;color:#c3d0e3}
+.class-calendar-item>strong{font-size:14px;line-height:1.5}
+.class-calendar-item>p{font-size:12px;color:#b9c8db;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.class-calendar-item-actions{justify-content:flex-end;gap:6px}
+.class-calendar-item-actions .btn{font-size:11px;min-height:32px}
+.class-calendar-empty{min-height:250px;display:grid;align-content:center;justify-items:center;gap:10px;text-align:center;color:#b3c3da;padding:20px}
+.class-calendar-empty>svg{color:#b9df90}
+.class-calendar-empty strong{color:#e7f2ff}
+.class-calendar-empty p{font-size:12px;line-height:1.6}
+.class-calendar-footer{font-size:11px;line-height:1.6;margin-top:12px}
+.class-calendar-form{padding:18px;background:#1c2b40;border:1px solid #50627a;border-radius:13px;display:grid;gap:15px;margin-bottom:18px}
+.class-calendar-form h4{font-size:15px;color:#f2f8ff}
+.class-calendar-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.class-calendar-form .field{min-width:0;display:grid;gap:7px}
+.class-calendar-form .field>span{font-size:11px;color:#b8cbe0}
+.class-calendar-form input,.class-calendar-form select,.class-calendar-form textarea{min-width:0;width:100%}
+.class-calendar-form .muted{font-size:11px;line-height:1.6}
+.class-calendar-form-actions{flex-wrap:wrap}
+.class-calendar :is(button,input,select,textarea):focus-visible{outline:3px solid #beffa6;outline-offset:2px}
+@media(max-width:1020px){.class-calendar-layout{grid-template-columns:1fr}.class-calendar-month{max-width:610px}.class-calendar-agenda{min-height:220px}}
+@media(max-width:620px){
+.class-calendar-fields{grid-template-columns:1fr}
+.class-calendar-heading>button{width:100%;justify-content:center}
+.class-calendar-layout{gap:12px}
+.class-calendar-month{padding:11px}
+.class-calendar-agenda{padding:14px}
+.class-calendar-form{padding:14px}
+.class-calendar-form-actions{flex-direction:column;align-items:stretch}
+.class-calendar-form-actions .btn{width:100%}
+}
+
+
+/* Instructor attendance register and privacy-focused student history. */
+.classroom-attendance{margin:18px 0 22px;min-width:0}
+.classroom-attendance-heading,.classroom-attendance-heading-left,.classroom-attendance-controls,.classroom-attendance-row,.classroom-attendance-buttons,.classroom-attendance-note{display:flex;align-items:center;gap:12px}
+.classroom-attendance-heading{justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.classroom-attendance-heading-left{flex:1;min-width:220px}
+.classroom-attendance-heading h3{margin:0 0 5px;font-size:17px}
+.classroom-attendance-heading .muted{font-size:12px;line-height:1.6}
+.classroom-attendance-icon{display:grid;place-items:center;flex:0 0 43px;height:43px;border-radius:13px;background:#2b3e46;color:var(--lime);border:1px solid #49635b}
+.classroom-attendance-controls{display:grid;grid-template-columns:repeat(2,minmax(0,240px));align-items:end;gap:14px;padding:16px;background:#17243a;border:1px solid #3a4b65;border-radius:12px}
+.classroom-attendance-controls .field{display:grid;gap:7px;min-width:0}
+.classroom-attendance-controls .field span{color:#c2cfe0;font-size:11px}
+.classroom-attendance-controls input,.classroom-attendance-controls select{min-width:0;width:100%;min-height:43px}
+.classroom-attendance-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:16px 0}
+.classroom-attendance-summary>div,.classroom-attendance-personal>div{display:grid;gap:5px;border-radius:11px;padding:13px;background:#1a293d;border:1px solid #3a4c66}
+.classroom-attendance-summary strong,.classroom-attendance-personal strong{font-size:22px;color:#d5f6b9}
+.classroom-attendance-summary span,.classroom-attendance-personal span{font-size:11px;color:#bfd0e4}
+.classroom-attendance-list,.classroom-attendance-history{display:grid;gap:0;border:1px solid #3b4e66;border-radius:12px;overflow:hidden}
+.classroom-attendance-row{padding:13px 15px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #36465e;background:#17253a}
+.classroom-attendance-row:first-child{border-top:0}
+.classroom-attendance-row:nth-child(even){background:#192b40}
+.classroom-attendance-person{display:grid;gap:5px;min-width:130px;flex:1}
+.classroom-attendance-person strong{font-size:13px;color:#eef5ff}
+.classroom-attendance-person span{font-size:11px;color:#aabed7}
+.classroom-attendance-buttons{flex-wrap:wrap;gap:6px}
+.classroom-attendance-choice,.classroom-attendance-clear{display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #56647b;border-radius:8px;min-height:35px;padding:7px 10px;color:#c7d5e8;background:#29364d;font-size:11px;font-weight:750}
+.classroom-attendance-choice.active{background:#345443;border-color:#a0dd90;color:#e4ffce}
+.classroom-attendance-choice.active.absent{background:#5b3636;border-color:#e1a099;color:#ffe5db}
+.classroom-attendance-choice.active.late{background:#564832;border-color:#e7c17c;color:#fff0bf}
+.classroom-attendance-choice.active.excused{background:#364d65;border-color:#a4c6e4;color:#e4f2ff}
+.classroom-attendance-clear{color:#eabbb5;background:transparent}
+.classroom-attendance-choice:hover:not(:disabled),.classroom-attendance-clear:hover:not(:disabled){background:#3e4b61}
+.classroom-attendance-choice:disabled,.classroom-attendance-clear:disabled{opacity:.48}
+.classroom-attendance-empty{padding:27px 16px;color:#becce0;border:1px dashed #52647b;border-radius:12px;text-align:center;font-size:13px}
+.classroom-attendance-note{font-size:11px;line-height:1.6;align-items:flex-start;margin-top:14px;gap:7px}
+.classroom-attendance-note svg{flex-shrink:0;margin-top:2px}
+.classroom-attendance-personal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.classroom-attendance-history time{font-size:12px;color:#e5effd}
+.classroom-attendance-status{font-size:11px;display:inline-flex;align-items:center;gap:7px;color:#dbedc4}
+.classroom-attendance-status.absent{color:#ffd0c0}
+.classroom-attendance-status.late{color:#ffdfab}
+.classroom-attendance-status.excused{color:#bedaff}
+.classroom-attendance :is(button,input,select):focus-visible{outline:3px solid #beffa6;outline-offset:2px}
+@media(max-width:740px){.classroom-attendance-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.classroom-attendance-row{align-items:stretch}.classroom-attendance-buttons{width:100%}.classroom-attendance-personal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.classroom-attendance-controls{grid-template-columns:1fr}.classroom-attendance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.classroom-attendance-choice{flex:1 1 calc(50% - 6px)}}
+
+
+/* Human-assessed rubric, visually separated from objective quiz grades. */
+.classroom-rubric{margin:18px 0 22px;min-width:0}
+.classroom-rubric h3,.classroom-rubric-heading,.classroom-rubric-actions{display:flex;align-items:center;gap:10px}
+.classroom-rubric-heading{justify-content:space-between;flex-wrap:wrap}
+.classroom-rubric h3{font-size:16px;margin:0 0 5px;color:#eaf5ff}
+.classroom-rubric h3 svg{color:var(--lime)}
+.classroom-rubric>.muted{font-size:12px;line-height:1.65;margin:10px 0 16px}
+.classroom-rubric-items{display:grid;gap:12px}
+.classroom-rubric-item{border:1px solid #41536e;border-radius:13px;background:#17253a;padding:16px;display:grid;gap:10px;min-width:0}
+.classroom-rubric-item>.academy-row{flex-wrap:wrap;gap:8px}
+.classroom-rubric-item>.academy-row strong{font-size:14px}
+.classroom-rubric-item>.academy-row span,.classroom-rubric-item>p{font-size:12px;line-height:1.6;color:#bed0e5}
+.classroom-rubric-item>.btn{justify-self:start}
+.classroom-rubric-form{display:grid;gap:13px;margin-top:7px;border:1px solid #52637b;border-radius:11px;background:#1d2d43;padding:15px}
+.classroom-rubric-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.classroom-rubric-form .field{display:grid;gap:7px;min-width:0}
+.classroom-rubric-form .field>span{color:#e0ebf8;font-size:12px}
+.classroom-rubric-form .field small{color:#a8bed5;font-size:10px;display:block;line-height:1.5;margin-top:4px}
+.classroom-rubric-form select,.classroom-rubric-form textarea{min-width:0;width:100%}
+.classroom-rubric-form .muted{font-size:11px;line-height:1.6}
+.classroom-rubric-criteria{display:flex;flex-wrap:wrap;gap:8px}
+.classroom-rubric-criteria>span{padding:6px 9px;border-radius:8px;background:#2b4054;color:#dff3df;font-size:11px}
+.classroom-rubric-total{display:flex;align-items:center;gap:8px;color:#dbfbc5;font-size:13px;font-weight:850}
+.classroom-rubric :is(button,select,textarea):focus-visible{outline:3px solid #c9faa1;outline-offset:2px}
+@media(max-width:600px){.classroom-rubric-fields{grid-template-columns:1fr}.classroom-rubric-actions{flex-wrap:wrap}.classroom-rubric-form{padding:11px}.classroom-rubric-item{padding:13px}}

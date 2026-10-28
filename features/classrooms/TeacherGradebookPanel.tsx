@@ -1,0 +1,126 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Download, Filter, GraduationCap, ShieldCheck } from "lucide-react";
+import { buildGradebook, gradebookCounts, type GradebookStatus } from "@/lib/domain/gradebook";
+import type { RoomDetail } from "./types";
+
+export function TeacherGradebookPanel({room}:{room:RoomDetail}) {
+  const [studentId,setStudentId] = useState("");
+  const [assignmentId,setAssignmentId] = useState("");
+  const [status,setStatus] = useState<GradebookStatus | "">("");
+  const [visible,setVisible] = useState(60);
+  const rows = useMemo(()=>buildGradebook(room,{
+    ...(studentId ? {studentId}:{}),
+    ...(assignmentId ? {assignmentId}:{}),
+    ...(status ? {status}:{}),
+  }),[room,studentId,assignmentId,status]);
+  const counts = gradebookCounts(rows);
+  const query = new URLSearchParams();
+  if(studentId)query.set("studentId",studentId);
+  if(assignmentId)query.set("assignmentId",assignmentId);
+  if(status)query.set("status",status);
+  const downloadUrl = `/api/classrooms/${encodeURIComponent(room.id)}/report${query.size?"?"+query.toString():""}`;
+
+  if(room.role!=="teacher")return null;
+  return (
+    <section className="card gradebook-shell" aria-labelledby="gradebook-title">
+      <div className="gradebook-header">
+        <div className="gradebook-heading">
+          <span className="gradebook-symbol"><GraduationCap size={21}/></span>
+          <div>
+            <h3 id="gradebook-title">Gradebook & reports</h3>
+            <p className="muted">Filter classroom results and export a private CSV report.</p>
+          </div>
+        </div>
+        <a className="btn secondary gradebook-export" href={downloadUrl}>
+          <Download size={16}/> Export filtered CSV
+        </a>
+      </div>
+      <p className="gradebook-privacy"><ShieldCheck size={15}/>
+        Only the classroom instructor can view or download these student results.
+        Missing submissions are not graded as incorrect.
+      </p>
+      <div className="gradebook-filters" aria-label="Report filters">
+        <div className="gradebook-filter-heading"><Filter size={16}/> Filter results</div>
+        <label className="field">
+          <span>Student</span>
+          <select value={studentId} onChange={event=>{setStudentId(event.target.value);setVisible(60);}}>
+            <option value="">All students</option>
+            {room.members.map(student=><option key={student.id} value={student.id}>{student.name}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span>Activity</span>
+          <select value={assignmentId} onChange={event=>{setAssignmentId(event.target.value);setVisible(60);}}>
+            <option value="">All activities</option>
+            {room.assignments.map(activity=><option key={activity.id} value={activity.id}>{activity.title}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span>Submission status</span>
+          <select value={status} onChange={event=>{setStatus(event.target.value as GradebookStatus | "");setVisible(60);}}>
+            <option value="">All statuses</option>
+            <option value="submitted">Submitted</option>
+            <option value="overdue">Overdue</option>
+            <option value="pending">Not due / unscheduled</option>
+          </select>
+        </label>
+      </div>
+      <div className="gradebook-metrics" aria-label="Filtered gradebook summary">
+        <div><strong>{counts.total}</strong><span>Student–activity records</span></div>
+        <div><strong>{counts.submitted}</strong><span>Submitted</span></div>
+        <div><strong>{counts.overdue}</strong><span>Overdue</span></div>
+        <div><strong>{counts.pending}</strong><span>Not yet due</span></div>
+      </div>
+      {room.members.length===0 || room.assignments.length===0 ? (
+        <div className="gradebook-empty">
+          <strong>{room.members.length===0?"No approved students yet":"No published activities yet"}</strong>
+          <p>Gradebook records appear once students are approved and classroom activities are published.</p>
+        </div>
+      ) : rows.length===0 ? (
+        <div className="gradebook-empty">
+          <strong>No results match these filters.</strong>
+          <p>Choose another student, activity, or status to see classroom records.</p>
+        </div>
+      ) : (
+        <>
+          <div className="gradebook-table-wrap">
+            <table className="gradebook-table">
+              <caption>Gradebook results for {room.members.length} enrolled learners and {room.assignments.length} activities</caption>
+              <thead><tr>
+                <th scope="col">Student</th><th scope="col">Activity</th><th scope="col">Status</th>
+                <th scope="col">Result</th><th scope="col">Accuracy</th>
+                <th scope="col">Due date</th><th scope="col">Submitted at</th><th scope="col">Feedback</th>
+              </tr></thead>
+              <tbody>
+                {rows.slice(0,visible).map(row=><tr key={row.studentId+":"+row.assignmentId}>
+                  <td><strong>{row.studentName}</strong></td>
+                  <td>{row.assignmentTitle}</td>
+                  <td><span className={`gradebook-status ${row.status}`}>{
+                    row.status==="submitted"?"Submitted":row.status==="overdue"?"Overdue":"Pending"
+                  }</span></td>
+                  <td>{row.correct===null?"—":`${row.correct}/${row.total}`}</td>
+                  <td>{row.accuracy===null?"—":`${row.accuracy}%`}</td>
+                  <td>{row.dueAt && Number.isFinite(Date.parse(row.dueAt))
+                    ? new Date(row.dueAt).toLocaleDateString():"—"}</td>
+                  <td>{row.submittedAt && Number.isFinite(Date.parse(row.submittedAt))
+                    ? new Date(row.submittedAt).toLocaleDateString():"—"}</td>
+                  <td>{row.feedback?"Provided":"—"}</td>
+                </tr>)}
+              </tbody>
+            </table>
+          </div>
+          <div className="gradebook-footer">
+            <span className="muted">Showing {Math.min(rows.length,visible)} of {rows.length} records</span>
+            {rows.length>visible && (
+              <button className="btn ghost small" type="button" onClick={()=>setVisible(current=>current+60)}>
+                Show more results
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

@@ -31,3 +31,20 @@ test("cloud write queue retries after a failed request", async () => {
   await queue.enqueue(2);
   assert.deepEqual(writes, [2]);
 });
+
+test("cloud recovery can wait for a failing queued write before loading a fresh revision", async () => {
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let finished = false;
+  const queue = createWriteQueue(async () => {
+    await gate;
+    throw new Error("Conflict");
+  });
+  const failed = queue.enqueue(1).catch(() => undefined);
+  const idle = queue.idle().then(() => { finished = true; });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(finished,false);
+  release?.();
+  await Promise.all([failed,idle]);
+  assert.equal(finished,true);
+});

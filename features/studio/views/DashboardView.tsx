@@ -1,5 +1,6 @@
 "use client";
-import { Metric, SectionHeading, buttonIcon } from "@/components/ui/StudioUI";
+import { Metric, buttonIcon } from "@/components/ui/StudioUI";
+import { MissionControlPanel } from "@/features/studio/MissionControlPanel";
 import { MistakeChart, ScoreChart, TestsTable } from "@/features/studio/Charts";
 import { fmt } from "@/lib/client/format";
 import { accuracy } from "@/lib/core";
@@ -36,20 +37,7 @@ export function DashboardView({
 >) {
   return (
     <>
-      <SectionHeading
-        title={
-          <>
-            Good to see you, {data.name.split(" ")[0]}{" "}
-            <span style={{ color: "var(--lime)" }}>✦</span>
-          </>
-        }
-        description="Small sessions. Stronger skills. Better scores."
-        action={
-          <button className="btn ghost" onClick={() => navigate("history")}>
-            View history {buttonIcon(ArrowRight)}
-          </button>
-        }
-      />
+      <MissionControlPanel data={data} total={total} gap={gap} onNavigate={navigate} />
       <div className="grid stats-grid">
         <Metric
           title="Latest total score"
@@ -147,8 +135,8 @@ export function DashboardView({
         </section>
         <section className="card">
           <div className="card-title">
-            <h3>Your weekly momentum</h3>
-            <span className="tag lime">KEEP IT UP</span>
+            <h3>Overall activity</h3>
+            <span className="tag lime">ALL TIME</span>
           </div>
           <div className="grid two-col">
             <div
@@ -159,7 +147,7 @@ export function DashboardView({
                 alignItems: "start",
               }}
             >
-              <div className="muted tiny">Practice sessions</div>
+              <div className="muted tiny">Recorded practice sessions</div>
               <strong>{data.practices.length}</strong>
             </div>
             <div

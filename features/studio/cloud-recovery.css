@@ -1,0 +1,19 @@
+/* Non-dismissable workspace conflict recovery. Accessible on every screen. */
+.cloud-recovery-banner{display:flex;align-items:flex-start;gap:15px;margin-bottom:24px;padding:22px;border:1px solid #f7b37c;border-radius:17px;background:linear-gradient(140deg,#46302e,#262537);box-shadow:0 12px 35px #080c1670;color:#fff6e7}
+.cloud-recovery-symbol{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:12px;background:#6b4237;color:#ffcc9c}
+.cloud-recovery-body{display:grid;gap:11px;min-width:0;flex:1}
+.cloud-recovery-body h2{font-size:18px;letter-spacing:-.4px;line-height:1.3}
+.cloud-recovery-body p{font-size:13px;line-height:1.65;color:#ffe6d4;max-width:870px}
+.cloud-recovery-body .cloud-recovery-note{color:#f2cbb9}
+.cloud-recovery-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:4px}
+.cloud-recovery-actions .btn{min-height:44px;white-space:normal;text-align:center}
+.cloud-recovery-assurance{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:#d8e8c6;margin-top:1px}
+.cloud-recovery-actions .btn:focus-visible{outline:3px solid #fff1b4;outline-offset:3px}
+.saved-indicator:has(+ .date-chip){min-width:0}
+@media(max-width:640px){
+.cloud-recovery-banner{padding:16px;gap:10px}
+.cloud-recovery-symbol{width:33px;height:33px;flex-basis:33px}
+.cloud-recovery-body h2{font-size:16px}
+.cloud-recovery-actions{flex-direction:column;align-items:stretch}
+.cloud-recovery-actions .btn{width:100%}
+}

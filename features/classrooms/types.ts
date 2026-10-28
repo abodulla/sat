@@ -2,6 +2,7 @@ import type { AssignmentKind } from "@/lib/academy";
 import type { ClassroomAnnouncement } from "@/lib/domain/classroom-announcements";
 import type { ClassroomEvent } from "@/lib/domain/classroom-events";
 import type { AttendanceMark } from "@/lib/domain/classroom-attendance";
+import type { RubricAssessment } from "@/lib/domain/teacher-rubric";
 import type { ReviewItem } from "@/lib/core";
 export interface RoomSummary {
   id: string;
@@ -42,6 +43,7 @@ export interface StudentSubmission {
   alias: string;
   teacherFeedback?: string;
   feedbackUpdatedAt?: string;
+  teacherRubric?: RubricAssessment;
 }
 export interface ClassroomMember {
   id: string;

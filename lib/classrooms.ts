@@ -24,6 +24,10 @@ import {
 } from "./server/classroom-access";
 import { ApplicationError } from "./server/errors";
 import { validateTeacherFeedback } from "./domain/teacher-feedback";
+import { announcementDraft, orderedAnnouncements, pinAnnouncement, publishAnnouncement, type ClassroomAnnouncement } from "./domain/classroom-announcements";
+import { classroomEventDraft, upsertClassroomEvent, type ClassroomEvent } from "./domain/classroom-events";
+import {validateAttendanceInput,upsertAttendance,type AttendanceMark} from "./domain/classroom-attendance";
+import {validateRubric} from "./domain/teacher-rubric";
 import { publishedBankSnapshots } from "./server/teacher-bank";
 
 const indexKey = (uid: string) => `academy-index:${uid}`;
@@ -136,6 +140,9 @@ export async function createClassroom(
     members: [],
     pendingMembers: [],
     files: [],
+    announcements: [],
+    events: [],
+    attendance: [],
     assignments: [],
     submissions: [],
   };
@@ -160,6 +167,29 @@ export async function saveSubmissionFeedback(
       changed: true,
       result: { id: item.id, teacherFeedback: value, feedbackUpdatedAt: item.feedbackUpdatedAt },
     };
+  });
+}
+
+/** Rubrics remain distinct from auto-graded objective results and are private. */
+export async function saveSubmissionRubric(
+  roomId:string,
+  user:Account,
+  submissionId:unknown,
+  input:unknown,
+) {
+  if(typeof submissionId!=="string"||!/^[a-f\d-]{36}$/i.test(submissionId))
+    throw new ApplicationError("Invalid submission.",400);
+  const assessment=validateRubric(input);
+  return editClassroom(roomId,room=>{
+    requireClassroomOwner(room,user);
+    const item=room.submissions.find(submission=>submission.id===submissionId);
+    if(!item)throw new ApplicationError("Submission not found.",404);
+    if(item.teacherRubric&&
+      JSON.stringify({...item.teacherRubric,gradedAt:""})===
+        JSON.stringify({...assessment,gradedAt:""}))
+      return {changed:false,result:{id:submissionId,teacherRubric:item.teacherRubric}};
+    item.teacherRubric=assessment;
+    return {changed:true,result:{id:submissionId,teacherRubric:assessment}};
   });
 }
 export async function joinClassroom(user: Account, rawCode: string) {
@@ -238,6 +268,9 @@ export function safeRoom(
     members: role === "teacher" ? room.members : [],
     pendingMembers: role === "teacher" ? (room.pendingMembers ?? []) : [],
     files: room.files ?? [],
+    announcements: orderedAnnouncements(room.announcements ?? []),
+    events: room.events ?? [],
+    attendance: role === "teacher" ? (room.attendance ?? []) : (room.attendance ?? []).filter(mark => mark.studentId === uid),
     assignments: room.assignments.map((a) => ({
       ...sanitizeAssignment(a),
       questions: [],
@@ -250,6 +283,120 @@ export function safeRoom(
         : room.submissions.filter((s) => s.studentId === uid),
     leaderboard: classLeaderboard(room),
   };
+}
+
+/** Instructor announcements are the only classroom-wide messages.
+ * Approved students can read them via safeRoom; pending members cannot. */
+export async function mutateAnnouncement(
+  id: string,
+  user: Account,
+  input: Record<string, unknown>,
+) {
+  const action = input.action;
+  if (action !== "publish" && action !== "delete" && action !== "pin")
+    throw new ApplicationError("Invalid announcement action.", 400);
+  const drafted = action === "publish"
+    ? announcementDraft(input.title, input.body)
+    : null;
+  const targetId = action !== "publish" && typeof input.id === "string" && /^[a-f\d-]{36}$/i.test(input.id)
+    ? input.id : null;
+  if (action !== "publish" && !targetId)
+    throw new ApplicationError("Choose a valid announcement.", 400);
+  if (action === "pin" && typeof input.pinned !== "boolean")
+    throw new ApplicationError("Choose whether to pin this announcement.", 400);
+  // Pre-create outside the retry callback: CAS retries must not make new identities.
+  const entry: ClassroomAnnouncement | null = drafted ? {
+    id: randomUUID(), ...drafted,
+    authorName: user.name.slice(0, 60),
+    createdAt: new Date().toISOString(),
+    pinned: false,
+  } : null;
+  const announcementId = targetId ?? "";
+  return editClassroom<{ id: string }>(id, (room) => {
+    requireClassroomOwner(room, user);
+    const list = room.announcements ?? [];
+    if (entry) {
+      room.announcements = publishAnnouncement(list, entry);
+      return { changed: true, result: { id: entry.id } };
+    }
+    if (!list.some((announcement) => announcement.id === announcementId))
+      throw new ApplicationError("Announcement not found.", 404);
+    if (action === "delete") {
+      room.announcements = list.filter((announcement) => announcement.id !== targetId);
+      return { changed: true, result: { id: announcementId } };
+    }
+    const pinned = input.pinned === true;
+    if (list.find((announcement) => announcement.id === targetId)?.pinned === pinned)
+      return { changed: false, result: { id: announcementId } };
+    room.announcements = pinAnnouncement(list, announcementId, pinned);
+    return { changed: true, result: { id: announcementId } };
+  });
+}
+
+/** Only a class's owning instructor may create, edit, or delete its events. */
+export async function mutateClassroomEvent(
+  id: string,
+  user: Account,
+  input: Record<string,unknown>,
+): Promise<{id:string}> {
+  const action=input.action;
+  if(action!=="create"&&action!=="update"&&action!=="delete")
+    throw new ApplicationError("Invalid calendar action.",400);
+  const targetId = typeof input.id==="string" && /^[a-f\d-]{36}$/i.test(input.id) ? input.id : null;
+  if(action!=="create"&&!targetId)
+    throw new ApplicationError("Select a valid calendar event.",400);
+  const draft=action==="delete"?null:classroomEventDraft(input);
+  // Generate exactly one stable identity per user request, outside CAS retry.
+  const generatedId=action==="create"?randomUUID():targetId!;
+  const timestamp=new Date().toISOString();
+  return editClassroom<{id:string}>(id,room=>{
+    requireClassroomOwner(room,user);
+    const previous=room.events??[];
+    if(action==="delete"){
+      if(!previous.some(event=>event.id===targetId))
+        throw new ApplicationError("Calendar event not found.",404);
+      room.events=previous.filter(event=>event.id!==targetId);
+      return {changed:true,result:{id:generatedId}};
+    }
+    const old=previous.find(event=>event.id===targetId);
+    if(action==="update"&&!old)
+      throw new ApplicationError("Calendar event not found.",404);
+    const entry:ClassroomEvent={
+      id:generatedId,...draft!,
+      createdAt:old?.createdAt??timestamp,
+      createdBy:old?.createdBy??user.name.slice(0,60),
+    };
+    room.events=upsertClassroomEvent(previous,entry);
+    return {changed:true,result:{id:generatedId}};
+  });
+}
+
+/** Instructor-only attendance mutations, preserving student privacy and atomic writes. */
+export async function markClassroomAttendance(
+  id: string,
+  user: Account,
+  input: Record<string,unknown>,
+):Promise<{studentId:string;date:string;status:string}> {
+  const draft=validateAttendanceInput(input);
+  const updatedAt=new Date().toISOString();
+  return editClassroom<{studentId:string;date:string;status:string}>(id,room=>{
+    requireClassroomOwner(room,user);
+    if(!room.members.some(member=>member.id===draft.studentId))
+      throw new ApplicationError("Only approved students can have attendance recorded.",403);
+    const previous=room.attendance??[];
+    if(draft.status==="clear") {
+      if(!previous.some(mark=>mark.studentId===draft.studentId&&mark.date===draft.date))
+        return {changed:false,result:{studentId:draft.studentId,date:draft.date,status:"clear"}};
+      room.attendance=upsertAttendance(previous,{studentId:draft.studentId,date:draft.date,status:"clear"});
+    } else {
+      const entry:AttendanceMark={...draft,status:draft.status,updatedAt};
+      const current=previous.find(mark=>mark.studentId===draft.studentId&&mark.date===draft.date);
+      if(current?.status===entry.status&&current.note===entry.note)
+        return {changed:false,result:{studentId:draft.studentId,date:draft.date,status:draft.status}};
+      room.attendance=upsertAttendance(previous,entry);
+    }
+    return {changed:true,result:{studentId:draft.studentId,date:draft.date,status:draft.status}};
+  });
 }
 export async function addAssignment(
   room: Classroom,

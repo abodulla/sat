@@ -1,6 +1,6 @@
 "use client";
 import { Brand, Toast } from "@/components/ui/StudioUI";
-import { type Page } from "@/features/studio/model";
+import { CloudRecoveryBanner } from "@/features/studio/CloudRecoveryBanner";
 import { dateToday, displayDate, fmt } from "@/lib/client/format";
 import { useState } from "react";
 import { CalendarPanel } from "@/features/study/CalendarPanel";
@@ -9,29 +9,9 @@ import { VocabularyPanel } from "@/features/study/VocabularyPanel";
 import { ConceptLibraryPanel } from "@/features/study/ConceptLibraryPanel";
 import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
-import {
-  BookMarked,
-  BookOpen,
-  Calculator,
-  CalendarDays,
-  Bookmark,
-  Languages,
-  LibraryBig,
-  FileCheck2,
-  Lightbulb,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ChartColumn,
-  ClipboardList,
-  History,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  MessageCircle,
-  Plus,
-  School,
-  Settings,
-} from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, LogOut, Menu, MessageCircle, Plus } from "lucide-react";
+import { NAVIGATION_GROUPS, PAGE_LABELS } from "@/features/studio/navigation";
+import { CommandPalette } from "@/features/studio/CommandPalette";
 
 import { useStudioController } from "@/features/studio/useStudioController";
 import { AddTestView } from "@/features/studio/views/AddTestView";
@@ -62,6 +42,9 @@ export default function Studio() {
     accountRole,
     logout,
     saving,
+    cloudConflict,
+    cloudRecoveryBusy,
+    recoverLatestCloud,
     toastMessage,
   } = controller;
   if (mode === "loading")
@@ -76,46 +59,6 @@ export default function Studio() {
   if (mode === "auth" || !data) return <AuthView {...controller} />;
 
   const viewProps = { ...controller, data };
-  const menuItems: { id: Page; label: string; icon: typeof LayoutDashboard }[] =
-    [
-      { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { id: "classrooms", label: "Classrooms", icon: School },
-      { id: "practice", label: "Practice Lab", icon: BookOpen },
-      { id: "exams", label: "Mock Exams", icon: FileCheck2 },
-      { id: "bookmarks", label: "Saved Questions", icon: Bookmark },
-      { id: "vocabulary", label: "Vocabulary Lab", icon: Languages },
-      { id: "concepts", label: "Concept Library", icon: LibraryBig },
-      { id: "mistakes", label: "Mistake Notebook", icon: BookMarked },
-      { id: "insights", label: "Analytics", icon: ChartColumn },
-      { id: "daily", label: "Smart Daily Plan", icon: ClipboardList },
-      { id: "calendar", label: "Study Calendar", icon: CalendarDays },
-      { id: "methodology", label: "Methodology", icon: Lightbulb },
-      { id: "tutor", label: "SAT Tutor", icon: MessageCircle },
-      { id: "calculator", label: "Math Graphing Lab", icon: Calculator },
-      { id: "history", label: "Test History", icon: History },
-      { id: "plan", label: "Study Planner", icon: ClipboardList },
-      { id: "settings", label: "Settings", icon: Settings },
-    ];
-  const pageTitles: Record<Page, string> = {
-    dashboard: "Overview",
-    practice: "Practice Lab",
-    history: "Test History",
-    plan: "Study Plan",
-    settings: "Settings",
-    "add-test": "Log a test",
-    classrooms: "Classrooms",
-    mistakes: "Mistake Notebook",
-    insights: "Analytics",
-    daily: "Smart Daily Plan",
-    tutor: "SAT Tutor",
-    calculator: "Math Graphing Lab",
-    calendar: "Study Calendar",
-    bookmarks: "Saved Questions",
-    vocabulary: "Vocabulary Lab",
-    concepts: "Concept Library",
-    exams: "Mock Exams",
-    methodology: "Methodology",
-  };
   return (
     <>
       <div
@@ -146,17 +89,21 @@ export default function Studio() {
           </div>
           <div className="caption-label">WORKSPACE</div>
           <nav className="nav" aria-label="Main navigation">
-            {menuItems.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                className={`nav-btn ${page === id ? "active" : ""}`}
-                onClick={() => navigate(id)}
-              >
-                <span className="icon">
-                  <Icon size={19} />
-                </span>
-                {label}
-              </button>
+            {NAVIGATION_GROUPS.map((group) => (
+              <div className="nav-group" key={group.label}>
+                <div className="nav-group-label">{group.label}</div>
+                {group.items.map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    className={`nav-btn ${page === id ? "active" : ""}`}
+                    aria-current={page === id ? "page" : undefined}
+                    onClick={() => navigate(id)}
+                  >
+                    <span className="icon"><Icon size={19} /></span>
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
             ))}
           </nav>
           <div className="sidebar-bottom">
@@ -243,13 +190,16 @@ export default function Studio() {
                 <div className="eyebrow">
                   SAT STUDIO / {page.replace("-", " ")}
                 </div>
-                <h1>{pageTitles[page]}</h1>
+                <h1>{PAGE_LABELS[page]}</h1>
               </div>
             </div>
             <div className="top-right">
+              <CommandPalette onNavigate={navigate} />
               {mode === "demo" && <span className="demo-badge">DEMO</span>}
-              <span className="saved-indicator">
-                {saving
+              <span className="saved-indicator" role="status">
+                {cloudConflict
+                  ? "Cloud sync paused"
+                  : saving
                   ? "Saving…"
                   : mode === "cloud"
                     ? "Cloud workspace"
@@ -271,6 +221,14 @@ export default function Studio() {
             </div>
           </header>
           <main className="content">
+            {cloudConflict && (
+              <CloudRecoveryBanner
+                data={data}
+                message={cloudConflict}
+                busy={cloudRecoveryBusy}
+                onReload={recoverLatestCloud}
+              />
+            )}
             {page === "dashboard" && <DashboardView {...viewProps} />}
             {page === "add-test" && <AddTestView {...viewProps} />}
             {page === "history" && <HistoryView {...viewProps} />}

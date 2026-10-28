@@ -309,6 +309,10 @@ try {
   const savedVersion = await request("/api/workspace",{method:"PUT",user:"student",
     body:{data:later,expectedRevision:versioned.revision}});
   assert.notEqual(savedVersion.revision,versioned.revision);
+  // A lost response or repeat tab action must not fail when data is already saved.
+  const duplicate = await request("/api/workspace",{method:"PUT",user:"student",
+    body:{data:later,expectedRevision:versioned.revision}});
+  assert.equal(duplicate.revision,savedVersion.revision);
   await request("/api/workspace",{method:"PUT",user:"student",status:409,
     body:{data:workspace,expectedRevision:versioned.revision}});
   assert.equal((await request("/api/workspace",{user:"student"})).data.target,1460);
@@ -364,6 +368,110 @@ try {
     user: "pending-student",
     body: { action: "join", code: room.code },
   });
+  // Instructor announcement updates: pending students and other instructors are excluded.
+  const announcementsUrl = `/api/classrooms/${room.id}/announcements`;
+  await request(announcementsUrl, {
+    method: "POST", user: "student", status: 403,
+    body: {action:"publish",title:"Fake teacher message",body:"Not permitted"},
+  });
+  await request(announcementsUrl, {
+    method: "POST", user: "teacher2", status: 403,
+    body: {action:"publish",title:"Other teacher",body:"Not permitted"},
+  });
+  await request(announcementsUrl, {
+    method: "POST", user: "teacher", status: 400,
+    body: {action:"publish",title:"x",body:"Too short"},
+  });
+  // Concurrent announcements must not overwrite each other or classroom members.
+  const published = await Promise.all(["Reading check-in","Math check-in"].map(title =>
+    request(announcementsUrl, {method:"POST",user:"teacher",
+      body:{action:"publish",title,body:"Please review the study guide before next class."}})
+  ));
+  assert.equal(new Set(published.map(x => x.announcement.id)).size,2);
+  const studentAnnouncements = (await request(`/api/classrooms/${room.id}`,{user:"student"})).room;
+  assert.equal(studentAnnouncements.announcements.length,2);
+  assert.equal(studentAnnouncements.members.length,0);
+  assert.equal((await request(`/api/classrooms/${room.id}`,{user:"teacher"})).room.members.length,1);
+  await request(`/api/classrooms/${room.id}`,{user:"pending-student",status:403});
+  const itemId = published[0].announcement.id;
+  await request(announcementsUrl,{method:"POST",user:"student",status:403,
+    body:{action:"delete",id:itemId}});
+  await request(announcementsUrl,{method:"POST",user:"teacher2",status:403,
+    body:{action:"pin",id:itemId,pinned:true}});
+  await request(announcementsUrl,{method:"POST",user:"teacher",
+    body:{action:"pin",id:itemId,pinned:true}});
+  assert.equal((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.announcements[0].id,itemId);
+  await request(announcementsUrl,{method:"POST",user:"teacher",
+    body:{action:"delete",id:itemId}});
+  assert.equal((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.announcements.length,1);
+
+  // Shared calendar: approved members can read, only the owning instructor can edit.
+  const eventsUrl = `/api/classrooms/${room.id}/events`;
+  const eventBody = {
+    action:"create",title:"SAT skills session",kind:"lesson",
+    description:"Bring your notes.",startsAt:"2026-11-05T15:00:00.000Z",
+    endsAt:"2026-11-05T16:00:00.000Z"
+  };
+  await request(eventsUrl,{method:"POST",status:401,body:eventBody});
+  await request(eventsUrl,{method:"POST",user:"student",status:403,body:eventBody});
+  await request(eventsUrl,{method:"POST",user:"pending-student",status:403,body:eventBody});
+  await request(eventsUrl,{method:"POST",user:"teacher2",status:403,body:eventBody});
+  await request(eventsUrl,{method:"POST",user:"teacher",status:400,
+    body:{...eventBody,startsAt:"not-a-date"}});
+  const publishedEvents = await Promise.all(["Grammar workshop","Math workshop"].map(title =>
+    request(eventsUrl,{method:"POST",user:"teacher",body:{...eventBody,title}})
+  ));
+  assert.equal(new Set(publishedEvents.map(result=>result.event.id)).size,2);
+  const studentSchedule=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room;
+  assert.equal(studentSchedule.events.length,2);
+  assert.ok(studentSchedule.events.every(item=>!item.studentId));
+  await request(`/api/classrooms/${room.id}`,{user:"pending-student",status:403});
+  const scheduledId=publishedEvents[0].event.id;
+  await request(eventsUrl,{method:"POST",user:"student",status:403,
+    body:{action:"delete",id:scheduledId}});
+  await request(eventsUrl,{method:"POST",user:"teacher2",status:403,
+    body:{...eventBody,action:"update",id:scheduledId,title:"Unauthorized"}});
+  await request(eventsUrl,{method:"POST",user:"teacher",
+    body:{...eventBody,action:"update",id:scheduledId,title:"Updated workshop"}});
+  assert.ok((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.events
+    .some(item=>item.id===scheduledId&&item.title==="Updated workshop"));
+  await request(eventsUrl,{method:"POST",user:"teacher",
+    body:{action:"delete",id:scheduledId}});
+  assert.equal((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.events.length,1);
+
+  // Instructor-only attendance is visible only to that student (no peer records).
+  const attendanceUrl = `/api/classrooms/${room.id}/attendance`;
+  const attendanceBody = {
+    studentId:student.user.id, date:"2026-10-28", status:"present",note:""
+  };
+  await request(attendanceUrl,{method:"POST",status:401,body:attendanceBody});
+  await request(attendanceUrl,{method:"POST",user:"student",status:403,body:attendanceBody});
+  await request(attendanceUrl,{method:"POST",user:"pending-student",status:403,body:attendanceBody});
+  await request(attendanceUrl,{method:"POST",user:"teacher2",status:403,body:attendanceBody});
+  await request(attendanceUrl,{method:"POST",user:"teacher",status:400,
+    body:{...attendanceBody,date:"2026-02-30"}});
+  await request(attendanceUrl,{method:"POST",user:"teacher",status:403,
+    body:{...attendanceBody,studentId:"aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"}});
+  // Updates for distinct dates race without overwriting each other.
+  await Promise.all(["2026-10-27","2026-10-28"].map(date=>
+    request(attendanceUrl,{method:"POST",user:"teacher",body:{...attendanceBody,date}})
+  ));
+  const attendanceForStudent=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room;
+  assert.equal(attendanceForStudent.attendance.length,2);
+  assert.ok(attendanceForStudent.attendance.every(mark=>mark.studentId===student.user.id));
+  const attendanceForTeacher=(await request(`/api/classrooms/${room.id}`,{user:"teacher"})).room;
+  assert.equal(attendanceForTeacher.attendance.length,2);
+  await request(`/api/classrooms/${room.id}`,{user:"pending-student",status:403});
+  await request(attendanceUrl,{method:"POST",user:"teacher",
+    body:{...attendanceBody,date:"2026-10-28",status:"late"}});
+  assert.equal((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.attendance
+    .find(mark=>mark.date==="2026-10-28").status,"late");
+  await request(attendanceUrl,{method:"POST",user:"teacher",
+    body:{...attendanceBody,date:"2026-10-28",status:"clear"}});
+  const clearedAttendance=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room.attendance;
+  assert.equal(clearedAttendance.length,1);
+  assert.equal(clearedAttendance[0].date,"2026-10-27");
+
   const fileContents = "Algebra notes: review linear equations.";
   const form = new FormData();
   form.append(
@@ -462,6 +570,19 @@ try {
   assert.equal(detail.code, null);
   assert.deepEqual(detail.members, []);
   assert.equal(detail.assignments.length, 1);
+  // Private reports must not leak student results to other classroom members.
+  const reportUrl = `/api/classrooms/${room.id}/report`;
+  await fileRequest(reportUrl,{status:401});
+  await fileRequest(reportUrl,{user:"student",status:403});
+  await fileRequest(reportUrl,{user:"teacher2",status:403});
+  await fileRequest(reportUrl,{user:"pending-student",status:403});
+  await fileRequest(reportUrl+"?status=bogus",{user:"teacher",status:400});
+  const initialReport = await fileRequest(reportUrl,{user:"teacher"});
+  assert.match(initialReport.headers.get("content-type")??" ",/text\/csv/);
+  assert.match(initialReport.headers.get("cache-control")??" ",/no-store/);
+  assert.match(await initialReport.text(),/Test Student/);
+  const pendingReport = await fileRequest(reportUrl+"?status=pending",{user:"teacher"});
+  assert.match(await pendingReport.text(),/pending/);
   const assignment = detail.assignments[0];
   assert.deepEqual(assignment.questions, []);
   const attempt = await request(`/api/classrooms/${room.id}/attempt`, {
@@ -514,9 +635,42 @@ try {
   const submittedDetail = (await request(`/api/classrooms/${room.id}`, {
     user: "teacher",
   })).room;
+  const submittedReport = await fileRequest(
+    reportUrl+"?status=submitted",{user:"teacher"}
+  );
+  const reportBody = await submittedReport.text();
+  assert.match(reportBody,/Test Student/);
+  assert.match(reportBody,/Original practice quiz/);
+  assert.match(reportBody,/submitted/);
+  assert.doesNotMatch(reportBody,/"overdue"/);
   assert.equal(submittedDetail.submissions.filter(
     (item) => item.assignmentId === assignment.id && item.studentId === student.user.id,
   ).length, 1);
+
+  // Rubric scores require the owning instructor and never alter objective grading.
+  const rubricUrl = `/api/classrooms/${room.id}/rubric`;
+  const rubricBody={
+    submissionId:submission.submission.id,
+    scores:{reasoning:3,accuracy:4,clarity:2,completion:4},
+    comment:"Show intermediate reasoning for the algebra steps."
+  };
+  await request(rubricUrl,{method:"POST",status:401,body:rubricBody});
+  await request(rubricUrl,{method:"POST",user:"student",status:403,body:rubricBody});
+  await request(rubricUrl,{method:"POST",user:"pending-student",status:403,body:rubricBody});
+  await request(rubricUrl,{method:"POST",user:"teacher2",status:403,body:rubricBody});
+  await request(rubricUrl,{method:"POST",user:"teacher",status:400,
+    body:{...rubricBody,scores:{...rubricBody.scores,reasoning:6}}});
+  await request(rubricUrl,{method:"POST",user:"teacher",status:404,
+    body:{...rubricBody,submissionId:"aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"}});
+  await request(rubricUrl,{method:"POST",user:"teacher",body:rubricBody});
+  const learnerRubric=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room.submissions[0];
+  assert.equal(learnerRubric.correct,submission.submission.correct);
+  assert.equal(learnerRubric.total,submission.submission.total);
+  assert.equal(learnerRubric.teacherRubric.total,13);
+  assert.equal(learnerRubric.teacherRubric.maximum,16);
+  assert.equal(learnerRubric.teacherRubric.comment,rubricBody.comment);
+  const instructorRubric=(await request(`/api/classrooms/${room.id}`,{user:"teacher"})).room.submissions[0];
+  assert.equal(instructorRubric.teacherRubric.scores.accuracy,4);
 
   await request(`/api/classrooms/${room.id}/feedback`, {
     method: "POST",user:"student",status:403,

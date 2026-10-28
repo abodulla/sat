@@ -5,6 +5,10 @@
 export function createWriteQueue<T>(write: (snapshot: T) => Promise<unknown>) {
   let tail: Promise<unknown> = Promise.resolve();
   return {
+    /** Wait until previously scheduled writes settle, including failures. */
+    async idle(): Promise<void> {
+      await tail.catch(() => undefined);
+    },
     enqueue(snapshot: T): Promise<void> {
       const next = tail.catch(() => undefined).then(() => write(snapshot));
       tail = next;

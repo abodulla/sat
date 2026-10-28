@@ -1,6 +1,7 @@
 import type { ClassroomAnnouncement } from "./domain/classroom-announcements.ts";
 import type { ClassroomEvent } from "./domain/classroom-events.ts";
 import type { AttendanceMark } from "./domain/classroom-attendance.ts";
+import type { RubricAssessment } from "./domain/teacher-rubric.ts";
 import {
   RW_CATEGORIES,
   MATH_CATEGORIES,
@@ -64,6 +65,7 @@ export interface ClassroomSubmission {
   alias: string;
   teacherFeedback?: string;
   feedbackUpdatedAt?: string;
+  teacherRubric?: RubricAssessment;
 }
 export interface Classroom {
   id: string;

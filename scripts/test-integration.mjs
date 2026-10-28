@@ -368,6 +368,43 @@ try {
     user: "pending-student",
     body: { action: "join", code: room.code },
   });
+  // Instructor announcement updates: pending students and other instructors are excluded.
+  const announcementsUrl = `/api/classrooms/${room.id}/announcements`;
+  await request(announcementsUrl, {
+    method: "POST", user: "student", status: 403,
+    body: {action:"publish",title:"Fake teacher message",body:"Not permitted"},
+  });
+  await request(announcementsUrl, {
+    method: "POST", user: "teacher2", status: 403,
+    body: {action:"publish",title:"Other teacher",body:"Not permitted"},
+  });
+  await request(announcementsUrl, {
+    method: "POST", user: "teacher", status: 400,
+    body: {action:"publish",title:"x",body:"Too short"},
+  });
+  // Concurrent announcements must not overwrite each other or classroom members.
+  const published = await Promise.all(["Reading check-in","Math check-in"].map(title =>
+    request(announcementsUrl, {method:"POST",user:"teacher",
+      body:{action:"publish",title,body:"Please review the study guide before next class."}})
+  ));
+  assert.equal(new Set(published.map(x => x.announcement.id)).size,2);
+  const studentAnnouncements = (await request(`/api/classrooms/${room.id}`,{user:"student"})).room;
+  assert.equal(studentAnnouncements.announcements.length,2);
+  assert.equal(studentAnnouncements.members.length,0);
+  assert.equal((await request(`/api/classrooms/${room.id}`,{user:"teacher"})).room.members.length,1);
+  await request(`/api/classrooms/${room.id}`,{user:"pending-student",status:403});
+  const itemId = published[0].announcement.id;
+  await request(announcementsUrl,{method:"POST",user:"student",status:403,
+    body:{action:"delete",id:itemId}});
+  await request(announcementsUrl,{method:"POST",user:"teacher2",status:403,
+    body:{action:"pin",id:itemId,pinned:true}});
+  await request(announcementsUrl,{method:"POST",user:"teacher",
+    body:{action:"pin",id:itemId,pinned:true}});
+  assert.equal((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.announcements[0].id,itemId);
+  await request(announcementsUrl,{method:"POST",user:"teacher",
+    body:{action:"delete",id:itemId}});
+  assert.equal((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.announcements.length,1);
+
   const fileContents = "Algebra notes: review linear equations.";
   const form = new FormData();
   form.append(

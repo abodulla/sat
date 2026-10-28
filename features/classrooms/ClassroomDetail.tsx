@@ -7,6 +7,7 @@ import { ClassroomFiles } from "./ClassroomFiles";
 import { ClassroomAnnouncements } from "./ClassroomAnnouncements";
 import { ClassroomCalendar } from "./ClassroomCalendar";
 import { ClassroomAttendance } from "./ClassroomAttendance";
+import { ClassroomRubrics } from "./ClassroomRubrics";
 import { TeacherIntelligencePanel } from "./TeacherIntelligencePanel";
 import { TeacherGradebookPanel } from "./TeacherGradebookPanel";
 import { TeacherQuestionBank } from "./TeacherQuestionBank";
@@ -204,6 +205,7 @@ export function ClassroomDetail({
       {room.role === "teacher" && <TeacherGradebookPanel key={room.id} room={room} />}
       {room.role === "teacher" && <TeacherQuestionBank selectedIds={bankQuestionIds} onToggle={toggleBankQuestion} onToast={onToast} />}
       {room.role === "teacher" && <TeacherFeedbackPanel room={room} onRefresh={refreshRoom} onToast={onToast} />}
+      <ClassroomRubrics key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
       <ClassroomCalendar key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
       <ClassroomAttendance key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
       <ClassroomAnnouncements

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { CalendarPanel } from "@/features/study/CalendarPanel";
 import { BookmarksPanel } from "@/features/study/BookmarksPanel";
 import { VocabularyPanel } from "@/features/study/VocabularyPanel";
+import { ConceptLibraryPanel } from "@/features/study/ConceptLibraryPanel";
 import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import {
@@ -15,6 +16,7 @@ import {
   CalendarDays,
   Bookmark,
   Languages,
+  LibraryBig,
   FileCheck2,
   Lightbulb,
   PanelLeftClose,
@@ -82,6 +84,7 @@ export default function Studio() {
       { id: "exams", label: "Mock Exams", icon: FileCheck2 },
       { id: "bookmarks", label: "Saved Questions", icon: Bookmark },
       { id: "vocabulary", label: "Vocabulary Lab", icon: Languages },
+      { id: "concepts", label: "Concept Library", icon: LibraryBig },
       { id: "mistakes", label: "Mistake Notebook", icon: BookMarked },
       { id: "insights", label: "Analytics", icon: ChartColumn },
       { id: "daily", label: "Smart Daily Plan", icon: ClipboardList },
@@ -109,6 +112,7 @@ export default function Studio() {
     calendar: "Study Calendar",
     bookmarks: "Saved Questions",
     vocabulary: "Vocabulary Lab",
+    concepts: "Concept Library",
     exams: "Mock Exams",
     methodology: "Methodology",
   };
@@ -301,6 +305,14 @@ export default function Studio() {
                 data={data}
                 onChange={controller.changeData}
                 onToast={controller.showToast}
+              />
+            )}
+            {page === "concepts" && (
+              <ConceptLibraryPanel
+                data={data}
+                onChange={controller.changeData}
+                onToast={controller.showToast}
+                onFocus={controller.focusPractice}
               />
             )}
             {page === "exams" && (

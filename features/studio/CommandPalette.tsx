@@ -12,6 +12,7 @@ export function CommandPalette({onNavigate}:{onNavigate:(page:Page)=>void}) {
   const [selected,setSelected]=useState(0);
   const trigger=useRef<HTMLButtonElement>(null);
   const input=useRef<HTMLInputElement>(null);
+  const dialog=useRef<HTMLDivElement>(null);
   const results=searchNavigation(query);
 
   useEffect(()=>{
@@ -27,6 +28,7 @@ export function CommandPalette({onNavigate}:{onNavigate:(page:Page)=>void}) {
   },[]);
   useEffect(()=>{
     if(open) {
+      setQuery("");
       input.current?.focus();
       setSelected(0);
     } else if(document.activeElement===input.current) {
@@ -37,6 +39,18 @@ export function CommandPalette({onNavigate}:{onNavigate:(page:Page)=>void}) {
     setOpen(false);
     setQuery("");
     onNavigate(page);
+  }
+  function trapFocus(event:KeyboardEvent<HTMLDivElement>){
+    if(event.key!=="Tab")return;
+    const elements=dialog.current?.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled])');
+    if(!elements?.length)return;
+    const first=elements[0];
+    const last=elements[elements.length-1];
+    if(event.shiftKey&&document.activeElement===first){
+      event.preventDefault();last.focus();
+    }else if(!event.shiftKey&&document.activeElement===last){
+      event.preventDefault();first.focus();
+    }
   }
   function keyDown(event:KeyboardEvent<HTMLInputElement>){
     if(event.key==="ArrowDown"){
@@ -68,7 +82,7 @@ export function CommandPalette({onNavigate}:{onNavigate:(page:Page)=>void}) {
         <div className="command-overlay" onMouseDown={event=>{
           if(event.target===event.currentTarget)setOpen(false);
         }}>
-          <div className="command-dialog" role="dialog" aria-modal="true"
+          <div className="command-dialog" ref={dialog} onKeyDown={trapFocus} role="dialog" aria-modal="true"
             aria-label="Quick navigation">
             <div className="command-search">
               <Search size={20} aria-hidden="true"/>

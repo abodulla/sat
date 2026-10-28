@@ -286,3 +286,76 @@
 .class-calendar-form-actions{flex-direction:column;align-items:stretch}
 .class-calendar-form-actions .btn{width:100%}
 }
+
+
+/* Instructor attendance register and privacy-focused student history. */
+.classroom-attendance{margin:18px 0 22px;min-width:0}
+.classroom-attendance-heading,.classroom-attendance-heading-left,.classroom-attendance-controls,.classroom-attendance-row,.classroom-attendance-buttons,.classroom-attendance-note{display:flex;align-items:center;gap:12px}
+.classroom-attendance-heading{justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.classroom-attendance-heading-left{flex:1;min-width:220px}
+.classroom-attendance-heading h3{margin:0 0 5px;font-size:17px}
+.classroom-attendance-heading .muted{font-size:12px;line-height:1.6}
+.classroom-attendance-icon{display:grid;place-items:center;flex:0 0 43px;height:43px;border-radius:13px;background:#2b3e46;color:var(--lime);border:1px solid #49635b}
+.classroom-attendance-controls{display:grid;grid-template-columns:repeat(2,minmax(0,240px));align-items:end;gap:14px;padding:16px;background:#17243a;border:1px solid #3a4b65;border-radius:12px}
+.classroom-attendance-controls .field{display:grid;gap:7px;min-width:0}
+.classroom-attendance-controls .field span{color:#c2cfe0;font-size:11px}
+.classroom-attendance-controls input,.classroom-attendance-controls select{min-width:0;width:100%;min-height:43px}
+.classroom-attendance-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:16px 0}
+.classroom-attendance-summary>div,.classroom-attendance-personal>div{display:grid;gap:5px;border-radius:11px;padding:13px;background:#1a293d;border:1px solid #3a4c66}
+.classroom-attendance-summary strong,.classroom-attendance-personal strong{font-size:22px;color:#d5f6b9}
+.classroom-attendance-summary span,.classroom-attendance-personal span{font-size:11px;color:#bfd0e4}
+.classroom-attendance-list,.classroom-attendance-history{display:grid;gap:0;border:1px solid #3b4e66;border-radius:12px;overflow:hidden}
+.classroom-attendance-row{padding:13px 15px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #36465e;background:#17253a}
+.classroom-attendance-row:first-child{border-top:0}
+.classroom-attendance-row:nth-child(even){background:#192b40}
+.classroom-attendance-person{display:grid;gap:5px;min-width:130px;flex:1}
+.classroom-attendance-person strong{font-size:13px;color:#eef5ff}
+.classroom-attendance-person span{font-size:11px;color:#aabed7}
+.classroom-attendance-buttons{flex-wrap:wrap;gap:6px}
+.classroom-attendance-choice,.classroom-attendance-clear{display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #56647b;border-radius:8px;min-height:35px;padding:7px 10px;color:#c7d5e8;background:#29364d;font-size:11px;font-weight:750}
+.classroom-attendance-choice.active{background:#345443;border-color:#a0dd90;color:#e4ffce}
+.classroom-attendance-choice.active.absent{background:#5b3636;border-color:#e1a099;color:#ffe5db}
+.classroom-attendance-choice.active.late{background:#564832;border-color:#e7c17c;color:#fff0bf}
+.classroom-attendance-choice.active.excused{background:#364d65;border-color:#a4c6e4;color:#e4f2ff}
+.classroom-attendance-clear{color:#eabbb5;background:transparent}
+.classroom-attendance-choice:hover:not(:disabled),.classroom-attendance-clear:hover:not(:disabled){background:#3e4b61}
+.classroom-attendance-choice:disabled,.classroom-attendance-clear:disabled{opacity:.48}
+.classroom-attendance-empty{padding:27px 16px;color:#becce0;border:1px dashed #52647b;border-radius:12px;text-align:center;font-size:13px}
+.classroom-attendance-note{font-size:11px;line-height:1.6;align-items:flex-start;margin-top:14px;gap:7px}
+.classroom-attendance-note svg{flex-shrink:0;margin-top:2px}
+.classroom-attendance-personal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.classroom-attendance-history time{font-size:12px;color:#e5effd}
+.classroom-attendance-status{font-size:11px;display:inline-flex;align-items:center;gap:7px;color:#dbedc4}
+.classroom-attendance-status.absent{color:#ffd0c0}
+.classroom-attendance-status.late{color:#ffdfab}
+.classroom-attendance-status.excused{color:#bedaff}
+.classroom-attendance :is(button,input,select):focus-visible{outline:3px solid #beffa6;outline-offset:2px}
+@media(max-width:740px){.classroom-attendance-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.classroom-attendance-row{align-items:stretch}.classroom-attendance-buttons{width:100%}.classroom-attendance-personal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.classroom-attendance-controls{grid-template-columns:1fr}.classroom-attendance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.classroom-attendance-choice{flex:1 1 calc(50% - 6px)}}
+
+
+/* Human-assessed rubric, visually separated from objective quiz grades. */
+.classroom-rubric{margin:18px 0 22px;min-width:0}
+.classroom-rubric h3,.classroom-rubric-heading,.classroom-rubric-actions{display:flex;align-items:center;gap:10px}
+.classroom-rubric-heading{justify-content:space-between;flex-wrap:wrap}
+.classroom-rubric h3{font-size:16px;margin:0 0 5px;color:#eaf5ff}
+.classroom-rubric h3 svg{color:var(--lime)}
+.classroom-rubric>.muted{font-size:12px;line-height:1.65;margin:10px 0 16px}
+.classroom-rubric-items{display:grid;gap:12px}
+.classroom-rubric-item{border:1px solid #41536e;border-radius:13px;background:#17253a;padding:16px;display:grid;gap:10px;min-width:0}
+.classroom-rubric-item>.academy-row{flex-wrap:wrap;gap:8px}
+.classroom-rubric-item>.academy-row strong{font-size:14px}
+.classroom-rubric-item>.academy-row span,.classroom-rubric-item>p{font-size:12px;line-height:1.6;color:#bed0e5}
+.classroom-rubric-item>.btn{justify-self:start}
+.classroom-rubric-form{display:grid;gap:13px;margin-top:7px;border:1px solid #52637b;border-radius:11px;background:#1d2d43;padding:15px}
+.classroom-rubric-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.classroom-rubric-form .field{display:grid;gap:7px;min-width:0}
+.classroom-rubric-form .field>span{color:#e0ebf8;font-size:12px}
+.classroom-rubric-form .field small{color:#a8bed5;font-size:10px;display:block;line-height:1.5;margin-top:4px}
+.classroom-rubric-form select,.classroom-rubric-form textarea{min-width:0;width:100%}
+.classroom-rubric-form .muted{font-size:11px;line-height:1.6}
+.classroom-rubric-criteria{display:flex;flex-wrap:wrap;gap:8px}
+.classroom-rubric-criteria>span{padding:6px 9px;border-radius:8px;background:#2b4054;color:#dff3df;font-size:11px}
+.classroom-rubric-total{display:flex;align-items:center;gap:8px;color:#dbfbc5;font-size:13px;font-weight:850}
+.classroom-rubric :is(button,select,textarea):focus-visible{outline:3px solid #c9faa1;outline-offset:2px}
+@media(max-width:600px){.classroom-rubric-fields{grid-template-columns:1fr}.classroom-rubric-actions{flex-wrap:wrap}.classroom-rubric-form{padding:11px}.classroom-rubric-item{padding:13px}}

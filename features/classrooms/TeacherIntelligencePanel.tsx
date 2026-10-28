@@ -1,10 +1,12 @@
 "use client";
 import { useMemo } from "react";
 import { teacherIntelligence } from "@/lib/domain/teacher-intelligence";
+import { classroomSupportSuggestions } from "@/lib/domain/classroom-support";
 import type { RoomDetail } from "./types";
 
 export function TeacherIntelligencePanel({room}: {room: RoomDetail}) {
   const insights = useMemo(()=>teacherIntelligence(room),[room]);
+  const suggestions = useMemo(()=>classroomSupportSuggestions(insights.students),[insights.students]);
   if (room.role !== "teacher") return null;
   return <section className="card" aria-label="Teacher intelligence dashboard" style={{marginBottom:18}}>
     <div className="card-title">
@@ -24,6 +26,19 @@ export function TeacherIntelligencePanel({room}: {room: RoomDetail}) {
         <strong>{t.accuracy}% · {t.attempted} answers</strong>
       </div>)}
     </div> : <p className="muted">Topic patterns appear after at least three reviewed answers.</p>}
+    <div className="hr"/>
+    <h4>Suggested student support actions</h4>
+    <p className="muted">Rule-based prompts from recorded classroom results only. They are not diagnoses or predictions. Review context before taking action.</p>
+    {suggestions.length ? <div className="academy-stack" style={{marginTop:12}}>
+      {suggestions.slice(0,12).map(item=><div key={item.studentId+":"+item.reason} className="academy-question">
+        <div className="academy-row" style={{gap:10,flexWrap:"wrap"}}>
+          <strong>{item.studentName}</strong>
+          <span className="tag">{item.severity==="action"?"FOLLOW UP":item.severity==="observe"?"CHECK IN":"CELEBRATE"}</span>
+        </div>
+        <p style={{margin:"6px 0",fontSize:12}}>{item.reason}</p>
+        <p className="muted" style={{fontSize:12,lineHeight:1.65}}>Next step: {item.nextStep}</p>
+      </div>)}
+    </div> : <p className="muted">No specific support prompts from the currently recorded results.</p>}
     <div className="hr"/>
     <h4>Student support overview</h4>
     {!insights.students.length ? <p className="muted">Approve students to begin tracking classroom learning.</p> :

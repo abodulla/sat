@@ -24,6 +24,7 @@ import {
 } from "./server/classroom-access";
 import { ApplicationError } from "./server/errors";
 import { validateTeacherFeedback } from "./domain/teacher-feedback";
+import { announcementDraft, orderedAnnouncements, pinAnnouncement, publishAnnouncement, type ClassroomAnnouncement } from "./domain/classroom-announcements";
 import { publishedBankSnapshots } from "./server/teacher-bank";
 
 const indexKey = (uid: string) => `academy-index:${uid}`;
@@ -136,6 +137,7 @@ export async function createClassroom(
     members: [],
     pendingMembers: [],
     files: [],
+    announcements: [],
     assignments: [],
     submissions: [],
   };
@@ -238,6 +240,7 @@ export function safeRoom(
     members: role === "teacher" ? room.members : [],
     pendingMembers: role === "teacher" ? (room.pendingMembers ?? []) : [],
     files: room.files ?? [],
+    announcements: orderedAnnouncements(room.announcements ?? []),
     assignments: room.assignments.map((a) => ({
       ...sanitizeAssignment(a),
       questions: [],
@@ -250,6 +253,53 @@ export function safeRoom(
         : room.submissions.filter((s) => s.studentId === uid),
     leaderboard: classLeaderboard(room),
   };
+}
+
+/** Instructor announcements are the only classroom-wide messages.
+ * Approved students can read them via safeRoom; pending members cannot. */
+export async function mutateAnnouncement(
+  id: string,
+  user: Account,
+  input: Record<string, unknown>,
+) {
+  const action = input.action;
+  if (action !== "publish" && action !== "delete" && action !== "pin")
+    throw new ApplicationError("Invalid announcement action.", 400);
+  const drafted = action === "publish"
+    ? announcementDraft(input.title, input.body)
+    : null;
+  const targetId = action !== "publish" && typeof input.id === "string" && /^[a-f\\d-]{36}$/i.test(input.id)
+    ? input.id : null;
+  if (action !== "publish" && !targetId)
+    throw new ApplicationError("Choose a valid announcement.", 400);
+  if (action === "pin" && typeof input.pinned !== "boolean")
+    throw new ApplicationError("Choose whether to pin this announcement.", 400);
+  // Pre-create outside the retry callback: CAS retries must not make new identities.
+  const entry: ClassroomAnnouncement | null = drafted ? {
+    id: randomUUID(), ...drafted,
+    authorName: user.name.slice(0, 60),
+    createdAt: new Date().toISOString(),
+    pinned: false,
+  } : null;
+  return editClassroom(id, (room) => {
+    requireClassroomOwner(room, user);
+    const list = room.announcements ?? [];
+    if (entry) {
+      room.announcements = publishAnnouncement(list, entry);
+      return { changed: true, result: entry };
+    }
+    if (!list.some((announcement) => announcement.id === targetId))
+      throw new ApplicationError("Announcement not found.", 404);
+    if (action === "delete") {
+      room.announcements = list.filter((announcement) => announcement.id !== targetId);
+      return { changed: true, result: { id: targetId, deleted: true } };
+    }
+    const pinned = input.pinned === true;
+    if (list.find((announcement) => announcement.id === targetId)?.pinned === pinned)
+      return { changed: false, result: { id: targetId, pinned } };
+    room.announcements = pinAnnouncement(list, targetId!, pinned);
+    return { changed: true, result: { id: targetId, pinned } };
+  });
 }
 export async function addAssignment(
   room: Classroom,

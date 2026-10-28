@@ -5,6 +5,7 @@ import { dateToday, displayDate, fmt } from "@/lib/client/format";
 import { useState } from "react";
 import { CalendarPanel } from "@/features/study/CalendarPanel";
 import { BookmarksPanel } from "@/features/study/BookmarksPanel";
+import { VocabularyPanel } from "@/features/study/VocabularyPanel";
 import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import {
@@ -13,6 +14,7 @@ import {
   Calculator,
   CalendarDays,
   Bookmark,
+  Languages,
   FileCheck2,
   Lightbulb,
   PanelLeftClose,
@@ -79,6 +81,7 @@ export default function Studio() {
       { id: "practice", label: "Practice Lab", icon: BookOpen },
       { id: "exams", label: "Mock Exams", icon: FileCheck2 },
       { id: "bookmarks", label: "Saved Questions", icon: Bookmark },
+      { id: "vocabulary", label: "Vocabulary Lab", icon: Languages },
       { id: "mistakes", label: "Mistake Notebook", icon: BookMarked },
       { id: "insights", label: "Analytics", icon: ChartColumn },
       { id: "daily", label: "Smart Daily Plan", icon: ClipboardList },
@@ -105,6 +108,7 @@ export default function Studio() {
     calculator: "Math Graphing Lab",
     calendar: "Study Calendar",
     bookmarks: "Saved Questions",
+    vocabulary: "Vocabulary Lab",
     exams: "Mock Exams",
     methodology: "Methodology",
   };
@@ -290,6 +294,13 @@ export default function Studio() {
                 onChange={controller.changeData}
                 onToast={controller.showToast}
                 onFocus={controller.focusPractice}
+              />
+            )}
+            {page === "vocabulary" && (
+              <VocabularyPanel
+                data={data}
+                onChange={controller.changeData}
+                onToast={controller.showToast}
               />
             )}
             {page === "exams" && (

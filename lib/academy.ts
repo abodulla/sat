@@ -1,3 +1,4 @@
+import type { ClassroomAnnouncement } from "./domain/classroom-announcements.ts";
 import {
   RW_CATEGORIES,
   MATH_CATEGORIES,
@@ -73,6 +74,7 @@ export interface Classroom {
   members: ClassroomMember[];
   pendingMembers?: ClassroomMember[];
   files?: ClassroomFile[];
+  announcements?: ClassroomAnnouncement[];
   assignments: ClassAssignment[];
   submissions: ClassroomSubmission[];
 }

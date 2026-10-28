@@ -25,6 +25,7 @@ import {
 import { ApplicationError } from "./server/errors";
 import { validateTeacherFeedback } from "./domain/teacher-feedback";
 import { announcementDraft, orderedAnnouncements, pinAnnouncement, publishAnnouncement, type ClassroomAnnouncement } from "./domain/classroom-announcements";
+import { classroomEventDraft, upsertClassroomEvent, type ClassroomEvent } from "./domain/classroom-events";
 import { publishedBankSnapshots } from "./server/teacher-bank";
 
 const indexKey = (uid: string) => `academy-index:${uid}`;
@@ -138,6 +139,7 @@ export async function createClassroom(
     pendingMembers: [],
     files: [],
     announcements: [],
+    events: [],
     assignments: [],
     submissions: [],
   };
@@ -241,6 +243,7 @@ export function safeRoom(
     pendingMembers: role === "teacher" ? (room.pendingMembers ?? []) : [],
     files: room.files ?? [],
     announcements: orderedAnnouncements(room.announcements ?? []),
+    events: room.events ?? [],
     assignments: room.assignments.map((a) => ({
       ...sanitizeAssignment(a),
       questions: [],
@@ -300,6 +303,44 @@ export async function mutateAnnouncement(
       return { changed: false, result: { id: announcementId } };
     room.announcements = pinAnnouncement(list, announcementId, pinned);
     return { changed: true, result: { id: announcementId } };
+  });
+}
+
+/** Only a class's owning instructor may create, edit, or delete its events. */
+export async function mutateClassroomEvent(
+  id: string,
+  user: Account,
+  input: Record<string,unknown>,
+): Promise<{id:string}> {
+  const action=input.action;
+  if(action!=="create"&&action!=="update"&&action!=="delete")
+    throw new ApplicationError("Invalid calendar action.",400);
+  const targetId = typeof input.id==="string" && /^[a-f\d-]{36}$/i.test(input.id) ? input.id : null;
+  if(action!=="create"&&!targetId)
+    throw new ApplicationError("Select a valid calendar event.",400);
+  const draft=action==="delete"?null:classroomEventDraft(input);
+  // Generate exactly one stable identity per user request, outside CAS retry.
+  const generatedId=action==="create"?randomUUID():targetId!;
+  const timestamp=new Date().toISOString();
+  return editClassroom<{id:string}>(id,room=>{
+    requireClassroomOwner(room,user);
+    const previous=room.events??[];
+    if(action==="delete"){
+      if(!previous.some(event=>event.id===targetId))
+        throw new ApplicationError("Calendar event not found.",404);
+      room.events=previous.filter(event=>event.id!==targetId);
+      return {changed:true,result:{id:generatedId}};
+    }
+    const old=previous.find(event=>event.id===targetId);
+    if(action==="update"&&!old)
+      throw new ApplicationError("Calendar event not found.",404);
+    const entry:ClassroomEvent={
+      id:generatedId,...draft!,
+      createdAt:old?.createdAt??timestamp,
+      createdBy:old?.createdBy??user.name.slice(0,60),
+    };
+    room.events=upsertClassroomEvent(previous,entry);
+    return {changed:true,result:{id:generatedId}};
   });
 }
 export async function addAssignment(

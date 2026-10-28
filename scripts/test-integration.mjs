@@ -405,6 +405,40 @@ try {
     body:{action:"delete",id:itemId}});
   assert.equal((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.announcements.length,1);
 
+  // Shared calendar: approved members can read, only the owning instructor can edit.
+  const eventsUrl = `/api/classrooms/${room.id}/events`;
+  const eventBody = {
+    action:"create",title:"SAT skills session",kind:"lesson",
+    description:"Bring your notes.",startsAt:"2026-11-05T15:00:00.000Z",
+    endsAt:"2026-11-05T16:00:00.000Z"
+  };
+  await request(eventsUrl,{method:"POST",status:401,body:eventBody});
+  await request(eventsUrl,{method:"POST",user:"student",status:403,body:eventBody});
+  await request(eventsUrl,{method:"POST",user:"pending-student",status:403,body:eventBody});
+  await request(eventsUrl,{method:"POST",user:"teacher2",status:403,body:eventBody});
+  await request(eventsUrl,{method:"POST",user:"teacher",status:400,
+    body:{...eventBody,startsAt:"not-a-date"}});
+  const publishedEvents = await Promise.all(["Grammar workshop","Math workshop"].map(title =>
+    request(eventsUrl,{method:"POST",user:"teacher",body:{...eventBody,title}})
+  ));
+  assert.equal(new Set(publishedEvents.map(result=>result.event.id)).size,2);
+  const studentSchedule=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room;
+  assert.equal(studentSchedule.events.length,2);
+  assert.ok(studentSchedule.events.every(item=>!item.studentId));
+  await request(`/api/classrooms/${room.id}`,{user:"pending-student",status:403});
+  const scheduledId=publishedEvents[0].event.id;
+  await request(eventsUrl,{method:"POST",user:"student",status:403,
+    body:{action:"delete",id:scheduledId}});
+  await request(eventsUrl,{method:"POST",user:"teacher2",status:403,
+    body:{...eventBody,action:"update",id:scheduledId,title:"Unauthorized"}});
+  await request(eventsUrl,{method:"POST",user:"teacher",
+    body:{...eventBody,action:"update",id:scheduledId,title:"Updated workshop"}});
+  assert.ok((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.events
+    .some(item=>item.id===scheduledId&&item.title==="Updated workshop"));
+  await request(eventsUrl,{method:"POST",user:"teacher",
+    body:{action:"delete",id:scheduledId}});
+  assert.equal((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.events.length,1);
+
   const fileContents = "Algebra notes: review linear equations.";
   const form = new FormData();
   form.append(

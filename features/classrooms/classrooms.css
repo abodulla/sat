@@ -332,3 +332,30 @@
 .classroom-attendance :is(button,input,select):focus-visible{outline:3px solid #beffa6;outline-offset:2px}
 @media(max-width:740px){.classroom-attendance-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.classroom-attendance-row{align-items:stretch}.classroom-attendance-buttons{width:100%}.classroom-attendance-personal{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:460px){.classroom-attendance-controls{grid-template-columns:1fr}.classroom-attendance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.classroom-attendance-choice{flex:1 1 calc(50% - 6px)}}
+
+
+/* Human-assessed rubric, visually separated from objective quiz grades. */
+.classroom-rubric{margin:18px 0 22px;min-width:0}
+.classroom-rubric h3,.classroom-rubric-heading,.classroom-rubric-actions{display:flex;align-items:center;gap:10px}
+.classroom-rubric-heading{justify-content:space-between;flex-wrap:wrap}
+.classroom-rubric h3{font-size:16px;margin:0 0 5px;color:#eaf5ff}
+.classroom-rubric h3 svg{color:var(--lime)}
+.classroom-rubric>.muted{font-size:12px;line-height:1.65;margin:10px 0 16px}
+.classroom-rubric-items{display:grid;gap:12px}
+.classroom-rubric-item{border:1px solid #41536e;border-radius:13px;background:#17253a;padding:16px;display:grid;gap:10px;min-width:0}
+.classroom-rubric-item>.academy-row{flex-wrap:wrap;gap:8px}
+.classroom-rubric-item>.academy-row strong{font-size:14px}
+.classroom-rubric-item>.academy-row span,.classroom-rubric-item>p{font-size:12px;line-height:1.6;color:#bed0e5}
+.classroom-rubric-item>.btn{justify-self:start}
+.classroom-rubric-form{display:grid;gap:13px;margin-top:7px;border:1px solid #52637b;border-radius:11px;background:#1d2d43;padding:15px}
+.classroom-rubric-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.classroom-rubric-form .field{display:grid;gap:7px;min-width:0}
+.classroom-rubric-form .field>span{color:#e0ebf8;font-size:12px}
+.classroom-rubric-form .field small{color:#a8bed5;font-size:10px;display:block;line-height:1.5;margin-top:4px}
+.classroom-rubric-form select,.classroom-rubric-form textarea{min-width:0;width:100%}
+.classroom-rubric-form .muted{font-size:11px;line-height:1.6}
+.classroom-rubric-criteria{display:flex;flex-wrap:wrap;gap:8px}
+.classroom-rubric-criteria>span{padding:6px 9px;border-radius:8px;background:#2b4054;color:#dff3df;font-size:11px}
+.classroom-rubric-total{display:flex;align-items:center;gap:8px;color:#dbfbc5;font-size:13px;font-weight:850}
+.classroom-rubric :is(button,select,textarea):focus-visible{outline:3px solid #c9faa1;outline-offset:2px}
+@media(max-width:600px){.classroom-rubric-fields{grid-template-columns:1fr}.classroom-rubric-actions{flex-wrap:wrap}.classroom-rubric-form{padding:11px}.classroom-rubric-item{padding:13px}}

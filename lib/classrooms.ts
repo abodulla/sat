@@ -281,24 +281,25 @@ export async function mutateAnnouncement(
     createdAt: new Date().toISOString(),
     pinned: false,
   } : null;
-  return editClassroom(id, (room) => {
+  const announcementId = targetId ?? "";
+  return editClassroom<{ id: string }>(id, (room) => {
     requireClassroomOwner(room, user);
     const list = room.announcements ?? [];
     if (entry) {
       room.announcements = publishAnnouncement(list, entry);
-      return { changed: true, result: entry };
+      return { changed: true, result: { id: entry.id } };
     }
-    if (!list.some((announcement) => announcement.id === targetId))
+    if (!list.some((announcement) => announcement.id === announcementId))
       throw new ApplicationError("Announcement not found.", 404);
     if (action === "delete") {
       room.announcements = list.filter((announcement) => announcement.id !== targetId);
-      return { changed: true, result: { id: targetId, deleted: true } };
+      return { changed: true, result: { id: announcementId } };
     }
     const pinned = input.pinned === true;
     if (list.find((announcement) => announcement.id === targetId)?.pinned === pinned)
-      return { changed: false, result: { id: targetId, pinned } };
-    room.announcements = pinAnnouncement(list, targetId!, pinned);
-    return { changed: true, result: { id: targetId, pinned } };
+      return { changed: false, result: { id: announcementId } };
+    room.announcements = pinAnnouncement(list, announcementId, pinned);
+    return { changed: true, result: { id: announcementId } };
   });
 }
 export async function addAssignment(

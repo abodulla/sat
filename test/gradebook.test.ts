@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildGradebook, gradebookCounts, gradebookCsv, csvField } from "../lib/domain/gradebook.ts";
+
+const room = {
+  members:[{id:"s1",name:"Zara"},{id:"s2",name:"Adam"}],
+  assignments:[
+    {id:"a1",title:"SAT Algebra",dueAt:"2026-10-27T12:00:00.000Z"},
+    {id:"a2",title:"Grammar Quiz",dueAt:"2026-10-30T12:00:00.000Z"},
+    {id:"a3",title:"Open review",dueAt:null},
+  ],
+  submissions:[
+    {id:"old",studentId:"s1",assignmentId:"a1",submittedAt:"2026-10-26T10:00:00Z",correct:2,total:4},
+    {id:"new",studentId:"s1",assignmentId:"a1",submittedAt:"2026-10-27T10:00:00Z",correct:3,total:4,teacherFeedback:"Good progress"},
+    {id:"bad",studentId:"s2",assignmentId:"a2",submittedAt:"2026-10-27T10:00:00Z",correct:12,total:2},
+  ],
+};
+
+test("gradebook keeps every approved student/assignment and never invents zero scores",()=>{
+  const rows=buildGradebook(room,{},new Date("2026-10-28T18:00:00Z"));
+  assert.equal(rows.length,6);
+  assert.equal(rows[0].studentName,"Adam");
+  const submitted=rows.find(row=>row.studentId==="s1"&&row.assignmentId==="a1")!;
+  assert.equal(submitted.status,"submitted");
+  assert.equal(submitted.correct,3);
+  assert.equal(submitted.total,4);
+  assert.equal(submitted.accuracy,75);
+  assert.equal(submitted.feedback,true);
+  const overdue=rows.find(row=>row.studentId==="s2"&&row.assignmentId==="a1")!;
+  assert.equal(overdue.status,"overdue");
+  assert.equal(overdue.accuracy,null);
+  assert.equal(overdue.correct,null);
+  const future=rows.find(row=>row.studentId==="s2"&&row.assignmentId==="a2")!;
+  assert.equal(future.status,"pending");
+  assert.equal(future.total,null);
+  assert.deepEqual(gradebookCounts(rows),{total:6,submitted:1,overdue:1,pending:4});
+});
+
+test("filters are conjunctive and do not alter source data",()=>{
+  const rows=buildGradebook(room,{studentId:"s2",status:"overdue"},new Date("2026-10-28T18:00:00Z"));
+  assert.deepEqual(rows.map(row=>row.assignmentId),["a1"]);
+  assert.deepEqual(buildGradebook(room,{assignmentId:"a3",status:"overdue"},new Date("2026-10-28T18:00:00Z")),[]);
+  assert.equal(room.submissions.length,3);
+});
+
+test("CSV safely escapes commas, quotations, newlines and spreadsheet formulas",()=>{
+  assert.equal(csvField('Jane, "student"'),'"Jane, ""student"""');
+  assert.equal(csvField('=HYPERLINK("https://invalid.test")'),'"\'=HYPERLINK(""https://invalid.test"")"');
+  assert.equal(csvField("   +SUM(A1:A3)"),'"\'   +SUM(A1:A3)"');
+  assert.equal(csvField("-42"),'"\'-42"');
+  assert.equal(csvField(null),'""');
+  const rows=buildGradebook({...room,members:[{id:"s1",name:"=1+1"}],assignments:[{id:"a1",title:"Math, Skills",dueAt:null}]});
+  const csv=gradebookCsv(rows);
+  assert.ok(csv.startsWith("\uFEFF"));
+  assert.ok(csv.includes('"\'=1+1"'));
+  assert.ok(csv.includes('"Math, Skills"'));
+  assert.ok(csv.includes('"75"'));
+  assert.ok(csv.endsWith("\r\n"));
+});

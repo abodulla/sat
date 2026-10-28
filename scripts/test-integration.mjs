@@ -309,6 +309,10 @@ try {
   const savedVersion = await request("/api/workspace",{method:"PUT",user:"student",
     body:{data:later,expectedRevision:versioned.revision}});
   assert.notEqual(savedVersion.revision,versioned.revision);
+  // A lost response or repeat tab action must not fail when data is already saved.
+  const duplicate = await request("/api/workspace",{method:"PUT",user:"student",
+    body:{data:later,expectedRevision:versioned.revision}});
+  assert.equal(duplicate.revision,savedVersion.revision);
   await request("/api/workspace",{method:"PUT",user:"student",status:409,
     body:{data:workspace,expectedRevision:versioned.revision}});
   assert.equal((await request("/api/workspace",{user:"student"})).data.target,1460);

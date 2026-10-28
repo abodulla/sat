@@ -1,3 +1,12 @@
+/** Preserve status codes so 409 conflicts never look like transient network errors. */
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+    this.name = "ApiError";
+  }
+}
 /** Shared browser HTTP adapter. Keeps request verification and error handling consistent. */
 export async function request<T>(
   url: string,
@@ -16,6 +25,6 @@ export async function request<T>(
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok)
-    throw new Error(result.error ?? `Request failed (${response.status}).`);
+    throw new ApiError(result.error ?? `Request failed (${response.status}).`, response.status);
   return result as T;
 }

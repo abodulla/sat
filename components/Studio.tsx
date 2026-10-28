@@ -1,5 +1,6 @@
 "use client";
 import { Brand, Toast } from "@/components/ui/StudioUI";
+import { CloudRecoveryBanner } from "@/features/studio/CloudRecoveryBanner";
 import { dateToday, displayDate, fmt } from "@/lib/client/format";
 import { useState } from "react";
 import { CalendarPanel } from "@/features/study/CalendarPanel";
@@ -41,6 +42,9 @@ export default function Studio() {
     accountRole,
     logout,
     saving,
+    cloudConflict,
+    cloudRecoveryBusy,
+    recoverLatestCloud,
     toastMessage,
   } = controller;
   if (mode === "loading")
@@ -192,8 +196,10 @@ export default function Studio() {
             <div className="top-right">
               <CommandPalette onNavigate={navigate} />
               {mode === "demo" && <span className="demo-badge">DEMO</span>}
-              <span className="saved-indicator">
-                {saving
+              <span className="saved-indicator" role="status">
+                {cloudConflict
+                  ? "Cloud sync paused"
+                  : saving
                   ? "Saving…"
                   : mode === "cloud"
                     ? "Cloud workspace"
@@ -215,6 +221,14 @@ export default function Studio() {
             </div>
           </header>
           <main className="content">
+            {cloudConflict && (
+              <CloudRecoveryBanner
+                data={data}
+                message={cloudConflict}
+                busy={cloudRecoveryBusy}
+                onReload={recoverLatestCloud}
+              />
+            )}
             {page === "dashboard" && <DashboardView {...viewProps} />}
             {page === "add-test" && <AddTestView {...viewProps} />}
             {page === "history" && <HistoryView {...viewProps} />}

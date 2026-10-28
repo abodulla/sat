@@ -268,7 +268,7 @@ export async function mutateAnnouncement(
   const drafted = action === "publish"
     ? announcementDraft(input.title, input.body)
     : null;
-  const targetId = action !== "publish" && typeof input.id === "string" && /^[a-f\\d-]{36}$/i.test(input.id)
+  const targetId = action !== "publish" && typeof input.id === "string" && /^[a-f\d-]{36}$/i.test(input.id)
     ? input.id : null;
   if (action !== "publish" && !targetId)
     throw new ApplicationError("Choose a valid announcement.", 400);

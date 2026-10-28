@@ -26,6 +26,7 @@ import { ApplicationError } from "./server/errors";
 import { validateTeacherFeedback } from "./domain/teacher-feedback";
 import { announcementDraft, orderedAnnouncements, pinAnnouncement, publishAnnouncement, type ClassroomAnnouncement } from "./domain/classroom-announcements";
 import { classroomEventDraft, upsertClassroomEvent, type ClassroomEvent } from "./domain/classroom-events";
+import {validateAttendanceInput,upsertAttendance,type AttendanceMark} from "./domain/classroom-attendance";
 import { publishedBankSnapshots } from "./server/teacher-bank";
 
 const indexKey = (uid: string) => `academy-index:${uid}`;
@@ -140,6 +141,7 @@ export async function createClassroom(
     files: [],
     announcements: [],
     events: [],
+    attendance: [],
     assignments: [],
     submissions: [],
   };
@@ -244,6 +246,7 @@ export function safeRoom(
     files: room.files ?? [],
     announcements: orderedAnnouncements(room.announcements ?? []),
     events: room.events ?? [],
+    attendance: role === "teacher" ? (room.attendance ?? []) : (room.attendance ?? []).filter(mark => mark.studentId === uid),
     assignments: room.assignments.map((a) => ({
       ...sanitizeAssignment(a),
       questions: [],
@@ -341,6 +344,34 @@ export async function mutateClassroomEvent(
     };
     room.events=upsertClassroomEvent(previous,entry);
     return {changed:true,result:{id:generatedId}};
+  });
+}
+
+/** Instructor-only attendance mutations, preserving student privacy and atomic writes. */
+export async function markClassroomAttendance(
+  id: string,
+  user: Account,
+  input: Record<string,unknown>,
+):Promise<{studentId:string;date:string;status:string}> {
+  const draft=validateAttendanceInput(input);
+  const updatedAt=new Date().toISOString();
+  return editClassroom<{studentId:string;date:string;status:string}>(id,room=>{
+    requireClassroomOwner(room,user);
+    if(!room.members.some(member=>member.id===draft.studentId))
+      throw new ApplicationError("Only approved students can have attendance recorded.",403);
+    const previous=room.attendance??[];
+    if(draft.status==="clear") {
+      if(!previous.some(mark=>mark.studentId===draft.studentId&&mark.date===draft.date))
+        return {changed:false,result:{studentId:draft.studentId,date:draft.date,status:"clear"}};
+      room.attendance=upsertAttendance(previous,{studentId:draft.studentId,date:draft.date,status:"clear"});
+    } else {
+      const entry:AttendanceMark={...draft,status:draft.status,updatedAt};
+      const current=previous.find(mark=>mark.studentId===draft.studentId&&mark.date===draft.date);
+      if(current?.status===entry.status&&current.note===entry.note)
+        return {changed:false,result:{studentId:draft.studentId,date:draft.date,status:draft.status}};
+      room.attendance=upsertAttendance(previous,entry);
+    }
+    return {changed:true,result:{studentId:draft.studentId,date:draft.date,status:draft.status}};
   });
 }
 export async function addAssignment(

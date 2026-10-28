@@ -15,7 +15,7 @@ test("follow-up prompts distinguish overdue, under-practiced and strong performa
   student({id:"starting",name:"Learner D"}),
   student({id:"strong",name:"Learner E",accuracy:90,submitted:3}),
  ]);
- assert.deepEqual(suggestions.filter(x=>x.severity==="action").map(x=>x.studentId),["needs-practice","overdue"]);
+ assert.deepEqual(suggestions.filter(x=>x.severity==="action").map(x=>x.studentId),["overdue","needs-practice"]);
  assert.ok(suggestions.some(x=>x.studentId==="starting"&&x.nextStep.includes("access")));
  assert.ok(suggestions.some(x=>x.studentId==="strong"&&x.severity==="celebrate"));
  assert.ok(suggestions.some(x=>x.studentId==="needs-practice"&&x.reason.includes("Craft & Structure")));

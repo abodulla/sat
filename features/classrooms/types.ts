@@ -1,5 +1,6 @@
 import type { AssignmentKind } from "@/lib/academy";
 import type { ClassroomAnnouncement } from "@/lib/domain/classroom-announcements";
+import type { ClassroomEvent } from "@/lib/domain/classroom-events";
 import type { ReviewItem } from "@/lib/core";
 export interface RoomSummary {
   id: string;
@@ -65,6 +66,7 @@ export interface RoomDetail {
   pendingMembers?: ClassroomMember[];
   files?: ClassroomFile[];
   announcements: ClassroomAnnouncement[];
+  events: ClassroomEvent[];
   assignments: ActivitySummary[];
   submissions: StudentSubmission[];
   leaderboard: { alias: string; points: number; completed: number }[];

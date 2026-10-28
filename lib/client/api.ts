@@ -1,7 +1,9 @@
 /** Preserve status codes so 409 conflicts never look like transient network errors. */
 export class ApiError extends Error {
-  constructor(message: string, public readonly status: number) {
+  readonly status: number;
+  constructor(message: string, status: number) {
     super(message);
+    this.status = status;
     this.name = "ApiError";
   }
 }

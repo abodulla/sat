@@ -503,6 +503,19 @@ try {
   assert.equal(detail.code, null);
   assert.deepEqual(detail.members, []);
   assert.equal(detail.assignments.length, 1);
+  // Private reports must not leak student results to other classroom members.
+  const reportUrl = `/api/classrooms/${room.id}/report`;
+  await fileRequest(reportUrl,{status:401});
+  await fileRequest(reportUrl,{user:"student",status:403});
+  await fileRequest(reportUrl,{user:"teacher2",status:403});
+  await fileRequest(reportUrl,{user:"pending-student",status:403});
+  await fileRequest(reportUrl+"?status=bogus",{user:"teacher",status:400});
+  const initialReport = await fileRequest(reportUrl,{user:"teacher"});
+  assert.match(initialReport.headers.get("content-type")??" ",/text\/csv/);
+  assert.match(initialReport.headers.get("cache-control")??" ",/no-store/);
+  assert.match(await initialReport.text(),/Test Student/);
+  const pendingReport = await fileRequest(reportUrl+"?status=pending",{user:"teacher"});
+  assert.match(await pendingReport.text(),/pending/);
   const assignment = detail.assignments[0];
   assert.deepEqual(assignment.questions, []);
   const attempt = await request(`/api/classrooms/${room.id}/attempt`, {
@@ -555,6 +568,14 @@ try {
   const submittedDetail = (await request(`/api/classrooms/${room.id}`, {
     user: "teacher",
   })).room;
+  const submittedReport = await fileRequest(
+    reportUrl+"?status=submitted",{user:"teacher"}
+  );
+  const reportBody = await submittedReport.text();
+  assert.match(reportBody,/Test Student/);
+  assert.match(reportBody,/Original practice quiz/);
+  assert.match(reportBody,/submitted/);
+  assert.doesNotMatch(reportBody,/"overdue"/);
   assert.equal(submittedDetail.submissions.filter(
     (item) => item.assignmentId === assignment.id && item.studentId === student.user.id,
   ).length, 1);

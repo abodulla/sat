@@ -6,6 +6,7 @@ import { MembershipRequests } from "./MembershipRequests";
 import { ClassroomFiles } from "./ClassroomFiles";
 import { ClassroomAnnouncements } from "./ClassroomAnnouncements";
 import { TeacherIntelligencePanel } from "./TeacherIntelligencePanel";
+import { TeacherGradebookPanel } from "./TeacherGradebookPanel";
 import { TeacherQuestionBank } from "./TeacherQuestionBank";
 import { TeacherFeedbackPanel } from "./TeacherFeedbackPanel";
 import type { ClassroomsViewProps } from "./useClassroomsController";
@@ -198,6 +199,7 @@ export function ClassroomDetail({
         />
       )}
       {room.role === "teacher" && <TeacherIntelligencePanel room={room} />}
+      {room.role === "teacher" && <TeacherGradebookPanel key={room.id} room={room} />}
       {room.role === "teacher" && <TeacherQuestionBank selectedIds={bankQuestionIds} onToggle={toggleBankQuestion} onToast={onToast} />}
       {room.role === "teacher" && <TeacherFeedbackPanel room={room} onRefresh={refreshRoom} onToast={onToast} />}
       <ClassroomAnnouncements

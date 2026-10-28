@@ -1,0 +1,51 @@
+import { loggedInAccount } from "@/lib/cloud";
+import { getRoomForUser } from "@/lib/classrooms";
+import { ApplicationError } from "@/lib/server/errors";
+import { buildGradebook, gradebookCsv, type GradebookStatus } from "@/lib/domain/gradebook";
+import { fail } from "@/lib/http";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(
+  request: Request,
+  {params}:{params:Promise<{id:string}>},
+) {
+  try {
+    const account = await loggedInAccount();
+    if (!account) return fail("Sign in to export reports.",401);
+    const {id} = await params;
+    if (!/^[a-f\d-]{36}$/i.test(id)) return fail("Invalid classroom.",400);
+    const {room,role} = await getRoomForUser(id,account);
+    if (role !== "teacher")
+      throw new ApplicationError("Only the classroom instructor can export reports.",403);
+    const url = new URL(request.url);
+    const studentId = url.searchParams.get("studentId") ?? "";
+    const assignmentId = url.searchParams.get("assignmentId") ?? "";
+    const status = url.searchParams.get("status") ?? "";
+    if (studentId.length > 128 || assignmentId.length > 128 ||
+        (status && !["submitted","overdue","pending"].includes(status)) ||
+        (studentId && !room.members.some(member=>member.id===studentId)) ||
+        (assignmentId && !room.assignments.some(item=>item.id===assignmentId)))
+      return fail("Invalid report filters.",400);
+    const rows = buildGradebook(room,{
+      ...(studentId ? {studentId} : {}),
+      ...(assignmentId ? {assignmentId} : {}),
+      ...(status ? {status:status as GradebookStatus} : {}),
+    });
+    return new Response(gradebookCsv(rows),{
+      status:200,
+      headers:{
+        "Content-Type":"text/csv; charset=utf-8",
+        "Content-Disposition":'attachment; filename="sat-studio-classroom-gradebook.csv"',
+        "Cache-Control":"private, no-store, max-age=0",
+        "X-Content-Type-Options":"nosniff",
+      },
+    });
+  } catch(error) {
+    return fail(
+      error instanceof Error ? error.message : "Classroom report unavailable.",
+      error instanceof ApplicationError ? error.status : 403,
+    );
+  }
+}

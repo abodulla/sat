@@ -27,6 +27,7 @@ import { validateTeacherFeedback } from "./domain/teacher-feedback";
 import { announcementDraft, orderedAnnouncements, pinAnnouncement, publishAnnouncement, type ClassroomAnnouncement } from "./domain/classroom-announcements";
 import { classroomEventDraft, upsertClassroomEvent, type ClassroomEvent } from "./domain/classroom-events";
 import {validateAttendanceInput,upsertAttendance,type AttendanceMark} from "./domain/classroom-attendance";
+import {validateRubric} from "./domain/teacher-rubric";
 import { publishedBankSnapshots } from "./server/teacher-bank";
 
 const indexKey = (uid: string) => `academy-index:${uid}`;
@@ -166,6 +167,29 @@ export async function saveSubmissionFeedback(
       changed: true,
       result: { id: item.id, teacherFeedback: value, feedbackUpdatedAt: item.feedbackUpdatedAt },
     };
+  });
+}
+
+/** Rubrics remain distinct from auto-graded objective results and are private. */
+export async function saveSubmissionRubric(
+  roomId:string,
+  user:Account,
+  submissionId:unknown,
+  input:unknown,
+) {
+  if(typeof submissionId!=="string"||!/^[a-f\d-]{36}$/i.test(submissionId))
+    throw new ApplicationError("Invalid submission.",400);
+  const assessment=validateRubric(input);
+  return editClassroom(roomId,room=>{
+    requireClassroomOwner(room,user);
+    const item=room.submissions.find(submission=>submission.id===submissionId);
+    if(!item)throw new ApplicationError("Submission not found.",404);
+    if(item.teacherRubric&&
+      JSON.stringify({...item.teacherRubric,gradedAt:""})===
+        JSON.stringify({...assessment,gradedAt:""}))
+      return {changed:false,result:{id:submissionId,teacherRubric:item.teacherRubric}};
+    item.teacherRubric=assessment;
+    return {changed:true,result:{id:submissionId,teacherRubric:assessment}};
   });
 }
 export async function joinClassroom(user: Account, rawCode: string) {

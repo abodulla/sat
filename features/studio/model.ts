@@ -17,6 +17,7 @@ export type Page =
   | "calendar"
   | "bookmarks"
   | "vocabulary"
+  | "concepts"
   | "exams"
   | "methodology";
 export type SectionChoice = "rw" | "math" | "all";

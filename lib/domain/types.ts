@@ -1,5 +1,6 @@
 import type { ActiveMockExam, MockExamResult } from "./exam-types.ts";
 import type { VocabularyCard } from "./vocabulary.ts";
+import type { ConceptProgress } from "./concepts.ts";
 export const RW_CATEGORIES = [
   "Craft & Structure",
   "Information & Ideas",
@@ -89,6 +90,7 @@ export interface Data {
   studyGoalMinutes?: number;
   bookmarks?: Bookmark[];
   vocabulary?: VocabularyCard[];
+  conceptProgress?: ConceptProgress[];
   mockExams?: MockExamResult[];
   activeExam?: ActiveMockExam;
 }

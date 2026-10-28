@@ -1,4 +1,5 @@
 import type { ActiveMockExam, MockExamResult } from "./exam-types.ts";
+import type { VocabularyCard } from "./vocabulary.ts";
 export const RW_CATEGORIES = [
   "Craft & Structure",
   "Information & Ideas",
@@ -87,6 +88,7 @@ export interface Data {
   tasks: StudyTask[];
   studyGoalMinutes?: number;
   bookmarks?: Bookmark[];
+  vocabulary?: VocabularyCard[];
   mockExams?: MockExamResult[];
   activeExam?: ActiveMockExam;
 }

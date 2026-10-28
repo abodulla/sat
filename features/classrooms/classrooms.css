@@ -141,3 +141,41 @@
     flex: 1;
   }
 }
+
+
+/* Classroom announcement feed: visually consistent with SAT Studio's navy/lime UI. */
+.class-announcements{margin:18px 0 20px}
+.class-announcements-heading,.class-announcements-title,.class-announcements-actions,.class-announcement-meta,.class-announcement-top,.class-announcement-controls,.class-announcement-form-actions{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.class-announcements-heading,.class-announcement-top{justify-content:space-between}
+.class-announcements-title{flex:1;min-width:220px}
+.class-announcements-title h3{font-size:16px;margin:0 0 5px}
+.class-announcements-title p{font-size:12px;line-height:1.5}
+.class-announcements-symbol{display:grid;place-items:center;background:#293e45;border:1px solid #405d50;color:var(--lime);width:43px;height:43px;border-radius:13px;flex-shrink:0}
+.class-announcement-form{margin-top:20px;padding:19px;border:1px solid #465574;background:#19263b;border-radius:14px;display:grid;gap:14px}
+.class-announcement-form .field{display:grid;gap:8px}
+.class-announcement-form p{font-size:12px;line-height:1.6}
+.class-announcement-feed{display:grid;gap:12px;margin-top:20px}
+.class-announcement{border:1px solid #394963;border-radius:14px;padding:18px 20px;background:#162239;min-width:0}
+.class-announcement.is-pinned{border-color:#749369;background:linear-gradient(130deg,#21352f,#162239 70%)}
+.class-announcement-meta{gap:10px 13px;font-size:11px;color:#b3c3d8}
+.class-announcement-meta>span{display:inline-flex;align-items:center;gap:5px}
+.class-announcement-meta .class-announcement-pin{font-size:10px;font-weight:850;letter-spacing:1px;color:var(--lime)}
+.class-announcement h4{font-size:16px;line-height:1.45;margin:9px 0}
+.class-announcement-text{font-size:13px;line-height:1.75;color:#d7e2f0;white-space:pre-wrap;overflow-wrap:anywhere}
+.class-announcement-controls .btn{font-size:11px;min-height:31px}
+.class-announcement-empty{display:grid;gap:8px;justify-items:center;text-align:center;padding:34px 18px;margin-top:18px;border:1px dashed #41506a;border-radius:13px;color:#adc1d9}
+.class-announcement-empty svg{color:#a7cb81}
+.class-announcement-empty strong{color:#e7f1ff}
+.class-announcement-empty p{font-size:12px}
+.class-announcement-limit{margin-top:15px;font-size:12px}
+.class-announcements button:focus-visible{outline:3px solid #b8ff8d;outline-offset:3px}
+@media(max-width:640px){
+.class-announcements-heading{align-items:flex-start}
+.class-announcements-actions,.class-announcements-actions .btn{width:100%}
+.class-announcement-form{padding:14px}
+.class-announcement{padding:15px}
+.class-announcement-top{align-items:flex-start}
+.class-announcement-controls{width:100%;justify-content:flex-end}
+.class-announcement-form-actions{flex-direction:column;align-items:stretch}
+.class-announcement-form-actions .btn{width:100%}
+}

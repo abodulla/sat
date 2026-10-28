@@ -4,6 +4,7 @@ import { ChevronLeft, Copy, Play, Trophy, RefreshCw } from "lucide-react";
 import { AssignmentComposer } from "./AssignmentComposer";
 import { MembershipRequests } from "./MembershipRequests";
 import { ClassroomFiles } from "./ClassroomFiles";
+import { ClassroomAnnouncements } from "./ClassroomAnnouncements";
 import { TeacherIntelligencePanel } from "./TeacherIntelligencePanel";
 import { TeacherQuestionBank } from "./TeacherQuestionBank";
 import { TeacherFeedbackPanel } from "./TeacherFeedbackPanel";
@@ -199,6 +200,14 @@ export function ClassroomDetail({
       {room.role === "teacher" && <TeacherIntelligencePanel room={room} />}
       {room.role === "teacher" && <TeacherQuestionBank selectedIds={bankQuestionIds} onToggle={toggleBankQuestion} onToast={onToast} />}
       {room.role === "teacher" && <TeacherFeedbackPanel room={room} onRefresh={refreshRoom} onToast={onToast} />}
+      <ClassroomAnnouncements
+        key={room.id}
+        roomId={room.id}
+        isOwner={room.role === "teacher"}
+        announcements={room.announcements ?? []}
+        onRefresh={refreshRoom}
+        onToast={onToast}
+      />
       <ClassroomFiles
         key={room.id}
         roomId={room.id}

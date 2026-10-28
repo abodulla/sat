@@ -439,6 +439,39 @@ try {
     body:{action:"delete",id:scheduledId}});
   assert.equal((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.events.length,1);
 
+  // Instructor-only attendance is visible only to that student (no peer records).
+  const attendanceUrl = `/api/classrooms/${room.id}/attendance`;
+  const attendanceBody = {
+    studentId:student.user.id, date:"2026-10-28", status:"present",note:""
+  };
+  await request(attendanceUrl,{method:"POST",status:401,body:attendanceBody});
+  await request(attendanceUrl,{method:"POST",user:"student",status:403,body:attendanceBody});
+  await request(attendanceUrl,{method:"POST",user:"pending-student",status:403,body:attendanceBody});
+  await request(attendanceUrl,{method:"POST",user:"teacher2",status:403,body:attendanceBody});
+  await request(attendanceUrl,{method:"POST",user:"teacher",status:400,
+    body:{...attendanceBody,date:"2026-02-30"}});
+  await request(attendanceUrl,{method:"POST",user:"teacher",status:403,
+    body:{...attendanceBody,studentId:"aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"}});
+  // Updates for distinct dates race without overwriting each other.
+  await Promise.all(["2026-10-27","2026-10-28"].map(date=>
+    request(attendanceUrl,{method:"POST",user:"teacher",body:{...attendanceBody,date}})
+  ));
+  const attendanceForStudent=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room;
+  assert.equal(attendanceForStudent.attendance.length,2);
+  assert.ok(attendanceForStudent.attendance.every(mark=>mark.studentId===student.user.id));
+  const attendanceForTeacher=(await request(`/api/classrooms/${room.id}`,{user:"teacher"})).room;
+  assert.equal(attendanceForTeacher.attendance.length,2);
+  await request(`/api/classrooms/${room.id}`,{user:"pending-student",status:403});
+  await request(attendanceUrl,{method:"POST",user:"teacher",
+    body:{...attendanceBody,date:"2026-10-28",status:"late"}});
+  assert.equal((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.attendance
+    .find(mark=>mark.date==="2026-10-28").status,"late");
+  await request(attendanceUrl,{method:"POST",user:"teacher",
+    body:{...attendanceBody,date:"2026-10-28",status:"clear"}});
+  const clearedAttendance=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room.attendance;
+  assert.equal(clearedAttendance.length,1);
+  assert.equal(clearedAttendance[0].date,"2026-10-27");
+
   const fileContents = "Algebra notes: review linear equations.";
   const form = new FormData();
   form.append(

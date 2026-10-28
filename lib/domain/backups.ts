@@ -1,6 +1,7 @@
 import { normalizeStudyData, normalizeTaskSchedule } from "./study.ts";
 import { normalizeMistakeReasons } from "./mistakes.ts";
 import { normalizeVocabularyData } from "./vocabulary.ts";
+import { normalizeConceptData } from "./concepts.ts";
 import { normalizeExamData } from "./mock-exams.ts";
 import { RW_CATEGORIES, type Data, type TestRecord } from "./types.ts";
 import { sumScore, validScore, validTarget } from "./scores.ts";
@@ -115,6 +116,7 @@ export function parseImport(input: unknown): Data {
     tasks,
     ...normalizeStudyData(input as Record<string, unknown>),
     ...normalizeVocabularyData(input as Record<string, unknown>),
+    ...normalizeConceptData(input as Record<string, unknown>),
     ...normalizeExamData(input as Record<string, unknown>),
     ...normalizeMistakeReasons(input as Record<string, unknown>),
   };

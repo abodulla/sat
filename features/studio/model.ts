@@ -16,6 +16,7 @@ export type Page =
   | "calculator"
   | "calendar"
   | "bookmarks"
+  | "vocabulary"
   | "exams"
   | "methodology";
 export type SectionChoice = "rw" | "math" | "all";

@@ -9,10 +9,29 @@ import { VocabularyPanel } from "@/features/study/VocabularyPanel";
 import { ConceptLibraryPanel } from "@/features/study/ConceptLibraryPanel";
 import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
-import { PanelLeftClose, PanelLeftOpen, LogOut, Menu, MessageCircle, Plus } from "lucide-react";
-import { NAVIGATION_GROUPS, PAGE_LABELS } from "@/features/studio/navigation";
-import { CommandPalette } from "@/features/studio/CommandPalette";
-
+import {
+  BookMarked,
+  BookOpen,
+  Calculator,
+  CalendarDays,
+  Bookmark,
+  Languages,
+  LibraryBig,
+  FileCheck2,
+  Lightbulb,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChartColumn,
+  ClipboardList,
+  History,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Plus,
+  School,
+  Settings,
+} from "lucide-react";
 import { useStudioController } from "@/features/studio/useStudioController";
 import { AddTestView } from "@/features/studio/views/AddTestView";
 import { AuthView } from "@/features/studio/views/AuthView";
@@ -59,6 +78,46 @@ export default function Studio() {
   if (mode === "auth" || !data) return <AuthView {...controller} />;
 
   const viewProps = { ...controller, data };
+  const menuItems: { id: Page; label: string; icon: typeof LayoutDashboard }[] =
+    [
+      { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { id: "classrooms", label: "Classrooms", icon: School },
+      { id: "practice", label: "Practice Lab", icon: BookOpen },
+      { id: "exams", label: "Mock Exams", icon: FileCheck2 },
+      { id: "bookmarks", label: "Saved Questions", icon: Bookmark },
+      { id: "vocabulary", label: "Vocabulary Lab", icon: Languages },
+      { id: "concepts", label: "Concept Library", icon: LibraryBig },
+      { id: "mistakes", label: "Mistake Notebook", icon: BookMarked },
+      { id: "insights", label: "Analytics", icon: ChartColumn },
+      { id: "daily", label: "Smart Daily Plan", icon: ClipboardList },
+      { id: "calendar", label: "Study Calendar", icon: CalendarDays },
+      { id: "methodology", label: "Methodology", icon: Lightbulb },
+      { id: "tutor", label: "SAT Tutor", icon: MessageCircle },
+      { id: "calculator", label: "Math Graphing Lab", icon: Calculator },
+      { id: "history", label: "Test History", icon: History },
+      { id: "plan", label: "Study Planner", icon: ClipboardList },
+      { id: "settings", label: "Settings", icon: Settings },
+    ];
+  const pageTitles: Record<Page, string> = {
+    dashboard: "Overview",
+    practice: "Practice Lab",
+    history: "Test History",
+    plan: "Study Plan",
+    settings: "Settings",
+    "add-test": "Log a test",
+    classrooms: "Classrooms",
+    mistakes: "Mistake Notebook",
+    insights: "Analytics",
+    daily: "Smart Daily Plan",
+    tutor: "SAT Tutor",
+    calculator: "Math Graphing Lab",
+    calendar: "Study Calendar",
+    bookmarks: "Saved Questions",
+    vocabulary: "Vocabulary Lab",
+    concepts: "Concept Library",
+    exams: "Mock Exams",
+    methodology: "Methodology",
+  };
   return (
     <>
       <div

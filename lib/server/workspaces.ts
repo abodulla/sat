@@ -30,7 +30,11 @@ export async function saveWorkspaceVersioned(
     throw new ApplicationError("Invalid workspace revision.",400);
   const prior = await kvGet<Data>(key(userId));
   const current = prior ?? emptyData();
-  if (workspaceRevision(current) !== expectedRevision)
+  // Retries of an already-applied snapshot are idempotent: this can happen when
+  // the network response is lost after a successful conditional write.
+  const currentRevision = workspaceRevision(current);
+  if (currentRevision === workspaceRevision(workspace)) return currentRevision;
+  if (currentRevision !== expectedRevision)
     throw new ApplicationError(
       "Your workspace changed on another device. Download any unsaved data, then refresh before editing to avoid replacing newer work.",
       409,

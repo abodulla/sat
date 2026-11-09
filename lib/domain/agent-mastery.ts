@@ -28,7 +28,7 @@ export function agentReviewedMistake(
     throw Error("Choose a valid previously reviewed question.");
   const found=completedMisses(data).find(item=>item.review.id===id);
   if (!found) return {
-    found:false,
+    found: false as const,
     note:"This question is not in your completed mistake reviews. The agent cannot see ungraded answers.",
   };
   const q=found.review;
@@ -39,7 +39,7 @@ export function agentReviewedMistake(
   const cycle=masteryRecoveryCycles(data).find(item=>
     item.section===q.section && item.category===q.category);
   return {
-    found:true,
+    found: true as const,
     questionId:id,
     section:q.section,
     category:q.category,

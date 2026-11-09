@@ -74,6 +74,7 @@ export function buildAdaptiveLearningPath(
   for (const q of originalBank)
     if (CATEGORIES.includes(q.category) && !originals.has(q.id))
       originals.set(q.id,q);
+  const availableCategories=new Set([...originals.values()].map(q=>q.category));
 
   const stats = new Map<string,Stat>();
   const sorted = [...data.practices]
@@ -128,7 +129,7 @@ export function buildAdaptiveLearningPath(
       (RW_CATEGORIES as readonly string[]).includes(category)?"rw":"math";
     const stage=stageFor(stat);
     const excluded=new Set(recentPracticeExclusions(data,category));
-    const available=originalBank.filter(q=>
+    const available=[...originals.values()].filter(q=>
       q.section===section && q.category===category &&
       !excluded.has(q.id)).length;
     const freshAvailable=available;
@@ -189,8 +190,7 @@ export function buildAdaptiveLearningPath(
     const explored=new Set(relevant.map(step=>step.category));
     const firstSection=steps[0].section;
     const choices=CATEGORIES.filter(category=>
-      !explored.has(category) &&
-      [...originals.values()].some(q=>q.category===category))
+      !explored.has(category) && availableCategories.has(category))
       .sort((a,b)=>{
         const section=(category:string)=>
           (RW_CATEGORIES as readonly string[]).includes(category)?"rw":"math";
@@ -208,8 +208,13 @@ export function buildAdaptiveLearningPath(
   if (!steps.length) {
     // Without saved evidence, provide labelled exploration, not a fabricated
     // "weakest topic". Include R&W and Math for a balanced starter route.
-    const exploratory=["Craft & Structure","Algebra"];
-    steps=exploratory.slice(0,maxSteps).map(category=>makeStep(category,{
+    const preferred=["Craft & Structure","Algebra"];
+    const exploratory=[
+      ...preferred.filter(category=>availableCategories.has(category)),
+      ...CATEGORIES.filter(category=>
+        availableCategories.has(category) && !preferred.includes(category)),
+    ];
+    steps=exploratory.slice(0,Math.min(maxSteps,2)).map(category=>makeStep(category,{
       distinctAttempted:0,distinctCorrect:0,distinctWrong:0,
       seen:new Set(),recoverSeen:new Set(),
       newCorrectSinceLastMiss:0,lastMissDate:null,
@@ -219,8 +224,10 @@ export function buildAdaptiveLearningPath(
     basedOn:"original-questions-in-saved-practice",
     needsBaseline:stats.size===0,
     steps:steps.map((step,i)=>({...step,rank:i+1})),
-    explanation:stats.size===0
-      ?"No independently graded original practice is saved yet. These starting topics are exploratory, not identified weaknesses."
+    explanation:originals.size===0
+      ?"No original Practice Lab questions are currently available for an adaptive learning path."
+      :stats.size===0
+        ?"No independently graded original practice is saved yet. These starting topics are exploratory, not identified weaknesses."
       :"This route is recomputed from recorded Practice Lab answers and the original question key. Coaching scores and unsubmitted exams do not count. Recorded learner history is editable; this is educational guidance, not a calibrated SAT prediction.",
   };
 }

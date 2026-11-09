@@ -223,7 +223,7 @@ export function useStudioController() {
         true,
       );
   };
-  const focusPractice = (cat: string) => {
+  const focusPractice = (cat: string, count = 8, freshOnly = false) => {
     setPractice({
       ...startSetup(),
       section: isRW(cat)
@@ -232,7 +232,8 @@ export function useStudioController() {
           ? "math"
           : "all",
       category: [...RW_CATEGORIES,...MATH_CATEGORIES].includes(cat as never) ? cat : "all",
-      count: 8,
+      count: count === 5 ? 5 : 8,
+      freshOnly,
     });
     setReview(null);
     navigate("practice");

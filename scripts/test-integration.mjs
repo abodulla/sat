@@ -911,6 +911,8 @@ try {
     fullView = await fullCall("POST", { action: "submit", moduleIndex: index, answers: [] });
   }
   assert.equal(fullView.moduleIndex, 2);
+  assert.deepEqual(fullView.completedModules.map(item=>item.correct), [null,null],
+    "Interim scores must be private until the full practice exam is finished.");
   assert.equal(fullView.module, null, "Math must not be disclosed during break");
   assert.equal(typeof fullView.breakUntil, "string");
   const hidden = await fullCall("GET");
@@ -940,6 +942,7 @@ try {
     fullView = await fullCall("POST", { action: "submit", moduleIndex: index, answers: [] });
   }
   assert.equal(fullView.result.total, 98);
+  assert.ok(fullView.completedModules.every(item=>Number.isInteger(item.correct)));
   assert.equal(fullView.result.format, "sat-practice");
   assert.equal(fullView.result.modules.flatMap(m=>m.review).filter(q=>q.answerType==="numeric").length, 12);
   assert.equal(fullView.module, null);
@@ -970,6 +973,7 @@ try {
   const firstSet = JSON.parse(values.get(adaptiveKey)).questionSets;
   assert.deepEqual(firstSet.map(set => set.length), [27, 0, 22, 0]);
   adaptiveView = await adaptiveCall({action:"submit",moduleIndex:0,answers:[]});
+  assert.equal(adaptiveView.completedModules[0].correct, null);
   assert.equal(adaptiveView.module.questions.length, 27);
   assert.equal(new Set([...firstSet[0], ...adaptiveView.module.questions.map(q=>q.id)]).size, 54);
   adaptiveView = await adaptiveCall({action:"submit",moduleIndex:1,answers:[]});

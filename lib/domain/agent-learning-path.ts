@@ -182,6 +182,29 @@ export function buildAdaptiveLearningPath(
       b.evidence.distinctWrong-a.evidence.distinctWrong ||
       a.category.localeCompare(b.category));
   let steps=relevant.slice(0,maxSteps);
+  if (steps.length && steps.length < maxSteps) {
+    // Preserve every observed priority, then offer clearly labelled baseline
+    // exploration for untested skills. Prefer the other SAT section first so
+    // one-topic learners never receive a misleading single-section path.
+    const explored=new Set(relevant.map(step=>step.category));
+    const firstSection=steps[0].section;
+    const choices=CATEGORIES.filter(category=>
+      !explored.has(category) &&
+      [...originals.values()].some(q=>q.category===category))
+      .sort((a,b)=>{
+        const section=(category:string)=>
+          (RW_CATEGORIES as readonly string[]).includes(category)?"rw":"math";
+        return Number(section(a)===firstSection)-
+          Number(section(b)===firstSection);
+      });
+    for (const category of choices.slice(0,maxSteps-steps.length)) {
+      steps.push(makeStep(category,{
+        distinctAttempted:0,distinctCorrect:0,distinctWrong:0,
+        seen:new Set(),recoverSeen:new Set(),
+        newCorrectSinceLastMiss:0,lastMissDate:null,
+      }));
+    }
+  }
   if (!steps.length) {
     // Without saved evidence, provide labelled exploration, not a fabricated
     // "weakest topic". Include R&W and Math for a balanced starter route.

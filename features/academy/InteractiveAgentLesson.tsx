@@ -22,13 +22,15 @@ type AnswerResponse = {
   answered:number;
   total:number;
   correctCount:number;
+  followupRecorded?:boolean;
 };
 
 export function InteractiveAgentLesson({
-  category,onClose,
+  category,onClose,onComplete,
 }:{
   category:string;
   onClose:()=>void;
+  onComplete?:()=>void;
 }) {
   const [sessionId,setSessionId]=useState("");
   const [question,setQuestion]=useState<PublicQuestion|null>(null);
@@ -84,6 +86,7 @@ export function InteractiveAgentLesson({
         throw Error("The graded coaching response was incomplete.");
       setGraded(result);
       setCorrectCount(result.correctCount);
+      if(result.completed&&result.followupRecorded)onComplete?.();
     }catch(e){
       setError(e instanceof Error?e.message:"Could not grade this coaching question.");
     }finally{setBusy(false);}
@@ -170,6 +173,7 @@ export function InteractiveAgentLesson({
                 <>
                   <p className="muted">
                     Lesson complete: {correctCount}/{total} answers correct.
+                    {graded.followupRecorded===false && " A follow-up checkpoint could not be saved. Your grades remain unchanged."}
                     This is formative coaching only; your recorded SAT
                     practice and verified mastery progress are unchanged.
                   </p>

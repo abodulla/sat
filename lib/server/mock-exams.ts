@@ -133,7 +133,8 @@ function view(session: ExamSession): MockExamView {
     totalModules: definitions.length,
     completedModules: session.modules.map(({ title, correct, total }) => ({
       title,
-      correct,
+      // Showing partial scores during an active adaptive exam misrepresents test-day flow.
+      correct: session.result ? correct : null,
       total,
     })),
     module: module && !onBreak

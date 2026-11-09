@@ -13,6 +13,7 @@ import {
   type AgentTurn,
 } from "@/lib/domain/study-agent";
 import { Head, Note } from "@/features/academy/shared";
+import { InteractiveAgentLesson } from "@/features/academy/InteractiveAgentLesson";
 import { validateAgentPracticeProposal, type AgentPracticeProposal } from "@/lib/domain/agent-practice";
 import type { Mode } from "@/features/studio/model";
 
@@ -78,6 +79,7 @@ export function StudyAgentPanel({
   const [result, setResult] = useState<AgentReply | null>(null);
   const [pending, setPending] = useState<AgentTaskProposal[] | null>(null);
   const [pendingPractice, setPendingPractice] = useState<AgentPracticeProposal | null>(null);
+  const [teachingCategory, setTeachingCategory] = useState<string | null>(null);
   const approvalLock = useRef(false);
   useEffect(() => {
     if (!initialMistake || !/^[a-zA-Z0-9_-]{1,120}$/.test(initialMistake.questionId))
@@ -85,6 +87,7 @@ export function StudyAgentPanel({
     setHistory([]);
     setPending(null);
     setPendingPractice(null);
+    setTeachingCategory(null);
     setError("");
     setResult(null);
     setGoal(
@@ -119,6 +122,13 @@ export function StudyAgentPanel({
 
   const connected = mode === "cloud" && status?.signedIn === true &&
     status.modelConnected === true;
+  const reviewedMistakeCategory = initialMistake
+    ? [
+        ...data.practices.flatMap(p=>p.review??[]),
+        ...(data.mockExams??[]).flatMap(e=>e.modules.flatMap(m=>m.review)),
+      ].find(q=>q.id===initialMistake.questionId && !q.isCorrect)?.category
+    : null;
+
 
   async function run(requestedGoal?: string) {
     const prompt = (requestedGoal ?? goal).trim();
@@ -127,6 +137,7 @@ export function StudyAgentPanel({
     setError("");
     setPending(null);
     setPendingPractice(null);
+    setTeachingCategory(null);
     try {
       const response = await fetch("/api/agent", {
         method: "POST", cache: "no-store",
@@ -363,11 +374,33 @@ export function StudyAgentPanel({
               }}>
               <Check size={16}/> Review five-question setup in Practice Lab
             </button>
+
+            <button className="btn secondary" type="button"
+              disabled={busy || !connected}
+              onClick={()=>{
+                const proposal=validateAgentPracticeProposal(pendingPractice);
+                setTeachingCategory(proposal.category);
+                setPendingPractice(null);
+              }}>
+              <BrainCircuit size={16}/> Approve three-question interactive AI lesson
+            </button>
             <button className="btn ghost" type="button" onClick={() => setPendingPractice(null)}>
               Reject practice proposal
             </button>
           </div>
         </section>}
+
+        {initialMistake && reviewedMistakeCategory && connected && !teachingCategory && (
+          <button type="button" className="btn secondary"
+            onClick={()=>setTeachingCategory(reviewedMistakeCategory)}>
+            <BrainCircuit size={16}/> Start an AI teaching lesson for this reviewed mistake
+          </button>
+        )}
+
+        {teachingCategory && connected && (
+          <InteractiveAgentLesson key={teachingCategory}
+            category={teachingCategory} onClose={()=>setTeachingCategory(null)}/>
+        )}
 
         {pending && <section className="study-agent-approval" aria-label="Proposed study plan">
           <h3><ClipboardList size={19}/> Proposed changes — approval required</h3>

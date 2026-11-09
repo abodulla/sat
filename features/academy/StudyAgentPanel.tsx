@@ -14,6 +14,7 @@ import {
 } from "@/lib/domain/study-agent";
 import { Head, Note } from "@/features/academy/shared";
 import { InteractiveAgentLesson } from "@/features/academy/InteractiveAgentLesson";
+import { AgentLessonFollowUp } from "@/features/academy/AgentLessonFollowUp";
 import { validateAgentPracticeProposal, type AgentPracticeProposal } from "@/lib/domain/agent-practice";
 import type { Mode } from "@/features/studio/model";
 
@@ -35,6 +36,11 @@ type AgentStatus = {
 };
 
 const SUGGESTIONS = [
+  {
+    icon: BrainCircuit,
+    label: "Check results after my last AI lesson",
+    goal: "Use get_recent_coaching_followup to compare my last completed AI teaching lesson with independently saved Practice Lab work after it. Keep the coaching score separate from learning evidence and recommend an appropriate next practice action.",
+  },
   {
     icon: Activity,
     label: "Analyze my progress",
@@ -80,6 +86,7 @@ export function StudyAgentPanel({
   const [pending, setPending] = useState<AgentTaskProposal[] | null>(null);
   const [pendingPractice, setPendingPractice] = useState<AgentPracticeProposal | null>(null);
   const [teachingCategory, setTeachingCategory] = useState<string | null>(null);
+  const [followupRefresh,setFollowupRefresh] = useState(0);
   const approvalLock = useRef(false);
   useEffect(() => {
     if (!initialMistake || !/^[a-zA-Z0-9_-]{1,120}$/.test(initialMistake.questionId))
@@ -399,7 +406,8 @@ export function StudyAgentPanel({
 
         {teachingCategory && connected && (
           <InteractiveAgentLesson key={teachingCategory}
-            category={teachingCategory} onClose={()=>setTeachingCategory(null)}/>
+            category={teachingCategory} onClose={()=>setTeachingCategory(null)}
+            onComplete={()=>setFollowupRefresh(value=>value+1)}/>
         )}
 
         {pending && <section className="study-agent-approval" aria-label="Proposed study plan">
@@ -434,6 +442,13 @@ export function StudyAgentPanel({
             onClick={() => onFocus(data.practices.at(-1)?.category ?? "all")}>
             <GraduationCap size={15}/> Open Practice Lab
           </button>
+        )}
+
+        {mode === "cloud" && status?.signedIn && (
+          <AgentLessonFollowUp
+            refreshToken={followupRefresh}
+            onFocus={onFocus}
+          />
         )}
 
         <Note>

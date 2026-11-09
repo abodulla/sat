@@ -27,6 +27,7 @@ export type PracticeSetup = {
   category: string;
   difficulty: "all" | "easy" | "medium" | "hard";
   count: number;
+  freshOnly?: boolean;
   timerMinutes: number;
   questions: PublicQuestion[] | null;
   answers: Record<string, number>;
@@ -38,6 +39,7 @@ export const startSetup = (): PracticeSetup => ({
   category: "all",
   difficulty: "all",
   count: 8,
+  freshOnly: false,
   timerMinutes: 0,
   questions: null,
   answers: {},

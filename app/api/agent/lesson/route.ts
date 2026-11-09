@@ -1,0 +1,106 @@
+import { randomUUID } from "node:crypto";
+import { NextRequest } from "next/server";
+import { body, fail, json, sameOrigin } from "@/lib/http";
+import {
+  cloudEnabled, getWorkspace, hashToken, loggedInAccount,
+  rateLimited,
+} from "@/lib/cloud";
+import {
+  kvGet, kvSet, kvCompareAndSet,
+} from "@/lib/server/storage";
+import { questions } from "@/lib/questions";
+import {
+  answerCoachQuestion, beginCoachSession, validateCoachCategory,
+  COACH_QUESTION_COUNT, COACH_SESSION_SECONDS,
+  type CoachSession,
+} from "@/lib/domain/agent-lesson";
+import { recentPracticeExclusions } from "@/lib/domain/agent-practice";
+import { studyAgentProvider } from "@/lib/server/study-agent";
+import { coachNarration } from "@/lib/server/agent-lesson";
+
+export const runtime="nodejs";
+export const dynamic="force-dynamic";
+export const maxDuration=60;
+
+const key=(userId:string,id:string)=>
+  "study-coach:"+hashToken(userId)+":"+id;
+const SESSION_ID=/^[a-f0-9-]{36}$/i;
+
+export async function POST(req:NextRequest) {
+  if(!sameOrigin(req))return fail("Request verification failed.",403);
+  const user=await loggedInAccount();
+  if(!user)return fail("Sign in to start a private AI teaching session.",401);
+  if(!cloudEnabled||!studyAgentProvider())
+    return fail("Interactive AI teaching requires cloud storage and a connected AI model.",503);
+
+  try {
+    const input=await body(req,2000);
+    const action=input.action;
+    if(action!=="start"&&action!=="answer")
+      return fail("Invalid teaching action.",400);
+    const limited=await rateLimited("coach:"+hashToken(user.id),24,3600);
+    if(limited)return fail("AI teaching session request limit reached for this hour.",429);
+
+    if(action==="start") {
+      const category=validateCoachCategory(input.category);
+      const workspace=await getWorkspace(user.id);
+      const prepared=beginCoachSession(randomUUID(),category,questions,
+        recentPracticeExclusions(workspace,category));
+      // Request the real model BEFORE any state changes so service failure
+      // cannot create abandoned sessions that appear to have been taught.
+      const opening=await coachNarration({kind:"opening",category});
+      await kvSet(key(user.id,prepared.session.id),prepared.session,
+        COACH_SESSION_SECONDS);
+      return json({
+        sessionId:prepared.session.id,
+        step:1,total:COACH_QUESTION_COUNT,
+        question:prepared.question,
+        opening,
+        disclaimer:"A short independent SAT-style mini-lesson, not an official SAT score.",
+      },201);
+    }
+
+    if(typeof input.sessionId!=="string"||!SESSION_ID.test(input.sessionId))
+      return fail("Invalid teaching session.",400);
+    if(typeof input.questionId!=="string"||
+       !/^[A-Za-z0-9_-]{1,100}$/.test(input.questionId))
+      return fail("Invalid question.",400);
+    const saved=await kvGet<CoachSession>(key(user.id,input.sessionId));
+    if(!saved)return fail("Teaching session not found or expired.",410);
+    // Prevent replaying an answer for one question onto a different question.
+    if(saved.id!==input.sessionId || saved.currentId!==input.questionId)
+      return fail("This question has already been submitted or your lesson has moved on.",409);
+    const result=answerCoachQuestion(saved,input.answerIndex,questions);
+    const submittedQuestion=questions.find(q=>q.id===saved.currentId)!;
+    const {
+      correct:_correct, explanation:_explanation, ...safeQuestion
+    }=submittedQuestion;
+    const tutorMessage=await coachNarration({
+      kind:"feedback",category:saved.category,
+      question:safeQuestion,feedback:result.feedback,
+    });
+    // Atomic claim means two tabs cannot mark the same lesson step twice.
+    if(!await kvCompareAndSet(
+      key(user.id,input.sessionId),saved,result.session,
+      COACH_SESSION_SECONDS,
+    ))return fail("Your lesson advanced in another tab. Start a new lesson to continue.",409);
+    return json({
+      feedback:result.feedback,
+      tutorMessage,
+      nextQuestion:result.nextQuestion,
+      completed:result.completed,
+      answered:result.session.attempts.length,
+      total:COACH_QUESTION_COUNT,
+      correctCount:result.correctCount,
+      note:"Coaching checks do not change SAT scores or verified mastery progress.",
+    });
+  }catch(e){
+    if(e instanceof Error &&
+      /^(Choose an available|Invalid coaching|Invalid teaching|Not enough fresh|No original coaching|This coaching session|This question|Choose one of|No new original|Request too large)/.test(e.message))
+      return fail(e.message,400);
+    return fail(
+      "The real AI lesson could not complete this request. Your grades and study history were not changed.",
+      503,
+    );
+  }
+}

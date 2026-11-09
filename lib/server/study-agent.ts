@@ -2,6 +2,7 @@ import "server-only";
 import type { Data } from "../domain/types.ts";
 import { questions } from "../questions";
 import { proposeAgentPractice } from "../domain/agent-practice.ts";
+import { getUserCoachFollowup } from "./agent-followup";
 import { agentReviewedMistake, agentMasteryRecovery, agentMistakeReflectionPatterns } from "../domain/agent-mastery.ts";
 import {
   AGENT_CATEGORIES,
@@ -88,6 +89,16 @@ const TOOLS = [
   {
     type: "function",
     function: {
+      name: "get_recent_coaching_followup",
+      description: "Read the learner's latest completed AI coaching lesson and count DIFFERENT original practice questions answered in separately saved Practice Lab sessions AFTER that lesson. Distinguish coaching scores from independent recovery, and do not assume mastery.",
+      parameters: {
+        type: "object",properties:{},required:[],additionalProperties:false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "inspect_study_plan",
       description: "Read open study tasks and their scheduled dates, to avoid recommending duplicate work.",
       parameters: {
@@ -167,6 +178,7 @@ const AGENT_SYSTEM_INSTRUCTION = [
   "An untagged cause is unknown: ask about the learner's reasoning before naming a misconception. Their own reflection tag is evidence, not proof.",
   "Offer one explanation and an original analogous example, then recommend fresh distinct questions in Practice Lab. Never call an AI answer a verified practice result.",
   "Recovery is counted from completed fresh original questions, and a new mistake resets progress. Do not announce mastery without tool evidence.",
+  "For questions about learning after an AI lesson, call get_recent_coaching_followup. The lesson score NEVER counts as independently verified mastery. Follow-up comes only from saved independent Practice Lab reviews.",
   "For student safety, be encouraging without promoting overwork or restrictive schedules. Keep suggestions realistic and balanced.",
   "No copyright-protected SAT questions. Never claim affiliation with College Board.",
   "Be clear, concise and useful. Answer in the learner's language and highlight what tools actually found.",
@@ -242,7 +254,7 @@ function modelCall(provider: Provider): AgentModelCall {
   };
 }
 
-function toolsForUser(workspace: Data): AgentToolExecutor {
+function toolsForUser(workspace: Data, userId: string): AgentToolExecutor {
   return async (toolName, args) => {
     switch (toolName) {
       case "get_progress_snapshot":
@@ -272,6 +284,18 @@ function toolsForUser(workspace: Data): AgentToolExecutor {
           summary: "Reviewed learner-reported mistake causes by skill",
           value: agentMistakeReflectionPatterns(workspace, args),
         };
+      case "get_recent_coaching_followup": {
+        const report=await getUserCoachFollowup(userId,workspace);
+        return {
+          summary:report
+            ? "Checked independently saved practice since your latest AI lesson"
+            : "No completed AI coaching checkpoint was found",
+          value:report ?? {
+            report:null,
+            note:"There is no recorded completed AI coaching lesson to evaluate.",
+          },
+        };
+      }
       case "inspect_study_plan":
         return {
           summary: "Checked your existing study calendar and unfinished tasks",
@@ -323,7 +347,7 @@ function toolsForUser(workspace: Data): AgentToolExecutor {
   };
 }
 
-export async function executeStudyAgent(workspace: Data, input: AgentInput) {
+export async function executeStudyAgent(workspace: Data, input: AgentInput, userId: string) {
   const provider = studyAgentProvider();
   if (!provider) throw Error("AI agent model is not connected.");
   const today = new Date().toISOString().slice(0,10);
@@ -331,6 +355,6 @@ export async function executeStudyAgent(workspace: Data, input: AgentInput) {
     input,
     AGENT_SYSTEM_INSTRUCTION + "\nToday (UTC): " + today,
     modelCall(provider),
-    toolsForUser(workspace),
+    toolsForUser(workspace,userId),
   );
 }

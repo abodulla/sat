@@ -177,6 +177,18 @@ export function PracticeView({
         title="Build your next breakthrough"
         description="Choose a focus, set your question count, and practice with original SAT-style questions."
       />
+      {practice.freshOnly && (
+        <div className="notice" role="status">
+          <strong>AI-guided recovery setup:</strong> This five-question session
+          excludes your recently reviewed questions. Nothing has started yet.
+          If fewer than five unseen original questions are available, the
+          session will not begin with repeats.
+          <button type="button" className="btn ghost small"
+            onClick={() => setPractice(p=>({...p,freshOnly:false}))}>
+            Switch to regular practice
+          </button>
+        </div>
+      )}
       <section className="card practice-setup">
         <div className="card-title">
           <h3>1. Choose your practice section</h3>
@@ -196,6 +208,7 @@ export function PracticeView({
                   ...p,
                   section: key as SectionChoice,
                   category: "all",
+                  freshOnly: false,
                 }))
               }
             >
@@ -224,7 +237,7 @@ export function PracticeView({
             <button
               key={c}
               className={`filter-btn ${practice.category === c ? "selected" : ""}`}
-              onClick={() => setPractice((p) => ({ ...p, category: c }))}
+              onClick={() => setPractice((p) => ({ ...p, category: c, freshOnly: false }))}
             >
               {c === "all" ? "All topics" : c}
             </button>
@@ -239,7 +252,7 @@ export function PracticeView({
             <button
               key={n}
               className={`filter-btn ${practice.count === n ? "selected" : ""}`}
-              onClick={() => setPractice((p) => ({ ...p, count: n }))}
+              onClick={() => setPractice((p) => ({ ...p, count: n, freshOnly: false }))}
             >
               {n} questions
             </button>
@@ -254,7 +267,7 @@ export function PracticeView({
             <button
               key={d}
               className={`filter-btn ${practice.difficulty === d ? "selected" : ""}`}
-              onClick={() => setPractice((p) => ({ ...p, difficulty: d }))}
+              onClick={() => setPractice((p) => ({ ...p, difficulty: d, freshOnly: false }))}
             >
               {d === "all" ? "All levels" : d[0].toUpperCase() + d.slice(1)}
             </button>

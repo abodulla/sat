@@ -13,6 +13,7 @@ import {
   type AgentTurn,
 } from "@/lib/domain/study-agent";
 import { Head, Note } from "@/features/academy/shared";
+import { validateAgentPracticeProposal, type AgentPracticeProposal } from "@/lib/domain/agent-practice";
 import type { Mode } from "@/features/studio/model";
 
 interface Props {
@@ -22,7 +23,7 @@ interface Props {
   cloudConflict: string | null;
   onChange: (update: (data: Data) => Data) => void;
   onToast: (message: string, error?: boolean) => void;
-  onFocus: (category: string) => void;
+  onFocus: (category: string, count?: number, freshOnly?: boolean) => void;
 }
 
 type AgentStatus = {
@@ -55,8 +56,8 @@ const SUGGESTIONS = [
   },
   {
     icon: GraduationCap,
-    label: "Choose original practice",
-    goal: "Check my weak skills and available original SAT Studio practice categories. Recommend a short next session with an explanation.",
+    label: "Prepare fresh targeted practice",
+    goal: "Inspect my verified mastery recovery and actual practice results, then call recommend_fresh_practice to prepare a real five-question session using recently unseen original SAT Studio questions. I want to review the setup before starting.",
   },
 ];
 
@@ -76,12 +77,14 @@ export function StudyAgentPanel({
   const [error, setError] = useState("");
   const [result, setResult] = useState<AgentReply | null>(null);
   const [pending, setPending] = useState<AgentTaskProposal[] | null>(null);
+  const [pendingPractice, setPendingPractice] = useState<AgentPracticeProposal | null>(null);
   const approvalLock = useRef(false);
   useEffect(() => {
     if (!initialMistake || !/^[a-zA-Z0-9_-]{1,120}$/.test(initialMistake.questionId))
       return;
     setHistory([]);
     setPending(null);
+    setPendingPractice(null);
     setError("");
     setResult(null);
     setGoal(
@@ -123,6 +126,7 @@ export function StudyAgentPanel({
     setBusy(true);
     setError("");
     setPending(null);
+    setPendingPractice(null);
     try {
       const response = await fetch("/api/agent", {
         method: "POST", cache: "no-store",
@@ -144,8 +148,12 @@ export function StudyAgentPanel({
       const proposals = output.proposedTasks.length
         ? validateAgentTasks({ tasks: output.proposedTasks })
         : null;
+      const practice = output.proposedPractice
+        ? validateAgentPracticeProposal(output.proposedPractice)
+        : null;
       setResult(output);
       setPending(proposals);
+      setPendingPractice(practice);
       setHistory(previous => [
         ...previous.slice(-6),
         { role: "user", content: prompt },
@@ -292,7 +300,7 @@ export function StudyAgentPanel({
               {history.length > 0 && (
                 <button className="btn ghost small" type="button" disabled={busy}
                   onClick={() => {
-                    setHistory([]); setResult(null); setPending(null); setError("");
+                    setHistory([]); setResult(null); setPending(null); setPendingPractice(null); setError("");
                   }}>
                   <RefreshCcw size={15}/> New goal
                 </button>
@@ -330,6 +338,37 @@ export function StudyAgentPanel({
           </details>
         </section>}
 
+
+        {pendingPractice && <section className="study-agent-approval" aria-label="AI guided practice proposal">
+          <h3><GraduationCap size={19}/> Guided practice — review before opening</h3>
+          <p className="muted">{pendingPractice.rationale}</p>
+          <ul>
+            <li>
+              <strong>{pendingPractice.category}</strong>
+              <span>{pendingPractice.section === "rw" ? "Reading & Writing" : "Math"} ·
+                {pendingPractice.count} questions · {pendingPractice.freshAvailable} recently unseen questions available</span>
+            </li>
+          </ul>
+          <p className="muted">
+            Nothing has started or been graded. The Practice Lab will double-check
+            fresh availability when you begin. Correct answers on repeated questions
+            do not count as fresh mastery evidence.
+          </p>
+          <div className="study-agent-approval-actions">
+            <button className="btn primary" type="button" disabled={busy}
+              onClick={() => {
+                const proposal = validateAgentPracticeProposal(pendingPractice);
+                onFocus(proposal.category, proposal.count, true);
+                setPendingPractice(null);
+              }}>
+              <Check size={16}/> Review five-question setup in Practice Lab
+            </button>
+            <button className="btn ghost" type="button" onClick={() => setPendingPractice(null)}>
+              Reject practice proposal
+            </button>
+          </div>
+        </section>}
+
         {pending && <section className="study-agent-approval" aria-label="Proposed study plan">
           <h3><ClipboardList size={19}/> Proposed changes — approval required</h3>
           <p className="muted">
@@ -357,7 +396,7 @@ export function StudyAgentPanel({
           </div>
         </section>}
 
-        {result && result.proposedTasks.length === 0 && (
+        {result && !pendingPractice && result.proposedTasks.length === 0 && (
           <button className="btn secondary small" type="button"
             onClick={() => onFocus(data.practices.at(-1)?.category ?? "all")}>
             <GraduationCap size={15}/> Open Practice Lab

@@ -4,6 +4,7 @@ import type { Data, PracticeRecord, ReviewItem } from "@/lib/core";
 import type { PublicQuestion } from "@/lib/questions";
 import { useEffect, useState } from "react";
 import { startSetup, type PracticeSetup } from "./model";
+import { recentPracticeExclusions } from "@/lib/domain/agent-practice";
 type Dependencies = {
   changeData: (update: (previous: Data) => Data) => void;
   showToast: (message: string, error?: boolean) => void;
@@ -30,17 +31,18 @@ export function usePracticeSession({ changeData, showToast, data }: Dependencies
         category: practice.category,
         count: String(practice.count),
         difficulty: practice.difficulty,
+        freshOnly: practice.freshOnly ? "1" : "0",
       });
       // Prefer unseen questions so mastery is confirmed by fresh work, not memorized answers.
-      const recentlySeen = [...new Set((data?.practices ?? []).flatMap(p => (p.review ?? [])
-        .filter(q => practice.category === "all" || q.category === practice.category)
-        .map(q => q.id)))].slice(0, 25);
+      const recentlySeen = data ? recentPracticeExclusions(data, practice.category) : [];
       if (recentlySeen.length) query.set("exclude",recentlySeen.join(","));
       const result = await req<{ questions: PublicQuestion[] }>(
         `/api/questions?${query}`,
       );
-      if (!result.questions.length)
-        throw new Error("No questions found for those filters.");
+      if (!result.questions.length || (practice.freshOnly && result.questions.length < practice.count))
+        throw new Error(practice.freshOnly
+          ? "Not enough fresh questions remain for this skill. Choose another skill or regular practice."
+          : "No questions found for those filters.");
       setReview(null);
       setPractice((p) => ({
         ...p,

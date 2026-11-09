@@ -14,7 +14,7 @@ function completedMisses(data: Pick<Data,"practices"|"mockExams">) {
     for (const module of exam.modules)
       for (const review of module.review)
         if (review && !review.isCorrect)
-          misses.push({date:exam.finishedAt,review});
+          misses.push({date:exam.completedAt,review});
   }
   return misses.sort((a,b)=>b.date.localeCompare(a.date));
 }

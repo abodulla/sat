@@ -13,6 +13,7 @@ export function selectQuestions(
   count: number,
   difficulty = "all",
   excluded: ReadonlySet<string> = new Set(),
+  freshOnly = false,
 ) {
   const pool = questions.filter(
     (q) =>
@@ -29,7 +30,7 @@ export function selectQuestions(
   // Prefer unseen content; if the current bank is too small, fall back
   // to seen questions and let mastery verification ignore repeated IDs.
   const preferred = shuffled.filter(q=>!excluded.has(q.id));
-  const fallback = shuffled.filter(q=>excluded.has(q.id));
+  const fallback = freshOnly ? [] : shuffled.filter(q=>excluded.has(q.id));
   return [...preferred,...fallback]
     .slice(0, Math.min(Math.max(1, count), 27))
     .map(publicQuestion);

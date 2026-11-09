@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     // Re-read authoritative student data on every run, never accept a user ID,
     // progress summary, grades or notes supplied by the browser.
     const workspace = await getWorkspace(user.id);
-    const reply = await executeStudyAgent(workspace, input);
+    const reply = await executeStudyAgent(workspace, input, user.id);
     return json(reply);
   } catch (error) {
     if (error instanceof SyntaxError || error instanceof TypeError ||

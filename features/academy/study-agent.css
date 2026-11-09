@@ -64,3 +64,15 @@
 .interactive-agent-lesson button:focus-visible{outline:3px solid #cbf4b0;outline-offset:3px}
 .interactive-agent-lesson button:disabled{opacity:.58}
 @media(max-width:600px){.interactive-agent-question,.interactive-agent-feedback{padding:13px}.interactive-agent-heading .btn{width:100%}}
+
+
+/* Formative coaching is deliberately separated from independently graded practice. */
+.interactive-agent-followup{display:grid;gap:14px;margin-top:18px;min-width:0}
+.interactive-agent-followup-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.interactive-agent-followup-stats>div{border:1px solid #455c72;border-radius:12px;padding:15px;background:#192c40;display:grid;gap:7px}
+.interactive-agent-followup-stats strong{font-size:23px;color:#def1ce;font-variant-numeric:tabular-nums}
+.interactive-agent-followup-stats small{color:#bdcde0;line-height:1.5}
+.interactive-agent-followup>p{font-size:13px;line-height:1.7}
+.interactive-agent-followup-note{font-size:11px!important;border-top:1px solid #34495f;padding-top:12px}
+.interactive-agent-followup .btn{justify-self:start}
+@media(max-width:620px){.interactive-agent-followup-stats{grid-template-columns:1fr}.interactive-agent-followup .btn{justify-self:stretch}}

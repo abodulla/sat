@@ -17,6 +17,7 @@ import {
 import { recentPracticeExclusions } from "@/lib/domain/agent-practice";
 import { studyAgentProvider } from "@/lib/server/study-agent";
 import { coachNarration } from "@/lib/server/agent-lesson";
+import { saveUserCoachFollowup } from "@/lib/server/agent-followup";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -84,6 +85,24 @@ export async function POST(req:NextRequest) {
       key(user.id,input.sessionId),saved,result.session,
       COACH_SESSION_SECONDS,
     ))return fail("Your lesson advanced in another tab. Start a new lesson to continue.",409);
+    // The coaching score remains separate from the learner's official
+    // workspace. Only the last completed lesson gets a private checkpoint.
+    let followupRecorded = false;
+    if (result.completed) {
+      try {
+        await saveUserCoachFollowup(user.id,{
+          category:saved.category,
+          completedAt:new Date().toISOString(),
+          lessonCorrect:result.correctCount,
+          lessonTotal:COACH_QUESTION_COUNT,
+          coachedQuestionIds:result.session.usedIds,
+        });
+        followupRecorded = true;
+      } catch {
+        // The answer has already been atomically graded: do not pretend a
+        // failed checkpoint means the learner should submit the answer again.
+      }
+    }
     return json({
       feedback:result.feedback,
       tutorMessage,
@@ -92,6 +111,7 @@ export async function POST(req:NextRequest) {
       answered:result.session.attempts.length,
       total:COACH_QUESTION_COUNT,
       correctCount:result.correctCount,
+      followupRecorded,
       note:"Coaching checks do not change SAT scores or verified mastery progress.",
     });
   }catch(e){

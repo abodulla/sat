@@ -767,6 +767,11 @@ try {
   }
   // Real AI agent: user-only workspace data, explicit model status and no
   // scripted fallback or unapproved changes when the provider is absent.
+  // Coaching follow-up is learner-private, read-only and does not require
+  // a working external model to show saved independent practice history.
+  await request("/api/agent/lesson/followup",{status:401});
+  const followupEmpty=await request("/api/agent/lesson/followup",{user:"student"});
+  assert.equal(followupEmpty.report,null);
   const agentStatus = await request("/api/agent", { user: "student" });
   assert.equal(agentStatus.signedIn, true);
   assert.equal(agentStatus.requiresApprovalForChanges, true);

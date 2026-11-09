@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  Activity, BrainCircuit, Check, ClipboardList, GraduationCap, RefreshCcw,
+  Activity, BrainCircuit, Check, ClipboardList, GraduationCap, RefreshCcw, Target,
   Send, ShieldCheck, Sparkles,
 } from "lucide-react";
 import type { Data } from "@/lib/core";
@@ -15,6 +15,7 @@ import {
 import { Head, Note } from "@/features/academy/shared";
 import { InteractiveAgentLesson } from "@/features/academy/InteractiveAgentLesson";
 import { AgentLessonFollowUp } from "@/features/academy/AgentLessonFollowUp";
+import { AdaptiveLearningPathPanel } from "@/features/academy/AdaptiveLearningPathPanel";
 import { validateAgentPracticeProposal, type AgentPracticeProposal } from "@/lib/domain/agent-practice";
 import type { Mode } from "@/features/studio/model";
 
@@ -36,6 +37,11 @@ type AgentStatus = {
 };
 
 const SUGGESTIONS = [
+  {
+    icon: Target,
+    label: "Explain my adaptive learning path",
+    goal: "Use get_personalized_learning_path to explain my current prioritized multi-skill route from original saved practice. Explain why the first skill is recommended, how the route changes as I practice, and what needs independent verification. Do not invent SAT scores or weaknesses.",
+  },
   {
     icon: BrainCircuit,
     label: "Check results after my last AI lesson",
@@ -442,6 +448,10 @@ export function StudyAgentPanel({
             onClick={() => onFocus(data.practices.at(-1)?.category ?? "all")}>
             <GraduationCap size={15}/> Open Practice Lab
           </button>
+        )}
+
+        {mode === "cloud" && status?.signedIn && (
+          <AdaptiveLearningPathPanel data={data} onFocus={onFocus}/>
         )}
 
         {mode === "cloud" && status?.signedIn && (

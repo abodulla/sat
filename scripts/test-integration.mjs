@@ -765,6 +765,27 @@ try {
     assert.equal(chat.mode, "guided");
     assert.ok(chat.message.length > 30);
   }
+  // Real AI agent: user-only workspace data, explicit model status and no
+  // scripted fallback or unapproved changes when the provider is absent.
+  const agentStatus = await request("/api/agent", { user: "student" });
+  assert.equal(agentStatus.signedIn, true);
+  assert.equal(agentStatus.requiresApprovalForChanges, true);
+  assert.equal((await request("/api/agent")).signedIn, false);
+  await request("/api/agent", {
+    method: "POST", status: 401,
+    body: { goal: "Analyze my saved SAT progress" },
+  });
+  const beforeAgent = (await request("/api/workspace", { user: "student" })).data;
+  if (!agentStatus.modelConnected) {
+    const disconnected = await request("/api/agent", {
+      method: "POST", user: "student", status: 503,
+      body: { goal: "Analyze my saved SAT progress" },
+    });
+    assert.match(disconnected.error, /model connection/i);
+  }
+  assert.deepEqual((await request("/api/workspace", { user: "student" })).data,
+    beforeAgent, "An unapproved agent call must not edit the study workspace.");
+
   const started = await request("/api/exams", {
     method: "POST",
     user: "student",

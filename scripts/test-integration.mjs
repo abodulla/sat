@@ -772,6 +772,18 @@ try {
   await request("/api/agent/lesson/followup",{status:401});
   const followupEmpty=await request("/api/agent/lesson/followup",{user:"student"});
   assert.equal(followupEmpty.report,null);
+  // Adaptive learning paths are private and work without external AI keys.
+  await request("/api/agent/path",{status:401});
+  const learningPath=await request("/api/agent/path",{user:"student"});
+  assert.equal(learningPath.path.basedOn,"original-questions-in-saved-practice");
+  assert.ok(Array.isArray(learningPath.path.steps));
+  assert.ok(learningPath.path.steps.length>=1);
+  assert.ok(learningPath.path.steps.length<=4);
+  assert.ok(learningPath.path.steps.every(item=>
+    item.evidence.targetNewCorrect===5));
+  assert.ok(!JSON.stringify(learningPath).includes("correctOption"),
+    "Learning path must not leak original answer keys.");
+
   const agentStatus = await request("/api/agent", { user: "student" });
   assert.equal(agentStatus.signedIn, true);
   assert.equal(agentStatus.requiresApprovalForChanges, true);

@@ -76,3 +76,24 @@
 .interactive-agent-followup-note{font-size:11px!important;border-top:1px solid #34495f;padding-top:12px}
 .interactive-agent-followup .btn{justify-self:start}
 @media(max-width:620px){.interactive-agent-followup-stats{grid-template-columns:1fr}.interactive-agent-followup .btn{justify-self:stretch}}
+
+
+/* Evidence-backed learning steps: neutral ordering, not an official score label. */
+.adaptive-learning-path{display:grid;gap:16px;min-width:0;margin-top:14px}
+.adaptive-learning-path .interactive-agent-heading h3{display:flex;gap:9px;align-items:center}
+.adaptive-learning-path .interactive-agent-heading h3 svg{color:var(--lime)}
+.adaptive-learning-steps{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.adaptive-learning-step{border:1px solid #45596f;background:#1b2b42;border-radius:14px;padding:17px;display:grid;gap:12px;min-width:0}
+.adaptive-learning-step-top{display:flex;gap:12px;align-items:flex-start}
+.adaptive-learning-step-top strong{font-size:14px;color:#f4f9ff}
+.adaptive-learning-step-top p{font-size:11px;margin-top:4px;line-height:1.5}
+.adaptive-learning-rank{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:#324b42;color:#d6f5d0;font-weight:750;flex:none}
+.adaptive-learning-reason{line-height:1.65;font-size:12px;overflow-wrap:anywhere}
+.adaptive-learning-evidence{display:flex;flex-wrap:wrap;gap:7px}
+.adaptive-learning-evidence span{font-size:11px;border-radius:8px;background:#273b4a;color:#d2e2ec;padding:6px 9px}
+.adaptive-learning-step>.muted{font-size:12px;line-height:1.65}
+.adaptive-learning-step>.btn{justify-self:start}
+.adaptive-learning-disclaimer{font-size:11px;line-height:1.7;border-top:1px solid #394e61;padding-top:12px}
+.adaptive-learning-agent-note{display:flex;gap:11px;align-items:flex-start;color:#c9e4d9;font-size:12px;line-height:1.7}
+.adaptive-learning-agent-note svg{flex:none;color:#bcebad}
+@media(max-width:620px){.adaptive-learning-step>.btn{justify-self:stretch}.adaptive-learning-path .interactive-agent-heading .btn{width:100%}}

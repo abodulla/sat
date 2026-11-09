@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Head, Note } from "@/features/academy/shared";
 import type { Data, ReviewItem } from "@/lib/core";
-import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES } from "@/lib/domain/mock-exams";
+import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES, adaptivePracticeRoute } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
 import { MathResponsePanel } from "./MathResponsePanel";
@@ -85,6 +85,18 @@ export function MockExamsPanel(props: Props) {
                 {clock(result.seconds)}
                 {result.timedOut ? " · Time expired" : ""}
               </small>
+              {(selectedResult.format === "sat-adaptive" ||
+                selectedResult.format === "adaptive-practice") &&
+                (result.index === 1 || result.index === 3) && (
+                  <p className="muted">
+                    Educational difficulty route:{" "}
+                    {adaptivePracticeRoute(
+                      selectedResult.modules[result.index - 1].correct,
+                      selectedResult.modules[result.index - 1].total,
+                    ) === "challenge" ? "Challenge questions" : "Core practice questions"}.
+                    This is not official SAT routing or scaled scoring.
+                  </p>
+                )}
             </article>
           ))}
         </div>
@@ -427,7 +439,7 @@ export function MockExamsPanel(props: Props) {
           questions for the second module based on accuracy. A 10-minute
           break separates Reading &amp; Writing from Math. This is original,
           independent practice—not official adaptive routing or calibrated
-          SAT scoring. New attempts contain six numeric-entry Math questions per module.
+          SAT scoring. New attempts contain six numeric-entry Math questions per module. Both the multiple-choice and numeric-entry Math difficulty routes respond to Math Module 1 accuracy.
         </p>
         <button className="btn primary" disabled={busy}
           onClick={() => void controller.start("sat-adaptive")}>

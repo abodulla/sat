@@ -775,6 +775,18 @@ try {
     method: "POST", status: 401,
     body: { goal: "Analyze my saved SAT progress" },
   });
+  // Live model coaching is authenticated, off when provider credentials
+  // are absent, and must never modify existing student grades on failure.
+  await request("/api/agent/lesson", {
+    method:"POST",status:401,body:{action:"start",category:"Algebra"},
+  });
+  if (!agentStatus.modelConnected) {
+    const coachOffline=await request("/api/agent/lesson", {
+      method:"POST",user:"student",status:503,
+      body:{action:"start",category:"Algebra"},
+    });
+    assert.match(coachOffline.error,/connected AI model/i);
+  }
   const beforeAgent = (await request("/api/workspace", { user: "student" })).data;
   if (!agentStatus.modelConnected) {
     const disconnected = await request("/api/agent", {

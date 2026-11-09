@@ -20,6 +20,7 @@ import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
 export function useStudioController() {
   const [tutorQuestion, setTutorQuestion] = useState<string | null>(null);
+  const [agentFocus, setAgentFocus] = useState<{questionId: string; version: number} | null>(null);
   const [tutorContext, setTutorContext] = useState<
     "study" | "studio" | "methodology"
   >("study");
@@ -245,6 +246,16 @@ export function useStudioController() {
     setTutorQuestion(questionId ?? null);
     navigate("tutor");
   };
+  const openAgentForMistake = (questionId: string) => {
+    if (!/^[a-zA-Z0-9_-]{1,120}$/.test(questionId)) {
+      showToast("That reviewed question cannot be opened in the AI agent.", true);
+      return;
+    }
+    setAgentFocus(previous => ({
+      questionId, version:(previous?.version ?? 0) + 1,
+    }));
+    navigate("agent");
+  };
   const tagMistake = (questionId: string, reason: MistakeReason) => {
     if (!data || ["__proto__","constructor","prototype"].includes(questionId) || !/^[\w-]{1,120}$/.test(questionId)) return;
     if (!["unknown","concept","evidence","calculation","timing","careless"].includes(reason)) return;
@@ -275,6 +286,8 @@ export function useStudioController() {
     }
   };
   return {
+    openAgentForMistake,
+    agentFocus,
     openTutor,
     tutorContext,
     saveBookmark,

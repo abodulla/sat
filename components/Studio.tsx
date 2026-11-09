@@ -241,6 +241,7 @@ export default function Studio() {
             {page === "daily" && <DailyView {...viewProps} />}
             {page === "tutor" && <TutorView {...viewProps} />}
             {page === "agent" && <StudyAgentPanel
+              initialMistake={controller.agentFocus}
               data={data}
               mode={mode}
               cloudConflict={cloudConflict}

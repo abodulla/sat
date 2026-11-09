@@ -3,12 +3,13 @@ import { fmtDate, Head, Note } from "@/features/academy/shared";
 import { wrongAnswers } from "@/lib/academy";
 import type { Data, ReviewItem } from "@/lib/core";
 import type { MistakeReason } from "@/lib/domain/mistakes";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BrainCircuit } from "lucide-react";
 import { useState } from "react";
 export function MistakePanel({
   data,
   onFocus,
   onTutor,
+  onAgent,
   onBookmark,
   onTag,
 }: {
@@ -16,6 +17,7 @@ export function MistakePanel({
   onFocus: (category: string) => void;
   onTutor: (questionId: string) => void;
   onBookmark?: (question: ReviewItem) => void;
+  onAgent?: (questionId: string) => void;
   onTag?: (questionId: string, reason: MistakeReason) => void;
 }) {
   const wrong = wrongAnswers(data);
@@ -127,6 +129,16 @@ export function MistakePanel({
                     {data.bookmarks?.some((b) => b.question.id === r.id)
                       ? "Saved question"
                       : "Save question"}
+                  </button>
+                )}
+                {onAgent && (
+                  <button
+                    type="button"
+                    className="btn secondary small"
+                    onClick={() => onAgent(r.id)}
+                    aria-label={"Investigate this completed mistake with AI for " + r.category}
+                  >
+                    <BrainCircuit size={15} /> Investigate with AI Agent
                   </button>
                 )}
                 <button

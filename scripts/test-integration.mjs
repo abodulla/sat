@@ -984,6 +984,12 @@ try {
   assert.equal(adaptiveView.module.questions.filter(q=>q.answerType==="numeric").length,6);
   adaptiveView = await adaptiveCall({action:"submit",moduleIndex:2,answers:[]});
   assert.equal(adaptiveView.module.questions.length,22);
+  const numericMathRoute=adaptiveView.module.questions.filter(q=>q.answerType==="numeric");
+  assert.equal(numericMathRoute.length,6);
+  assert.ok(numericMathRoute.every(q=>q.difficulty!=="hard"),
+    "A low-scoring Math Module 1 should select core numeric Math questions.");
+  assert.ok(numericMathRoute.every(q=>/^grid-(?:0[1-9]|1[0-2])$/.test(q.id)),
+    "Core numeric questions must come from the non-hard drill pool.");
   adaptiveView = await adaptiveCall({action:"submit",moduleIndex:3,answers:[]});
   assert.equal(adaptiveView.result.format,"sat-adaptive");
   assert.equal(adaptiveView.result.total,98);

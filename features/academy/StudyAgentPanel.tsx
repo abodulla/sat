@@ -17,6 +17,7 @@ import type { Mode } from "@/features/studio/model";
 
 interface Props {
   data: Data;
+  initialMistake?: {questionId: string; version: number} | null;
   mode: Mode;
   cloudConflict: string | null;
   onChange: (update: (data: Data) => Data) => void;
@@ -43,6 +44,11 @@ const SUGGESTIONS = [
     goal: "Inspect my latest saved, graded mistakes. Identify recurring topics and help me investigate the possible reasoning mistakes without claiming you know my thought process.",
   },
   {
+    icon: GraduationCap,
+    label: "Verify my progress after mistakes",
+    goal: "Use get_mastery_recovery and inspect_mistake_reflections to check which recorded skills are still rebuilding after mistakes, and recommend fresh distinct original questions without declaring official mastery.",
+  },
+  {
     icon: ClipboardList,
     label: "Build my next study plan",
     goal: "Inspect my current progress and unfinished tasks, then draft three achievable study sessions with relevant skills and a reasonable duration. Ask for my approval before saving.",
@@ -60,7 +66,7 @@ function errorMessage(value: unknown): string {
 }
 
 export function StudyAgentPanel({
-  data, mode, cloudConflict, onChange, onToast, onFocus,
+  data, initialMistake, mode, cloudConflict, onChange, onToast, onFocus,
 }: Props) {
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [statusError, setStatusError] = useState("");
@@ -71,6 +77,25 @@ export function StudyAgentPanel({
   const [result, setResult] = useState<AgentReply | null>(null);
   const [pending, setPending] = useState<AgentTaskProposal[] | null>(null);
   const approvalLock = useRef(false);
+  useEffect(() => {
+    if (!initialMistake || !/^[a-zA-Z0-9_-]{1,120}$/.test(initialMistake.questionId))
+      return;
+    setHistory([]);
+    setPending(null);
+    setError("");
+    setResult(null);
+    setGoal(
+      "Investigate my already-graded missed question with ID " +
+      initialMistake.questionId +
+      ". First call inspect_reviewed_mistake for this exact question, " +
+      "then get_mastery_recovery for that skill. Explain what the correct " +
+      "approach is, use my own reflection tag only if I provided one, " +
+      "ask me one diagnostic question about my reasoning if the cause is " +
+      "unknown, and show how to verify progress using different original " +
+      "practice questions. Do not reveal active exam answers.",
+    );
+  }, [initialMistake?.questionId, initialMistake?.version]);
+
 
   useEffect(() => {
     let active = true;
@@ -223,6 +248,12 @@ export function StudyAgentPanel({
           </p>
         )}
 
+        {initialMistake && (
+          <p className="study-agent-ready" role="status">
+            <BrainCircuit size={15} /> Selected completed question: {initialMistake.questionId}.
+            Review the prepared goal, then run the agent to investigate it.
+          </p>
+        )}
         <div className="study-agent-actions">
           {SUGGESTIONS.map(item => {
             const Icon = item.icon;

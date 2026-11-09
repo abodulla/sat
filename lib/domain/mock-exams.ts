@@ -124,14 +124,52 @@ export function createMixedExamQuestionSets(
   return sets;
 }
 
+/**
+ * This is a transparent educational difficulty route, not the College Board
+ * scoring or module-routing algorithm.
+ */
+export function adaptivePracticeRoute(correct: number, total: number): "foundation" | "challenge" {
+  return total > 0 && correct / total >= 0.625 ? "challenge" : "foundation";
+}
+
+function difficultyRank(value: string | undefined): number {
+  return value?.toLowerCase() === "hard" ? 3 : value?.toLowerCase() === "easy" ? 1 : 2;
+}
+
+/** Route unseen numeric Math items by difficulty, just like choice Math items.
+ * Legacy numeric items without difficulty labels are treated as medium.
+ * The original question bank remains unmodified; returned IDs are unique.
+ */
+export function selectAdaptiveNumericMathQuestions(
+  numericBank: readonly MathInputQuestion[],
+  alreadyAssigned: readonly string[],
+  correct: number,
+  total: number,
+  count = NUMERIC_MATH_PER_MODULE,
+): string[] {
+  const excluded = new Set(alreadyAssigned);
+  const challenge = adaptivePracticeRoute(correct, total) === "challenge";
+  const available = numericBank
+    .filter(item => !excluded.has(item.id))
+    .sort((a, b) =>
+      (challenge
+        ? difficultyRank(b.difficulty) - difficultyRank(a.difficulty)
+        : difficultyRank(a.difficulty) - difficultyRank(b.difficulty)) ||
+      a.id.localeCompare(b.id),
+    );
+  if (available.length < count || new Set(available.map(item => item.id)).size !== available.length)
+    throw Error("Not enough distinct numeric Math items for adaptive practice.");
+  return available.slice(0, count).map(item => item.id);
+}
+
 export function selectAdaptiveMixedMathQuestions(
   bank: Question[], numericBank: readonly MathInputQuestion[],
   assigned: readonly string[], correct: number, total: number,
 ): string[] {
   const choice = selectAdaptiveQuestions(bank, "math", assigned, correct, total, 16);
-  const excluded = new Set(assigned);
-  const numeric = numericBank.filter(q => !excluded.has(q.id))
-    .slice(0, 6).map(q => q.id);
+  const numeric = selectAdaptiveNumericMathQuestions(
+    numericBank, assigned, correct, total, NUMERIC_MATH_PER_MODULE,
+  );
   return mixMathItems(choice, numeric);
 }
 
@@ -147,15 +185,10 @@ export function selectAdaptiveQuestions(
   count = 8,
 ): string[] {
   const excluded = new Set(alreadyAssigned);
-  const score = total ? correct / total : 0;
-  const advanced = score >= 0.625;
-  const rank = (difficulty: string): number => {
-    const level = difficulty.toLowerCase();
-    return level === "hard" ? 3 : level === "medium" ? 2 : 1;
-  };
+  const advanced = adaptivePracticeRoute(correct, total) === "challenge";
   const pool = bank
     .filter(q => q.section === section && !excluded.has(q.id))
-    .sort((a,b) => (advanced ? rank(b.difficulty) - rank(a.difficulty) : rank(a.difficulty) - rank(b.difficulty)) || a.id.localeCompare(b.id));
+    .sort((a,b) => (advanced ? difficultyRank(b.difficulty) - difficultyRank(a.difficulty) : difficultyRank(a.difficulty) - difficultyRank(b.difficulty)) || a.id.localeCompare(b.id));
   if (pool.length < count) throw Error("Not enough original questions for adaptive practice.");
   return pool.slice(0, count).map(q => q.id);
 }

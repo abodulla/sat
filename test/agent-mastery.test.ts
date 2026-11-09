@@ -38,7 +38,7 @@ test("reviewed-mistake tool uses only graded wrong reviews and includes learner'
   assert.equal(result.found,true);
   if(!result.found)throw Error("Expected a graded mistake");
   assert.equal(result.category,"Craft & Structure");
-  assert.equal(result.chosenAnswer,"To describe a process");
+  assert.equal(result.chosenAnswer,"To give a command");
   assert.equal(result.correctAnswer,"To present a viewpoint");
   assert.equal(result.learnerReflection,"evidence");
   assert.equal(result.latestSkillRecovery?.status,"needs-retry");

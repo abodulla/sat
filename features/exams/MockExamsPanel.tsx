@@ -14,6 +14,7 @@ import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES, adaptivePracticeRoute } from "
 import { useMockExam } from "./useMockExam";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
 import { MathResponsePanel } from "./MathResponsePanel";
+import { examFocusReport } from "@/lib/domain/exam-insights";
 
 type Props = {
   data: Data;
@@ -29,6 +30,7 @@ export function MockExamsPanel(props: Props) {
   const controller = useMockExam(props);
   const { exam, busy, error, remaining, breakRemaining, selectedResult } = controller;
   const module = exam?.module;
+  const focusReport = selectedResult ? examFocusReport(selectedResult) : null;
   const questionIndex = Math.min(
     data.activeExam?.questionIndex ?? 0,
     Math.max(0, (module?.questions.length ?? 1) - 1),
@@ -100,6 +102,43 @@ export function MockExamsPanel(props: Props) {
             </article>
           ))}
         </div>
+        <section className="card" aria-labelledby="exam-focus-title">
+          <div className="card-title">
+            <h3 id="exam-focus-title">Your exam focus report</h3>
+            <span className="tag lime">OBSERVED PRACTICE</span>
+          </div>
+          <p className="muted">
+            Based only on the original practice questions in this attempt. Review
+            categories with enough questions to identify a helpful starting point;
+            this is not a calibrated score prediction.
+          </p>
+          {focusReport && focusReport.practiceNext.length ? (
+            <div className="exam-module-grid">
+              {focusReport.practiceNext.map(skill => (
+                <div className="exam-module-description" key={skill.section + ":" + skill.category}>
+                  <strong>{skill.category}</strong>
+                  <p className="muted">{skill.section === "rw" ? "Reading & Writing" : "Math"}</p>
+                  <p>{skill.correct}/{skill.total} correct ({Math.round(100 * skill.accuracy)}%)</p>
+                  <p className="muted">Next step: revisit these answer explanations, then
+                    practice similar questions in Practice Lab.</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">
+              There are no multi-question categories with missed items in this attempt.
+              Review your answer explanations below to choose further practice.
+            </p>
+          )}
+          {focusReport && (
+            <p className="muted" style={{marginTop:12}}>
+              Unanswered questions: {focusReport.unanswered}
+              {focusReport.numericMath.total > 0 && (
+                <> · Student-produced Math responses: {focusReport.numericMath.correct}/{focusReport.numericMath.total} correct</>
+              )}
+            </p>
+          )}
+        </section>
         {selectedResult.modules.map((result) => (
           <section className="card exam-review" key={result.index}>
             <h3>{result.title} · answer review</h3>

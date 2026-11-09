@@ -1,6 +1,10 @@
 import type { Question } from "./types.ts";
 import { RW_CATEGORIES, MATH_CATEGORIES } from "./types.ts";
-import { publicQuestion, type PublicQuestion } from "../questions.ts";
+import type { PublicQuestion } from "../questions.ts";
+function safeQuestion(q: Question): PublicQuestion {
+  const { correct: _correct, explanation: _explanation, ...visible } = q;
+  return visible;
+}
 
 const VALID_CATEGORIES: readonly string[] = [...RW_CATEGORIES, ...MATH_CATEGORIES];
 export const COACH_QUESTION_COUNT = 3;
@@ -62,7 +66,7 @@ export function chooseCoachQuestion(
   available.sort((a,b) =>
     Math.abs(level(a.difficulty) - target) - Math.abs(level(b.difficulty) - target) ||
     a.id.localeCompare(b.id));
-  return available[0] ? publicQuestion(available[0]) : null;
+  return available[0] ? safeQuestion(available[0]) : null;
 }
 
 export function beginCoachSession(

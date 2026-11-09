@@ -1,6 +1,7 @@
 import "server-only";
 import type { Data } from "../domain/types.ts";
 import { questions } from "../questions";
+import { agentReviewedMistake, agentMasteryRecovery, agentMistakeReflectionPatterns } from "../domain/agent-mastery.ts";
 import {
   AGENT_CATEGORIES,
   agentMistakeReviews,
@@ -36,6 +37,48 @@ const TOOLS = [
         properties: {
           category: { type: "string", enum: [...AGENT_CATEGORIES] },
           limit: { type: "integer", minimum: 1, maximum: 6 },
+        },
+        required: [], additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "inspect_reviewed_mistake",
+      description: "Investigate one already-graded wrong question by ID from the signed-in learner's completed practice or exam. Returns the learner's answer, official-in-app explanation, learner-chosen cause tag if present, and subsequent recovery progress. Never uses active exam answers.",
+      parameters: {
+        type: "object",
+        properties: {
+          questionId: { type: "string", description: "An exact question ID from the learner's completed Mistake Notebook." },
+        },
+        required: ["questionId"], additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_mastery_recovery",
+      description: "Read verified recovery progress for a skill based on five DISTINCT fresh correct practice answers since the learner's latest mistake. No score prediction.",
+      parameters: {
+        type: "object",
+        properties: {
+          category: { type: "string", enum: [...AGENT_CATEGORIES] },
+        },
+        required: [], additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "inspect_mistake_reflections",
+      description: "Count reviewed mistakes and any causes the learner themselves selected. Does not infer mental states or causes.",
+      parameters: {
+        type: "object",
+        properties: {
+          category: { type: "string", enum: [...AGENT_CATEGORIES] },
         },
         required: [], additionalProperties: false,
       },
@@ -104,6 +147,10 @@ const AGENT_SYSTEM_INSTRUCTION = [
   "Never reveal hidden ungraded answers, login credentials, personal information, or private classroom materials.",
   "Avoid inventing exam scores, learner weaknesses, completion progress, or official score predictions. Explain data limitations.",
   "Do not assert why a learner missed a question without their explanation. Ask a diagnostic question, then teach a short original example.",
+  "For an identified reviewed question ID, call inspect_reviewed_mistake and get_mastery_recovery. Never guess an ID or read an active test.",
+  "An untagged cause is unknown: ask about the learner's reasoning before naming a misconception. Their own reflection tag is evidence, not proof.",
+  "Offer one explanation and an original analogous example, then recommend fresh distinct questions in Practice Lab. Never call an AI answer a verified practice result.",
+  "Recovery is counted from completed fresh original questions, and a new mistake resets progress. Do not announce mastery without tool evidence.",
   "For student safety, be encouraging without promoting overwork or restrictive schedules. Keep suggestions realistic and balanced.",
   "No copyright-protected SAT questions. Never claim affiliation with College Board.",
   "Be clear, concise and useful. Answer in the learner's language and highlight what tools actually found.",
@@ -194,6 +241,21 @@ function toolsForUser(workspace: Data): AgentToolExecutor {
           value: mistakes,
         };
       }
+      case "inspect_reviewed_mistake":
+        return {
+          summary: "Inspected a specific graded mistake and the learner's own reflection",
+          value: agentReviewedMistake(workspace, args),
+        };
+      case "get_mastery_recovery":
+        return {
+          summary: "Checked evidence of new correct answers since the latest mistake",
+          value: agentMasteryRecovery(workspace, args),
+        };
+      case "inspect_mistake_reflections":
+        return {
+          summary: "Reviewed learner-reported mistake causes by skill",
+          value: agentMistakeReflectionPatterns(workspace, args),
+        };
       case "inspect_study_plan":
         return {
           summary: "Checked your existing study calendar and unfinished tasks",

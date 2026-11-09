@@ -83,7 +83,7 @@ test("empty or invalid practice reviews are not invented as positive evidence",(
 test("at least five distinct new correctly checked questions are recorded as evidence, not an official SAT score",()=>{
   const workspace=emptyData();
   workspace.practices=[
-    practice("five","2026-11-09T19:00:00Z",algebra.slice(3,8).map(q=>answer(q))),
+    practice("five","2026-11-09T19:00:00Z",algebra.slice(3,8).map(q=>({...answer(q),isCorrect:true}))),
   ];
   const report=coachFollowupReport(baseline,workspace,bank);
   assert.equal(report.independentPractice.freshQuestions,5);

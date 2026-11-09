@@ -786,6 +786,29 @@ try {
   assert.deepEqual((await request("/api/workspace", { user: "student" })).data,
     beforeAgent, "An unapproved agent call must not edit the study workspace.");
 
+  // Fresh agent-guided practice uses original questions but never falls
+  // back to repeats when the user specifically approved fresh recovery.
+  const practiceQuery = "/api/questions?section=rw&category=" +
+    encodeURIComponent("Craft & Structure") + "&count=5";
+  const allTopic = await request(practiceQuery.replace("count=5","count=27"));
+  assert.ok(allTopic.questions.length >= 5);
+  assert.ok(allTopic.questions.every(question =>
+    !("correct" in question) && !("explanation" in question)));
+  const excludedSome = allTopic.questions.slice(0,2).map(q=>q.id);
+  const freshOnly = await request(practiceQuery + "&freshOnly=1&exclude=" +
+    excludedSome.join(","));
+  assert.equal(freshOnly.questions.length,5);
+  assert.ok(freshOnly.questions.every(q=>!excludedSome.includes(q.id)));
+  const allIds = allTopic.questions.map(q=>q.id);
+  const exhausted = await request(practiceQuery + "&freshOnly=1&exclude=" +
+    allIds.join(","));
+  assert.equal(exhausted.questions.length,0,
+    "Guided fresh practice must not fall back to already reviewed questions.");
+  const normal = await request(practiceQuery + "&exclude=" + allIds.join(","));
+  assert.equal(normal.questions.length,5,
+    "Regular practice retains its historical fallback behavior.");
+  await request(practiceQuery + "&freshOnly=invalid", {status:400});
+
   const started = await request("/api/exams", {
     method: "POST",
     user: "student",

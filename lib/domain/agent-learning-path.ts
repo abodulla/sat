@@ -74,7 +74,9 @@ export function buildAdaptiveLearningPath(
   for (const q of originalBank)
     if (CATEGORIES.includes(q.category) && !originals.has(q.id))
       originals.set(q.id,q);
-  const availableCategories=new Set([...originals.values()].map(q=>q.category));
+  const availableCategories: ReadonlySet<string> = new Set(
+    [...originals.values()].map(q=>q.category),
+  );
 
   const stats = new Map<string,Stat>();
   const sorted = [...data.practices]

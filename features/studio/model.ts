@@ -13,6 +13,7 @@ export type Page =
   | "insights"
   | "daily"
   | "tutor"
+  | "agent"
   | "calculator"
   | "calendar"
   | "bookmarks"

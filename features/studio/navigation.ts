@@ -1,7 +1,7 @@
 import {
   BookMarked, BookOpen, Calculator, CalendarDays, Bookmark, Languages,
   LibraryBig, FileCheck2, Lightbulb, ChartColumn, ClipboardList, History,
-  LayoutDashboard, MessageCircle, School, Settings, Target,
+  LayoutDashboard, MessageCircle, BrainCircuit, School, Settings, Target,
   type LucideIcon,
 } from "lucide-react";
 import type { Page } from "./model";
@@ -23,6 +23,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
     {id:"vocabulary",label:"Vocabulary Lab",icon:Languages,keywords:"flashcards words"},
     {id:"bookmarks",label:"Saved Questions",icon:Bookmark,keywords:"review"},
     {id:"mistakes",label:"Mistake Notebook",icon:BookMarked,keywords:"incorrect missed"},
+    {id:"agent",label:"AI Study Agent",icon:BrainCircuit,keywords:"AI agent personalized study plan tools"},
     {id:"tutor",label:"SAT Tutor",icon:MessageCircle,keywords:"ai guidance"},
     {id:"calculator",label:"Math Graphing Lab",icon:Calculator,keywords:"graphs"},
   ]},
@@ -39,7 +40,7 @@ export const PAGE_LABELS: Record<Page,string> = {
   dashboard:"Overview",practice:"Practice Lab",history:"Test History",
   plan:"Study Plan",settings:"Settings","add-test":"Log a test",
   classrooms:"Classrooms",mistakes:"Mistake Notebook",insights:"Analytics",
-  daily:"Today's Plan",tutor:"SAT Tutor",calculator:"Math Graphing Lab",
+  daily:"Today's Plan",tutor:"SAT Tutor",agent:"AI Study Agent",calculator:"Math Graphing Lab",
   calendar:"Study Calendar",bookmarks:"Saved Questions",
   vocabulary:"Vocabulary Lab",concepts:"Concept Library",
   exams:"Mock Exams",methodology:"Methodology",

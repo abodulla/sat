@@ -27,6 +27,7 @@ import { PlanView } from "@/features/studio/views/PlanView";
 import { PracticeView } from "@/features/studio/views/PracticeView";
 import { SettingsView } from "@/features/studio/views/SettingsView";
 import { TutorView } from "@/features/studio/views/TutorView";
+import { StudyAgentPanel } from "@/features/academy/StudyAgentPanel";
 export default function Studio() {
   const controller = useStudioController();
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
@@ -239,6 +240,14 @@ export default function Studio() {
             {page === "insights" && <InsightsView {...viewProps} />}
             {page === "daily" && <DailyView {...viewProps} />}
             {page === "tutor" && <TutorView {...viewProps} />}
+            {page === "agent" && <StudyAgentPanel
+              data={data}
+              mode={mode}
+              cloudConflict={cloudConflict}
+              onChange={controller.changeData}
+              onToast={controller.showToast}
+              onFocus={controller.focusPractice}
+            />}
             {page === "calculator" && <CalculatorView />}
             {page === "settings" && <SettingsView {...viewProps} />}
             {page === "calendar" && (

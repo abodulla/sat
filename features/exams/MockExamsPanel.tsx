@@ -10,10 +10,11 @@ import {
 } from "lucide-react";
 import { Head, Note } from "@/features/academy/shared";
 import type { Data, ReviewItem } from "@/lib/core";
-import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES } from "@/lib/domain/mock-exams";
+import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES, adaptivePracticeRoute } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
 import { MathResponsePanel } from "./MathResponsePanel";
+import { examFocusReport } from "@/lib/domain/exam-insights";
 
 type Props = {
   data: Data;
@@ -29,6 +30,7 @@ export function MockExamsPanel(props: Props) {
   const controller = useMockExam(props);
   const { exam, busy, error, remaining, breakRemaining, selectedResult } = controller;
   const module = exam?.module;
+  const focusReport = selectedResult ? examFocusReport(selectedResult) : null;
   const questionIndex = Math.min(
     data.activeExam?.questionIndex ?? 0,
     Math.max(0, (module?.questions.length ?? 1) - 1),
@@ -85,9 +87,58 @@ export function MockExamsPanel(props: Props) {
                 {clock(result.seconds)}
                 {result.timedOut ? " · Time expired" : ""}
               </small>
+              {(selectedResult.format === "sat-adaptive" ||
+                selectedResult.format === "adaptive-practice") &&
+                (result.index === 1 || result.index === 3) && (
+                  <p className="muted">
+                    Educational difficulty route:{" "}
+                    {adaptivePracticeRoute(
+                      selectedResult.modules[result.index - 1].correct,
+                      selectedResult.modules[result.index - 1].total,
+                    ) === "challenge" ? "Challenge questions" : "Core practice questions"}.
+                    This is not official SAT routing or scaled scoring.
+                  </p>
+                )}
             </article>
           ))}
         </div>
+        <section className="card" aria-labelledby="exam-focus-title">
+          <div className="card-title">
+            <h3 id="exam-focus-title">Your exam focus report</h3>
+            <span className="tag lime">OBSERVED PRACTICE</span>
+          </div>
+          <p className="muted">
+            Based only on the original practice questions in this attempt. Review
+            categories with enough questions to identify a helpful starting point;
+            this is not a calibrated score prediction.
+          </p>
+          {focusReport && focusReport.practiceNext.length ? (
+            <div className="exam-module-grid">
+              {focusReport.practiceNext.map(skill => (
+                <div className="exam-module-description" key={skill.section + ":" + skill.category}>
+                  <strong>{skill.category}</strong>
+                  <p className="muted">{skill.section === "rw" ? "Reading & Writing" : "Math"}</p>
+                  <p>{skill.correct}/{skill.total} correct ({Math.round(100 * skill.accuracy)}%)</p>
+                  <p className="muted">Next step: revisit these answer explanations, then
+                    practice similar questions in Practice Lab.</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">
+              There are no multi-question categories with missed items in this attempt.
+              Review your answer explanations below to choose further practice.
+            </p>
+          )}
+          {focusReport && (
+            <p className="muted" style={{marginTop:12}}>
+              Unanswered questions: {focusReport.unanswered}
+              {focusReport.numericMath.total > 0 && (
+                <> · Student-produced Math responses: {focusReport.numericMath.correct}/{focusReport.numericMath.total} correct</>
+              )}
+            </p>
+          )}
+        </section>
         {selectedResult.modules.map((result) => (
           <section className="card exam-review" key={result.index}>
             <h3>{result.title} · answer review</h3>
@@ -427,7 +478,7 @@ export function MockExamsPanel(props: Props) {
           questions for the second module based on accuracy. A 10-minute
           break separates Reading &amp; Writing from Math. This is original,
           independent practice—not official adaptive routing or calibrated
-          SAT scoring. New attempts contain six numeric-entry Math questions per module.
+          SAT scoring. New attempts contain six numeric-entry Math questions per module. Both the multiple-choice and numeric-entry Math difficulty routes respond to Math Module 1 accuracy.
         </p>
         <button className="btn primary" disabled={busy}
           onClick={() => void controller.start("sat-adaptive")}>

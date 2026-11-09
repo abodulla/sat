@@ -52,7 +52,8 @@ export interface MockExamView {
   breakUntil?: string;
   moduleIndex: number;
   totalModules: number;
-  completedModules: { title: string; correct: number; total: number }[];
+  /** Module accuracy is hidden until the entire practice exam is complete. */
+  completedModules: { title: string; correct: number | null; total: number }[];
   module: {
     title: string;
     section: Section;

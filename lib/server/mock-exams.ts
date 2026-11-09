@@ -6,7 +6,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { questions, publicQuestion } from "../questions";
-import { mathInputQuestions } from "../domain/math-response";
+import { satExamMathInputQuestions } from "../domain/math-response";
 import {
   cloudEnabled,
   kvGet,
@@ -133,7 +133,8 @@ function view(session: ExamSession): MockExamView {
     totalModules: definitions.length,
     completedModules: session.modules.map(({ title, correct, total }) => ({
       title,
-      correct,
+      // Showing partial scores during an active adaptive exam misrepresents test-day flow.
+      correct: session.result ? correct : null,
       total,
     })),
     module: module && !onBreak
@@ -146,10 +147,10 @@ function view(session: ExamSession): MockExamView {
           durationSeconds: module.durationSeconds,
           questions: session.questionSets[session.moduleIndex].map(id => {
             const numeric = session.mathInputMode === "mixed-v1"
-              ? mathInputQuestions.find(q => q.id === id) : undefined;
+              ? satExamMathInputQuestions.find(q => q.id === id) : undefined;
             if (numeric) return {
               id: numeric.id, section: "math" as const,
-              category: numeric.category, difficulty: "Medium",
+              category: numeric.category, difficulty: numeric.difficulty ?? "Medium",
               passage: "", prompt: numeric.prompt, options: [],
               answerType: "numeric" as const,
             };
@@ -192,7 +193,7 @@ export async function startMockExam(format: ExamFormat = "compact") {
     moduleIndex: 0,
     moduleStartedAt: now,
     questionSets: format === "sat-practice" || format === "sat-adaptive"
-      ? createMixedExamQuestionSets(questions, mathInputQuestions, Math.random, format)
+      ? createMixedExamQuestionSets(questions, satExamMathInputQuestions, Math.random, format)
       : createExamQuestionSets(questions, Math.random, format),
     answers: {},
     modules: [],
@@ -247,7 +248,7 @@ export async function updateMockExam(
           const assigned = session.questionSets[session.moduleIndex].map(id => {
             const choice = questions.find(q => q.id === id);
             const numeric = session.mathInputMode === "mixed-v1"
-              ? mathInputQuestions.find(q => q.id === id) : undefined;
+              ? satExamMathInputQuestions.find(q => q.id === id) : undefined;
             const item = choice ?? numeric;
             if (!item) throw Error("Exam question is unavailable.");
             return item;
@@ -270,7 +271,7 @@ export async function updateMockExam(
               seconds,
               now >= deadline,
               format,
-              session.mathInputMode === "mixed-v1" ? mathInputQuestions : [],
+              session.mathInputMode === "mixed-v1" ? satExamMathInputQuestions : [],
             ),
           );
           if ((format === "adaptive-practice" || format === "sat-adaptive") && (session.moduleIndex === 0 || session.moduleIndex === 2)) {
@@ -278,7 +279,7 @@ export async function updateMockExam(
             session.questionSets[session.moduleIndex + 1] =
               session.mathInputMode === "mixed-v1" && firstModule.section === "math"
                 ? selectAdaptiveMixedMathQuestions(
-                    questions, mathInputQuestions, session.questionSets.flat(),
+                    questions, satExamMathInputQuestions, session.questionSets.flat(),
                     firstModule.correct, firstModule.total,
                   )
                 : selectAdaptiveQuestions(

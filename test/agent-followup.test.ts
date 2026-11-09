@@ -74,7 +74,7 @@ test("only post-lesson unique original practice answers count, regraded against 
 test("empty or invalid practice reviews are not invented as positive evidence",()=>{
   const workspace=emptyData();
   workspace.practices=[practice("ungraded","2026-11-09T19:00:00Z",[])];
-  workspace.activeExam={id:"active",answers:{},accessToken:"private-hidden"};
+  workspace.activeExam={id:"12345678-1234-1234-1234-123456789abc",answers:{},accessToken:"private-hidden",questionIndex:0};
   const report=coachFollowupReport(baseline,workspace,bank);
   assert.equal(report.independentPractice.freshQuestions,0);
   assert.ok(!JSON.stringify(report).includes("private-hidden"));

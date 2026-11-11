@@ -2,7 +2,7 @@ import "server-only";
 import type { Data } from "../domain/types.ts";
 import { questions } from "../questions";
 import { kvGet } from "./storage";
-import type { ExtraAttempt } from "../domain/extra-exam-practice.ts";
+import { recommendExtraExamDrill, type ExtraAttempt } from "../domain/extra-exam-practice.ts";
 import { extraExamProgressSnapshot } from "../domain/extra-exam-insights.ts";
 import { proposeAgentPractice } from "../domain/agent-practice.ts";
 import { buildAdaptiveLearningPath } from "../domain/agent-learning-path.ts";
@@ -40,6 +40,22 @@ const TOOLS = [
       description: "Read the signed-in learner's saved EST I and ACT mini-drill attempts, including section-level observed accuracy. Never infer official EST/ACT scaled scores or invent unavailable sections.",
       parameters: {
         type: "object",properties:{},required:[],additionalProperties:false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "recommend_exam_drill",
+      description: "Prepare a short original EST I or enhanced ACT practice setup from the signed-in learner's saved results and the available question bank. This drafts a recommendation ONLY; the learner must choose to open the drill. Do not claim to launch an exam or assign a scaled score.",
+      parameters: {
+        type: "object",
+        properties: {
+          exam: { type: "string", enum: ["est-i","act"] },
+          section: { type: "string", enum: ["literacy","math","english","reading","science"] },
+        },
+        required: ["exam"],
+        additionalProperties: false,
       },
     },
   },
@@ -192,6 +208,7 @@ const AGENT_SYSTEM_INSTRUCTION = [
   "ALWAYS call a relevant tool first. Decide the next tool from the actual results. Use as few tools as necessary.",
   "If the learner asks for a study schedule or study tasks: read progress and existing tasks, then call propose_study_plan.",
   "For EST I or ACT questions, use get_other_exam_progress before making practice recommendations. Their short original mini-drills are not full-length or score-calibrated.",
+  "If the learner asks to practice EST I or ACT, call recommend_exam_drill after reviewing existing evidence. The learner must open the drill themselves; never claim a test began.",
   "If the learner wants a real short practice session or recovery check, read progress/recovery first, then call recommend_fresh_practice. This only prepares a practice setup, and the learner explicitly opens it.",
   "For multi-skill study routes or what to focus on next, call get_personalized_learning_path before suggesting a sequence. Its evidence is observed and learner-editable, not a calibrated prediction.",
   "propose_study_plan only drafts tasks. State clearly that nothing is saved until the learner clicks Approve.",
@@ -293,6 +310,21 @@ function toolsForUser(workspace: Data, userId: string): AgentToolExecutor {
         return {
           summary:"Checked your own saved EST I and ACT practice attempts",
           value:extraExamProgressSnapshot(records??[]),
+        };
+      }
+      case "recommend_exam_drill": {
+        const records=await kvGet<ExtraAttempt[]>("extra-exam-attempts:"+userId);
+        const proposal=recommendExtraExamDrill(records??[],args.exam,args.section);
+        return {
+          summary:"Prepared an original EST I or ACT mini-drill for your review",
+          proposedExtraDrill:proposal,
+          value:{
+            status:"awaiting_learner_approval",
+            proposal,
+            saved:false,
+            started:false,
+            note:"No exam has started. This is not an official exam or a scaled score.",
+          },
         };
       }
       case "get_progress_snapshot":

@@ -29,6 +29,9 @@ EST/ACT code without expanding it until the following SAT acceptance criteria pa
 - [x] Hidden correct answers until exam completion, saved explanations and topic-based results.
 - [x] Fix: skipped multiple-choice answers and blank Math responses show as unanswered.
 - [x] Fix: synchronous answer draft prevents rapid React updates from losing earlier answers.
+- [x] Fix: per-question server autosave prevents stale whole-module saves from erasing other responses.
+- [x] Recovery: on reload, offer a choice between browser-only answer edits and the server copy, with no silent overwrites.
+- [x] Recovery: prohibit answer restoration after module expiry and preserve timed server submission.
 - [ ] Verify multiple browser sessions, slow connections, reload, deadline expiry and interrupted saves against the real hosted backend.
 - [ ] Verify signed-in student practice history, classroom assignments, instructor review and student role permissions from the browser.
 - [ ] Verify a real model-backed AI Agent run with permissioned tools, a real provider request and explicit learner approval before writing tasks.

@@ -1,11 +1,11 @@
 name: SAT Studio validation
 on:
   pull_request:
+  # The open dev-to-main PR validates every dev commit.
+  # Running push and PR checks for the same SHA wastes runner capacity.
   push:
     branches:
       - main
-      - dev
-      - feature/**
 concurrency:
   group: sat-studio-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true

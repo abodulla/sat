@@ -94,4 +94,6 @@ export interface Attempt {
   };
   startedAt: string;
   questions: PublicQuestion[];
+  /** Private server-confirmed choices from an unfinished attempt. */
+  answers?: Record<string, number>;
 }

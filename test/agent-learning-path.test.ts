@@ -144,3 +144,52 @@ test("paths have deterministic length limits and no arbitrary skill inference",(
   assert.throws(()=>buildAdaptiveLearningPath(data,originals,0));
   assert.throws(()=>buildAdaptiveLearningPath(data,originals,9));
 });
+
+test("one-topic practice retains its evidenced priority and adds balanced untested baselines",()=>{
+  const data=emptyData();
+  data.practices=[record("only-craft","2026-11-09T15:00:00Z",[
+    {question:craft[0],selected:missed(craft[0])},
+  ])];
+  const path=buildAdaptiveLearningPath(data,originals);
+  assert.equal(path.needsBaseline,false);
+  assert.equal(path.steps[0].category,"Craft & Structure");
+  assert.equal(path.steps[0].stage,"review-mistake");
+  assert.equal(path.steps.length,4);
+  assert.equal(path.steps[1].section,"math");
+  assert.ok(path.steps.slice(1).every(step=>
+    step.stage==="explore" && step.evidence.observedAccuracy===null &&
+    step.explanation.includes("not an identified weakness")));
+  assert.equal(new Set(path.steps.map(step=>step.category)).size,4);
+});
+
+test("baseline extensions never invent bank categories or override recorded priorities",()=>{
+  const data=emptyData();
+  data.practices=[record("limited","2026-11-09T15:00:00Z",[
+    {question:craft[0],selected:missed(craft[0])},
+  ])];
+  const path=buildAdaptiveLearningPath(data,[craft[0]],4);
+  assert.deepEqual(path.steps.map(step=>step.category),["Craft & Structure"]);
+  assert.equal(buildAdaptiveLearningPath(data,originals,1).steps.length,1);
+});
+
+test("unstarted learners only receive baseline categories present in the original bank",()=>{
+  const advanced=topic("Advanced Math");
+  assert.ok(advanced.length>0);
+  const path=buildAdaptiveLearningPath(emptyData(),[craft[0],advanced[0]]);
+  assert.deepEqual(path.steps.map(step=>step.category),
+    ["Craft & Structure","Advanced Math"]);
+  assert.ok(path.steps.every(step=>step.stage==="explore" && step.practice===null));
+});
+
+test("empty and duplicate-only banks never manufacture fresh practice",()=>{
+  const empty=buildAdaptiveLearningPath(emptyData(),[]);
+  assert.equal(empty.needsBaseline,true);
+  assert.deepEqual(empty.steps,[]);
+  assert.match(empty.explanation,/No original Practice Lab questions/);
+  const duplicates=buildAdaptiveLearningPath(emptyData(),
+    [craft[0],craft[0],craft[0],craft[0],craft[0]]);
+  assert.deepEqual(duplicates.steps.map(step=>step.category),
+    ["Craft & Structure"]);
+  assert.equal(duplicates.steps[0].freshAvailable,1);
+  assert.equal(duplicates.steps[0].practice,null);
+});

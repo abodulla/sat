@@ -18,9 +18,11 @@ const LABELS:Record<ExtraSection,string>={
   reading:"Reading",science:"Science (optional)",
 };
 const EXAM_LABELS:Record<ExtraExam,string>={"est-i":"EST I",act:"Enhanced ACT"};
-export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection="literacy"}:{mode:string;initialExam?:ExtraExam;initialSection?:ExtraSection}) {
+export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,lockedExam=false}:{mode:string;initialExam?:ExtraExam;initialSection?:ExtraSection;lockedExam?:boolean}) {
   const [exam,setExam]=useState<ExtraExam>(initialExam);
-  const [section,setSection]=useState<ExtraSection>(initialSection);
+  const [section,setSection]=useState<ExtraSection>(
+    initialSection&&SECTIONS[initialExam].includes(initialSection)
+      ?initialSection:SECTIONS[initialExam][0]);
   const [questions,setQuestions]=useState<PublicQuestion[]>([]);
   const [answers,setAnswers]=useState<Record<string,number>>({});
   const [history,setHistory]=useState<ExtraAttemptSummary[]>([]);
@@ -115,17 +117,17 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
   return <div style={{display:"grid",gap:18}}>
     <section className="card" style={{display:"grid",gap:14}}>
       <div className="card-title" style={{marginBottom:0}}>
-        <div><h3><BookOpenCheck size={19}/> EST I & ACT practice</h3>
+        <div><h3><BookOpenCheck size={19}/> {lockedExam?EXAM_LABELS[exam]+" section drills":"EST I & ACT practice"}</h3>
           <p className="muted">Original, independently written mini-drills with server-side grading and private history.</p></div>
         <span className="tag lime">ORIGINAL PRACTICE</span>
       </div>
-      <div className="practice-options" role="group" aria-label="Choose an exam">
+      {!lockedExam&&<div className="practice-options" role="group" aria-label="Choose an exam">
         {(["est-i","act"] as const).map(key=>
           <button key={key} type="button" disabled={busy}
             aria-pressed={exam===key}
             className={"filter-btn "+(exam===key?"selected":"")}
             onClick={()=>selectExam(key)}>{EXAM_LABELS[key]}</button>)}
-      </div>
+      </div>}
       <div className="practice-options" role="group" aria-label="Choose a section">
         {SECTIONS[exam].map(key=>
           <button key={key} type="button" disabled={busy} aria-pressed={section===key}

@@ -1,0 +1,35 @@
+import { loggedInAccount } from "@/lib/cloud";
+import { cloudEnabled,cloudProvider,checkStorage } from "@/lib/server/storage";
+import { isProvisionedAdminId } from "@/lib/domain/admin-access";
+import { studyAgentProvider } from "@/lib/server/study-agent";
+import { fail,json } from "@/lib/http";
+export const runtime="nodejs";
+export const dynamic="force-dynamic";
+/** Administrative operational status only. Never enumerate learner records. */
+export async function GET(){
+  try{
+    const user=await loggedInAccount();
+    if(!user)return fail("Sign in to access administration.",401);
+    if(!isProvisionedAdminId(user.id,process.env.SAT_ADMIN_ACCOUNT_IDS))
+      return fail("Administrator access required.",403);
+    let storageConnected=false;
+    try{storageConnected=await checkStorage();}catch{}
+    return json({
+      accountRole:"admin",
+      services:{
+        accountsConfigured:cloudEnabled,
+        storageConnected,
+        storageProvider:cloudProvider,
+        aiAgentConfigured:Boolean(studyAgentProvider()),
+      },
+      permissions:{
+        administrator:"Operational oversight",
+        instructor:"Own classrooms, assignments, and bank only",
+        student:"Own progress and approved classroom activities only",
+      },
+      note:"No student emails, class rosters, private grades, credentials, or storage keys are exposed by this endpoint.",
+    });
+  }catch{
+    return fail("Administration status is temporarily unavailable.",503);
+  }
+}

@@ -150,7 +150,7 @@ for (const stream of [app.stdout, app.stderr])
 const cookieJars = new Map();
 async function request(
   path,
-  { method = "GET", body, user = "guest", status = 200 } = {},
+  { method = "GET", body, user = "guest", status = 200, ip } = {},
 ) {
   const response = await fetch(base + path, {
     method,
@@ -159,6 +159,7 @@ async function request(
       "x-sat-request": "1",
       origin: base,
       cookie: cookieJars.get(user) ?? "",
+      ...(ip ? { "x-real-ip": ip } : {}),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
@@ -223,6 +224,26 @@ try {
   });
   assert.equal(student.user.role, "student");
   assert.ok(!("passwordHash" in student.user));
+
+  // Distributed invalid guesses across distinct network addresses must be
+  // blocked by an account-wide budget, not only by per-IP throttles.
+  const distributedEmail="distributed-guess@example.test";
+  await Promise.all(Array.from({length:35},(_,i)=>
+    request("/api/auth/login",{
+      method:"POST",user:"distributed-guess-"+i,status:401,
+      ip:"203.0.113."+String(i+1),
+      body:{email:distributedEmail,password:"wrong-password-123"},
+    }),
+  ));
+  const tooMany=await request("/api/auth/login",{
+    method:"POST",user:"distributed-blocked",status:429,
+    ip:"203.0.113.57",
+    body:{email:distributedEmail,password:"wrong-password-123"},
+  });
+  assert.match(tooMany.error,/Too many sign-in attempts/);
+  assert.ok(![...values.keys()].some(key=>key.includes(distributedEmail)),
+    "Throttle storage must never persist plaintext student email addresses.");
+
   await request("/api/auth/register", {
     method: "POST",
     user: "invalid-teacher",
@@ -235,6 +256,25 @@ try {
       instructorCode: "incorrect-invitation",
     },
   });
+  // A signed-in student cannot brute-force a shared instructor invite.
+  await request("/api/auth/register",{
+    method:"POST",user:"invite-probe",status:201,
+    body:{name:"Invite Security Probe",email:"invite-probe@example.test",
+      password:"security-probe-password",role:"student"},
+  });
+  for(let i=0;i<8;i++){
+    await request("/api/auth/activate-instructor",{
+      method:"POST",user:"invite-probe",status:403,
+      body:{instructorCode:"wrong-invite-code-"+i},
+    });
+  }
+  const inviteBlocked=await request("/api/auth/activate-instructor",{
+    method:"POST",user:"invite-probe",status:429,
+    body:{instructorCode:"integration-instructor-invitation"},
+  });
+  assert.match(inviteBlocked.error,/Too many instructor activation attempts/);
+  assert.equal((await request("/api/auth/me",{user:"invite-probe"})).user.role,"student");
+
   await request("/api/auth/register", {
     method: "POST",
     user: "teacher",

@@ -82,3 +82,15 @@ export function findExamRecoveryCandidates(
     }];
   });
 }
+
+
+/**
+ * Timed modules must continue attempting server submission after an outage.
+ * Bounded exponential backoff avoids repeatedly hammering the exam service.
+ * The server, not this retry schedule, decides which answers reached it
+ * before the deadline.
+ */
+export function timedExamSubmitRetryDelay(attempt: number): number {
+  const count = Number.isFinite(attempt) ? Math.max(1, Math.floor(attempt)) : 1;
+  return Math.min(30000, 3000 * 2 ** Math.min(4, count - 1));
+}

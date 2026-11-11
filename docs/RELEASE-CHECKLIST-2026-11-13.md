@@ -16,6 +16,29 @@ and deploy to production once per approved release batch.
 - [x] AI agent tool for private EST I / ACT mini-drill performance summaries.
 - [x] Server-side and domain tests for role boundaries, drill grading and history isolation.
 
+## Release order — SAT first
+
+SAT completion now blocks new EST I or ACT expansion. Preserve all already committed
+EST/ACT code without expanding it until the following SAT acceptance criteria pass.
+
+### SAT exam and learning gates
+
+- [x] 98 original SAT-style practice questions per attempt; 27/27 R&W, 22/22 Math.
+- [x] Server-enforced module deadlines and 10-minute SAT-length break, with explicit Math resume.
+- [x] Educational adaptive-difficulty second modules, six original numeric Math items per module.
+- [x] Hidden correct answers until exam completion, saved explanations and topic-based results.
+- [x] Fix: skipped multiple-choice answers and blank Math responses show as unanswered.
+- [x] Fix: synchronous answer draft prevents rapid React updates from losing earlier answers.
+- [ ] Verify multiple browser sessions, slow connections, reload, deadline expiry and interrupted saves against the real hosted backend.
+- [ ] Verify signed-in student practice history, classroom assignments, instructor review and student role permissions from the browser.
+- [ ] Verify a real model-backed AI Agent run with permissioned tools, a real provider request and explicit learner approval before writing tasks.
+- [ ] Complete independent security, privacy, data-recovery and accessibility review before calling this a production-ready school platform.
+
+SAT Studio's full-length exam is **original SAT-style practice**, not official College
+Board scoring or its proprietary adaptive algorithm. Never present its raw accuracy
+as a scaled SAT prediction. Existing exams, progress and the other exam tools remain
+intact while SAT gets priority.
+
 ## Still required for a complete production school platform
 
 - [ ] Confirm a real AI model request succeeds with configured AI Gateway credentials, provider quota and authenticated test user. The current code supports tool calls but cannot guarantee a provider connection without configuration.

@@ -176,3 +176,62 @@ export function gradeExtraPractice(
   });
   return {correct:review.filter(q=>q.isCorrect).length,total:review.length,review};
 }
+
+
+/** Verified proposal to open one original mini-drill, never an auto-start. */
+export type ExtraDrillProposal = {
+  exam:ExtraExam;
+  section:ExtraSection;
+  available:number;
+  rationale:string;
+};
+export function validateExtraDrillProposal(value:unknown):ExtraDrillProposal {
+  if(!value||typeof value!=="object"||Array.isArray(value))
+    throw Error("Invalid extra exam drill proposal.");
+  const input=value as Record<string,unknown>;
+  const {exam,section}=validateExtraExam(input.exam,input.section);
+  const available=EXTRA_QUESTIONS.filter(q=>q.exam===exam&&q.section===section).length;
+  if(input.available!==available || available<1 ||
+    typeof input.rationale!=="string" || !input.rationale.trim() ||
+    input.rationale.length>240)
+    throw Error("Invalid extra exam practice availability.");
+  return {exam,section,available,rationale:input.rationale};
+}
+/** Choose the least-practiced available section, then a measured focus area.
+ * Only evidence from the signed-in learner may influence the recommendation.
+ */
+export function recommendExtraExamDrill(
+  attempts:readonly ExtraAttempt[],
+  requestedExam:unknown,
+  requestedSection?:unknown,
+):ExtraDrillProposal {
+  if(requestedExam!=="est-i" && requestedExam!=="act")
+    throw Error("Choose EST I or ACT.");
+  const exam=requestedExam as ExtraExam;
+  if(requestedSection!==undefined)
+    validateExtraExam(exam,requestedSection);
+  const options=EXTRA_SECTIONS[exam].filter(section=>
+    EXTRA_QUESTIONS.some(q=>q.exam===exam&&q.section===section));
+  if(!options.length) throw Error("No original questions available.");
+  const section=requestedSection as ExtraSection|undefined ??
+    [...options].sort((a,b)=>{
+      const stat=(section:ExtraSection)=>{
+        const valid=attempts.filter(r=>r.exam===exam && r.section===section &&
+          Number.isInteger(r.total)&&r.total>0 &&
+          Number.isInteger(r.correct)&&r.correct>=0&&r.correct<=r.total);
+        const total=valid.reduce((sum,item)=>sum+item.total,0);
+        const correct=valid.reduce((sum,item)=>sum+item.correct,0);
+        return {attempts:valid.length,accuracy:total?correct/total:1};
+      };
+      const x=stat(a),y=stat(b);
+      return x.attempts-y.attempts || x.accuracy-y.accuracy;
+    })[0];
+  const count=attempts.filter(r=>r.exam===exam&&r.section===section).length;
+  const rationale=count===0
+    ?"You have no saved attempts for this section. Start with a short original baseline."
+    :"Your saved results suggest another independent short drill in this section.";
+  return validateExtraDrillProposal({
+    exam,section,rationale,
+    available:EXTRA_QUESTIONS.filter(q=>q.exam===exam&&q.section===section).length,
+  });
+}

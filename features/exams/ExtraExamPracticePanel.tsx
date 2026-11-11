@@ -16,9 +16,9 @@ const LABELS:Record<ExtraSection,string>={
   reading:"Reading",science:"Science (optional)",
 };
 const EXAM_LABELS:Record<ExtraExam,string>={"est-i":"EST I",act:"Enhanced ACT"};
-export function ExtraExamPracticePanel({mode}:{mode:string}) {
-  const [exam,setExam]=useState<ExtraExam>("est-i");
-  const [section,setSection]=useState<ExtraSection>("literacy");
+export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection="literacy"}:{mode:string;initialExam?:ExtraExam;initialSection?:ExtraSection}) {
+  const [exam,setExam]=useState<ExtraExam>(initialExam);
+  const [section,setSection]=useState<ExtraSection>(initialSection);
   const [questions,setQuestions]=useState<PublicQuestion[]>([]);
   const [answers,setAnswers]=useState<Record<string,number>>({});
   const [history,setHistory]=useState<ExtraAttempt[]>([]);

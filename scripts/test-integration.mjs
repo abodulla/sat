@@ -1032,6 +1032,32 @@ try {
     );
     assert.ok(!exam.result);
     const answers = exam.module.questions.map((q) => ({ id: q.id, answer: 0 }));
+    if (moduleIndex === 0) {
+      // New one-question autosaves must preserve other saved values and
+      // reject unassigned IDs without leaking questions or answer keys.
+      const first = exam.module.questions[0].id;
+      const second = exam.module.questions[1].id;
+      await examCall("POST", {action:"save-one",moduleIndex,questionId:first,answer:1});
+      await examCall("POST", {action:"save-one",moduleIndex,questionId:second,answer:2});
+      let patched = await examCall("GET");
+      assert.equal(patched.module.answers[first],1);
+      assert.equal(patched.module.answers[second],2);
+      await examCall("POST",{action:"save-one",moduleIndex,questionId:first,answer:3});
+      patched = await examCall("GET");
+      assert.equal(patched.module.answers[first],3);
+      assert.equal(patched.module.answers[second],2,
+        "Updating one SAT answer must never erase a separately saved answer.");
+      await examCall("POST",{
+        action:"save-one",moduleIndex,questionId:"forged-sat-question",answer:0,
+      },400);
+      await examCall("POST",{
+        action:"save-one",moduleIndex,questionId:second,answer:99,
+      },400);
+      patched=await examCall("GET");
+      assert.equal(patched.module.answers[first],3);
+      assert.equal(patched.module.answers[second],2);
+    }
+    // Older clients can still submit full answer snapshots unchanged.
     await examCall("POST", { action: "save", moduleIndex, answers });
     const resumed = await examCall("GET");
     assert.equal(resumed.moduleIndex, moduleIndex);
@@ -1137,6 +1163,11 @@ try {
   assert.equal(fullView.module.questions.filter(q => q.answerType === "numeric").length, 6);
   assert.ok(fullView.module.questions.every(q => !("correct" in q) && !("answer" in q)));
   const sampleNumeric = fullView.module.questions.find(q => q.answerType === "numeric");
+  await fullCall("POST", {action:"save-one",moduleIndex:2,
+    questionId:sampleNumeric.id,answer:"1/4"});
+  assert.equal((await fullCall("GET")).module.answers[sampleNumeric.id],"1/4");
+  await fullCall("POST", {action:"save-one",moduleIndex:2,
+    questionId:sampleNumeric.id,answer:1},400);
   await fullCall("POST", {action:"save",moduleIndex:2,answers:[{id:sampleNumeric.id,answer:"1/4"}]});
   const savedNumeric = await fullCall("GET");
   assert.equal(savedNumeric.module.answers[sampleNumeric.id], "1/4");

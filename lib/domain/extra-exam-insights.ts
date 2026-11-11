@@ -20,3 +20,5 @@ export function extraExamProgressSnapshot(records:readonly ExtraAttempt[]){
     note:"This reflects saved original EST I and ACT mini-drill answers only. It cannot establish an official score or identify a verified learning disability.",
   };
 }
+/** Shared read-only shape for server-backed progress cards. */
+export type ExtraExamProgress = ReturnType<typeof extraExamProgressSnapshot>["exams"][number];

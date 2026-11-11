@@ -384,11 +384,15 @@ export function useWorkspace({
       return;
     }
     changeData((d) => ({ ...d, name, target }));
-    showToast("Profile and target saved.");
+    showToast(mode === "cloud"
+      ? "Profile updated locally. Cloud sync will confirm when saving finishes."
+      : "Profile and target saved.");
   };
   const loadBackup = async (file: File | undefined) => {
     if (!file) return;
     try {
+      if (mode === "cloud" && cloudBlocked.current)
+        throw Error("Resolve your cloud sync conflict before importing another backup. Export your unsaved copy first.");
       if (file.size > 2 * 1024 * 1024)
         throw Error("Backup is too large (max 2 MiB).");
       const imported = parseImport(JSON.parse(await file.text()));
@@ -396,7 +400,9 @@ export function useWorkspace({
       setData(imported);
       setProfileName(imported.name);
       setProfileTarget(String(imported.target));
-      showToast("Backup restored successfully.");
+      showToast(mode === "cloud"
+        ? "Backup loaded in this browser. Cloud sync is pending—wait for Cloud synced before leaving."
+        : "Backup restored successfully.");
     } catch (e) {
       showToast((e as Error).message, true);
     }

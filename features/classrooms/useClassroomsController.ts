@@ -4,7 +4,7 @@ import { request as api } from "@/lib/client/api";
 import type { Data, ReviewItem } from "@/lib/core";
 import type { AccountRole } from "@/lib/roles";
 import type { FormEvent } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   ActivitySummary,
   Attempt,
@@ -42,10 +42,14 @@ export function useClassroomsController({
     [code, setCode] = useState(""),
     [activity, setActivity] = useState<Attempt | null>(null),
     [responses, setResponses] = useState<Record<string, number>>({}),
+    [answerSaveError, setAnswerSaveError] = useState(""),
+    [answerSavesPending, setAnswerSavesPending] = useState(0),
     [now, setNow] = useState(Date.now()),
     [review, setReview] = useState<StudentSubmission | null>(null),
     [leaderboardOptIn, setLeaderboardOptIn] = useState(false),
     [alias, setAlias] = useState("Learner");
+  const responseDraft = useRef<Record<string,number>>({});
+  const answerSaveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const [bankQuestionIds, setBankQuestionIds] = useState<string[]>([]);
   const toggleBankQuestion = (id: string) => setBankQuestionIds(prev => prev.includes(id) ? prev.filter(x=>x!==id) : prev.length >= 40 ? prev : [...prev,id]);
   const [title, setTitle] = useState(""),
@@ -318,7 +322,11 @@ export function useClassroomsController({
         { action: "start", assignmentId: a.id },
       );
       setActivity(res);
-      setResponses({});
+      responseDraft.current = { ...(res.answers??{}) };
+      setResponses(responseDraft.current);
+      answerSaveQueue.current = Promise.resolve();
+      setAnswerSaveError("");
+      setAnswerSavesPending(0);
       setNow(Date.now());
       setReview(null);
     } catch (e) {
@@ -327,10 +335,31 @@ export function useClassroomsController({
       setBusy(false);
     }
   };
+  const chooseAnswer = (questionId:string, answer:number) => {
+    if(!room || !activity || busy || remaining===0 ||
+      !activity.questions.some(question=>question.id===questionId))return;
+    // Synchronous draft captures consecutive clicks before React rerenders.
+    responseDraft.current={...responseDraft.current,[questionId]:answer};
+    setResponses(responseDraft.current);
+    setAnswerSavesPending(n=>n+1);
+    const roomId=room.id,assignmentId=activity.assignment.id;
+    // Serializing patches also protects rapid edits of the SAME question.
+    const pending=answerSaveQueue.current.catch(()=>{}).then(()=>api(
+      `/api/classrooms/${roomId}/attempt`,"POST",{
+        action:"save",assignmentId,questionId,answer,
+      },
+    ));
+    answerSaveQueue.current=pending;
+    void pending.catch((error:Error)=>{
+      setAnswerSaveError("Some quiz answers could not be saved to the server. Keep this page open and submit before the deadline.");
+      onToast(error.message,true);
+    }).finally(()=>setAnswerSavesPending(n=>Math.max(0,n-1)));
+  };
   const submit = async () => {
     if (!room || !activity) return;
     setBusy(true);
     try {
+      await answerSaveQueue.current.catch(()=>{});
       const res = await api<{ submission: StudentSubmission }>(
         `/api/classrooms/${room.id}/attempt`,
         "POST",
@@ -339,7 +368,7 @@ export function useClassroomsController({
           assignmentId: activity.assignment.id,
           answers: activity.questions.map((q) => ({
             id: q.id,
-            answer: responses[q.id] ?? -1,
+            answer: responseDraft.current[q.id] ?? -1,
           })),
           optInLeaderboard: leaderboardOptIn,
           alias,
@@ -350,6 +379,8 @@ export function useClassroomsController({
         assignmentTitle: activity.assignment.title,
       });
       setActivity(null);
+      responseDraft.current={};
+      setAnswerSaveError("");
       setReview(res.submission);
       await refreshRoom();
       setReview(res.submission);
@@ -377,6 +408,9 @@ export function useClassroomsController({
     remaining,
     difficulty,
     setResponses,
+    chooseAnswer,
+    answerSaveError,
+    answerSavesPending,
     submit,
     busy,
     room,

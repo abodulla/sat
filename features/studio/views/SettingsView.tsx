@@ -1,6 +1,7 @@
 "use client";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { fileDownload } from "@/lib/client/download";
+import { safeWorkspaceBackupData } from "@/lib/domain/workspace-backups";
 import { CloudBackupPanel } from "../CloudBackupPanel";
 import { csvExport } from "@/lib/core";
 import {
@@ -114,7 +115,7 @@ export function SettingsView({
             <h3>Export & import</h3>
           </div>
           <p className="muted">
-            Download copies of your progress for safekeeping and your portfolio.
+            Download your completed SAT progress for safekeeping. Standard JSON exports exclude unfinished exam access tokens so sharing a backup cannot grant access to an active exam.
           </p>
           <div className="cards-spaced" style={{ marginTop: 20 }}>
             <button
@@ -122,7 +123,7 @@ export function SettingsView({
               onClick={() =>
                 fileDownload(
                   "sat-studio-backup.json",
-                  JSON.stringify(data, null, 2),
+                  JSON.stringify(safeWorkspaceBackupData(data), null, 2),
                 )
               }
             >
@@ -157,7 +158,7 @@ export function SettingsView({
           <div className="notice">
             <strong>For your privacy:</strong> Do not include real passwords or
             private SAT reports in a public GitHub repository. JSON backups
-            contain your progress and notes.
+            contain your progress and notes. Do not share unsaved recovery copies: those can include a temporary exam access token.
           </div>
         </section>
       </div>

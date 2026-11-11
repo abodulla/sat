@@ -21,10 +21,15 @@ export async function PUT(req: NextRequest) {
     const user = await loggedInAccount();
     if (!user) return fail("Not signed in.", 401);
     const input = await body(req, 2 * 1024 * 1024);
+    // Every authenticated cloud write must prove which version it edited.
+    // Older tabs without a revision must reload, never silently overwrite
+    // SAT scores or unfinished exam progress saved from another device.
+    if (!Object.hasOwn(input, "expectedRevision"))
+      return fail("This SAT Studio tab is outdated. Export any unsaved work, then reload before saving.", 428);
+    if (typeof input.expectedRevision !== "string")
+      return fail("Invalid workspace revision.", 400);
     const data = parseImport(input.data);
-    if (input.expectedRevision !== undefined && typeof input.expectedRevision !== "string")
-      return fail("Invalid workspace revision.",400);
-    const revision = await saveWorkspaceVersioned(user.id,data,input.expectedRevision as string | undefined);
+    const revision = await saveWorkspaceVersioned(user.id, data, input.expectedRevision);
     return json({ok:true,revision});
   } catch (error) {
     return fail(error instanceof ApplicationError ? error.message :

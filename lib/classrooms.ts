@@ -590,7 +590,7 @@ export async function saveAttemptResponse(
         result: validated,
       }),
       (previous,next) => previous === null
-        ? kvSetNX(key,next)
+        ? kvSetNX(key,next,24*60*60)
         : kvCompareAndSet(key,previous,next,24*60*60),
     );
   } catch (error) {

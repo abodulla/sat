@@ -15,6 +15,7 @@ import { useMockExam } from "./useMockExam";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
 import { MathResponsePanel } from "./MathResponsePanel";
 import { examFocusReport } from "@/lib/domain/exam-insights";
+import { isAnsweredExamQuestion,unansweredExamQuestionIndexes } from "@/lib/domain/exam-answer-progress";
 
 type Props = {
   data: Data;
@@ -40,14 +41,10 @@ export function MockExamsPanel(props: Props) {
   const flaggedIndexes = module?.questions.flatMap((q, index) =>
     flaggedIds.includes(q.id) ? [index] : [],
   ) ?? [];
-  const unansweredIndexes = module?.questions.flatMap((q, index) =>
-    data.activeExam?.answers[q.id] === undefined ||
-    data.activeExam?.answers[q.id] === "" ? [index] : [],
-  ) ?? [];
-  const answeredCount = module?.questions.filter(q => {
-    const answer = data.activeExam?.answers[q.id];
-    return answer !== undefined && answer !== "";
-  }).length ?? 0;
+  const unansweredIndexes = module
+    ? unansweredExamQuestionIndexes(module.questions,data.activeExam?.answers)
+    : [];
+  const answeredCount = (module?.questions.length ?? 0)-unansweredIndexes.length;
   if (selectedResult)
     return (
       <>
@@ -260,7 +257,7 @@ export function MockExamsPanel(props: Props) {
                   onClick={() => controller.move(index)}
                 >
                   {index + 1}
-                  {data.activeExam?.answers[q.id] !== undefined ? " ✓" : ""}
+                  {isAnsweredExamQuestion(q,data.activeExam?.answers[q.id]) ? " ✓" : ""}
                   {flaggedIds.includes(q.id) ? " ⚑" : ""}
                 </button>
               ))}

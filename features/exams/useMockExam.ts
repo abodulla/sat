@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Data } from "@/lib/core";
 import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
-import { updateExamAnswerDraft, unansweredExamQuestionIndexes, type ExamAnswerDraft } from "@/lib/domain/exam-answer-progress";
+import { findExamRecoveryCandidates, updateExamAnswerDraft, unansweredExamQuestionIndexes, type ExamAnswerDraft, type ExamRecoveryCandidate } from "@/lib/domain/exam-answer-progress";
 import type { MockExamView, MockExamResult } from "@/lib/domain/exam-types";
 
 type Props = {
@@ -35,7 +35,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [now, setNow] = useState(Date.now()),
-    [selectedResult, setSelectedResult] = useState<MockExamResult | null>(null);
+    [selectedResult, setSelectedResult] = useState<MockExamResult | null>(null),
+    [recovery, setRecovery] = useState<{examId:string; moduleIndex:number;items:ExamRecoveryCandidate[]}|null>(null);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -56,6 +57,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     offset.current = Date.parse(response.serverNow) - Date.now();
     setNow(Date.now() + offset.current);
     setExam(response);
+    setRecovery(null);
     // Only a trusted server transition replaces the current module's draft.
     answerDraft.current = response.module ? {
       examId: response.id,
@@ -122,7 +124,20 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     setError("");
     examRequest<MockExamView>(`/api/exams/${active.id}`, active.accessToken)
       .then((response) => {
-        if (live) receive(response);
+        if (!live) return;
+        const local=current.current.data.activeExam;
+        const candidates=local?.id===response.id && response.module &&
+          (local.moduleIndex??0)===response.moduleIndex &&
+          Date.parse(response.module.deadline)>Date.parse(response.serverNow)
+          ? findExamRecoveryCandidates(
+              response.module.questions,response.module.answers,local.answers,
+            )
+          : [];
+        receive(response);
+        if (candidates.length)
+          setRecovery({
+            examId:response.id,moduleIndex:response.moduleIndex,items:candidates,
+          });
       })
       .catch((error) => {
         if (live) setError((error as Error).message);
@@ -180,7 +195,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
   };
   const answer = (id: string, value: number | string) => {
     const session = current.current.data.activeExam;
-    if (!session || !exam?.module || remaining <= 0 || submitting.current)
+    if (!session || !exam?.module || remaining <= 0 || submitting.current ||
+        busy || recovery)
       return;
     if (!exam.module.questions.some(question => question.id === id)) return;
     const moduleIndex = exam.moduleIndex;
@@ -226,7 +242,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
   const submit = useCallback(
     async (auto = false) => {
       const session = current.current.data.activeExam;
-      if (!session || !exam?.module || submitting.current) return;
+      if (!session || !exam?.module || submitting.current || recovery) return;
       if (
         !auto &&
         unansweredExamQuestionIndexes(exam.module.questions,
@@ -273,6 +289,42 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     timeoutSubmitted.current = key;
     void submit(true);
   }, [active?.id, exam?.moduleIndex, remaining, busy, submit]);
+  const restoreBrowserAnswers=async()=>{
+    const session=current.current.data.activeExam;
+    if (!session || !recovery || !exam?.module || busy ||
+      session.id!==recovery.examId || exam.moduleIndex!==recovery.moduleIndex)
+      return;
+    if (Date.now()+offset.current>=Date.parse(exam.module.deadline)){
+      setRecovery(null);
+      setError("The module deadline has passed. Browser-only answers cannot be restored after time expires.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await queue.current.catch(()=>{});
+      for(const item of recovery.items){
+        await examRequest<MockExamView>(
+          `/api/exams/${session.id}`,session.accessToken,{
+            action:"save-one",moduleIndex:recovery.moduleIndex,
+            questionId:item.questionId,answer:item.answer,
+          },
+        );
+      }
+      const latest=await examRequest<MockExamView>(
+        `/api/exams/${session.id}`,session.accessToken,
+      );
+      if(latest.moduleIndex!==recovery.moduleIndex || !latest.module ||
+        recovery.items.some(item=>latest.module?.answers[item.questionId]!==item.answer))
+        throw Error("Not every browser answer was accepted. Check your saved exam state before continuing.");
+      receive(latest);
+      current.current.onToast("Recovered browser answers were confirmed on the exam server.");
+    }catch(error){
+      setError((error as Error).message);
+    }finally{
+      setBusy(false);
+    }
+  };
   const resumeAfterBreak = async () => {
     const session = current.current.data.activeExam;
     if (!session || !exam?.breakUntil || exam.module || breakRemaining > 0 || busy) return;
@@ -323,6 +375,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       current.current.onChange((d) => ({ ...d, activeExam: undefined }));
       setExam(null);
       answerDraft.current = null;
+      setRecovery(null);
       setError("");
     }
   };
@@ -332,6 +385,9 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     error,
     remaining,
     breakRemaining,
+    recovery,
+    restoreBrowserAnswers,
+    keepServerAnswers:()=>setRecovery(null),
     resumeAfterBreak,
     start,
     answer,

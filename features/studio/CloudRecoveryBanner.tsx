@@ -23,6 +23,9 @@ export function CloudRecoveryBanner({
         <p className="cloud-recovery-note">
           Changes in this tab will not overwrite the cloud version until you resolve this.
           Export your unsaved work before loading the latest cloud copy.
+          If this browser has an unfinished SAT exam, SAT Studio will first
+          verify its session with the exam server and preserve the resume
+          link when possible.
         </p>
         <div className="cloud-recovery-actions">
           <button type="button" className="btn primary" onClick={()=>

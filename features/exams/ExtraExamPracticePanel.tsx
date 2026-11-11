@@ -1,7 +1,8 @@
 "use client";
 import { useEffect,useState } from "react";
 import { BookOpenCheck,CheckCircle2,Clock3,RefreshCcw } from "lucide-react";
-import type { ExtraAttempt,ExtraExam,ExtraReview,ExtraSection } from "@/lib/domain/extra-exam-practice";
+import type { ExtraExam,ExtraReview,ExtraSection } from "@/lib/domain/extra-exam-practice";
+import type { ExtraAttemptSummary } from "@/lib/domain/extra-exam-history";
 
 type PublicQuestion={
   id:string;exam:ExtraExam;section:ExtraSection;skill:string;passage:string;
@@ -21,7 +22,9 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
   const [section,setSection]=useState<ExtraSection>(initialSection);
   const [questions,setQuestions]=useState<PublicQuestion[]>([]);
   const [answers,setAnswers]=useState<Record<string,number>>({});
-  const [history,setHistory]=useState<ExtraAttempt[]>([]);
+  const [history,setHistory]=useState<ExtraAttemptSummary[]>([]);
+  const [reviewedAttempt,setReviewedAttempt]=useState<ExtraAttemptSummary|null>(null);
+  const [loadingReview,setLoadingReview]=useState<string|null>(null);
   const [review,setReview]=useState<ExtraReview[]|null>(null);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -31,7 +34,7 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
   useEffect(()=>{
     if(mode!=="cloud"){setLoading(false);return;}
     let active=true;const controller=new AbortController();
-    setLoading(true);setError("");setReview(null);setAnswers({});setQuestions([]);
+    setLoading(true);setError("");setReview(null);setReviewedAttempt(null);setAnswers({});setQuestions([]);
     const url="/api/extra-exams?exam="+encodeURIComponent(exam)+
       "&section="+encodeURIComponent(section);
     void fetch(url,{cache:"no-store",signal:controller.signal,
@@ -39,7 +42,7 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
       .then(async response=>{
         const data=await response.json();
         if(!response.ok)throw Error(data.error||"Practice unavailable.");
-        return data as {questions:PublicQuestion[];recentAttempts:ExtraAttempt[]};
+        return data as {questions:PublicQuestion[];recentAttempts:ExtraAttemptSummary[]};
       })
       .then(data=>{
         if(!active)return;
@@ -54,7 +57,7 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
   },[mode,exam,section,refresh]);
   const selectExam=(next:ExtraExam)=>{
     setExam(next);setSection(SECTIONS[next][0]);
-    setReview(null);setAnswers({});
+    setReview(null);setReviewedAttempt(null);setAnswers({});
   };
   async function submit(){
     if(busy||loading||review||questions.length===0)return;
@@ -69,15 +72,36 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
         }),
       });
       const result=await response.json() as {
-        attempt?:ExtraAttempt;review?:ExtraReview[];error?:string;
+        attempt?:ExtraAttemptSummary;review?:ExtraReview[];error?:string;
       };
       if(!response.ok||!result.attempt||!result.review)
         throw Error(result.error||"Your practice could not be saved.");
       setReview(result.review);
+      setReviewedAttempt(result.attempt);
       setHistory(previous=>[result.attempt!,...previous].slice(0,10));
     }catch(err){
       setError(err instanceof Error?err.message:"Practice could not be saved.");
     }finally{setBusy(false);}
+  }
+  async function openSavedReview(attempt:ExtraAttemptSummary){
+    if(busy||loadingReview||!attempt.reviewAvailable)return;
+    setLoadingReview(attempt.id);setError("");
+    try{
+      const response=await fetch("/api/extra-exams?attemptId="+encodeURIComponent(attempt.id),{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      const payload=await response.json() as {
+        attempt?:ExtraAttemptSummary;review?:ExtraReview[];error?:string;
+      };
+      if(!response.ok||!payload.attempt||!Array.isArray(payload.review))
+        throw Error(payload.error||"The saved review could not be opened.");
+      if(payload.attempt.id!==attempt.id)
+        throw Error("The server returned an unexpected practice record.");
+      setReviewedAttempt(payload.attempt);
+      setReview(payload.review);
+    }catch(err){
+      setError(err instanceof Error?err.message:"The saved review could not be opened.");
+    }finally{setLoadingReview(null);}
   }
   const complete=Object.keys(answers).length;
   if(mode!=="cloud")return <section className="card">
@@ -115,11 +139,13 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
     {loading?<p className="muted" role="status">Loading original questions…</p>:
       !error||questions.length>0 ? <>
       {review?<section className="card">
-        <div className="card-title"><h3><CheckCircle2 size={19}/> Practice review</h3>
+        <div className="card-title"><h3><CheckCircle2 size={19}/> {reviewedAttempt
+          ? (EXAM_LABELS[reviewedAttempt.exam]+" · "+LABELS[reviewedAttempt.section]+" · saved review")
+          : "Practice review"}</h3>
           <button type="button" className="btn ghost small" onClick={()=>setRefresh(n=>n+1)}>
             <RefreshCcw size={15}/> New practice</button></div>
         <p style={{fontSize:22,fontWeight:750}}>{review.filter(q=>q.isCorrect).length}/{review.length} correct</p>
-        <p className="muted">This is practice accuracy, not an official {EXAM_LABELS[exam]} scaled score.</p>
+        <p className="muted">This is practice accuracy, not an official {EXAM_LABELS[reviewedAttempt?.exam??exam]} scaled score.</p>
         {review.map((q,i)=><details className="review-item" key={q.id}>
           <summary>{q.isCorrect?"✓":"○"} Question {i+1} · {q.skill}</summary>
           {q.passage&&<p className="passage">{q.passage}</p>}
@@ -155,10 +181,18 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
         <h3>My saved {EXAM_LABELS[exam]} practice</h3>
         {!history.length?<p className="muted">Your completed mini-drills will appear here.</p>:
           <div className="table-wrap"><table className="data-table">
-            <thead><tr><th>Date</th><th>Section</th><th>Accuracy</th></tr></thead>
+            <thead><tr><th>Date</th><th>Section</th><th>Accuracy</th><th>Review</th></tr></thead>
             <tbody>{history.map(item=><tr key={item.id}>
               <td>{new Date(item.date).toLocaleDateString()}</td>
               <td>{LABELS[item.section]}</td><td>{item.correct}/{item.total}</td>
+              <td>{item.reviewAvailable
+                ? <button type="button" className="btn ghost small"
+                    disabled={Boolean(loadingReview)||busy}
+                    onClick={()=>void openSavedReview(item)}>
+                    {loadingReview===item.id?"Opening…":"Review answers"}
+                  </button>
+                : <span className="muted">Summary only</span>}
+              </td>
             </tr>)}</tbody></table></div>}
       </section>
       </>:null}

@@ -296,6 +296,33 @@ try {
       user:"teacher",
     })).recentAttempts.length,0,
   );
+  const estList=await request("/api/extra-exams?exam=est-i&section=literacy",{
+    user:"student",
+  });
+  assert.equal(estList.recentAttempts[0].reviewAvailable,true);
+  assert.equal(estList.recentAttempts[0].id,estSaved.attempt.id);
+  assert.ok(!("review" in estList.recentAttempts[0]),
+    "The history list must not return hidden answer keys.");
+  const estReview=await request(
+    "/api/extra-exams?attemptId="+encodeURIComponent(estSaved.attempt.id),{
+      user:"student",
+    });
+  assert.equal(estReview.attempt.id,estSaved.attempt.id);
+  assert.equal(estReview.review.length,4);
+  assert.ok(estReview.review.every(q=>typeof q.explanation==="string"));
+  assert.ok(!("review" in estReview.attempt));
+  await request("/api/extra-exams?attemptId="+estSaved.attempt.id,{
+    user:"teacher",status:404,
+  });
+  await request("/api/extra-exams?attemptId="+estSaved.attempt.id,{
+    user:"guest",status:401,
+  });
+  await request("/api/extra-exams?attemptId=invalid",{
+    user:"student",status:400,
+  });
+  await request("/api/extra-exams?attemptId=123e4567-e89b-42d3-a456-426614174099",{
+    user:"student",status:404,
+  });
   const actQuestions=await request("/api/extra-exams?exam=act&section=science",{
     user:"student",
   });

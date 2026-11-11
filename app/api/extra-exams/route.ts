@@ -31,6 +31,7 @@ export async function GET(req:NextRequest) {
   try {
     const user=await loggedInAccount();
     if(!user)return fail("Sign in to practice EST I or ACT and save results.",401);
+    if(user.role==="admin")return fail("Student or instructor workspace required.",403);
     const exam=req.nextUrl.searchParams.get("exam");
     const section=req.nextUrl.searchParams.get("section");
     const selected=validateExtraExam(exam,section);
@@ -53,6 +54,7 @@ export async function POST(req:NextRequest) {
   try{
     const user=await loggedInAccount();
     if(!user)return fail("Sign in before submitting practice.",401);
+    if(user.role==="admin")return fail("Student or instructor workspace required.",403);
     const limited=await rateLimited("extra-exam-drill:"+hashToken(user.id),50,3600);
     if(limited)return fail("Too many submissions. Review your completed practice.",429);
     const input=await body(req,6000);

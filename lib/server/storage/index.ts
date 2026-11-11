@@ -25,8 +25,8 @@ export const storage: KeyValueStore = useRedis
 export const kvGet = <T>(key: string) => storage.get<T>(key);
 export const kvSet = (key: string, value: unknown, ttlSeconds?: number) =>
   storage.set(key, value, ttlSeconds);
-export const kvSetNX = (key: string, value: unknown) =>
-  storage.setIfAbsent(key, value);
+export const kvSetNX = (key: string, value: unknown, ttlSeconds?: number) =>
+  storage.setIfAbsent(key, value, ttlSeconds);
 export const kvCompareAndSet = (
   key: string,
   expected: unknown,

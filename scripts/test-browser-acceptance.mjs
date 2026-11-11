@@ -421,8 +421,20 @@ export async function runSatBrowserAcceptance({
       "The first automatic timed submission must be interrupted once.");
     await student.getByRole("button",{name:"Mock Exams",exact:true}).click();
     await student.locator(".exam-active-header").waitFor();
-    assert.ok(!(await student.getByText("Retry timed submission",{exact:true}).isVisible()),
-      "Timed SAT module must advance without requiring a manual retry.");
+    try {
+      await student.waitForFunction(()=>{
+        const buttons=[...document.querySelectorAll("button")];
+        return !buttons.some(button=>
+          button.textContent?.trim().includes("Retry timed submission") &&
+          button.getClientRects().length>0);
+      },null,{timeout:10000,polling:200});
+    }catch{
+      const visibleExam=await student.locator(".exam-active-header").allTextContents();
+      const prompts=await student.locator(".notice,[role=alert]").allTextContents();
+      throw Error("SAT timeout submission reached server but browser did not render the next module. "+
+        "Header: "+JSON.stringify(visibleExam.slice(0,2))+
+        " Alerts: "+JSON.stringify(prompts.slice(0,5)));
+    }
 
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
     console.log("PASS: Chromium student request, instructor approval, SAT quiz answer recovery, grading, feedback, and SAT-length exam reload.");

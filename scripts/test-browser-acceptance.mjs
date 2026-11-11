@@ -50,8 +50,21 @@ export async function runSatBrowserAcceptance({
     await banner.getByRole("button",{name:"Download unsaved copy"}).click();
     const download=await downloadPromise;
     assert.equal(download.suggestedFilename(),"sat-studio-unsaved-recovery.json");
+    const recoveryNetwork=[];
+    page.on("response",response=>{
+      if(response.url().includes("/api/workspace"))
+        recoveryNetwork.push(response.request().method()+" "+
+          response.status()+" "+new URL(response.url()).pathname);
+    });
     await banner.getByRole("button",{name:"Load latest cloud version"}).click();
-    await banner.waitFor({state:"hidden"});
+    try {
+      await banner.waitFor({state:"hidden",timeout:9000});
+    } catch {
+      const notices=await page.locator(".notice,[role=alert],.toast").allTextContents();
+      throw Error("Cloud recovery did not clear after selecting latest version. "+
+        "Notices: "+JSON.stringify(notices.slice(0,5))+
+        " Network: "+JSON.stringify(recoveryNetwork.slice(-10)));
+    }
     return true;
   };
   const navigateToClassrooms = async page => {

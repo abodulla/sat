@@ -144,12 +144,12 @@ export const EXTRA_QUESTIONS:readonly ExtraQuestion[] = [
     "Find the difference: 23 g minus 12 g is 11 g."),
 ] as const;
 
-export function validateExtraExam(exam:unknown,section:unknown) {
+export function validateExtraExam(exam:unknown,section:unknown):{exam:ExtraExam;section:ExtraSection} {
   if (exam !== "est-i" && exam !== "act") throw Error("Choose EST I or ACT.");
   if (typeof section !== "string" ||
     !EXTRA_SECTIONS[exam].includes(section as ExtraSection))
     throw Error("Choose an available practice section.");
-  return {exam,section:section as ExtraSection};
+  return {exam:exam as ExtraExam,section:section as ExtraSection};
 }
 export function publicExtraQuestions(exam:ExtraExam,section:ExtraSection) {
   return EXTRA_QUESTIONS.filter(item=>item.exam===exam && item.section===section)

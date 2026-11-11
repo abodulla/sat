@@ -89,6 +89,20 @@ export async function runSatBrowserAcceptance({
 
   try {
     const student = await openStudentViaLogin();
+    const workspaceWrites=[];
+    student.on("request",request=>{
+      if(request.method()!=="PUT" ||
+        new URL(request.url()).pathname!=="/api/workspace")return;
+      try{
+        const data=JSON.parse(request.postData()??"{}");
+        workspaceWrites.push({
+          hasActiveExam:Boolean(data.data?.activeExam),
+          count:Object.keys(data.data?.activeExam?.answers??{}).length,
+          practices:data.data?.practices?.length??0,
+          expectedRevision:Boolean(data.expectedRevision),
+        });
+      }catch{}
+    });
     const teacher = await openAccount(teacherCookie);
 
     // A student first requests to join; only the owner can approve them.
@@ -217,7 +231,8 @@ export async function runSatBrowserAcceptance({
         throw Error("SAT exam lost after browser cloud recovery. Before reload: "+
           JSON.stringify(beforeReload)+" After reload: "+JSON.stringify(afterReload)+
           " Alerts: "+JSON.stringify(pageAlerts.slice(0,5))+
-          " Headings: "+JSON.stringify(headings.slice(0,8)));
+          " Headings: "+JSON.stringify(headings.slice(0,8))+
+          " Workspace PUT sequence: "+JSON.stringify(workspaceWrites.slice(-20)));
       }
       assert.ok((await student.locator(".exam-question .academy-choices .option").first()
         .getAttribute("class"))?.includes("selected"),

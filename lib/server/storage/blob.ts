@@ -85,8 +85,8 @@ export class BlobStore implements KeyValueStore {
   async set(key: string, value: unknown, ttlSeconds?: number) {
     await blobWrite(key, value, ttlSeconds, false, this.operations);
   }
-  setIfAbsent(key: string, value: unknown) {
-    return blobWrite(key, value, undefined, true, this.operations);
+  setIfAbsent(key: string, value: unknown, ttlSeconds?: number) {
+    return blobWrite(key, value, ttlSeconds, true, this.operations);
   }
   async delete(key: string) {
     await this.operations.del(pathFor(key));

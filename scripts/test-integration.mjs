@@ -239,6 +239,51 @@ try {
       },
     });
   }
+  // EST I / ACT drills: role-scoped histories and private answer keys.
+  await request("/api/extra-exams?exam=act&section=english",{
+    user:"guest",status:401,
+  });
+  await request("/api/admin/overview",{user:"guest",status:401});
+  await request("/api/admin/overview",{user:"student",status:403});
+  await request("/api/admin/overview",{user:"teacher",status:403});
+  const estQuestions=await request("/api/extra-exams?exam=est-i&section=literacy",{
+    user:"student",
+  });
+  assert.equal(estQuestions.questions.length,4);
+  assert.ok(estQuestions.questions.every(q=>
+    !("correct" in q) && !("explanation" in q)));
+  await request("/api/extra-exams?exam=est-i&section=science",{
+    user:"student",status:400,
+  });
+  await request("/api/extra-exams",{
+    method:"POST",user:"student",status:400,
+    body:{exam:"est-i",section:"literacy",seconds:20,
+      answers:{"not-an-original-question":1}},
+  });
+  const estSaved=await request("/api/extra-exams",{
+    method:"POST",user:"student",status:201,
+    body:{exam:"est-i",section:"literacy",seconds:42,
+      answers:Object.fromEntries(estQuestions.questions.map(q=>[q.id,0]))},
+  });
+  assert.equal(estSaved.review.length,4);
+  assert.equal(estSaved.attempt.total,4);
+  assert.ok(estSaved.review.every(q=>"correct" in q && q.explanation));
+  assert.equal(
+    (await request("/api/extra-exams?exam=est-i&section=literacy",{
+      user:"student",
+    })).recentAttempts.length,1,
+  );
+  assert.equal(
+    (await request("/api/extra-exams?exam=est-i&section=literacy",{
+      user:"teacher",
+    })).recentAttempts.length,0,
+  );
+  const actQuestions=await request("/api/extra-exams?exam=act&section=science",{
+    user:"student",
+  });
+  assert.equal(actQuestions.questions.length,4);
+  assert.ok(actQuestions.questions.every(q=>!("correct" in q)));
+
   // Only the owner of a question bank can read or change its contents.
   await request("/api/question-bank", {user:"student",status:403});
   const bankCreated = await request("/api/question-bank", {

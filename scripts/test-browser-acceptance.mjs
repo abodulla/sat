@@ -9,6 +9,7 @@ import { readFile } from "node:fs/promises";
 export async function runSatBrowserAcceptance({
   base, studentEmail, studentPassword, restoreStudentEmail, restoreStudentPassword,
   teacherCookie, studentName, roomName, joinCode, quizTitle,
+  expireCurrentSatModule,
 }) {
   const browser = await chromium.launch({ headless: true });
   const contexts = [];
@@ -377,6 +378,50 @@ export async function runSatBrowserAcceptance({
     assert.ok(widths.document<=widths.viewport+2,
       "Mobile SAT UI should not require horizontal page scrolling: "+
       JSON.stringify(widths));
+
+    // Simulate a SAT Reading module running out of time while offline.
+    // The first timed submission fails; the client must retry automatically,
+    // without the learner pressing "Retry timed submission".
+    const liveExam=await student.evaluate(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      return (await response.json()).data?.activeExam?.id;
+    });
+    assert.match(liveExam,/^[a-f0-9-]{36}$/i);
+    await expireCurrentSatModule(liveExam);
+    let interruptedTimedSubmit=0;
+    await student.route(/\\/api\\/exams\\/[a-f0-9-]{36}$/,async route=>{
+      const request=route.request();
+      if(request.method()==="POST" &&
+          request.postData()?.includes('"action":"submit"') &&
+          interruptedTimedSubmit===0){
+        interruptedTimedSubmit++;
+        await route.fulfill({
+          status:503,contentType:"application/json",
+          body:JSON.stringify({error:"Simulated interrupted connection"}),
+        });
+      }else await route.continue();
+    });
+    await student.getByRole("button",{name:"Mock Exams",exact:true}).click();
+    await student.reload({waitUntil:"domcontentloaded"});
+    await student.getByRole("button",{name:"Mock Exams",exact:true}).click();
+    // The expired module is submitted on the exam server after the automatic
+    // retry. A failure must not cause the timer to remain stuck at zero.
+    await student.waitForFunction(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      if(!response.ok)return false;
+      const exam=(await response.json()).data?.activeExam;
+      return exam?.moduleIndex===1;
+    },null,{timeout:20000,polling:500});
+    assert.equal(interruptedTimedSubmit,1,
+      "The first automatic timed submission must be interrupted once.");
+    await student.getByRole("button",{name:"Mock Exams",exact:true}).click();
+    await student.locator(".exam-active-header").waitFor();
+    assert.ok(!(await student.getByText("Retry timed submission",{exact:true}).isVisible()),
+      "Timed SAT module must advance without requiring a manual retry.");
 
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
     console.log("PASS: Chromium student request, instructor approval, SAT quiz answer recovery, grading, feedback, and SAT-length exam reload.");

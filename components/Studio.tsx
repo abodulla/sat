@@ -45,6 +45,8 @@ export default function Studio() {
     accountRole,
     logout,
     saving,
+    cloudSaveError,
+    retryCloudSave,
     cloudConflict,
     cloudRecoveryBusy,
     recoverLatestCloud,
@@ -207,9 +209,11 @@ export default function Studio() {
                   ? "Cloud sync paused"
                   : saving
                   ? "Saving…"
-                  : mode === "cloud"
-                    ? "Cloud workspace"
-                    : "Saved in browser"}
+                  : cloudSaveError
+                    ? "Cloud save failed"
+                    : mode === "cloud"
+                      ? "Cloud synced"
+                      : "Saved in browser"}
               </span>
               <span className="date-chip">{displayDate(dateToday())}</span>
               {accountRole!=="admin" && <button
@@ -227,6 +231,19 @@ export default function Studio() {
             </div>
           </header>
           <main className="content">
+            {mode==="cloud" && cloudSaveError && !cloudConflict && (
+              <section className="card" role="alert" aria-label="Cloud save failure"
+                style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:14,flexWrap:"wrap"}}>
+                <div>
+                  <strong>Cloud save needs attention</strong>
+                  <p className="muted">{cloudSaveError}</p>
+                </div>
+                <button type="button" className="btn secondary"
+                  disabled={saving} onClick={()=>void retryCloudSave()}>
+                  {saving?"Syncing…":"Retry cloud sync"}
+                </button>
+              </section>
+            )}
             {cloudConflict && (
               <CloudRecoveryBanner
                 data={data}

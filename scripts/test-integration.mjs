@@ -26,12 +26,21 @@ values.set(storagePrefix+"user:"+adminId,JSON.stringify({
 const expirations = new Map();
 const staleReads = new Map();
 let failNextWorkspaceWrite = false;
+let failNextExamWrite = false;
 const fixture = createServer(async (req, res) => {
   try {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const commandArgs = JSON.parse(raw);
     const [command, key, value, ...options] = commandArgs;
+    if (failNextExamWrite && command === "EVAL" &&
+      typeof commandArgs[3] === "string" &&
+      commandArgs[3].includes(":mock-exam:")) {
+      failNextExamWrite=false;
+      res.writeHead(503);
+      res.end(JSON.stringify({error:"Simulated temporary exam storage failure"}));
+      return;
+    }
     if (failNextWorkspaceWrite && command === "EVAL" &&
       typeof commandArgs[3] === "string" &&
       commandArgs[3].includes(":workspace:")) {
@@ -1655,6 +1664,16 @@ try {
       roomName: "Integration SAT Classroom",
       joinCode: room.code,
       quizTitle: browserQuizTitle,
+      expireCurrentSatModule: async (id) => {
+        const key=storagePrefix+"mock-exam:"+id;
+        const session=JSON.parse(values.get(key)??"null");
+        assert.ok(session && session.moduleIndex===0,
+          "SAT retry fixture must start in Reading module 1.");
+        // Advance only the isolated server fixture's clock; no actual
+        // student's exam or external data is modified.
+        session.moduleStartedAt=new Date(Date.now()-40*60*1000).toISOString();
+        values.set(key,JSON.stringify(session));
+      },
     });
   }
 

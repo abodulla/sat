@@ -1071,6 +1071,13 @@ try {
       stored.moduleStartedAt = new Date(Date.now() - 725000).toISOString();
       values.set(key, JSON.stringify(stored));
       submittedAnswers = answers.map((answer) => ({ ...answer, answer: 1 }));
+      // A response sent after the module's server deadline cannot modify
+      // previously autosaved answers, even if the client tab still displays it.
+      const lateQuestion = exam.module.questions[0].id;
+      await examCall("POST", {
+        action:"save-one",moduleIndex,questionId:lateQuestion,answer:2,
+      });
+      assert.equal((await examCall("GET")).module.answers[lateQuestion],0);
     }
     exam = await examCall("POST", {
       action: "submit",
@@ -1095,6 +1102,11 @@ try {
         answers,
       });
       assert.equal(repeated.moduleIndex, exam.moduleIndex);
+      const stalePatch=await examCall("POST",{
+        action:"save-one",moduleIndex,questionId:answers[0].id,answer:2,
+      });
+      assert.equal(stalePatch.moduleIndex,exam.moduleIndex,
+        "An older module patch must never roll back module progress.");
     }
   }
   assert.equal(exam.result.modules[3].timedOut, true);

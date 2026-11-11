@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { isProvisionedAdminId } from "../lib/domain/admin-access.ts";
+import { requestedRole,canCreateClassroom,canJoinClassroom } from "../lib/roles.ts";
+const uid="123e4567-e89b-42d3-a456-426614174000";
+const other="123e4567-e89b-42d3-a456-426614174001";
+
+test("admin role cannot be chosen during public registration",()=>{
+  assert.equal(requestedRole("admin"),null);
+  assert.equal(requestedRole("teacher"),null);
+  assert.equal(canCreateClassroom("admin"),false);
+  assert.equal(canJoinClassroom("admin"),false);
+});
+test("admin allowlist uses exact authenticated account IDs, never email or partial matches",()=>{
+  assert.equal(isProvisionedAdminId(uid,uid),true);
+  assert.equal(isProvisionedAdminId(uid,"  "+other+", "+uid+"  "),true);
+  assert.equal(isProvisionedAdminId(uid,other),false);
+  assert.equal(isProvisionedAdminId(uid,undefined),false);
+  assert.equal(isProvisionedAdminId(uid,"test@example.com"),false);
+  assert.equal(isProvisionedAdminId("test@example.com",uid),false);
+  assert.equal(isProvisionedAdminId(uid,uid.slice(0,-1)),false);
+  assert.equal(isProvisionedAdminId(uid,{}),false);
+});

@@ -19,6 +19,7 @@ export type Page =
   | "bookmarks"
   | "vocabulary"
   | "concepts"
+  | "extra-exams"
   | "exams"
   | "methodology";
 export type SectionChoice = "rw" | "math" | "all";

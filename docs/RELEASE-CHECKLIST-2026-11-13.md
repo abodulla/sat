@@ -38,6 +38,8 @@ EST/ACT code without expanding it until the following SAT acceptance criteria pa
 - [x] API integration checks: teacher-only authoring, student-only draft writes, cross-login recovery, double-submission prevention and saved feedback.
 - [ ] Verify signed-in student practice history, classroom assignments, instructor review and student role permissions from the browser.
 - [ ] Verify a real model-backed AI Agent run with permissioned tools, a real provider request and explicit learner approval before writing tasks.
+- [x] Recovery feature: authenticated per-student daily cloud workspace snapshots with 14-day download window, expiring storage, and no live exam access tokens.
+- [ ] Test off-site backups and full service restoration: daily account snapshots are a limited recovery aid, not a disaster-recovery system.
 - [ ] Complete independent security, privacy, data-recovery and accessibility review before calling this a production-ready school platform.
 
 SAT Studio's full-length exam is **original SAT-style practice**, not official College

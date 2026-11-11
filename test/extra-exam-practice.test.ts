@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   EXTRA_QUESTIONS,EXTRA_SECTIONS,publicExtraQuestions,gradeExtraPractice,
-  validateExtraExam,
+  validateExtraExam,recommendExtraExamDrill,validateExtraDrillProposal,
 } from "../lib/domain/extra-exam-practice.ts";
 
 test("EST I and enhanced ACT offer distinct original mini-drill sections",()=>{
@@ -43,4 +43,33 @@ test("drill selection rejects invalid exams, sections and injected answer IDs",(
   assert.throws(()=>gradeExtraPractice("act","english",{[first.id]:7}));
   assert.throws(()=>gradeExtraPractice("act","english",{[first.id]:1.5}));
   assert.throws(()=>gradeExtraPractice("act","english",[]));
+});
+
+
+test("AI mini-drill recommendation uses real section history without inventing weaknesses",()=>{
+  const baseline=recommendExtraExamDrill([],"est-i");
+  assert.deepEqual(
+    {exam:baseline.exam,section:baseline.section,available:baseline.available},
+    {exam:"est-i",section:"literacy",available:4},
+  );
+  assert.match(baseline.rationale,/no saved attempts/i);
+  const records=[
+    {id:"1",exam:"est-i" as const,section:"literacy" as const,date:"2026-11-11",
+      correct:2,total:4,seconds:80},
+  ];
+  const next=recommendExtraExamDrill(records,"est-i");
+  assert.equal(next.section,"math");
+  const forced=recommendExtraExamDrill(records,"est-i","literacy");
+  assert.equal(forced.section,"literacy");
+  assert.match(forced.rationale,/saved results/i);
+  assert.deepEqual(validateExtraDrillProposal(next),next);
+});
+test("agent mini-drill proposals cannot be redirected to other exams or forged banks",()=>{
+  assert.throws(()=>recommendExtraExamDrill([],"sat"));
+  assert.throws(()=>recommendExtraExamDrill([],"act","literacy"));
+  const value=recommendExtraExamDrill([],"act","science");
+  assert.throws(()=>validateExtraDrillProposal({...value,available:400}));
+  assert.throws(()=>validateExtraDrillProposal({...value,exam:"est-i"}));
+  assert.throws(()=>validateExtraDrillProposal({...value,rationale:""}));
+  assert.throws(()=>validateExtraDrillProposal(null));
 });

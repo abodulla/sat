@@ -30,6 +30,11 @@ import {validateAttendanceInput,upsertAttendance,type AttendanceMark} from "./do
 import {validateRubric} from "./domain/teacher-rubric";
 import { assertCompleteClassroomQuestionSet, patchClassroomAnswerDraft, validateClassroomDraftAnswer, type ClassroomAnswerDraft } from "./domain/classroom-answer-drafts";
 import { publishedBankSnapshots } from "./server/teacher-bank";
+import {
+  classroomAttemptTimedOut,
+  classroomSubmissionWindowClosed,
+  classroomTimedAnswers,
+} from "./domain/classroom-attempt-timing";
 
 const indexKey = (uid: string) => `academy-index:${uid}`;
 const roomKey = (id: string) => `academy-room:${id}`;
@@ -548,7 +553,7 @@ export async function startAttempt(
     await kvSetNX(key, startedAt);
     startedAt = (await kvGet<string>(key)) ?? startedAt;
   }
-  if (Date.now() > Date.parse(startedAt) + a.durationMinutes * 60000 + 60000)
+  if (classroomSubmissionWindowClosed(startedAt,a.durationMinutes))
     throw Error(
       "This timed attempt has expired. Ask your teacher for a new assignment.",
     );
@@ -581,14 +586,22 @@ export async function saveAttemptResponse(
   const validated = validateClassroomDraftAnswer(
     attempt.questions,questionId,answer,
   );
+  if (classroomAttemptTimedOut(attempt.startedAt,attempt.assignment.durationMinutes))
+    throw new ApplicationError(
+      "Quiz time expired. Only answers saved before the deadline count.",409,
+    );
   const key = draftKey(room.id,assignmentId,user.id);
   try {
     return await retryAtomicUpdate<ClassroomAnswerDraft,{questionId:string;answer:number}>(
       () => kvGet<ClassroomAnswerDraft>(key),
-      previous => ({
-        next: patchClassroomAnswerDraft(previous,validated.questionId,validated.answer),
-        result: validated,
-      }),
+      previous => {
+        if (classroomAttemptTimedOut(attempt.startedAt,attempt.assignment.durationMinutes))
+          throw new ApplicationError("Quiz time expired. Late answers cannot be saved.",409);
+        return {
+          next: patchClassroomAnswerDraft(previous,validated.questionId,validated.answer),
+          result: validated,
+        };
+      },
       (previous,next) => previous === null
         ? kvSetNX(key,next,24*60*60)
         : kvCompareAndSet(key,previous,next,24*60*60),
@@ -618,16 +631,16 @@ export async function submitAttempt(
     throw Error("Only enrolled students can submit.");
   if (a.dueAt && Date.now() > Date.parse(a.dueAt))
     throw Error("This activity has closed.");
-  if (
-    room.submissions.some(
-      (s) => s.assignmentId === a.id && s.studentId === user.id,
-    )
-  )
-    throw Error("You have already submitted.");
+  const existing = room.submissions.find(
+    (s) => s.assignmentId === a.id && s.studentId === user.id,
+  );
+  // A successful grading response can be lost over the network.
+  // Return the already committed private grade on retry; never duplicate it.
+  if (existing) return existing;
   const startedAt = await kvGet<string>(attemptKey(room.id, a.id, user.id));
   if (!startedAt) throw Error("Start the activity before submitting.");
   const seconds = Math.floor((Date.now() - Date.parse(startedAt)) / 1000);
-  if (seconds > a.durationMinutes * 60 + 60)
+  if (classroomSubmissionWindowClosed(startedAt,a.durationMinutes))
     throw Error("Time limit exceeded.");
   const bank = assignmentBank(a);
   if (
@@ -637,10 +650,19 @@ export async function submitAttempt(
     answers.some((x) => !bank.some((q) => q.id === x.id))
   )
     throw Error("Submit an answer or skip (-1) for every assigned question.");
+  // The one-minute grace period is for network retries, not for editing.
+  // After the deadline, grade only the student's private autosaved choices.
+  const timedOut = classroomAttemptTimedOut(startedAt,a.durationMinutes);
+  const serverDraft = timedOut
+    ? await kvGet<ClassroomAnswerDraft>(draftKey(room.id,a.id,user.id))
+    : null;
+  const gradedAnswers = timedOut
+    ? classroomTimedAnswers(bank,serverDraft)
+    : answers;
   // Grade larger classroom activities in bounded chunks.
   const parts = [];
-  for (let i = 0; i < answers.length; i += 12)
-    parts.push(gradePractice(bank, answers.slice(i, i + 12)));
+  for (let i = 0; i < gradedAnswers.length; i += 12)
+    parts.push(gradePractice(bank, gradedAnswers.slice(i, i + 12)));
   const review = parts.flatMap((x) => x.review),
     correct = parts.reduce((x, p) => x + p.correct, 0);
   const submission: ClassroomSubmission = {
@@ -667,11 +689,13 @@ export async function submitAttempt(
     if (!liveAssignment) throw Error("Activity not found.");
     if (liveAssignment.dueAt && Date.now() > Date.parse(liveAssignment.dueAt))
       throw Error("This activity has closed.");
-    if (Date.now() > Date.parse(startedAt) + liveAssignment.durationMinutes * 60000 + 60000)
+    if (classroomSubmissionWindowClosed(startedAt,liveAssignment.durationMinutes))
       throw Error("Time limit exceeded.");
-    if (current.submissions.some(
-      (item) => item.assignmentId === a.id && item.studentId === user.id,
-    )) throw Error("You have already submitted.");
+    const priorSubmission = current.submissions.find(
+      item => item.assignmentId === a.id && item.studentId === user.id,
+    );
+    if (priorSubmission)
+      return {result:priorSubmission,changed:false};
     current.submissions.push(submission);
     return { result: submission, changed: true };
   });

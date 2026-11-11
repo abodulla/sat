@@ -1,6 +1,7 @@
 import "server-only";
 import { kvGet, kvSet } from "../storage";
 import { legacyRole, type AccountRole } from "../../roles";
+import { isProvisionedAdminId } from "../../domain/admin-access";
 export type Account = {
   id: string;
   email: string;
@@ -14,7 +15,11 @@ export type PublicAccount = Omit<Account, "passwordHash"> & {
 };
 export function publicAccount(account: Account): PublicAccount {
   const { passwordHash: _hash, ...safe } = account;
-  return { ...safe, role: account.role ?? "student" };
+  return {
+    ...safe,
+    role: isProvisionedAdminId(account.id,process.env.SAT_ADMIN_ACCOUNT_IDS)
+      ? "admin" : account.role ?? "student",
+  };
 }
 /** Upgrade pre-role accounts in place. All existing scores and class records remain untouched. */
 export async function ensureAccountRole(account: Account): Promise<Account> {

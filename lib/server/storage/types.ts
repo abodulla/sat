@@ -2,7 +2,7 @@
 export interface KeyValueStore {
   get<T>(key: string): Promise<T | null>;
   set(key: string, value: unknown, ttlSeconds?: number): Promise<void>;
-  setIfAbsent(key: string, value: unknown): Promise<boolean>;
+  setIfAbsent(key: string, value: unknown, ttlSeconds?: number): Promise<boolean>;
   /** Replace an existing JSON value only when it still equals the supplied snapshot. */
   compareAndSet(
     key: string,

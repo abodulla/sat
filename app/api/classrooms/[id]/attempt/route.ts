@@ -1,7 +1,7 @@
 import { ApplicationError } from "@/lib/server/errors";
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
-import { getRoomForUser, startAttempt, submitAttempt } from "@/lib/classrooms";
+import { getRoomForUser, startAttempt, saveAttemptResponse, submitAttempt } from "@/lib/classrooms";
 import { fail, json, body, sameOrigin } from "@/lib/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +21,10 @@ export async function POST(
     const assignmentId = String(input.assignmentId ?? "");
     if (input.action === "start")
       return json(await startAttempt(room, user, assignmentId));
+    if (input.action === "save")
+      return json({ saved: await saveAttemptResponse(
+        room,user,assignmentId,input.questionId,input.answer,
+      ) });
     if (input.action === "submit")
       return json({
         submission: await submitAttempt(

@@ -11,7 +11,8 @@
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "format": "prettier --write \"{app,components,features,lib,test}/**/*.{ts,tsx}\" \"scripts/*.mjs\"",
     "format:check": "prettier --check \"{app,components,features,lib,test}/**/*.{ts,tsx}\" \"scripts/*.mjs\"",
-    "test:integration": "node scripts/test-integration.mjs"
+    "test:integration": "node scripts/test-integration.mjs",
+    "verify:agent-live": "node scripts/verify-live-agent.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.3.0",

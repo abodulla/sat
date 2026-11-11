@@ -1,6 +1,9 @@
 import "server-only";
 import type { Data } from "../domain/types.ts";
 import { questions } from "../questions";
+import { kvGet } from "./storage";
+import type { ExtraAttempt } from "../domain/extra-exam-practice.ts";
+import { extraExamProgressSnapshot } from "../domain/extra-exam-insights.ts";
 import { proposeAgentPractice } from "../domain/agent-practice.ts";
 import { buildAdaptiveLearningPath } from "../domain/agent-learning-path.ts";
 import { getUserCoachFollowup } from "./agent-followup";
@@ -27,6 +30,16 @@ const TOOLS = [
       description: "Read the learner's prioritized multi-skill learning path from independently submitted original Practice Lab answers. Explains observed gaps, fresh-question availability and sequential practice actions. Never reports official SAT mastery or a predicted score.",
       parameters: {
         type: "object", properties: {}, required: [], additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_other_exam_progress",
+      description: "Read the signed-in learner's saved EST I and ACT mini-drill attempts, including section-level observed accuracy. Never infer official EST/ACT scaled scores or invent unavailable sections.",
+      parameters: {
+        type: "object",properties:{},required:[],additionalProperties:false,
       },
     },
   },
@@ -178,6 +191,7 @@ const AGENT_SYSTEM_INSTRUCTION = [
   "Your tools read ONLY the signed-in learner's bounded workspace. Use tools to gather facts and act on the learner's explicit goal.",
   "ALWAYS call a relevant tool first. Decide the next tool from the actual results. Use as few tools as necessary.",
   "If the learner asks for a study schedule or study tasks: read progress and existing tasks, then call propose_study_plan.",
+  "For EST I or ACT questions, use get_other_exam_progress before making practice recommendations. Their short original mini-drills are not full-length or score-calibrated.",
   "If the learner wants a real short practice session or recovery check, read progress/recovery first, then call recommend_fresh_practice. This only prepares a practice setup, and the learner explicitly opens it.",
   "For multi-skill study routes or what to focus on next, call get_personalized_learning_path before suggesting a sequence. Its evidence is observed and learner-editable, not a calibrated prediction.",
   "propose_study_plan only drafts tasks. State clearly that nothing is saved until the learner clicks Approve.",
@@ -274,6 +288,13 @@ function toolsForUser(workspace: Data, userId: string): AgentToolExecutor {
           summary:"Checked a prioritized, independently evidenced learning path across SAT skills",
           value:buildAdaptiveLearningPath(workspace,questions),
         };
+      case "get_other_exam_progress": {
+        const records=await kvGet<ExtraAttempt[]>("extra-exam-attempts:"+userId);
+        return {
+          summary:"Checked your own saved EST I and ACT practice attempts",
+          value:extraExamProgressSnapshot(records??[]),
+        };
+      }
       case "get_progress_snapshot":
         return {
           summary: "Checked your current SAT scores and skill accuracy",

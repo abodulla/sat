@@ -1584,6 +1584,47 @@ try {
   if (process.env.SAT_BROWSER_TESTS === "1") {
     // An isolated learner takes the whole enrollment -> quiz -> feedback
     // journey in Chromium. Production and real students are never accessed.
+    // A separate private account performs a true historical restore drill.
+    // It never touches the active mock exam or classroom fixture.
+    const restoreStudentEmail="restore-browser@example.test";
+    const restoreStudentPassword="restore-browser-password";
+    const restoreAccount=await request("/api/auth/register",{
+      method:"POST",user:"backup-restore-student",status:201,
+      body:{name:"Restore Fixture Learner",
+        email:restoreStudentEmail,password:restoreStudentPassword,
+        role:"student"},
+    });
+    const restoreSeed={
+      ...restoreAccount.data,
+      name:"Recovered SAT Learner",
+      target:1350,
+      tests:[{
+        id:"recovery-test-original",date:"2026-11-10",
+        rw:570,math:630,mistakes:{
+          "Craft & Structure":2,
+          "Information & Ideas":1,
+          "Standard English Conventions":0,
+          "Expression of Ideas":1,
+        },
+        source:"Original SAT practice",
+        notes:"Important progress must survive recovery",
+      }],
+      tasks:[{
+        id:"recovery-task-original",
+        title:"Review evidence in original SAT passages",
+        category:"Craft & Structure",done:false,
+        createdAt:"2026-11-10T10:00:00.000Z",
+      }],
+    };
+    await request("/api/workspace",{
+      method:"PUT",user:"backup-restore-student",
+      body:{data:restoreSeed},
+    });
+    const initialBackups=await request("/api/workspace/backups",{
+      user:"backup-restore-student",
+    });
+    assert.equal(initialBackups.backups.length,1,
+      "A first successful save must create a historical recovery snapshot.");
     const browserStudentName = "Browser SAT Learner";
     const browserQuizTitle = "Browser SAT acceptance quiz";
     await request("/api/auth/register", {
@@ -1605,6 +1646,8 @@ try {
     const { runSatBrowserAcceptance } = await import("./test-browser-acceptance.mjs");
     await runSatBrowserAcceptance({
       base,
+      restoreStudentEmail,
+      restoreStudentPassword,
       studentEmail: "browser-learner@example.test",
       studentPassword: "browser-fixture-test-password",
       teacherCookie: cookieJars.get("teacher"),

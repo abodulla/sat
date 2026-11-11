@@ -276,7 +276,7 @@ try {
 
   // Distributed invalid guesses across distinct network addresses must be
   // blocked by an account-wide budget, not only by per-IP throttles.
-  const distributedEmail="distributed-guess@example.test";
+  const distributedEmail="student@example.test";
   await Promise.all(Array.from({length:35},(_,i)=>
     request("/api/auth/login",{
       method:"POST",user:"distributed-guess-"+i,status:401,
@@ -289,7 +289,15 @@ try {
     ip:"203.0.113.57",
     body:{email:distributedEmail,password:"wrong-password-123"},
   });
-  assert.match(tooMany.error,/Too many sign-in attempts/);
+  assert.match(tooMany.error,/Too many failed sign-in attempts/);
+  // Unlike a blanket account lockout, the correct credentials must still
+  // work from a different IP after an attacker exhausts failed attempts.
+  const protectedLogin=await request("/api/auth/login",{
+    method:"POST",user:"legitimate-after-attack",status:200,
+    ip:"203.0.113.99",
+    body:{email:distributedEmail,password:"student-test-password"},
+  });
+  assert.equal(protectedLogin.user.id,student.user.id);
   assert.ok(![...values.keys()].some(key=>key.includes(distributedEmail)),
     "Throttle storage must never persist plaintext student email addresses.");
 

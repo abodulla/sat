@@ -825,6 +825,9 @@ try {
   });
   assert.equal(resumedDraft.startedAt,attempt.startedAt,
     "Reopening a timed SAT quiz must not restart its clock.");
+  const privateDraftKey=`sat-studio:next:v2:academy-draft:${room.id}:${assignment.id}:${student.user.id}`;
+  assert.ok(expirations.get(privateDraftKey)>Date.now(),
+    "Abandoned private quiz drafts must expire automatically.");
   assert.equal(resumedDraft.answers[firstId],1);
   assert.equal(resumedDraft.answers[secondId],2);
   assert.ok(!("correct" in resumedDraft.questions[0]) &&
@@ -884,6 +887,8 @@ try {
   const results = await Promise.all(submittedTogether.map((response) => response.json()));
   const submission = results[submittedTogether.findIndex((response) => response.status === 200)];
   assert.equal(submission.submission.total, 3);
+  assert.equal(values.has(privateDraftKey),false,
+    "A submitted classroom quiz must clear its private answer draft.");
   await studentSave(firstId,1,"student",400);
   // All post-submission starts are rejected, including a second-device login.
   await request(`/api/classrooms/${room.id}/attempt`,{

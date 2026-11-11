@@ -12,29 +12,34 @@ export type NavigationGroup = {label:string; items:readonly NavigationItem[]};
 
 export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
   { label:"WORKSPACE", items:[
-    {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"home score"},
-    {id:"classrooms",label:"Classrooms",icon:School,keywords:"teacher assignments"},
-    {id:"daily",label:"Today's plan",icon:Target,keywords:"recommendations"},
-    {id:"calendar",label:"Study Calendar",icon:CalendarDays,keywords:"schedule deadlines"},
+    {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"home scores"},
+    {id:"classrooms",label:"Classrooms",icon:School,keywords:"teachers assignments"},
+    {id:"daily",label:"Today's Plan",icon:Target,keywords:"recommendations"},
+    {id:"settings",label:"Settings",icon:Settings,keywords:"profile account"},
   ]},
-  { label:"LEARN & PRACTICE", items:[
-    {id:"practice",label:"Practice Lab",icon:BookOpen,keywords:"questions drills"},
-    {id:"exams",label:"Mock Exams",icon:FileCheck2,keywords:"full sat test"},
-    {id:"extra-exams",label:"EST I & ACT Practice",icon:BookOpen,keywords:"EST English Math ACT Reading Science exam practice"},
+  { label:"EXAM TRACKS", items:[
+    {id:"exams",label:"SAT Exams",icon:FileCheck2,keywords:"SAT 98 questions full test"},
+    {id:"est-i",label:"EST I Exams",icon:BookOpen,keywords:"EST literacy math timed exams"},
+    {id:"act",label:"ACT Exams",icon:FileCheck2,keywords:"ACT English Math Reading Science timed exams"},
+  ]},
+  { label:"LEARNING", items:[
+    {id:"practice",label:"SAT Practice",icon:BookOpen,keywords:"SAT questions drills"},
+    {id:"agent",label:"AI Study Agent",icon:BrainCircuit,keywords:"personalized tutoring"},
+    {id:"mistakes",label:"Mistake Notebook",icon:BookMarked,keywords:"incorrect missed"},
+    {id:"insights",label:"Analytics",icon:ChartColumn,keywords:"progress"},
+  ]},
+  // Optional tools stay accessible, without cluttering the primary sidebar
+  // or deleting their stored lessons, tests, saved questions or task history.
+  { label:"MORE TOOLS", items:[
+    {id:"calendar",label:"Study Calendar",icon:CalendarDays,keywords:"schedule deadlines"},
+    {id:"history",label:"Test History",icon:History,keywords:"scores"},
+    {id:"plan",label:"Study Planner",icon:ClipboardList,keywords:"goals"},
     {id:"concepts",label:"Concept Library",icon:LibraryBig,keywords:"grammar mathematics lessons"},
     {id:"vocabulary",label:"Vocabulary Lab",icon:Languages,keywords:"flashcards words"},
     {id:"bookmarks",label:"Saved Questions",icon:Bookmark,keywords:"review"},
-    {id:"mistakes",label:"Mistake Notebook",icon:BookMarked,keywords:"incorrect missed"},
-    {id:"agent",label:"AI Study Agent",icon:BrainCircuit,keywords:"AI agent personalized study plan tools"},
-    {id:"tutor",label:"SAT Tutor",icon:MessageCircle,keywords:"ai guidance"},
+    {id:"tutor",label:"SAT Tutor",icon:MessageCircle,keywords:"explanations"},
     {id:"calculator",label:"Math Graphing Lab",icon:Calculator,keywords:"graphs"},
-  ]},
-  { label:"INSIGHTS & TOOLS", items:[
-    {id:"insights",label:"Analytics",icon:ChartColumn,keywords:"progress"},
-    {id:"history",label:"Test History",icon:History,keywords:"scores"},
-    {id:"plan",label:"Study Planner",icon:ClipboardList,keywords:"goals"},
     {id:"methodology",label:"Methodology",icon:Lightbulb,keywords:"scoring"},
-    {id:"settings",label:"Settings",icon:Settings,keywords:"profile account"},
   ]},
 ];
 export const NAVIGATION_ITEMS = NAVIGATION_GROUPS.flatMap(group=>group.items);
@@ -45,7 +50,8 @@ export const PAGE_LABELS: Record<Page,string> = {
   daily:"Today's Plan",tutor:"SAT Tutor",agent:"AI Study Agent",calculator:"Math Graphing Lab",
   calendar:"Study Calendar",bookmarks:"Saved Questions",
   vocabulary:"Vocabulary Lab",concepts:"Concept Library",
-  exams:"Mock Exams","extra-exams":"EST I & ACT Practice",methodology:"Methodology",
+  exams:"SAT Exams","est-i":"EST I Exams",act:"ACT Exams",
+  "extra-exams":"Section Practice Archive",methodology:"Methodology",
 };
 /** Only expose pages belonging to this workspace; API permission checks still apply. */
 export function navigationForRole(role:AccountRole|null): readonly NavigationGroup[] {

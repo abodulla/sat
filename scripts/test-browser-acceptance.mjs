@@ -9,7 +9,7 @@ import { readFile } from "node:fs/promises";
 export async function runSatBrowserAcceptance({
   base, studentEmail, studentPassword, restoreStudentEmail, restoreStudentPassword,
   teacherCookie, studentName, roomName, joinCode, quizTitle,
-  expireCurrentSatModule,
+  timedQuizTitle,expireClassroomAttempt,expireCurrentSatModule,
 }) {
   const browser = await chromium.launch({ headless: true });
   const contexts = [];
@@ -176,6 +176,42 @@ export async function runSatBrowserAcceptance({
     await student.locator(".academy-activity").filter({ hasText: quizTitle })
       .getByRole("button", { name: /Review answers/i }).click();
     await student.getByText("Good effort on the original SAT quiz.", { exact: false }).waitFor();
+
+    // Timed classroom acceptance: after one answer is saved, the clock
+    // expires. The first automatic submission fails, but the browser must
+    // retry within the one-minute grace window without a manual click.
+    await student.locator(".academy-activity").filter({hasText:timedQuizTitle})
+      .getByRole("button",{name:/Start quiz/i}).click();
+    const timedChoice=student.locator(".academy-question .academy-choices .option").first();
+    await timedChoice.waitFor();
+    const timedSave=student.waitForResponse(response=>
+      response.url().includes("/attempt") &&
+      response.request().method()==="POST" &&
+      response.request().postData()?.includes('"action":"save"'),
+    );
+    await timedChoice.click();
+    assert.equal((await timedSave).status(),200);
+    await expireClassroomAttempt();
+    let timedSubmitFailures=0;
+    await student.route(url=>url.pathname.endsWith("/attempt"),async route=>{
+      if(route.request().method()==="POST" &&
+          route.request().postData()?.includes('"action":"submit"') &&
+          timedSubmitFailures===0){
+        timedSubmitFailures++;
+        await route.fulfill({status:503,contentType:"application/json",
+          body:JSON.stringify({error:"Simulated temporary classroom connection outage"})});
+      } else await route.continue();
+    });
+    await student.reload({waitUntil:"domcontentloaded"});
+    await navigateToClassrooms(student);
+    await openRoom(student);
+    await student.locator(".academy-activity").filter({hasText:timedQuizTitle})
+      .getByRole("button",{name:/Start quiz/i}).click();
+    await student.getByRole("heading",{name:"Graded submission"})
+      .waitFor({timeout:20000});
+    assert.equal(timedSubmitFailures,1,
+      "Timed classroom submission must retry after the network outage.");
+    await student.unrouteAll({behavior:"ignoreErrors"});
 
     // SAT-length exam UI: start, autosave, reload and resume the same module.
     await student.getByRole("button", { name: "Mock Exams", exact: true }).click();

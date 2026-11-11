@@ -415,6 +415,72 @@ export async function runSatBrowserAcceptance({
       "Mobile SAT UI should not require horizontal page scrolling: "+
       JSON.stringify(widths));
 
+    // EST I and enhanced ACT must be separate account-scoped exam routes,
+    // not tabs that can overwrite each other's active session or result data.
+    await restorePage.setViewportSize({width:1440,height:900});
+    await restorePage.getByRole("button",{name:"EST I Exams",exact:true}).click();
+    await restorePage.getByRole("heading",{
+      name:"EST I · Exam workspace",
+    }).waitFor();
+    await restorePage.getByRole("button",{
+      name:"Start timed EST I practice",
+    }).click();
+    await restorePage.getByText("Section 1/2",{exact:false}).waitFor();
+    const estSave=restorePage.waitForResponse(response=>
+      response.url().includes("/api/exam-tracks")&&
+      response.request().method()==="POST"&&
+      response.request().postData()?.includes('"action":"save"'),{
+        timeout:15000,
+      });
+    await restorePage.locator(".exam-question .option").first().click();
+    assert.equal((await estSave).status(),200);
+    const estSessionId=await restorePage.evaluate(async()=>{
+      const result=await fetch("/api/exam-tracks?exam=est-i",{
+        headers:{"X-SAT-Request":"1"},cache:"no-store",
+      });
+      return (await result.json()).active?.id;
+    });
+    assert.match(estSessionId,/^[a-f0-9-]{36}$/i);
+    await restorePage.reload({waitUntil:"domcontentloaded"});
+    await restorePage.getByRole("button",{name:"EST I Exams",exact:true}).click();
+    await restorePage.getByText("Section 1/2",{exact:false}).waitFor();
+    assert.ok((await restorePage.locator(".exam-question .option").first()
+      .getAttribute("class"))?.includes("selected"),
+      "EST I answers must resume after reload.");
+    await restorePage.getByRole("button",{
+      name:"Submit section & continue",
+    }).click();
+    await restorePage.getByText("Section 2/2",{exact:false}).waitFor();
+    await restorePage.getByRole("button",{
+      name:"Submit section & continue",
+    }).click();
+    await restorePage.getByRole("heading",{
+      name:"Completed EST I exam review",
+    }).waitFor();
+    await restorePage.getByRole("button",{name:"ACT Exams",exact:true}).click();
+    await restorePage.getByRole("heading",{
+      name:"Enhanced ACT · Exam workspace",
+    }).waitFor();
+    await restorePage.getByLabel("Include optional ACT Science section").check();
+    await restorePage.getByRole("button",{
+      name:"Start timed Enhanced ACT practice",
+    }).click();
+    await restorePage.getByText("Section 1/4",{exact:false}).waitFor();
+    const actSessionId=await restorePage.evaluate(async()=>{
+      const result=await fetch("/api/exam-tracks?exam=act",{
+        headers:{"X-SAT-Request":"1"},cache:"no-store",
+      });
+      return (await result.json()).active?.id;
+    });
+    assert.match(actSessionId,/^[a-f0-9-]{36}$/i);
+    assert.notEqual(actSessionId,estSessionId);
+    assert.equal(await restorePage.evaluate(async()=>{
+      const result=await fetch("/api/exam-tracks?exam=est-i",{
+        headers:{"X-SAT-Request":"1"},cache:"no-store",
+      });
+      return (await result.json()).history.length;
+    }),1,"ACT activity must not change EST I history.");
+
     // Simulate a SAT Reading module running out of time while offline.
     // The first timed submission fails; the client must retry automatically,
     // without the learner pressing "Retry timed submission".

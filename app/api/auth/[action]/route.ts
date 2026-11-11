@@ -4,6 +4,8 @@ import {
   loggedInAccount,
   dropSession,
   publicAccount,
+  hashToken,
+  rateLimited,
 } from "@/lib/cloud";
 import { getWorkspaceVersioned } from "@/lib/server/workspaces";
 import { activateInstructor, authenticate } from "@/lib/server/auth/service";
@@ -52,6 +54,12 @@ export async function POST(
         return fail("Administrator accounts cannot switch to instructor access.", 403);
       if (account.role === "instructor")
         return json({ user: publicAccount(account) });
+      // Invitation secrets must not be brute-forced by rotating IPs.
+      // A signed-in learner can attempt only a small number of upgrades.
+      if (await rateLimited(
+        "instructor-upgrade:" + hashToken(account.id), 8, 900,
+      ))
+        return fail("Too many instructor activation attempts. Retry later.", 429);
       return json(await activateInstructor(account, await body(req)));
     } catch (error) {
       return error instanceof ApplicationError

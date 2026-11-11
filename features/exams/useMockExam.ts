@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Data } from "@/lib/core";
 import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
-import { findExamRecoveryCandidates, updateExamAnswerDraft, unansweredExamQuestionIndexes, type ExamAnswerDraft, type ExamRecoveryCandidate } from "@/lib/domain/exam-answer-progress";
+import { findExamRecoveryCandidates, updateExamAnswerDraft, unansweredExamQuestionIndexes, timedExamSubmitRetryDelay, type ExamAnswerDraft, type ExamRecoveryCandidate } from "@/lib/domain/exam-answer-progress";
 import type { MockExamView, MockExamResult } from "@/lib/domain/exam-types";
 
 type Props = {
@@ -36,6 +36,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     [error, setError] = useState(""),
     [now, setNow] = useState(Date.now()),
     [selectedResult, setSelectedResult] = useState<MockExamResult | null>(null),
+    [timeoutRetry, setTimeoutRetry] = useState({ attempts: 0, retryAt: 0 }),
     [recovery, setRecovery] = useState<{examId:string; moduleIndex:number;items:ExamRecoveryCandidate[]}|null>(null);
   const mounted = useRef(true);
   useEffect(() => {
@@ -58,6 +59,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     setNow(Date.now() + offset.current);
     setExam(response);
     setRecovery(null);
+    setTimeoutRetry({ attempts: 0, retryAt: 0 });
     // Only a trusted server transition replaces the current module's draft.
     answerDraft.current = response.module ? {
       examId: response.id,
@@ -178,6 +180,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       setSelectedResult(null);
       queue.current = Promise.resolve();
       timeoutSubmitted.current = "";
+      setTimeoutRetry({ attempts: 0, retryAt: 0 });
       answerDraft.current = null;
       current.current.onChange((d) => ({
         ...d,
@@ -280,8 +283,23 @@ export function useMockExam({ data, onChange, onToast }: Props) {
         );
         receive(response);
       } catch (error) {
-        setError((error as Error).message);
-        current.current.onToast((error as Error).message, true);
+        const message=(error as Error).message;
+        if (auto && mounted.current) {
+          // Never mark an expired module as submitted until the server
+          // confirms it. Retry with bounded backoff while this view exists.
+          timeoutSubmitted.current = "";
+          setTimeoutRetry(previous => {
+            const attempts = previous.attempts + 1;
+            return {
+              attempts,
+              retryAt: Date.now() + timedExamSubmitRetryDelay(attempts),
+            };
+          });
+          setError("Timed submission could not reach the exam server. SAT Studio will retry automatically; answers saved before time expired remain on the server. " + message);
+        } else {
+          setError(message);
+          current.current.onToast(message,true);
+        }
       } finally {
         submitting.current = false;
         setBusy(false);
@@ -293,9 +311,18 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     if (!active || !exam?.module || remaining !== 0 || busy) return;
     const key = `${active.id}:${exam.moduleIndex}`;
     if (timeoutSubmitted.current === key) return;
+    if (timeoutRetry.retryAt > Date.now()) {
+      const retryTimer = setTimeout(
+        () => setTimeoutRetry(previous => ({
+          ...previous, retryAt: 0,
+        })),
+        timeoutRetry.retryAt - Date.now(),
+      );
+      return () => clearTimeout(retryTimer);
+    }
     timeoutSubmitted.current = key;
     void submit(true);
-  }, [active?.id, exam?.moduleIndex, remaining, busy, submit]);
+  }, [active?.id, exam?.moduleIndex, remaining, busy, submit, timeoutRetry]);
   const restoreBrowserAnswers=async()=>{
     const session=current.current.data.activeExam;
     if (!session || !recovery || !exam?.module || busy ||

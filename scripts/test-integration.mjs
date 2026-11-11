@@ -259,6 +259,19 @@ try {
   assert.ok(ready, "Application startup timed out; run npm run build first.");
   const health = await request("/api/health");
   assert.equal(health.storageProvider, "redis");
+  // Release headers must protect browser accounts, exam access and grading UI.
+  const protectedResponse=await fetch(base+"/api/health");
+  assert.equal(protectedResponse.headers.get("x-frame-options"),"DENY");
+  assert.equal(protectedResponse.headers.get("x-content-type-options"),"nosniff");
+  assert.equal(protectedResponse.headers.get("referrer-policy"),
+    "strict-origin-when-cross-origin");
+  assert.match(protectedResponse.headers.get("content-security-policy")??"",
+    /frame-ancestors 'none'/);
+  assert.match(protectedResponse.headers.get("permissions-policy")??"",
+    /microphone=\(\)/);
+  assert.equal(protectedResponse.headers.get("cache-control"),"no-store");
+  assert.match(protectedResponse.headers.get("strict-transport-security")??"",
+    /max-age=31536000/);
   assert.equal(health.storageConnected, true);
   const student = await request("/api/auth/register", {
     method: "POST",

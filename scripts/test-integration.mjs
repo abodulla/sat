@@ -313,6 +313,18 @@ try {
   assert.equal(adminHealth.accountRole,"admin");
   assert.equal(typeof adminHealth.services.storageConnected,"boolean");
   await request("/api/question-bank",{user:"admin",status:403});
+  await request("/api/agent",{user:"admin",status:403});
+  await request("/api/agent",{
+    method:"POST",user:"admin",status:403,
+    body:{goal:"Analyze my SAT progress",history:[]},
+  });
+  await request("/api/extra-exams?exam=act&section=english",{
+    user:"admin",status:403,
+  });
+  await request("/api/extra-exams",{
+    method:"POST",user:"admin",status:403,
+    body:{exam:"act",section:"english",seconds:15,answers:{}},
+  });
   await request("/api/classrooms",{
     method:"POST",user:"admin",status:403,
     body:{action:"create",name:"Should not create"},

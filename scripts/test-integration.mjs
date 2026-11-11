@@ -1065,6 +1065,19 @@ try {
       `sat-studio:next:v2:mock-exam:${examId}`,
     );
     let submittedAnswers = answers;
+    if (moduleIndex === 1) {
+      // The browser only submits seven answers, but one more response
+      // was previously saved by the server. It must survive submission.
+      await examCall("POST",{
+        action:"save-one",moduleIndex,
+        questionId:answers[0].id,answer:2,
+      });
+      submittedAnswers=answers.slice(1);
+    }
+    if (moduleIndex === 2) {
+      // An intentional skip should still replace an autosaved option.
+      submittedAnswers=[{...answers[0],answer:-1},...answers.slice(1)];
+    }
     if (moduleIndex === 3) {
       const key = `sat-studio:next:v2:mock-exam:${examId}`;
       const stored = JSON.parse(values.get(key));
@@ -1109,6 +1122,10 @@ try {
         "An older module patch must never roll back module progress.");
     }
   }
+  assert.equal(exam.result.modules[1].review[0].selected,2,
+    "Partial final submissions must retain previously server-saved answers.");
+  assert.equal(exam.result.modules[2].review[0].selected,-1,
+    "Explicitly skipped questions must replace earlier server-saved answers.");
   assert.equal(exam.result.modules[3].timedOut, true);
   assert.ok(
     exam.result.modules[3].review.every((review) => review.selected === 0),

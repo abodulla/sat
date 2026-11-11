@@ -18,6 +18,7 @@ import type { FormEvent } from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
+import type { ExtraExam, ExtraSection } from "@/lib/domain/extra-exam-practice";
 export function useStudioController() {
   const [tutorQuestion, setTutorQuestion] = useState<string | null>(null);
   const [agentFocus, setAgentFocus] = useState<{questionId: string; version: number} | null>(null);
@@ -26,6 +27,7 @@ export function useStudioController() {
   >("study");
 
   const [page, setPage] = useState<Page>("dashboard");
+  const [extraExamFocus,setExtraExamFocus]=useState<{exam:ExtraExam;section:ExtraSection;version:number}|null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<{
     message: string;
@@ -132,6 +134,10 @@ export function useStudioController() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const openExtraExam=(exam:ExtraExam,section:ExtraSection)=>{
+    setExtraExamFocus(prev=>({exam,section,version:(prev?.version??0)+1}));
+    navigate("extra-exams");
+  };
   const saveTest = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const rw = Number(testInput.rw),
@@ -291,6 +297,8 @@ export function useStudioController() {
     }
   };
   return {
+    extraExamFocus,
+    openExtraExam,
     openAgentForMistake,
     agentFocus,
     openTutor,

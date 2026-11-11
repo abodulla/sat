@@ -25,7 +25,9 @@ export function CloudRecoveryBanner({
           Export your unsaved work before loading the latest cloud copy.
           If this browser has an unfinished SAT exam, SAT Studio will first
           verify its session with the exam server and preserve the resume
-          link when possible.
+          link when possible. The emergency unsaved-copy download may contain
+          an active exam resume token: keep it private and do not upload it
+          to GitHub, shared drives, or public chat.
         </p>
         <div className="cloud-recovery-actions">
           <button type="button" className="btn primary" onClick={()=>

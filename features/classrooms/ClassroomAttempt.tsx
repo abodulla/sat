@@ -12,6 +12,9 @@ export function ClassroomAttempt({
   section,
   difficulty,
   setResponses,
+  chooseAnswer,
+  answerSaveError,
+  answerSavesPending,
   submit,
   busy,
 }: Pick<
@@ -25,6 +28,9 @@ export function ClassroomAttempt({
   | "section"
   | "difficulty"
   | "setResponses"
+  | "chooseAnswer"
+  | "answerSaveError"
+  | "answerSavesPending"
   | "submit"
   | "busy"
 > & { activity: NonNullable<ClassroomsViewProps["activity"]> }) {
@@ -36,12 +42,20 @@ export function ClassroomAttempt({
       />
       <div className="academy-row" style={{ marginBottom: 18 }}>
         <span className="tag">
-          {Object.keys(responses).length} / {activity.questions.length} answered
+          {Object.values(responses).filter(value=>Number.isInteger(value)&&value>=0).length}
+          {" "}/ {activity.questions.length} answered
+        </span>
+        <span className="muted" role="status">
+          {answerSavesPending>0?"Saving quiz answers…":"Answers saved as you work"}
         </span>
         <span className={`academy-clock ${remaining < 60 ? "danger" : ""}`}>
           <Timer size={16} /> {secs(remaining)}
         </span>
       </div>
+      {answerSaveError && <div className="notice" role="alert">
+        {answerSaveError} Any answer you submit before the deadline is still
+        sent with the final submission.
+      </div>}
       {activity.questions.map((q, i) => (
         <section className="card academy-question" key={q.id}>
           <div className="academy-row">
@@ -57,8 +71,8 @@ export function ClassroomAttempt({
               <button
                 key={j}
                 className={`option ${responses[q.id] === j ? "selected" : ""}`}
-                onClick={() => setResponses((x) => ({ ...x, [q.id]: j }))}
-                disabled={remaining === 0}
+                onClick={() => chooseAnswer(q.id,j)}
+                disabled={remaining === 0 || busy}
               >
                 <span className="option-letter">
                   {String.fromCharCode(65 + j)}
@@ -71,8 +85,7 @@ export function ClassroomAttempt({
       ))}
       <div className="card academy-row">
         <span className="muted">
-          Unanswered questions are counted incorrect. Timer runs on the server,
-          including after refresh.
+          Answers are privately saved on the server and restored if you reopen this activity. Unanswered questions count incorrect. The timer continues after refresh.
         </span>
         <button
           className="btn primary"

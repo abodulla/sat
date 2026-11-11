@@ -1,11 +1,28 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
+import { createHash, scryptSync } from "node:crypto";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 
 // Isolated Redis REST fixture. No production accounts or external services are used.
 const values = new Map();
+// Preseed a trusted admin through server storage, never through public signup.
+const adminId = "123e4567-e89b-42d3-a456-426614174000";
+const adminEmail = "admin-fixture@example.test";
+const adminPassword = "admin-only-test-password";
+const adminSalt = "fixture-only-fixed-salt";
+const storagePrefix = "sat-studio:next:v2:";
+const emailDigest = createHash("sha256").update(adminEmail).digest("hex");
+values.set(storagePrefix+"email:"+emailDigest,JSON.stringify(adminId));
+values.set(storagePrefix+"user:"+adminId,JSON.stringify({
+  id:adminId,email:adminEmail,name:"Fixture Admin",
+  role:"instructor", // Persisted role must never grant teacher rights to admin.
+  createdAt:"2026-11-01T00:00:00.000Z",
+  passwordHash:adminSalt+":"+
+    scryptSync(adminPassword,adminSalt,64).toString("hex"),
+}));
+
 const expirations = new Map();
 const staleReads = new Map();
 const fixture = createServer(async (req, res) => {
@@ -112,6 +129,7 @@ const app = spawn(
       UPSTASH_REDIS_REST_URL: `http://127.0.0.1:${fixture.address().port}`,
       UPSTASH_REDIS_REST_TOKEN: "integration-fixture-only",
       INSTRUCTOR_INVITE_CODE: "integration-instructor-invitation",
+      SAT_ADMIN_ACCOUNT_IDS: adminId,
     },
     stdio: ["ignore", "pipe", "pipe"],
   },
@@ -284,6 +302,29 @@ try {
   assert.equal(actQuestions.questions.length,4);
   assert.ok(actQuestions.questions.every(q=>!("correct" in q)));
 
+  // Admin authorization must apply on the server, not only in the sidebar.
+  const adminSession=await request("/api/auth/login",{
+    method:"POST",user:"admin",status:200,
+    body:{email:adminEmail,password:adminPassword},
+  });
+  assert.equal(adminSession.user.role,"admin");
+  assert.equal((await request("/api/auth/me",{user:"admin"})).user.role,"admin");
+  const adminHealth=await request("/api/admin/overview",{user:"admin"});
+  assert.equal(adminHealth.accountRole,"admin");
+  assert.equal(typeof adminHealth.services.storageConnected,"boolean");
+  await request("/api/question-bank",{user:"admin",status:403});
+  await request("/api/classrooms",{
+    method:"POST",user:"admin",status:403,
+    body:{action:"create",name:"Should not create"},
+  });
+  await request("/api/classrooms",{
+    method:"POST",user:"admin",status:403,
+    body:{action:"join",code:"INVALID123"},
+  });
+  await request("/api/auth/activate-instructor",{
+    method:"POST",user:"admin",status:403,
+    body:{instructorCode:"integration-instructor-invitation"},
+  });
   // Only the owner of a question bank can read or change its contents.
   await request("/api/question-bank", {user:"student",status:403});
   const bankCreated = await request("/api/question-bank", {

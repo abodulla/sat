@@ -268,6 +268,9 @@ try {
     user:"student",
   });
   assert.equal(estQuestions.questions.length,4);
+  assert.equal(estQuestions.progress.exam,"est-i");
+  assert.equal(estQuestions.progress.sessions,0);
+  assert.ok(estQuestions.progress.sections.every(section=>section.accuracy===null));
   assert.ok(estQuestions.questions.every(q=>
     !("correct" in q) && !("explanation" in q)));
   await request("/api/extra-exams?exam=est-i&section=science",{
@@ -285,20 +288,27 @@ try {
   });
   assert.equal(estSaved.review.length,4);
   assert.equal(estSaved.attempt.total,4);
+  assert.equal(estSaved.progress.sessions,1);
+  const estLiteracy=estSaved.progress.sections.find(section=>section.section==="literacy");
+  assert.equal(estLiteracy.sessions,1);
+  assert.equal(estLiteracy.total,4);
+  assert.equal(estLiteracy.accuracy,Math.round(estSaved.attempt.correct/4*100));
   assert.ok(estSaved.review.every(q=>"correct" in q && q.explanation));
   assert.equal(
     (await request("/api/extra-exams?exam=est-i&section=literacy",{
       user:"student",
     })).recentAttempts.length,1,
   );
-  assert.equal(
-    (await request("/api/extra-exams?exam=est-i&section=literacy",{
-      user:"teacher",
-    })).recentAttempts.length,0,
-  );
+  const teacherEst=await request("/api/extra-exams?exam=est-i&section=literacy",{
+    user:"teacher",
+  });
+  assert.equal(teacherEst.recentAttempts.length,0);
+  assert.equal(teacherEst.progress.sessions,0);
   const estList=await request("/api/extra-exams?exam=est-i&section=literacy",{
     user:"student",
   });
+  assert.equal(estList.progress.sessions,1);
+  assert.equal(estList.progress.sections.find(section=>section.section==="math").accuracy,null);
   assert.equal(estList.recentAttempts[0].reviewAvailable,true);
   assert.equal(estList.recentAttempts[0].id,estSaved.attempt.id);
   assert.ok(!("review" in estList.recentAttempts[0]),

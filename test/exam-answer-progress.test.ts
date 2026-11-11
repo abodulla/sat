@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   isAnsweredExamQuestion,unansweredExamQuestionIndexes,updateExamAnswerDraft,
+  findExamRecoveryCandidates,
 } from "../lib/domain/exam-answer-progress.ts";
 import type { ExamPublicQuestion } from "../lib/domain/exam-types.ts";
 
@@ -43,4 +44,34 @@ test("rapid SAT answers accumulate in one synchronous draft before React rerende
   assert.deepEqual(nextModule.answers,{"math-0":2,"math-1":"4/3"});
   const nextExam=updateExamAnswerDraft(third,"exam-2",0,{},"rw-3",1);
   assert.deepEqual(nextExam.answers,{"rw-3":1});
+});
+
+
+test("SAT recovery offers browser-only and conflicting answers but never touches unassigned IDs",()=>{
+  const questions=[choice("rw-1"),choice("rw-2"),numeric];
+  const candidates=findExamRecoveryCandidates(questions,
+    {"rw-1":1,"math-1":"0.75"},
+    {"rw-1":2,"rw-2":3,"math-1":" 3/4 ","forged":0},
+  );
+  assert.deepEqual(candidates,[
+    {questionId:"rw-1",answer:2,replacesSavedAnswer:true},
+    {questionId:"rw-2",answer:3,replacesSavedAnswer:false},
+    {questionId:"math-1",answer:" 3/4 ",replacesSavedAnswer:true},
+  ]);
+  assert.deepEqual(findExamRecoveryCandidates(questions,
+    {"rw-1":2,"rw-2":3,"math-1":" 3/4 "},
+    {"rw-1":2,"rw-2":3,"math-1":" 3/4 "},
+  ),[]);
+});
+test("SAT recovery rejects malformed or skipped local values and never guesses missing answers",()=>{
+  const questions=[choice("a"),choice("b"),numeric];
+  assert.deepEqual(findExamRecoveryCandidates(questions,
+    {},{a:-1,b:9,"math-1":"not a numeric answer",unknown:1}),[]);
+  assert.deepEqual(findExamRecoveryCandidates(questions,
+    {"math-1":"2"}, {a:0,b:2,"math-1":"1".repeat(41)}),[
+    {questionId:"a",answer:0,replacesSavedAnswer:false},
+    {questionId:"b",answer:2,replacesSavedAnswer:false},
+  ]);
+  assert.deepEqual(findExamRecoveryCandidates([numeric],
+    {},{"math-1":"  "}),[]);
 });

@@ -21,6 +21,8 @@ export type Page =
   | "concepts"
   | "extra-exams"
   | "exams"
+  | "est-i"
+  | "act"
   | "methodology";
 export type SectionChoice = "rw" | "math" | "all";
 export type PracticeSetup = {

@@ -208,8 +208,19 @@ for (const stream of [app.stdout, app.stderr])
 const cookieJars = new Map();
 async function request(
   path,
-  { method = "GET", body, user = "guest", status = 200, ip } = {},
+  { method = "GET", body, user = "guest", status = 200, ip,
+    skipWorkspaceRevision = false } = {},
 ) {
+  // Existing fixtures previously used unversioned workspace writes. Mirror
+  // the current production browser adapter by reading a fresh revision first,
+  // except when explicitly testing a legacy/unsafe request.
+  let payload = body;
+  if (path === "/api/workspace" && method === "PUT" && body?.data &&
+      !Object.hasOwn(body, "expectedRevision") && !skipWorkspaceRevision &&
+      cookieJars.has(user)) {
+    const current = await request("/api/workspace", {user});
+    payload = {...body,expectedRevision:current.revision};
+  }
   const response = await fetch(base + path, {
     method,
     headers: {
@@ -219,7 +230,7 @@ async function request(
       cookie: cookieJars.get(user) ?? "",
       ...(ip ? { "x-real-ip": ip } : {}),
     },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
   });
   for (const cookie of response.headers.getSetCookie())
     if (cookie.startsWith("sat_session_next="))
@@ -638,6 +649,31 @@ try {
   });
   const versioned = await request("/api/workspace",{user:"student"});
   assert.equal(typeof versioned.revision,"string");
+  // Old browser tabs cannot silently replace confirmed SAT scores without
+  // naming the exact cloud revision they edited. This closes a real
+  // data-loss bypass in the compatibility endpoint.
+  const legacyPayload={data:{...versioned.data,target:1000}};
+  const unversioned=await request("/api/workspace",{
+    method:"PUT",user:"student",status:428,
+    skipWorkspaceRevision:true,body:legacyPayload,
+  });
+  assert.match(unversioned.error,/outdated|reload/i);
+  await request("/api/workspace",{
+    method:"PUT",user:"student",status:400,
+    skipWorkspaceRevision:true,
+    body:{...legacyPayload,expectedRevision:null},
+  });
+  await request("/api/workspace",{
+    method:"PUT",user:"student",status:400,
+    body:{...legacyPayload,expectedRevision:"malformed-revision"},
+  });
+  await request("/api/workspace",{
+    method:"PUT",user:"guest",status:401,
+    skipWorkspaceRevision:true,body:legacyPayload,
+  });
+  assert.deepEqual(await request("/api/workspace",{user:"student"}),versioned,
+    "Rejected legacy writes must never change confirmed cloud data.");
+
   const later = {...versioned.data,target:1460};
   const savedVersion = await request("/api/workspace",{method:"PUT",user:"student",
     body:{data:later,expectedRevision:versioned.revision}});
@@ -670,6 +706,17 @@ try {
     body:{data:newerSatProgress,expectedRevision:deviceA.revision},
   });
   assert.notEqual(deviceASaved.revision,deviceA.revision);
+  // A lagging legacy browser MUST be unable to bypass cross-device CAS.
+  await request("/api/workspace",{
+    method:"PUT",user:"student-device-2",status:428,
+    skipWorkspaceRevision:true,
+    body:{data:{...deviceB.data,target:1100}},
+  });
+  assert.deepEqual(
+    await request("/api/workspace",{user:"student-device-2"}),
+    {data:newerSatProgress,revision:deviceASaved.revision},
+    "Unversioned stale tab must not overwrite newer SAT progress.",
+  );
   await request("/api/workspace",{
     method:"PUT",user:"student-device-2",status:409,
     body:{data:{...deviceB.data,target:1250},expectedRevision:deviceB.revision},

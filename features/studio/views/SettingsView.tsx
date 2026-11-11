@@ -1,6 +1,7 @@
 "use client";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { fileDownload } from "@/lib/client/download";
+import { CloudBackupPanel } from "../CloudBackupPanel";
 import { csvExport } from "@/lib/core";
 import {
   Cloud,
@@ -160,6 +161,7 @@ export function SettingsView({
           </div>
         </section>
       </div>
+      {mode === "cloud" && accountRole !== "admin" && <CloudBackupPanel />}
       {mode === "cloud" && accountRole === "student" && (
         <section className="card" style={{ marginTop: 18 }}>
           <div className="card-title">

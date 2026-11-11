@@ -3,6 +3,7 @@ import { useEffect,useState } from "react";
 import { BookOpenCheck,CheckCircle2,Clock3,RefreshCcw } from "lucide-react";
 import type { ExtraExam,ExtraReview,ExtraSection } from "@/lib/domain/extra-exam-practice";
 import type { ExtraAttemptSummary } from "@/lib/domain/extra-exam-history";
+import type { ExtraExamProgress } from "@/lib/domain/extra-exam-insights";
 
 type PublicQuestion={
   id:string;exam:ExtraExam;section:ExtraSection;skill:string;passage:string;
@@ -23,6 +24,7 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
   const [questions,setQuestions]=useState<PublicQuestion[]>([]);
   const [answers,setAnswers]=useState<Record<string,number>>({});
   const [history,setHistory]=useState<ExtraAttemptSummary[]>([]);
+  const [progress,setProgress]=useState<ExtraExamProgress|null>(null);
   const [reviewedAttempt,setReviewedAttempt]=useState<ExtraAttemptSummary|null>(null);
   const [loadingReview,setLoadingReview]=useState<string|null>(null);
   const [review,setReview]=useState<ExtraReview[]|null>(null);
@@ -34,7 +36,7 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
   useEffect(()=>{
     if(mode!=="cloud"){setLoading(false);return;}
     let active=true;const controller=new AbortController();
-    setLoading(true);setError("");setReview(null);setReviewedAttempt(null);setAnswers({});setQuestions([]);
+    setLoading(true);setError("");setReview(null);setReviewedAttempt(null);setAnswers({});setQuestions([]);setProgress(null);
     const url="/api/extra-exams?exam="+encodeURIComponent(exam)+
       "&section="+encodeURIComponent(section);
     void fetch(url,{cache:"no-store",signal:controller.signal,
@@ -42,13 +44,14 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
       .then(async response=>{
         const data=await response.json();
         if(!response.ok)throw Error(data.error||"Practice unavailable.");
-        return data as {questions:PublicQuestion[];recentAttempts:ExtraAttemptSummary[]};
+        return data as {questions:PublicQuestion[];recentAttempts:ExtraAttemptSummary[];progress:ExtraExamProgress};
       })
       .then(data=>{
         if(!active)return;
         if(!Array.isArray(data.questions) || data.questions.length===0)
           throw Error("No original questions available in this section.");
         setQuestions(data.questions);setHistory(data.recentAttempts??[]);
+        setProgress(data.progress??null);
         setStart(Date.now());
       }).catch((err:unknown)=>{
         if(active)setError(err instanceof Error?err.message:"Practice unavailable.");
@@ -72,13 +75,14 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
         }),
       });
       const result=await response.json() as {
-        attempt?:ExtraAttemptSummary;review?:ExtraReview[];error?:string;
+        attempt?:ExtraAttemptSummary;review?:ExtraReview[];progress?:ExtraExamProgress;error?:string;
       };
       if(!response.ok||!result.attempt||!result.review)
         throw Error(result.error||"Your practice could not be saved.");
       setReview(result.review);
       setReviewedAttempt(result.attempt);
       setHistory(previous=>[result.attempt!,...previous].slice(0,10));
+      if(result.progress)setProgress(result.progress);
     }catch(err){
       setError(err instanceof Error?err.message:"Practice could not be saved.");
     }finally{setBusy(false);}
@@ -177,6 +181,48 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection=
           <BookOpenCheck size={17}/>{busy?"Saving results…":"Submit answers & see explanations"}
         </button>
       </section>}
+      <section className="card" aria-label={EXAM_LABELS[exam]+" practice progress"}>
+        <div className="card-title">
+          <div>
+            <h3>My {EXAM_LABELS[exam]} section progress</h3>
+            <p className="muted">
+              {progress?.sessions??0} saved sessions in the recent history window.
+              These are original mini-drills, not official exam score estimates.
+            </p>
+          </div>
+        </div>
+        <div className="grid" style={{gridTemplateColumns:"repeat(auto-fit,minmax(195px,1fr))"}}>
+          {progress?.sections.map(stat=><div className="range-visual"
+            key={stat.section} style={{display:"grid",alignItems:"stretch",gap:10,margin:0}}>
+            <div>
+              <h4>{LABELS[stat.section]}</h4>
+              <strong style={{display:"block",fontSize:23}}>
+                {stat.accuracy===null?"No data":stat.accuracy+"%"}
+              </strong>
+              <p className="muted" style={{fontSize:12}}>
+                {stat.sessions===0
+                  ?"Not attempted yet"
+                  :stat.correct+"/"+stat.total+" correct across "+stat.sessions+
+                    (stat.sessions===1?" attempt":" attempts")}
+              </p>
+            </div>
+            <div className="progress-track"
+              role="progressbar" aria-label={LABELS[stat.section]+" observed accuracy"}
+              aria-valuenow={stat.accuracy??0} aria-valuemin={0} aria-valuemax={100}>
+              <div style={{width:(stat.accuracy??0)+"%"}}/>
+            </div>
+            <button type="button" className="btn ghost small" disabled={busy}
+              onClick={()=>{setSection(stat.section);setReview(null);setReviewedAttempt(null);}}>
+              Practice {LABELS[stat.section]}
+            </button>
+          </div>)}
+        </div>
+        {!progress&&<p className="muted">Your saved progress is currently unavailable.</p>}
+        <p className="muted" style={{fontSize:12,marginTop:14}}>
+          Repeated attempts can include the same questions. Accuracy describes submitted answers only,
+          not mastery or a predicted EST/ACT score.
+        </p>
+      </section>
       <section className="card">
         <h3>My saved {EXAM_LABELS[exam]} practice</h3>
         {!history.length?<p className="muted">Your completed mini-drills will appear here.</p>:

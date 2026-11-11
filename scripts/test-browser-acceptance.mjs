@@ -4,6 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { readFile } from "node:fs/promises";
 
 export async function runSatBrowserAcceptance({
   base, studentEmail, studentPassword, teacherCookie, studentName, roomName, joinCode, quizTitle,
@@ -268,6 +269,28 @@ export async function runSatBrowserAcceptance({
     assert.ok((await student.locator(".exam-question .academy-choices .option").first()
       .getAttribute("class"))?.includes("selected"),
       "The same SAT exam answer should survive browser sign-out and re-login.");
+
+    // A normal JSON backup is safe to share privately and cannot transfer a
+    // live unfinished-exam capability. The actual server exam stays resumable.
+    await student.getByRole("button",{name:"Settings",exact:true}).click();
+    const backupDownload=student.waitForEvent("download");
+    await student.getByRole("button",{name:"Export JSON backup"}).click();
+    const safeDownload=await backupDownload;
+    assert.equal(safeDownload.suggestedFilename(),"sat-studio-backup.json");
+    const savedBackup=JSON.parse(await readFile(await safeDownload.path(),"utf8"));
+    assert.equal(savedBackup.activeExam,undefined,
+      "Manual progress exports must not leak temporary exam access tokens.");
+    assert.ok(Array.isArray(savedBackup.tests));
+    const serverStillHasExam=await student.evaluate(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      const stored=await response.json();
+      return Boolean(stored.data?.activeExam?.id &&
+        stored.data.activeExam.accessToken);
+    });
+    assert.equal(serverStillHasExam,true,
+      "A sanitized backup must not remove the active server exam.");
 
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
     console.log("PASS: Chromium student request, instructor approval, SAT quiz answer recovery, grading, feedback, and SAT-length exam reload.");

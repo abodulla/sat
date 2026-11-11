@@ -365,7 +365,7 @@ export async function runSatBrowserAcceptance({
     await mobileMenu.click();
     const mobileNav=restorePage.getByRole("navigation",{name:"Main navigation"});
     await mobileNav.getByRole("button",{name:"Mock Exams"}).click();
-    await restorePage.getByRole("heading",{name:"Mock Exams"}).waitFor();
+    await restorePage.getByRole("heading",{name:"Mock Exams",exact:true}).waitFor();
     assert.equal(await restorePage.getByRole("button",{
       name:"Open navigation",
     }).getAttribute("aria-expanded"),"false",

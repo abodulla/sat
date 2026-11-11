@@ -192,9 +192,33 @@ export async function runSatBrowserAcceptance({
     // the local copy before resolving the conflict. The independent exam
     // server answer must remain safe after the cloud workspace is refreshed.
     if(await resolveProtectedCloudCopy(student)){
+      const stateFromCloud=async()=>student.evaluate(async()=>{
+        const response=await fetch("/api/workspace",{
+          cache:"no-store",headers:{"X-SAT-Request":"1"},
+        });
+        const data=await response.json();
+        return {http:response.status,
+          hasActiveExam:Boolean(data.data?.activeExam),
+          examId:data.data?.activeExam?.id??null,
+          hasAccessToken:Boolean(data.data?.activeExam?.accessToken),
+          storedCount:data.data?.activeExam?.answers
+            ?Object.keys(data.data.activeExam.answers).length:0};
+      });
+      const beforeReload=await stateFromCloud();
       await student.reload({waitUntil:"domcontentloaded"});
       await student.getByRole("button",{name:"Mock Exams",exact:true}).click();
-      await student.locator(".exam-active-header").waitFor();
+      try {
+        await student.locator(".exam-active-header")
+          .waitFor({timeout:9000});
+      }catch{
+        const afterReload=await stateFromCloud();
+        const pageAlerts=await student.locator(".notice,[role=alert]").allTextContents();
+        const headings=await student.locator(".content h2,.content h3").allTextContents();
+        throw Error("SAT exam lost after browser cloud recovery. Before reload: "+
+          JSON.stringify(beforeReload)+" After reload: "+JSON.stringify(afterReload)+
+          " Alerts: "+JSON.stringify(pageAlerts.slice(0,5))+
+          " Headings: "+JSON.stringify(headings.slice(0,8)));
+      }
       assert.ok((await student.locator(".exam-question .academy-choices .option").first()
         .getAttribute("class"))?.includes("selected"),
         "Refreshing the cloud workspace must not erase server-confirmed exam answers.");

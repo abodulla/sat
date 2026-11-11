@@ -56,6 +56,13 @@ export async function runSatBrowserAcceptance({
         recoveryNetwork.push(response.request().method()+" "+
           response.status()+" "+new URL(response.url()).pathname);
     });
+    // Cancel must preserve the unsynced copy; only explicit acceptance may
+    // replace it with the server's latest confirmed workspace.
+    page.once("dialog",dialog=>{void dialog.dismiss();});
+    await banner.getByRole("button",{name:"Load latest cloud version"}).click();
+    assert.ok(await banner.isVisible(),
+      "Declining recovery must preserve the unsynced browser copy.");
+    page.once("dialog",dialog=>{void dialog.accept();});
     await banner.getByRole("button",{name:"Load latest cloud version"}).click();
     try {
       await banner.waitFor({state:"hidden",timeout:9000});

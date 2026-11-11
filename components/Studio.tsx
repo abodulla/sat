@@ -257,6 +257,7 @@ export default function Studio() {
               onChange={controller.changeData}
               onToast={controller.showToast}
               onFocus={controller.focusPractice}
+              onOpenExtraExam={controller.openExtraExam}
             />}
             {page === "calculator" && <CalculatorView />}
             {page === "settings" && <SettingsView {...viewProps} />}
@@ -292,7 +293,12 @@ export default function Studio() {
                 onFocus={controller.focusPractice}
               />
             )}
-            {page === "extra-exams" && <ExtraExamPracticePanel mode={mode}/>}
+            {page === "extra-exams" && <ExtraExamPracticePanel
+              key={controller.extraExamFocus?.version??"default"}
+              mode={mode}
+              initialExam={controller.extraExamFocus?.exam}
+              initialSection={controller.extraExamFocus?.section}
+            />}
             {page === "exams" && (
               <MockExamsPanel
                 onBookmark={controller.saveBookmark}

@@ -11,7 +11,7 @@ export class UnconfiguredStore implements KeyValueStore {
   ): Promise<void> {
     throw new Error("Cloud accounts are not configured.");
   }
-  async setIfAbsent(_key: string, _value: unknown): Promise<boolean> {
+  async setIfAbsent(_key: string, _value: unknown, _ttlSeconds?: number): Promise<boolean> {
     throw new Error("Cloud accounts are not configured.");
   }
   async delete(_key: string): Promise<void> {

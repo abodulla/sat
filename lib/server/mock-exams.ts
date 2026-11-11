@@ -264,8 +264,14 @@ export async function updateMockExam(
             }]);
             session.answers = { ...session.answers, ...changed };
           } else {
-            // Keep legacy whole-module save and final-submit compatibility.
-            session.answers = validateExamAnswers(assigned, input.answers);
+            // Older clients may send a full snapshot. During submission,
+            // retain valid server-confirmed answers not present in a partial
+            // browser snapshot, rather than silently deleting them.
+            // Explicit -1 / empty numeric input still clears an answer.
+            const checked = validateExamAnswers(assigned, input.answers);
+            session.answers = input.action === "submit"
+              ? { ...session.answers, ...checked }
+              : checked;
           }
         }
         if ((input.action === "save" || input.action === "save-one") && now >= deadline)

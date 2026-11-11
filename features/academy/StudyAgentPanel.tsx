@@ -48,6 +48,11 @@ const SUGGESTIONS = [
     goal: "Use get_recent_coaching_followup to compare my last completed AI teaching lesson with independently saved Practice Lab work after it. Keep the coaching score separate from learning evidence and recommend an appropriate next practice action.",
   },
   {
+    icon: GraduationCap,
+    label: "Analyze my EST I & ACT practice",
+    goal: "Call get_other_exam_progress to analyze only my saved original EST I and ACT mini-drills, explain which section has enough evidence to practice next and which lacks evidence, and make no official score predictions.",
+  },
+  {
     icon: Activity,
     label: "Analyze my progress",
     goal: "Read my recorded SAT scores and practice performance. Tell me which tested skill I should prioritize next, based on real evidence.",

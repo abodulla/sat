@@ -109,6 +109,51 @@ const fixture = createServer(async (req, res) => {
 });
 fixture.listen(0, "127.0.0.1");
 await once(fixture, "listening");
+// Local OpenAI-compatible model fixture. Exercises the authenticated Agent
+// route end to end, without real provider secrets, credits, or student records.
+const modelRequests = [];
+const modelFixture = createServer(async (req,res)=>{
+  try {
+    assert.equal(req.url,"/v1/chat/completions");
+    assert.equal(req.method,"POST");
+    assert.equal(req.headers.authorization,"Bearer isolated-fixture-only");
+    let raw="";
+    for await(const chunk of req)raw+=chunk;
+    assert.ok(raw.length<35_000);
+    const payload=JSON.parse(raw);
+    assert.equal(payload.model,"sat-fixture-agent");
+    assert.ok(Array.isArray(payload.tools)&&payload.tools.length>=5);
+    assert.ok(!raw.includes("student-test-password"),
+      "Model requests must never contain login credentials.");
+    assert.ok(!raw.includes("integration-instructor-invitation"),
+      "Model requests must never contain the instructor secret.");
+    const toolMessages=payload.messages.filter(message=>message.role==="tool");
+    modelRequests.push({
+      toolChoice:payload.tool_choice,
+      tools:toolMessages.length,
+      progressSnapshot:toolMessages.find(message=>
+        message.content?.includes("targetScore"))?.content??null,
+    });
+    const message=payload.tool_choice==="required" ?
+      {content:null,tool_calls:[{type:"function",id:"read_saved_sat",
+        function:{name:"get_progress_snapshot",arguments:"{}"}}]}:
+      payload.tool_choice==="auto" ?
+      {content:null,tool_calls:[{type:"function",id:"propose_safe_plan",
+        function:{name:"propose_study_plan",arguments:JSON.stringify({tasks:[{
+          title:"Practice original SAT reading evidence",
+          category:"Craft & Structure",estimatedMinutes:20,
+        }]})}}]}:
+      {content:"I read your saved SAT progress. Approve the drafted task to add it to your plan."};
+    res.writeHead(200,{"content-type":"application/json"});
+    res.end(JSON.stringify({choices:[{message}]}));
+  }catch{
+    res.writeHead(400,{"content-type":"application/json"});
+    res.end(JSON.stringify({error:"Invalid isolated model fixture request"}));
+  }
+});
+modelFixture.listen(0,"127.0.0.1");
+await once(modelFixture,"listening");
+
 const reservation = createServer();
 reservation.listen(0, "127.0.0.1");
 await once(reservation, "listening");
@@ -132,6 +177,10 @@ const app = spawn(
       ...process.env,
       NEXT_TELEMETRY_DISABLED: "1",
       OPENAI_API_KEY: "",
+      SAT_AGENT_TEST_MODE: "isolated-http-fixture",
+      SAT_AGENT_FIXTURE_URL:
+        "http://127.0.0.1:"+modelFixture.address().port+"/v1/chat/completions",
+      AI_GATEWAY_API_KEY: "",
       BLOB_READ_WRITE_TOKEN: "",
       BLOB_STORE_ID: "",
       VERCEL_OIDC_TOKEN: "",
@@ -1536,4 +1585,5 @@ try {
     await exited;
   }
   await new Promise((resolve) => fixture.close(resolve));
+  await new Promise((resolve) => modelFixture.close(resolve));
 }

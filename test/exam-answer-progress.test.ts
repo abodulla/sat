@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   isAnsweredExamQuestion,unansweredExamQuestionIndexes,updateExamAnswerDraft,
   findExamRecoveryCandidates,
+  timedExamSubmitRetryDelay,
 } from "../lib/domain/exam-answer-progress.ts";
 import type { ExamPublicQuestion } from "../lib/domain/exam-types.ts";
 
@@ -74,4 +75,14 @@ test("SAT recovery rejects malformed or skipped local values and never guesses m
   ]);
   assert.deepEqual(findExamRecoveryCandidates([numeric],
     {},{"math-1":"  "}),[]);
+});
+
+
+test("SAT timed module submit retries with bounded exponential backoff",()=>{
+  assert.deepEqual([1,2,3,4,5,6,7].map(timedExamSubmitRetryDelay),[
+    3000,6000,12000,24000,30000,30000,30000,
+  ]);
+  assert.equal(timedExamSubmitRetryDelay(0),3000);
+  assert.equal(timedExamSubmitRetryDelay(-4),3000);
+  assert.equal(timedExamSubmitRetryDelay(100),30000);
 });

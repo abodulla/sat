@@ -25,12 +25,21 @@ values.set(storagePrefix+"user:"+adminId,JSON.stringify({
 
 const expirations = new Map();
 const staleReads = new Map();
+let failNextWorkspaceWrite = false;
 const fixture = createServer(async (req, res) => {
   try {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const commandArgs = JSON.parse(raw);
     const [command, key, value, ...options] = commandArgs;
+    if (failNextWorkspaceWrite && command === "EVAL" &&
+      typeof commandArgs[3] === "string" &&
+      commandArgs[3].includes(":workspace:")) {
+      failNextWorkspaceWrite = false;
+      res.writeHead(503);
+      res.end(JSON.stringify({error:"Simulated temporary cloud storage failure"}));
+      return;
+    }
     if (expirations.has(key) && expirations.get(key) <= Date.now()) {
       values.delete(key);
       expirations.delete(key);
@@ -481,6 +490,29 @@ try {
   });
   assert.equal((await request("/api/workspace",{user:"student"})).data.target,1460);
   assert.notEqual(deviceBResolved.revision,deviceASaved.revision);
+  // Simulate a real failed cloud write. No unconfirmed SAT edit may
+  // appear in the database; retrying with the same revision must work.
+  const beforeFailure=await request("/api/workspace",{user:"student"});
+  const attemptedEdit={...beforeFailure.data,studyGoalMinutes:55};
+  failNextWorkspaceWrite=true;
+  await request("/api/workspace",{
+    method:"PUT",user:"student",status:503,
+    body:{data:attemptedEdit,expectedRevision:beforeFailure.revision},
+  });
+  const afterFailure=await request("/api/workspace",{user:"student-device-2"});
+  assert.equal(afterFailure.revision,beforeFailure.revision);
+  assert.equal(afterFailure.data.studyGoalMinutes,beforeFailure.data.studyGoalMinutes);
+  const confirmedRetry=await request("/api/workspace",{
+    method:"PUT",user:"student",
+    body:{data:attemptedEdit,expectedRevision:beforeFailure.revision},
+  });
+  assert.notEqual(confirmedRetry.revision,beforeFailure.revision);
+  assert.equal((await request("/api/workspace",{user:"student-device-2"})).data.studyGoalMinutes,55);
+  // Leave later integration tests on their original base workspace.
+  await request("/api/workspace",{
+    method:"PUT",user:"student",
+    body:{data:later,expectedRevision:confirmedRetry.revision},
+  });
 
   const room = await request("/api/classrooms", {
     method: "POST",

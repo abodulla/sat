@@ -305,7 +305,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
         setBusy(false);
       }
     },
-    [exam, receive],
+    [exam, receive, recovery],
   );
   useEffect(() => {
     if (!active || !exam?.module || remaining !== 0 || busy) return;

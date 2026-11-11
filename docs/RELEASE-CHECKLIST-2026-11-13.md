@@ -32,6 +32,10 @@ EST/ACT code without expanding it until the following SAT acceptance criteria pa
 - [x] Fix: per-question server autosave prevents stale whole-module saves from erasing other responses.
 - [x] Recovery: on reload, offer a choice between browser-only answer edits and the server copy, with no silent overwrites.
 - [x] Recovery: prohibit answer restoration after module expiry and preserve timed server submission.
+- [x] Chromium real-browser fixture: signed-in learner and instructor enrollments, SAT quiz autosave/reload, teacher feedback, SAT-length exam recovery, sign-out and reauthentication.
+- [x] Cloud recovery browser acceptance: explicit save-local-copy / discard confirmation and preservation of server-confirmed unfinished SAT exams.
+- [x] Authenticated AI Agent API fixture test: real HTTP transport to an isolated loopback provider, learner-scoped tools, prompt data isolation and approval-only task proposals.
+- [x] Auth security integration tests: distributed sign-in guesses limited per account, instructor invitations limited per signed-in learner.
 - [ ] Verify multiple browser sessions, slow connections, reload, deadline expiry and interrupted saves against the real hosted backend.
 - [x] SAT classroom quiz autosave: private per-student question drafts, reload/re-login recovery, CAS-safe concurrent writes, and no timer restart.
 - [x] Instructor assignment validation: reject requested question counts larger than the available original question set.
@@ -49,7 +53,7 @@ intact while SAT gets priority.
 
 ## Still required for a complete production school platform
 
-- [ ] Confirm a real AI model request succeeds with configured AI Gateway credentials, provider quota and authenticated test user. The current code supports tool calls but cannot guarantee a provider connection without configuration.
+- [ ] Confirm a real AI model request succeeds with configured AI Gateway credentials, provider quota and authenticated test user. Isolated provider integration tests are green, but a commercial model's live availability has NOT been verified.
 - [ ] Full administrator account provisioning, verified staff identity, audit logging, recovery, moderated permissions, and student privacy review. The current administrator page is an operational overview only.
 - [ ] Full-length timed EST I: current official outline is Literacy 85 questions/90 minutes and Math 50 questions/75 minutes, with optional essay. Create sufficient original licensed question banks before claiming exam equivalence.
 - [ ] Full-length enhanced ACT: current official core has English 50/35 min, Math 45/50 min, Reading 36/40 min; Science 40/40 min optional. Add full independent items, timer enforcement, section transitions, optional components, and realistic adaptive/non-adaptive settings before claiming simulation.

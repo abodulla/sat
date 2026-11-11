@@ -1396,6 +1396,39 @@ try {
   assert.equal(adaptiveView.result.modules.flatMap(m=>m.review).filter(q=>q.answerType==="numeric").length,12);
   assert.equal(new Set(adaptiveView.result.modules.flatMap(m=>m.review.map(q=>q.id))).size,98);
 
+  if (process.env.SAT_BROWSER_TESTS === "1") {
+    // An isolated learner takes the whole enrollment -> quiz -> feedback
+    // journey in Chromium. Production and real students are never accessed.
+    const browserStudentName = "Browser SAT Learner";
+    const browserQuizTitle = "Browser SAT acceptance quiz";
+    await request("/api/auth/register", {
+      method: "POST", user: "browser-student", status: 201,
+      body: {
+        name: browserStudentName, email: "browser-learner@example.test",
+        password: "browser-fixture-test-password", role: "student",
+      },
+    });
+    await request(`/api/classrooms/${room.id}/assignments`, {
+      method: "POST", user: "teacher", status: 201,
+      body: {
+        title: browserQuizTitle, description: "Real-browser acceptance checkpoint",
+        kind: "quiz", section: "math", difficulty: "all", count: 2,
+        durationMinutes: 25, materialsDeclaration: "original",
+        customQuestions: [], bankQuestionIds: [],
+      },
+    });
+    const { runSatBrowserAcceptance } = await import("./test-browser-acceptance.mjs");
+    await runSatBrowserAcceptance({
+      base,
+      studentCookie: cookieJars.get("browser-student"),
+      teacherCookie: cookieJars.get("teacher"),
+      studentName: browserStudentName,
+      roomName: room.name,
+      joinCode: room.code,
+      quizTitle: browserQuizTitle,
+    });
+  }
+
   await request("/api/auth/activate-instructor", {
     method: "POST",
     user: "student",

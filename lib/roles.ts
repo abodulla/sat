@@ -1,5 +1,5 @@
 /** Account permissions are persistent, independent of per-classroom membership. */
-export type AccountRole = "student" | "instructor";
+export type AccountRole = "student" | "instructor" | "admin";
 export const isInstructor = (role: AccountRole | null | undefined): boolean =>
   role === "instructor";
 export const canCreateClassroom = isInstructor;

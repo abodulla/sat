@@ -58,14 +58,14 @@ test("agent validates exact skills, schedule bounds, durations and duplicates in
     category:"Craft & Structure",estimatedMinutes:25,scheduledFor:"2026-11-10",
   }];
   assert.deepEqual(validateAgentTasks({tasks},"2026-11-09"),tasks);
-  assert.throws(()=>validateAgentTasks({tasks:[]}),/between one and five/);
-  assert.throws(()=>validateAgentTasks({tasks:tasks.concat(tasks)}),/duplicate/i);
-  assert.throws(()=>validateAgentTasks({tasks:[{...tasks[0],category:"Admin"}]}),/unknown skill/);
-  assert.throws(()=>validateAgentTasks({tasks:[{...tasks[0],estimatedMinutes:400}]}),/5–75/);
-  assert.throws(()=>validateAgentTasks({tasks:[{...tasks[0],scheduledFor:"2026-11-08"}]}),/next 21 days/);
-  assert.throws(()=>validateAgentTasks({tasks:[{...tasks[0],scheduledFor:"2026-11-31"}]}),/next 21 days/);
-  assert.throws(()=>validateAgentTasks({tasks:[{...tasks[0],scheduledFor:"2026-12-30"}]}),/next 21 days/);
-  assert.throws(()=>validateAgentTasks({tasks:[{...tasks[0],title:"Unsafe\nline"}]}),/one line/);
+  assert.throws(()=>validateAgentTasks({tasks:[]}, "2026-11-09"),/between one and five/);
+  assert.throws(()=>validateAgentTasks({tasks:tasks.concat(tasks)}, "2026-11-09"),/duplicate/i);
+  assert.throws(()=>validateAgentTasks({tasks:[{...tasks[0],category:"Admin"}]}, "2026-11-09"),/unknown skill/);
+  assert.throws(()=>validateAgentTasks({tasks:[{...tasks[0],estimatedMinutes:400}]}, "2026-11-09"),/5–75/);
+  assert.throws(()=>validateAgentTasks({tasks:[{...tasks[0],scheduledFor:"2026-11-08"}]}, "2026-11-09"),/next 21 days/);
+  assert.throws(()=>validateAgentTasks({tasks:[{...tasks[0],scheduledFor:"2026-11-31"}]}, "2026-11-09"),/next 21 days/);
+  assert.throws(()=>validateAgentTasks({tasks:[{...tasks[0],scheduledFor:"2026-12-30"}]}, "2026-11-09"),/next 21 days/);
+  assert.throws(()=>validateAgentTasks({tasks:[{...tasks[0],title:"Unsafe\nline"}]}, "2026-11-09"),/one line/);
 });
 
 test("agent's real progress snapshot never sends freeform profile notes or invented test scores",()=>{

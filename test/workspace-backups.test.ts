@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   eligibleWorkspaceBackupDates,
   safeWorkspaceBackupData,
+  mergeRestoredWorkspaceKeepingActiveExam,
   validWorkspaceBackupDate,
   WORKSPACE_BACKUP_DAYS,
   WORKSPACE_BACKUP_TTL_SECONDS,
@@ -46,4 +47,30 @@ test("cloud recovery archives do not preserve live exam access tokens",()=>{
   archive.tests[0].notes="Updated later";
   assert.equal(data.tests[0].notes,"Private notebook",
     "Backup must not mutate the caller's original progress.");
+});
+
+test("restoring older SAT history never discards the current unfinished exam",()=>{
+  const activeExam={
+    id:"12345678-1234-1234-1234-123456789abc",
+    accessToken:"a".repeat(64),answers:{"rw-1":2},
+    questionIndex:4,
+  };
+  const current={...emptyData(),target:1520,activeExam};
+  const historical={...emptyData(),target:1350,
+    tests:[{id:"old",date:"2026-11-10",rw:570,math:630,
+      mistakes:{},source:"original",notes:"Saved review"}]};
+  const restored=mergeRestoredWorkspaceKeepingActiveExam(historical,current);
+  assert.equal(restored.target,1350);
+  assert.equal(restored.tests[0].id,"old");
+  assert.deepEqual(restored.activeExam,activeExam);
+  assert.equal(historical.activeExam,undefined,
+    "The historical file must not be mutated with live access tokens.");
+  // A truly new account has no current exam capability to preserve.
+  assert.deepEqual(mergeRestoredWorkspaceKeepingActiveExam(historical,emptyData()),historical);
+  const maliciousHistorical={...historical,activeExam:{
+    ...activeExam,id:"99999999-9999-9999-9999-999999999999",
+  }};
+  assert.deepEqual(mergeRestoredWorkspaceKeepingActiveExam(
+    maliciousHistorical,current).activeExam,activeExam,
+    "Imported data cannot replace a currently active exam capability.");
 });

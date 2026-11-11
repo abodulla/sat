@@ -43,13 +43,17 @@ export class RedisStore implements KeyValueStore {
     if (ttlSeconds) args.push("EX", ttlSeconds);
     await this.command(...args);
   }
-  async setIfAbsent(key: string, value: unknown) {
+  async setIfAbsent(key: string, value: unknown, ttlSeconds?: number) {
+    if (ttlSeconds !== undefined &&
+      (!Number.isInteger(ttlSeconds) || ttlSeconds < 1))
+      throw new TypeError("Storage expiry must be a positive integer.");
     return (
       (await this.command<string | null>(
         "SET",
         PREFIX + key,
         JSON.stringify(value),
         "NX",
+        ...(ttlSeconds ? ["EX", ttlSeconds] : []),
       )) === "OK"
     );
   }

@@ -52,7 +52,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     submitting = useRef(false),
     timeoutSubmitted = useRef("");
   const active = data.activeExam;
-  const receive = useCallback((response: MockExamView) => {
+  const receive = useCallback((response: MockExamView, preserveBrowserCopy = false) => {
     if (!mounted.current) return;
     offset.current = Date.parse(response.serverNow) - Date.now();
     setNow(Date.now() + offset.current);
@@ -93,7 +93,12 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       );
     } else
       current.current.onChange((d) =>
-        d.activeExam?.id === response.id
+        // Don't overwrite the browser copy or trigger a cloud save before
+        // the learner chooses recovery vs. server state.
+        preserveBrowserCopy && d.activeExam?.id === response.id &&
+          (d.activeExam.moduleIndex??0)===response.moduleIndex
+          ? d
+          : d.activeExam?.id === response.id
           ? {
               ...d,
               activeExam: {
@@ -133,7 +138,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
               response.module.questions,response.module.answers,local.answers,
             )
           : [];
-        receive(response);
+        receive(response,candidates.length>0);
         if (candidates.length)
           setRecovery({
             examId:response.id,moduleIndex:response.moduleIndex,items:candidates,
@@ -327,6 +332,23 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       setBusy(false);
     }
   };
+  const keepServerAnswers=async()=>{
+    const session=current.current.data.activeExam;
+    if (!recovery || !session || busy || session.id!==recovery.examId)return;
+    setBusy(true);setError("");
+    try{
+      // Always fetch the latest server view rather than committing a stale
+      // GET response from the time the recovery prompt was first displayed.
+      const latest=await examRequest<MockExamView>(
+        `/api/exams/${session.id}`,session.accessToken,
+      );
+      receive(latest);
+    }catch(error){
+      setError((error as Error).message);
+    }finally{
+      setBusy(false);
+    }
+  };
   const resumeAfterBreak = async () => {
     const session = current.current.data.activeExam;
     if (!session || !exam?.breakUntil || exam.module || breakRemaining > 0 || busy) return;
@@ -389,7 +411,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     breakRemaining,
     recovery,
     restoreBrowserAnswers,
-    keepServerAnswers:()=>setRecovery(null),
+    keepServerAnswers,
     resumeAfterBreak,
     start,
     answer,

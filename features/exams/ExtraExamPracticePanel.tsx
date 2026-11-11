@@ -31,7 +31,7 @@ export function ExtraExamPracticePanel({mode}:{mode:string}) {
   useEffect(()=>{
     if(mode!=="cloud"){setLoading(false);return;}
     let active=true;const controller=new AbortController();
-    setLoading(true);setError("");setReview(null);setAnswers({});
+    setLoading(true);setError("");setReview(null);setAnswers({});setQuestions([]);
     const url="/api/extra-exams?exam="+encodeURIComponent(exam)+
       "&section="+encodeURIComponent(section);
     void fetch(url,{cache:"no-store",signal:controller.signal,

@@ -9,9 +9,10 @@ import { VocabularyPanel } from "@/features/study/VocabularyPanel";
 import { ConceptLibraryPanel } from "@/features/study/ConceptLibraryPanel";
 import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
 import { ExtraExamPracticePanel } from "@/features/exams/ExtraExamPracticePanel";
+import { ExamTrackPanel } from "@/features/exams/ExamTrackPanel";
 import { AdminOverview,InstructorOverview } from "@/features/studio/views/RoleDashboard";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
-import { PanelLeftClose, PanelLeftOpen, LogOut, Menu, MessageCircle, Plus } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, LogOut, Menu, MessageCircle, Plus, ChevronDown, ChevronRight } from "lucide-react";
 import { navigationForRole, PAGE_LABELS } from "@/features/studio/navigation";
 import { CommandPalette } from "@/features/studio/CommandPalette";
 
@@ -33,6 +34,7 @@ import { StudyAgentPanel } from "@/features/academy/StudyAgentPanel";
 export default function Studio() {
   const controller = useStudioController();
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const [moreToolsOpen,setMoreToolsOpen]=useState(false);
   const {
     mode,
     data,
@@ -96,8 +98,16 @@ export default function Studio() {
           <nav className="nav" aria-label="Main navigation">
             {navigationForRole(accountRole).map((group) => (
               <div className="nav-group" key={group.label}>
-                <div className="nav-group-label">{group.label}</div>
-                {group.items.map(({ id, label, icon: Icon }) => (
+                {group.label==="MORE TOOLS"
+                  ?<button type="button" className="nav-group-label"
+                    aria-expanded={moreToolsOpen}
+                    onClick={()=>setMoreToolsOpen(value=>!value)}
+                    style={{display:"flex",gap:8,alignItems:"center",width:"100%",cursor:"pointer",background:"transparent",border:0}}>
+                    {moreToolsOpen?<ChevronDown size={14}/>:<ChevronRight size={14}/>}
+                    MORE TOOLS
+                  </button>
+                  :<div className="nav-group-label">{group.label}</div>}
+                {(group.label!=="MORE TOOLS"||moreToolsOpen)&&group.items.map(({ id, label, icon: Icon }) => (
                   <button
                     key={id}
                     className={`nav-btn ${page === id ? "active" : ""}`}
@@ -310,6 +320,20 @@ export default function Studio() {
                 onFocus={controller.focusPractice}
               />
             )}
+            {page === "est-i" && <ExamTrackPanel
+              key={"est-i-"+(controller.extraExamFocus?.exam==="est-i"?controller.extraExamFocus.version:"main")}
+              exam="est-i"
+              mode={mode}
+              initialSection={controller.extraExamFocus?.exam==="est-i"?controller.extraExamFocus.section:undefined}
+              initialTab={controller.extraExamFocus?.exam==="est-i"?"drills":"exam"}
+            />}
+            {page === "act" && <ExamTrackPanel
+              key={"act-"+(controller.extraExamFocus?.exam==="act"?controller.extraExamFocus.version:"main")}
+              exam="act"
+              mode={mode}
+              initialSection={controller.extraExamFocus?.exam==="act"?controller.extraExamFocus.section:undefined}
+              initialTab={controller.extraExamFocus?.exam==="act"?"drills":"exam"}
+            />}
             {page === "extra-exams" && <ExtraExamPracticePanel
               key={controller.extraExamFocus?.version??"default"}
               mode={mode}

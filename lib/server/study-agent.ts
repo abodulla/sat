@@ -7,6 +7,7 @@ import { extraExamProgressSnapshot } from "../domain/extra-exam-insights.ts";
 import { proposeAgentPractice } from "../domain/agent-practice.ts";
 import { buildAdaptiveLearningPath } from "../domain/agent-learning-path.ts";
 import { getUserCoachFollowup } from "./agent-followup";
+import { createAgentModelCall, type StudyAgentProvider } from "../domain/agent-provider.ts";
 import { agentReviewedMistake, agentMasteryRecovery, agentMistakeReflectionPatterns } from "../domain/agent-mastery.ts";
 import {
   AGENT_CATEGORIES,
@@ -16,9 +17,6 @@ import {
   runStudyAgent,
   validateAgentTasks,
   type AgentInput,
-  type AgentModelCall,
-  type AgentModelResponse,
-  type AgentToolCall,
   type AgentToolExecutor,
 } from "../domain/study-agent.ts";
 
@@ -227,12 +225,7 @@ const AGENT_SYSTEM_INSTRUCTION = [
   "Be clear, concise and useful. Answer in the learner's language and highlight what tools actually found.",
 ].join("\n");
 
-type Provider = {
-  endpoint: string;
-  token: string;
-  model: string;
-};
-export function studyAgentProvider(): Provider | null {
+export function studyAgentProvider(): StudyAgentProvider | null {
   const gatewayToken = process.env.AI_GATEWAY_API_KEY ||
     process.env.VERCEL_OIDC_TOKEN;
   if (gatewayToken) return {
@@ -249,52 +242,6 @@ export function studyAgentProvider(): Provider | null {
     model: process.env.OPENAI_AGENT_MODEL ?? process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
   };
   return null;
-}
-
-function modelCall(provider: Provider): AgentModelCall {
-  return async (messages, toolChoice): Promise<AgentModelResponse> => {
-    const response = await fetch(provider.endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + provider.token,
-      },
-      body: JSON.stringify({
-        model: provider.model,
-        messages,
-        tools: TOOLS,
-        tool_choice: toolChoice,
-        max_completion_tokens: 1300,
-        // Keep tool reasoning bounded so one learner cannot generate an
-        // unlimited bill or a never-ending workflow.
-        parallel_tool_calls: true,
-      }),
-      signal: AbortSignal.timeout(15000),
-      cache: "no-store",
-    });
-    if (!response.ok) {
-      // Never expose model credentials, provider payloads or student data.
-      throw Error("The AI model service is unavailable or out of credits.");
-    }
-    const payload = await response.json() as {
-      choices?: {
-        message?: {
-          content?: string | null;
-          tool_calls?: AgentToolCall[];
-        };
-      }[];
-    };
-    const message = payload.choices?.[0]?.message;
-    if (!message || (typeof message.content !== "string" &&
-        !Array.isArray(message.tool_calls)))
-      throw Error("The AI model returned no usable response.");
-    return {
-      content: typeof message.content === "string" ? message.content : null,
-      ...(Array.isArray(message.tool_calls) ? {
-        tool_calls: message.tool_calls,
-      } : {}),
-    };
-  };
 }
 
 function toolsForUser(workspace: Data, userId: string): AgentToolExecutor {
@@ -424,7 +371,7 @@ export async function executeStudyAgent(workspace: Data, input: AgentInput, user
   return runStudyAgent(
     input,
     AGENT_SYSTEM_INSTRUCTION + "\nToday (UTC): " + today,
-    modelCall(provider),
+    createAgentModelCall(provider, TOOLS),
     toolsForUser(workspace,userId),
   );
 }

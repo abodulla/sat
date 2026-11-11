@@ -5,6 +5,7 @@ import { recoveryKey, recoveryPayload, readRecoveryPayload } from "@/lib/client/
 import { createWriteQueue } from "@/lib/client/write-queue";
 import type { Data } from "@/lib/core";
 import { demoData, emptyData, parseImport, validTarget } from "@/lib/core";
+import { mergeRestoredWorkspaceKeepingActiveExam } from "@/lib/domain/workspace-backups";
 import type { AccountRole } from "@/lib/roles";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -438,10 +439,15 @@ export function useWorkspace({
       if (file.size > 2 * 1024 * 1024)
         throw Error("Backup is too large (max 2 MiB).");
       const imported = parseImport(JSON.parse(await file.text()));
-      if (!confirm("Replace your current progress with this backup?")) return;
-      setData(imported);
-      setProfileName(imported.name);
-      setProfileTarget(String(imported.target));
+      if (!confirm(
+        "Replace your saved progress with this backup? This keeps any current unfinished SAT exam, but may replace newer scores and study tasks. Download your current JSON backup first if needed.",
+      )) return;
+      const restored = mode === "cloud"
+        ? mergeRestoredWorkspaceKeepingActiveExam(imported,data)
+        : imported;
+      setData(restored);
+      setProfileName(restored.name);
+      setProfileTarget(String(restored.target));
       showToast(mode === "cloud"
         ? "Backup loaded in this browser. Cloud sync is pending—wait for Cloud synced before leaving."
         : "Backup restored successfully.");

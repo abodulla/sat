@@ -329,19 +329,61 @@ export function useWorkspace({
       const result = await req<{data: Data; revision: string}>("/api/workspace");
       if (!result.revision || !result.data)
         throw new Error("The latest cloud workspace could not be verified.");
+      let restored = result.data;
+      let confirmedRevision = result.revision;
+      // A cloud conflict can involve an unfinished exam capability that
+      // exists only in the protected browser copy. Unlike a stale score or
+      // plan, an active server session is independently verifiable.
+      const localExam = data?.activeExam;
+      if (localExam && !restored.activeExam &&
+          /^[a-zA-Z0-9-]{10,100}$/.test(localExam.id)) {
+        const response = await fetch("/api/exams/"+encodeURIComponent(localExam.id),{
+          headers:{
+            "X-SAT-Request":"1",
+            "X-Exam-Token":localExam.accessToken,
+          },
+          cache:"no-store",
+          signal:AbortSignal.timeout(8000),
+        });
+        if (response.ok) {
+          const verified = await response.json() as {
+            id:string;moduleIndex:number;result?:unknown;
+            module?:{answers:Record<string,number|string>}|null;
+          };
+          if(verified.id===localExam.id && !verified.result){
+            // Restore only the verified session pointer and server-confirmed
+            // answers. All other progress comes from the latest cloud copy.
+            restored={...restored,activeExam:{
+              ...localExam,
+              moduleIndex:verified.moduleIndex,
+              answers:verified.module?.answers??{},
+            }};
+            const saved=await req<{revision:string}>("/api/workspace","PUT",{
+              data:restored,expectedRevision:result.revision,
+            });
+            confirmedRevision=saved.revision;
+          }
+        }else if(response.status>=500){
+          // Do not discard a recoverable browser exam if verification is
+          // temporarily unavailable; keep the conflict and offer retry.
+          throw Error("Could not verify your active SAT exam. Retry cloud recovery after the exam service responds.");
+        }
+      }
       if (cloudAccountId.current) {
         try { localStorage.removeItem(recoveryKey(cloudAccountId.current)); } catch {}
       }
       cloudSkip.current = true;
-      revisionRef.current = result.revision;
+      revisionRef.current = confirmedRevision;
       cloudBlocked.current = false;
-      setData(result.data);
-      setProfileName(result.data.name);
-      setProfileTarget(String(result.data.target));
+      setData(restored);
+      setProfileName(restored.name);
+      setProfileTarget(String(restored.target));
       setCloudConflict(null);
       setCloudSaveError(null);
       setSaving(false);
-      showToast("Latest cloud workspace loaded. Saving is available again.");
+      showToast(restored !== result.data
+        ? "Latest cloud workspace loaded. Your verified unfinished SAT exam was preserved."
+        : "Latest cloud workspace loaded. Saving is available again.");
     } catch (error) {
       showToast(`Cloud reload failed: ${(error as Error).message}`, true);
     } finally {

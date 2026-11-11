@@ -119,6 +119,10 @@ export function useStudioController() {
   );
   const completed = data?.tasks.filter((t) => t.done).length ?? 0;
   const navigate = (to: Page) => {
+    if(accountRole==="admin" && to!=="dashboard" && to!=="settings") {
+      showToast("This page belongs to the student or instructor workspace.",true);
+      return;
+    }
     setPage(to);
     setMobileOpen(false);
     if (to !== "practice") {

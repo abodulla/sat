@@ -29,7 +29,7 @@ const clock = (seconds: number) =>
 export function MockExamsPanel(props: Props) {
   const { data } = props;
   const controller = useMockExam(props);
-  const { exam, busy, error, remaining, breakRemaining, selectedResult } = controller;
+  const { exam, busy, error, remaining, breakRemaining, selectedResult, recovery } = controller;
   const module = exam?.module;
   const focusReport = selectedResult ? examFocusReport(selectedResult) : null;
   const questionIndex = Math.min(
@@ -183,6 +183,33 @@ export function MockExamsPanel(props: Props) {
             {error}
           </div>
         )}
+        {recovery && module && (
+          <section className="card" role="alert" aria-label="Recover exam answers">
+            <h3>Unsynced answers found in this browser</h3>
+            <p className="muted">
+              This browser has {recovery.items.length} answer{recovery.items.length===1?"":"s"}
+              {" "}that differ from the exam server. Choose which copy to use before
+              continuing. We won't overwrite saved answers automatically.
+              {recovery.items.some(item=>item.replacesSavedAnswer)
+                ? " Some server answers are already filled and may be replaced if you restore."
+                : " These answers are missing from the server's saved copy."}
+            </p>
+            <div className="exam-question-actions">
+              <button className="btn primary" type="button" disabled={busy||remaining===0}
+                onClick={()=>void controller.restoreBrowserAnswers()}>
+                {busy?"Restoring…":"Restore browser answers"}
+              </button>
+              <button className="btn ghost" type="button" disabled={busy}
+                onClick={controller.keepServerAnswers}>
+                Keep server answers
+              </button>
+            </div>
+            <Note>
+              Recovery is only possible before the module deadline.
+              Only answers confirmed by the server before time expires count.
+            </Note>
+          </section>
+        )}
         {!module && exam?.breakUntil ? (
           <section className="card exam-question" aria-label="Scheduled exam break">
             <span className="tag lime">READING & WRITING COMPLETE</span>
@@ -288,7 +315,7 @@ export function MockExamsPanel(props: Props) {
                     className="btn ghost small"
                     type="button"
                     aria-pressed={flaggedIds.includes(question.id)}
-                    disabled={remaining === 0 || busy}
+                    disabled={remaining === 0 || busy || Boolean(recovery)}
                     onClick={() => controller.toggleFlag(question.id)}
                   >
                     <Flag size={15} />
@@ -311,7 +338,7 @@ export function MockExamsPanel(props: Props) {
                       placeholder="e.g. 3/4 or 0.75"
                       value={typeof data.activeExam?.answers[question.id] === "string"
                         ? data.activeExam.answers[question.id] as string : ""}
-                      disabled={busy || remaining === 0}
+                      disabled={busy || remaining === 0 || Boolean(recovery)}
                       onChange={event => controller.answer(question.id, event.target.value)}
                     />
                   </label>
@@ -352,7 +379,7 @@ export function MockExamsPanel(props: Props) {
                   )}
                   <button
                     className="btn primary"
-                    disabled={busy}
+                    disabled={busy || Boolean(recovery)}
                     onClick={() => void controller.submit(remaining === 0)}
                   >
                     {busy

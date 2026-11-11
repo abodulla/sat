@@ -157,8 +157,24 @@ export async function runSatBrowserAcceptance({
 
     // Verify session termination and reauthentication don't discard a
     // server-confirmed SAT attempt. This exercises real UI login/logout.
+    const logoutNetwork=[];
+    student.on("response",response=>{
+      if (/\/api\/(?:auth\/logout|workspace)/.test(response.url()))
+        logoutNetwork.push(response.request().method()+" "+response.status()+
+          " "+new URL(response.url()).pathname);
+    });
     await student.getByRole("button", { name: "Sign out" }).click();
-    await student.getByRole("heading", { name: "Welcome back" }).waitFor();
+    try {
+      await student.getByRole("heading", { name: "Welcome back" })
+        .waitFor({ timeout: 9000 });
+    } catch {
+      const errors=await student.locator(".notice,[role=alert],.toast").allTextContents();
+      const status=await student.locator(".topbar").allTextContents();
+      throw Error("SAT browser sign-out was blocked. Notices: "+
+        JSON.stringify(errors.slice(0,5))+"; Status: "+
+        JSON.stringify(status.slice(0,2))+"; Network: "+
+        JSON.stringify(logoutNetwork.slice(-10)));
+    }
     await student.getByLabel("Email address").fill(studentEmail);
     await student.getByLabel("Password").fill(studentPassword);
     await student.getByRole("button", { name: "Sign in to SAT Studio" }).click();

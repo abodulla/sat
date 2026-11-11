@@ -27,3 +27,25 @@ test("agent exam snapshot handles absent and malformed practice safely",()=>{
   assert.equal(report.exams[0].sessions,0);
   assert.equal(report.exams[1].sessions,1);
 });
+
+test("section analytics weight actual question totals rather than averaging session percentages",()=>{
+  const two=[
+    {id:"a",exam:"act" as const,section:"reading" as const,date:"2026-11-11",
+      correct:1,total:4,seconds:40},
+    {id:"b",exam:"act" as const,section:"reading" as const,date:"2026-11-11",
+      correct:3,total:3,seconds:40},
+    {id:"c",exam:"est-i" as const,section:"math" as const,date:"2026-11-11",
+      correct:4,total:4,seconds:40},
+  ];
+  const report=extraExamProgressSnapshot(two);
+  const act=report.exams.find(item=>item.exam==="act")!;
+  const reading=act.sections.find(item=>item.section==="reading")!;
+  assert.equal(reading.sessions,2);
+  assert.equal(reading.correct,4);
+  assert.equal(reading.total,7);
+  assert.equal(reading.accuracy,57);
+  assert.equal(act.sessions,2);
+  const est=report.exams.find(item=>item.exam==="est-i")!;
+  assert.equal(est.sessions,1);
+  assert.equal(est.sections.find(item=>item.section==="math")!.accuracy,100);
+});

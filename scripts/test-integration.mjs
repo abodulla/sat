@@ -1681,7 +1681,7 @@ try {
   });
   const attemptClockKey=storagePrefix+"academy-attempt:"+
     room.id+":"+timedId+":"+student.user.id;
-  values.set(attemptClockKey,new Date(Date.now()-70_000).toISOString());
+  values.set(attemptClockKey,JSON.stringify(new Date(Date.now()-70_000).toISOString()));
   const timeoutView=await request(`/api/classrooms/${room.id}/attempt`,{
     method:"POST",user:"student",
     body:{action:"start",assignmentId:timedId},
@@ -1806,7 +1806,7 @@ try {
         const key=storagePrefix+"academy-attempt:"+room.id+":"+
           browserTimedQuiz.id+":"+browserStudent.user.id;
         assert.ok(values.has(key),"Browser timed quiz must have started.");
-        values.set(key,new Date(Date.now()-65_000).toISOString());
+        values.set(key,JSON.stringify(new Date(Date.now()-65_000).toISOString()));
       },
       expireCurrentSatModule: async (id) => {
         const key=storagePrefix+"mock-exam:"+id;

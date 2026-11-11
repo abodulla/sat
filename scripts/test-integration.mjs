@@ -451,6 +451,37 @@ try {
   await request("/api/workspace",{method:"PUT",user:"student",status:409,
     body:{data:workspace,expectedRevision:versioned.revision}});
   assert.equal((await request("/api/workspace",{user:"student"})).data.target,1460);
+  // Two independent sessions for the SAME SAT student simulate two devices.
+  // Stale device B must not overwrite new progress saved from device A.
+  const secondDevice=await request("/api/auth/login",{
+    method:"POST",user:"student-device-2",
+    body:{email:"student@example.test",password:"student-test-password"},
+  });
+  assert.equal(secondDevice.user.id,student.user.id);
+  const deviceA=await request("/api/workspace",{user:"student"});
+  const deviceB=await request("/api/workspace",{user:"student-device-2"});
+  assert.equal(deviceA.revision,deviceB.revision);
+  const newerSatProgress={...deviceA.data,target:1490};
+  const deviceASaved=await request("/api/workspace",{
+    method:"PUT",user:"student",
+    body:{data:newerSatProgress,expectedRevision:deviceA.revision},
+  });
+  assert.notEqual(deviceASaved.revision,deviceA.revision);
+  await request("/api/workspace",{
+    method:"PUT",user:"student-device-2",status:409,
+    body:{data:{...deviceB.data,target:1250},expectedRevision:deviceB.revision},
+  });
+  const deviceBRefresh=await request("/api/workspace",{user:"student-device-2"});
+  assert.equal(deviceBRefresh.data.target,1490);
+  assert.equal(deviceBRefresh.revision,deviceASaved.revision);
+  // Reconciled device B can resume edits using a fresh revision.
+  const deviceBResolved=await request("/api/workspace",{
+    method:"PUT",user:"student-device-2",
+    body:{data:later,expectedRevision:deviceBRefresh.revision},
+  });
+  assert.equal((await request("/api/workspace",{user:"student"})).data.target,1460);
+  assert.notEqual(deviceBResolved.revision,deviceASaved.revision);
+
   const room = await request("/api/classrooms", {
     method: "POST",
     user: "teacher",

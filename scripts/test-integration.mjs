@@ -530,6 +530,51 @@ try {
     (await request("/api/workspace", { user: "student" })).data,
     workspace,
   );
+  // Exercise the actual authenticated /api/agent route through the
+  // isolated OpenAI-compatible HTTP provider. Nothing touches live AI services.
+  const agentBefore=await request("/api/workspace",{user:"student"});
+  await request("/api/agent",{
+    method:"POST",status:401,body:{goal:"Analyze my SAT progress"},
+  });
+  await request("/api/agent",{
+    method:"POST",user:"admin",status:403,
+    body:{goal:"Analyze my SAT progress"},
+  });
+  const studentAgentCallsBefore=modelRequests.length;
+  const studentAgent=await request("/api/agent",{
+    method:"POST",user:"student",
+    body:{
+      goal:"Read my saved SAT scores and propose a short practice task",
+      userId:"forged-admin-id",
+      workspace:{target:1600,name:"Forged learner"},
+    },
+  });
+  assert.deepEqual(studentAgent.steps.map(item=>item.tool),[
+    "get_progress_snapshot","propose_study_plan",
+  ]);
+  assert.equal(studentAgent.proposedTasks.length,1);
+  assert.match(studentAgent.message,/Approve the drafted task/);
+  assert.deepEqual(modelRequests.slice(studentAgentCallsBefore)
+      .map(item=>item.toolChoice),["required","auto","none"]);
+  const studentToolResult=JSON.parse(
+    modelRequests[studentAgentCallsBefore+1].progressSnapshot);
+  assert.equal(studentToolResult.targetScore,1450,
+    "Agent tool reads the signed-in learner's saved target, not forged browser data.");
+  assert.ok(!JSON.stringify(modelRequests.slice(studentAgentCallsBefore))
+    .includes("Forged learner"));
+  assert.deepEqual(await request("/api/workspace",{user:"student"}),agentBefore,
+    "The agent's proposed plan must not write tasks or change cloud revision.");
+  const teacherAgentCallsBefore=modelRequests.length;
+  await request("/api/agent",{
+    method:"POST",user:"teacher",body:{goal:"Check my SAT target"},
+  });
+  const teacherToolResult=JSON.parse(
+    modelRequests[teacherAgentCallsBefore+1].progressSnapshot);
+  assert.equal(teacherToolResult.targetScore,1400,
+    "Separate accounts must expose only their own progress to the model.");
+  assert.equal((await request("/api/workspace",{user:"teacher"})).data.name,
+    "Teacher One Private");
+
   // Automatic private recovery snapshots: daily, bounded and strictly scoped.
   await request("/api/workspace/backups",{status:401});
   await request("/api/workspace/backups?date=../../other-account",{

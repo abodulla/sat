@@ -391,7 +391,8 @@ export async function runSatBrowserAcceptance({
     assert.match(liveExam,/^[a-f0-9-]{36}$/i);
     await expireCurrentSatModule(liveExam);
     let interruptedTimedSubmit=0;
-    await student.route(/\\/api\\/exams\\/[a-f0-9-]{36}$/,async route=>{
+    await student.route(url=>url.pathname.startsWith("/api/exams/") &&
+      /^[a-f0-9-]{36}$/i.test(url.pathname.slice("/api/exams/".length)),async route=>{
       const request=route.request();
       if(request.method()==="POST" &&
           request.postData()?.includes('"action":"submit"') &&

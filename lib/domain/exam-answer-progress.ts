@@ -47,3 +47,38 @@ export function updateExamAnswerDraft(
     answers: { ...source, [questionId]: answer },
   };
 }
+
+
+export type ExamRecoveryCandidate = {
+  questionId: string;
+  answer: number | string;
+  /** The server already has a different answer; recovery needs explicit approval. */
+  replacesSavedAnswer: boolean;
+};
+
+/** Compare browser recovery data with the authoritative server snapshot.
+ * Never write anything automatically. Only assigned and syntactically valid
+ * question responses may be offered for explicit user-approved recovery.
+ */
+export function findExamRecoveryCandidates(
+  questions: readonly ExamPublicQuestion[],
+  serverAnswers: Readonly<Record<string, number | string>>,
+  browserAnswers: Readonly<Record<string, number | string>>,
+): ExamRecoveryCandidate[] {
+  return questions.flatMap(question => {
+    const browserAnswer = browserAnswers[question.id];
+    if (!isAnsweredExamQuestion(question, browserAnswer)) return [];
+    if (question.answerType === "numeric" && (
+      typeof browserAnswer !== "string" ||
+      browserAnswer.length > 40 ||
+      !/^[0-9+\-./\s]*$/.test(browserAnswer)
+    )) return [];
+    const serverAnswer = serverAnswers[question.id];
+    if (browserAnswer === serverAnswer) return [];
+    return [{
+      questionId: question.id,
+      answer: browserAnswer as number | string,
+      replacesSavedAnswer: isAnsweredExamQuestion(question, serverAnswer),
+    }];
+  });
+}

@@ -287,8 +287,8 @@ export function StudyAgentPanel({
           </p>
         ) : (
           <p className="study-agent-ready" role="status">
-            <Check size={15} /> Model connection detected. Actual runs depend on
-            the AI provider's availability and remaining credits.
+            <Check size={15} /> Server-side model credentials detected.
+            Availability and credits are verified only during a real agent run.
           </p>
         )}
 

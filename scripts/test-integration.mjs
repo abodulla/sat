@@ -1124,9 +1124,12 @@ try {
       }),
     ),
   );
-  assert.deepEqual(submittedTogether.map((response) => response.status).sort(), [200, 400]);
+  assert.deepEqual(submittedTogether.map((response) => response.status).sort(), [200, 200],
+    "Retransmitted quiz submissions must return the one committed grade.");
   const results = await Promise.all(submittedTogether.map((response) => response.json()));
-  const submission = results[submittedTogether.findIndex((response) => response.status === 200)];
+  const submission = results[0];
+  assert.equal(results[0].submission.id,results[1].submission.id,
+    "Parallel quiz submissions must not create duplicate grade records.");
   assert.equal(submission.submission.total, 3);
   assert.equal(values.has(privateDraftKey),false,
     "A submitted classroom quiz must clear its private answer draft.");
@@ -1647,6 +1650,68 @@ try {
   assert.equal(adaptiveView.result.total,98);
   assert.equal(adaptiveView.result.modules.flatMap(m=>m.review).filter(q=>q.answerType==="numeric").length,12);
   assert.equal(new Set(adaptiveView.result.modules.flatMap(m=>m.review.map(q=>q.id))).size,98);
+
+  // Classroom deadline acceptance: on-time autosaved answers are graded,
+  // while new choices transmitted during the one-minute network grace are
+  // ignored. A lost submission response can be retried idempotently.
+  const timedCreated=await request(`/api/classrooms/${room.id}/assignments`,{
+    method:"POST",user:"teacher",status:201,
+    body:{
+      title:"SAT timed-save-only acceptance",description:"Time boundary fixture",
+      kind:"quiz",section:"rw",difficulty:"all",count:2,
+      durationMinutes:1,materialsDeclaration:"original",
+      customQuestions:[],bankQuestionIds:[],
+    },
+  });
+  const timedId=timedCreated.id;
+  const timedStart=await request(`/api/classrooms/${room.id}/attempt`,{
+    method:"POST",user:"student",
+    body:{action:"start",assignmentId:timedId},
+  });
+  assert.equal(timedStart.questions.length,2);
+  const savedTimedAnswer=timedStart.questions[0];
+  const unsavedTimedAnswer=timedStart.questions[1];
+  await request(`/api/classrooms/${room.id}/attempt`,{
+    method:"POST",user:"student",
+    body:{action:"save",assignmentId:timedId,
+      questionId:savedTimedAnswer.id,answer:1},
+  });
+  const attemptClockKey=storagePrefix+"academy-attempt:"+
+    room.id+":"+timedId+":"+student.user.id;
+  values.set(attemptClockKey,new Date(Date.now()-70_000).toISOString());
+  const timeoutView=await request(`/api/classrooms/${room.id}/attempt`,{
+    method:"POST",user:"student",
+    body:{action:"start",assignmentId:timedId},
+  });
+  assert.equal(timeoutView.answers[savedTimedAnswer.id],1);
+  await request(`/api/classrooms/${room.id}/attempt`,{
+    method:"POST",user:"student",status:409,
+    body:{action:"save",assignmentId:timedId,
+      questionId:unsavedTimedAnswer.id,answer:3},
+  });
+  const timedGrade=await request(`/api/classrooms/${room.id}/attempt`,{
+    method:"POST",user:"student",
+    body:{action:"submit",assignmentId:timedId,
+      answers:timedStart.questions.map(q=>({id:q.id,answer:3})),
+      optInLeaderboard:false,alias:"Learner"},
+  });
+  assert.equal(timedGrade.submission.review.find(
+    item=>item.id===savedTimedAnswer.id).selected,1,
+    "Expired quiz must grade only the autosaved server choice.");
+  assert.equal(timedGrade.submission.review.find(
+    item=>item.id===unsavedTimedAnswer.id).selected,-1,
+    "Late browser-only quiz answers cannot affect a grade.");
+  const timedRetry=await request(`/api/classrooms/${room.id}/attempt`,{
+    method:"POST",user:"student",
+    body:{action:"submit",assignmentId:timedId,
+      answers:timedStart.questions.map(q=>({id:q.id,answer:0})),
+      optInLeaderboard:true,alias:"Changed"},
+  });
+  assert.equal(timedRetry.submission.id,timedGrade.submission.id,
+    "Retried timed submission must be idempotent.");
+  assert.equal((await request(`/api/classrooms/${room.id}`,{user:"teacher"}))
+    .room.submissions.filter(item=>item.assignmentId===timedId).length,1,
+    "Teacher sees only one committed grade after retries.");
 
   if (process.env.SAT_BROWSER_TESTS === "1") {
     // An isolated learner takes the whole enrollment -> quiz -> feedback

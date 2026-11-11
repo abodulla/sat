@@ -1,6 +1,9 @@
 "use client";
 import type { AssignmentKind, Difficulty } from "@/lib/academy";
 import { request as api } from "@/lib/client/api";
+import {
+  classroomSubmissionWindowClosed, classroomSubmitRetryDelay,
+} from "@/lib/domain/classroom-attempt-timing";
 import type { Data, ReviewItem } from "@/lib/core";
 import type { AccountRole } from "@/lib/roles";
 import type { FormEvent } from "react";
@@ -44,12 +47,16 @@ export function useClassroomsController({
     [responses, setResponses] = useState<Record<string, number>>({}),
     [answerSaveError, setAnswerSaveError] = useState(""),
     [answerSavesPending, setAnswerSavesPending] = useState(0),
+    [timedSubmitError,setTimedSubmitError] = useState(""),
+    [timedRetry,setTimedRetry] = useState({attempts:0,retryAt:0}),
     [now, setNow] = useState(Date.now()),
     [review, setReview] = useState<StudentSubmission | null>(null),
     [leaderboardOptIn, setLeaderboardOptIn] = useState(false),
     [alias, setAlias] = useState("Learner");
   const responseDraft = useRef<Record<string,number>>({});
   const answerSaveQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const autoSubmitKey = useRef("");
+  const submitting = useRef(false);
   const [bankQuestionIds, setBankQuestionIds] = useState<string[]>([]);
   const toggleBankQuestion = (id: string) => setBankQuestionIds(prev => prev.includes(id) ? prev.filter(x=>x!==id) : prev.length >= 40 ? prev : [...prev,id]);
   const [title, setTitle] = useState(""),
@@ -110,6 +117,11 @@ export function useClassroomsController({
           Math.floor((now - Date.parse(activity.startedAt)) / 1000),
       )
     : 0;
+  const timedSubmitClosed = activity
+    ? classroomSubmissionWindowClosed(
+      activity.startedAt,activity.assignment.durationMinutes,now,
+    )
+    : false;
   const syncList = async () => {
     setListLoading(true);
     setListError("");
@@ -327,6 +339,9 @@ export function useClassroomsController({
       answerSaveQueue.current = Promise.resolve();
       setAnswerSaveError("");
       setAnswerSavesPending(0);
+      setTimedSubmitError("");
+      setTimedRetry({attempts:0,retryAt:0});
+      autoSubmitKey.current="";
       setNow(Date.now());
       setReview(null);
     } catch (e) {
@@ -355,8 +370,9 @@ export function useClassroomsController({
       onToast(error.message,true);
     }).finally(()=>setAnswerSavesPending(n=>Math.max(0,n-1)));
   };
-  const submit = async () => {
-    if (!room || !activity) return;
+  const submit = async (automatic=false) => {
+    if (!room || !activity || submitting.current) return;
+    submitting.current=true;
     setBusy(true);
     try {
       await answerSaveQueue.current.catch(()=>{});
@@ -380,17 +396,51 @@ export function useClassroomsController({
       });
       setActivity(null);
       responseDraft.current={};
+      autoSubmitKey.current="";
+      setTimedSubmitError("");
+      setTimedRetry({attempts:0,retryAt:0});
       setAnswerSaveError("");
       setReview(res.submission);
       await refreshRoom();
       setReview(res.submission);
-      onToast("Your submission was graded and saved.");
+      onToast(automatic
+        ? "Time expired. Your saved quiz answers were graded."
+        : "Your submission was graded and saved.");
     } catch (e) {
-      onToast((e as Error).message, true);
+      const error=(e as Error).message;
+      if (automatic) {
+        autoSubmitKey.current="";
+        setTimedSubmitError(
+          "Automatic submission could not reach the server. SAT Studio will retry while the deadline grace period is open. Only answers saved before time expired can count. " + error,
+        );
+        setTimedRetry(previous=>{
+          const attempts=previous.attempts+1;
+          return {attempts,retryAt:Date.now()+classroomSubmitRetryDelay(attempts)};
+        });
+      } else {
+        setTimedSubmitError(error);
+        onToast(error,true);
+      }
     } finally {
+      submitting.current=false;
       setBusy(false);
     }
   };
+  useEffect(()=>{
+    if (!room || !activity || remaining>0 || busy ||
+        timedSubmitClosed || submitting.current) return;
+    const key=room.id+":"+activity.assignment.id;
+    if (autoSubmitKey.current===key) return;
+    if (timedRetry.retryAt>Date.now()) {
+      const timer=setTimeout(
+        ()=>setTimedRetry(previous=>({...previous,retryAt:0})),
+        timedRetry.retryAt-Date.now(),
+      );
+      return ()=>clearTimeout(timer);
+    }
+    autoSubmitKey.current=key;
+    void submit(true);
+  },[room,activity,remaining,busy,timedSubmitClosed,timedRetry,submit]);
   return {
     bankQuestionIds,
     toggleBankQuestion,
@@ -411,6 +461,8 @@ export function useClassroomsController({
     chooseAnswer,
     answerSaveError,
     answerSavesPending,
+    timedSubmitError,
+    timedSubmitClosed,
     submit,
     busy,
     room,

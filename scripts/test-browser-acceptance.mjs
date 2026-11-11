@@ -1,0 +1,135 @@
+/**
+ * Real Chromium acceptance checks against the same isolated Redis fixture
+ * used by scripts/test-integration.mjs. No live accounts or production URLs.
+ */
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+export async function runSatBrowserAcceptance({
+  base, studentCookie, teacherCookie, studentName, roomName, joinCode, quizTitle,
+}) {
+  const browser = await chromium.launch({ headless: true });
+  const contexts = [];
+  const issues = [];
+  const openAccount = async (cookie) => {
+    assert.match(cookie ?? "", /^sat_session_next=/);
+    const [name, value] = cookie.split(";")[0].split("=");
+    const context = await browser.newContext({
+      baseURL: base, viewport: { width: 1440, height: 900 },
+    });
+    contexts.push(context);
+    await context.addCookies([{ name, value, url: base, httpOnly: true, sameSite: "Lax" }]);
+    const page = await context.newPage();
+    page.on("pageerror", error => issues.push(error.message));
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Classrooms", exact: true }).waitFor();
+    return page;
+  };
+  const navigateToClassrooms = async page => {
+    await page.getByRole("button", { name: "Classrooms", exact: true }).click();
+    await page.getByPlaceholder("A1B2C3D4E5").or(
+      page.getByRole("heading", { name: "Instructor Classrooms" }),
+    ).waitFor();
+  };
+  const openRoom = async page => {
+    const room = page.getByRole("button", { name: "Open " + roomName });
+    await room.waitFor();
+    await room.click();
+    await page.getByRole("heading", { name: "Assignments, quizzes & exams" }).waitFor();
+  };
+
+  try {
+    const student = await openAccount(studentCookie);
+    const teacher = await openAccount(teacherCookie);
+
+    // A student first requests to join; only the owner can approve them.
+    await navigateToClassrooms(student);
+    await student.getByPlaceholder("A1B2C3D4E5").fill(joinCode);
+    await student.getByRole("button", { name: "Request to join" }).click();
+    await student.getByText("Approval pending").first().waitFor();
+
+    await navigateToClassrooms(teacher);
+    await openRoom(teacher);
+    await teacher.getByRole("button", { name: "Approve " + studentName }).click();
+    await teacher.getByText("No pending requests.").waitFor();
+
+    await student.getByRole("button", { name: "Refresh", exact: true }).click();
+    await openRoom(student);
+
+    // Student takes an assigned SAT quiz, saves an answer, and reloads.
+    const quiz = student.locator(".academy-activity").filter({ hasText: quizTitle });
+    await quiz.getByRole("button", { name: /Start quiz/i }).click();
+    const firstChoice = student.locator(".academy-question .academy-choices .option").first();
+    await firstChoice.waitFor();
+    const saved = student.waitForResponse(response =>
+      response.url().includes("/attempt") &&
+      response.request().method() === "POST" &&
+      response.request().postData()?.includes('"action":"save"'),
+    );
+    await firstChoice.click();
+    const savedResponse = await saved;
+    assert.equal(savedResponse.status(), 200, "Quiz answer autosave must succeed");
+
+    await student.reload({ waitUntil: "domcontentloaded" });
+    await navigateToClassrooms(student);
+    await openRoom(student);
+    await student.locator(".academy-activity").filter({ hasText: quizTitle })
+      .getByRole("button", { name: /Start quiz/i }).click();
+    const restored = student.locator(".academy-question .academy-choices .option").first();
+    await restored.waitFor();
+    assert.ok((await restored.getAttribute("class"))?.includes("selected"),
+      "The browser must show the server-restored choice after reloading.");
+    await student.getByRole("button", { name: "Submit answers" }).click();
+    await student.getByRole("heading", { name: "Graded submission" }).waitFor();
+
+    // Teacher sees the submission, gives feedback, and the learner reads it.
+    await teacher.getByRole("button", { name: "Refresh", exact: true }).click();
+    const feedback = teacher.locator('[aria-label="Instructor feedback"]')
+      .locator(".academy-question").filter({ hasText: quizTitle });
+    await feedback.waitFor();
+    await feedback.getByRole("button", { name: /Write feedback/i }).click();
+    await feedback.getByRole("textbox", { name: "Feedback to student" })
+      .fill("Good effort on the original SAT quiz. Review the explanation.");
+    await feedback.getByRole("button", { name: "Save feedback" }).click();
+    await feedback.getByText("Saved feedback: Good effort on the original SAT quiz.").waitFor();
+
+    await student.reload({ waitUntil: "domcontentloaded" });
+    await navigateToClassrooms(student);
+    await openRoom(student);
+    await student.locator(".academy-activity").filter({ hasText: quizTitle })
+      .getByRole("button", { name: /Review answers/i }).click();
+    await student.getByText("Good effort on the original SAT quiz.", { exact: true }).waitFor();
+
+    // SAT-length exam UI: start, autosave, reload and resume the same module.
+    await student.getByRole("button", { name: "Mock Exams", exact: true }).click();
+    const cloudWrite = student.waitForResponse(response =>
+      response.url().includes("/api/workspace") &&
+      response.request().method() === "PUT" && response.status() === 200,
+      { timeout: 20_000 },
+    );
+    await student.getByRole("button", { name: "Start 98-question practice" }).click();
+    await student.locator(".exam-active-header").waitFor();
+    await cloudWrite;
+    const examOption = student.locator(".exam-question .academy-choices .option").first();
+    await examOption.waitFor();
+    const examSaved = student.waitForResponse(response =>
+      response.url().includes("/api/exams/") &&
+      response.request().method() === "POST" &&
+      response.request().postData()?.includes('"action":"save-one"'),
+    );
+    await examOption.click();
+    assert.equal((await examSaved).status(), 200, "SAT exam autosave must succeed");
+    await student.reload({ waitUntil: "domcontentloaded" });
+    await student.getByRole("button", { name: "Mock Exams", exact: true }).click();
+    await student.locator(".exam-active-header").waitFor();
+    assert.ok((await student.locator(".exam-question .academy-choices .option").first()
+      .getAttribute("class"))?.includes("selected"),
+      "A saved SAT-length exam answer should remain selected on page reload.");
+
+    assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
+    console.log("PASS: Chromium student request, instructor approval, SAT quiz answer recovery, grading, feedback, and SAT-length exam reload.");
+  } finally {
+    for (const context of contexts) await context.close().catch(() => {});
+    await browser.close();
+  }
+}

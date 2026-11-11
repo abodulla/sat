@@ -33,6 +33,9 @@ EST/ACT code without expanding it until the following SAT acceptance criteria pa
 - [x] Recovery: on reload, offer a choice between browser-only answer edits and the server copy, with no silent overwrites.
 - [x] Recovery: prohibit answer restoration after module expiry and preserve timed server submission.
 - [ ] Verify multiple browser sessions, slow connections, reload, deadline expiry and interrupted saves against the real hosted backend.
+- [x] SAT classroom quiz autosave: private per-student question drafts, reload/re-login recovery, CAS-safe concurrent writes, and no timer restart.
+- [x] Instructor assignment validation: reject requested question counts larger than the available original question set.
+- [x] API integration checks: teacher-only authoring, student-only draft writes, cross-login recovery, double-submission prevention and saved feedback.
 - [ ] Verify signed-in student practice history, classroom assignments, instructor review and student role permissions from the browser.
 - [ ] Verify a real model-backed AI Agent run with permissioned tools, a real provider request and explicit learner approval before writing tasks.
 - [ ] Complete independent security, privacy, data-recovery and accessibility review before calling this a production-ready school platform.

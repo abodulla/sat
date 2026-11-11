@@ -441,6 +441,31 @@ try {
     (await request("/api/workspace", { user: "student" })).data,
     workspace,
   );
+  // Automatic private recovery snapshots: daily, bounded and strictly scoped.
+  await request("/api/workspace/backups",{status:401});
+  await request("/api/workspace/backups?date=../../other-account",{
+    user:"student",status:400,
+  });
+  const studentBackups=await request("/api/workspace/backups",{user:"student"});
+  assert.equal(studentBackups.backups.length,1);
+  const backupDate=studentBackups.backups[0].date;
+  const snapshot=await request(
+    "/api/workspace/backups?date="+backupDate,{user:"student"},
+  );
+  assert.equal(snapshot.backup.data.name,"Saved Student");
+  assert.equal(snapshot.backup.data.target,1450);
+  assert.equal(snapshot.backup.data.activeExam,undefined,
+    "Longer-term recovery copies must never preserve active exam access.");
+  const privateBackupKey="sat-studio:next:v2:workspace-daily-backup:"+
+    student.user.id+":"+backupDate;
+  assert.ok(expirations.get(privateBackupKey)>Date.now(),
+    "Daily private workspace backups must expire automatically.");
+  const otherAccountBackup=await request(
+    "/api/workspace/backups?date="+backupDate+"&userId="+student.user.id,
+    {user:"teacher"},
+  );
+  assert.equal(otherAccountBackup.backup.data.name,"Teacher One Private",
+    "A user ID query cannot access anyone else's recovery snapshots.");
   await request("/api/classrooms", {
     method: "POST",
     user: "student",
@@ -453,6 +478,11 @@ try {
   const savedVersion = await request("/api/workspace",{method:"PUT",user:"student",
     body:{data:later,expectedRevision:versioned.revision}});
   assert.notEqual(savedVersion.revision,versioned.revision);
+  const dailyStillFirst=await request(
+    "/api/workspace/backups?date="+backupDate,{user:"student"},
+  );
+  assert.equal(dailyStillFirst.backup.data.target,1450,
+    "Later same-day saves must not erase the first archived checkpoint.");
   // A lost response or repeat tab action must not fail when data is already saved.
   const duplicate = await request("/api/workspace",{method:"PUT",user:"student",
     body:{data:later,expectedRevision:versioned.revision}});

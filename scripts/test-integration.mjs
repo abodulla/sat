@@ -1413,6 +1413,17 @@ try {
         action:"save-one",moduleIndex,questionId:lateQuestion,answer:2,
       });
       assert.equal((await examCall("GET")).module.answers[lateQuestion],0);
+      // A temporary storage outage must not mark the timed submission as
+      // completed. A retry may grade only the previously saved responses,
+      // even if the client sends a different late snapshot.
+      failNextExamWrite=true;
+      await examCall("POST",{
+        action:"submit",moduleIndex,answers:submittedAnswers,
+      },400);
+      const afterOutage=await examCall("GET");
+      assert.equal(afterOutage.moduleIndex,moduleIndex,
+        "Failed storage must not advance or falsely finalize an exam.");
+      assert.equal(afterOutage.module.answers[lateQuestion],0);
     }
     exam = await examCall("POST", {
       action: "submit",

@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
-import { kvGet, kvSet, kvSetNX, type Account } from "./cloud";
+import { kvGet, kvSet, kvSetNX, kvDel, type Account } from "./cloud";
 import { kvCompareAndSet } from "./server/storage";
 import { AtomicConflictError, retryAtomicUpdate } from "./domain/atomic-update";
 import { questions, publicQuestion } from "./questions";
@@ -28,12 +28,15 @@ import { announcementDraft, orderedAnnouncements, pinAnnouncement, publishAnnoun
 import { classroomEventDraft, upsertClassroomEvent, type ClassroomEvent } from "./domain/classroom-events";
 import {validateAttendanceInput,upsertAttendance,type AttendanceMark} from "./domain/classroom-attendance";
 import {validateRubric} from "./domain/teacher-rubric";
+import { assertCompleteClassroomQuestionSet, patchClassroomAnswerDraft, validateClassroomDraftAnswer, type ClassroomAnswerDraft } from "./domain/classroom-answer-drafts";
 import { publishedBankSnapshots } from "./server/teacher-bank";
 
 const indexKey = (uid: string) => `academy-index:${uid}`;
 const roomKey = (id: string) => `academy-room:${id}`;
 const attemptKey = (room: string, assignment: string, uid: string) =>
   `academy-attempt:${room}:${assignment}:${uid}`;
+const draftKey = (room: string, assignment: string, uid: string) =>
+  `academy-draft:${room}:${assignment}:${uid}`;
 const clean = (x: unknown, max = 120) =>
   String(x ?? "")
     .trim()
@@ -493,8 +496,7 @@ export async function addAssignment(
     throw Error("Selected teacher questions exceed the assessment question count.");
   const needed = Math.max(0, count - allCustomQuestions.length),
     questionIds = seed.slice(0, needed).map((q) => q.id);
-  if (questionIds.length + allCustomQuestions.length === 0)
-    throw Error("No questions match these filters.");
+  assertCompleteClassroomQuestionSet(questionIds.length + allCustomQuestions.length, count);
   const assignment: ClassAssignment = {
     id: randomUUID(),
     title,
@@ -562,7 +564,40 @@ export async function startAttempt(
     },
     startedAt,
     questions: bank.map(publicQuestion),
+    // Per-account draft: only this approved learner can resume these answers.
+    answers: (await kvGet<ClassroomAnswerDraft>(draftKey(room.id,a.id,user.id))) ?? {},
   };
+}
+
+/** Save a single assignment choice under the approved student's private key.
+ * CAS retries guarantee two rapid saves for different questions cannot erase
+ * each other; the server checks the original assignment and its deadline.
+ */
+export async function saveAttemptResponse(
+  room: Classroom, user: Account, assignmentId: string,
+  questionId: unknown, answer: unknown,
+) {
+  const attempt = await startAttempt(room,user,assignmentId);
+  const validated = validateClassroomDraftAnswer(
+    attempt.questions,questionId,answer,
+  );
+  const key = draftKey(room.id,assignmentId,user.id);
+  try {
+    return await retryAtomicUpdate<ClassroomAnswerDraft,{questionId:string;answer:number}>(
+      () => kvGet<ClassroomAnswerDraft>(key),
+      previous => ({
+        next: patchClassroomAnswerDraft(previous,validated.questionId,validated.answer),
+        result: validated,
+      }),
+      (previous,next) => previous === null
+        ? kvSetNX(key,next)
+        : kvCompareAndSet(key,previous,next,24*60*60),
+    );
+  } catch (error) {
+    if (error instanceof AtomicConflictError)
+      throw new ApplicationError(error.message,409);
+    throw error;
+  }
 }
 export async function submitAttempt(
   room: Classroom,
@@ -622,7 +657,7 @@ export async function submitAttempt(
     optInLeaderboard: !!optInLeaderboard,
     alias: clean(alias, 25) || "Learner",
   };
-  return editClassroom(room.id, (current) => {
+  const saved = await editClassroom(room.id, (current) => {
     if (
       !canJoinClassroom(user.role) ||
       current.teacherId === user.id ||
@@ -640,4 +675,8 @@ export async function submitAttempt(
     current.submissions.push(submission);
     return { result: submission, changed: true };
   });
+  // Cleanup is best-effort; a completed grade must never be rolled back
+  // if removing the short-lived draft encounters a storage interruption.
+  try { await kvDel(draftKey(room.id,a.id,user.id)); } catch {}
+  return saved;
 }

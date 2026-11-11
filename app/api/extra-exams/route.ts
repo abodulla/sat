@@ -87,7 +87,9 @@ export async function POST(req:NextRequest) {
       total:grading.total,seconds:seconds as number,
     };
     await saveHistory(user.id,{...record,review:grading.review});
-    return json({attempt:{...record,reviewAvailable:true},review:grading.review,
+    const progress=extraExamProgressSnapshot(await readHistory(user.id))
+      .exams.find(item=>item.exam===selected.exam);
+    return json({attempt:{...record,reviewAvailable:true},review:grading.review,progress,
       note:"Recorded accuracy is educational only, not an official EST or ACT score."},201);
   }catch(error){
     if(error instanceof Error && /^(Choose EST|Choose an available|Request too large)/.test(error.message))

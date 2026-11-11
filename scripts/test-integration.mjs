@@ -1420,7 +1420,8 @@ try {
     const { runSatBrowserAcceptance } = await import("./test-browser-acceptance.mjs");
     await runSatBrowserAcceptance({
       base,
-      studentCookie: cookieJars.get("browser-student"),
+      studentEmail: "browser-learner@example.test",
+      studentPassword: "browser-fixture-test-password",
       teacherCookie: cookieJars.get("teacher"),
       studentName: browserStudentName,
       roomName: "Integration SAT Classroom",

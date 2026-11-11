@@ -73,3 +73,18 @@ The instructor invitation code (24 characters in this deployment) activates inst
 The classroom join code is a separate **10-character hexadecimal code**, generated when an instructor creates a classroom. Students enter this code in **Classrooms → Join a classroom**. Instructor invites cannot be used to join classes.
 
 Instructor code entry ignores whitespace, common copied zero-width characters, hyphens and letter case. Keep the instructor code private and do not commit it to Git.
+
+
+## Role-specific workspaces and EST I / ACT mini-drills
+
+- **Student workspace:** the existing personal SAT dashboard, practice, saved work, and classrooms where enrollment is approved.
+- **Instructor workspace:** a dedicated landing view with instructor-owned classrooms and published question-bank counts, plus classroom management and learning tools. Instructors cannot modify other instructors' classrooms or student accounts.
+- **Administrator workspace:** a separate operational readiness view served by a server-authorized endpoint. **No one can self-register as an admin.** To provision an existing trusted account, set the server-only environment variable SAT_ADMIN_ACCOUNT_IDS to a comma-separated list of exact account UUIDs. Restart/redeploy after configuring it. Never use an email-address allowlist: this app does not verify email ownership at registration. Administrative permissions are deliberately limited to platform status until identity verification, audit trails and school-wide moderation are built. No student data is exposed by the admin endpoint.
+- **EST I practice:** separately categorized original Literacy and Math mini-drills.
+- **Enhanced ACT practice:** original English, Math, Reading, and optional Science mini-drills. Science is not part of the main ACT composite under the enhanced test format.
+- **Privacy and grading:** The /api/extra-exams endpoint requires an authenticated cloud account, never includes answer keys in question GET responses, grades on the server only after submission, and stores each user's latest 40 mini-drill attempt summaries under a separate private key. Older SAT workspace records are unchanged.
+- **Scope:** These mini-drills are short exercises and **not** full-length EST I or enhanced ACT simulations, official exam questions, equated/scaled score conversions, or exam certifications.
+
+The tool-using AI Study Agent remains a separate feature. Real model responses require a working server-only Vercel AI Gateway or OpenAI provider connection and available credits. A configured credential flag alone does not prove end-to-end model availability. Do not present model-less scripted guidance as a real autonomous agent.
+
+For the upcoming larger release, prioritize authenticated role-based end-to-end acceptance tests, administrator provisioning and audit logs, classroom insights, extended original EST/ACT banks, timed exam formats with server deadlines, and production smoke tests. Preserve student work and require tested changes before deployment.

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 export async function runSatBrowserAcceptance({
-  base, studentCookie, teacherCookie, studentName, roomName, joinCode, quizTitle,
+  base, studentEmail, studentPassword, teacherCookie, studentName, roomName, joinCode, quizTitle,
 }) {
   const browser = await chromium.launch({ headless: true });
   const contexts = [];
@@ -25,6 +25,21 @@ export async function runSatBrowserAcceptance({
     await page.getByRole("button", { name: "Classrooms", exact: true }).waitFor();
     return page;
   };
+  const openStudentViaLogin = async () => {
+    const context = await browser.newContext({
+      baseURL: base, viewport: { width: 1440, height: 900 },
+    });
+    contexts.push(context);
+    const page = await context.newPage();
+    page.on("pageerror", error => issues.push(error.message));
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Welcome back" }).waitFor();
+    await page.getByLabel("Email address").fill(studentEmail);
+    await page.getByLabel("Password").fill(studentPassword);
+    await page.getByRole("button", { name: "Sign in to SAT Studio" }).click();
+    await page.getByRole("button", { name: "Classrooms", exact: true }).waitFor();
+    return page;
+  };
   const navigateToClassrooms = async page => {
     await page.getByRole("button", { name: "Classrooms", exact: true }).click();
     await page.getByPlaceholder("A1B2C3D4E5").or(
@@ -39,7 +54,7 @@ export async function runSatBrowserAcceptance({
   };
 
   try {
-    const student = await openAccount(studentCookie);
+    const student = await openStudentViaLogin();
     const teacher = await openAccount(teacherCookie);
 
     // A student first requests to join; only the owner can approve them.
@@ -139,6 +154,20 @@ export async function runSatBrowserAcceptance({
     assert.ok((await student.locator(".exam-question .academy-choices .option").first()
       .getAttribute("class"))?.includes("selected"),
       "A saved SAT-length exam answer should remain selected on page reload.");
+
+    // Verify session termination and reauthentication don't discard a
+    // server-confirmed SAT attempt. This exercises real UI login/logout.
+    await student.getByRole("button", { name: "Sign out" }).click();
+    await student.getByRole("heading", { name: "Welcome back" }).waitFor();
+    await student.getByLabel("Email address").fill(studentEmail);
+    await student.getByLabel("Password").fill(studentPassword);
+    await student.getByRole("button", { name: "Sign in to SAT Studio" }).click();
+    await student.getByRole("button", { name: "Mock Exams", exact: true }).waitFor();
+    await student.getByRole("button", { name: "Mock Exams", exact: true }).click();
+    await student.locator(".exam-active-header").waitFor();
+    assert.ok((await student.locator(".exam-question .academy-choices .option").first()
+      .getAttribute("class"))?.includes("selected"),
+      "The same SAT exam answer should survive browser sign-out and re-login.");
 
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
     console.log("PASS: Chromium student request, instructor approval, SAT quiz answer recovery, grading, feedback, and SAT-length exam reload.");

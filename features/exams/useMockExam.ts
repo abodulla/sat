@@ -242,7 +242,9 @@ export function useMockExam({ data, onChange, onToast }: Props) {
   const submit = useCallback(
     async (auto = false) => {
       const session = current.current.data.activeExam;
-      if (!session || !exam?.module || submitting.current || recovery) return;
+      // An expired module must still auto-submit saved server answers even if
+      // the browser had unresolved recovery differences.
+      if (!session || !exam?.module || submitting.current || (recovery && !auto)) return;
       if (
         !auto &&
         unansweredExamQuestionIndexes(exam.module.questions,

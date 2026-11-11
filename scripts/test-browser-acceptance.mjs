@@ -7,7 +7,8 @@ import { chromium } from "playwright";
 import { readFile } from "node:fs/promises";
 
 export async function runSatBrowserAcceptance({
-  base, studentEmail, studentPassword, teacherCookie, studentName, roomName, joinCode, quizTitle,
+  base, studentEmail, studentPassword, restoreStudentEmail, restoreStudentPassword,
+  teacherCookie, studentName, roomName, joinCode, quizTitle,
 }) {
   const browser = await chromium.launch({ headless: true });
   const contexts = [];
@@ -26,7 +27,7 @@ export async function runSatBrowserAcceptance({
     await page.getByRole("button", { name: "Classrooms", exact: true }).waitFor();
     return page;
   };
-  const openStudentViaLogin = async () => {
+  const openStudentViaLogin = async (email=studentEmail,password=studentPassword) => {
     const context = await browser.newContext({
       baseURL: base, viewport: { width: 1440, height: 900 },
     });
@@ -35,8 +36,8 @@ export async function runSatBrowserAcceptance({
     page.on("pageerror", error => issues.push(error.message));
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Welcome back" }).waitFor();
-    await page.getByLabel("Email address").fill(studentEmail);
-    await page.getByLabel("Password").fill(studentPassword);
+    await page.getByLabel("Email address").fill(email);
+    await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Sign in to SAT Studio" }).click();
     await page.getByRole("button", { name: "Classrooms", exact: true }).waitFor();
     return page;
@@ -291,6 +292,70 @@ export async function runSatBrowserAcceptance({
     });
     assert.equal(serverStillHasExam,true,
       "A sanitized backup must not remove the active server exam.");
+
+    // Disaster-recovery acceptance drill: use a completely different
+    // learner with an original test score and task saved in private cloud.
+    // Download their actual historical snapshot, make later changes, then
+    // upload the snapshot through the normal Settings restore control.
+    const restorePage=await openStudentViaLogin(
+      restoreStudentEmail,restoreStudentPassword);
+    await restorePage.getByRole("button",{name:"Settings",exact:true}).click();
+    await restorePage.getByRole("heading",{
+      name:"Private cloud recovery snapshots",
+    }).waitFor();
+    const historicalDownload=restorePage.waitForEvent("download");
+    await restorePage.getByRole("button",{name:"Download snapshot"}).first().click();
+    const historicalFile=await historicalDownload;
+    assert.match(historicalFile.suggestedFilename(),/^sat-studio-cloud-\d{4}-\d{2}-\d{2}\.json$/);
+    const historicalBytes=await readFile(await historicalFile.path());
+    const historical=JSON.parse(historicalBytes.toString("utf8"));
+    assert.equal(historical.target,1350);
+    assert.equal(historical.tests[0].id,"recovery-test-original");
+    assert.equal(historical.tasks[0].id,"recovery-task-original");
+    assert.equal(historical.activeExam,undefined);
+    // A newer version is genuinely committed before restoration.
+    await restorePage.getByLabel("Your target SAT score").fill("1520");
+    await restorePage.getByRole("button",{name:"Save profile"}).click();
+    await restorePage.waitForFunction(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      if(!response.ok)return false;
+      return (await response.json()).data?.target===1520;
+    },null,{timeout:20000,polling:500});
+    restorePage.once("dialog",dialog=>{void dialog.accept();});
+    await restorePage.locator('.upload-label input[type="file"]').setInputFiles({
+      name:"sat-studio-historical-restore.json",
+      mimeType:"application/json",
+      buffer:historicalBytes,
+    });
+    await restorePage.waitForFunction(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      if(!response.ok)return false;
+      const data=(await response.json()).data;
+      return data?.target===1350 &&
+        data.tests?.some(t=>t.id==="recovery-test-original") &&
+        data.tasks?.some(t=>t.id==="recovery-task-original");
+    },null,{timeout:20000,polling:500});
+    await restorePage.reload({waitUntil:"domcontentloaded"});
+    await restorePage.getByRole("button",{name:"Settings",exact:true}).click();
+    await restorePage.getByLabel("Your target SAT score").waitFor();
+    assert.equal(await restorePage.getByLabel("Your target SAT score").inputValue(),
+      "1350","The restored historical SAT target must survive a fresh login.");
+    // A backup is never allowed to contain another user's grades.
+    const restoredWorkspace=await restorePage.evaluate(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      return (await response.json()).data;
+    });
+    assert.equal(restoredWorkspace.tests.length,1);
+    assert.equal(restoredWorkspace.tests[0].notes,
+      "Important progress must survive recovery");
+    assert.equal(restoredWorkspace.tasks[0].title,
+      "Review evidence in original SAT passages");
 
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
     console.log("PASS: Chromium student request, instructor approval, SAT quiz answer recovery, grading, feedback, and SAT-length exam reload.");

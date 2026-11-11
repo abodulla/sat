@@ -79,8 +79,14 @@ export async function runSatBrowserAcceptance({
     await restored.waitFor();
     assert.ok((await restored.getAttribute("class"))?.includes("selected"),
       "The browser must show the server-restored choice after reloading.");
+    const quizProgressSaved = student.waitForResponse(response =>
+      response.url().includes("/api/workspace") &&
+      response.request().method() === "PUT" && response.status() === 200,
+      { timeout: 20_000 },
+    );
     await student.getByRole("button", { name: "Submit answers" }).click();
     await student.getByRole("heading", { name: "Graded submission" }).waitFor();
+    await quizProgressSaved;
 
     // Teacher sees the submission, gives feedback, and the learner reads it.
     await teacher.getByRole("button", { name: "Refresh", exact: true }).click();
@@ -91,7 +97,7 @@ export async function runSatBrowserAcceptance({
     await feedback.getByRole("textbox", { name: "Feedback to student" })
       .fill("Good effort on the original SAT quiz. Review the explanation.");
     await feedback.getByRole("button", { name: "Save feedback" }).click();
-    await feedback.getByText("Saved feedback: Good effort on the original SAT quiz.").waitFor();
+    await feedback.getByText("Saved feedback: Good effort on the original SAT quiz.", { exact: false }).waitFor();
 
     await student.reload({ waitUntil: "domcontentloaded" });
     await navigateToClassrooms(student);

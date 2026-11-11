@@ -1759,7 +1759,7 @@ try {
       "A first successful save must create a historical recovery snapshot.");
     const browserStudentName = "Browser SAT Learner";
     const browserQuizTitle = "Browser SAT acceptance quiz";
-    await request("/api/auth/register", {
+    const browserStudent=await request("/api/auth/register", {
       method: "POST", user: "browser-student", status: 201,
       body: {
         name: browserStudentName, email: "browser-learner@example.test",
@@ -1775,6 +1775,17 @@ try {
         customQuestions: [], bankQuestionIds: [],
       },
     });
+    const browserTimedQuizTitle="Browser expired classroom quiz";
+    const browserTimedQuiz=await request(`/api/classrooms/${room.id}/assignments`,{
+      method:"POST",user:"teacher",status:201,
+      body:{
+        title:browserTimedQuizTitle,
+        description:"Automatic timeout and interrupted submission acceptance",
+        kind:"quiz",section:"rw",difficulty:"all",count:2,
+        durationMinutes:1,materialsDeclaration:"original",
+        customQuestions:[],bankQuestionIds:[],
+      },
+    });
     const { runSatBrowserAcceptance } = await import("./test-browser-acceptance.mjs");
     await runSatBrowserAcceptance({
       base,
@@ -1787,6 +1798,13 @@ try {
       roomName: "Integration SAT Classroom",
       joinCode: room.code,
       quizTitle: browserQuizTitle,
+      timedQuizTitle:browserTimedQuizTitle,
+      expireClassroomAttempt:async()=>{
+        const key=storagePrefix+"academy-attempt:"+room.id+":"+
+          browserTimedQuiz.id+":"+browserStudent.user.id;
+        assert.ok(values.has(key),"Browser timed quiz must have started.");
+        values.set(key,new Date(Date.now()-65_000).toISOString());
+      },
       expireCurrentSatModule: async (id) => {
         const key=storagePrefix+"mock-exam:"+id;
         const session=JSON.parse(values.get(key)??"null");

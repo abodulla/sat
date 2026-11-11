@@ -28,4 +28,5 @@ export {
   loggedInAccount,
   dropSession,
 } from "./server/auth/sessions";
-export { getWorkspace, saveWorkspace } from "./server/workspaces";
+// Workspace mutations must use revision-checked saveWorkspaceVersioned internally.
+export { getWorkspace } from "./server/workspaces";

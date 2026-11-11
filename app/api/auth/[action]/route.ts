@@ -48,6 +48,8 @@ export async function POST(
       const account = await loggedInAccount();
       if (!account)
         return fail("Sign in before activating instructor access.", 401);
+      if (account.role === "admin")
+        return fail("Administrator accounts cannot switch to instructor access.", 403);
       if (account.role === "instructor")
         return json({ user: publicAccount(account) });
       return json(await activateInstructor(account, await body(req)));

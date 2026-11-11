@@ -1,6 +1,6 @@
 import "server-only";
 import { emptyData, type Data } from "../core";
-import { kvGet, kvSet, kvSetNX, kvCompareAndSet } from "./storage";
+import { kvGet, kvSetNX, kvCompareAndSet } from "./storage";
 import { workspaceRevision } from "../domain/workspace-revisions";
 import { ApplicationError } from "./errors";
 import { archiveDailyWorkspace } from "./workspace-backups";
@@ -22,21 +22,13 @@ export async function getWorkspaceVersioned(userId: string) {
   const data = await getWorkspace(userId);
   return {data, revision:workspaceRevision(data)};
 }
-/** Compatibility entry point for existing older clients and test fixtures. */
-export async function saveWorkspace(userId: string, workspace: Data) {
-  await kvSet(key(userId), workspace);
-  await archiveIfAvailable(userId,workspace);
-}
-/** Use conditional writes for modern clients. A conflict must be resolved explicitly
- * instead of silently overwriting progress saved by another device.
+/** Public cloud writes always require a revision to prevent a stale device
+ * from overwriting newer progress. Authenticated callers may not bypass CAS
+ * through the old unversioned compatibility path.
  */
 export async function saveWorkspaceVersioned(
-  userId: string, workspace: Data, expectedRevision?: string,
+  userId: string, workspace: Data, expectedRevision: string,
 ) {
-  if (expectedRevision === undefined) {
-    await saveWorkspace(userId, workspace);
-    return workspaceRevision(workspace);
-  }
   if (!/^[a-f0-9]{64}$/.test(expectedRevision))
     throw new ApplicationError("Invalid workspace revision.",400);
   const prior = await kvGet<Data>(key(userId));

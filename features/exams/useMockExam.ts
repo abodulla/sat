@@ -208,12 +208,12 @@ export function useMockExam({ data, onChange, onToast }: Props) {
         `/api/exams/${session.id}`,
         session.accessToken,
         {
-          action: "save",
+          // Patch one response instead of sending an old whole-module
+          // snapshot that could erase another question's saved value.
+          action: "save-one",
           moduleIndex,
-          answers: Object.entries(answers).map(([id, answer]) => ({
-            id,
-            answer,
-          })),
+          questionId: id,
+          answer: value,
         },
       );
     const next = queue.current.catch(() => {}).then(save);

@@ -2,6 +2,21 @@
  * Administrative access is based on an authenticated, server-created account ID,
  * never on a client-supplied role, unverified email address, or invitation code.
  */
+import type { AccountRole } from "../roles.ts";
+
+/** Resolve permissions on every authenticated request, not just on page render.
+ * Any legacy/stale 'admin' database value must NOT confer authority.
+ * Provisioned admins are never also students/instructors in the same session.
+ */
+export function effectiveAccountRole(
+  accountId: string,
+  persistedRole: AccountRole | undefined,
+  allowlist: unknown,
+): AccountRole {
+  if (isProvisionedAdminId(accountId, allowlist)) return "admin";
+  return persistedRole === "instructor" ? "instructor" : "student";
+}
+
 export function isProvisionedAdminId(id:unknown, configured:unknown):boolean {
   if(typeof id!=="string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
     return false;

@@ -79,14 +79,19 @@ export async function runSatBrowserAcceptance({
     await restored.waitFor();
     assert.ok((await restored.getAttribute("class"))?.includes("selected"),
       "The browser must show the server-restored choice after reloading.");
-    const quizProgressSaved = student.waitForResponse(response =>
-      response.url().includes("/api/workspace") &&
-      response.request().method() === "PUT" && response.status() === 200,
-      { timeout: 20_000 },
-    );
     await student.getByRole("button", { name: "Submit answers" }).click();
     await student.getByRole("heading", { name: "Graded submission" }).waitFor();
-    await quizProgressSaved;
+    // Confirm a different browser session can recover the completed work.
+    // A PUT response alone doesn't guarantee the correct revision was saved.
+    await student.waitForFunction(async quizTitle => {
+      const response = await fetch("/api/workspace", {
+        cache: "no-store", headers: { "X-SAT-Request": "1" },
+      });
+      if (!response.ok) return false;
+      const stored = await response.json();
+      return stored.data?.practices?.some(item =>
+        item.category === "Classroom · " + quizTitle);
+    }, quizTitle, { timeout: 20_000, polling: 500 });
 
     // Teacher sees the submission, gives feedback, and the learner reads it.
     await teacher.getByRole("button", { name: "Refresh", exact: true }).click();
@@ -108,14 +113,17 @@ export async function runSatBrowserAcceptance({
 
     // SAT-length exam UI: start, autosave, reload and resume the same module.
     await student.getByRole("button", { name: "Mock Exams", exact: true }).click();
-    const cloudWrite = student.waitForResponse(response =>
-      response.url().includes("/api/workspace") &&
-      response.request().method() === "PUT" && response.status() === 200,
-      { timeout: 20_000 },
-    );
     await student.getByRole("button", { name: "Start 98-question practice" }).click();
     await student.locator(".exam-active-header").waitFor();
-    await cloudWrite;
+    await student.waitForFunction(async () => {
+      const response = await fetch("/api/workspace", {
+        cache: "no-store", headers: { "X-SAT-Request": "1" },
+      });
+      if (!response.ok) return false;
+      const stored = await response.json();
+      return typeof stored.data?.activeExam?.id === "string" &&
+        stored.data.activeExam.id.length > 0;
+    }, null, { timeout: 20_000, polling: 500 });
     const examOption = student.locator(".exam-question .academy-choices .option").first();
     await examOption.waitFor();
     const examSaved = student.waitForResponse(response =>

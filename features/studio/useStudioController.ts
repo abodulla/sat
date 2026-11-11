@@ -138,7 +138,9 @@ export function useStudioController() {
 
   const openExtraExam=(exam:ExtraExam,section:ExtraSection)=>{
     setExtraExamFocus(prev=>({exam,section,version:(prev?.version??0)+1}));
-    navigate("extra-exams");
+    // The agent recommendation opens the matching exam's own drill tab.
+    // Legacy practice records and cloud data remain in their original keys.
+    navigate(exam);
   };
   const saveTest = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

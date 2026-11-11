@@ -226,6 +226,25 @@ const AGENT_SYSTEM_INSTRUCTION = [
 ].join("\n");
 
 export function studyAgentProvider(): StudyAgentProvider | null {
+  // Integration-only loopback HTTP fixture. This can NEVER run on Vercel
+  // and cannot target an arbitrary remote host, even if env values are wrong.
+  // It verifies authenticated API -> tool loop -> provider transport without
+  // exposing real student content or incurring model credits.
+  if (process.env.SAT_AGENT_TEST_MODE === "isolated-http-fixture" &&
+      !process.env.VERCEL && process.env.SAT_AGENT_FIXTURE_URL) {
+    try {
+      const fixture = new URL(process.env.SAT_AGENT_FIXTURE_URL);
+      if (fixture.protocol === "http:" &&
+          fixture.hostname === "127.0.0.1" &&
+          fixture.username === "" && fixture.password === "" &&
+          fixture.pathname === "/v1/chat/completions") {
+        return {
+          endpoint: fixture.href, token: "isolated-fixture-only",
+          model: "sat-fixture-agent",
+        };
+      }
+    } catch { /* Invalid fixture URLs must not enable arbitrary requests. */ }
+  }
   const gatewayToken = process.env.AI_GATEWAY_API_KEY ||
     process.env.VERCEL_OIDC_TOKEN;
   if (gatewayToken) return {

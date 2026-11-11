@@ -33,3 +33,16 @@ export function safeWorkspaceBackupData(workspace: Data): Data {
   const { activeExam: _activeExam, ...persisted } = workspace;
   return structuredClone(persisted);
 }
+
+/**
+ * Historical progress may be replaced explicitly, but a still-active exam
+ * capability belongs to the current session. Preserve it when importing an
+ * older backup so restoring scores cannot strand an unfinished SAT module.
+ */
+export function mergeRestoredWorkspaceKeepingActiveExam(
+  imported: Data,
+  current: Data | null,
+): Data {
+  if (!current?.activeExam) return imported;
+  return { ...imported, activeExam: current.activeExam };
+}

@@ -1194,16 +1194,19 @@ try {
   const withFeedback=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room;
   assert.equal(withFeedback.submissions[0].teacherFeedback,"Review the algebra rule.");
   assert.ok(submission.submission.review.every((q) => q.explanation));
-  await request(`/api/classrooms/${room.id}/attempt`, {
+  const retransmitted=await request(`/api/classrooms/${room.id}/attempt`, {
     method: "POST",
     user: "student",
-    status: 400,
     body: {
       action: "submit",
       assignmentId: assignment.id,
       answers: attempt.questions.map((q) => ({ id: q.id, answer: 0 })),
     },
   });
+  assert.equal(retransmitted.submission.id,submission.submission.id,
+    "A duplicate quiz request must return the original grade, not create a new one.");
+  assert.equal(retransmitted.submission.teacherFeedback,"Review the algebra rule.",
+    "Idempotent response includes the latest teacher feedback.");
   const reviewedQuestion = submission.submission.review[0];
   workspace.bookmarks = [
     {

@@ -40,6 +40,20 @@ export async function runSatBrowserAcceptance({
     await page.getByRole("button", { name: "Classrooms", exact: true }).waitFor();
     return page;
   };
+  const resolveProtectedCloudCopy=async page=>{
+    const banner=page.getByRole("alert",{name:"Cloud save requires attention"});
+    if(!(await banner.isVisible()))return false;
+    // The browser may have a newer local draft than the general cloud
+    // workspace, even though the exam service has already saved its answer.
+    // Verify the explicit safe-recovery route; never silently discard it.
+    const downloadPromise=page.waitForEvent("download");
+    await banner.getByRole("button",{name:"Download unsaved copy"}).click();
+    const download=await downloadPromise;
+    assert.equal(download.suggestedFilename(),"sat-studio-unsaved-recovery.json");
+    await banner.getByRole("button",{name:"Load latest cloud version"}).click();
+    await banner.waitFor({state:"hidden"});
+    return true;
+  };
   const navigateToClassrooms = async page => {
     await page.getByRole("button", { name: "Classrooms", exact: true }).click();
     await page.getByPlaceholder("A1B2C3D4E5").or(
@@ -154,6 +168,17 @@ export async function runSatBrowserAcceptance({
     assert.ok((await student.locator(".exam-question .academy-choices .option").first()
       .getAttribute("class"))?.includes("selected"),
       "A saved SAT-length exam answer should remain selected on page reload.");
+    // If the workspace and browser recovery copy differ, explicitly archive
+    // the local copy before resolving the conflict. The independent exam
+    // server answer must remain safe after the cloud workspace is refreshed.
+    if(await resolveProtectedCloudCopy(student)){
+      await student.reload({waitUntil:"domcontentloaded"});
+      await student.getByRole("button",{name:"Mock Exams",exact:true}).click();
+      await student.locator(".exam-active-header").waitFor();
+      assert.ok((await student.locator(".exam-question .academy-choices .option").first()
+        .getAttribute("class"))?.includes("selected"),
+        "Refreshing the cloud workspace must not erase server-confirmed exam answers.");
+    }
 
     // Verify session termination and reauthentication don't discard a
     // server-confirmed SAT attempt. This exercises real UI login/logout.

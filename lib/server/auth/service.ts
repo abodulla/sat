@@ -46,6 +46,13 @@ export async function authenticate(
     return reject("Too many attempts. Please try later.", 429);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 180)
     return reject("Enter a valid email address.");
+  // IP limits alone are insufficient when attackers rotate addresses.
+  // Hash the normalized email so no address appears in throttle storage.
+  // This shared per-account budget prevents distributed password guessing.
+  if (action === "login" && await rateLimited(
+    `auth-account:${hashToken(email)}`, 35, 900,
+  ))
+    return reject("Too many sign-in attempts for this account. Please try again later.", 429);
   if (password.length < 8 || password.length > 128)
     return reject("Password must contain 8–128 characters.");
   if (action === "register") {

@@ -746,6 +746,15 @@ try {
     body: { title: "Not my room" },
   });
   await request(`/api/classrooms/${room.id}/assignments`, {
+    method:"POST",user:"teacher",status:400,
+    body:{
+      title:"Insufficient Math hard questions",description:"Invalid quiz",
+      kind:"quiz",section:"math",difficulty:"hard",count:40,
+      durationMinutes:25,materialsDeclaration:"original",
+      customQuestions:[],
+    },
+  });
+  await request(`/api/classrooms/${room.id}/assignments`, {
     method: "POST",
     user: "teacher",
     status: 201,
@@ -790,6 +799,51 @@ try {
   });
   assert.equal(attempt.questions.length, 3);
   assert.ok(attempt.questions.some(q=>q.id==="teacher-"+bankId+"-v1"));
+  assert.deepEqual(attempt.answers,{});
+  const firstId=attempt.questions[0].id;
+  const secondId=attempt.questions[1].id;
+  const studentSave=(questionId,answer,user="student",status=200)=>
+    request(`/api/classrooms/${room.id}/attempt`,{
+      method:"POST",user,status,
+      body:{action:"save",assignmentId:assignment.id,questionId,answer},
+    });
+  // No instructor, unrelated instructor, or pending learner may view or
+  // modify an approved student's private attempt draft.
+  await studentSave(firstId,0,"teacher",403);
+  await studentSave(firstId,0,"teacher2",403);
+  await studentSave(firstId,0,"pending-student",403);
+  await studentSave("unassigned-id",0,"student",400);
+  await studentSave(firstId,9,"student",400);
+  const concurrentSaved=await Promise.all([
+    studentSave(firstId,1),
+    studentSave(secondId,2),
+  ]);
+  assert.equal(concurrentSaved.length,2);
+  const resumedDraft=await request(`/api/classrooms/${room.id}/attempt`,{
+    method:"POST",user:"student",
+    body:{action:"start",assignmentId:assignment.id},
+  });
+  assert.equal(resumedDraft.startedAt,attempt.startedAt,
+    "Reopening a timed SAT quiz must not restart its clock.");
+  assert.equal(resumedDraft.answers[firstId],1);
+  assert.equal(resumedDraft.answers[secondId],2);
+  assert.ok(!("correct" in resumedDraft.questions[0]) &&
+    !("explanation" in resumedDraft.questions[0]));
+  // Reopening from another login of the same learner shares the draft.
+  const otherDeviceDraft=await request(`/api/classrooms/${room.id}/attempt`,{
+    method:"POST",user:"student-device-2",
+    body:{action:"start",assignmentId:assignment.id},
+  });
+  assert.equal(otherDeviceDraft.answers[secondId],2);
+  assert.equal(otherDeviceDraft.startedAt,attempt.startedAt);
+  await studentSave(firstId,3);
+  const corrected=await request(`/api/classrooms/${room.id}/attempt`,{
+    method:"POST",user:"student-device-2",
+    body:{action:"start",assignmentId:assignment.id},
+  });
+  assert.equal(corrected.answers[firstId],3);
+  assert.equal(corrected.answers[secondId],2);
+
   // Editing the bank must not change an already published assignment.
   await request("/api/question-bank",{method:"POST",user:"teacher",
     body:{action:"update",id:bankId,exam:"sat",section:"math",category:"Algebra",
@@ -830,6 +884,12 @@ try {
   const results = await Promise.all(submittedTogether.map((response) => response.json()));
   const submission = results[submittedTogether.findIndex((response) => response.status === 200)];
   assert.equal(submission.submission.total, 3);
+  await studentSave(firstId,1,"student",400);
+  // All post-submission starts are rejected, including a second-device login.
+  await request(`/api/classrooms/${room.id}/attempt`,{
+    method:"POST",user:"student-device-2",status:400,
+    body:{action:"start",assignmentId:assignment.id},
+  });
   const submittedDetail = (await request(`/api/classrooms/${room.id}`, {
     user: "teacher",
   })).room;

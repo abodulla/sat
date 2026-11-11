@@ -15,6 +15,8 @@ export function ClassroomAttempt({
   chooseAnswer,
   answerSaveError,
   answerSavesPending,
+  timedSubmitError,
+  timedSubmitClosed,
   submit,
   busy,
 }: Pick<
@@ -31,6 +33,8 @@ export function ClassroomAttempt({
   | "chooseAnswer"
   | "answerSaveError"
   | "answerSavesPending"
+  | "timedSubmitError"
+  | "timedSubmitClosed"
   | "submit"
   | "busy"
 > & { activity: NonNullable<ClassroomsViewProps["activity"]> }) {
@@ -53,8 +57,11 @@ export function ClassroomAttempt({
         </span>
       </div>
       {answerSaveError && <div className="notice" role="alert">
-        {answerSaveError} Any answer you submit before the deadline is still
-        sent with the final submission.
+        {answerSaveError} Once time expires, only answers already
+        confirmed by the server can be graded.
+      </div>}
+      {timedSubmitError && remaining===0 && <div className="notice" role="alert">
+        {timedSubmitError}
       </div>}
       {activity.questions.map((q, i) => (
         <section className="card academy-question" key={q.id}>
@@ -89,15 +96,17 @@ export function ClassroomAttempt({
         </span>
         <button
           className="btn primary"
-          onClick={submit}
-          disabled={busy || remaining === 0}
+          onClick={()=>void submit()}
+          disabled={busy || timedSubmitClosed}
         >
-          Submit answers <CheckCircle2 size={16} />
+          {remaining===0 ? "Retry timed submission" : "Submit answers"} <CheckCircle2 size={16} />
         </button>
       </div>
       {remaining === 0 && (
         <Note>
-          This attempt expired. Ask your teacher to assign a new session.
+          {timedSubmitClosed
+            ? "The timed submission window has closed. Ask your teacher to assign a new session if your answers were not graded."
+            : "Time expired. SAT Studio is submitting your previously saved answers automatically. If the connection fails, it retries for up to one minute. You can also retry manually."}
         </Note>
       )}
     </>

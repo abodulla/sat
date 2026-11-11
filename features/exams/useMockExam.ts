@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Data } from "@/lib/core";
 import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
+import { updateExamAnswerDraft, unansweredExamQuestionIndexes, type ExamAnswerDraft } from "@/lib/domain/exam-answer-progress";
 import type { MockExamView, MockExamResult } from "@/lib/domain/exam-types";
 
 type Props = {
@@ -45,6 +46,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
   const current = useRef({ data, onChange, onToast });
   current.current = { data, onChange, onToast };
   const offset = useRef(0),
+    answerDraft = useRef<ExamAnswerDraft | null>(null),
     queue = useRef<Promise<unknown>>(Promise.resolve()),
     submitting = useRef(false),
     timeoutSubmitted = useRef("");
@@ -54,6 +56,12 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     offset.current = Date.parse(response.serverNow) - Date.now();
     setNow(Date.now() + offset.current);
     setExam(response);
+    // Only a trusted server transition replaces the current module's draft.
+    answerDraft.current = response.module ? {
+      examId: response.id,
+      moduleIndex: response.moduleIndex,
+      answers: { ...response.module.answers },
+    } : null;
     setError("");
     if (response.result) {
       setSelectedResult(response.result);
@@ -150,6 +158,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       setSelectedResult(null);
       queue.current = Promise.resolve();
       timeoutSubmitted.current = "";
+      answerDraft.current = null;
       current.current.onChange((d) => ({
         ...d,
         activeExam: {
@@ -173,15 +182,24 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     const session = current.current.data.activeExam;
     if (!session || !exam?.module || remaining <= 0 || submitting.current)
       return;
-    const answers = { ...session.answers, [id]: value };
+    if (!exam.module.questions.some(question => question.id === id)) return;
     const moduleIndex = exam.moduleIndex;
+    const draft = updateExamAnswerDraft(
+      answerDraft.current, session.id, moduleIndex,
+      session.answers, id, value,
+    );
+    // Read/write synchronously, before React re-renders, so fast inputs
+    // cannot accidentally discard earlier answers from this module.
+    answerDraft.current = draft;
+    const answers = draft.answers;
     current.current.onChange((d) =>
       d.activeExam?.id === session.id
         ? { ...d, activeExam: { ...d.activeExam, answers } }
         : d,
     );
     setExam((previous) =>
-      previous?.module
+      previous?.id === session.id && previous.moduleIndex === moduleIndex &&
+      previous.module
         ? { ...previous, module: { ...previous.module, answers } }
         : previous,
     );
@@ -211,7 +229,10 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       if (!session || !exam?.module || submitting.current) return;
       if (
         !auto &&
-        Object.keys(session.answers).length < exam.module.questions.length &&
+        unansweredExamQuestionIndexes(exam.module.questions,
+          answerDraft.current?.examId === session.id &&
+          answerDraft.current?.moduleIndex === exam.moduleIndex
+            ? answerDraft.current.answers : session.answers).length > 0 &&
         !window.confirm("Some questions are unanswered. Submit this module?")
       )
         return;
@@ -227,7 +248,10 @@ export function useMockExam({ data, onChange, onToast }: Props) {
             action: "submit",
             moduleIndex: exam.moduleIndex,
             answers: Object.entries(
-              current.current.data.activeExam?.answers ?? {},
+              answerDraft.current?.examId === session.id &&
+              answerDraft.current.moduleIndex === exam.moduleIndex
+                ? answerDraft.current.answers
+                : current.current.data.activeExam?.answers ?? session.answers,
             ).map(([id, answer]) => ({ id, answer })),
           },
         );
@@ -298,6 +322,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     ) {
       current.current.onChange((d) => ({ ...d, activeExam: undefined }));
       setExam(null);
+      answerDraft.current = null;
       setError("");
     }
   };

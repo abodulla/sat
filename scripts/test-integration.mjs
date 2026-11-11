@@ -1423,7 +1423,7 @@ try {
       studentCookie: cookieJars.get("browser-student"),
       teacherCookie: cookieJars.get("teacher"),
       studentName: browserStudentName,
-      roomName: room.name,
+      roomName: "Integration SAT Classroom",
       joinCode: room.code,
       quizTitle: browserQuizTitle,
     });

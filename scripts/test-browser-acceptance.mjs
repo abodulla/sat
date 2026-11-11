@@ -357,6 +357,27 @@ export async function runSatBrowserAcceptance({
     assert.equal(restoredWorkspace.tasks[0].title,
       "Review evidence in original SAT passages");
 
+    // Mobile viewport acceptance: a student must be able to reach settings,
+    // use the menu, and view SAT sections without horizontal page overflow.
+    await restorePage.setViewportSize({width:390,height:844});
+    const mobileMenu=restorePage.getByRole("button",{name:"Open navigation"});
+    await mobileMenu.waitFor();
+    await mobileMenu.click();
+    const mobileNav=restorePage.getByRole("navigation",{name:"Main navigation"});
+    await mobileNav.getByRole("button",{name:"Mock Exams"}).click();
+    await restorePage.getByRole("heading",{name:"Mock Exams"}).waitFor();
+    assert.equal(await restorePage.getByRole("button",{
+      name:"Open navigation",
+    }).getAttribute("aria-expanded"),"false",
+    "Navigation must close after the learner selects a page.");
+    const widths=await restorePage.evaluate(()=>({
+      viewport:window.innerWidth,
+      document:document.documentElement.scrollWidth,
+    }));
+    assert.ok(widths.document<=widths.viewport+2,
+      "Mobile SAT UI should not require horizontal page scrolling: "+
+      JSON.stringify(widths));
+
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
     console.log("PASS: Chromium student request, instructor approval, SAT quiz answer recovery, grading, feedback, and SAT-length exam reload.");
   } finally {

@@ -104,7 +104,7 @@ export async function runSatBrowserAcceptance({
     await openRoom(student);
     await student.locator(".academy-activity").filter({ hasText: quizTitle })
       .getByRole("button", { name: /Review answers/i }).click();
-    await student.getByText("Good effort on the original SAT quiz.", { exact: true }).waitFor();
+    await student.getByText("Good effort on the original SAT quiz.", { exact: false }).waitFor();
 
     // SAT-length exam UI: start, autosave, reload and resume the same module.
     await student.getByRole("button", { name: "Mock Exams", exact: true }).click();

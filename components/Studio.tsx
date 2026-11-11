@@ -8,9 +8,11 @@ import { BookmarksPanel } from "@/features/study/BookmarksPanel";
 import { VocabularyPanel } from "@/features/study/VocabularyPanel";
 import { ConceptLibraryPanel } from "@/features/study/ConceptLibraryPanel";
 import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
+import { ExtraExamPracticePanel } from "@/features/exams/ExtraExamPracticePanel";
+import { AdminOverview,InstructorOverview } from "@/features/studio/views/RoleDashboard";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import { PanelLeftClose, PanelLeftOpen, LogOut, Menu, MessageCircle, Plus } from "lucide-react";
-import { NAVIGATION_GROUPS, PAGE_LABELS } from "@/features/studio/navigation";
+import { navigationForRole, PAGE_LABELS } from "@/features/studio/navigation";
 import { CommandPalette } from "@/features/studio/CommandPalette";
 
 import { useStudioController } from "@/features/studio/useStudioController";
@@ -90,7 +92,7 @@ export default function Studio() {
           </div>
           <div className="caption-label">WORKSPACE</div>
           <nav className="nav" aria-label="Main navigation">
-            {NAVIGATION_GROUPS.map((group) => (
+            {navigationForRole(accountRole).map((group) => (
               <div className="nav-group" key={group.label}>
                 <div className="nav-group-label">{group.label}</div>
                 {group.items.map(({ id, label, icon: Icon }) => (
@@ -140,9 +142,11 @@ export default function Studio() {
                   {mode === "demo"
                     ? "Demo workspace"
                     : mode === "cloud"
-                      ? accountRole === "instructor"
-                        ? "Instructor account"
-                        : "Student account"
+                      ? accountRole === "admin"
+                        ? "Administrator account"
+                        : accountRole === "instructor"
+                          ? "Instructor account"
+                          : "Student account"
                       : "Local workspace"}
                 </small>
               </div>
@@ -191,11 +195,12 @@ export default function Studio() {
                 <div className="eyebrow">
                   SAT STUDIO / {page.replace("-", " ")}
                 </div>
-                <h1>{PAGE_LABELS[page]}</h1>
+                <h1>{page==="dashboard" && accountRole==="admin"?"Platform overview":
+                  page==="dashboard" && accountRole==="instructor"?"Instructor workspace":PAGE_LABELS[page]}</h1>
               </div>
             </div>
             <div className="top-right">
-              <CommandPalette onNavigate={navigate} />
+              <CommandPalette onNavigate={navigate} role={accountRole}/>
               {mode === "demo" && <span className="demo-badge">DEMO</span>}
               <span className="saved-indicator" role="status">
                 {cloudConflict
@@ -207,18 +212,18 @@ export default function Studio() {
                     : "Saved in browser"}
               </span>
               <span className="date-chip">{displayDate(dateToday())}</span>
-              <button
+              {accountRole!=="admin" && <button
                 className="btn ghost small"
                 onClick={() => controller.openTutor("studio")}
               >
                 <MessageCircle size={16} /> Ask tutor
-              </button>
-              <button
+              </button>}
+              {accountRole!=="admin" && <button
                 className="btn small primary"
                 onClick={() => navigate("add-test")}
               >
                 <Plus size={16} /> Log a test
-              </button>
+              </button>}
             </div>
           </header>
           <main className="content">
@@ -230,7 +235,11 @@ export default function Studio() {
                 onReload={recoverLatestCloud}
               />
             )}
-            {page === "dashboard" && <DashboardView {...viewProps} />}
+            {page === "dashboard" && (accountRole==="admin"
+              ?<AdminOverview/>
+              :accountRole==="instructor"
+                ?<InstructorOverview navigate={navigate}/>
+                :<DashboardView {...viewProps}/>) }
             {page === "add-test" && <AddTestView {...viewProps} />}
             {page === "history" && <HistoryView {...viewProps} />}
             {page === "plan" && <PlanView {...viewProps} />}
@@ -283,6 +292,7 @@ export default function Studio() {
                 onFocus={controller.focusPractice}
               />
             )}
+            {page === "extra-exams" && <ExtraExamPracticePanel mode={mode}/>}
             {page === "exams" && (
               <MockExamsPanel
                 onBookmark={controller.saveBookmark}

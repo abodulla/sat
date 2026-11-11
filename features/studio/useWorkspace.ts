@@ -41,6 +41,7 @@ export function useWorkspace({
   const [instructorInvite, setInstructorInvite] = useState("");
   const [instructorUpgradeBusy, setInstructorUpgradeBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [cloudSaveError, setCloudSaveError] = useState<string | null>(null);
   const [cloudConflict, setCloudConflict] = useState<string | null>(null);
   const [cloudRecoveryBusy, setCloudRecoveryBusy] = useState(false);
   const [profileName, setProfileName] = useState("");
@@ -65,12 +66,14 @@ export function useWorkspace({
           data: snapshot, expectedRevision,
         });
         revisionRef.current = result.revision;
+        setCloudSaveError(null);
         if (latestCloudData.current === snapshot && cloudAccountId.current) {
           try { localStorage.removeItem(recoveryKey(cloudAccountId.current)); } catch {}
         }
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
           cloudBlocked.current = true;
+          setCloudSaveError(null);
           setCloudConflict("Your cloud workspace changed in another tab or device. Your unsaved changes are still here. Download a copy before loading the latest cloud version.");
         }
         throw error;
@@ -84,6 +87,7 @@ export function useWorkspace({
     cloudSkip.current = true;
     cloudBlocked.current = false;
     setCloudConflict(null);
+    setCloudSaveError(null);
     setSaving(false);
     let candidate: Data | null = null;
     try {
@@ -196,6 +200,7 @@ export function useWorkspace({
             // Persistent recovery banner replaces repeated disappearing error toasts.
             return;
           }
+          setCloudSaveError("Your SAT progress has not been confirmed by cloud storage. Check your connection and retry syncing. Export a backup if the problem continues.");
           showToast(`Cloud save failed: ${e.message}`, true);
         });
     }, 650);
@@ -222,6 +227,7 @@ export function useWorkspace({
     cloudAccountId.current = null;
     cloudBlocked.current = false;
     setCloudConflict(null);
+    setCloudSaveError(null);
     setData(fresh);
     setMode(kind);
     setAccountRole(null);
@@ -299,6 +305,7 @@ export function useWorkspace({
     cloudAccountId.current = null;
     cloudBlocked.current = false;
     setCloudConflict(null);
+    setCloudSaveError(null);
     setData(null);
     setAccountRole(null);
     setAuthMode("login");
@@ -332,12 +339,36 @@ export function useWorkspace({
       setProfileName(result.data.name);
       setProfileTarget(String(result.data.target));
       setCloudConflict(null);
+      setCloudSaveError(null);
       setSaving(false);
       showToast("Latest cloud workspace loaded. Saving is available again.");
     } catch (error) {
       showToast(`Cloud reload failed: ${(error as Error).message}`, true);
     } finally {
       setCloudRecoveryBusy(false);
+    }
+  };
+  const retryCloudSave=async()=>{
+    if(mode!=="cloud" || !latestCloudData.current || cloudBlocked.current || saving)
+      return;
+    const snapshot=latestCloudData.current;
+    setSaving(true);
+    try {
+      // Reuse the serial queue: the server's revision check also protects
+      // against writes from other devices while this browser was offline.
+      await cloudWriteQueue.current!.enqueue(snapshot);
+      if(latestCloudData.current===snapshot){
+        setSaving(false);
+        showToast("SAT progress synced to the cloud.");
+      }
+    }catch(e){
+      if(e instanceof ApiError && e.status===409){
+        setSaving(false);
+        return; // Conflict banner has the explicit recovery options.
+      }
+      setCloudSaveError("Cloud save failed again. Your edits remain in this browser. Check your connection or export a backup.");
+      setSaving(false);
+      showToast(`Cloud retry failed: ${(e as Error).message}`,true);
     }
   };
   const updateProfile = (e: FormEvent<HTMLFormElement>) => {
@@ -385,6 +416,8 @@ export function useWorkspace({
     setInstructorInvite,
     instructorUpgradeBusy,
     saving,
+    cloudSaveError,
+    retryCloudSave,
     cloudConflict,
     cloudRecoveryBusy,
     recoverLatestCloud,

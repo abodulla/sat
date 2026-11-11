@@ -616,6 +616,126 @@ try {
   assert.equal((await request("/api/workspace",{user:"teacher"})).data.name,
     "Teacher One Private");
 
+  // Independent EST I and Enhanced ACT timed-workflow acceptance.
+  // These use new private storage keys; existing SAT workspace and legacy
+  // EST/ACT mini-drill history remain unchanged.
+  await request("/api/exam-tracks?exam=est-i",{status:401});
+  await request("/api/exam-tracks?exam=act",{user:"admin",status:403});
+  await request("/api/exam-tracks?exam=sat",{user:"student",status:400});
+  const estStart=await request("/api/exam-tracks",{
+    method:"POST",user:"student",
+    body:{action:"start",exam:"est-i"},
+  });
+  const est=estStart.active;
+  assert.equal(est.exam,"est-i");
+  assert.deepEqual(est.sections.map(item=>item.section),["literacy","math"]);
+  assert.equal(est.active.questions.length,4);
+  assert.ok(est.active.questions.every(item=>
+    !("correct" in item)&&!("explanation" in item)));
+  const estResume=(await request("/api/exam-tracks?exam=est-i",{
+    user:"student",
+  })).active;
+  assert.equal(estResume.id,est.id,
+    "Reopening EST I must keep the same timed session.");
+  const estQ=est.active.questions[0].id;
+  await request("/api/exam-tracks",{
+    method:"POST",user:"student",
+    body:{action:"save",exam:"est-i",sessionId:est.id,
+      sectionIndex:0,questionId:estQ,answer:1},
+  });
+  await request("/api/exam-tracks",{
+    method:"POST",user:"teacher",status:404,
+    body:{action:"save",exam:"est-i",sessionId:est.id,
+      sectionIndex:0,questionId:estQ,answer:3},
+  });
+  await request("/api/exam-tracks",{
+    method:"POST",user:"student",status:409,
+    body:{action:"save",exam:"est-i",sessionId:est.id,
+      sectionIndex:1,questionId:estQ,answer:1},
+  });
+  assert.equal((await request("/api/exam-tracks?exam=est-i",{
+    user:"student",
+  })).active.active.answers[estQ],1);
+  const estKey=storagePrefix+"exam-track:active:"+student.user.id+":est-i";
+  const estStored=JSON.parse(values.get(estKey));
+  estStored.sections[0].startedAt=new Date(Date.now()-7*60_000).toISOString();
+  values.set(estKey,JSON.stringify(estStored));
+  await request("/api/exam-tracks",{
+    method:"POST",user:"student",status:409,
+    body:{action:"save",exam:"est-i",sessionId:est.id,
+      sectionIndex:0,questionId:est.active.questions[1].id,answer:3},
+  });
+  const estNext=await request("/api/exam-tracks",{
+    method:"POST",user:"student",
+    body:{action:"submit",exam:"est-i",sessionId:est.id,sectionIndex:0},
+  });
+  assert.equal(estNext.active.sectionIndex,1);
+  assert.equal(estNext.active.active.section,"math");
+  const sameEstModule=await request("/api/exam-tracks",{
+    method:"POST",user:"student",
+    body:{action:"submit",exam:"est-i",sessionId:est.id,sectionIndex:0},
+  });
+  assert.equal(sameEstModule.active.sectionIndex,1,
+    "Duplicate EST submission must not skip the next section.");
+  const estFinished=await request("/api/exam-tracks",{
+    method:"POST",user:"student",
+    body:{action:"submit",exam:"est-i",sessionId:est.id,sectionIndex:1},
+  });
+  assert.equal(estFinished.active,null);
+  assert.equal(estFinished.result.summary.total,8);
+  assert.equal(estFinished.result.reviews[0].items[0].selected,1);
+  assert.equal(estFinished.result.reviews[0].items[1].selected,-1,
+    "Expired EST section must use only previously autosaved answers.");
+  const estFinishedAgain=await request("/api/exam-tracks",{
+    method:"POST",user:"student",
+    body:{action:"submit",exam:"est-i",sessionId:est.id,sectionIndex:1},
+  });
+  assert.equal(estFinishedAgain.result.summary.id,est.id);
+  assert.equal((await request("/api/exam-tracks?exam=est-i",{
+    user:"student",
+  })).history.length,1);
+  await request("/api/exam-tracks?exam=est-i&attemptId="+est.id,{
+    user:"teacher",status:404,
+  });
+  assert.equal((await request("/api/exam-tracks?exam=est-i&attemptId="+est.id,{
+    user:"student",
+  })).result.reviews.length,2);
+  const actStarted=await request("/api/exam-tracks",{
+    method:"POST",user:"student",
+    body:{action:"start",exam:"act",includeScience:true},
+  });
+  const act=actStarted.active;
+  assert.deepEqual(act.sections.map(item=>item.section),
+    ["english","math","reading","science"]);
+  assert.notEqual(act.id,est.id);
+  assert.equal((await request("/api/exam-tracks?exam=est-i",{
+    user:"student",
+  })).history.length,1,
+  "Starting ACT must not overwrite EST I history.");
+  for(let sectionIndex=0;sectionIndex<4;sectionIndex++){
+    const next=await request("/api/exam-tracks",{
+      method:"POST",user:"student",
+      body:{action:"submit",exam:"act",sessionId:act.id,sectionIndex},
+    });
+    if(sectionIndex<3)assert.equal(next.active.sectionIndex,sectionIndex+1);
+    else {
+      assert.equal(next.active,null);
+      assert.equal(next.result.summary.total,16);
+      assert.equal(next.result.summary.sections[3].section,"science");
+    }
+  }
+  assert.equal((await request("/api/exam-tracks?exam=act",{
+    user:"student",
+  })).history[0].id,act.id);
+  const secondAct=(await request("/api/exam-tracks",{
+    method:"POST",user:"student",
+    body:{action:"start",exam:"act",includeScience:false},
+  })).active;
+  assert.equal(secondAct.sections.length,3);
+  assert.equal((await request("/api/exam-tracks?exam=est-i",{
+    user:"student",
+  })).history.length,1);
+
   // Automatic private recovery snapshots: daily, bounded and strictly scoped.
   await request("/api/workspace/backups",{status:401});
   await request("/api/workspace/backups?date=../../other-account",{

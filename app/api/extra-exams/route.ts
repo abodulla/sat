@@ -8,16 +8,19 @@ import {
   EXTRA_SECTIONS,publicExtraQuestions,gradeExtraPractice,
   validateExtraExam,type ExtraAttempt,
 } from "@/lib/domain/extra-exam-practice";
+import {
+  type SavedExtraAttempt,summarizeExtraAttempt,validExtraAttemptId,
+} from "@/lib/domain/extra-exam-history";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const historyKey=(userId:string)=>"extra-exam-attempts:"+userId;
 const readHistory=async(userId:string)=>
-  (await kvGet<ExtraAttempt[]>(historyKey(userId)))??[];
-async function saveHistory(userId:string,result:ExtraAttempt) {
+  (await kvGet<SavedExtraAttempt[]>(historyKey(userId)))??[];
+async function saveHistory(userId:string,result:SavedExtraAttempt) {
   const key=historyKey(userId);
   for(let attempt=0;attempt<7;attempt++){
-    const previous=await kvGet<ExtraAttempt[]>(key);
+    const previous=await kvGet<SavedExtraAttempt[]>(key);
     const updated=[result,...(previous??[])].slice(0,40);
     const success=previous
       ?await kvCompareAndSet(key,previous,updated)
@@ -32,6 +35,17 @@ export async function GET(req:NextRequest) {
     const user=await loggedInAccount();
     if(!user)return fail("Sign in to practice EST I or ACT and save results.",401);
     if(user.role==="admin")return fail("Student or instructor workspace required.",403);
+    const attemptId=req.nextUrl.searchParams.get("attemptId");
+    if(attemptId!==null){
+      if(!validExtraAttemptId(attemptId))
+        return fail("Invalid completed practice ID.",400);
+      const history=await readHistory(user.id);
+      const saved=history.find(item=>item.id===attemptId);
+      if(!saved)return fail("Saved practice is unavailable.",404);
+      if(!Array.isArray(saved.review))
+        return fail("Detailed review was not stored for this older attempt.",409);
+      return json({attempt:summarizeExtraAttempt(saved),review:saved.review});
+    }
     const exam=req.nextUrl.searchParams.get("exam");
     const section=req.nextUrl.searchParams.get("section");
     const selected=validateExtraExam(exam,section);
@@ -40,7 +54,7 @@ export async function GET(req:NextRequest) {
       ...selected,
       questions:publicExtraQuestions(selected.exam,selected.section),
       availableSections:EXTRA_SECTIONS[selected.exam],
-      recentAttempts:history.filter(item=>item.exam===selected.exam).slice(0,10),
+      recentAttempts:history.filter(item=>item.exam===selected.exam).slice(0,10).map(summarizeExtraAttempt),
       note:"Original formative mini-drills; not official exam questions or scaled scores.",
     });
   }catch(error){
@@ -70,8 +84,8 @@ export async function POST(req:NextRequest) {
       date:new Date().toISOString(),correct:grading.correct,
       total:grading.total,seconds:seconds as number,
     };
-    await saveHistory(user.id,record);
-    return json({attempt:record,review:grading.review,
+    await saveHistory(user.id,{...record,review:grading.review});
+    return json({attempt:{...record,reviewAvailable:true},review:grading.review,
       note:"Recorded accuracy is educational only, not an official EST or ACT score."},201);
   }catch(error){
     if(error instanceof Error && /^(Choose EST|Choose an available|Request too large)/.test(error.message))

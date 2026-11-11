@@ -11,6 +11,7 @@ import {
 import {
   type SavedExtraAttempt,summarizeExtraAttempt,validExtraAttemptId,
 } from "@/lib/domain/extra-exam-history";
+import { extraExamProgressSnapshot } from "@/lib/domain/extra-exam-insights";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -55,6 +56,7 @@ export async function GET(req:NextRequest) {
       questions:publicExtraQuestions(selected.exam,selected.section),
       availableSections:EXTRA_SECTIONS[selected.exam],
       recentAttempts:history.filter(item=>item.exam===selected.exam).slice(0,10).map(summarizeExtraAttempt),
+      progress:extraExamProgressSnapshot(history).exams.find(item=>item.exam===selected.exam),
       note:"Original formative mini-drills; not official exam questions or scaled scores.",
     });
   }catch(error){

@@ -5,6 +5,7 @@ import {
   type ReviewItem,
 } from "./types.ts";
 import type { AgentPracticeProposal } from "./agent-practice.ts";
+import type { ExtraDrillProposal } from "./extra-exam-practice.ts";
 
 export const AGENT_CATEGORIES = [
   ...RW_CATEGORIES, ...MATH_CATEGORIES, "General",
@@ -30,6 +31,7 @@ export interface AgentReply {
   steps: AgentStep[];
   proposedTasks: AgentTaskProposal[];
   proposedPractice: AgentPracticeProposal | null;
+  proposedExtraDrill: ExtraDrillProposal | null;
 }
 export interface AgentToolCall {
   id: string;
@@ -49,6 +51,7 @@ export type AgentToolResult = {
   value: unknown;
   proposedTasks?: AgentTaskProposal[];
   proposedPractice?: AgentPracticeProposal | null;
+  proposedExtraDrill?: ExtraDrillProposal | null;
 };
 export type AgentModelCall = (
   messages: AgentModelMessage[],
@@ -249,6 +252,7 @@ export async function runStudyAgent(
   const steps: AgentStep[] = [];
   let proposedTasks: AgentTaskProposal[] = [];
   let proposedPractice: AgentPracticeProposal | null = null;
+  let proposedExtraDrill: ExtraDrillProposal | null = null;
   let calls = 0;
   for (let iteration = 0; iteration < 3; iteration++) {
     const response = await model(messages, iteration === 0 ? "required" :
@@ -278,6 +282,7 @@ export async function runStudyAgent(
         calls++;
         if (result.proposedTasks) proposedTasks = result.proposedTasks;
         if (result.proposedPractice !== undefined) proposedPractice = result.proposedPractice;
+        if (result.proposedExtraDrill !== undefined) proposedExtraDrill = result.proposedExtraDrill;
         steps.push({
           tool: call.function.name,
           summary: result.summary.slice(0, 150),
@@ -298,6 +303,7 @@ export async function runStudyAgent(
       steps,
       proposedTasks,
       proposedPractice,
+      proposedExtraDrill,
     };
   }
   throw Error("The AI agent ran out of steps. Try a smaller goal.");

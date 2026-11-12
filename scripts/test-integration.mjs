@@ -777,6 +777,46 @@ try {
   assert.equal((await request("/api/workspace",{user:"student"}))
     .data.studyGoalMinutes,45,"Independent EST/ACT plans must not mutate SAT workspace goals.");
 
+  // Independent original skill lessons are account- and exam-scoped, unlike
+  // SAT's unrelated score goals and classroom activities.
+  await request("/api/exam-study",{
+    method:"POST",user:"student",status:400,
+    body:{exam:"est-i",action:"lesson-complete",lessonId:"act-eng-concise"},
+  });
+  await request("/api/exam-study",{
+    method:"POST",user:"student",status:400,
+    body:{exam:"act",action:"lesson-complete",lessonId:"__proto__"},
+  });
+  const savedEstLesson=await request("/api/exam-study",{
+    method:"POST",user:"student",
+    body:{exam:"est-i",action:"lesson-complete",lessonId:"est-math-functions"},
+  });
+  assert.ok(savedEstLesson.study.lessons["est-math-functions"]);
+  assert.equal(savedEstLesson.study.completed.math,undefined,
+    "Reviewing a lesson is not equivalent to finishing a whole subject.");
+  const savedActLesson=await request("/api/exam-study",{
+    method:"POST",user:"student",
+    body:{exam:"act",action:"lesson-complete",lessonId:"act-read-inference"},
+  });
+  assert.ok(savedActLesson.study.lessons["act-read-inference"]);
+  assert.equal((await request("/api/exam-study?exam=est-i",{user:"student"}))
+    .study.lessons["act-read-inference"],undefined,
+    "ACT lessons cannot appear in EST I records.");
+  assert.equal((await request("/api/exam-study?exam=act",{user:"student"}))
+    .study.lessons["est-math-functions"],undefined,
+    "EST I lessons cannot appear in ACT records.");
+  assert.deepEqual((await request("/api/exam-study?exam=est-i",{user:"teacher"}))
+    .study.lessons,{},"Instructors must not see another account's lesson completion.");
+  const resetLesson=await request("/api/exam-study",{
+    method:"POST",user:"student",
+    body:{exam:"est-i",action:"lesson-reset",lessonId:"est-math-functions"},
+  });
+  assert.equal(resetLesson.study.lessons["est-math-functions"],undefined);
+  assert.ok((await request("/api/exam-study?exam=act",{user:"student"}))
+    .study.lessons["act-read-inference"],
+    "Resetting an EST I lesson cannot reset ACT lessons.");
+
+
   // Automatic private recovery snapshots: daily, bounded and strictly scoped.
   await request("/api/workspace/backups",{status:401});
   await request("/api/workspace/backups?date=../../other-account",{

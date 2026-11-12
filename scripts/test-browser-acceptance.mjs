@@ -548,7 +548,6 @@ export async function runSatBrowserAcceptance({
       return (await response.json()).data?.activeExam?.id;
     });
     assert.match(liveExam,/^[a-f0-9-]{36}$/i);
-    await expireCurrentSatModule(liveExam);
     let interruptedTimedSubmit=0;
     await student.route(url=>url.pathname.startsWith("/api/exams/") &&
       /^[a-f0-9-]{36}$/i.test(url.pathname.slice("/api/exams/".length)),async route=>{
@@ -563,6 +562,9 @@ export async function runSatBrowserAcceptance({
         });
       }else await route.continue();
     });
+    // Install the interceptor before expiring the section. The browser may
+    // submit immediately as the saved deadline passes; no race is permitted.
+    await expireCurrentSatModule(liveExam);
     await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
     await student.reload({waitUntil:"domcontentloaded"});
     await enterExam(student,"sat");

@@ -406,7 +406,7 @@ try {
   const estQuestions=await request("/api/extra-exams?exam=est-i&section=literacy",{
     user:"student",
   });
-  assert.equal(estQuestions.questions.length,4);
+  assert.equal(estQuestions.questions.length,8);
   assert.equal(estQuestions.progress.exam,"est-i");
   assert.equal(estQuestions.progress.sessions,0);
   assert.ok(estQuestions.progress.sections.every(section=>section.accuracy===null));
@@ -425,13 +425,13 @@ try {
     body:{exam:"est-i",section:"literacy",seconds:42,
       answers:Object.fromEntries(estQuestions.questions.map(q=>[q.id,0]))},
   });
-  assert.equal(estSaved.review.length,4);
-  assert.equal(estSaved.attempt.total,4);
+  assert.equal(estSaved.review.length,8);
+  assert.equal(estSaved.attempt.total,8);
   assert.equal(estSaved.progress.sessions,1);
   const estLiteracy=estSaved.progress.sections.find(section=>section.section==="literacy");
   assert.equal(estLiteracy.sessions,1);
-  assert.equal(estLiteracy.total,4);
-  assert.equal(estLiteracy.accuracy,Math.round(estSaved.attempt.correct/4*100));
+  assert.equal(estLiteracy.total,8);
+  assert.equal(estLiteracy.accuracy,Math.round(estSaved.attempt.correct/8*100));
   assert.ok(estSaved.review.every(q=>"correct" in q && q.explanation));
   assert.equal(
     (await request("/api/extra-exams?exam=est-i&section=literacy",{
@@ -457,7 +457,7 @@ try {
       user:"student",
     });
   assert.equal(estReview.attempt.id,estSaved.attempt.id);
-  assert.equal(estReview.review.length,4);
+  assert.equal(estReview.review.length,8);
   assert.ok(estReview.review.every(q=>typeof q.explanation==="string"));
   assert.ok(!("review" in estReview.attempt));
   await request("/api/extra-exams?attemptId="+estSaved.attempt.id,{
@@ -475,7 +475,7 @@ try {
   const actQuestions=await request("/api/extra-exams?exam=act&section=science",{
     user:"student",
   });
-  assert.equal(actQuestions.questions.length,4);
+  assert.equal(actQuestions.questions.length,8);
   assert.ok(actQuestions.questions.every(q=>!("correct" in q)));
 
   // Admin authorization must apply on the server, not only in the sidebar.
@@ -629,7 +629,7 @@ try {
   const est=estStart.active;
   assert.equal(est.exam,"est-i");
   assert.deepEqual(est.sections.map(item=>item.section),["literacy","math"]);
-  assert.equal(est.active.questions.length,4);
+  assert.equal(est.active.questions.length,8);
   assert.ok(est.active.questions.every(item=>
     !("correct" in item)&&!("explanation" in item)));
   const estResume=(await request("/api/exam-tracks?exam=est-i",{
@@ -658,7 +658,7 @@ try {
   })).active.active.answers[estQ],1);
   const estKey=storagePrefix+"exam-track:active:"+student.user.id+":est-i";
   const estStored=JSON.parse(values.get(estKey));
-  estStored.sections[0].startedAt=new Date(Date.now()-7*60_000).toISOString();
+  estStored.sections[0].startedAt=new Date(Date.now()-11*60_000).toISOString();
   values.set(estKey,JSON.stringify(estStored));
   await request("/api/exam-tracks",{
     method:"POST",user:"student",status:409,
@@ -682,7 +682,7 @@ try {
     body:{action:"submit",exam:"est-i",sessionId:est.id,sectionIndex:1},
   });
   assert.equal(estFinished.active,null);
-  assert.equal(estFinished.result.summary.total,8);
+  assert.equal(estFinished.result.summary.total,16);
   assert.equal(estFinished.result.reviews[0].items[0].selected,1);
   assert.equal(estFinished.result.reviews[0].items[1].selected,-1,
     "Expired EST section must use only previously autosaved answers.");
@@ -720,7 +720,7 @@ try {
     if(sectionIndex<3)assert.equal(next.active.sectionIndex,sectionIndex+1);
     else {
       assert.equal(next.active,null);
-      assert.equal(next.result.summary.total,16);
+      assert.equal(next.result.summary.total,32);
       assert.equal(next.result.summary.sections[3].section,"science");
     }
   }

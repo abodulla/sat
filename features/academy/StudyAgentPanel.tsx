@@ -17,7 +17,8 @@ import { InteractiveAgentLesson } from "@/features/academy/InteractiveAgentLesso
 import { AgentLessonFollowUp } from "@/features/academy/AgentLessonFollowUp";
 import { AdaptiveLearningPathPanel } from "@/features/academy/AdaptiveLearningPathPanel";
 import { validateAgentPracticeProposal, type AgentPracticeProposal } from "@/lib/domain/agent-practice";
-import { validateExtraDrillProposal, EXTRA_LABELS, type ExtraDrillProposal, type ExtraExam, type ExtraSection } from "@/lib/domain/extra-exam-practice";
+import { EXTRA_LABELS,type ExtraExam,type ExtraSection } from "@/lib/domain/extra-exam-metadata";
+import { parsePublicPublicExtraDrillProposal,type PublicPublicExtraDrillProposal } from "@/lib/domain/extra-exam-proposal-client";
 import type { Mode } from "@/features/studio/model";
 
 interface Props {
@@ -98,7 +99,7 @@ export function StudyAgentPanel({
   const [result, setResult] = useState<AgentReply | null>(null);
   const [pending, setPending] = useState<AgentTaskProposal[] | null>(null);
   const [pendingPractice, setPendingPractice] = useState<AgentPracticeProposal | null>(null);
-  const [pendingExtraDrill,setPendingExtraDrill]=useState<ExtraDrillProposal|null>(null);
+  const [pendingExtraDrill,setPendingExtraDrill]=useState<PublicExtraDrillProposal|null>(null);
   const [teachingCategory, setTeachingCategory] = useState<string | null>(null);
   const [followupRefresh,setFollowupRefresh] = useState(0);
   const approvalLock = useRef(false);
@@ -189,7 +190,7 @@ export function StudyAgentPanel({
       setPending(proposals);
       setPendingPractice(practice);
       setPendingExtraDrill(output.proposedExtraDrill
-        ? validateExtraDrillProposal(output.proposedExtraDrill) : null);
+        ? parsePublicExtraDrillProposal(output.proposedExtraDrill) : null);
       setHistory(previous => [
         ...previous.slice(-6),
         { role: "user", content: prompt },
@@ -388,7 +389,7 @@ export function StudyAgentPanel({
           <div className="study-agent-approval-actions">
             <button className="btn primary" type="button" disabled={busy}
               onClick={()=>{
-                const proposal=validateExtraDrillProposal(pendingExtraDrill);
+                const proposal=parsePublicExtraDrillProposal(pendingExtraDrill);
                 onOpenExtraExam(proposal.exam,proposal.section);
                 setPendingExtraDrill(null);
               }}>

@@ -4,14 +4,14 @@ import { ApiError, request as req } from "@/lib/client/api";
 import { recoveryKey, recoveryPayload, readRecoveryPayload } from "@/lib/client/cloud-recovery";
 import { createWriteQueue } from "@/lib/client/write-queue";
 import type { Data } from "@/lib/core";
-import { demoData, emptyData, parseImport, validTarget } from "@/lib/core";
+import { parseImport, validTarget } from "@/lib/core";
 import { mergeRestoredWorkspaceKeepingActiveExam } from "@/lib/domain/workspace-backups";
-import type { AccountRole, ExamTrack } from "@/lib/roles";
+import type { AccountRole } from "@/lib/roles";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 type Dependencies = {
   showToast: (message: string, error?: boolean) => void;
-  onDashboard: (role: AccountRole | null, exam: ExamTrack | null) => void;
+  onDashboard: (role: AccountRole | null) => void;
   onLogout: () => void;
 };
 /** Owns account lifecycle and local/cloud workspace persistence. */
@@ -24,24 +24,16 @@ export function useWorkspace({
   const [cloudEnabled, setCloudEnabled] = useState(false);
   const [accountRole, setAccountRole] = useState<AccountRole | null>(null);
   const [accountName, setAccountName] = useState("");
-  const [preferredExam, setPreferredExam] = useState<ExamTrack | null>(null);
-  const [examChoiceBusy, setExamChoiceBusy] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [authInput, setAuthInput] = useState<{
     name: string;
     email: string;
     password: string;
-    role: AccountRole;
-    instructorCode: string;
-    preferredExam: ExamTrack;
   }>({
     name: "",
     email: "",
     password: "",
-    role: "student",
-    instructorCode: "",
-    preferredExam: "sat",
   });
   const [authBusy, setAuthBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -122,7 +114,7 @@ export function useWorkspace({
     (async () => {
       try {
         const result = await req<{
-          user: { id: string; name: string; role: AccountRole; preferredExam?: ExamTrack | null } | null;
+          user: { id: string; name: string; role: AccountRole } | null;
           data?: Data;
           cloudEnabled?: boolean;
           revision?: string;
@@ -132,9 +124,8 @@ export function useWorkspace({
           setCloudEnabled(true);
           setAccountRole(result.user.role);
           setAccountName(result.user.name);
-          setPreferredExam(result.user.preferredExam ?? null);
           hydrateCloudAccount(result.user.id, result.data, result.revision);
-          onDashboard(result.user.role, result.user.preferredExam ?? null);
+          onDashboard(result.user.role);
           return;
         }
         setCloudEnabled(Boolean(result.cloudEnabled));
@@ -142,26 +133,6 @@ export function useWorkspace({
         /* Still permit offline guest mode. */
       }
       if (!live) return;
-      try {
-        const savedMode = localStorage.getItem("sat-studio-mode-v2");
-        if (savedMode === "demo" || savedMode === "local") {
-          const key =
-            savedMode === "demo" ? "sat-studio-demo-v2" : "sat-studio-local-v2";
-          const stored = localStorage.getItem(key);
-          const loaded = stored
-            ? parseImport(JSON.parse(stored))
-            : savedMode === "demo"
-              ? demoData()
-              : emptyData();
-          setData(loaded);
-          setMode(savedMode);
-          setProfileName(loaded.name);
-          setProfileTarget(String(loaded.target));
-          return;
-        }
-      } catch {
-        /* Corrupt cache should not lock out the visitor. */
-      }
       setMode("auth");
     })();
     return () => {
@@ -228,72 +199,25 @@ export function useWorkspace({
   function changeData(update: (previous: Data) => Data) {
     setData((prev) => (prev ? update(prev) : prev));
   }
-  const initLocal = (kind: "local" | "demo") => {
-    const fresh = kind === "demo" ? demoData() : emptyData();
-    revisionRef.current = null;
-    cloudAccountId.current = null;
-    cloudBlocked.current = false;
-    setCloudConflict(null);
-    setCloudSaveError(null);
-    setData(fresh);
-    setMode(kind);
-    setAccountRole(null);
-    setAccountName("");
-    setPreferredExam(null);
-    onDashboard(null, null);
-    setProfileName(fresh.name);
-    setProfileTarget(String(fresh.target));
-    showToast(
-      kind === "demo"
-        ? "Sample dashboard ready. Scores are fictional."
-        : "Your private workspace is ready. Data saves in this browser.",
-    );
-  };
   const signin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setAuthBusy(true);
     try {
       const result = await req<{
-        user: { id: string; name: string; role: AccountRole; preferredExam?: ExamTrack | null };
+        user: { id: string; name: string; role: AccountRole };
         data: Data;
         revision?: string;
       }>(`/api/auth/${authMode}`, "POST", authInput);
       setAccountRole(result.user.role);
       setAccountName(result.user.name);
-      setPreferredExam(result.user.preferredExam ?? null);
       hydrateCloudAccount(result.user.id, result.data, result.revision);
-      onDashboard(result.user.role, result.user.preferredExam ?? null);
+      onDashboard(result.user.role);
       localStorage.removeItem("sat-studio-mode-v2");
       showToast(authMode === "register" ? "Account created!" : "Welcome back!");
     } catch (e) {
       showToast((e as Error).message, true);
     } finally {
       setAuthBusy(false);
-    }
-  };
-  /** A primary exam controls the landing workspace, not account permissions. */
-  const saveExamPreference = async (exam: ExamTrack): Promise<boolean> => {
-    if (mode !== "cloud" || accountRole !== "student") return false;
-    setExamChoiceBusy(true);
-    try {
-      const result = await req<{user: {preferredExam: ExamTrack | null}}>(
-        "/api/auth/track", "POST", {preferredExam: exam},
-      );
-      if (result.user.preferredExam !== exam)
-        throw new Error("The saved exam track did not match your selection.");
-      setPreferredExam(exam);
-      return true;
-    } catch (error) {
-      showToast((error as Error).message, true);
-      return false;
-    } finally {
-      setExamChoiceBusy(false);
-    }
-  };
-  const completeOnboarding = async (exam: ExamTrack) => {
-    if (await saveExamPreference(exam)) {
-      onDashboard("student", exam);
-      showToast("Your " + ("SAT") + " workspace is ready.");
     }
   };
   const logout = async () => {
@@ -327,9 +251,6 @@ export function useWorkspace({
       name: "",
       email: "",
       password: "",
-      role: "student",
-      instructorCode: "",
-      preferredExam: "sat",
     });
     onLogout();
     showToast("You have signed out.");
@@ -474,10 +395,6 @@ export function useWorkspace({
     cloudEnabled,
     accountRole,
     accountName,
-    preferredExam,
-    examChoiceBusy,
-    saveExamPreference,
-    completeOnboarding,
     data,
     setData,
     authMode,
@@ -496,7 +413,6 @@ export function useWorkspace({
     profileTarget,
     setProfileTarget,
     changeData,
-    initLocal,
     signin,
     logout,
     updateProfile,

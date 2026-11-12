@@ -5,11 +5,7 @@ import {
   dropSession,
   publicAccount,
   hashToken,
-  kvGet,
 } from "@/lib/cloud";
-import { kvCompareAndSet } from "@/lib/server/storage";
-import type { Account } from "@/lib/server/auth/accounts";
-import { parseExamTrack } from "@/lib/roles";
 import { getWorkspaceVersioned } from "@/lib/server/workspaces";
 import { activateInstructor, authenticate } from "@/lib/server/auth/service";
 import { ApplicationError } from "@/lib/server/errors";
@@ -51,30 +47,11 @@ export async function POST(
   // Legacy shared invite codes must never grant staff permissions.
   if (action === "activate-instructor")
     return fail("Only an administrator can approve instructor accounts.", 403);
-  if (action === "track") {
-    try {
-      const account = await loggedInAccount();
-      if (!account) return fail("Sign in to choose an exam workspace.", 401);
-      if (account.role !== "student") return fail("Only students have a primary exam.", 403);
-      const preferredExam = parseExamTrack((await body(req)).preferredExam);
-      if (!preferredExam) return fail("Only SAT workspaces are currently available.", 400);
-      const stored = await kvGet<Account>(`user:${account.id}`);
-      if (!stored) return fail("Account unavailable.", 404);
-      const updated: Account = { ...stored, preferredExam };
-      if (!await kvCompareAndSet(`user:${account.id}`, stored, updated))
-        return fail("Your account changed. Please retry.", 409);
-      return json({ user: publicAccount(updated, "student") });
-    } catch (error) {
-      return error instanceof ApplicationError
-        ? fail(error.message, error.status)
-        : fail("Could not save your exam workspace.", 503);
-    }
-  }
   if (action !== "login" && action !== "register")
     return fail("Not found.", 404);
   if (!cloudEnabled)
     return fail(
-      "Accounts are temporarily unavailable. Please use the local workspace.",
+      "Private accounts are temporarily unavailable. Please try again later.",
       503,
     );
   try {

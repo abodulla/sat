@@ -326,10 +326,14 @@ try {
   });
   assert.equal(student.user.role, "student");
   assert.equal(student.user.preferredExam, "sat");
-  await request("/api/auth/track", {user:"guest",method:"POST",status:401,body:{preferredExam:"sat"}});
-  await request("/api/auth/track",{user:"student",method:"POST",status:400,body:{preferredExam:"act"}});
-  assert.equal((await request("/api/auth/me",{user:"student"})).user.preferredExam,"sat");
-  await request("/api/auth/track",{user:"student",method:"POST",body:{preferredExam:"sat"}});
+  await request("/api/auth/track",{
+    user:"student",method:"POST",status:404,body:{preferredExam:"sat"},
+  });
+  await request("/api/auth/register",{
+    method:"POST",user:"reject-est",status:400,
+    body:{name:"Unsupported Exam",email:"no-est@example.test",
+      password:"unsupported-exam-password",role:"student",preferredExam:"est-i"},
+  });
   assert.ok(!("passwordHash" in student.user));
 
   // Distributed invalid guesses across distinct network addresses must be

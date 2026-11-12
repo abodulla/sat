@@ -19,7 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
 import type { ExamWorkspace } from "./navigation";
-import type { AccountRole, ExamTrack } from "@/lib/roles";
+import type { AccountRole } from "@/lib/roles";
 export function useStudioController() {
   const [tutorQuestion, setTutorQuestion] = useState<string | null>(null);
   const [agentFocus, setAgentFocus] = useState<{questionId: string; version: number} | null>(null);
@@ -63,10 +63,6 @@ export function useStudioController() {
     cloudEnabled,
     accountRole,
     accountName,
-    preferredExam,
-    examChoiceBusy,
-    saveExamPreference,
-    completeOnboarding,
     data,
     setData,
     authMode,
@@ -85,14 +81,13 @@ export function useStudioController() {
     profileTarget,
     setProfileTarget,
     changeData,
-    initLocal,
     signin,
     logout,
     updateProfile,
     loadBackup,
   } = useWorkspace({
     showToast,
-    onDashboard: (role: AccountRole | null, exam: ExamTrack | null) => {
+    onDashboard: (role: AccountRole | null) => {
       if (role === "admin" || role === "instructor") {
         setActiveTrack(null);
         setPage("dashboard");
@@ -327,9 +322,6 @@ export function useStudioController() {
     tagMistake,
     mode,
     data,
-    preferredExam,
-    examChoiceBusy,
-    completeOnboarding,
     authMode,
     setAuthMode,
     signin,

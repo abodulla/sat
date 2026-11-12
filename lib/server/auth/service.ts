@@ -48,7 +48,7 @@ export async function authenticate(
     const role = requestedRole(input.role);
     if (role !== "student")
       return reject("Only student accounts can be created publicly. Contact an administrator for instructor access.", 403);
-    const preferredExam = parseExamTrack(input.preferredExam);
+    const preferredExam = parseExamTrack(input.preferredExam ?? "sat");
     if (!preferredExam) return reject("Only SAT student registration is currently available.");
     const id = randomId();
     const account: Account = {

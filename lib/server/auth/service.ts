@@ -10,6 +10,7 @@ import { publicAccount, ensureAccountRole, resolvedAccountRole, type Account } f
 import { establishSession } from "./sessions";
 import { getWorkspaceVersioned } from "../workspaces";
 import { requestedRole, parseExamTrack } from "../../roles";
+import { indexAccountForAdmin } from "../account-directory";
 import { reject } from "../errors";
 
 /** Legacy entrypoint remains blocked: only admins can grant instructor authority. */
@@ -65,6 +66,9 @@ export async function authenticate(
         409,
       );
     await kvSet(`user:${id}`, account);
+    // Registration remains usable if the independent administrative index is unavailable.
+    try { await indexAccountForAdmin(account); }
+    catch { console.warn("Administrative directory indexing unavailable during registration."); }
     await establishSession(id);
     return {
       user: publicAccount(account),
@@ -84,6 +88,9 @@ export async function authenticate(
     return reject("Email or password is incorrect.", 401);
   }
   const upgraded = await ensureAccountRole(account);
+  // Gradually include existing accounts without enumerating private storage.
+  try { await indexAccountForAdmin(upgraded); }
+  catch { console.warn("Administrative directory indexing unavailable during login."); }
   await establishSession(upgraded.id);
   return {
     user: publicAccount(upgraded, await resolvedAccountRole(upgraded)),

@@ -134,3 +134,21 @@ role: administrator, instructor, or student (SAT).
 The sidebar and topbar reflect that role. Authorization is enforced by the
 corresponding API services, never by menu visibility alone. Production remains
 unmodified until an approved release.
+
+## Registered-account directory and role-change history
+
+The admin directory is private and paginated. It indexes only account IDs and
+creation timestamps in sixteen CAS-protected shards; names/emails are read from
+individual protected account records and are never copied into the index.
+Registration and sign-in add accounts idempotently. Existing accounts are
+included after they sign in or the administrator performs an exact-email lookup.
+This is **not** a complete historical migration: the directory reports
+`totalIndexed`, not a verified total of every account in legacy storage.
+
+Each administrator edit stores up to forty recent role/profile change events
+with the account record in the same conditional write. These events contain
+actor account IDs, timestamps, previous/new roles and changed field names;
+they contain no passwords or private SAT data. The public account serializer
+strips all admin audit fields. Grant changes still use a separate storage key
+and are not a multi-key database transaction. Migrating to transactional
+persistent storage and fully searchable indexes is a release-hardening task.

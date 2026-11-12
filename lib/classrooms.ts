@@ -90,6 +90,7 @@ export async function userClassrooms(user: Account) {
         status,
         students: status === "approved" ? room.members.length : 0,
         assignments: status === "approved" ? room.assignments.length : 0,
+        pendingRequests: owner ? room.pendingMembers.length : 0,
         completed:
           status === "approved"
             ? room.submissions.filter(

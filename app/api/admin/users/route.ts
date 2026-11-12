@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
+import { appendAdminAudit,makeAdminAuditEntry } from "@/lib/domain/admin-audit";
+import { indexAccountForAdmin } from "@/lib/server/account-directory";
 import { loggedInAccount, kvGet, kvSet, kvDel, hashToken } from "@/lib/cloud";
 import { kvCompareAndSet } from "@/lib/server/storage";
 import { publicAccount, resolvedAccountRole, type Account } from "@/lib/server/auth/accounts";
@@ -28,7 +31,9 @@ export async function GET(req:NextRequest) {
     if(!email)return fail("Enter the account's exact email.",400);
     const target=await lookup(email);
     if(!target)return fail("No account found for this email.",404);
-    return json({user:publicAccount(target,await resolvedAccountRole(target))});
+    // Exact-email lookup also helps index older accounts without altering their records.
+    try {await indexAccountForAdmin(target);}catch{}
+    return json({user:publicAccount(target,await resolvedAccountRole(target)),audit:target.adminAudit??[]});
   }catch {
     return fail("Could not retrieve account.",503);
   }
@@ -62,19 +67,29 @@ export async function POST(req:NextRequest) {
     if(input.name!==undefined)next.name=(input.name as string).trim();
     if(input.preferredExam!==undefined)next.preferredExam=parseExamTrack(input.preferredExam)!;
     if(changingRole)next.role=input.role==="instructor"?"instructor":"student";
+    const requestedFinalRole=changingRole ? input.role as "student"|"instructor"|"admin" : originalRole;
+    const changedFields:("name"|"role")[]=[];
+    if(next.name!==target.name)changedFields.push("name");
+    if(requestedFinalRole!==originalRole)changedFields.push("role");
+    if(changedFields.length)next.adminAudit=appendAdminAudit(target.adminAudit,
+      makeAdminAuditEntry(randomUUID(),new Date().toISOString(),actor.id,
+        originalRole,requestedFinalRole,changedFields));
+    // Revoke an existing admin grant BEFORE editing the profile: a failed
+    // follow-on write must never leave an unwanted privileged session.
+    if(changingRole && requestedFinalRole!=="admin" && originalRole==="admin")
+      await kvDel("admin-grant:"+target.id);
     if(JSON.stringify(next)!==JSON.stringify(target)) {
       if(!await kvCompareAndSet("user:"+target.id,target,next))
-        return fail("Account was changed in another session. Reload and retry.",409);
+        return fail("Account changed elsewhere. Reload and verify its current role.",409);
     }
-    // Grants live in a separate server-only key, not the public account role.
-    if(changingRole && input.role==="admin" && originalRole!=="admin")
+    // A promotion is activated only by a separate, admin-issued server grant.
+    if(changingRole && requestedFinalRole==="admin" && originalRole!=="admin")
       await kvSet("admin-grant:"+target.id,{
         role:"admin",grantedBy:actor.id,createdAt:new Date().toISOString(),
       });
-    else if(changingRole && input.role!=="admin" && originalRole==="admin")
-      await kvDel("admin-grant:"+target.id);
     const role=await resolvedAccountRole(next);
-    return json({user:publicAccount(next,role)});
+    try {await indexAccountForAdmin(next);}catch{}
+    return json({user:publicAccount(next,role),audit:next.adminAudit??[]});
   } catch {
     return fail("Account update unavailable. Verify the saved role before retrying.",503);
   }

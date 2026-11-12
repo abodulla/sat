@@ -2,6 +2,7 @@ import "server-only";
 import { kvGet, kvSet } from "../storage";
 import { legacyRole, parseExamTrack, type AccountRole, type ExamTrack } from "../../roles";
 import { effectiveAccountRole } from "../../domain/admin-access";
+import type { AdminAuditEntry } from "../../domain/admin-audit";
 export type Account = {
   id: string;
   email: string;
@@ -10,13 +11,14 @@ export type Account = {
   createdAt: string;
   role?: AccountRole;
   preferredExam?: ExamTrack;
+  adminAudit?: AdminAuditEntry[];
 };
-export type PublicAccount = Omit<Account, "passwordHash" | "role" | "preferredExam"> & {
+export type PublicAccount = Omit<Account, "passwordHash" | "role" | "preferredExam" | "adminAudit"> & {
   role: AccountRole;
   preferredExam: ExamTrack | null;
 };
 export function publicAccount(account: Account, verifiedRole?: AccountRole): PublicAccount {
-  const { passwordHash: _hash, role: _role, preferredExam: _exam, ...safe } = account;
+  const { passwordHash: _hash, role: _role, preferredExam: _exam, adminAudit: _audit, ...safe } = account;
   return {
     ...safe,
     role: verifiedRole ?? effectiveAccountRole(account.id, account.role, process.env.SAT_ADMIN_ACCOUNT_IDS),

@@ -23,9 +23,9 @@ export function ExamBlueprintPanel() {
       });
     return ()=>controller.abort();
   },[]);
-  return <section className="card" aria-label="SAT, EST and ACT exam blueprints">
+  return <section className="card" aria-label="Digital SAT exam blueprint">
     <div className="card-title"><h3>Full exam blueprints</h3><span className="tag">PRACTICE & ROADMAP</span></div>
-    <p className="muted">These official exam structures help with planning. SAT-length original practice is now available, but it is nonadaptive, multiple-choice-only, and not a validated SAT simulator. Full EST I and ACT practice, accessibility review, and calibrated scoring remain future work.</p>
+    <p className="muted">Plan your digital SAT practice using the test structure and current original-question coverage. SAT Studio practice is independent and not official College Board scoring.</p>
     {error && <p role="alert" className="muted">{error}</p>}
     {!error && !plans.length && <p className="muted">Loading exam structures…</p>}
     <div className="exam-module-grid">

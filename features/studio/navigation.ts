@@ -5,7 +5,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Page } from "./model";
-export type ExamWorkspace = "sat" | "est-i" | "act";
+export type ExamWorkspace = "sat";
 import type { AccountRole } from "@/lib/roles";
 
 export type NavigationItem = {id:Page; label:string; icon:LucideIcon; keywords?:string};
@@ -43,14 +43,13 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
 ];
 export const NAVIGATION_ITEMS = NAVIGATION_GROUPS.flatMap(group=>group.items);
 export const PAGE_LABELS: Record<Page,string> = {
-  "choose-exam":"Choose your exam",
   dashboard:"Overview","admin-users":"Manage accounts",practice:"Practice Lab",history:"Test History",
   plan:"Study Plan",settings:"Settings","add-test":"Log a test",
   classrooms:"Classrooms",mistakes:"Mistake Notebook",insights:"Analytics",
   daily:"Today's Plan",tutor:"SAT Tutor",agent:"AI Study Agent",calculator:"Math Graphing Lab",
   calendar:"Study Calendar",bookmarks:"Saved Questions",
   vocabulary:"Vocabulary Lab",concepts:"Concept Library",
-  exams:"SAT Exams","est-i":"EST I Exams",act:"ACT Exams",
+  exams:"SAT Exams",
   methodology:"Methodology",
 };
 /** One global account, but a separate navigation flow for each selected exam. */

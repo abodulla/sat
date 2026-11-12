@@ -26,7 +26,7 @@ export function normalizeInstructorInvitation(input: unknown): string | null {
 }
 
 /** Primary learning track is separate from authority; students may switch tracks. */
-export type ExamTrack = "sat" | "est-i" | "act";
+export type ExamTrack = "sat";
 export function parseExamTrack(input: unknown): ExamTrack | null {
-  return input === "sat" || input === "est-i" || input === "act" ? input : null;
+  return input === "sat" ? input : null;
 }

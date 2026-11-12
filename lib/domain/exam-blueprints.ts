@@ -1,5 +1,5 @@
 import type { Section } from "./types.ts";
-export type ExamName = "sat" | "est-i" | "act";
+export type ExamName = "sat";
 export interface ExamBlueprint {
   id: ExamName; title: string; description: string; adaptive: boolean;
   sourceUrl: string;
@@ -16,26 +16,8 @@ export const EXAM_BLUEPRINTS: readonly ExamBlueprint[] = [
       {title:"Math 1",section:"math",questions:22,minutes:35},
       {title:"Math 2",section:"math",questions:22,minutes:35}
     ]
-  },
-  {
-    id:"est-i",title:"EST I (Egypt)",adaptive:false,
-    description:"EST I contains mandatory Literacy and Math sections. An optional essay is outside this simulator plan. Verify dates and requirements with EST Egypt.",
-    sourceUrl:"https://egypt.estests.com/faqs",
-    modules:[
-      {title:"Literacy",section:"rw",questions:85,minutes:90},
-      {title:"Math",section:"math",questions:50,minutes:75}
-    ]
-  },
-  {
-    id:"act",title:"Enhanced ACT",adaptive:false,
-    description:"The enhanced ACT core exam has English, Math, and Reading. Science (40 questions / 40 minutes) and Writing (one 40-minute essay) are optional and are not currently simulated. These exam structures are plans, not official ACT content or scoring.",
-    sourceUrl:"https://www.act.org/content/act/en/products-and-services/the-act/test-preparation/act-exam-sections-and-structure.html",
-    modules:[
-      {title:"English",section:"rw",questions:50,minutes:35},
-      {title:"Math",section:"math",questions:45,minutes:50},
-      {title:"Reading",section:"rw",questions:36,minutes:40},
-    ]
   }
+
 ];
 export function examQuestionCoverage(
  blueprint: ExamBlueprint,

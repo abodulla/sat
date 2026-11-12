@@ -18,7 +18,6 @@ import type { FormEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
-import type { ExtraExam, ExtraSection } from "@/lib/domain/extra-exam-practice";
 import type { ExamWorkspace } from "./navigation";
 import type { AccountRole, ExamTrack } from "@/lib/roles";
 export function useStudioController() {
@@ -30,7 +29,6 @@ export function useStudioController() {
 
   const [page, setPage] = useState<Page>("choose-exam");
   const [activeTrack,setActiveTrack]=useState<ExamWorkspace|null>(null);
-  const [extraExamFocus,setExtraExamFocus]=useState<{exam:ExtraExam;section:ExtraSection;version:number}|null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<{
     message: string;
@@ -139,11 +137,7 @@ export function useStudioController() {
     [data],
   );
   const completed = data?.tasks.filter((t) => t.done).length ?? 0;
-  const navigate = (to: Page, preserveExamDrillFocus=false) => {
-    if(to==="choose-exam"||to==="est-i"||to==="act") {
-      showToast("SAT Studio currently supports the SAT workspace only.",true);
-      return;
-    }
+  const navigate = (to: Page) => {
     if(accountRole==="instructor" && !["dashboard","classrooms","settings"].includes(to)) {
       showToast("This is part of the private student SAT workspace.",true);
       return;
@@ -156,15 +150,8 @@ export function useStudioController() {
       showToast("This page belongs to the student or instructor workspace.",true);
       return;
     }
-    if(to==="choose-exam") {
-      setActiveTrack(null);
-      setExtraExamFocus(null);
-    } else if(to==="est-i"||to==="act") {
-      setActiveTrack(to);
-      if(!preserveExamDrillFocus)setExtraExamFocus(null);
-    } else if(!["classrooms","settings"].includes(to)) {
+    if(!["classrooms","settings","admin-users"].includes(to)){
       setActiveTrack("sat");
-      setExtraExamFocus(null);
     }
     setPage(to);
     setMobileOpen(false);
@@ -175,17 +162,6 @@ export function useStudioController() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const selectExamTrack=(exam:ExamWorkspace)=>{
-    navigate(exam==="sat"?"dashboard":exam);
-    if (mode === "cloud" && accountRole === "student")
-      void saveExamPreference(exam);
-  };
-  const openExtraExam=(exam:ExtraExam,section:ExtraSection)=>{
-    setExtraExamFocus(prev=>({exam,section,version:(prev?.version??0)+1}));
-    // The agent recommendation opens the matching exam's own drill tab.
-    // Legacy practice records and cloud data remain in their original keys.
-    navigate(exam,true);
-  };
   const saveTest = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const rw = Number(testInput.rw),
@@ -346,9 +322,6 @@ export function useStudioController() {
   };
   return {
     activeTrack,
-    selectExamTrack,
-    extraExamFocus,
-    openExtraExam,
     openAgentForMistake,
     agentFocus,
     openTutor,

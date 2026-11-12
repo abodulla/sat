@@ -1,16 +1,19 @@
 import { EXTRA_SECTIONS, type ExtraExam, type ExtraSection } from "./extra-exam-practice.ts";
 import type { ExtraExamProgress } from "./extra-exam-insights.ts";
 import type { ExamTrackSummary } from "./exam-tracks.ts";
+import { lessonById } from "./exam-lessons.ts";
 
 /** Each exam has a private, durable study record: never reuse SAT workspace goals. */
 export type ExamStudySettings = {
   exam:ExtraExam;
   weeklyMinutes:number;
   completed:Partial<Record<ExtraSection,string>>;
+  /** Optional for compatibility with existing saved study records. */
+  lessons?:Record<string,string>;
   updatedAt:string;
 };
 export const initialExamStudy=(exam:ExtraExam):ExamStudySettings=>({
-  exam,weeklyMinutes:120,completed:{},updatedAt:"",
+  exam,weeklyMinutes:120,completed:{},lessons:{},updatedAt:"",
 });
 export function updateExamStudy(
   current:ExamStudySettings,exam:ExtraExam,action:unknown,
@@ -24,6 +27,14 @@ export function updateExamStudy(
       (details.weeklyMinutes as number)%30!==0)
       throw Error("Choose a weekly goal between 30 and 600 minutes in 30-minute steps.");
     return {...current,weeklyMinutes:details.weeklyMinutes as number,updatedAt};
+  }
+  if(action==="lesson-complete"||action==="lesson-reset"){
+    const item=lessonById(exam,details.lessonId);
+    if(!item)throw Error("Choose a lesson belonging to this exam.");
+    const lessons={...current.lessons};
+    if(action==="lesson-complete")lessons[item.id]=updatedAt;
+    else delete lessons[item.id];
+    return {...current,lessons,updatedAt};
   }
   if(action==="complete"||action==="reset"){
     const section=details.section;

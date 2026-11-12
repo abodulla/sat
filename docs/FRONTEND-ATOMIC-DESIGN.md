@@ -7,6 +7,7 @@ The existing SAT Studio application remains a single Next.js App Router project.
 - `components/atoms/`: primitive visual elements (brand mark, toast, inline icon, empty state, error alert).
 - `components/molecules/`: small combinations with a single purpose (section heading, metric card, accessible tab bar).
 - `components/organisms/`: feature-ready compositions made of molecules and atoms (independent-exam overview metrics, workspace sidebar and topbar).
+- `components/templates/`: page-level composition and routing between feature views, without persistence or scoring rules.
 - `features/<domain>/`: domain-specific screens, controller hooks, and complex organisms. Keep SAT, EST I, and ACT state and business rules separate even when the presentation is shared.
 - `app/`: Next.js routing, layouts and API handlers; no domain logic should be implemented in page markup.
 - `lib/domain/`: pure business rules, exam models and scoring; `lib/server/`: authentication, permissions, and private persistence; `lib/client/`: browser transport and recovery.
@@ -24,4 +25,4 @@ The existing SAT Studio application remains a single Next.js App Router project.
 
 ## Follow-on work
 
-Continue reducing `components/Studio.tsx` by extracting its remaining page-rendering section into a page template, and gradually migrate other duplicated exam UI once role-by-role browser acceptance coverage is in place. Avoid mixing restructuring with changes to security boundaries, scoring, or persistence. Do not merge or deploy until CI and hosted acceptance tests are reviewed.
+Continue migrating duplicated feature-specific markup into tested atoms and molecules and gradually migrate other duplicated exam UI once role-by-role browser acceptance coverage is in place. Avoid mixing restructuring with changes to security boundaries, scoring, or persistence. Do not merge or deploy until CI and hosted acceptance tests are reviewed.

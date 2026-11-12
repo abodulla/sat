@@ -1,3 +1,4 @@
+import { EXTRA_QUESTIONS_V2 } from "./extra-exam-bank-2026.ts";
 /**
  * Independently authored short EST I and enhanced ACT practice.
  * These are formative mini-drills, NOT official exam questions, full-length
@@ -142,6 +143,7 @@ export const EXTRA_QUESTIONS:readonly ExtraQuestion[] = [
     "How much more salt dissolved at 30°C than at 10°C?",
     ["5 g","6 g","11 g","35 g"],2,
     "Find the difference: 23 g minus 12 g is 11 g."),
+  ...EXTRA_QUESTIONS_V2,
 ] as const;
 
 export function validateExtraExam(exam:unknown,section:unknown):{exam:ExtraExam;section:ExtraSection} {

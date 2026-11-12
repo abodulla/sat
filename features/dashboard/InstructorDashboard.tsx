@@ -25,6 +25,8 @@ export function InstructorDashboard({navigate}:{navigate:(page:Page)=>void}){
   const pending=rooms.reduce((n,r)=>n+(r.pendingRequests??0),0);
   const assignments=rooms.reduce((n,r)=>n+(r.assignments??0),0);
   const published=(data?.questions??[]).filter(q=>q.status==="published").length;
+  const followUps=rooms.filter(room=>(room.pendingRequests??0)>0||(room.assignments??0)===0)
+    .sort((a,b)=>(b.pendingRequests??0)-(a.pendingRequests??0));
   return <div className="dash-page dash-page--instructor">
     <DashboardHeader tone="instructor" eyebrow="INSTRUCTOR / SAT STUDIO"
       title="A better way to lead your classroom."
@@ -72,5 +74,27 @@ export function InstructorDashboard({navigate}:{navigate:(page:Page)=>void}){
         <p className="dash-subtext">Classroom content belongs to its instructor. Student records remain private outside authorized classes.</p>
       </DashboardPanel>
     </div>
+    <DashboardPanel title="Classroom follow-ups"
+      detail="Real next steps from your classrooms — approval requests and classes without assignments"
+      action={<button type="button" className="btn ghost small" onClick={refresh} disabled={loading}>
+        <RefreshCcw size={15}/> Refresh</button>}>
+      {loading?<p className="dash-empty" role="status">Checking classroom action items…</p>:
+        followUps.length?<div className="dash-list">
+          {followUps.slice(0,6).map(room=><div className="dash-list__row" key={room.id}>
+            <div className="dash-list__avatar"><GraduationCap size={19}/></div>
+            <div className="dash-list__main">
+              <strong>{room.name}</strong>
+              <p>{(room.pendingRequests??0)>0?
+                `${room.pendingRequests} student join request(s) need a decision`:
+                "No assignments published yet — create a SAT quiz or task"}</p>
+            </div>
+            <button type="button" className="btn secondary small"
+              onClick={()=>navigate("classrooms")}>Manage <ArrowRight size={15}/></button>
+          </div>)}
+        </div>:<p className="dash-empty">
+          {rooms.length?"No pending membership requests or empty lesson plans.":
+            "Create your first classroom to start teaching."}
+        </p>}
+    </DashboardPanel>
   </div>;
 }

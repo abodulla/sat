@@ -1,0 +1,100 @@
+"use client";
+import type { useStudioController } from "@/features/studio/useStudioController";
+import { PanelLeftClose, PanelLeftOpen, Menu, MessageCircle, Plus } from "lucide-react";
+import { CommandPalette } from "@/features/studio/CommandPalette";
+import { PAGE_LABELS } from "@/features/studio/navigation";
+import { dateToday, displayDate } from "@/lib/client/format";
+
+type StudioController = ReturnType<typeof useStudioController>;
+
+export function WorkspaceTopbar({
+  controller,
+  sidebarExpanded,
+  onToggleSidebar,
+}: {
+  controller: StudioController;
+  sidebarExpanded: boolean;
+  onToggleSidebar: () => void;
+}) {
+  const {
+    mode,
+    mobileOpen,
+    setMobileOpen,
+    page,
+    navigate,
+    activeTrack,
+    accountRole,
+    saving,
+    cloudSaveError,
+    cloudConflict,
+  } = controller;
+
+  return (
+    <header className="topbar">
+                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  <button
+                    className="mobile-menu"
+                    onClick={() => setMobileOpen((open) => !open)}
+                    aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+                    aria-expanded={mobileOpen}
+                    aria-controls="workspace-navigation"
+                  >
+                    <Menu size={20} />
+                  </button>
+                  <button
+                    className="desktop-navigation-toggle"
+                    onClick={onToggleSidebar}
+                    aria-label={
+                      sidebarExpanded ? "Collapse navigation" : "Open navigation"
+                    }
+                    aria-expanded={sidebarExpanded}
+                    aria-controls="workspace-navigation"
+                    title={
+                      sidebarExpanded ? "Collapse navigation" : "Open navigation"
+                    }
+                  >
+                    {sidebarExpanded ? (
+                      <PanelLeftClose size={20} />
+                    ) : (
+                      <PanelLeftOpen size={20} />
+                    )}
+                  </button>
+                  <div>
+                    <div className="eyebrow">
+                      SAT STUDIO / {activeTrack ? activeTrack.toUpperCase() : "EXAM SELECTOR"}
+                    </div>
+                    <h1>{page==="dashboard" && accountRole==="admin"?"Platform overview":
+                      page==="dashboard" && accountRole==="instructor"?"Instructor workspace":PAGE_LABELS[page]}</h1>
+                  </div>
+                </div>
+                <div className="top-right">
+                  <CommandPalette onNavigate={navigate} role={accountRole} workspace={activeTrack}/>
+                  {mode === "demo" && <span className="demo-badge">DEMO</span>}
+                  <span className="saved-indicator" role="status">
+                    {cloudConflict
+                      ? "Cloud sync paused"
+                      : saving
+                      ? "Saving…"
+                      : cloudSaveError
+                        ? "Cloud save failed"
+                        : mode === "cloud"
+                          ? "Cloud synced"
+                          : "Saved in browser"}
+                  </span>
+                  <span className="date-chip">{displayDate(dateToday())}</span>
+                  {accountRole!=="admin" && activeTrack==="sat" && <button
+                    className="btn ghost small"
+                    onClick={() => controller.openTutor("studio")}
+                  >
+                    <MessageCircle size={16} /> Ask tutor
+                  </button>}
+                  {accountRole!=="admin" && activeTrack==="sat" && <button
+                    className="btn small primary"
+                    onClick={() => navigate("add-test")}
+                  >
+                    <Plus size={16} /> Log a test
+                  </button>}
+                </div>
+              </header>
+  );
+}

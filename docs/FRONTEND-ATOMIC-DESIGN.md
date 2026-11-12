@@ -32,3 +32,7 @@ Continue migrating duplicated feature-specific markup into tested atoms and mole
 Run `npm run audit:source` after moving or deleting components. It lists TypeScript/TSX modules with no detected incoming imports; it is advisory and deliberately does not delete files automatically. Check runtime references, public entrypoints, dynamic loading and tests before removal. Exports kept for backwards compatibility may still be intentional.
 
 The existing `lib/client/api.ts` remains the single transport implementation. `lib/client/request-json.ts` is a thin backward-compatible exam wrapper, not a second copy of the HTTP protocol.
+
+## Verified removal
+
+The import-graph audit identified the unused legacy `components/Academy.tsx` re-export barrel. It has no incoming project imports and was removed. The Academy feature components under `features/academy/` and all stored student data remain unchanged.

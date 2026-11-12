@@ -1,4 +1,4 @@
-import { request } from "./api";
+import { request } from "./api.ts";
 
 /**
  * An exam-specific convenience wrapper over the single shared HTTP transport.

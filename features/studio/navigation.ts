@@ -70,7 +70,7 @@ export function navigationForRole(
   if(role==="instructor")return [
     {label:"TEACHING",items:[
       {id:"dashboard",label:"Instructor home",icon:LayoutDashboard,keywords:"teacher overview"},
-      {id:"classrooms",label:"My classrooms",icon:School,keywords:"assignments quizzes question bank students"},
+      {id:"classrooms",label:"Classrooms",icon:School,keywords:"assignments quizzes question bank students"},
     ]},
     {label:"ACCOUNT",items:[{id:"settings",label:"Settings",icon:Settings,keywords:"profile"}]},
   ];

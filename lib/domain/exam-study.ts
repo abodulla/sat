@@ -1,4 +1,4 @@
-import { EXTRA_SECTIONS, type ExtraExam, type ExtraSection } from "./extra-exam-practice.ts";
+import { EXTRA_SECTIONS, type ExtraExam, type ExtraSection } from "./extra-exam-metadata.ts";
 import type { ExtraExamProgress } from "./extra-exam-insights.ts";
 import type { ExamTrackSummary } from "./exam-tracks.ts";
 import { lessonById } from "./exam-lessons.ts";

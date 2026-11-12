@@ -1,6 +1,6 @@
 "use client";
 import { Brand, Toast, buttonIcon } from "@/components/ui/StudioUI";
-import type { AccountRole } from "@/lib/roles";
+import type { AccountRole, ExamTrack } from "@/lib/roles";
 import { ArrowRight, HardDrive, Sparkles } from "lucide-react";
 
 import type { StudioViewProps } from "../useStudioController";
@@ -32,15 +32,15 @@ export function AuthView({
         <section className="auth-showcase">
           <Brand />
           <div className="auth-hero">
-            <div className="badge-new">✦ YOUR SAT JOURNEY, REIMAGINED</div>
+            <div className="badge-new">✦ SAT · EST I · ACT — YOUR WAY</div>
             <h1>
               Your score,
               <br />
               <em>in progress.</em>
             </h1>
             <p>
-              Turn every practice test into an advantage. Track progress, find
-              your weak spots, and make every study session count.
+              Choose the exam you are preparing for. Your lessons, practice,
+              progress and study plan stay in their own workspace.
             </p>
             <div className="landing-benefits">
               <span>Smart analytics</span>
@@ -89,7 +89,7 @@ export function AuthView({
             <p>
               {authMode === "login"
                 ? "Pick up where your progress left off."
-                : "Start your path to a stronger SAT score."}
+                : "Create your student account and choose your exam workspace."}
             </p>
             <div className="auth-mode">
               <button
@@ -124,55 +124,27 @@ export function AuthView({
                     />
                   </div>
                   <div className="field">
-                    <label htmlFor="auth-role">Account type</label>
+                    <label htmlFor="auth-exam">I am joining as</label>
                     <select
-                      id="auth-role"
-                      value={authInput.role}
-                      onChange={(e) =>
-                        setAuthInput((a) => ({
-                          ...a,
-                          role: e.target.value as AccountRole,
-                          instructorCode: "",
-                        }))
-                      }
+                      id="auth-exam"
+                      value={authInput.role === "instructor" ? "instructor" : authInput.preferredExam}
+                      onChange={(e) => setAuthInput((a) => ({
+                        ...a,
+                        role: e.target.value === "instructor" ? "instructor" : "student",
+                        preferredExam: e.target.value === "instructor" ? a.preferredExam : e.target.value as ExamTrack,
+                      }))}
                     >
-                      <option value="student">
-                        Student — join classes and solve assignments
-                      </option>
-                      <option value="instructor">
-                        Instructor — create classes and publish quizzes
-                      </option>
+                      <option value="sat">SAT student</option>
+                      <option value="est-i">EST I student</option>
+                      <option value="act">ACT student</option>
+                      <option value="instructor">Instructor — administrator approval required</option>
                     </select>
                   </div>
                   {authInput.role === "instructor" && (
-                    <div className="field">
-                      <label htmlFor="auth-instructor-code">
-                        Instructor invitation code
-                      </label>
-                      <input
-                        id="auth-instructor-code"
-                        required
-                        minLength={12}
-                        maxLength={128}
-                        type="password"
-                        value={authInput.instructorCode}
-                        onChange={(e) =>
-                          setAuthInput((a) => ({
-                            ...a,
-                            instructorCode: e.target.value,
-                          }))
-                        }
-                        placeholder="Code provided by the administrator"
-                        autoComplete="off"
-                      />
-                      <small className="muted">
-                        Instructors must have an invitation code. Selecting
-                        Instructor alone does not grant permission. If you
-                        already registered as a student, sign in and use
-                        Settings → Activate instructor access. This is NOT the
-                        10-character classroom join code.
-                      </small>
-                    </div>
+                    <p className="notice" role="status">
+                      Only an existing administrator can grant instructor access.
+                      Create a student account or ask the administrator to approve your registered email.
+                    </p>
                   )}
                 </>
               )}
@@ -211,12 +183,12 @@ export function AuthView({
               <button
                 type="submit"
                 className="btn primary wide"
-                disabled={authBusy || !cloudEnabled}
+                disabled={authBusy || !cloudEnabled || (authMode === "register" && authInput.role === "instructor")}
               >
                 {authBusy
                   ? "Working…"
                   : authMode === "login"
-                    ? "Sign in to SAT Studio"
+                    ? "Sign in to your workspace"
                     : "Create account"}{" "}
                 {buttonIcon(ArrowRight)}
               </button>

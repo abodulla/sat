@@ -3,6 +3,7 @@ import { useEffect,useState } from "react";
 import { Alert } from "@/components/atoms/Alert";
 import { BookOpenCheck,BrainCircuit,ClipboardList,GraduationCap,RefreshCcw,ShieldCheck } from "lucide-react";
 import type { Page } from "@/features/studio/model";
+import { AdminUsersPanel } from "@/features/admin/AdminUsersPanel";
 
 type TeacherOverview={rooms:{id:string;name:string}[];questions:{status:string}[]};
 type AdminOverview={
@@ -106,7 +107,7 @@ export function AdminOverview(){
       <div className="feature-icon"><ShieldCheck size={28}/></div>
       <div><span className="tag lime">ADMINISTRATION</span>
         <h3 style={{marginTop:9}}>Platform operations</h3>
-        <p>This view is restricted to existing account IDs provisioned by the server administrator.</p>
+        <p>Only server-authorized administrators can manage accounts and staff permissions.</p>
       </div>
     </section>
     <section className="card">
@@ -132,10 +133,11 @@ export function AdminOverview(){
       </div>}
       {value&&<p className="muted">{value.note}</p>}
     </section>
+    <AdminUsersPanel/>
     <section className="card">
       <h3>Role boundaries</h3>
       <p className="muted">Administrators: platform health and configuration. Instructors: only their own classroom content and submissions. Students: only their own learning records and approved activities.</p>
-      <p className="muted">Administrative account provisioning, school-wide user moderation and audit trails require a dedicated verified identity and database management workflow before they can be enabled safely.</p>
+      <p className="muted">Administrator-controlled account lookup and role assignments are available above. A complete directory, audit logs and bulk moderation are not yet implemented.</p>
     </section>
   </div>;
 }

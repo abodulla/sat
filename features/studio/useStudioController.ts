@@ -20,6 +20,7 @@ import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
 import type { ExtraExam, ExtraSection } from "@/lib/domain/extra-exam-practice";
 import type { ExamWorkspace } from "./navigation";
+import type { AccountRole, ExamTrack } from "@/lib/roles";
 export function useStudioController() {
   const [tutorQuestion, setTutorQuestion] = useState<string | null>(null);
   const [agentFocus, setAgentFocus] = useState<{questionId: string; version: number} | null>(null);
@@ -63,6 +64,10 @@ export function useStudioController() {
     mode,
     cloudEnabled,
     accountRole,
+    preferredExam,
+    examChoiceBusy,
+    saveExamPreference,
+    completeOnboarding,
     data,
     setData,
     authMode,
@@ -70,9 +75,6 @@ export function useStudioController() {
     authInput,
     setAuthInput,
     authBusy,
-    instructorInvite,
-    setInstructorInvite,
-    instructorUpgradeBusy,
     saving,
     cloudSaveError,
     retryCloudSave,
@@ -86,13 +88,23 @@ export function useStudioController() {
     changeData,
     initLocal,
     signin,
-    upgradeInstructor,
     logout,
     updateProfile,
     loadBackup,
   } = useWorkspace({
     showToast,
-    onDashboard: () => {setActiveTrack(null);setPage("choose-exam");},
+    onDashboard: (role: AccountRole | null, exam: ExamTrack | null) => {
+      if (role === "admin" || role === "instructor") {
+        setActiveTrack(null);
+        setPage("dashboard");
+      } else if (role === "student" && exam) {
+        setActiveTrack(exam);
+        setPage(exam === "sat" ? "dashboard" : exam);
+      } else {
+        setActiveTrack(null);
+        setPage("choose-exam");
+      }
+    },
     onLogout: () => {
       setReview(null);
       setPractice(startSetup());
@@ -155,6 +167,8 @@ export function useStudioController() {
 
   const selectExamTrack=(exam:ExamWorkspace)=>{
     navigate(exam==="sat"?"dashboard":exam);
+    if (mode === "cloud" && accountRole === "student")
+      void saveExamPreference(exam);
   };
   const openExtraExam=(exam:ExtraExam,section:ExtraSection)=>{
     setExtraExamFocus(prev=>({exam,section,version:(prev?.version??0)+1}));
@@ -333,6 +347,9 @@ export function useStudioController() {
     tagMistake,
     mode,
     data,
+    preferredExam,
+    examChoiceBusy,
+    completeOnboarding,
     authMode,
     setAuthMode,
     signin,
@@ -396,10 +413,6 @@ export function useStudioController() {
     profileTarget,
     setProfileTarget,
     loadBackup,
-    upgradeInstructor,
-    instructorInvite,
-    setInstructorInvite,
-    instructorUpgradeBusy,
   };
 }
 export type StudioViewProps = ReturnType<typeof useStudioController> & {

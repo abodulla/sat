@@ -96,3 +96,27 @@ Mock modules are assigned and graded on the server. Their answers are saved befo
 Every classroom write checks the owning instructor on the server. Pending requests grant no material/assignment access; approved memberships are retained from older records. Private file bytes are stored in bounded chunks through the same storage adapter, with integrity checks; downloads authenticate on each request and return attachments with `nosniff`. File metadata never contains a public storage URL. Other instructors have no access even if a stale classroom index refers to the room. Classroom records now use conditional compare-and-set retries for membership, assignments, submissions, feedback, and file metadata. Per-user indexes use CAS on existing records or set-if-absent for new indexes. Each mutation rechecks permissions and limits after reloading the latest record; the old record schema and storage prefixes are unchanged. These are single-key atomic operations, **not** multi-key transactions: room creation/index updates and file metadata/chunk writes can still fail between operations, so a transactional database and repair tooling remain future requirements.
 
 Tutor conversations accept bounded user/assistant history, never arbitrary system messages. Model context contains question text and the learner's own saved review when available; it does not include hidden bank answers or private classroom files. The client `attempted` flag is not authorization. Set server-only `OPENAI_API_KEY` (optional `OPENAI_MODEL`) on Vercel for live AI replies; missing keys/provider failures use explicitly labeled guided help. The sidebar and topbar participate in normal page flow, and navigation can be collapsed at all screen sizes.
+
+## Account onboarding and exam independence
+
+SAT, EST I and ACT are separate learning workspaces behind one cloud identity.
+Public sign-up creates **students only** and requires a primary exam choice.
+Legacy students without a saved preference choose one at their next login.
+The exam switcher changes the landing preference without deleting any results.
+SAT records retain their existing workspace data model; EST I and ACT keep their
+exam-scoped storage and study data. A primary exam is not an access-control role.
+
+Instructors are approved by administrators using an exact-email lookup.
+Shared instructor activation codes are disabled. Administrators are
+bootstrapped via `SAT_ADMIN_ACCOUNT_IDS` and may subsequently issue
+server-stored `admin-grant:<accountId>` records. Every session lookup rechecks
+the server-side grant or bootstrap allowlist. Persisted `role: "admin"` alone
+never grants authority. Administrator controls do **not** expose passwords,
+change score records or enumerate student accounts. Changing any bootstrap
+admin requires changing the server environment configuration.
+
+Account administration is accessed from the administrator overview and
+supports exact-email lookup, display-name edits, primary exam assignments,
+instructor promotions and additional admin grants. School-wide account
+pagination, password recovery, moderation audit history and subscription billing
+remain separate future work, not features claimed by this implementation.

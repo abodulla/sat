@@ -6,12 +6,12 @@ import { createWriteQueue } from "@/lib/client/write-queue";
 import type { Data } from "@/lib/core";
 import { demoData, emptyData, parseImport, validTarget } from "@/lib/core";
 import { mergeRestoredWorkspaceKeepingActiveExam } from "@/lib/domain/workspace-backups";
-import type { AccountRole } from "@/lib/roles";
+import type { AccountRole, ExamTrack } from "@/lib/roles";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 type Dependencies = {
   showToast: (message: string, error?: boolean) => void;
-  onDashboard: () => void;
+  onDashboard: (role: AccountRole | null, exam: ExamTrack | null) => void;
   onLogout: () => void;
 };
 /** Owns account lifecycle and local/cloud workspace persistence. */
@@ -23,6 +23,8 @@ export function useWorkspace({
   const [mode, setMode] = useState<Mode>("loading");
   const [cloudEnabled, setCloudEnabled] = useState(false);
   const [accountRole, setAccountRole] = useState<AccountRole | null>(null);
+  const [preferredExam, setPreferredExam] = useState<ExamTrack | null>(null);
+  const [examChoiceBusy, setExamChoiceBusy] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [authInput, setAuthInput] = useState<{
@@ -31,16 +33,16 @@ export function useWorkspace({
     password: string;
     role: AccountRole;
     instructorCode: string;
+    preferredExam: ExamTrack;
   }>({
     name: "",
     email: "",
     password: "",
     role: "student",
     instructorCode: "",
+    preferredExam: "sat",
   });
   const [authBusy, setAuthBusy] = useState(false);
-  const [instructorInvite, setInstructorInvite] = useState("");
-  const [instructorUpgradeBusy, setInstructorUpgradeBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [cloudSaveError, setCloudSaveError] = useState<string | null>(null);
   const [cloudConflict, setCloudConflict] = useState<string | null>(null);
@@ -119,7 +121,7 @@ export function useWorkspace({
     (async () => {
       try {
         const result = await req<{
-          user: { id: string; name: string; role: AccountRole } | null;
+          user: { id: string; name: string; role: AccountRole; preferredExam?: ExamTrack | null } | null;
           data?: Data;
           cloudEnabled?: boolean;
           revision?: string;
@@ -128,7 +130,9 @@ export function useWorkspace({
         if (result.user && result.data) {
           setCloudEnabled(true);
           setAccountRole(result.user.role);
+          setPreferredExam(result.user.preferredExam ?? null);
           hydrateCloudAccount(result.user.id, result.data, result.revision);
+          onDashboard(result.user.role, result.user.preferredExam ?? null);
           return;
         }
         setCloudEnabled(Boolean(result.cloudEnabled));
@@ -232,7 +236,8 @@ export function useWorkspace({
     setData(fresh);
     setMode(kind);
     setAccountRole(null);
-    onDashboard();
+    setPreferredExam(null);
+    onDashboard(null, null);
     setProfileName(fresh.name);
     setProfileTarget(String(fresh.target));
     showToast(
@@ -246,13 +251,14 @@ export function useWorkspace({
     setAuthBusy(true);
     try {
       const result = await req<{
-        user: { id: string; name: string; role: AccountRole };
+        user: { id: string; name: string; role: AccountRole; preferredExam?: ExamTrack | null };
         data: Data;
         revision?: string;
       }>(`/api/auth/${authMode}`, "POST", authInput);
       setAccountRole(result.user.role);
+      setPreferredExam(result.user.preferredExam ?? null);
       hydrateCloudAccount(result.user.id, result.data, result.revision);
-      onDashboard();
+      onDashboard(result.user.role, result.user.preferredExam ?? null);
       localStorage.removeItem("sat-studio-mode-v2");
       showToast(authMode === "register" ? "Account created!" : "Welcome back!");
     } catch (e) {
@@ -261,28 +267,29 @@ export function useWorkspace({
       setAuthBusy(false);
     }
   };
-  const upgradeInstructor = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (
-      !confirm(
-        "Changing to instructor access means you will no longer take assignments as a student. Your SAT history will be preserved. Continue?",
-      )
-    )
-      return;
-    setInstructorUpgradeBusy(true);
+  /** A primary exam controls the landing workspace, not account permissions. */
+  const saveExamPreference = async (exam: ExamTrack): Promise<boolean> => {
+    if (mode !== "cloud" || accountRole !== "student") return false;
+    setExamChoiceBusy(true);
     try {
-      const result = await req<{ user: { role: AccountRole } }>(
-        "/api/auth/activate-instructor",
-        "POST",
-        { instructorCode: instructorInvite },
+      const result = await req<{user: {preferredExam: ExamTrack | null}}>(
+        "/api/auth/track", "POST", {preferredExam: exam},
       );
-      setAccountRole(result.user.role);
-      setInstructorInvite("");
-      showToast("Instructor access activated. You can now create classrooms.");
-    } catch (e) {
-      showToast((e as Error).message, true);
+      if (result.user.preferredExam !== exam)
+        throw new Error("The saved exam track did not match your selection.");
+      setPreferredExam(exam);
+      return true;
+    } catch (error) {
+      showToast((error as Error).message, true);
+      return false;
     } finally {
-      setInstructorUpgradeBusy(false);
+      setExamChoiceBusy(false);
+    }
+  };
+  const completeOnboarding = async (exam: ExamTrack) => {
+    if (await saveExamPreference(exam)) {
+      onDashboard("student", exam);
+      showToast("Your " + (exam === "est-i" ? "EST I" : exam.toUpperCase()) + " workspace is ready.");
     }
   };
   const logout = async () => {
@@ -309,6 +316,7 @@ export function useWorkspace({
     setCloudSaveError(null);
     setData(null);
     setAccountRole(null);
+    setPreferredExam(null);
     setAuthMode("login");
     setAuthInput({
       name: "",
@@ -316,6 +324,7 @@ export function useWorkspace({
       password: "",
       role: "student",
       instructorCode: "",
+      preferredExam: "sat",
     });
     onLogout();
     showToast("You have signed out.");
@@ -459,6 +468,10 @@ export function useWorkspace({
     mode,
     cloudEnabled,
     accountRole,
+    preferredExam,
+    examChoiceBusy,
+    saveExamPreference,
+    completeOnboarding,
     data,
     setData,
     authMode,
@@ -466,9 +479,6 @@ export function useWorkspace({
     authInput,
     setAuthInput,
     authBusy,
-    instructorInvite,
-    setInstructorInvite,
-    instructorUpgradeBusy,
     saving,
     cloudSaveError,
     retryCloudSave,
@@ -482,7 +492,6 @@ export function useWorkspace({
     changeData,
     initLocal,
     signin,
-    upgradeInstructor,
     logout,
     updateProfile,
     loadBackup,

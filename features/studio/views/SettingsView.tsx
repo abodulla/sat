@@ -25,10 +25,6 @@ export function SettingsView({
   mode,
   loadBackup,
   accountRole,
-  upgradeInstructor,
-  instructorInvite,
-  setInstructorInvite,
-  instructorUpgradeBusy,
   logout,
 }: Pick<
   StudioViewProps,
@@ -41,10 +37,6 @@ export function SettingsView({
   | "mode"
   | "loadBackup"
   | "accountRole"
-  | "upgradeInstructor"
-  | "instructorInvite"
-  | "setInstructorInvite"
-  | "instructorUpgradeBusy"
   | "logout"
 >) {
   return (
@@ -165,47 +157,12 @@ export function SettingsView({
       {mode === "cloud" && accountRole !== "admin" && <CloudBackupPanel />}
       {mode === "cloud" && accountRole === "student" && (
         <section className="card" style={{ marginTop: 18 }}>
-          <div className="card-title">
-            <h3>Activate instructor access</h3>
-            <span className="tag">INVITATION REQUIRED</span>
-          </div>
+          <h3><ShieldCheck size={17}/> Instructor access is administrator-managed</h3>
           <p className="muted">
-            Students can join classrooms and submit quizzes. To create classes
-            and publish assignments, request an instructor invitation from the
-            administrator. Your scores stay saved if you switch roles. The
-            instructor invitation is different from the shorter classroom join
-            code your teacher gives students. Paste the invitation exactly as
-            provided; spaces and dashes are ignored.
+            Students cannot activate instructor privileges using a shared code.
+            Ask the platform administrator to approve your registered email.
+            Your learning history is preserved when the administrator changes your account type.
           </p>
-          <form onSubmit={upgradeInstructor} style={{ marginTop: 16 }}>
-            <div className="field">
-              <label htmlFor="instructor-upgrade">
-                Instructor invitation code
-              </label>
-              <input
-                id="instructor-upgrade"
-                type="password"
-                minLength={12}
-                maxLength={128}
-                required
-                autoComplete="off"
-                placeholder="Administrator-provided code"
-                value={instructorInvite}
-                onChange={(e) => setInstructorInvite(e.target.value)}
-              />
-            </div>
-            <button
-              className="btn secondary"
-              style={{ marginTop: 14 }}
-              disabled={instructorUpgradeBusy}
-              type="submit"
-            >
-              <ShieldCheck size={16} />{" "}
-              {instructorUpgradeBusy
-                ? "Activating…"
-                : "Activate instructor account"}
-            </button>
-          </form>
         </section>
       )}
       {mode === "cloud" && accountRole === "instructor" && (

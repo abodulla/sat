@@ -480,6 +480,28 @@ export async function runSatBrowserAcceptance({
     await restorePage.getByRole("tab",{name:"Mistakes & review"}).click();
     await restorePage.getByRole("button",{name:"Review timed exam"}).first().click();
     await restorePage.getByRole("region",{name:/Timed exam/}).waitFor();
+    // A missed timed-exam skill opens the corresponding original lesson.
+    await restorePage.getByRole("button",{name:"Study this skill"}).first().click();
+    const estLessons=restorePage.getByRole("region",{name:"EST I lessons"});
+    await estLessons.getByRole("heading",{name:"Skill lessons"}).waitFor();
+    const markReviewed=estLessons.getByRole("button",{name:"Mark lesson reviewed"});
+    assert.ok(await markReviewed.isDisabled(),
+      "A lesson must be checked correctly before marking reviewed.");
+    await estLessons.locator(".option").first().click();
+    const lessonSaved=restorePage.waitForResponse(response=>
+      response.url().includes("/api/exam-study")&&
+      response.request().method()==="POST"&&
+      response.request().postData()?.includes('"action":"lesson-complete"'));
+    await markReviewed.click();
+    assert.equal((await lessonSaved).status(),200);
+    await restorePage.waitForFunction(async()=>{
+      const response=await fetch("/api/exam-study?exam=est-i",{
+        headers:{"X-SAT-Request":"1"},cache:"no-store",
+      });
+      if(!response.ok)return false;
+      const data=await response.json();
+      return Object.keys(data.study?.lessons??{}).length===1;
+    },null,{timeout:15000,polling:400});
     await restorePage.getByRole("tab",{name:"Study plan"}).click();
     await restorePage.getByLabel("Weekly study time").selectOption("180");
     await restorePage.waitForFunction(async()=>{

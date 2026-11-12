@@ -22,6 +22,7 @@ export function useWorkspace({
 }: Dependencies) {
   const [mode, setMode] = useState<Mode>("loading");
   const [cloudEnabled, setCloudEnabled] = useState(false);
+  const [storageProvider,setStorageProvider]=useState("");
   const [accountRole, setAccountRole] = useState<AccountRole | null>(null);
   const [accountName, setAccountName] = useState("");
   const [data, setData] = useState<Data | null>(null);
@@ -117,6 +118,7 @@ export function useWorkspace({
           user: { id: string; name: string; role: AccountRole } | null;
           data?: Data;
           cloudEnabled?: boolean;
+          storageProvider?: string;
           revision?: string;
         }>("/api/auth/me");
         if (!live) return;
@@ -129,8 +131,9 @@ export function useWorkspace({
           return;
         }
         setCloudEnabled(Boolean(result.cloudEnabled));
+        setStorageProvider(result.storageProvider??"");
       } catch {
-        /* Still permit offline guest mode. */
+        /* Authentication status may be temporarily unavailable. */
       }
       if (!live) return;
       setMode("auth");
@@ -392,6 +395,7 @@ export function useWorkspace({
   return {
     mode,
     cloudEnabled,
+    storageProvider,
     accountRole,
     accountName,
     data,

@@ -49,12 +49,12 @@ Only the primary admin can approve or edit another admin. Other authorized admin
 ## Local setup
 
 1. Install Node.js 22+ and run `npm ci`.
-2. Configure **private** Vercel Blob or Upstash Redis credentials in `.env.local`, based on `.env.example`. Do not commit credentials.
+2. Local development creates a **real, persistent file-backed database** automatically when no cloud provider is configured. Sign up with a new local test account. Existing hosted accounts still require connecting their original private Vercel Blob or Upstash Redis database through `.env.local`. Never commit credentials.
 3. Run `npm run dev`. The browser opens the sign-in screen.
 4. Validate with `npm run typecheck -- --incremental false`, `npm test`, `npm run audit:source` and `npm run build`.
 5. Run `npm run test:integration` after building. The suite starts isolated local fixtures and does **not** use production accounts.
 
-Authentication and private workspaces need connected cloud storage. Tests use isolated fixtures, not a demo mode in the application.
+Production authentication requires private cloud storage. VS Code local development can instead use the file-backed development database; it stores real local records, never fake demo accounts. Read [local sign-in setup](docs/LOCAL-DEVELOPMENT.md).
 
 ## Design and architecture
 

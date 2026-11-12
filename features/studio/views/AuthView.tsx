@@ -11,6 +11,7 @@ export function AuthView({
   setAuthInput,
   authBusy,
   cloudEnabled,
+  storageProvider,
   toastMessage,
 }: Pick<
   StudioViewProps,
@@ -21,6 +22,7 @@ export function AuthView({
   | "setAuthInput"
   | "authBusy"
   | "cloudEnabled"
+  | "storageProvider"
   | "toastMessage"
 >) {
   return (
@@ -155,6 +157,12 @@ export function AuthView({
                 {buttonIcon(ArrowRight)}
               </button>
             </form>
+            {storageProvider==="local-file-dev" && (
+              <div className="notice" role="status" style={{marginTop:16}}>
+                <strong>Local development accounts enabled.</strong>
+                <p>Accounts and SAT progress are saved only on this computer. Sign up here to create a local account; online accounts need their original cloud database.</p>
+              </div>
+            )}
             {!cloudEnabled && (
               <div className="notice" style={{ marginTop: 16 }}>
                 <strong>Cloud sign-in is not configured yet.</strong>

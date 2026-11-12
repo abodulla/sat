@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import {
   cloudEnabled,
+  cloudProvider,
   loggedInAccount,
   dropSession,
   publicAccount,
@@ -25,7 +26,7 @@ export async function GET(
           user: publicAccount(account, account.role),
           ...(await getWorkspaceVersioned(account.id)),
         })
-      : json({ user: null, cloudEnabled });
+      : json({ user: null, cloudEnabled, storageProvider:cloudProvider });
   } catch {
     return fail("Could not connect to your cloud workspace.", 503);
   }

@@ -61,6 +61,7 @@ export function useStudioController() {
   const {
     mode,
     cloudEnabled,
+    storageProvider,
     accountRole,
     accountName,
     data,
@@ -329,6 +330,7 @@ export function useStudioController() {
     setAuthInput,
     authBusy,
     cloudEnabled,
+    storageProvider,
     toastMessage,
     mobileOpen,
     setMobileOpen,

@@ -413,7 +413,7 @@ try {
   assert.equal(auditLookup.audit[0].actorId,adminId);
   assert.ok(!("adminAudit" in auditLookup.user));
   assert.ok(!("passwordHash" in auditLookup.user));
-  assert.ok(!("adminAudit" in (await request("/api/auth/me",{user:"teacher"})).user);
+  assert.ok(!("adminAudit" in (await request("/api/auth/me",{user:"teacher"})).user));
   const listed=await request("/api/admin/directory?page=0",{user:"admin"});
   assert.ok(listed.totalIndexed>=3);
   assert.ok(listed.users.some(u=>u.email==="teacher@example.test"&&u.role==="instructor"));

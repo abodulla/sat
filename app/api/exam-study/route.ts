@@ -15,8 +15,8 @@ const studyKey=(userId:string,exam:ExtraExam)=>"exam-study:"+userId+":"+exam;
 function handleError(error:unknown) {
   if(error instanceof ApplicationError)return fail(error.message,error.status);
   if(error instanceof AtomicConflictError)return fail("Study plan changed elsewhere. Try again.",409);
-  return fail(error instanceof Error && /^(Choose a weekly|Choose a section|Cannot edit|Unknown study)/.test(error.message)
-    ?error.message:"Study-plan service unavailable.",error instanceof Error && /^(Choose a weekly|Choose a section|Cannot edit|Unknown study)/.test(error.message)?400:503);
+  return fail(error instanceof Error && /^(Choose a weekly|Choose a section|Choose a lesson|Cannot edit|Unknown study)/.test(error.message)
+    ?error.message:"Study-plan service unavailable.",error instanceof Error && /^(Choose a weekly|Choose a section|Choose a lesson|Cannot edit|Unknown study)/.test(error.message)?400:503);
 }
 export async function GET(req:NextRequest) {
   try {

@@ -3,6 +3,7 @@ import {ArrowRight,BookOpen,CalendarDays,ChartNoAxesCombined,ClipboardList,FileC
 import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardStat} from "./components/DashboardStat";
 import {DashboardPanel} from "./components/DashboardPanel";
+import {DashboardWorkflow} from "./components/DashboardWorkflow";
 import {StudentClassroomActions} from "./StudentClassroomActions";
 import {StudentResultsPanel} from "./StudentResultsPanel";
 import {ScoreChart,TestsTable,MistakeChart} from "@/features/studio/Charts";
@@ -47,6 +48,28 @@ export function StudentDashboard({
       <DashboardStat tone="amber" icon={<Timer size={20}/>} label="Practice accuracy" value={practiceAccuracy===null?"—":`${practiceAccuracy}%`}
         detail={`${data.practices.length} completed sessions`}/>
     </div>
+    <DashboardPanel title="Your SAT workflow" detail="Three steps to practice, measure progress, and improve your next attempt">
+      <DashboardWorkflow steps={[
+        {
+          id:"practice",title:"Build accuracy with focused practice",
+          description:"Choose a Reading & Writing or Math skill and practice at your own pace.",
+          context:`${data.practices.length} saved practice session${data.practices.length===1?"":"s"}`,
+          actionLabel:"Open practice",onAction:()=>navigate("practice"),
+        },
+        {
+          id:"exam",title:"Measure progress in SAT Exams",
+          description:"Start or resume a timed SAT-style exam with your own saved answers.",
+          context:"Full-length SAT-style practice",
+          actionLabel:"Open SAT Exams",onAction:()=>navigate("exams"),
+        },
+        {
+          id:"review",title:"Review mistakes and plan what comes next",
+          description:"Use the Mistake Notebook and your results to choose the next topic to study.",
+          context:weakest?`Current focus: ${weakest}`:"A practice result helps identify your next focus",
+          actionLabel:"Review mistakes",onAction:()=>navigate("mistakes"),
+        },
+      ]}/>
+    </DashboardPanel>
     <div className="dash-grid dash-grid--wide">
       <DashboardPanel title="Score progression" detail="Results from your saved SAT practice tests"
         action={<button className="btn ghost small" type="button" onClick={()=>navigate("history")}>History <ArrowRight size={15}/></button>}>

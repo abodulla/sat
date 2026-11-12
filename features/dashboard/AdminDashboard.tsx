@@ -3,6 +3,7 @@ import {ArrowRight,Activity,Database,KeyRound,RefreshCcw,ShieldCheck,UserRoundCo
 import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardStat} from "./components/DashboardStat";
 import {DashboardPanel} from "./components/DashboardPanel";
+import {DashboardWorkflow} from "./components/DashboardWorkflow";
 import {useDashboardResource,dashboardJson} from "./hooks/useDashboardResource";
 import type {Page} from "@/features/studio/model";
 
@@ -78,12 +79,28 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
           </div>)}</div>}
         <p className="dash-subtext">The indexed count is not guaranteed to include older accounts. Exact-email lookup is available in account management.</p>
       </DashboardPanel>
-      <DashboardPanel title="Account permissions" detail="Three roles with server-verified boundaries">
-        <div className="dash-action-stack">
-          <button type="button" onClick={()=>navigate("admin-users")}><span><Users size={20}/></span><span><strong>Student accounts</strong><small>Personal SAT workspaces and account access</small></span><ArrowRight size={18}/></button>
-          <button type="button" onClick={()=>navigate("admin-users")}><span><UserRoundCog size={20}/></span><span><strong>Instructor approval</strong><small>Authorize teachers to manage classrooms</small></span><ArrowRight size={18}/></button>
-          <button type="button" onClick={()=>navigate("admin-users")}><span><ShieldCheck size={20}/></span><span><strong>Administrator access</strong><small>{adminAccess?"Only you can add other admins":"Primary administrator approval required"}</small></span><ArrowRight size={18}/></button>
-        </div>
+      <DashboardPanel title="Administration workflow" detail="Review access, manage users and verify permission changes">
+        <DashboardWorkflow steps={[
+          {
+            id:"requests",title:"Review staff access requests",
+            description:"Check instructor or administrator requests before granting any new privileges.",
+            context:approvals?`${approvals.requests.length} visible request${approvals.requests.length===1?"":"s"}`:"Checking approvals…",
+            attention:Boolean(approvals?.requests.length),
+            actionLabel:"Review requests",onAction:()=>navigate("admin-users"),
+          },
+          {
+            id:"accounts",title:"Manage account permissions",
+            description:"Find a user by exact email and make audited, server-authorized changes.",
+            context:adminAccess?"Primary admin privileges available":"Administrator grants require primary approval",
+            actionLabel:"Manage accounts",onAction:()=>navigate("admin-users"),
+          },
+          {
+            id:"audit",title:"Inspect permission activity",
+            description:"Review recent account role changes without exposing student workspaces.",
+            context:activity?`${activity.events.length} recent event${activity.events.length===1?"":"s"} in the indexed sample`:"Recent activity not available",
+            actionLabel:"View activity",onAction:()=>document.getElementById("admin-permission-activity")?.scrollIntoView({behavior:"smooth",block:"start"}),
+          },
+        ]}/>
       </DashboardPanel>
     </div>
     <DashboardPanel title="Staff access requests" detail="Review real user requests before granting a teaching or administrator role"
@@ -104,6 +121,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
       <p className="dash-subtext">Approval is never automatic. Only the primary administrator can approve new admins.
         AI service: {configStatus(services?.aiAgentConfigured)}.</p>
     </DashboardPanel>
+    <div id="admin-permission-activity" className="dash-scroll-anchor">
     <DashboardPanel title="Recent permission changes"
       detail="Verified administrative updates on recently indexed accounts only"
       action={<button type="button" className="btn ghost small" onClick={refresh} disabled={loading}>
@@ -124,5 +142,6 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
       <p className="dash-subtext">This view is limited to recently indexed accounts and is not a complete security log.
         {activity?.hasMore?" Older indexed accounts may contain additional changes.":""}</p>
     </DashboardPanel>
+    </div>
   </div>;
 }

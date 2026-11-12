@@ -107,3 +107,27 @@
 
 .dash-classroom-selected{border-color:#b8ff88!important;box-shadow:0 0 0 2px #b8ff881f;scroll-margin-top:100px}
 #classroom-gradebook{scroll-margin-top:100px}
+
+/* Guided role workflows — one scannable action per step, consistent across roles. */
+.dash-workflow{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.dash-workflow__step{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:14px;padding:17px 0;border-bottom:1px solid #33435c;min-width:0}
+.dash-workflow__step:first-child{padding-top:1px}
+.dash-workflow__step:last-child{border-bottom:0;padding-bottom:0}
+.dash-workflow__number{display:grid;place-items:center;align-self:start;width:34px;height:34px;border:1px solid #50657c;border-radius:11px;background:#23334a;color:#d7e5f7;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums}
+.dash-workflow__body{min-width:0}
+.dash-workflow__body strong{display:block;color:#eef6ff;font-size:14px;line-height:1.45;font-weight:750}
+.dash-workflow__body p{color:#bccbe0;font-size:13px;line-height:1.55;margin-top:4px}
+.dash-workflow__context{display:block;color:#a7c2dd;font-size:12px;font-weight:700;line-height:1.5;margin-top:7px}
+.dash-workflow__context--attention{color:#f9d3a4}
+.dash-workflow__action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:39px;max-width:185px;padding:9px 11px;border:1px solid #526b81;border-radius:10px;background:#25394f;color:#e4f7fd;font-weight:750;font-size:12px;line-height:1.4;text-align:center;cursor:pointer}
+.dash-workflow__action:hover{background:#304962;border-color:#89b9cf}
+.dash-workflow__action:focus-visible{outline:3px solid #b8ff88;outline-offset:3px}
+.dash-scroll-anchor{scroll-margin-top:100px;min-width:0}
+.dash-header__content>p{font-size:14px;line-height:1.65}
+.dash-panel__head p,.dash-list__main p,.dash-stat p,.dash-subtext{font-size:12.5px;line-height:1.6}
+.dash-list__main strong,.dash-stat__label{font-size:13px}
+.dash-panel__head h3{font-size:18px}
+@media(max-width:650px){
+ .dash-workflow__step{grid-template-columns:32px minmax(0,1fr);gap:12px;padding:16px 0}
+ .dash-workflow__action{grid-column:2;justify-self:start;max-width:100%;margin-top:2px}
+}

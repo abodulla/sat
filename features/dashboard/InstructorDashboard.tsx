@@ -3,6 +3,7 @@ import {ArrowRight,BookOpen,ClipboardCheck,GraduationCap,RefreshCcw,Users} from 
 import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardStat} from "./components/DashboardStat";
 import {DashboardPanel} from "./components/DashboardPanel";
+import {DashboardWorkflow} from "./components/DashboardWorkflow";
 import {useDashboardResource,dashboardJson} from "./hooks/useDashboardResource";
 import type {Page} from "@/features/studio/model";
 
@@ -72,13 +73,38 @@ export function InstructorDashboard({navigate,openClassroom}:{
             <button type="button" className="dash-icon-link" onClick={()=>openClassroom(room.id)} aria-label={`Manage ${room.name}`}><ArrowRight size={18}/></button>
           </div>)}</div>}
       </DashboardPanel>
-      <DashboardPanel title="Teaching studio" detail="Everything you need to run your SAT classes">
-        <div className="dash-action-stack">
-          <button type="button" onClick={()=>navigate("classrooms")}><span><ClipboardCheck size={20}/></span><span><strong>Assignments & quizzes</strong><small>Create, schedule and grade activities</small></span><ArrowRight size={18}/></button>
-          <button type="button" onClick={()=>navigate("classrooms")}><span><BookOpen size={20}/></span><span><strong>Question bank</strong><small>Write, tag and publish original questions</small></span><ArrowRight size={18}/></button>
-          <button type="button" onClick={()=>navigate("classrooms")}><span><Users size={20}/></span><span><strong>Student progress</strong><small>See only students in your own classrooms</small></span><ArrowRight size={18}/></button>
-        </div>
-        <p className="dash-subtext">Classroom content belongs to its instructor. Student records remain private outside authorized classes.</p>
+      <DashboardPanel title="Teaching workflow" detail="Your next actions, from creating a class to reviewing learner work">
+        <DashboardWorkflow steps={[
+          {
+            id:"classes",title:"Organize your SAT classrooms",
+            description:"Create a class, share its private join code and manage your class materials.",
+            context:data?`${rooms.length} classroom${rooms.length===1?"":"s"}`:"Checking your classrooms…",
+            actionLabel:"Manage classes",onAction:()=>navigate("classrooms"),
+          },
+          {
+            id:"members",title:"Review enrollment requests",
+            description:"Approve students before they can see a classroom's assignments.",
+            context:data?`${pending} waiting for approval`:"Checking enrollment…",
+            attention:pending>0,
+            actionLabel:"Review requests",
+            onAction:()=>{const target=rooms.find(room=>(room.pendingRequests??0)>0);if(target)openClassroom(target.id);else navigate("classrooms");},
+          },
+          {
+            id:"publish",title:"Publish SAT assignments",
+            description:"Select original questions, configure timing and assign activities.",
+            context:data?`${assignments} published activit${assignments===1?"y":"ies"}`:"Checking activities…",
+            actionLabel:"Create activity",onAction:()=>navigate("classrooms"),
+          },
+          {
+            id:"feedback",title:"Review results and give feedback",
+            description:"Open your private gradebook to comment on submitted work.",
+            context:feedback?`${feedback.awaitingFeedback} submission${feedback.awaitingFeedback===1?"":"s"} needing feedback`:"Checking submissions…",
+            attention:Boolean(feedback?.awaitingFeedback),
+            actionLabel:"Open reviews",
+            onAction:()=>{const target=feedback?.rooms.find(room=>room.awaitingFeedback>0);if(target)openClassroom(target.id,undefined,"gradebook");else navigate("classrooms");},
+          },
+        ]}/>
+        <p className="dash-subtext">Only the classroom owner can review members or view private student results.</p>
       </DashboardPanel>
     </div>
     <DashboardPanel title="Classroom follow-ups"

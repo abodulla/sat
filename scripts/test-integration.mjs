@@ -736,6 +736,47 @@ try {
     user:"student",
   })).history.length,1);
 
+  // User-scoped independent EST/ACT learning plans, never SAT workspace fields.
+  await request("/api/exam-study?exam=est-i",{status:401});
+  await request("/api/exam-study?exam=act",{user:"admin",status:403});
+  await request("/api/exam-study?exam=sat",{user:"student",status:400});
+  const freshEstStudy=await request("/api/exam-study?exam=est-i",{user:"student"});
+  assert.equal(freshEstStudy.study.weeklyMinutes,120);
+  assert.deepEqual(freshEstStudy.study.completed,{});
+  await request("/api/exam-study",{
+    method:"POST",user:"student",status:400,
+    body:{exam:"est-i",action:"complete",section:"science"},
+  });
+  await request("/api/exam-study",{
+    method:"POST",user:"student",status:400,
+    body:{exam:"act",action:"goal",weeklyMinutes:"180"},
+  });
+  const savedStudy=await request("/api/exam-study",{
+    method:"POST",user:"student",
+    body:{exam:"est-i",action:"goal",weeklyMinutes:180},
+  });
+  assert.equal(savedStudy.study.weeklyMinutes,180);
+  const finishedStudy=await request("/api/exam-study",{
+    method:"POST",user:"student",
+    body:{exam:"est-i",action:"complete",section:"literacy"},
+  });
+  assert.ok(finishedStudy.study.completed.literacy);
+  assert.equal((await request("/api/exam-study?exam=est-i",{user:"teacher"}))
+    .study.weeklyMinutes,120,"Instructor study plans must remain separate.");
+  assert.equal((await request("/api/exam-study?exam=act",{user:"student"}))
+    .study.weeklyMinutes,120,"ACT must not inherit the EST I goal.");
+  assert.deepEqual((await request("/api/exam-study?exam=act",{user:"student"}))
+    .study.completed,{},"ACT must not inherit EST I completion records.");
+  const resetStudy=await request("/api/exam-study",{
+    method:"POST",user:"student",
+    body:{exam:"est-i",action:"reset",section:"literacy"},
+  });
+  assert.equal(resetStudy.study.completed.literacy,undefined);
+  assert.equal((await request("/api/exam-study?exam=est-i",{user:"student"}))
+    .study.weeklyMinutes,180,"Study goals must survive reload.");
+  assert.equal((await request("/api/workspace",{user:"student"}))
+    .data.studyGoalMinutes,45,"Independent EST/ACT plans must not mutate SAT workspace goals.");
+
   // Automatic private recovery snapshots: daily, bounded and strictly scoped.
   await request("/api/workspace/backups",{status:401});
   await request("/api/workspace/backups?date=../../other-account",{

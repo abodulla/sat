@@ -131,7 +131,26 @@ const modelFixture = createServer(async (req,res)=>{
     assert.ok(raw.length<35_000);
     const payload=JSON.parse(raw);
     assert.equal(payload.model,"sat-fixture-agent");
-    assert.ok(Array.isArray(payload.tools)&&payload.tools.length>=5);
+    // The exam tutor uses a tightly scoped lesson/review prompt, not agent tools.
+    // The student account and answer evidence are checked by the app server.
+    if(!Array.isArray(payload.tools)){
+      const request=JSON.parse(payload.messages?.[1]?.content??"{}");
+      assert.ok(["est-i","act"].includes(request.exam));
+      assert.ok(typeof request.skill==="string"&&request.skill.length>1);
+      assert.ok(typeof request.lessonRule==="string");
+      assert.ok(request.mode==="lesson"||request.mode==="review");
+      assert.ok(!raw.includes("student-test-password"));
+      assert.ok(!raw.includes("integration-instructor-invitation"));
+      assert.ok(!raw.includes("forged-browser-answer-key"));
+      modelRequests.push({toolChoice:"tutor",exam:request.exam,
+        section:request.section,mode:request.mode,question:request.learnerQuestion,
+        reviewed:request.completedAttempt??null});
+      res.writeHead(200,{"content-type":"application/json"});
+      res.end(JSON.stringify({choices:[{message:{content:
+        "This original skill uses a clear rule and a worked example. Check the relationship first, then practice a similar new question."}}]}));
+      return;
+    }
+    assert.ok(payload.tools.length>=5);
     assert.ok(!raw.includes("student-test-password"),
       "Model requests must never contain login credentials.");
     assert.ok(!raw.includes("integration-instructor-invitation"),

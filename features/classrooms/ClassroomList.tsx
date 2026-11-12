@@ -140,6 +140,30 @@ export function ClassroomList({
             </Note>
           </section>
         )}
+        <aside className="card classroom-onboarding-guide" aria-label={isInstructor?"Instructor steps":"Student steps"}>
+          <div className="classroom-onboarding-guide__intro">
+            <span>HOW IT WORKS</span>
+            <h3>{isInstructor?"From class setup to feedback":"From invitation to SAT practice"}</h3>
+            <p>{isInstructor
+              ?"A clear, private workflow for every classroom you manage."
+              :"Your class stays private until the instructor approves your request."}</p>
+          </div>
+          <ol className="classroom-onboarding-guide__steps">
+            {(isInstructor?[
+              ["Create","Name your SAT classroom and describe the learning plan."],
+              ["Invite","Copy the classroom join code and share it privately."],
+              ["Teach","Approve students, publish work and review submissions."],
+            ]:[
+              ["Request","Enter the 10-character classroom code from your teacher."],
+              ["Get approved","Your teacher checks the request before allowing access."],
+              ["Learn","Open assigned quizzes and see your personal grades."],
+            ]).map(([step,explanation],index)=>
+              <li key={step}>
+                <span aria-hidden="true">{index+1}</span>
+                <div><strong>{step}</strong><p>{explanation}</p></div>
+              </li>)}
+          </ol>
+        </aside>
       </div>
       <section
         className="card"

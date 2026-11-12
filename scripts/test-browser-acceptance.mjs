@@ -111,6 +111,9 @@ export async function runSatBrowserAcceptance({
     await student.getByText("STUDENT / DIGITAL SAT",{exact:true}).waitFor();
     await teacher.getByText("INSTRUCTOR / SAT STUDIO",{exact:true}).waitFor();
     await admin.getByRole("heading",{name:"Platform control center"}).waitFor();
+    await student.getByRole("heading",{name:"Your SAT workflow"}).waitFor();
+    await teacher.getByRole("heading",{name:"Teaching workflow"}).waitFor();
+    await admin.getByRole("heading",{name:"Administration workflow"}).waitFor();
     const studentNav=student.getByRole("navigation",{name:"Main navigation"});
     const teacherNav=teacher.getByRole("navigation",{name:"Main navigation"});
     const adminNav=admin.getByRole("navigation",{name:"Main navigation"});
@@ -131,6 +134,11 @@ export async function runSatBrowserAcceptance({
 
     await navigateToClassrooms(teacher);
     await openRoom(teacher);
+    const classroomSections=teacher.getByRole("navigation",{name:"Classroom sections"});
+    assert.equal(await classroomSections.getByRole("link",{name:"Activities"}).getAttribute("href"),
+      "#classroom-activities");
+    assert.equal(await classroomSections.getByRole("link",{name:"Gradebook"}).getAttribute("href"),
+      "#classroom-gradebook");
     await teacher.getByRole("button", { name: "Approve " + studentName }).click();
     await teacher.getByText("No pending requests.").waitFor();
 

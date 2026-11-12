@@ -1,0 +1,34 @@
+/** Deterministically pick a SAT topic for a fresh recovery session using
+ * only the learner's saved, already graded practice answers.
+ * A recommendation is not a diagnosis or an official SAT score estimate.
+ */
+export type CompletedReview={
+  section:"rw"|"math";
+  category:string;
+  isCorrect:boolean;
+};
+export type MissedPracticeFocus={
+  section:"rw"|"math";category:string;
+  missed:number;attempted:number;
+};
+export function nextMissedPracticeFocus(
+  reviews:readonly CompletedReview[],
+):MissedPracticeFocus|null{
+  const grouped=new Map<string,MissedPracticeFocus>();
+  for(const item of reviews){
+    if(!item || (item.section!=="rw"&&item.section!=="math") ||
+      typeof item.category!=="string"||!item.category.trim()||
+      typeof item.isCorrect!=="boolean")continue;
+    const category=item.category.trim();
+    const key=JSON.stringify([item.section,category]);
+    const old=grouped.get(key);
+    const value=old??{section:item.section,category,missed:0,attempted:0};
+    value.attempted++;
+    if(!item.isCorrect)value.missed++;
+    grouped.set(key,value);
+  }
+  return [...grouped.values()].filter(item=>item.missed>0)
+    .sort((a,b)=>b.missed-a.missed ||
+      (b.missed/b.attempted)-(a.missed/a.attempted) ||
+      a.category.localeCompare(b.category))[0]??null;
+}

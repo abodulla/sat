@@ -27,6 +27,7 @@ export function PracticeView({
   practiceBusy,
   finishPractice,
   beginPractice,
+  focusPractice,
 }: Pick<
   StudioViewProps,
   | "data"
@@ -39,10 +40,12 @@ export function PracticeView({
   | "practiceBusy"
   | "finishPractice"
   | "beginPractice"
+  | "focusPractice"
 >) {
   return review ? (
     <ReviewPanel
       record={review}
+      onPracticeMisses={category=>focusPractice(category,5,true)}
       onBookmark={saveBookmark}
       savedQuestionIds={data.bookmarks?.map((b) => b.question.id)}
       onAgain={() => {
@@ -179,7 +182,7 @@ export function PracticeView({
       />
       {practice.freshOnly && (
         <div className="notice" role="status">
-          <strong>AI-guided recovery setup:</strong> This five-question session
+          <strong>Fresh-question recovery setup:</strong> This five-question session
           excludes your recently reviewed questions. Nothing has started yet.
           If fewer than five unseen original questions are available, the
           session will not begin with repeats.

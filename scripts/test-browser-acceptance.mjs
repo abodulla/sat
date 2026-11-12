@@ -137,6 +137,13 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("button", { name: "Refresh", exact: true }).click();
     await openRoom(student);
 
+    // Dashboard action must open the exact authorized classroom assignment.
+    await studentNav.getByRole("button",{name:"Overview",exact:true}).click();
+    await student.getByRole("heading",{name:"My classroom assignments"}).waitFor();
+    await student.locator(".dash-list__row").filter({hasText:quizTitle})
+      .getByRole("button",{name:/Open assignment/}).click();
+    await student.locator(".academy-activity").filter({hasText:quizTitle}).waitFor();
+
     // Student takes an assigned SAT quiz, saves an answer, and reloads.
     const quiz = student.locator(".academy-activity").filter({ hasText: quizTitle });
     await quiz.getByRole("button", { name: /Start quiz/i }).click();
@@ -174,6 +181,11 @@ export async function runSatBrowserAcceptance({
         item.category === "Classroom · " + quizTitle);
     }, quizTitle, { timeout: 20_000, polling: 500 });
 
+    // Instructor dashboard opens the own gradebook without scanning room cards.
+    await teacherNav.getByRole("button",{name:"Overview",exact:true}).click();
+    await teacher.getByRole("heading",{name:"Submissions awaiting feedback"}).waitFor();
+    await teacher.getByRole("button",{name:"Review class"}).first().click();
+    await teacher.getByRole("heading",{name:"Gradebook & reports"}).waitFor();
     // Teacher sees the submission, gives feedback, and the learner reads it.
     await teacher.getByRole("button", { name: "Refresh", exact: true }).click();
     const feedback = teacher.locator('[aria-label="Instructor feedback"]')
@@ -186,10 +198,11 @@ export async function runSatBrowserAcceptance({
     await feedback.getByText("Saved feedback: Good effort on the original SAT quiz.", { exact: false }).waitFor();
 
     await student.reload({ waitUntil: "domcontentloaded" });
-    await navigateToClassrooms(student);
-    await openRoom(student);
-    await student.locator(".academy-activity").filter({ hasText: quizTitle })
-      .getByRole("button", { name: /Review answers/i }).click();
+    await student.getByRole("heading",{name:"My grades & teacher feedback"}).waitFor();
+    const gradedRow=student.locator(".dash-list__row").filter({hasText:quizTitle});
+    await gradedRow.getByText("Good effort on the original SAT quiz.",{exact:false}).waitFor();
+    await gradedRow.getByRole("button",{name:"Review",exact:true}).click();
+    await student.getByRole("heading",{name:"Graded submission"}).waitFor();
     await student.getByText("Good effort on the original SAT quiz.", { exact: false }).waitFor();
 
     // Timed classroom acceptance: after one answer is saved, the clock

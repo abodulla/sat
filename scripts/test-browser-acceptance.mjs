@@ -43,6 +43,13 @@ export async function runSatBrowserAcceptance({
     await page.getByRole("button", { name: "Classrooms", exact: true }).waitFor();
     return page;
   };
+  const enterExam=async(page,exam)=>{
+    const title=exam==="sat"?"Digital SAT":exam==="est-i"?"EST I":"Enhanced ACT";
+    const entry=page.getByRole("button",{name:"Enter "+title,exact:false});
+    if(!(await entry.isVisible()))
+      await page.getByRole("button",{name:"Switch Exam",exact:true}).click();
+    await entry.click();
+  };
   const resolveProtectedCloudCopy=async page=>{
     const banner=page.getByRole("alert",{name:"Cloud save requires attention"});
     if(!(await banner.isVisible()))return false;
@@ -213,7 +220,8 @@ export async function runSatBrowserAcceptance({
       "Timed classroom submission must retry after the network outage.");
     await student.unrouteAll({behavior:"ignoreErrors"});
 
-    // SAT-length exam UI: start, autosave, reload and resume the same module.
+    // Enter the independent SAT workspace before starting a full-length exam.
+    await enterExam(student,"sat");
     await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
     await student.getByRole("button", { name: "Start 98-question practice" }).click();
     await student.locator(".exam-active-header").waitFor();
@@ -236,6 +244,7 @@ export async function runSatBrowserAcceptance({
     await examOption.click();
     assert.equal((await examSaved).status(), 200, "SAT exam autosave must succeed");
     await student.reload({ waitUntil: "domcontentloaded" });
+    await enterExam(student,"sat");
     await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
     await student.locator(".exam-active-header").waitFor();
     assert.ok((await student.locator(".exam-question .academy-choices .option").first()
@@ -301,7 +310,8 @@ export async function runSatBrowserAcceptance({
     await student.getByLabel("Email address").fill(studentEmail);
     await student.getByLabel("Password").fill(studentPassword);
     await student.getByRole("button", { name: "Sign in to SAT Studio" }).click();
-    await student.getByRole("button", { name: "SAT Exams", exact: true }).waitFor();
+    await student.getByRole("button", { name: "Switch Exam", exact: true }).waitFor();
+    await enterExam(student,"sat");
     await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
     await student.locator(".exam-active-header").waitFor();
     assert.ok((await student.locator(".exam-question .academy-choices .option").first()
@@ -401,7 +411,9 @@ export async function runSatBrowserAcceptance({
     await mobileMenu.waitFor();
     await mobileMenu.click();
     const mobileNav=restorePage.getByRole("navigation",{name:"Main navigation"});
-    await mobileNav.getByRole("button",{name:"SAT Exams"}).click();
+    await mobileNav.getByRole("button",{name:"Switch Exam"}).click();
+    await enterExam(restorePage,"sat");
+    await restorePage.getByRole("button",{name:"SAT Exams",exact:true}).click();
     await restorePage.getByRole("heading",{name:"SAT Exams",exact:true}).waitFor();
     assert.equal(await restorePage.getByRole("button",{
       name:"Open navigation",
@@ -418,7 +430,8 @@ export async function runSatBrowserAcceptance({
     // EST I and enhanced ACT must be separate account-scoped exam routes,
     // not tabs that can overwrite each other's active session or result data.
     await restorePage.setViewportSize({width:1440,height:900});
-    await restorePage.getByRole("button",{name:"EST I Exams",exact:true}).click();
+    await enterExam(restorePage,"est-i");
+    await restorePage.getByRole("tab",{name:"Timed exam"}).click();
     await restorePage.getByRole("heading",{
       name:"EST I · Exam workspace",
     }).waitFor();
@@ -442,7 +455,8 @@ export async function runSatBrowserAcceptance({
     });
     assert.match(estSessionId,/^[a-f0-9-]{36}$/i);
     await restorePage.reload({waitUntil:"domcontentloaded"});
-    await restorePage.getByRole("button",{name:"EST I Exams",exact:true}).click();
+    await enterExam(restorePage,"est-i");
+    await restorePage.getByRole("tab",{name:"Timed exam"}).click();
     await restorePage.getByText("Section 1/2",{exact:false}).waitFor();
     assert.ok((await restorePage.locator(".exam-question .option").first()
       .getAttribute("class"))?.includes("selected"),
@@ -457,7 +471,8 @@ export async function runSatBrowserAcceptance({
     await restorePage.getByRole("heading",{
       name:"Completed EST I exam review",
     }).waitFor();
-    await restorePage.getByRole("button",{name:"ACT Exams",exact:true}).click();
+    await enterExam(restorePage,"act");
+    await restorePage.getByRole("tab",{name:"Timed exam"}).click();
     await restorePage.getByRole("heading",{
       name:"Enhanced ACT · Exam workspace",
     }).waitFor();

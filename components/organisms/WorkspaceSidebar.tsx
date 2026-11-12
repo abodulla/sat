@@ -28,7 +28,6 @@ export function WorkspaceSidebar({
     total,
     gap,
     accountRole,
-    selectExamTrack,
     logout,
   } = controller;
   const isExternalExam = activeTrack === "est-i" || activeTrack === "act";
@@ -57,18 +56,11 @@ export function WorkspaceSidebar({
                   ×
                 </button>
               </div>
-              {accountRole!=="admin"&&
-                <div aria-label="Switch exam workspace" style={{display:"flex",gap:5,margin:"14px 0 10px",flexWrap:"wrap"}}>
-                  {(["sat","est-i","act"] as const).map(exam=>
-                    <button key={exam} type="button"
-                      className={"filter-btn "+(activeTrack===exam?"selected":"")}
-                      style={{padding:"7px 10px",fontSize:12}}
-                      aria-pressed={activeTrack===exam}
-                      onClick={()=>selectExamTrack(exam)}>
-                      {exam==="est-i"?"EST I":exam.toUpperCase()}
-                    </button>)}
-                </div>}
-              <div className="caption-label">WORKSPACE</div>
+              <div className="role-sidebar-label">
+                <span className="role-status-dot" aria-hidden="true"/>
+                {accountRole==="admin"?"ADMIN CONTROL CENTER":
+                  accountRole==="instructor"?"INSTRUCTOR PORTAL":"SAT STUDENT PORTAL"}
+              </div>
               <nav className="nav" aria-label="Main navigation">
                 {navigationForRole(accountRole,activeTrack).map((group) => (
                   <div className="nav-group" key={group.label}>
@@ -96,7 +88,15 @@ export function WorkspaceSidebar({
                 ))}
               </nav>
               <div className="sidebar-bottom">
-                {activeTrack===null ? <div className="mini-goal">
+                {accountRole==="admin" ? <div className="mini-goal">
+                  <div className="small">ROLE</div>
+                  <strong>Administrator</strong>
+                  <div className="small">Accounts and platform operations</div>
+                </div> : accountRole==="instructor" ? <div className="mini-goal">
+                  <div className="small">ROLE</div>
+                  <strong>Instructor</strong>
+                  <div className="small">Classes, questions and assessments</div>
+                </div> : activeTrack===null ? <div className="mini-goal">
                   <div className="small">YOUR EXAM WORKSPACES</div>
                   <strong>SAT · EST · ACT</strong>
                   <div className="small">Choose a learning path to begin.</div>

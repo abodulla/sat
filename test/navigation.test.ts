@@ -17,7 +17,8 @@ test("navigation scopes exams while keeping student history and shared account t
   assert.ok(ids("act").includes("act")&&!ids("act").includes("exams"));
   assert.ok(ids("sat").includes("mistakes"));
   assert.ok(!ids("est-i").includes("tutor"));
-  assert.deepEqual(navigationForRole("admin",null).flatMap(g=>g.items.map(i=>i.id)),["dashboard","settings"]);
+  assert.deepEqual(navigationForRole("admin",null).flatMap(g=>g.items.map(i=>i.id)),["dashboard","admin-users","settings"]);
+  assert.deepEqual(navigationForRole("instructor",null).flatMap(g=>g.items.map(i=>i.id)),["dashboard","classrooms","settings"]);
 });
 test("command palette filters labels and aliases predictably",()=>{
   assert.ok(searchNavigation("math").some(item=>item.id==="calculator"));

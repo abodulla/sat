@@ -47,7 +47,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
 export const NAVIGATION_ITEMS = NAVIGATION_GROUPS.flatMap(group=>group.items);
 export const PAGE_LABELS: Record<Page,string> = {
   "choose-exam":"Choose your exam",
-  dashboard:"Overview",practice:"Practice Lab",history:"Test History",
+  dashboard:"Overview","admin-users":"Manage accounts",practice:"Practice Lab",history:"Test History",
   plan:"Study Plan",settings:"Settings","add-test":"Log a test",
   classrooms:"Classrooms",mistakes:"Mistake Notebook",insights:"Analytics",
   daily:"Today's Plan",tutor:"SAT Tutor",agent:"AI Study Agent",calculator:"Math Graphing Lab",
@@ -60,12 +60,20 @@ export const PAGE_LABELS: Record<Page,string> = {
 export function navigationForRole(
   role:AccountRole|null,workspace:ExamWorkspace|null="sat",
 ): readonly NavigationGroup[] {
-  if(role==="admin")return [{
-    label:"ADMINISTRATION",items:[
-      {id:"dashboard",label:"Platform overview",icon:ShieldCheck,keywords:"admin status health"},
-      {id:"settings",label:"My settings",icon:Settings,keywords:"account"},
-    ],
-  }];
+  if(role==="admin")return [
+    {label:"ADMINISTRATION",items:[
+      {id:"dashboard",label:"Platform overview",icon:ShieldCheck,keywords:"admin services health"},
+      {id:"admin-users",label:"Manage accounts",icon:School,keywords:"users students instructors approval permissions"},
+    ]},
+    {label:"ACCOUNT",items:[{id:"settings",label:"My settings",icon:Settings,keywords:"profile"}]},
+  ];
+  if(role==="instructor")return [
+    {label:"TEACHING",items:[
+      {id:"dashboard",label:"Instructor home",icon:LayoutDashboard,keywords:"teacher overview"},
+      {id:"classrooms",label:"My classrooms",icon:School,keywords:"assignments quizzes question bank students"},
+    ]},
+    {label:"ACCOUNT",items:[{id:"settings",label:"Settings",icon:Settings,keywords:"profile"}]},
+  ];
   const find=(id:Page)=>NAVIGATION_ITEMS.find(item=>item.id===id)!;
   const shared={label:"ACCOUNT",items:[find("classrooms"),find("settings")]};
   if(workspace===null)return [

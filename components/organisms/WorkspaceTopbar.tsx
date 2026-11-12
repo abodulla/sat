@@ -61,10 +61,10 @@ export function WorkspaceTopbar({
                   </button>
                   <div>
                     <div className="eyebrow">
-                      SAT STUDIO / {activeTrack === "est-i" ? "EST I" : activeTrack ? activeTrack.toUpperCase() : accountRole === "admin" ? "ADMIN" : accountRole === "instructor" ? "INSTRUCTOR" : "EXAM SELECTOR"}
+                      SAT STUDIO / {accountRole==="admin"?"ADMIN":accountRole==="instructor"?"INSTRUCTOR":activeTrack==="est-i"?"EST I":activeTrack==="act"?"ACT":"SAT"}
                     </div>
                     <h1>{page==="dashboard" && accountRole==="admin"?"Platform overview":
-                      page==="dashboard" && accountRole==="instructor"?"Instructor workspace":PAGE_LABELS[page]}</h1>
+                      page==="dashboard" && accountRole==="instructor"?"Instructor dashboard":page==="dashboard"?"Student dashboard":PAGE_LABELS[page]}</h1>
                   </div>
                 </div>
                 <div className="top-right">
@@ -82,13 +82,19 @@ export function WorkspaceTopbar({
                           : "Saved in browser"}
                   </span>
                   <span className="date-chip">{displayDate(dateToday())}</span>
-                  {accountRole!=="admin" && activeTrack==="sat" && <button
+                  {accountRole==="admin" && <button className="btn primary small" onClick={()=>navigate("admin-users")}>
+                    Manage accounts
+                  </button>}
+                  {accountRole==="instructor" && <button className="btn primary small" onClick={()=>navigate("classrooms")}>
+                    My classrooms
+                  </button>}
+                  {accountRole!=="admin" && accountRole!=="instructor" && activeTrack==="sat" && <button
                     className="btn ghost small"
                     onClick={() => controller.openTutor("studio")}
                   >
                     <MessageCircle size={16} /> Ask tutor
                   </button>}
-                  {accountRole!=="admin" && activeTrack==="sat" && <button
+                  {accountRole!=="admin" && accountRole!=="instructor" && activeTrack==="sat" && <button
                     className="btn small primary"
                     onClick={() => navigate("add-test")}
                   >

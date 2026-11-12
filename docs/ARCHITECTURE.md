@@ -120,3 +120,17 @@ supports exact-email lookup, display-name edits, primary exam assignments,
 instructor promotions and additional admin grants. School-wide account
 pagination, password recovery, moderation audit history and subscription billing
 remain separate future work, not features claimed by this implementation.
+
+## Active roadmap: three SAT dashboards
+
+EST I / ACT development is paused. Their existing code and saved records are
+retained untouched. User landing now chooses dashboard by the server-verified
+role: administrator, instructor, or student (SAT).
+
+- Students see private saved SAT scores, sessions, tasks, charts and practice links.
+- Instructors see their own classrooms and question-bank status from authenticated APIs.
+- Admins see live service readiness and a separate exact-email account manager.
+
+The sidebar and topbar reflect that role. Authorization is enforced by the
+corresponding API services, never by menu visibility alone. Production remains
+unmodified until an approved release.

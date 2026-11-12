@@ -7,11 +7,10 @@ import { useState } from "react";
 
 import { useStudioController } from "@/features/studio/useStudioController";
 import { AuthView } from "@/features/studio/views/AuthView";
-import { StudentOnboarding } from "@/features/studio/views/StudentOnboarding";
 export default function Studio() {
   const controller = useStudioController();
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
-  const { mode, data, toastMessage, accountRole, preferredExam, examChoiceBusy, completeOnboarding } = controller;
+  const { mode, data, toastMessage, accountRole } = controller;
   if (mode === "loading")
     return (
       <div className="boot">
@@ -22,13 +21,11 @@ export default function Studio() {
       </div>
     );
   if (mode === "auth" || !data) return <AuthView {...controller} />;
-  if (mode === "cloud" && accountRole === "student" && !preferredExam)
-    return <StudentOnboarding busy={examChoiceBusy} onSelect={completeOnboarding} />;
 
   return (
     <>
       <div
-        className={`layout ${sidebarExpanded ? "navigation-expanded" : "navigation-collapsed"}`}
+        className={`layout role-layout role-${accountRole ?? "student"} ${sidebarExpanded ? "navigation-expanded" : "navigation-collapsed"}`}
       >
         <WorkspaceSidebar
           controller={controller}

@@ -8,12 +8,13 @@ import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
 import { ExamSelector } from "@/features/exams/ExamSelector";
 import { ExamLearningWorkspace } from "@/features/exams/ExamLearningWorkspace";
 import { AdminOverview,InstructorOverview } from "@/features/studio/views/RoleDashboard";
+import { StudentOverview } from "@/features/studio/views/StudentOverview";
+import { AdminUsersPanel } from "@/features/admin/AdminUsersPanel";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import { AddTestView } from "@/features/studio/views/AddTestView";
 import { CalculatorView } from "@/features/studio/views/CalculatorView";
 import { ClassroomsView } from "@/features/studio/views/ClassroomsView";
 import { DailyView } from "@/features/studio/views/DailyView";
-import { DashboardView } from "@/features/studio/views/DashboardView";
 import { HistoryView } from "@/features/studio/views/HistoryView";
 import { InsightsView } from "@/features/studio/views/InsightsView";
 import { MistakesView } from "@/features/studio/views/MistakesView";
@@ -73,10 +74,11 @@ export function WorkspacePageContent({
                 )}
                 {page === "choose-exam" && accountRole!=="admin" && <ExamSelector onSelect={selectExamTrack} />}
                 {page === "dashboard" && (accountRole==="admin"
-                  ?<AdminOverview/>
+                  ?<AdminOverview navigate={navigate}/>
                   :accountRole==="instructor"
                     ?<InstructorOverview navigate={navigate}/>
-                    :<DashboardView {...viewProps}/>) }
+                    :<StudentOverview {...viewProps}/>) }
+                {page === "admin-users" && accountRole==="admin" && <AdminUsersPanel/>}
                 {page === "add-test" && <AddTestView {...viewProps} />}
                 {page === "history" && <HistoryView {...viewProps} />}
                 {page === "plan" && <PlanView {...viewProps} />}

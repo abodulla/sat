@@ -1,6 +1,5 @@
 "use client";
 import { Brand, Toast, buttonIcon } from "@/components/ui/StudioUI";
-import type { AccountRole, ExamTrack } from "@/lib/roles";
 import { ArrowRight, HardDrive, Sparkles } from "lucide-react";
 
 import type { StudioViewProps } from "../useStudioController";
@@ -123,29 +122,10 @@ export function AuthView({
                       autoComplete="name"
                     />
                   </div>
-                  <div className="field">
-                    <label htmlFor="auth-exam">I am joining as</label>
-                    <select
-                      id="auth-exam"
-                      value={authInput.role === "instructor" ? "instructor" : authInput.preferredExam}
-                      onChange={(e) => setAuthInput((a) => ({
-                        ...a,
-                        role: e.target.value === "instructor" ? "instructor" : "student",
-                        preferredExam: e.target.value === "instructor" ? a.preferredExam : e.target.value as ExamTrack,
-                      }))}
-                    >
-                      <option value="sat">SAT student</option>
-                      <option value="est-i">EST I student</option>
-                      <option value="act">ACT student</option>
-                      <option value="instructor">Instructor — administrator approval required</option>
-                    </select>
-                  </div>
-                  {authInput.role === "instructor" && (
-                    <p className="notice" role="status">
-                      Only an existing administrator can grant instructor access.
-                      Create a student account or ask the administrator to approve your registered email.
-                    </p>
-                  )}
+                  <p className="muted" style={{fontSize:13}}>
+                    Public registration creates a SAT student account.
+                    Instructors and administrators are approved by an administrator.
+                  </p>
                 </>
               )}
               <div className="field">
@@ -183,7 +163,7 @@ export function AuthView({
               <button
                 type="submit"
                 className="btn primary wide"
-                disabled={authBusy || !cloudEnabled || (authMode === "register" && authInput.role === "instructor")}
+                disabled={authBusy || !cloudEnabled}
               >
                 {authBusy
                   ? "Working…"

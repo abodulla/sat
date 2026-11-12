@@ -97,12 +97,10 @@ export function useStudioController() {
       if (role === "admin" || role === "instructor") {
         setActiveTrack(null);
         setPage("dashboard");
-      } else if (role === "student" && exam) {
-        setActiveTrack(exam);
-        setPage(exam === "sat" ? "dashboard" : exam);
       } else {
-        setActiveTrack(null);
-        setPage("choose-exam");
+        // Three-dashboard release focuses on SAT; historic exam data is retained.
+        setActiveTrack("sat");
+        setPage("dashboard");
       }
     },
     onLogout: () => {
@@ -142,7 +140,7 @@ export function useStudioController() {
   );
   const completed = data?.tasks.filter((t) => t.done).length ?? 0;
   const navigate = (to: Page, preserveExamDrillFocus=false) => {
-    if(accountRole==="admin" && to!=="dashboard" && to!=="settings") {
+    if(accountRole==="admin" && to!=="dashboard" && to!=="admin-users" && to!=="settings") {
       showToast("This page belongs to the student or instructor workspace.",true);
       return;
     }

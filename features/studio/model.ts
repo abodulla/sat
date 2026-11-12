@@ -4,6 +4,7 @@ export type Mode = "loading" | "auth" | "local" | "demo" | "cloud";
 export type Page =
   | "choose-exam"
   | "dashboard"
+  | "admin-users"
   | "practice"
   | "history"
   | "plan"

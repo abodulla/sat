@@ -5,6 +5,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Page } from "./model";
+export type ExamWorkspace = "sat" | "est-i" | "act";
 import type { AccountRole } from "@/lib/roles";
 
 export type NavigationItem = {id:Page; label:string; icon:LucideIcon; keywords?:string};
@@ -12,6 +13,7 @@ export type NavigationGroup = {label:string; items:readonly NavigationItem[]};
 
 export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
   { label:"WORKSPACE", items:[
+    {id:"choose-exam",label:"Switch Exam",icon:LayoutDashboard,keywords:"choose exam SAT EST ACT"},
     {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"home scores"},
     {id:"classrooms",label:"Classrooms",icon:School,keywords:"teachers assignments"},
     {id:"settings",label:"Settings",icon:Settings,keywords:"profile account"},
@@ -44,6 +46,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
 ];
 export const NAVIGATION_ITEMS = NAVIGATION_GROUPS.flatMap(group=>group.items);
 export const PAGE_LABELS: Record<Page,string> = {
+  "choose-exam":"Choose your exam",
   dashboard:"Overview",practice:"Practice Lab",history:"Test History",
   plan:"Study Plan",settings:"Settings","add-test":"Log a test",
   classrooms:"Classrooms",mistakes:"Mistake Notebook",insights:"Analytics",
@@ -53,25 +56,42 @@ export const PAGE_LABELS: Record<Page,string> = {
   exams:"SAT Exams","est-i":"EST I Exams",act:"ACT Exams",
   methodology:"Methodology",
 };
-/** Only expose pages belonging to this workspace; API permission checks still apply. */
-export function navigationForRole(role:AccountRole|null): readonly NavigationGroup[] {
+/** One global account, but a separate navigation flow for each selected exam. */
+export function navigationForRole(
+  role:AccountRole|null,workspace:ExamWorkspace|null="sat",
+): readonly NavigationGroup[] {
   if(role==="admin")return [{
     label:"ADMINISTRATION",items:[
       {id:"dashboard",label:"Platform overview",icon:ShieldCheck,keywords:"admin status health"},
       {id:"settings",label:"My settings",icon:Settings,keywords:"account"},
     ],
   }];
-  if(role==="instructor")return NAVIGATION_GROUPS.map(group=>({
-    ...group,items:group.items.map(item=>item.id==="dashboard"
-      ?{...item,label:"Instructor overview",keywords:"teacher classes lessons"}
-      :item),
+  const find=(id:Page)=>NAVIGATION_ITEMS.find(item=>item.id===id)!;
+  const shared={label:"ACCOUNT",items:[find("classrooms"),find("settings")]};
+  if(workspace===null)return [
+    {label:"YOUR EXAM",items:[find("choose-exam")]},
+    shared,
+  ];
+  if(workspace==="est-i"||workspace==="act")return [
+    {label:workspace==="est-i"?"EST I WORKSPACE":"ACT WORKSPACE",items:[
+      find("choose-exam"),{...find(workspace),label:"Learning workspace",keywords:"dashboard practice timed exam review analytics study plan"},
+    ]},
+    shared,
+  ];
+  return NAVIGATION_GROUPS.map(group=>({
+    ...group,
+    items:group.items.filter(item=>item.id!=="est-i"&&item.id!=="act")
+      .map(item=>item.id==="dashboard"&&role==="instructor"
+        ?{...item,label:"Instructor overview",keywords:"teacher classes lessons"}
+        :item),
   }));
-  return NAVIGATION_GROUPS;
 }
-export function searchNavigation(query:string,role:AccountRole|null=null): NavigationItem[] {
-  const entries=navigationForRole(role).flatMap(group=>group.items);
+export function searchNavigation(
+  query:string,role:AccountRole|null=null,workspace:ExamWorkspace|null="sat",
+): NavigationItem[] {
+  const entries=navigationForRole(role,workspace).flatMap(group=>group.items);
   const q=query.trim().toLocaleLowerCase();
-  if(!q) return [...entries];
-  return entries.filter(item =>
-    [item.label, item.id, item.keywords??""].some(text=>text.toLocaleLowerCase().includes(q)));
+  if(!q)return [...entries];
+  return entries.filter(item=>
+    [item.label,item.id,item.keywords??""].some(text=>text.toLocaleLowerCase().includes(q)));
 }

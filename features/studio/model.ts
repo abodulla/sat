@@ -2,6 +2,7 @@ import { RW_CATEGORIES } from "@/lib/core";
 import type { PublicQuestion } from "@/lib/questions";
 export type Mode = "loading" | "auth" | "local" | "demo" | "cloud";
 export type Page =
+  | "choose-exam"
   | "dashboard"
   | "practice"
   | "history"

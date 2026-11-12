@@ -5,16 +5,17 @@ import { ArrowRight, Search, X } from "lucide-react";
 import { searchNavigation } from "./navigation";
 import type { Page } from "./model";
 import type { AccountRole } from "@/lib/roles";
+import type { ExamWorkspace } from "./navigation";
 
 /** Global shortcut works only while the authenticated workspace is rendered. */
-export function CommandPalette({onNavigate,role}:{onNavigate:(page:Page)=>void;role:AccountRole|null}) {
+export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Page)=>void;role:AccountRole|null;workspace:ExamWorkspace|null}) {
   const [open,setOpen]=useState(false);
   const [query,setQuery]=useState("");
   const [selected,setSelected]=useState(0);
   const trigger=useRef<HTMLButtonElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const dialog=useRef<HTMLDivElement>(null);
-  const results=searchNavigation(query,role);
+  const results=searchNavigation(query,role,workspace);
 
   useEffect(()=>{
     const handle=(event:globalThis.KeyboardEvent)=>{

@@ -8,7 +8,8 @@ import { BookmarksPanel } from "@/features/study/BookmarksPanel";
 import { VocabularyPanel } from "@/features/study/VocabularyPanel";
 import { ConceptLibraryPanel } from "@/features/study/ConceptLibraryPanel";
 import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
-import { ExamTrackPanel } from "@/features/exams/ExamTrackPanel";
+import { ExamSelector } from "@/features/exams/ExamSelector";
+import { ExamLearningWorkspace } from "@/features/exams/ExamLearningWorkspace";
 import { AdminOverview,InstructorOverview } from "@/features/studio/views/RoleDashboard";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import { PanelLeftClose, PanelLeftOpen, LogOut, Menu, MessageCircle, Plus, ChevronDown, ChevronRight } from "lucide-react";
@@ -41,6 +42,8 @@ export default function Studio() {
     setMobileOpen,
     page,
     navigate,
+    activeTrack,
+    selectExamTrack,
     total,
     gap,
     accountRole,
@@ -65,7 +68,7 @@ export default function Studio() {
   if (mode === "auth" || !data) return <AuthView {...controller} />;
 
   const viewProps = { ...controller, data };
-  const isExternalExam = page==="est-i" || page==="act";
+  const isExternalExam = activeTrack==="est-i" || activeTrack==="act";
   return (
     <>
       <div
@@ -96,7 +99,7 @@ export default function Studio() {
           </div>
           <div className="caption-label">WORKSPACE</div>
           <nav className="nav" aria-label="Main navigation">
-            {navigationForRole(accountRole).map((group) => (
+            {navigationForRole(accountRole,activeTrack).map((group) => (
               <div className="nav-group" key={group.label}>
                 {group.label==="MORE TOOLS"
                   ?<button type="button" className="nav-group-label"
@@ -122,7 +125,11 @@ export default function Studio() {
             ))}
           </nav>
           <div className="sidebar-bottom">
-            {isExternalExam ? <div className="mini-goal">
+            {activeTrack===null ? <div className="mini-goal">
+              <div className="small">YOUR EXAM WORKSPACES</div>
+              <strong>SAT · EST · ACT</strong>
+              <div className="small">Choose a learning path to begin.</div>
+            </div> : isExternalExam ? <div className="mini-goal">
               <div className="small">CURRENT EXAM WORKSPACE</div>
               <strong>{page==="est-i"?"EST I":"ACT"}</strong>
               <div className="small">Your timed sections and private results are separate from SAT.</div>
@@ -209,14 +216,14 @@ export default function Studio() {
               </button>
               <div>
                 <div className="eyebrow">
-                  SAT STUDIO / {page.replace("-", " ")}
+                  SAT STUDIO / {activeTrack ? activeTrack.toUpperCase() : "EXAM SELECTOR"}
                 </div>
                 <h1>{page==="dashboard" && accountRole==="admin"?"Platform overview":
                   page==="dashboard" && accountRole==="instructor"?"Instructor workspace":PAGE_LABELS[page]}</h1>
               </div>
             </div>
             <div className="top-right">
-              <CommandPalette onNavigate={navigate} role={accountRole}/>
+              <CommandPalette onNavigate={navigate} role={accountRole} workspace={activeTrack}/>
               {mode === "demo" && <span className="demo-badge">DEMO</span>}
               <span className="saved-indicator" role="status">
                 {cloudConflict
@@ -230,13 +237,13 @@ export default function Studio() {
                       : "Saved in browser"}
               </span>
               <span className="date-chip">{displayDate(dateToday())}</span>
-              {accountRole!=="admin" && !isExternalExam && <button
+              {accountRole!=="admin" && activeTrack==="sat" && <button
                 className="btn ghost small"
                 onClick={() => controller.openTutor("studio")}
               >
                 <MessageCircle size={16} /> Ask tutor
               </button>}
-              {accountRole!=="admin" && !isExternalExam && <button
+              {accountRole!=="admin" && activeTrack==="sat" && <button
                 className="btn small primary"
                 onClick={() => navigate("add-test")}
               >
@@ -266,6 +273,7 @@ export default function Studio() {
                 onReload={recoverLatestCloud}
               />
             )}
+            {page === "choose-exam" && accountRole!=="admin" && <ExamSelector onSelect={selectExamTrack} />}
             {page === "dashboard" && (accountRole==="admin"
               ?<AdminOverview/>
               :accountRole==="instructor"
@@ -324,19 +332,15 @@ export default function Studio() {
                 onFocus={controller.focusPractice}
               />
             )}
-            {page === "est-i" && <ExamTrackPanel
+            {page === "est-i" && <ExamLearningWorkspace
               key={"est-i-"+(controller.extraExamFocus?.exam==="est-i"?controller.extraExamFocus.version:"main")}
-              exam="est-i"
-              mode={mode}
+              exam="est-i" mode={mode}
               initialSection={controller.extraExamFocus?.exam==="est-i"?controller.extraExamFocus.section:undefined}
-              initialTab={controller.extraExamFocus?.exam==="est-i"?"drills":"exam"}
             />}
-            {page === "act" && <ExamTrackPanel
+            {page === "act" && <ExamLearningWorkspace
               key={"act-"+(controller.extraExamFocus?.exam==="act"?controller.extraExamFocus.version:"main")}
-              exam="act"
-              mode={mode}
+              exam="act" mode={mode}
               initialSection={controller.extraExamFocus?.exam==="act"?controller.extraExamFocus.section:undefined}
-              initialTab={controller.extraExamFocus?.exam==="act"?"drills":"exam"}
             />}
             {page === "exams" && (
               <MockExamsPanel

@@ -19,6 +19,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
 import type { ExtraExam, ExtraSection } from "@/lib/domain/extra-exam-practice";
+import type { ExamWorkspace } from "./navigation";
 export function useStudioController() {
   const [tutorQuestion, setTutorQuestion] = useState<string | null>(null);
   const [agentFocus, setAgentFocus] = useState<{questionId: string; version: number} | null>(null);
@@ -26,7 +27,8 @@ export function useStudioController() {
     "study" | "studio" | "methodology"
   >("study");
 
-  const [page, setPage] = useState<Page>("dashboard");
+  const [page, setPage] = useState<Page>("choose-exam");
+  const [activeTrack,setActiveTrack]=useState<ExamWorkspace|null>(null);
   const [extraExamFocus,setExtraExamFocus]=useState<{exam:ExtraExam;section:ExtraSection;version:number}|null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<{
@@ -90,11 +92,12 @@ export function useStudioController() {
     loadBackup,
   } = useWorkspace({
     showToast,
-    onDashboard: () => setPage("dashboard"),
+    onDashboard: () => {setActiveTrack(null);setPage("choose-exam");},
     onLogout: () => {
       setReview(null);
       setPractice(startSetup());
-      setPage("dashboard");
+      setActiveTrack(null);
+      setPage("choose-exam");
     },
   });
   const {
@@ -127,8 +130,16 @@ export function useStudioController() {
       showToast("This page belongs to the student or instructor workspace.",true);
       return;
     }
-    if((to==="est-i"||to==="act")&&!preserveExamDrillFocus)
+    if(to==="choose-exam") {
+      setActiveTrack(null);
       setExtraExamFocus(null);
+    } else if(to==="est-i"||to==="act") {
+      setActiveTrack(to);
+      if(!preserveExamDrillFocus)setExtraExamFocus(null);
+    } else if(!["classrooms","settings"].includes(to)) {
+      setActiveTrack("sat");
+      setExtraExamFocus(null);
+    }
     setPage(to);
     setMobileOpen(false);
     if (to !== "practice") {
@@ -138,6 +149,9 @@ export function useStudioController() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const selectExamTrack=(exam:ExamWorkspace)=>{
+    navigate(exam==="sat"?"dashboard":exam);
+  };
   const openExtraExam=(exam:ExtraExam,section:ExtraSection)=>{
     setExtraExamFocus(prev=>({exam,section,version:(prev?.version??0)+1}));
     // The agent recommendation opens the matching exam's own drill tab.
@@ -303,6 +317,8 @@ export function useStudioController() {
     }
   };
   return {
+    activeTrack,
+    selectExamTrack,
     extraExamFocus,
     openExtraExam,
     openAgentForMistake,

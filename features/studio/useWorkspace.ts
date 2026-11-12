@@ -131,7 +131,6 @@ export function useWorkspace({
         if (result.user && result.data) {
           setCloudEnabled(true);
           setAccountRole(result.user.role);
-      setAccountName(result.user.name);
           setAccountName(result.user.name);
           setPreferredExam(result.user.preferredExam ?? null);
           hydrateCloudAccount(result.user.id, result.data, result.revision);
@@ -260,6 +259,7 @@ export function useWorkspace({
         revision?: string;
       }>(`/api/auth/${authMode}`, "POST", authInput);
       setAccountRole(result.user.role);
+      setAccountName(result.user.name);
       setPreferredExam(result.user.preferredExam ?? null);
       hydrateCloudAccount(result.user.id, result.data, result.revision);
       onDashboard(result.user.role, result.user.preferredExam ?? null);

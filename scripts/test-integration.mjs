@@ -331,8 +331,8 @@ try {
   const initialResults=await request("/api/dashboard/student-results",{user:"student"});
   assert.equal(initialResults.count,0);
   await request("/api/dashboard/student-results",{user:"guest",status:401});
-  await request("/api/dashboard/student-results",{user:"teacher",status:403});
-  await request("/api/dashboard/student-results",{user:"admin",status:403});
+  await request("/api/dashboard/student-results",{user:"teacher",status:401});
+  await request("/api/dashboard/student-results",{user:"admin",status:401});
   assert.equal(initialStudentTodos.openCount,0);
   await request("/api/dashboard/student-todos",{user:"guest",status:401});
   await request("/api/auth/track",{
@@ -437,6 +437,8 @@ try {
   });
   assert.equal(teacherRole.user.role,"instructor");
   assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"instructor");
+  await request("/api/dashboard/student-results",{user:"teacher",status:403});
+  await request("/api/dashboard/student-results",{user:"admin",status:403});
   assert.equal((await request("/api/access-requests",{user:"teacher"})).request.status,"approved");
   assert.ok(!(await request("/api/admin/access-requests",{user:"admin"})).requests
     .some(req=>req.email==="teacher@example.test"));

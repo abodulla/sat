@@ -1,0 +1,245 @@
+"use client";
+import { useEffect,useState } from "react";
+import { ArrowRight,BookOpen,BrainCircuit,ChartColumn,CheckCircle2,Clock3,ClipboardList,RefreshCcw } from "lucide-react";
+import { ExtraExamPracticePanel } from "./ExtraExamPracticePanel";
+import { ExamTrackPanel } from "./ExamTrackPanel";
+import { EXTRA_LABELS,EXTRA_SECTIONS,type ExtraExam,type ExtraSection,type ExtraReview } from "@/lib/domain/extra-exam-practice";
+import type { ExtraExamProgress } from "@/lib/domain/extra-exam-insights";
+import type { ExtraAttemptSummary } from "@/lib/domain/extra-exam-history";
+import type { ExamTrackSummary,SavedTrackResult } from "@/lib/domain/exam-tracks";
+import { initialExamStudy,suggestedExamSections,type ExamStudySettings } from "@/lib/domain/exam-study";
+
+type View="overview"|"practice"|"exam"|"review"|"analytics"|"plan";
+const VIEWS:{id:View;label:string}[]=[
+  {id:"overview",label:"Dashboard"},{id:"practice",label:"Practice"},
+  {id:"exam",label:"Timed exam"},{id:"review",label:"Mistakes & review"},
+  {id:"analytics",label:"Analytics"},{id:"plan",label:"Study plan"},
+];
+const LABELS:{[K in ExtraExam]:string}={"est-i":"EST I",act:"Enhanced ACT"};
+async function api<T>(url:string,payload?:unknown):Promise<T>{
+  const response=await fetch(url,{
+    method:payload===undefined?"GET":"POST",cache:"no-store",
+    headers:{"X-SAT-Request":"1",...(payload===undefined?{}:{"Content-Type":"application/json"})},
+    ...(payload===undefined?{}:{body:JSON.stringify(payload)}),
+  });
+  const data=await response.json() as T&{error?:string};
+  if(!response.ok)throw Error(data.error??"Unable to load your exam workspace.");
+  return data;
+}
+export function ExamLearningWorkspace({
+  exam,mode,initialSection,
+}:{exam:ExtraExam;mode:string;initialSection?:ExtraSection}) {
+  const [view,setView]=useState<View>(initialSection?"practice":"overview");
+  const [practiceSection,setPracticeSection]=useState<ExtraSection>(initialSection??EXTRA_SECTIONS[exam][0]);
+  const [progress,setProgress]=useState<ExtraExamProgress|null>(null);
+  const [recent,setRecent]=useState<ExtraAttemptSummary[]>([]);
+  const [tests,setTests]=useState<ExamTrackSummary[]>([]);
+  const [hasActive,setHasActive]=useState(false);
+  const [study,setStudy]=useState<ExamStudySettings>(initialExamStudy(exam));
+  const [reviewQuestions,setReviewQuestions]=useState<ExtraReview[]|null>(null);
+  const [reviewLabel,setReviewLabel]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [revision,setRevision]=useState(0);
+
+  useEffect(()=>{
+    if(mode!=="cloud"){setLoading(false);return;}
+    if(view==="practice"||view==="exam")return;
+    let live=true;
+    setLoading(true);setError("");
+    const section=EXTRA_SECTIONS[exam][0];
+    void Promise.all([
+      api<{progress:ExtraExamProgress|null;recentAttempts:ExtraAttemptSummary[]}>(
+        "/api/extra-exams?exam="+exam+"&section="+section),
+      api<{active:unknown;history:ExamTrackSummary[]}>("/api/exam-tracks?exam="+exam),
+      api<{study:ExamStudySettings}>("/api/exam-study?exam="+exam),
+    ]).then(([drills,examData,studyData])=>{
+      if(!live)return;
+      setProgress(drills.progress??null);
+      setRecent(drills.recentAttempts??[]);
+      setTests(examData.history??[]);
+      setHasActive(Boolean(examData.active));
+      setStudy(studyData.study);
+    }).catch(err=>{if(live)setError((err as Error).message);})
+      .finally(()=>{if(live)setLoading(false);});
+    return()=>{live=false;};
+  },[exam,mode,view,revision]);
+  const suggestions=suggestedExamSections(exam,progress);
+  const totalSessions=progress?.sessions??0;
+  const overallCorrect=progress?.sections.reduce((sum,x)=>sum+x.correct,0)??0;
+  const overallQuestions=progress?.sections.reduce((sum,x)=>sum+x.total,0)??0;
+  const accuracy=overallQuestions?Math.round(100*overallCorrect/overallQuestions):null;
+  async function changeStudy(action:"goal"|"complete"|"reset",details:Record<string,unknown>){
+    setBusy(true);setError("");
+    try {
+      const result=await api<{study:ExamStudySettings}>("/api/exam-study",
+        {exam,action,...details});
+      setStudy(result.study);
+    }catch(err){setError((err as Error).message);}
+    finally{setBusy(false);}
+  }
+  async function loadReview(type:"practice"|"exam"){
+    const attempt=type==="practice"?recent.find(item=>item.reviewAvailable):tests[0];
+    if(!attempt)return;
+    setBusy(true);setError("");
+    try {
+      if(type==="practice"){
+        const result=await api<{review:ExtraReview[]}>(
+          "/api/extra-exams?attemptId="+encodeURIComponent(attempt.id));
+        setReviewQuestions(result.review);
+        setReviewLabel(EXTRA_LABELS[(attempt as ExtraAttemptSummary).section]+" practice");
+      }else{
+        const result=await api<{result:SavedTrackResult}>(
+          "/api/exam-tracks?exam="+exam+"&attemptId="+encodeURIComponent(attempt.id));
+        setReviewQuestions(result.result.reviews.flatMap(section=>section.items));
+        setReviewLabel("Completed timed exam");
+      }
+    }catch(err){setError((err as Error).message);}
+    finally{setBusy(false);}
+  }
+  function openPractice(section:ExtraSection){
+    setPracticeSection(section);setView("practice");
+  }
+  if(mode!=="cloud")return <section className="card">
+    <h2>Sign in for your {LABELS[exam]} learning workspace</h2>
+    <p className="muted">Independent progress, study plans and exam history require an account.</p>
+  </section>;
+  return <div style={{display:"grid",gap:18}}>
+    <section className="card">
+      <div className="card-title"><div>
+        <span className="tag lime">INDEPENDENT LEARNING WORKSPACE</span>
+        <h2 style={{marginTop:8}}>{LABELS[exam]} preparation</h2>
+        <p className="muted">Your own dashboard, practice, timed exams, review, learning plan and analytics.</p>
+      </div></div>
+      <div className="practice-options" role="tablist" aria-label={LABELS[exam]+" learning sections"}>
+        {VIEWS.map(tab=><button key={tab.id} type="button" role="tab"
+          aria-selected={view===tab.id}
+          className={"filter-btn "+(view===tab.id?"selected":"")}
+          onClick={()=>{setView(tab.id);setError("");}}>
+          {tab.label}</button>)}
+      </div>
+      <p className="muted" style={{fontSize:12}}>Original short questions only. Practice accuracy is not an official {LABELS[exam]} scaled score.</p>
+    </section>
+    {error&&<p className="notice" role="alert">{error}</p>}
+    {(view==="overview"||view==="analytics"||view==="review"||view==="plan")&&loading
+      ?<section className="card" role="status">Loading your private {LABELS[exam]} progress…</section>
+      :null}
+    {view==="overview"&&!loading&&<>
+      <div className="grid" style={{gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))"}}>
+        <section className="card stat"><div className="stat-icon"><BookOpen/></div>
+          <div className="stat-label">Section practices</div>
+          <div className="stat-number">{totalSessions}</div>
+          <div className="stat-note">Saved {LABELS[exam]} drills only</div></section>
+        <section className="card stat"><div className="stat-icon"><ChartColumn/></div>
+          <div className="stat-label">Observed accuracy</div>
+          <div className="stat-number">{accuracy===null?"—":accuracy+"%"}</div>
+          <div className="stat-note">Not a predicted test score</div></section>
+        <section className="card stat"><div className="stat-icon"><Clock3/></div>
+          <div className="stat-label">Timed exams</div>
+          <div className="stat-number">{tests.length}</div>
+          <div className="stat-note">{hasActive?"One session in progress":"No active exam"}</div></section>
+      </div>
+      <section className="card" style={{display:"grid",gap:14}}>
+        <h3>Your next {LABELS[exam]} activities</h3>
+        <p className="muted">{suggestions[0]?.sessions===0
+          ?"Begin with a short baseline in a section you have not practiced."
+          :"Choose an area with fewer saved attempts to build a balanced baseline."}</p>
+        <div className="practice-options">
+          <button className="btn primary" onClick={()=>openPractice(suggestions[0].section)}>
+            <BookOpen size={16}/> Practice {EXTRA_LABELS[suggestions[0].section]}</button>
+          <button className="btn ghost" onClick={()=>setView("exam")}>
+            <Clock3 size={16}/> {hasActive?"Resume timed exam":"Start timed exam"}</button>
+          <button className="btn ghost" onClick={()=>setView("plan")}>
+            <ClipboardList size={16}/> My study plan</button>
+        </div>
+      </section>
+      <section className="card">
+        <h3>Your exam-specific subjects</h3>
+        <div className="practice-options" style={{marginTop:14}}>
+          {EXTRA_SECTIONS[exam].map(section=><button key={section} className="btn ghost"
+            onClick={()=>openPractice(section)}>{EXTRA_LABELS[section]} <ArrowRight size={14}/></button>)}
+        </div>
+      </section>
+    </>}
+    {view==="practice"&&<ExtraExamPracticePanel
+      key={exam+":"+practiceSection} mode={mode}
+      initialExam={exam} initialSection={practiceSection} lockedExam/>}
+    {view==="exam"&&<ExamTrackPanel key={exam} exam={exam} mode={mode}/>}
+    {view==="analytics"&&!loading&&<section className="card" style={{display:"grid",gap:14}}>
+      <div className="card-title"><h3><ChartColumn size={18}/> {LABELS[exam]} section analytics</h3>
+        <button className="btn ghost small" onClick={()=>setRevision(n=>n+1)}>
+          <RefreshCcw size={15}/> Refresh</button></div>
+      {suggestions.map(item=><div className="range-visual" key={item.section}>
+        <div className="academy-row">
+          <div><strong>{EXTRA_LABELS[item.section]}</strong>
+            <p className="muted">{item.sessions} submitted section drills</p></div>
+          <strong>{item.accuracy===null?"Not measured":item.accuracy+"%"}</strong>
+        </div>
+        <div className="progress-track" role="progressbar"
+          aria-label={EXTRA_LABELS[item.section]+" accuracy"}
+          aria-valuemin={0} aria-valuemax={100} aria-valuenow={item.accuracy??0}>
+          <div style={{width:(item.accuracy??0)+"%"}}/></div>
+      </div>)}
+      <p className="muted">Timed exam histories: {tests.length} saved. Mini-drills can reuse questions; repeated accuracy alone does not prove mastery.</p>
+    </section>}
+    {view==="plan"&&!loading&&<section className="card" style={{display:"grid",gap:17}}>
+      <h3><ClipboardList size={18}/> {LABELS[exam]} study plan</h3>
+      <p className="muted">Set a weekly target, then mark sections reviewed. Your plan is stored privately for this exam, separately from SAT and the other exam.</p>
+      <label className="form-field" style={{maxWidth:300}}>
+        <span className="muted">Weekly study time</span>
+        <select value={study.weeklyMinutes} disabled={busy}
+          onChange={event=>void changeStudy("goal",{weeklyMinutes:Number(event.target.value)})}>
+          {[30,60,90,120,150,180,240,300,420,600].map(minutes=>
+            <option key={minutes} value={minutes}>{minutes} minutes/week</option>)}
+        </select>
+      </label>
+      {suggestions.map((item,index)=><div key={item.section} className="range-visual">
+        <div className="academy-row">
+          <div><span className="tag">{index===0?"START HERE":"STUDY SECTION"}</span>
+            <h3 style={{marginTop:8}}>{EXTRA_LABELS[item.section]}</h3>
+            <p className="muted">{item.sessions===0
+              ?"No completed practice yet. Start with a baseline."
+              :item.sessions+" saved sessions · "+(item.accuracy??"—")+"% observed accuracy"}</p>
+          </div>
+          {study.completed[item.section]
+            ?<span className="tag lime"><CheckCircle2 size={14}/> Reviewed</span>:null}
+        </div>
+        <div className="practice-options" style={{marginTop:10}}>
+          <button className="btn ghost small" onClick={()=>openPractice(item.section)}>
+            <BookOpen size={14}/> Practice section</button>
+          <button className="btn ghost small" disabled={busy}
+            onClick={()=>void changeStudy(study.completed[item.section]?"reset":"complete",
+              {section:item.section})}>
+            {study.completed[item.section]?"Mark as not reviewed":"Mark reviewed"}
+          </button>
+        </div>
+      </div>)}
+    </section>}
+    {view==="review"&&!loading&&<section className="card" style={{display:"grid",gap:14}}>
+      <h3><BrainCircuit size={18}/> Review your mistakes</h3>
+      <p className="muted">Read explanations from completed {LABELS[exam]} work. Correct answers are only available after submission.</p>
+      <div className="practice-options">
+        <button className="btn ghost" disabled={busy||!recent.some(r=>r.reviewAvailable)}
+          onClick={()=>void loadReview("practice")}>Latest section-practice review</button>
+        <button className="btn ghost" disabled={busy||tests.length===0}
+          onClick={()=>void loadReview("exam")}>Latest timed exam review</button>
+      </div>
+      {reviewQuestions&&<>
+        <h4>{reviewLabel}: {reviewQuestions.filter(q=>!q.isCorrect).length} missed of {reviewQuestions.length}</h4>
+        {reviewQuestions.filter(q=>!q.isCorrect).map((q,index)=>
+          <details className="review-item" key={q.id}>
+            <summary>Question {index+1} · {q.skill}</summary>
+            {q.passage&&<p className="passage">{q.passage}</p>}
+            <p>{q.prompt}</p>
+            <p>Your answer: {q.selected<0?"Unanswered":q.options[q.selected]}</p>
+            <p>Correct answer: {q.options[q.correct]}</p>
+            <p className="explanation">{q.explanation}</p>
+          </details>)}
+        {reviewQuestions.every(q=>q.isCorrect)&&<p className="muted">All questions in this review were correct.</p>}
+      </>}
+      {!reviewQuestions&&!recent.length&&!tests.length&&
+        <p className="muted">No completed practice yet. Finish a section to build your mistake review.</p>}
+    </section>}
+  </div>;
+}

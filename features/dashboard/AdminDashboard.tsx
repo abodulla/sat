@@ -13,13 +13,19 @@ type AdminOverviewData={
 };
 type RecentAccount={id:string;name:string;email:string;role:string};
 type AccountDirectory={users:RecentAccount[];totalIndexed:number;note:string};
-type AdminData={overview:AdminOverviewData;directory:AccountDirectory|null;directoryError:string};
+type PendingRequest={id:string;email:string;name:string;currentRole:string;requestedRole:"instructor"|"admin";requestedAt:string};
+type ApprovalsInbox={requests:PendingRequest[];hasMore:boolean};
+type AdminData={overview:AdminOverviewData;directory:AccountDirectory|null;directoryError:string;
+  approvals:ApprovalsInbox|null;approvalsError:string;};
 async function loadAdminData(signal:AbortSignal):Promise<AdminData>{
   const overview=await dashboardJson<AdminOverviewData>("/api/admin/overview",signal);
   let directory:AccountDirectory|null=null,directoryError="";
   try{directory=await dashboardJson<AccountDirectory>("/api/admin/directory?page=0",signal);}
   catch(error){if(!signal.aborted)directoryError=error instanceof Error?error.message:"Account directory unavailable.";}
-  return {overview,directory,directoryError};
+  let approvals:ApprovalsInbox|null=null,approvalsError="";
+  try{approvals=await dashboardJson<ApprovalsInbox>("/api/admin/access-requests",signal);}
+  catch(error){if(!signal.aborted)approvalsError=error instanceof Error?error.message:"Approvals unavailable.";}
+  return {overview,directory,directoryError,approvals,approvalsError};
 }
 const storageStatus=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Connected":"Unavailable";
 const configStatus=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Configured":"Not configured";
@@ -28,6 +34,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
   const services=data?.overview.services;
   const directory=data?.directory;
   const adminAccess=data?.overview.canManageAdmins;
+  const approvals=data?.approvals;
   return <div className="dash-page dash-page--admin">
     <DashboardHeader tone="admin" eyebrow="ADMIN / SAT STUDIO"
       title="Platform control center"
@@ -46,7 +53,8 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
       <DashboardStat tone="violet" icon={<Users size={20}/>} label="Indexed accounts" value={directory?directory.totalIndexed:"—"} detail="Registered or signed-in users indexed"/>
       <DashboardStat tone="lime" icon={<Database size={20}/>} label="Cloud storage" value={storageStatus(services?.storageConnected)} detail={services?.storageProvider??"Checking connection"}/>
       <DashboardStat tone="blue" icon={<KeyRound size={20}/>} label="Sign-in service" value={configStatus(services?.accountsConfigured)} detail="Account configuration"/>
-      <DashboardStat tone="amber" icon={<Activity size={20}/>} label="AI service" value={configStatus(services?.aiAgentConfigured)} detail="Provider configuration"/>
+      <DashboardStat tone="amber" icon={<Activity size={20}/>} label="Staff approvals" value={approvals?approvals.requests.length:"—"}
+        detail={approvals?.hasMore?"More requests available in account manager":"Requests you may review"}/>
     </div>
     <div className="dash-grid dash-grid--wide">
       <DashboardPanel title="Registered accounts" detail="Recent indexed accounts, never a public directory"
@@ -69,5 +77,23 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
         </div>
       </DashboardPanel>
     </div>
+    <DashboardPanel title="Staff access requests" detail="Review real user requests before granting a teaching or administrator role"
+      action={<button type="button" className="btn ghost small"
+        onClick={()=>navigate("admin-users")}>Open approvals <ArrowRight size={15}/></button>}>
+      {loading?<p role="status" className="dash-empty">Checking staff requests…</p>:
+        !approvals?<p className="dash-warning" role="alert">{data?.approvalsError??"Staff requests unavailable."}</p>:
+        approvals.requests.length?<div className="dash-list">
+          {approvals.requests.slice(0,5).map(item=><div className="dash-list__row" key={item.id}>
+            <div className="dash-list__avatar"><ShieldCheck size={19}/></div>
+            <div className="dash-list__main"><strong>{item.name}</strong>
+              <p>{item.email} · Requests {item.requestedRole}</p></div>
+            <span className="dash-tag">{item.currentRole}</span>
+            <button type="button" className="btn secondary small"
+              onClick={()=>navigate("admin-users")}>Review</button>
+          </div>)}
+        </div>:<p className="dash-empty">No staff requests are waiting for your approval.</p>}
+      <p className="dash-subtext">Approval is never automatic. Only the primary administrator can approve new admins.
+        AI service: {configStatus(services?.aiAgentConfigured)}.</p>
+    </DashboardPanel>
   </div>;
 }

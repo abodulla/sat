@@ -189,7 +189,8 @@ export async function runSatBrowserAcceptance({
     // Teacher sees the submission, gives feedback, and the learner reads it.
     await teacher.getByRole("button", { name: "Refresh", exact: true }).click();
     await teacher.getByRole("heading",{name:"Gradebook & reports"}).waitFor();
-    await teacher.getByRole("combobox",{name:"Teacher feedback"}).selectOption("missing");
+    assert.equal(await teacher.getByRole("combobox",{name:"Teacher feedback"}).inputValue(),"missing",
+      "Instructor review shortcut must open the Needs feedback queue by default.");
     const needingFeedback=teacher.locator(".gradebook-table tbody tr").filter({hasText:quizTitle});
     await needingFeedback.getByRole("button",{name:"Write feedback"}).click();
     const feedback = teacher.locator('[aria-label="Instructor feedback"]')
@@ -199,6 +200,10 @@ export async function runSatBrowserAcceptance({
       .fill("Good effort on the original SAT quiz. Review the explanation.");
     await feedback.getByRole("button", { name: "Save feedback" }).click();
     await feedback.getByText("Saved feedback: Good effort on the original SAT quiz.", { exact: false }).waitFor();
+    await needingFeedback.waitFor({state:"detached"});
+    await teacher.getByRole("combobox",{name:"Teacher feedback"}).selectOption("provided");
+    await teacher.locator(".gradebook-table tbody tr").filter({hasText:quizTitle})
+      .getByRole("button",{name:"Edit feedback"}).waitFor();
 
     await student.reload({ waitUntil: "domcontentloaded" });
     await student.getByRole("heading",{name:"My grades & teacher feedback"}).waitFor();

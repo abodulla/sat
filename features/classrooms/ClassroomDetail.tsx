@@ -221,6 +221,7 @@ export function ClassroomDetail({
       )}
       {room.role === "teacher" && <TeacherIntelligencePanel room={room} />}
       {room.role === "teacher" && <div id="classroom-gradebook"><TeacherGradebookPanel key={room.id} room={room}
+    initialFeedbackStatus={focusGradebook?"missing":""}
     onWriteFeedback={id=>setFeedbackTarget({id,version:Date.now()})}/></div>}
       {room.role === "teacher" && <TeacherQuestionBank selectedIds={bankQuestionIds} onToggle={toggleBankQuestion} onToast={onToast} />}
       {room.role === "teacher" && <TeacherFeedbackPanel room={room} onRefresh={refreshRoom} onToast={onToast} target={feedbackTarget} />}

@@ -5,12 +5,13 @@ import { Download, Filter, GraduationCap, ShieldCheck } from "lucide-react";
 import { buildGradebook, gradebookCounts, type GradebookStatus, type GradebookFeedbackFilter } from "@/lib/domain/gradebook";
 import type { RoomDetail } from "./types";
 
-export function TeacherGradebookPanel({room,onWriteFeedback}:{room:RoomDetail;
-  onWriteFeedback?:(submissionId:string)=>void;}) {
+export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatus=""}:{room:RoomDetail;
+  onWriteFeedback?:(submissionId:string)=>void;
+  initialFeedbackStatus?:GradebookFeedbackFilter | "";}) {
   const [studentId,setStudentId] = useState("");
   const [assignmentId,setAssignmentId] = useState("");
   const [status,setStatus] = useState<GradebookStatus | "">("");
-  const [feedbackStatus,setFeedbackStatus]=useState<GradebookFeedbackFilter | "">("");
+  const [feedbackStatus,setFeedbackStatus]=useState<GradebookFeedbackFilter | "">(initialFeedbackStatus);
   const [visible,setVisible] = useState(60);
   const rows = useMemo(()=>buildGradebook(room,{
     ...(studentId ? {studentId}:{}),

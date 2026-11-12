@@ -89,7 +89,8 @@ export function gradebookCsv(rows: readonly GradebookRow[]): string {
       row.correct === null ? "" : String(row.correct),
       row.total === null ? "" : String(row.total),
       row.accuracy === null ? "" : String(row.accuracy),
-      row.dueAt ?? "",row.submittedAt ?? "",row.feedback ? "Provided" : "Not provided",
+      row.dueAt ?? "",row.submittedAt ?? "",
+      row.status !== "submitted" ? "Not applicable" : row.feedback ? "Provided" : "Needs feedback",
     ]),
   ];
   return "\uFEFF" + records.map(row=>row.map(csvField).join(",")).join("\r\n")+"\r\n";

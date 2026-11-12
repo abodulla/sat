@@ -58,6 +58,17 @@ test("CSV safely escapes commas, quotations, newlines and spreadsheet formulas",
   assert.ok(csv.endsWith("\r\n"));
 });
 
+test("CSV distinguishes absent submissions from submitted work awaiting teacher feedback",()=>{
+  const now=new Date("2026-10-28T18:00:00Z");
+  const initial=gradebookCsv(buildGradebook(room,{},now));
+  assert.ok(initial.includes('"Provided"'));
+  assert.ok(initial.includes('"Not applicable"'));
+  const withUnreviewed={...room,submissions:room.submissions.filter(item=>item.id!=="new")};
+  const unreviewed=gradebookCsv(buildGradebook(withUnreviewed,{},now));
+  assert.ok(unreviewed.includes('"Needs feedback"'));
+  assert.ok(!unreviewed.includes('"Not provided"'));
+});
+
 test("gradebook filters submitted work that needs feedback and retains submission ids",()=>{
   const now=new Date("2026-10-28T18:00:00Z");
   const missing=buildGradebook(room,{feedbackStatus:"missing"},now);

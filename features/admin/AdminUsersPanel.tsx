@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { AdminDirectoryPanel } from "./AdminDirectoryPanel";
+import {AdminStaffRequestsPanel} from "./AdminStaffRequestsPanel";
 import { Alert } from "@/components/atoms/Alert";
 import { request } from "@/lib/client/api";
 import type { AccountRole } from "@/lib/roles";
@@ -63,6 +64,7 @@ export function AdminUsersPanel(){
   }
   const protectedAdmin=Boolean(user?.role==="admin"&&!canManageAdmins);
   return <div className="role-dashboard">
+    <AdminStaffRequestsPanel revision={directoryRevision} onChanged={()=>setDirectoryRevision(r=>r+1)}/>
     <AdminDirectoryPanel revision={directoryRevision} onSelect={loadAccount}/>
     <section className="card" aria-label="Admin account management">
     <div className="card-title">

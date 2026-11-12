@@ -1,6 +1,7 @@
 "use client";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { RoleSettings } from "@/features/dashboard/RoleSettings";
+import {RequestAccessPanel} from "@/features/access/RequestAccessPanel";
 import { fileDownload } from "@/lib/client/download";
 import { safeWorkspaceBackupData } from "@/lib/domain/workspace-backups";
 import { CloudBackupPanel } from "../CloudBackupPanel";
@@ -11,7 +12,6 @@ import {
   HardDrive,
   LogOut,
   Save,
-  ShieldCheck,
   Upload,
 } from "lucide-react";
 
@@ -160,16 +160,7 @@ export function SettingsView({
         </section>
       </div>
       {mode === "cloud" && accountRole !== "admin" && <CloudBackupPanel />}
-      {mode === "cloud" && accountRole === "student" && (
-        <section className="card" style={{ marginTop: 18 }}>
-          <h3><ShieldCheck size={17}/> Instructor access is administrator-managed</h3>
-          <p className="muted">
-            Students cannot activate instructor privileges using a shared code.
-            Ask the platform administrator to approve your registered email.
-            Your learning history is preserved when the administrator changes your account type.
-          </p>
-        </section>
-      )}
+      {mode === "cloud" && accountRole === "student" && <RequestAccessPanel />}
       {mode === "cloud" && accountRole === "instructor" && (
         <section className="card" style={{ marginTop: 18 }}>
           <div className="card-title">

@@ -11,7 +11,7 @@ SAT Studio is a Next.js 15 / React 19 / TypeScript education application with th
 | Administrator | Account directory, staff approval, administrator auditing and platform service status |
 | Primary administrator | All admin abilities **plus the exclusive ability to grant or edit other administrator accounts** |
 
-**Registration:** Public sign-up creates only a SAT student account. Existing students can be approved as instructors by an administrator without losing their private SAT data. Users cannot self-register as an instructor or administrator; changing a client-side field never grants permissions. Admin routes and instructor-owned classroom data are protected by server-side authorization, not navigation alone.
+**Registration:** Public sign-up creates only a SAT student account. Existing students can request Instructor or Admin access in **Settings**. Authorized admins can approve Instructor requests; only the primary Admin can approve administrator requests. Role changes do not erase private SAT history. Users cannot self-register as an instructor or administrator; changing a client-side field never grants permissions. Admin routes and instructor-owned classroom data are protected by server-side authorization, not navigation alone.
 
 **Product scope:** EST I and ACT UI, APIs, question banks, AI recommendations and related tests have been removed. Previously saved storage records are **not automatically deleted**. There is no exam-track selector and no demo or guest workspace entry point in the current product.
 

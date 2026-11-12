@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { appendAdminAudit,makeAdminAuditEntry } from "@/lib/domain/admin-audit";
 import { indexAccountForAdmin } from "@/lib/server/account-directory";
+import {readStaffRequest,markStaffRequest} from "@/lib/server/staff-requests";
 import { loggedInAccount, kvGet, kvSet, kvDel, hashToken } from "@/lib/cloud";
 import { kvCompareAndSet } from "@/lib/server/storage";
 import { publicAccount, resolvedAccountRole, type Account } from "@/lib/server/auth/accounts";
@@ -92,6 +93,11 @@ export async function POST(req:NextRequest) {
         role:"admin",grantedBy:actor.id,createdAt:new Date().toISOString(),
       });
     const role=await resolvedAccountRole(next);
+    const staffRequest=await readStaffRequest(next.id);
+    if(staffRequest?.status==="pending"&&staffRequest.role===role){
+      try{await markStaffRequest(next.id,"approved",actor.id);}
+      catch{console.warn("Role granted, but request history could not be updated.");}
+    }
     try {await indexAccountForAdmin(next);}catch{}
     return json({user:publicAccount(next,role),audit:next.adminAudit??[],canManageAdmins:primary});
   } catch {

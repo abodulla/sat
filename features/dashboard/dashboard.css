@@ -99,3 +99,8 @@
 .dash-auth-feature strong{display:block;color:#f3f8ff;font-size:13px}
 .dash-auth-feature small{display:block;color:#a5b8d1;font-size:11px;margin-top:3px}
 @media(max-width:550px){.role-list-item{align-items:flex-start}.role-list-item .btn{max-width:100%}}
+
+.dash-staff-request{display:grid;gap:10px}
+.dash-staff-request>.card-title{margin-bottom:3px}
+.dash-staff-pending{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:17px;border:1px solid #44546d;border-radius:14px;background:#1c2c41}
+.dash-staff-pending p{margin-top:5px}

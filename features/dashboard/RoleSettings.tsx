@@ -3,6 +3,7 @@ import {LogOut,ShieldCheck,GraduationCap,UserRoundCog} from "lucide-react";
 import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardPanel} from "./components/DashboardPanel";
 import type {AccountRole} from "@/lib/roles";
+import {RequestAccessPanel} from "@/features/access/RequestAccessPanel";
 export function RoleSettings({accountRole,accountName,onLogout}:{
   accountRole:Extract<AccountRole,"admin"|"instructor">;
   accountName:string;onLogout:()=>Promise<void>;
@@ -19,6 +20,7 @@ export function RoleSettings({accountRole,accountName,onLogout}:{
         <p>{admin?"Administrator":"Instructor"}</p>
         <small>{accountName||"Your verified account"}</small>
       </div>}/>
+    {!admin&&<RequestAccessPanel/>}
     <div className="dash-grid">
       <DashboardPanel title="Account identity" detail="Permissions are verified on every authenticated request">
         <div className="dash-list">

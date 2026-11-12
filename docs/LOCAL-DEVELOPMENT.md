@@ -46,7 +46,8 @@ npm run setup:local-admin -- --email=your-local-account@example.com
 5. Create a **second student account** with a different email and sign into
    the Admin Dashboard as the primary admin. Open **Manage accounts**, find
    that second registered email, select **Instructor**, and save.
-6. Sign in as the approved second account to open the Instructor Dashboard.
+6. Alternatively, the second student can open **Settings → Request staff access**. The primary Admin sees it under **Manage accounts → Pending staff approvals** and can approve or decline.
+7. Sign in as the approved second account to open the Instructor Dashboard.
 
 The script verifies that the requested account exists in your private local
 database and refuses to replace any different existing administrator. It

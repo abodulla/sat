@@ -75,6 +75,40 @@ The classroom join code is a separate **10-character hexadecimal code**, generat
 Instructor code entry ignores whitespace, common copied zero-width characters, hyphens and letter case. Keep the instructor code private and do not commit it to Git.
 
 
+## Focused exam tracks (SAT, EST I, ACT)
+
+The primary navigation is organized around **SAT Exams**, **EST I Exams**, and
+**ACT Exams**. Optional older study tools are collapsed under **More Tools**;
+nothing is deleted from student data, classrooms, question banks, practice
+records, bookmarks, lesson notes or task history. The old combined EST/ACT page
+has been replaced by two dedicated workflows. Old section mini-drills and saved
+reviews remain accessible from the **Section drills & older history** tab inside
+the matching exam workspace.
+
+- **SAT**: existing 98-question original SAT-style adaptive-difficulty practice,
+  module timer, break, autosave, recovery, explanations and progress tools.
+- **EST I**: independent server-backed timed Literacy → Math practice session.
+  Each section has its own scaled practice timer, student-only autosaved choices,
+  navigation, resume after reload, one-way section submission and private
+  explanations after all sections finish.
+- **Enhanced ACT**: independent English → Math → Reading workflow with optional
+  Science selected before starting. Section timers, autosave, private history,
+  recovery and grading are kept separate from SAT and EST I.
+- **No score mixing**: EST I / ACT timed exam sessions use independent per-user
+  storage keys and their own history. Legacy `/api/extra-exams` mini-drills and
+  SAT workspace records remain intact. Student identity and answer keys are
+  checked on the server; public question feeds do not expose correct options.
+
+**Current scope:** The EST I and ACT timed workflows use the existing original
+**four-question-per-section** banks, with short proportional practice timers;
+they are **not full-length official exam replicas or calibrated score scales**.
+The current EST I official pattern has Literacy 85 questions/90 minutes and Math
+50/75 minutes. The enhanced ACT core is English 50/35, Math 45/50 and Reading
+36/40, with Science 40/40 optional. A separate licensed or independently
+authored bank, realistic passage layouts and full-length acceptance testing
+are required before advertising a complete simulation. See the official EST
+Egypt FAQ and ACT exam sections guidance linked in the release checklist.
+
 ## Role-specific workspaces and EST I / ACT mini-drills
 
 - **Student workspace:** the existing personal SAT dashboard, practice, saved work, and classrooms where enrollment is approved.
@@ -83,8 +117,8 @@ Instructor code entry ignores whitespace, common copied zero-width characters, h
 - **EST I practice:** separately categorized original Literacy and Math mini-drills.
 - **Enhanced ACT practice:** original English, Math, Reading, and optional Science mini-drills. Science is not part of the main ACT composite under the enhanced test format.
 - **Privacy and grading:** The /api/extra-exams endpoint requires an authenticated cloud account, never includes answer keys in question GET responses, grades on the server only after submission, and stores each user's latest 40 mini-drill attempt summaries under a separate private key. Older SAT workspace records are unchanged.
-- **Scope:** These mini-drills are short exercises and **not** full-length EST I or enhanced ACT simulations, official exam questions, equated/scaled score conversions, or exam certifications.
+- **Scope:** These original mini-drills and new timed section workflows are **not** full-length official EST I or enhanced ACT simulations, scaled scores, or exam certifications.
 
 The tool-using AI Study Agent remains a separate feature. Real model responses require a working server-only Vercel AI Gateway or OpenAI provider connection and available credits. A configured credential flag alone does not prove end-to-end model availability. Do not present model-less scripted guidance as a real autonomous agent.
 
-For the upcoming larger release, prioritize authenticated role-based end-to-end acceptance tests, administrator provisioning and audit logs, classroom insights, extended original EST/ACT banks, timed exam formats with server deadlines, and production smoke tests. Preserve student work and require tested changes before deployment.
+For the upcoming larger release, prioritize authenticated hosted role-based acceptance tests, administrator provisioning and audit logs, classroom insights, **full-length original EST/ACT question banks**, expanded passage layouts and production smoke tests. Preserve student work and require tested changes before deployment.

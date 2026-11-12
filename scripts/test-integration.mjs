@@ -328,6 +328,11 @@ try {
   assert.equal(student.user.preferredExam, "sat");
   const initialStudentTodos=await request("/api/dashboard/student-todos",{user:"student"});
   assert.deepEqual(initialStudentTodos.todos,[]);
+  const initialResults=await request("/api/dashboard/student-results",{user:"student"});
+  assert.equal(initialResults.count,0);
+  await request("/api/dashboard/student-results",{user:"guest",status:401});
+  await request("/api/dashboard/student-results",{user:"teacher",status:403});
+  await request("/api/dashboard/student-results",{user:"admin",status:403});
   assert.equal(initialStudentTodos.openCount,0);
   await request("/api/dashboard/student-todos",{user:"guest",status:401});
   await request("/api/auth/track",{
@@ -1191,6 +1196,15 @@ try {
   const completedTodos=await request("/api/dashboard/student-todos",{user:"student"});
   assert.equal(completedTodos.openCount,0);
   assert.equal(completedTodos.todos.length,0);
+  const studentResults=await request("/api/dashboard/student-results",{user:"student"});
+  assert.equal(studentResults.count,1);
+  assert.equal(studentResults.results[0].assignmentId,assignment.id);
+  assert.equal(studentResults.results[0].correct,submission.submission.correct);
+  assert.equal(studentResults.results[0].total,3);
+  assert.equal(studentResults.results[0].teacherFeedback,null);
+  assert.ok(!("review" in studentResults.results[0]));
+  assert.ok(!("studentId" in studentResults.results[0]));
+  assert.equal((await request("/api/dashboard/student-results",{user:"pending-student"})).count,0);
   assert.equal(values.has(privateDraftKey),false,
     "A submitted classroom quiz must clear its private answer draft.");
   await studentSave(firstId,1,"student",400);
@@ -1254,6 +1268,10 @@ try {
   const withFeedback=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room;
   assert.equal(withFeedback.submissions[0].teacherFeedback,"Review the algebra rule.");
   assert.equal((await request("/api/dashboard/instructor-review",{user:"teacher"})).awaitingFeedback,0);
+  const resultWithTeacher=await request("/api/dashboard/student-results",{user:"student"});
+  assert.equal(resultWithTeacher.count,1);
+  assert.equal(resultWithTeacher.withFeedback,1);
+  assert.equal(resultWithTeacher.results[0].teacherFeedback,"Review the algebra rule.");
   assert.ok(submission.submission.review.every((q) => q.explanation));
   const retransmitted=await request(`/api/classrooms/${room.id}/attempt`, {
     method: "POST",

@@ -416,6 +416,10 @@ try {
   });
   await request("/api/admin/access-requests",{user:"student",status:403});
   await request("/api/admin/access-requests",{user:"teacher",status:403});
+  const adminSession=await request("/api/auth/login",{
+    method:"POST",user:"admin",status:200,
+    body:{email:adminEmail,password:adminPassword},
+  });
   const adminInbox=await request("/api/admin/access-requests",{user:"admin"});
   assert.ok(adminInbox.requests.some(req=>req.email==="teacher@example.test"&&req.requestedRole==="instructor"));
   const teacherRole=await request("/api/admin/users",{
@@ -456,6 +460,23 @@ try {
       method:"POST",user:"admin",body:{email:`${user}@example.test`,role},
     });
   }
+  // Admin authorization must apply on the server, not only in the sidebar.
+  assert.equal(adminSession.user.role,"admin");
+  assert.equal((await request("/api/auth/me",{user:"admin"})).user.role,"admin");
+  const adminHealth=await request("/api/admin/overview",{user:"admin"});
+  assert.equal(adminHealth.accountRole,"admin");
+  assert.equal(adminHealth.canManageAdmins,true);
+  assert.equal(typeof adminHealth.services.storageConnected,"boolean");
+  const lookedUp=await request("/api/admin/users?email=teacher@example.test",{user:"admin"});
+  assert.equal(lookedUp.user.role,"instructor");
+  assert.ok(!("passwordHash" in lookedUp.user));
+  await request("/api/admin/users?email=teacher@example.test",{user:"teacher",status:403});
+  const grant=await request("/api/admin/users",{
+    method:"POST",user:"admin",
+    body:{email:"invite-probe@example.test",role:"admin"},
+  });
+  assert.equal(grant.user.role,"admin");
+  assert.equal((await request("/api/auth/me",{user:"invite-probe"})).user.role,"admin");
   const adminCandidate=await request("/api/access-requests",{
     user:"pending-student",method:"POST",body:{role:"admin"},
   });
@@ -474,27 +495,7 @@ try {
     body:{id:(await request("/api/auth/me",{user:"pending-student"})).user.id,action:"decline"},
   });
   assert.equal((await request("/api/access-requests",{user:"pending-student"})).request.status,"declined");
-  // Admin authorization must apply on the server, not only in the sidebar.
-  const adminSession=await request("/api/auth/login",{
-    method:"POST",user:"admin",status:200,
-    body:{email:adminEmail,password:adminPassword},
-  });
-  assert.equal(adminSession.user.role,"admin");
-  assert.equal((await request("/api/auth/me",{user:"admin"})).user.role,"admin");
-  const adminHealth=await request("/api/admin/overview",{user:"admin"});
-  assert.equal(adminHealth.accountRole,"admin");
-  assert.equal(adminHealth.canManageAdmins,true);
-  assert.equal(typeof adminHealth.services.storageConnected,"boolean");
-  const lookedUp=await request("/api/admin/users?email=teacher@example.test",{user:"admin"});
-  assert.equal(lookedUp.user.role,"instructor");
-  assert.ok(!("passwordHash" in lookedUp.user));
-  await request("/api/admin/users?email=teacher@example.test",{user:"teacher",status:403});
-  const grant=await request("/api/admin/users",{
-    method:"POST",user:"admin",
-    body:{email:"invite-probe@example.test",role:"admin"},
-  });
-  assert.equal(grant.user.role,"admin");
-  assert.equal((await request("/api/auth/me",{user:"invite-probe"})).user.role,"admin");
+
   await request("/api/admin/users",{
     method:"POST",user:"invite-probe",status:403,
     body:{email:"invite-probe@example.test",role:"student"},

@@ -8,13 +8,13 @@ import { readFile } from "node:fs/promises";
 
 export async function runSatBrowserAcceptance({
   base, studentEmail, studentPassword, restoreStudentEmail, restoreStudentPassword,
-  teacherCookie, studentName, roomName, joinCode, quizTitle,
+  teacherCookie, adminCookie, studentName, roomName, joinCode, quizTitle,
   timedQuizTitle,expireClassroomAttempt,expireCurrentSatModule,
 }) {
   const browser = await chromium.launch({ headless: true });
   const contexts = [];
   const issues = [];
-  const openAccount = async (cookie) => {
+  const openAccount = async (cookie, role="student") => {
     assert.match(cookie ?? "", /^sat_session_next=/);
     const [name, value] = cookie.split(";")[0].split("=");
     const context = await browser.newContext({
@@ -25,7 +25,7 @@ export async function runSatBrowserAcceptance({
     const page = await context.newPage();
     page.on("pageerror", error => issues.push(error.message));
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "Classrooms", exact: true }).waitFor();
+    await page.getByRole("button", { name: role==="admin" ? "Manage accounts" : "Classrooms", exact: true }).first().waitFor();
     return page;
   };
   const openStudentViaLogin = async (email=studentEmail,password=studentPassword) => {
@@ -114,6 +114,21 @@ export async function runSatBrowserAcceptance({
       }catch{}
     });
     const teacher = await openAccount(teacherCookie);
+    const admin = await openAccount(adminCookie,"admin");
+    await student.getByText("STUDENT / DIGITAL SAT",{exact:true}).waitFor();
+    await teacher.getByText("INSTRUCTOR / SAT STUDIO",{exact:true}).waitFor();
+    await admin.getByRole("heading",{name:"Platform control center"}).waitFor();
+    const studentNav=student.getByRole("navigation",{name:"Main navigation"});
+    const teacherNav=teacher.getByRole("navigation",{name:"Main navigation"});
+    const adminNav=admin.getByRole("navigation",{name:"Main navigation"});
+    assert.equal(await studentNav.getByRole("button",{name:"Manage accounts"}).count(),0);
+    assert.equal(await teacherNav.getByRole("button",{name:"Manage accounts"}).count(),0);
+    assert.equal(await adminNav.getByRole("button",{name:"Classrooms"}).count(),0);
+    await adminNav.getByRole("button",{name:"Manage accounts"}).click();
+    await admin.getByRole("heading",{name:"Registered accounts"}).waitFor();
+    await admin.getByLabel("Registered email").fill("teacher@example.test");
+    await admin.getByRole("button",{name:"Find user"}).click();
+    await admin.getByText("Role: student → instructor").waitFor();
 
     // A student first requests to join; only the owner can approve them.
     await navigateToClassrooms(student);

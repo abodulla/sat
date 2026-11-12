@@ -2139,6 +2139,7 @@ try {
       studentEmail: "browser-learner@example.test",
       studentPassword: "browser-fixture-test-password",
       teacherCookie: cookieJars.get("teacher"),
+      adminCookie: cookieJars.get("admin"),
       studentName: browserStudentName,
       roomName: "Integration SAT Classroom",
       joinCode: room.code,

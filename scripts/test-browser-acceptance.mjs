@@ -182,7 +182,7 @@ export async function runSatBrowserAcceptance({
     }, quizTitle, { timeout: 20_000, polling: 500 });
 
     // Instructor dashboard opens the own gradebook without scanning room cards.
-    await teacherNav.getByRole("button",{name:"Overview",exact:true}).click();
+    await teacherNav.getByRole("button",{name:"Instructor home",exact:true}).click();
     await teacher.getByRole("heading",{name:"Submissions awaiting feedback"}).waitFor();
     await teacher.getByRole("button",{name:"Review class"}).first().click();
     await teacher.getByRole("heading",{name:"Gradebook & reports"}).waitFor();

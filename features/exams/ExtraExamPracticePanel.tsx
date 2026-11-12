@@ -109,7 +109,7 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
   return <div style={{display:"grid",gap:18}}>
     <section className="card" style={{display:"grid",gap:14}}>
       <div className="card-title" style={{marginBottom:0}}>
-        <div><h3><BookOpenCheck size={19}/> {lockedExam?EXTRA_EXTRA_EXAM_LABELS[exam]+" section drills":"EST I & ACT practice"}</h3>
+        <div><h3><BookOpenCheck size={19}/> {lockedExam?EXTRA_EXAM_LABELS[exam]+" section drills":"EST I & ACT practice"}</h3>
           <p className="muted">Original, independently written mini-drills with server-side grading and private history.</p></div>
         <span className="tag lime">ORIGINAL PRACTICE</span>
       </div>
@@ -118,7 +118,7 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
           <button key={key} type="button" disabled={busy}
             aria-pressed={exam===key}
             className={"filter-btn "+(exam===key?"selected":"")}
-            onClick={()=>selectExam(key)}>{EXTRA_EXTRA_EXAM_LABELS[key]}</button>)}
+            onClick={()=>selectExam(key)}>{EXTRA_EXAM_LABELS[key]}</button>)}
       </div>}
       <div className="practice-options" role="group" aria-label="Choose a section">
         {EXTRA_SECTIONS[exam].map(key=>
@@ -138,12 +138,12 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
       !error||questions.length>0 ? <>
       {review?<section className="card">
         <div className="card-title"><h3><CheckCircle2 size={19}/> {reviewedAttempt
-          ? (EXTRA_EXTRA_EXAM_LABELS[reviewedAttempt.exam]+" · "+EXTRA_LABELS[reviewedAttempt.section]+" · saved review")
+          ? (EXTRA_EXAM_LABELS[reviewedAttempt.exam]+" · "+EXTRA_LABELS[reviewedAttempt.section]+" · saved review")
           : "Practice review"}</h3>
           <button type="button" className="btn ghost small" onClick={()=>setRefresh(n=>n+1)}>
             <RefreshCcw size={15}/> New practice</button></div>
         <p style={{fontSize:22,fontWeight:750}}>{review.filter(q=>q.isCorrect).length}/{review.length} correct</p>
-        <p className="muted">This is practice accuracy, not an official {EXTRA_EXTRA_EXAM_LABELS[reviewedAttempt?.exam??exam]} scaled score.</p>
+        <p className="muted">This is practice accuracy, not an official {EXTRA_EXAM_LABELS[reviewedAttempt?.exam??exam]} scaled score.</p>
         {review.map((q,i)=><details className="review-item" key={q.id}>
           <summary>{q.isCorrect?"✓":"○"} Question {i+1} · {q.skill}</summary>
           {q.passage&&<p className="passage">{q.passage}</p>}
@@ -175,10 +175,10 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
           <BookOpenCheck size={17}/>{busy?"Saving results…":"Submit answers & see explanations"}
         </button>
       </section>}
-      <section className="card" aria-label={EXTRA_EXTRA_EXAM_LABELS[exam]+" practice progress"}>
+      <section className="card" aria-label={EXTRA_EXAM_LABELS[exam]+" practice progress"}>
         <div className="card-title">
           <div>
-            <h3>My {EXTRA_EXTRA_EXAM_LABELS[exam]} section progress</h3>
+            <h3>My {EXTRA_EXAM_LABELS[exam]} section progress</h3>
             <p className="muted">
               {progress?.sessions??0} saved sessions in the recent history window.
               These are original mini-drills, not official exam score estimates.
@@ -218,7 +218,7 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
         </p>
       </section>
       <section className="card">
-        <h3>My saved {EXTRA_EXTRA_EXAM_LABELS[exam]} practice</h3>
+        <h3>My saved {EXTRA_EXAM_LABELS[exam]} practice</h3>
         {!history.length?<p className="muted">Your completed mini-drills will appear here.</p>:
           <div className="table-wrap"><table className="data-table">
             <thead><tr><th>Date</th><th>Section</th><th>Accuracy</th><th>Review</th></tr></thead>

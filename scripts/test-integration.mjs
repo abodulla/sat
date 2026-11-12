@@ -321,9 +321,16 @@ try {
       email: "student@example.test",
       password: "student-test-password",
       role: "student",
+      preferredExam: "sat",
     },
   });
   assert.equal(student.user.role, "student");
+  assert.equal(student.user.preferredExam, "sat");
+  await request("/api/auth/track", {user:"guest",method:"POST",status:401,body:{preferredExam:"act"}});
+  const switched=await request("/api/auth/track",{user:"student",method:"POST",body:{preferredExam:"act"}});
+  assert.equal(switched.user.preferredExam,"act");
+  assert.equal((await request("/api/auth/me",{user:"student"})).user.preferredExam,"act");
+  await request("/api/auth/track",{user:"student",method:"POST",body:{preferredExam:"sat"}});
   assert.ok(!("passwordHash" in student.user));
 
   // Distributed invalid guesses across distinct network addresses must be
@@ -365,54 +372,52 @@ try {
       instructorCode: "incorrect-invitation",
     },
   });
-  // A signed-in student cannot brute-force a shared instructor invite.
+  // Shared instructor codes never confer roles, even when guessed correctly.
   await request("/api/auth/register",{
     method:"POST",user:"invite-probe",status:201,
     body:{name:"Invite Security Probe",email:"invite-probe@example.test",
-      password:"security-probe-password",role:"student"},
+      password:"security-probe-password",role:"student",preferredExam:"act"},
   });
-  for(let i=0;i<8;i++){
-    await request("/api/auth/activate-instructor",{
-      method:"POST",user:"invite-probe",status:403,
-      body:{instructorCode:"wrong-invite-code-"+i},
-    });
-  }
-  const inviteBlocked=await request("/api/auth/activate-instructor",{
-    method:"POST",user:"invite-probe",status:429,
+  const blocked=await request("/api/auth/activate-instructor",{
+    method:"POST",user:"invite-probe",status:403,
     body:{instructorCode:"integration-instructor-invitation"},
   });
-  assert.match(inviteBlocked.error,/Too many instructor activation attempts/);
+  assert.match(blocked.error,/administrator/i);
   assert.equal((await request("/api/auth/me",{user:"invite-probe"})).user.role,"student");
-
-  await request("/api/auth/register", {
-    method: "POST",
-    user: "teacher",
-    status: 201,
-    body: {
-      name: "Test Teacher",
-      email: "teacher@example.test",
-      password: "teacher-test-password",
-      role: "instructor",
-      instructorCode: "integration-instructor-invitation",
-    },
+  await request("/api/admin/users?email=teacher@example.test",{user:"student",status:403});
+  await request("/api/admin/users",{
+    method:"POST",user:"student",status:403,
+    body:{email:"invite-probe@example.test",role:"admin"},
   });
+
+  // Teachers register without authority; only a verified admin grants access.
+  await request("/api/auth/login",{
+    method:"POST",user:"admin",status:200,
+    body:{email:adminEmail,password:adminPassword},
+  });
+  await request("/api/auth/register",{
+    method:"POST",user:"teacher",status:201,
+    body:{name:"Test Teacher",email:"teacher@example.test",
+      password:"teacher-test-password",role:"student",preferredExam:"sat"},
+  });
+  assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"student");
+  const teacherRole=await request("/api/admin/users",{
+    method:"POST",user:"admin",
+    body:{email:"teacher@example.test",role:"instructor"},
+  });
+  assert.equal(teacherRole.user.role,"instructor");
+  assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"instructor");
   for (const [user, role] of [
-    ["teacher2", "instructor"],
-    ["pending-student", "student"],
+    ["teacher2","instructor"],
+    ["pending-student","student"],
   ]) {
     await request("/api/auth/register", {
-      method: "POST",
-      user,
-      status: 201,
-      body: {
-        name: `Test ${user}`,
-        email: `${user}@example.test`,
-        password: "another-test-password",
-        role,
-        ...(role === "instructor"
-          ? { instructorCode: "integration-instructor-invitation" }
-          : {}),
-      },
+      method:"POST",user,status:201,
+      body:{name:`Test ${user}`,email:`${user}@example.test`,
+        password:"another-test-password",role:"student",preferredExam:"sat"},
+    });
+    if(role==="instructor")await request("/api/admin/users",{
+      method:"POST",user:"admin",body:{email:`${user}@example.test`,role},
     });
   }
   // EST I / ACT drills: role-scoped histories and private answer keys.
@@ -578,6 +583,21 @@ try {
   const adminHealth=await request("/api/admin/overview",{user:"admin"});
   assert.equal(adminHealth.accountRole,"admin");
   assert.equal(typeof adminHealth.services.storageConnected,"boolean");
+  const lookedUp=await request("/api/admin/users?email=teacher@example.test",{user:"admin"});
+  assert.equal(lookedUp.user.role,"instructor");
+  assert.ok(!("passwordHash" in lookedUp.user));
+  await request("/api/admin/users?email=teacher@example.test",{user:"teacher",status:403});
+  const grant=await request("/api/admin/users",{
+    method:"POST",user:"admin",
+    body:{email:"invite-probe@example.test",role:"admin"},
+  });
+  assert.equal(grant.user.role,"admin");
+  assert.equal((await request("/api/auth/me",{user:"invite-probe"})).user.role,"admin");
+  await request("/api/admin/users",{
+    method:"POST",user:"invite-probe",status:403,
+    body:{email:"invite-probe@example.test",role:"student"},
+  });
+  assert.equal((await request("/api/admin/overview",{user:"invite-probe"})).accountRole,"admin");
   await request("/api/question-bank",{user:"admin",status:403});
   await request("/api/agent",{user:"admin",status:403});
   await request("/api/agent",{
@@ -2030,7 +2050,7 @@ try {
       method:"POST",user:"backup-restore-student",status:201,
       body:{name:"Restore Fixture Learner",
         email:restoreStudentEmail,password:restoreStudentPassword,
-        role:"student"},
+        role:"student",preferredExam:"sat"},
     });
     const restoreSeed={
       ...restoreAccount.data,
@@ -2069,7 +2089,7 @@ try {
       method: "POST", user: "browser-student", status: 201,
       body: {
         name: browserStudentName, email: "browser-learner@example.test",
-        password: "browser-fixture-test-password", role: "student",
+        password: "browser-fixture-test-password", role: "student", preferredExam: "sat",
       },
     });
     await request(`/api/classrooms/${room.id}/assignments`, {
@@ -2125,9 +2145,11 @@ try {
   }
 
   await request("/api/auth/activate-instructor", {
-    method: "POST",
-    user: "student",
+    method: "POST", user: "student",status:403,
     body: { instructorCode: "integration-instructor-invitation" },
+  });
+  await request("/api/admin/users", {
+    method:"POST",user:"admin",body:{email:"student@example.test",role:"instructor"},
   });
   const upgraded = await request("/api/auth/me", { user: "student" });
   assert.equal(upgraded.user.role, "instructor");
@@ -2148,7 +2170,7 @@ try {
     workspace,
   );
   console.log(
-    "PASS: per-instructor workspaces, owner-only classrooms, pending approval/rejection, private files and size/type limits, assignments/grading, study data round-trip, tutor contexts, resumable mock modules, duplicate rejection, sessions and instructor upgrade (isolated Redis fixture).",
+    "PASS: per-instructor workspaces, owner-only classrooms, pending approval/rejection, private files and size/type limits, assignments/grading, study data round-trip, tutor contexts, resumable mock modules, duplicate rejection, sessions and admin-approved instructor access (isolated Redis fixture).",
   );
 } catch (error) {
   console.error(output);

@@ -66,8 +66,10 @@ export function InstructorOverview({navigate}:{navigate:(page:Page)=>void}){
       <div className="practice-options">
         <button className="btn primary" onClick={()=>navigate("classrooms")}>
           <GraduationCap size={17}/> Manage classrooms</button>
-        <button className="btn ghost" onClick={()=>navigate("extra-exams")}>
-          <BookOpenCheck size={17}/> Preview EST I & ACT drills</button>
+        <button className="btn ghost" onClick={()=>navigate("est-i")}>
+          <BookOpenCheck size={17}/> EST I workspace</button>
+        <button className="btn ghost" onClick={()=>navigate("act")}>
+          <BookOpenCheck size={17}/> ACT workspace</button>
         <button className="btn ghost" onClick={()=>navigate("agent")}>
           <BrainCircuit size={17}/> AI study tools</button>
       </div>

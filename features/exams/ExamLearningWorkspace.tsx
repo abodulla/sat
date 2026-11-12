@@ -165,7 +165,7 @@ export function ExamLearningWorkspace({
     {view==="practice"&&<ExtraExamPracticePanel
       key={exam+":"+practiceSection} mode={mode}
       initialExam={exam} initialSection={practiceSection} lockedExam/>}
-    {view==="exam"&&<ExamTrackPanel key={exam} exam={exam} mode={mode}/>}
+    {view==="exam"&&<ExamTrackPanel key={exam} exam={exam} mode={mode} hideDrills/>}
     {view==="analytics"&&!loading&&<section className="card" style={{display:"grid",gap:14}}>
       <div className="card-title"><h3><ChartColumn size={18}/> {LABELS[exam]} section analytics</h3>
         <button className="btn ghost small" onClick={()=>setRevision(n=>n+1)}>

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  EXAM_LESSONS,lessonsForExam,lessonById,lessonForQuestion,missingLessonCoverage,
+  EXAM_LESSONS,lessonsForExam,lessonById,lessonForQuestion,
 } from "../lib/domain/exam-lessons.ts";
 import { EXTRA_QUESTIONS,EXTRA_SECTIONS } from "../lib/domain/extra-exam-practice.ts";
 import { initialExamStudy,updateExamStudy } from "../lib/domain/exam-study.ts";
@@ -9,7 +9,8 @@ import { initialExamStudy,updateExamStudy } from "../lib/domain/exam-study.ts";
 test("every original EST and ACT question skill has a unique teaching lesson",()=>{
   assert.equal(EXAM_LESSONS.length,24);
   assert.equal(new Set(EXAM_LESSONS.map(x=>x.id)).size,EXAM_LESSONS.length);
-  assert.equal(missingLessonCoverage().length,0);
+  assert.equal(EXTRA_QUESTIONS.filter(question=>
+    !lessonForQuestion(question.exam,question.section,question.skill)).length,0);
   for(const question of EXTRA_QUESTIONS){
     const item=lessonForQuestion(question.exam,question.section,question.skill);
     assert.ok(item,question.id+" needs lesson coverage");

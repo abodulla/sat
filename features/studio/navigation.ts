@@ -14,7 +14,6 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
   { label:"WORKSPACE", items:[
     {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"home scores"},
     {id:"classrooms",label:"Classrooms",icon:School,keywords:"teachers assignments"},
-    {id:"daily",label:"Today's Plan",icon:Target,keywords:"recommendations"},
     {id:"settings",label:"Settings",icon:Settings,keywords:"profile account"},
   ]},
   { label:"EXAM TRACKS", items:[
@@ -25,12 +24,13 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
   { label:"LEARNING", items:[
     {id:"practice",label:"SAT Practice",icon:BookOpen,keywords:"SAT questions drills"},
     {id:"agent",label:"AI Study Agent",icon:BrainCircuit,keywords:"personalized tutoring"},
-    {id:"mistakes",label:"Mistake Notebook",icon:BookMarked,keywords:"incorrect missed"},
-    {id:"insights",label:"Analytics",icon:ChartColumn,keywords:"progress"},
   ]},
   // Optional tools stay accessible, without cluttering the primary sidebar
   // or deleting their stored lessons, tests, saved questions or task history.
   { label:"MORE TOOLS", items:[
+    {id:"daily",label:"Today's Plan",icon:Target,keywords:"recommendations"},
+    {id:"mistakes",label:"Mistake Notebook",icon:BookMarked,keywords:"incorrect missed"},
+    {id:"insights",label:"Analytics",icon:ChartColumn,keywords:"progress"},
     {id:"calendar",label:"Study Calendar",icon:CalendarDays,keywords:"schedule deadlines"},
     {id:"history",label:"Test History",icon:History,keywords:"scores"},
     {id:"plan",label:"Study Planner",icon:ClipboardList,keywords:"goals"},

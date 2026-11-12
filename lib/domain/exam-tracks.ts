@@ -1,6 +1,6 @@
 import {
   EXTRA_QUESTIONS, EXTRA_SECTIONS, type ExtraExam, type ExtraSection,
-  type ExtraReview,
+  type ExtraReview, type ExtraQuestion,
 } from "./extra-exam-practice.ts";
 
 /** These are scaled short original-question simulations, not full official exams.
@@ -30,6 +30,9 @@ export type ExamTrackSection = {
   section:ExtraSection;
   startedAt:string;
   answers:Record<string,number>;
+  /** Frozen at attempt start. Legacy sessions may omit these fields. */
+  minutes?:number;
+  questions?:ExtraQuestion[];
   submittedAt?:string;
   correct?:number;
   total?:number;
@@ -66,26 +69,39 @@ export function sectionQuestions(exam:ExtraExam,section:ExtraSection) {
     throw Error("This section does not belong to the requested exam.");
   return EXTRA_QUESTIONS.filter(item=>item.exam===exam&&item.section===section);
 }
+/** In-progress attempts retain their original questions and time limits.
+ * Previous attempts, saved before snapshots existed, use the legacy bank.
+ */
+export function pinnedTrackQuestions(session:ExamTrackSession,section:ExamTrackSection) {
+  return section.questions??sectionQuestions(session.exam,section.section);
+}
+export function pinnedTrackMinutes(session:ExamTrackSession,section:ExamTrackSection) {
+  return section.minutes??EXAM_TRACK_BLUEPRINT[session.exam].sections.find(
+    item=>item.key===section.section)?.minutes??0;
+}
 export function publicTrackSession(session:ExamTrackSession) {
   const current=session.sections[session.sectionIndex];
-  const blueprint=EXAM_TRACK_BLUEPRINT[session.exam];
   const sectionPlan=trackSections(session.exam,
     session.sections.some(item=>item.section==="science"));
   return {
     id:session.id,exam:session.exam,createdAt:session.createdAt,
     sectionIndex:session.sectionIndex,
-    sections:sectionPlan.map((section,index)=>({
-      section:section.key,label:section.label,minutes:section.minutes,
-      officialQuestions:section.officialQuestions,
-      officialMinutes:section.officialMinutes,
-      practiceQuestions:sectionQuestions(session.exam,section.key).length,
-      completed:index<session.sectionIndex,
-    })),
+    sections:session.sections.map((section,index)=>{
+      const metadata=sectionPlan.find(item=>item.key===section.section);
+      return {
+        section:section.section,label:metadata?.label??section.section,
+        minutes:pinnedTrackMinutes(session,section),
+        officialQuestions:metadata?.officialQuestions??0,
+        officialMinutes:metadata?.officialMinutes??0,
+        practiceQuestions:pinnedTrackQuestions(session,section).length,
+        completed:index<session.sectionIndex,
+      };
+    }),
     active: current ? {
       section:current.section,
       startedAt:current.startedAt,
       answers:current.answers,
-      questions:sectionQuestions(session.exam,current.section).map(
+      questions:pinnedTrackQuestions(session,current).map(
         ({correct:_correct,explanation:_explanation,...publicQuestion})=>publicQuestion),
     }:null,
   };
@@ -100,14 +116,14 @@ export function timedTrackAnswer(
   const current=session.sections[session.sectionIndex];
   if(!current || current.submittedAt)
     throw Error("This exam section is already finished.");
-  const minutes=trackSections(session.exam,
-    session.sections.some(x=>x.section==="science"))[session.sectionIndex].minutes;
+  const minutes=pinnedTrackMinutes(session,current);
   if(now>=Date.parse(current.startedAt)+minutes*60_000)
     throw Error("Time expired. Only answers saved before the deadline count.");
-  const questions=sectionQuestions(session.exam,current.section);
-  if(typeof questionId!=="string"||!questions.some(q=>q.id===questionId))
+  const question=typeof questionId==="string"
+    ?pinnedTrackQuestions(session,current).find(q=>q.id===questionId):undefined;
+  if(!question)
     throw Error("Choose a question from this exam section.");
-  if(!Number.isInteger(answer)||Number(answer)<-1||Number(answer)>=4)
+  if(!Number.isInteger(answer)||Number(answer)<-1||Number(answer)>=question.options.length)
     throw Error("Choose a valid option or skip (-1).");
   return {questionId,answer:answer as number};
 }
@@ -119,7 +135,7 @@ export function gradeTrackSection(
   const current=session.sections[session.sectionIndex];
   if(!current || current.submittedAt)
     throw Error("This section is already submitted.");
-  const questions=sectionQuestions(session.exam,current.section);
+  const questions=pinnedTrackQuestions(session,current);
   const review=questions.map(question=>{
     const selected=current.answers[question.id]??-1;
     const {correct,...publicQuestion}=question;

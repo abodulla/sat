@@ -5,7 +5,7 @@ import { AtomicConflictError,retryAtomicUpdate } from "../domain/atomic-update";
 import { ApplicationError } from "./errors";
 import {
   EXAM_TRACK_BLUEPRINT,completedTrackResult,gradeTrackSection,
-  publicTrackSession,timedTrackAnswer,trackSections,validTrackExam,
+  publicTrackSession,timedTrackAnswer,trackSections,sectionQuestions,validTrackExam,
   type ExamTrackSession,type SavedTrackResult,
 } from "../domain/exam-tracks";
 import type { ExtraExam } from "../domain/extra-exam-practice";
@@ -60,6 +60,8 @@ export async function startTrack(userId:string,exam:ExtraExam,includeScience=fal
     id:randomUUID(),exam,createdAt:created,sectionIndex:0,
     sections:trackSections(exam,includeScience).map((section,index)=>({
       section:section.key,startedAt:index===0?created:"",answers:{},
+      // Preserve this exact exam even when new questions are released.
+      minutes:section.minutes,questions:[...sectionQuestions(exam,section.key)],
     })),
   };
   if(!current){

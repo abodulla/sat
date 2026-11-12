@@ -9,6 +9,16 @@ test("navigation has unique routes, grouped labels and destination titles",()=>{
   assert.ok(NAVIGATION_ITEMS.every(item=>PAGE_LABELS[item.id]&&item.label&&item.icon));
 });
 
+test("primary navigation focuses on three exams; older learning tools stay available",()=>{
+  const primary=NAVIGATION_GROUPS.filter(group=>group.label!=="MORE TOOLS")
+    .flatMap(group=>group.items.map(item=>item.id));
+  assert.deepEqual(primary,[
+    "dashboard","classrooms","settings","exams","est-i","act","practice","agent",
+  ]);
+  const optional=NAVIGATION_GROUPS.find(group=>group.label==="MORE TOOLS")!;
+  assert.ok(["daily","mistakes","insights","history","plan"].every(id=>
+    optional.items.some(item=>item.id===id)));
+});
 test("command palette filters labels and aliases predictably",()=>{
   assert.ok(searchNavigation("math").some(item=>item.id==="calculator"));
   assert.ok(searchNavigation("grammar").some(item=>item.id==="concepts"));

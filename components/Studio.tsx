@@ -65,6 +65,7 @@ export default function Studio() {
   if (mode === "auth" || !data) return <AuthView {...controller} />;
 
   const viewProps = { ...controller, data };
+  const isExternalExam = page==="est-i" || page==="act";
   return (
     <>
       <div
@@ -121,7 +122,11 @@ export default function Studio() {
             ))}
           </nav>
           <div className="sidebar-bottom">
-            <div className="mini-goal">
+            {isExternalExam ? <div className="mini-goal">
+              <div className="small">CURRENT EXAM WORKSPACE</div>
+              <strong>{page==="est-i"?"EST I":"ACT"}</strong>
+              <div className="small">Your timed sections and private results are separate from SAT.</div>
+            </div> : <div className="mini-goal">
               <div className="small">YOUR TARGET SCORE</div>
               <strong>
                 {fmt(data.target)}{" "}
@@ -142,7 +147,7 @@ export default function Studio() {
                   ? `${fmt(total)} latest score · ${gap} to go`
                   : "Log a test to begin"}
               </div>
-            </div>
+            </div>}
             <div className="user-mini">
               <div className="avatar">
                 {data.name.slice(0, 1).toUpperCase()}
@@ -225,13 +230,13 @@ export default function Studio() {
                       : "Saved in browser"}
               </span>
               <span className="date-chip">{displayDate(dateToday())}</span>
-              {accountRole!=="admin" && <button
+              {accountRole!=="admin" && !isExternalExam && <button
                 className="btn ghost small"
                 onClick={() => controller.openTutor("studio")}
               >
                 <MessageCircle size={16} /> Ask tutor
               </button>}
-              {accountRole!=="admin" && <button
+              {accountRole!=="admin" && !isExternalExam && <button
                 className="btn small primary"
                 onClick={() => navigate("add-test")}
               >

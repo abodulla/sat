@@ -50,6 +50,25 @@ test("EST and ACT reject answers after section deadline or from wrong exam",()=>
   assert.throws(()=>timedTrackAnswer(session,0,first.id,2,started+180_000),
     /Time expired/);
 });
+test("EST/ACT snapshots keep starting questions and deadlines after bank upgrades",()=>{
+  const session=makeSession("act");
+  const first=EXTRA_QUESTIONS.filter(q=>q.exam==="act"&&q.section==="english");
+  session.sections[0].questions=first.slice(0,2).map(q=>({...q,prompt:q.prompt+" (saved version)"}));
+  session.sections[0].minutes=1;
+  const published=publicTrackSession(session);
+  assert.equal(published.sections[0].practiceQuestions,2);
+  assert.equal(published.sections[0].minutes,1);
+  assert.equal(published.active?.questions.length,2);
+  assert.match(published.active!.questions[0].prompt,/saved version/);
+  assert.ok(published.active?.questions.every(q=>!("correct" in q)&&!("explanation" in q)));
+  const started=Date.parse(session.createdAt);
+  assert.throws(()=>timedTrackAnswer(session,0,first[2].id,0,started+1000),/Choose a question/);
+  assert.throws(()=>timedTrackAnswer(session,0,first[0].id,0,started+61_000),/Time expired/);
+  session.sections[0].answers[first[0].id]=first[0].correct;
+  const graded=gradeTrackSection(session,new Date(started+2000));
+  assert.equal(graded.next.sections[0].total,2);
+  assert.equal(graded.next.sections[0].correct,1);
+});
 test("EST sections advance in order and completed reviews contain only saved answers",()=>{
   const session=makeSession("est-i");
   const first=EXTRA_QUESTIONS.find(item=>item.exam==="est-i"&&item.section==="literacy")!;

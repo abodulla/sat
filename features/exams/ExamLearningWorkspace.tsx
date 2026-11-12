@@ -172,18 +172,24 @@ export function ExamLearningWorkspace({
       <div className="card-title"><h3><ChartColumn size={18}/> {LABELS[exam]} section analytics</h3>
         <button className="btn ghost small" onClick={()=>setRevision(n=>n+1)}>
           <RefreshCcw size={15}/> Refresh</button></div>
-      {suggestions.map(item=><div className="range-visual" key={item.section}>
+      {sections.map(item=><div className="range-visual" key={item.section} style={{display:"grid",gap:10}}>
         <div className="academy-row">
           <div><strong>{EXTRA_LABELS[item.section]}</strong>
-            <p className="muted">{item.sessions} submitted section drills</p></div>
-          <strong>{item.accuracy===null?"Not measured":item.accuracy+"%"}</strong>
+            <p className="muted">{item.drillSessions} drills · {item.timedSessions} recent timed sections</p></div>
+          <strong>{item.accuracy===null?"Not measured":item.accuracy+"%"} overall</strong>
         </div>
         <div className="progress-track" role="progressbar"
-          aria-label={EXTRA_LABELS[item.section]+" accuracy"}
+          aria-label={EXTRA_LABELS[item.section]+" observed combined accuracy"}
           aria-valuemin={0} aria-valuemax={100} aria-valuenow={item.accuracy??0}>
           <div style={{width:(item.accuracy??0)+"%"}}/></div>
+        <p className="muted" style={{fontSize:12}}>
+          Drills: {item.drillAccuracy===null?"Not measured":item.drillCorrect+"/"+item.drillTotal+" ("+item.drillAccuracy+"%)"}
+          {" · "}Timed: {item.timedAccuracy===null?"Not measured":item.timedCorrect+"/"+item.timedTotal+" ("+item.timedAccuracy+"%)"}
+        </p>
+        <button className="btn ghost small" style={{justifySelf:"start"}}
+          onClick={()=>openPractice(item.section)}>Practice {EXTRA_LABELS[item.section]}</button>
       </div>)}
-      <p className="muted">Timed exam histories: {tests.length} saved. Mini-drills can reuse questions; repeated accuracy alone does not prove mastery.</p>
+      <p className="muted">These counts include saved mini-drills and at most 10 recent timed exams. Questions can repeat; observed accuracy is not verified mastery or an official scaled score.</p>
     </section>}
     {view==="plan"&&!loading&&<section className="card" style={{display:"grid",gap:17}}>
       <h3><ClipboardList size={18}/> {LABELS[exam]} study plan</h3>
@@ -221,27 +227,45 @@ export function ExamLearningWorkspace({
     {view==="review"&&!loading&&<section className="card" style={{display:"grid",gap:14}}>
       <h3><BrainCircuit size={18}/> Review your mistakes</h3>
       <p className="muted">Read explanations from completed {LABELS[exam]} work. Correct answers are only available after submission.</p>
-      <div className="practice-options">
-        <button className="btn ghost" disabled={busy||!recent.some(r=>r.reviewAvailable)}
-          onClick={()=>void loadReview("practice")}>Latest section-practice review</button>
-        <button className="btn ghost" disabled={busy||tests.length===0}
-          onClick={()=>void loadReview("exam")}>Latest timed exam review</button>
+      <div className="grid" style={{gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,290px),1fr))"}}>
+        <div style={{display:"grid",gap:10,alignContent:"start"}}>
+          <h4>Completed section drills</h4>
+          {!recent.length&&<p className="muted">No completed drills yet.</p>}
+          {recent.map(item=><div key={item.id} className="range-visual">
+            <div><strong>{EXTRA_LABELS[item.section]}</strong>
+              <p className="muted">{new Date(item.date).toLocaleDateString()} · {item.correct}/{item.total} correct</p></div>
+            <button className="btn ghost small" disabled={busy||!item.reviewAvailable}
+              onClick={()=>void loadReview("practice",item.id)}>
+              {item.reviewAvailable?"Review section":"Review unavailable"}</button>
+          </div>)}
+        </div>
+        <div style={{display:"grid",gap:10,alignContent:"start"}}>
+          <h4>Completed timed exams</h4>
+          {!tests.length&&<p className="muted">No completed timed exams yet.</p>}
+          {tests.map(item=><div key={item.id} className="range-visual">
+            <div><strong>{new Date(item.completedAt).toLocaleDateString()}</strong>
+              <p className="muted">{item.correct}/{item.total} correct · {item.sections.map(x=>EXTRA_LABELS[x.section]).join(" / ")}</p></div>
+            <button className="btn ghost small" disabled={busy}
+              onClick={()=>void loadReview("exam",item.id)}>Review timed exam</button>
+          </div>)}
+        </div>
       </div>
-      {reviewQuestions&&<>
+      {reviewQuestions&&<section aria-label={reviewLabel} style={{display:"grid",gap:10}}>
         <h4>{reviewLabel}: {reviewQuestions.filter(q=>!q.isCorrect).length} missed of {reviewQuestions.length}</h4>
         {reviewQuestions.filter(q=>!q.isCorrect).map((q,index)=>
           <details className="review-item" key={q.id}>
-            <summary>Question {index+1} · {q.skill}</summary>
+            <summary>Question {index+1} · {EXTRA_LABELS[q.section]} · {q.skill}</summary>
             {q.passage&&<p className="passage">{q.passage}</p>}
             <p>{q.prompt}</p>
             <p>Your answer: {q.selected<0?"Unanswered":q.options[q.selected]}</p>
             <p>Correct answer: {q.options[q.correct]}</p>
             <p className="explanation">{q.explanation}</p>
+            <button className="btn ghost small" onClick={()=>openPractice(q.section)}>Practice this section</button>
           </details>)}
-        {reviewQuestions.every(q=>q.isCorrect)&&<p className="muted">All questions in this review were correct.</p>}
-      </>}
+        {reviewQuestions.every(q=>q.isCorrect)&&<p className="muted">Every question in this attempt was correct.</p>}
+      </section>}
       {!reviewQuestions&&!recent.length&&!tests.length&&
-        <p className="muted">No completed practice yet. Finish a section to build your mistake review.</p>}
+        <p className="muted">Finish a practice section or timed exam to create a review.</p>}
     </section>}
   </div>;
 }

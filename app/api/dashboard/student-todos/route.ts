@@ -28,7 +28,7 @@ export async function GET(){
             .map(item=>({assignmentId:item.assignmentId})),
         } satisfies StudentTodoRoom;
       }catch{return null;} // Membership may have changed after listing.
-    }))).filter((room):room is StudentTodoRoom=>room!==null);
+    }))).flatMap(room=>room===null?[]:[room]);
     const snapshot=buildStudentClassroomTodos(rooms,new Date().toISOString());
     return json({todos:snapshot.todos.slice(0,8),
       openCount:snapshot.openCount,closedCount:snapshot.closedCount,

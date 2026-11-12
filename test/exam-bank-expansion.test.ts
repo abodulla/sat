@@ -11,7 +11,8 @@ test("six exam sections now each contain eight distinct original formative quest
   assert.equal(EXTRA_QUESTIONS_V2.length,24);
   assert.equal(EXTRA_QUESTIONS.length,48);
   assert.equal(new Set(EXTRA_QUESTIONS.map(item=>item.id)).size,48);
-  assert.equal(new Set(EXTRA_QUESTIONS.map(item=>item.prompt)).size,48);
+  // Generic stems may repeat, but the passage-plus-stem pair must be distinct.
+  assert.equal(new Set(EXTRA_QUESTIONS.map(item=>item.passage+" :: "+item.prompt)).size,48);
   for(const exam of ["est-i","act"] as const){
     for(const section of EXTRA_SECTIONS[exam]){
       const bank=EXTRA_QUESTIONS.filter(q=>q.exam===exam&&q.section===section);

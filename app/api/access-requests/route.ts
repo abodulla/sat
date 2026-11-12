@@ -19,7 +19,7 @@ export async function POST(req:NextRequest){
     const account=await loggedInAccount();
     if(!account)return fail("Sign in required.",401);
     const input=await body(req,2048);
-    if(!canRequestStaffRole(account.role,input.role))
+    if(!canRequestStaffRole(account.role??"student",input.role))
       return fail("This role cannot be requested from your current account.",403);
     const prior=await readStaffRequest(account.id);
     if(prior?.status==="pending")

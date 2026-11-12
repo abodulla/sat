@@ -10,7 +10,7 @@ const id="123e4567-e89b-42d3-a456-426614174000";
 const command=resolve("scripts/setup-local-admin.mjs");
 function launch(root:string,email:string,env:Record<string,string>={}){
   return spawnSync(process.execPath,[command,"--email="+email],{
-    cwd:root,encoding:"utf8",env:{PATH:process.env.PATH??"",SystemRoot:process.env.SystemRoot??"",...env},
+    cwd:root,encoding:"utf8",env:{...process.env,...env},
   });
 }
 test("bootstrap a registered primary admin in private local file-backed storage",async()=>{

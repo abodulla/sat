@@ -66,7 +66,7 @@ export async function listPendingStaffRequests(canManageAdmins:boolean){
     return {id,email:account.email,name:account.name,currentRole,
       requestedRole:request.role,requestedAt:request.requestedAt} satisfies PendingStaffRequest;
   }));
-  const pending=candidates.filter((record):record is PendingStaffRequest=>record!==null)
+  const pending=candidates.flatMap(record=>record===null?[]:[record])
     .sort((a,b)=>b.requestedAt.localeCompare(a.requestedAt));
   return {requests:pending.slice(0,25),hasMore:pending.length>25||refs.length>250,
     note:"Pending requests are shown only to authorized administrators. Only the primary admin can approve administrator access."};

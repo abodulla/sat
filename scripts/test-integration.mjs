@@ -326,10 +326,9 @@ try {
   });
   assert.equal(student.user.role, "student");
   assert.equal(student.user.preferredExam, "sat");
-  await request("/api/auth/track", {user:"guest",method:"POST",status:401,body:{preferredExam:"act"}});
-  const switched=await request("/api/auth/track",{user:"student",method:"POST",body:{preferredExam:"act"}});
-  assert.equal(switched.user.preferredExam,"act");
-  assert.equal((await request("/api/auth/me",{user:"student"})).user.preferredExam,"act");
+  await request("/api/auth/track", {user:"guest",method:"POST",status:401,body:{preferredExam:"sat"}});
+  await request("/api/auth/track",{user:"student",method:"POST",status:400,body:{preferredExam:"act"}});
+  assert.equal((await request("/api/auth/me",{user:"student"})).user.preferredExam,"sat");
   await request("/api/auth/track",{user:"student",method:"POST",body:{preferredExam:"sat"}});
   assert.ok(!("passwordHash" in student.user));
 
@@ -376,7 +375,7 @@ try {
   await request("/api/auth/register",{
     method:"POST",user:"invite-probe",status:201,
     body:{name:"Invite Security Probe",email:"invite-probe@example.test",
-      password:"security-probe-password",role:"student",preferredExam:"act"},
+      password:"security-probe-password",role:"student",preferredExam:"sat"},
   });
   const blocked=await request("/api/auth/activate-instructor",{
     method:"POST",user:"invite-probe",status:403,
@@ -436,154 +435,6 @@ try {
       method:"POST",user:"admin",body:{email:`${user}@example.test`,role},
     });
   }
-  // EST I / ACT drills: role-scoped histories and private answer keys.
-  await request("/api/extra-exams?exam=act&section=english",{
-    user:"guest",status:401,
-  });
-  await request("/api/admin/overview",{user:"guest",status:401});
-  await request("/api/admin/overview",{user:"student",status:403});
-  await request("/api/admin/overview",{user:"teacher",status:403});
-  const estQuestions=await request("/api/extra-exams?exam=est-i&section=literacy",{
-    user:"student",
-  });
-  assert.equal(estQuestions.questions.length,8);
-  assert.equal(estQuestions.progress.exam,"est-i");
-  assert.equal(estQuestions.progress.sessions,0);
-  assert.ok(estQuestions.progress.sections.every(section=>section.accuracy===null));
-  assert.ok(estQuestions.questions.every(q=>
-    !("correct" in q) && !("explanation" in q)));
-  await request("/api/extra-exams?exam=est-i&section=science",{
-    user:"student",status:400,
-  });
-  await request("/api/extra-exams",{
-    method:"POST",user:"student",status:400,
-    body:{exam:"est-i",section:"literacy",seconds:20,
-      answers:{"not-an-original-question":1}},
-  });
-  const estSaved=await request("/api/extra-exams",{
-    method:"POST",user:"student",status:201,
-    body:{exam:"est-i",section:"literacy",seconds:42,
-      answers:Object.fromEntries(estQuestions.questions.map(q=>[q.id,0]))},
-  });
-  assert.equal(estSaved.review.length,8);
-  assert.equal(estSaved.attempt.total,8);
-  assert.equal(estSaved.progress.sessions,1);
-  const estLiteracy=estSaved.progress.sections.find(section=>section.section==="literacy");
-  assert.equal(estLiteracy.sessions,1);
-  assert.equal(estLiteracy.total,8);
-  assert.equal(estLiteracy.accuracy,Math.round(estSaved.attempt.correct/8*100));
-  assert.ok(estSaved.review.every(q=>"correct" in q && q.explanation));
-  assert.equal(
-    (await request("/api/extra-exams?exam=est-i&section=literacy",{
-      user:"student",
-    })).recentAttempts.length,1,
-  );
-  const teacherEst=await request("/api/extra-exams?exam=est-i&section=literacy",{
-    user:"teacher",
-  });
-  assert.equal(teacherEst.recentAttempts.length,0);
-  assert.equal(teacherEst.progress.sessions,0);
-  const estList=await request("/api/extra-exams?exam=est-i&section=literacy",{
-    user:"student",
-  });
-  assert.equal(estList.progress.sessions,1);
-  assert.equal(estList.progress.sections.find(section=>section.section==="math").accuracy,null);
-  assert.equal(estList.recentAttempts[0].reviewAvailable,true);
-  assert.equal(estList.recentAttempts[0].id,estSaved.attempt.id);
-  assert.ok(!("review" in estList.recentAttempts[0]),
-    "The history list must not return hidden answer keys.");
-  const estReview=await request(
-    "/api/extra-exams?attemptId="+encodeURIComponent(estSaved.attempt.id),{
-      user:"student",
-    });
-  assert.equal(estReview.attempt.id,estSaved.attempt.id);
-  assert.equal(estReview.review.length,8);
-  assert.ok(estReview.review.every(q=>typeof q.explanation==="string"));
-  assert.ok(!("review" in estReview.attempt));
-
-  // Real-provider transport is exercised against a local isolated fixture.
-  // Only authenticated, exam-scoped original lessons or completed attempts
-  // can be used; a browser-supplied score or answer key cannot be trusted.
-  await request("/api/exam-tutor",{status:401});
-  assert.equal((await request("/api/exam-tutor",{user:"student"})).modelConnected,true);
-  await request("/api/exam-tutor",{
-    method:"POST",status:401,
-    body:{exam:"est-i",mode:"lesson",lessonId:"est-lit-transitions"},
-  });
-  await request("/api/exam-tutor",{
-    method:"POST",user:"student",status:400,
-    body:{exam:"sat",mode:"lesson",lessonId:"est-lit-transitions"},
-  });
-  await request("/api/exam-tutor",{
-    method:"POST",user:"student",status:400,
-    body:{exam:"est-i",mode:"lesson",lessonId:"act-read-inference"},
-  });
-  await request("/api/exam-tutor",{
-    method:"POST",user:"student",status:400,
-    body:{exam:"act",mode:"lesson",lessonId:"act-read-inference",question:"a".repeat(451)},
-  });
-  const tutorBefore=modelRequests.length;
-  const estLessonTutor=await request("/api/exam-tutor",{
-    method:"POST",user:"student",
-    body:{exam:"est-i",mode:"lesson",lessonId:"est-lit-transitions",
-      question:"Explain how to spot a contrast."},
-  });
-  assert.equal(estLessonTutor.exam,"est-i");
-  assert.equal(estLessonTutor.skill,"Transitions");
-  assert.equal(estLessonTutor.modelBacked,true);
-  assert.match(estLessonTutor.answer,/original skill/i);
-  assert.deepEqual(modelRequests.slice(tutorBefore).map(x=>x.toolChoice),["tutor"]);
-  assert.equal(modelRequests[tutorBefore].reviewed,null,
-    "Unsubmitted practice answers are not available to skill-only tutoring.");
-  const estReviewTutor=await request("/api/exam-tutor",{
-    method:"POST",user:"student",
-    body:{exam:"est-i",mode:"review",source:"practice",
-      attemptId:estSaved.attempt.id,questionId:estSaved.review[0].id,
-      correct:"forged-browser-answer-key",question:"Explain my completed answer."},
-  });
-  assert.equal(estReviewTutor.exam,"est-i");
-  assert.equal(estReviewTutor.skill,estSaved.review[0].skill);
-  assert.equal(modelRequests.at(-1).reviewed.correct,
-    estSaved.review[0].options[estSaved.review[0].correct],
-    "The AI sees only the server-confirmed correct answer.");
-  await request("/api/exam-tutor",{
-    method:"POST",user:"teacher",status:404,
-    body:{exam:"est-i",mode:"review",source:"practice",
-      attemptId:estSaved.attempt.id,questionId:estSaved.review[0].id},
-  });
-  await request("/api/exam-tutor",{
-    method:"POST",user:"student",status:404,
-    body:{exam:"act",mode:"review",source:"practice",
-      attemptId:estSaved.attempt.id,questionId:estSaved.review[0].id},
-  });
-  await request("/api/exam-tutor",{
-    method:"POST",user:"student",status:400,
-    body:{exam:"est-i",mode:"review",source:"active",
-      attemptId:estSaved.attempt.id,questionId:estSaved.review[0].id},
-  });
-  await request("/api/exam-tutor",{
-    method:"POST",user:"student",status:404,
-    body:{exam:"est-i",mode:"review",source:"practice",
-      attemptId:estSaved.attempt.id,questionId:"nonexistent-question"},
-  });
-  await request("/api/extra-exams?attemptId="+estSaved.attempt.id,{
-    user:"teacher",status:404,
-  });
-  await request("/api/extra-exams?attemptId="+estSaved.attempt.id,{
-    user:"guest",status:401,
-  });
-  await request("/api/extra-exams?attemptId=invalid",{
-    user:"student",status:400,
-  });
-  await request("/api/extra-exams?attemptId=123e4567-e89b-42d3-a456-426614174099",{
-    user:"student",status:404,
-  });
-  const actQuestions=await request("/api/extra-exams?exam=act&section=science",{
-    user:"student",
-  });
-  assert.equal(actQuestions.questions.length,8);
-  assert.ok(actQuestions.questions.every(q=>!("correct" in q)));
-
   // Admin authorization must apply on the server, not only in the sidebar.
   const adminSession=await request("/api/auth/login",{
     method:"POST",user:"admin",status:200,
@@ -591,11 +442,6 @@ try {
   });
   assert.equal(adminSession.user.role,"admin");
   assert.equal((await request("/api/auth/me",{user:"admin"})).user.role,"admin");
-  await request("/api/exam-tutor",{user:"admin",status:403});
-  await request("/api/exam-tutor",{
-    method:"POST",user:"admin",status:403,
-    body:{exam:"act",mode:"lesson",lessonId:"act-read-inference"},
-  });
   const adminHealth=await request("/api/admin/overview",{user:"admin"});
   assert.equal(adminHealth.accountRole,"admin");
   assert.equal(adminHealth.canManageAdmins,true);
@@ -630,13 +476,6 @@ try {
   await request("/api/agent",{
     method:"POST",user:"admin",status:403,
     body:{goal:"Analyze my SAT progress",history:[]},
-  });
-  await request("/api/extra-exams?exam=act&section=english",{
-    user:"admin",status:403,
-  });
-  await request("/api/extra-exams",{
-    method:"POST",user:"admin",status:403,
-    body:{exam:"act",section:"english",seconds:15,answers:{}},
   });
   await request("/api/classrooms",{
     method:"POST",user:"admin",status:403,
@@ -752,219 +591,6 @@ try {
     "Separate accounts must expose only their own progress to the model.");
   assert.equal((await request("/api/workspace",{user:"teacher"})).data.name,
     "Teacher One Private");
-
-  // Independent EST I and Enhanced ACT timed-workflow acceptance.
-  // These use new private storage keys; existing SAT workspace and legacy
-  // EST/ACT mini-drill history remain unchanged.
-  await request("/api/exam-tracks?exam=est-i",{status:401});
-  await request("/api/exam-tracks?exam=act",{user:"admin",status:403});
-  await request("/api/exam-tracks?exam=sat",{user:"student",status:400});
-  const estStart=await request("/api/exam-tracks",{
-    method:"POST",user:"student",
-    body:{action:"start",exam:"est-i"},
-  });
-  const est=estStart.active;
-  assert.equal(est.exam,"est-i");
-  assert.deepEqual(est.sections.map(item=>item.section),["literacy","math"]);
-  assert.equal(est.active.questions.length,8);
-  assert.ok(est.active.questions.every(item=>
-    !("correct" in item)&&!("explanation" in item)));
-  const estResume=(await request("/api/exam-tracks?exam=est-i",{
-    user:"student",
-  })).active;
-  assert.equal(estResume.id,est.id,
-    "Reopening EST I must keep the same timed session.");
-  const estQ=est.active.questions[0].id;
-  await request("/api/exam-tracks",{
-    method:"POST",user:"student",
-    body:{action:"save",exam:"est-i",sessionId:est.id,
-      sectionIndex:0,questionId:estQ,answer:1},
-  });
-  await request("/api/exam-tracks",{
-    method:"POST",user:"teacher",status:404,
-    body:{action:"save",exam:"est-i",sessionId:est.id,
-      sectionIndex:0,questionId:estQ,answer:3},
-  });
-  await request("/api/exam-tracks",{
-    method:"POST",user:"student",status:409,
-    body:{action:"save",exam:"est-i",sessionId:est.id,
-      sectionIndex:1,questionId:estQ,answer:1},
-  });
-  assert.equal((await request("/api/exam-tracks?exam=est-i",{
-    user:"student",
-  })).active.active.answers[estQ],1);
-  const estKey=storagePrefix+"exam-track:active:"+student.user.id+":est-i";
-  const estStored=JSON.parse(values.get(estKey));
-  estStored.sections[0].startedAt=new Date(Date.now()-11*60_000).toISOString();
-  values.set(estKey,JSON.stringify(estStored));
-  await request("/api/exam-tracks",{
-    method:"POST",user:"student",status:409,
-    body:{action:"save",exam:"est-i",sessionId:est.id,
-      sectionIndex:0,questionId:est.active.questions[1].id,answer:3},
-  });
-  const estNext=await request("/api/exam-tracks",{
-    method:"POST",user:"student",
-    body:{action:"submit",exam:"est-i",sessionId:est.id,sectionIndex:0},
-  });
-  assert.equal(estNext.active.sectionIndex,1);
-  assert.equal(estNext.active.active.section,"math");
-  const sameEstModule=await request("/api/exam-tracks",{
-    method:"POST",user:"student",
-    body:{action:"submit",exam:"est-i",sessionId:est.id,sectionIndex:0},
-  });
-  assert.equal(sameEstModule.active.sectionIndex,1,
-    "Duplicate EST submission must not skip the next section.");
-  const estFinished=await request("/api/exam-tracks",{
-    method:"POST",user:"student",
-    body:{action:"submit",exam:"est-i",sessionId:est.id,sectionIndex:1},
-  });
-  assert.equal(estFinished.active,null);
-  assert.equal(estFinished.result.summary.total,16);
-  const timedTutor=await request("/api/exam-tutor",{
-    method:"POST",user:"student",
-    body:{exam:"est-i",mode:"review",source:"timed",attemptId:est.id,
-      questionId:estFinished.result.reviews[0].items[0].id},
-  });
-  assert.equal(timedTutor.exam,"est-i");
-  assert.equal(modelRequests.at(-1).mode,"review");
-  await request("/api/exam-tutor",{
-    method:"POST",user:"teacher",status:404,
-    body:{exam:"est-i",mode:"review",source:"timed",attemptId:est.id,
-      questionId:estFinished.result.reviews[0].items[0].id},
-  });
-  assert.equal(estFinished.result.reviews[0].items[0].selected,1);
-  assert.equal(estFinished.result.reviews[0].items[1].selected,-1,
-    "Expired EST section must use only previously autosaved answers.");
-  const estFinishedAgain=await request("/api/exam-tracks",{
-    method:"POST",user:"student",
-    body:{action:"submit",exam:"est-i",sessionId:est.id,sectionIndex:1},
-  });
-  assert.equal(estFinishedAgain.result.summary.id,est.id);
-  assert.equal((await request("/api/exam-tracks?exam=est-i",{
-    user:"student",
-  })).history.length,1);
-  await request("/api/exam-tracks?exam=est-i&attemptId="+est.id,{
-    user:"teacher",status:404,
-  });
-  assert.equal((await request("/api/exam-tracks?exam=est-i&attemptId="+est.id,{
-    user:"student",
-  })).result.reviews.length,2);
-  const actStarted=await request("/api/exam-tracks",{
-    method:"POST",user:"student",
-    body:{action:"start",exam:"act",includeScience:true},
-  });
-  const act=actStarted.active;
-  assert.deepEqual(act.sections.map(item=>item.section),
-    ["english","math","reading","science"]);
-  assert.notEqual(act.id,est.id);
-  assert.equal((await request("/api/exam-tracks?exam=est-i",{
-    user:"student",
-  })).history.length,1,
-  "Starting ACT must not overwrite EST I history.");
-  for(let sectionIndex=0;sectionIndex<4;sectionIndex++){
-    const next=await request("/api/exam-tracks",{
-      method:"POST",user:"student",
-      body:{action:"submit",exam:"act",sessionId:act.id,sectionIndex},
-    });
-    if(sectionIndex<3)assert.equal(next.active.sectionIndex,sectionIndex+1);
-    else {
-      assert.equal(next.active,null);
-      assert.equal(next.result.summary.total,32);
-      assert.equal(next.result.summary.sections[3].section,"science");
-    }
-  }
-  assert.equal((await request("/api/exam-tracks?exam=act",{
-    user:"student",
-  })).history[0].id,act.id);
-  const secondAct=(await request("/api/exam-tracks",{
-    method:"POST",user:"student",
-    body:{action:"start",exam:"act",includeScience:false},
-  })).active;
-  assert.equal(secondAct.sections.length,3);
-  assert.equal((await request("/api/exam-tracks?exam=est-i",{
-    user:"student",
-  })).history.length,1);
-
-  // User-scoped independent EST/ACT learning plans, never SAT workspace fields.
-  await request("/api/exam-study?exam=est-i",{status:401});
-  await request("/api/exam-study?exam=act",{user:"admin",status:403});
-  await request("/api/exam-study?exam=sat",{user:"student",status:400});
-  const freshEstStudy=await request("/api/exam-study?exam=est-i",{user:"student"});
-  assert.equal(freshEstStudy.study.weeklyMinutes,120);
-  assert.deepEqual(freshEstStudy.study.completed,{});
-  await request("/api/exam-study",{
-    method:"POST",user:"student",status:400,
-    body:{exam:"est-i",action:"complete",section:"science"},
-  });
-  await request("/api/exam-study",{
-    method:"POST",user:"student",status:400,
-    body:{exam:"act",action:"goal",weeklyMinutes:"180"},
-  });
-  const savedStudy=await request("/api/exam-study",{
-    method:"POST",user:"student",
-    body:{exam:"est-i",action:"goal",weeklyMinutes:180},
-  });
-  assert.equal(savedStudy.study.weeklyMinutes,180);
-  const finishedStudy=await request("/api/exam-study",{
-    method:"POST",user:"student",
-    body:{exam:"est-i",action:"complete",section:"literacy"},
-  });
-  assert.ok(finishedStudy.study.completed.literacy);
-  assert.equal((await request("/api/exam-study?exam=est-i",{user:"teacher"}))
-    .study.weeklyMinutes,120,"Instructor study plans must remain separate.");
-  assert.equal((await request("/api/exam-study?exam=act",{user:"student"}))
-    .study.weeklyMinutes,120,"ACT must not inherit the EST I goal.");
-  assert.deepEqual((await request("/api/exam-study?exam=act",{user:"student"}))
-    .study.completed,{},"ACT must not inherit EST I completion records.");
-  const resetStudy=await request("/api/exam-study",{
-    method:"POST",user:"student",
-    body:{exam:"est-i",action:"reset",section:"literacy"},
-  });
-  assert.equal(resetStudy.study.completed.literacy,undefined);
-  assert.equal((await request("/api/exam-study?exam=est-i",{user:"student"}))
-    .study.weeklyMinutes,180,"Study goals must survive reload.");
-  assert.equal((await request("/api/workspace",{user:"student"}))
-    .data.studyGoalMinutes,45,"Independent EST/ACT plans must not mutate SAT workspace goals.");
-
-  // Independent original skill lessons are account- and exam-scoped, unlike
-  // SAT's unrelated score goals and classroom activities.
-  await request("/api/exam-study",{
-    method:"POST",user:"student",status:400,
-    body:{exam:"est-i",action:"lesson-complete",lessonId:"act-eng-concise"},
-  });
-  await request("/api/exam-study",{
-    method:"POST",user:"student",status:400,
-    body:{exam:"act",action:"lesson-complete",lessonId:"__proto__"},
-  });
-  const savedEstLesson=await request("/api/exam-study",{
-    method:"POST",user:"student",
-    body:{exam:"est-i",action:"lesson-complete",lessonId:"est-math-functions"},
-  });
-  assert.ok(savedEstLesson.study.lessons["est-math-functions"]);
-  assert.equal(savedEstLesson.study.completed.math,undefined,
-    "Reviewing a lesson is not equivalent to finishing a whole subject.");
-  const savedActLesson=await request("/api/exam-study",{
-    method:"POST",user:"student",
-    body:{exam:"act",action:"lesson-complete",lessonId:"act-read-inference"},
-  });
-  assert.ok(savedActLesson.study.lessons["act-read-inference"]);
-  assert.equal((await request("/api/exam-study?exam=est-i",{user:"student"}))
-    .study.lessons["act-read-inference"],undefined,
-    "ACT lessons cannot appear in EST I records.");
-  assert.equal((await request("/api/exam-study?exam=act",{user:"student"}))
-    .study.lessons["est-math-functions"],undefined,
-    "EST I lessons cannot appear in ACT records.");
-  assert.deepEqual((await request("/api/exam-study?exam=est-i",{user:"teacher"}))
-    .study.lessons,{},"Instructors must not see another account's lesson completion.");
-  const resetLesson=await request("/api/exam-study",{
-    method:"POST",user:"student",
-    body:{exam:"est-i",action:"lesson-reset",lessonId:"est-math-functions"},
-  });
-  assert.equal(resetLesson.study.lessons["est-math-functions"],undefined);
-  assert.ok((await request("/api/exam-study?exam=act",{user:"student"}))
-    .study.lessons["act-read-inference"],
-    "Resetting an EST I lesson cannot reset ACT lessons.");
-
 
   // Automatic private recovery snapshots: daily, bounded and strictly scoped.
   await request("/api/workspace/backups",{status:401});

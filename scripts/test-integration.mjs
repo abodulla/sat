@@ -446,6 +446,12 @@ try {
   assert.equal(auditLookup.audit[0].beforeRole,"student");
   assert.equal(auditLookup.audit[0].afterRole,"instructor");
   assert.equal(auditLookup.audit[0].actorId,adminId);
+  await request("/api/admin/activity",{user:"guest",status:401});
+  await request("/api/admin/activity",{user:"student",status:403});
+  await request("/api/admin/activity",{user:"teacher",status:403});
+  const activityBeforeAdminPromotion=await request("/api/admin/activity",{user:"admin"});
+  assert.ok(activityBeforeAdminPromotion.events.some(event=>
+    event.targetName==="Test Teacher"&&event.afterRole==="instructor"));
   assert.ok(!("adminAudit" in auditLookup.user));
   assert.ok(!("passwordHash" in auditLookup.user));
   assert.ok(!("adminAudit" in (await request("/api/auth/me",{user:"teacher"})).user));

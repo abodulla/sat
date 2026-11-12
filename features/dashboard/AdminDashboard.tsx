@@ -15,8 +15,13 @@ type RecentAccount={id:string;name:string;email:string;role:string};
 type AccountDirectory={users:RecentAccount[];totalIndexed:number;note:string};
 type PendingRequest={id:string;email:string;name:string;currentRole:string;requestedRole:"instructor"|"admin";requestedAt:string};
 type ApprovalsInbox={requests:PendingRequest[];hasMore:boolean};
+type AdminActivityEvent={id:string;at:string;targetName:string;actorRef:string;
+  beforeRole:string;afterRole:string;changedFields:string[]};
+type ActivitySnapshot={events:AdminActivityEvent[];scannedChangeCount:number;
+  accountsInspected:number;hasMore:boolean;note:string};
 type AdminData={overview:AdminOverviewData;directory:AccountDirectory|null;directoryError:string;
-  approvals:ApprovalsInbox|null;approvalsError:string;};
+  approvals:ApprovalsInbox|null;approvalsError:string;
+  activity:ActivitySnapshot|null;activityError:string;};
 async function loadAdminData(signal:AbortSignal):Promise<AdminData>{
   const overview=await dashboardJson<AdminOverviewData>("/api/admin/overview",signal);
   let directory:AccountDirectory|null=null,directoryError="";
@@ -25,7 +30,10 @@ async function loadAdminData(signal:AbortSignal):Promise<AdminData>{
   let approvals:ApprovalsInbox|null=null,approvalsError="";
   try{approvals=await dashboardJson<ApprovalsInbox>("/api/admin/access-requests",signal);}
   catch(error){if(!signal.aborted)approvalsError=error instanceof Error?error.message:"Approvals unavailable.";}
-  return {overview,directory,directoryError,approvals,approvalsError};
+  let activity:ActivitySnapshot|null=null,activityError="";
+  try{activity=await dashboardJson<ActivitySnapshot>("/api/admin/activity",signal);}
+  catch(error){if(!signal.aborted)activityError=error instanceof Error?error.message:"Activity unavailable.";}
+  return {overview,directory,directoryError,approvals,approvalsError,activity,activityError};
 }
 const storageStatus=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Connected":"Unavailable";
 const configStatus=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Configured":"Not configured";
@@ -35,6 +43,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
   const directory=data?.directory;
   const adminAccess=data?.overview.canManageAdmins;
   const approvals=data?.approvals;
+  const activity=data?.activity;
   return <div className="dash-page dash-page--admin">
     <DashboardHeader tone="admin" eyebrow="ADMIN / SAT STUDIO"
       title="Platform control center"
@@ -94,6 +103,26 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
         </div>:<p className="dash-empty">No staff requests are waiting for your approval.</p>}
       <p className="dash-subtext">Approval is never automatic. Only the primary administrator can approve new admins.
         AI service: {configStatus(services?.aiAgentConfigured)}.</p>
+    </DashboardPanel>
+    <DashboardPanel title="Recent permission changes"
+      detail="Verified administrative updates on recently indexed accounts only"
+      action={<button type="button" className="btn ghost small" onClick={refresh} disabled={loading}>
+        <RefreshCcw size={15}/> Refresh</button>}>
+      {loading?<p className="dash-empty" role="status">Loading account activity…</p>:
+       !activity?<p className="dash-warning" role="alert">{data?.activityError||"Activity unavailable."}</p>:
+       activity.events.length?<div className="dash-list">
+        {activity.events.map(event=><div key={event.id} className="dash-list__row">
+          <div className="dash-list__avatar"><ShieldCheck size={19}/></div>
+          <div className="dash-list__main"><strong>{event.targetName}</strong>
+            <p>{event.changedFields.includes("role")
+              ?`Access: ${event.beforeRole} → ${event.afterRole}`:"Display name updated"}</p>
+            <p><time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time>
+              {" · "}Admin {event.actorRef}…</p>
+          </div>
+        </div>)}
+       </div>:<p className="dash-empty">No recent permission changes among indexed accounts.</p>}
+      <p className="dash-subtext">This view is limited to recently indexed accounts and is not a complete security log.
+        {activity?.hasMore?" Older indexed accounts may contain additional changes.":""}</p>
     </DashboardPanel>
   </div>;
 }

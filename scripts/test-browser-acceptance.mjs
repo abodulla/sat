@@ -473,6 +473,21 @@ export async function runSatBrowserAcceptance({
     await restorePage.getByRole("heading",{
       name:"Completed EST I exam review",
     }).waitFor();
+    // Timed exam results must feed the independent EST I dashboard and review.
+    await restorePage.getByRole("tab",{name:"Analytics"}).click();
+    await restorePage.getByRole("heading",{name:"EST I section analytics"}).waitFor();
+    await restorePage.getByText("1 recent timed sections",{exact:false}).first().waitFor();
+    await restorePage.getByRole("tab",{name:"Mistakes & review"}).click();
+    await restorePage.getByRole("button",{name:"Review timed exam"}).first().click();
+    await restorePage.getByRole("region",{name:/Timed exam/}).waitFor();
+    await restorePage.getByRole("tab",{name:"Study plan"}).click();
+    await restorePage.getByLabel("Weekly study time").selectOption("180");
+    await restorePage.waitForFunction(async()=>{
+      const response=await fetch("/api/exam-study?exam=est-i",{
+        headers:{"X-SAT-Request":"1"},cache:"no-store",
+      });
+      return response.ok&&(await response.json()).study?.weeklyMinutes===180;
+    },null,{timeout:15000,polling:400});
     await enterExam(restorePage,"act");
     await restorePage.getByRole("tab",{name:"Timed exam"}).click();
     await restorePage.getByRole("heading",{

@@ -16,3 +16,10 @@ EST I and ACT contain only short independently authored practice banks. They do 
 The EST I and ACT learning dashboards now combine saved mini-drill answers and **recent** timed-section records for each subject, keeping the two evidence sources visible separately. Sections with no recorded answers are recommended first; otherwise the lowest measured combined accuracy is prioritized. This is an educational practice indicator, **not a calibrated score, official exam prediction or evidence of mastery**. The drill and timed histories have separate retention limits, and the same original questions may appear multiple times.
 
 The Mistakes & Review screen can reopen multiple saved section-drill and timed-exam attempts, subject to private owner-only review lookup. The active exam continues to keep answer keys secret until submission. No existing SAT, EST I or ACT history is migrated or deleted.
+
+## Original practice-bank expansion (November 12)
+The independent EST I and Enhanced ACT formative question banks now have **eight** original questions per section (48 total across six sections), rather than four per section. New questions reuse the skill taxonomy linked to original lessons. This remains **short practice**, not a full-length EST I or ACT exam or an official scaled-score estimator.
+
+New timed attempts snapshot the expanded eight-question section bank and scaled educational timers (EST I Literacy 10 min, Math 12 min; ACT English 6 min, Math 10 min, Reading 10 min, optional Science 8 min). Previously created modern sessions preserve their **pinned questions and limits** and previous graded attempts remain available. The older pre-snapshot legacy format still uses its historical fallback behavior.
+
+Browser-facing exam metadata and lesson modules are separated from private question-answer bank modules. The service continues stripping answer keys and explanations from active practice responses. Review still appears only after submission; question-bank secrecy must also be checked in the compiled browser assets before public deployment.

@@ -18,8 +18,10 @@ and deploy to production once per approved release batch.
 
 ## Release order — SAT first
 
-SAT completion now blocks new EST I or ACT expansion. Preserve all already committed
-EST/ACT code without expanding it until the following SAT acceptance criteria pass.
+SAT reliability and release checks still control the next production deployment.
+The new EST I and ACT *short timed practice* workflows are implemented on dev
+but are not advertised as full-length exam-equivalent products. Existing
+student data and original SAT features remain unchanged.
 
 ### SAT exam and learning gates
 
@@ -51,12 +53,24 @@ Board scoring or its proprietary adaptive algorithm. Never present its raw accur
 as a scaled SAT prediction. Existing exams, progress and the other exam tools remain
 intact while SAT gets priority.
 
+## Separate EST I and Enhanced ACT workflows — independent short simulations
+
+- [x] Remove the duplicate combined EST/ACT page from primary navigation; add distinct SAT, EST I and ACT exam tracks.
+- [x] Collapse optional secondary study tools into **More Tools** rather than deleting any student data or previously saved results.
+- [x] EST I timed Literacy → Math workflow with server-confirmed answer autosave, section navigation, resume, final private review and account-scoped results.
+- [x] ACT timed English → Math → Reading workflow with optional Science, independent account-scoped session and history.
+- [x] Preserve legacy EST/ACT section mini-drill history in each exam's **Section drills & older history** tab; AI recommendations open the correct track.
+- [x] Isolate student sessions and reject wrong exam/section/question IDs, invalid choices, expired answer saves and unauthorized review access.
+- [x] Unit, API integration and Chromium browser acceptance tests for EST/ACT separate starts, section advancement, restore, optional Science and history isolation.
+- [ ] Expand the original question bank beyond **four questions per section** and implement full-length official-format exam coverage, passage complexity and score validity verification.
+- [ ] Verify EST/ACT workflows against the real hosted storage provider and multiple devices before public launch.
+
 ## Still required for a complete production school platform
 
 - [ ] Confirm a real AI model request succeeds with configured AI Gateway credentials, provider quota and authenticated test user. Isolated provider integration tests are green, but a commercial model's live availability has NOT been verified.
 - [ ] Full administrator account provisioning, verified staff identity, audit logging, recovery, moderated permissions, and student privacy review. The current administrator page is an operational overview only.
 - [ ] Full-length timed EST I: current official outline is Literacy 85 questions/90 minutes and Math 50 questions/75 minutes, with optional essay. Create sufficient original licensed question banks before claiming exam equivalence.
-- [ ] Full-length enhanced ACT: current official core has English 50/35 min, Math 45/50 min, Reading 36/40 min; Science 40/40 min optional. Add full independent items, timer enforcement, section transitions, optional components, and realistic adaptive/non-adaptive settings before claiming simulation.
+- [ ] Full-length enhanced ACT: official core English 50/35, Math 45/50, Reading 36/40 and optional Science 40/40. The short timed section workflow exists; it still needs a complete original bank, realistic passages and full-length validation before being described as a full exam.
 - [ ] Role-by-role browser acceptance tests for registration/login, classroom membership, question authoring, assignments, student submissions, review, and real AI agent actions.
 - [ ] Backups, administrator event logs, retention and recovery, abuse controls, and accessibility/security review at school scale.
 - [ ] Verify production smoke tests for publicly accessible landing page, authentication, storage health, private admin API, exam responses and model-backed agent.

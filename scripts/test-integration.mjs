@@ -810,6 +810,12 @@ try {
   await request("/api/dashboard/student-todos",{user:"admin",status:403});
   const ownerClassrooms = await request("/api/classrooms", { user: "teacher" });
   assert.equal(ownerClassrooms.classrooms[0].pendingRequests, 2);
+  const emptyTeacherReviews=await request("/api/dashboard/instructor-review",{user:"teacher"});
+  assert.equal(emptyTeacherReviews.awaitingFeedback,0);
+  assert.equal(emptyTeacherReviews.rooms.length,1);
+  await request("/api/dashboard/instructor-review",{user:"student",status:403});
+  await request("/api/dashboard/instructor-review",{user:"admin",status:403});
+  await request("/api/dashboard/instructor-review",{user:"guest",status:401});
   assert.equal(pendingList.classrooms[0].pendingRequests,0);
   await request(`/api/classrooms/${room.id}`, { user: "student", status: 403 });
   await request(`/api/classrooms/${room.id}`, {
@@ -1177,6 +1183,11 @@ try {
   assert.equal(results[0].submission.id,results[1].submission.id,
     "Parallel quiz submissions must not create duplicate grade records.");
   assert.equal(submission.submission.total, 3);
+  const reviewsBeforeFeedback=await request("/api/dashboard/instructor-review",{user:"teacher"});
+  assert.equal(reviewsBeforeFeedback.awaitingFeedback,1);
+  assert.equal(reviewsBeforeFeedback.submittedTotal,1);
+  assert.equal(reviewsBeforeFeedback.rooms[0].id,room.id);
+  assert.ok(!("studentName" in reviewsBeforeFeedback.rooms[0]));
   const completedTodos=await request("/api/dashboard/student-todos",{user:"student"});
   assert.equal(completedTodos.openCount,0);
   assert.equal(completedTodos.todos.length,0);
@@ -1242,6 +1253,7 @@ try {
   });
   const withFeedback=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room;
   assert.equal(withFeedback.submissions[0].teacherFeedback,"Review the algebra rule.");
+  assert.equal((await request("/api/dashboard/instructor-review",{user:"teacher"})).awaitingFeedback,0);
   assert.ok(submission.submission.review.every((q) => q.explanation));
   const retransmitted=await request(`/api/classrooms/${room.id}/attempt`, {
     method: "POST",

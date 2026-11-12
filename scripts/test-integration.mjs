@@ -326,6 +326,10 @@ try {
   });
   assert.equal(student.user.role, "student");
   assert.equal(student.user.preferredExam, "sat");
+  const initialStudentTodos=await request("/api/dashboard/student-todos",{user:"student"});
+  assert.deepEqual(initialStudentTodos.todos,[]);
+  assert.equal(initialStudentTodos.openCount,0);
+  await request("/api/dashboard/student-todos",{user:"guest",status:401});
   await request("/api/auth/track",{
     user:"student",method:"POST",status:404,body:{preferredExam:"sat"},
   });
@@ -799,6 +803,11 @@ try {
   ));
   const pendingList = await request("/api/classrooms", { user: "student" });
   assert.equal(pendingList.classrooms[0].status, "pending");
+  const pendingStudentTodos=await request("/api/dashboard/student-todos",{user:"student"});
+  assert.equal(pendingStudentTodos.pendingEnrollmentCount,1);
+  assert.equal(pendingStudentTodos.enrolledCount,0);
+  await request("/api/dashboard/student-todos",{user:"teacher",status:403});
+  await request("/api/dashboard/student-todos",{user:"admin",status:403});
   const ownerClassrooms = await request("/api/classrooms", { user: "teacher" });
   assert.equal(ownerClassrooms.classrooms[0].pendingRequests, 2);
   assert.equal(pendingList.classrooms[0].pendingRequests,0);
@@ -1045,6 +1054,16 @@ try {
   assert.equal(detail.code, null);
   assert.deepEqual(detail.members, []);
   assert.equal(detail.assignments.length, 1);
+  const assignedTodos=await request("/api/dashboard/student-todos",{user:"student"});
+  assert.equal(assignedTodos.openCount,1);
+  assert.equal(assignedTodos.enrolledCount,1);
+  assert.equal(assignedTodos.todos[0].title,"Original practice quiz");
+  assert.equal(assignedTodos.todos[0].roomId,room.id);
+  assert.ok(!("questions" in assignedTodos.todos[0]));
+  assert.ok(!("correct" in assignedTodos.todos[0]));
+  const waitingTodos=await request("/api/dashboard/student-todos",{user:"pending-student"});
+  assert.equal(waitingTodos.openCount,0);
+  assert.equal(waitingTodos.pendingEnrollmentCount,1);
   // Private reports must not leak student results to other classroom members.
   const reportUrl = `/api/classrooms/${room.id}/report`;
   await fileRequest(reportUrl,{status:401});
@@ -1158,6 +1177,9 @@ try {
   assert.equal(results[0].submission.id,results[1].submission.id,
     "Parallel quiz submissions must not create duplicate grade records.");
   assert.equal(submission.submission.total, 3);
+  const completedTodos=await request("/api/dashboard/student-todos",{user:"student"});
+  assert.equal(completedTodos.openCount,0);
+  assert.equal(completedTodos.todos.length,0);
   assert.equal(values.has(privateDraftKey),false,
     "A submitted classroom quiz must clear its private answer draft.");
   await studentSave(firstId,1,"student",400);

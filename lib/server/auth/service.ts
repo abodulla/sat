@@ -13,13 +13,6 @@ import { requestedRole, parseExamTrack } from "../../roles";
 import { indexAccountForAdmin } from "../account-directory";
 import { reject } from "../errors";
 
-/** Legacy entrypoint remains blocked: only admins can grant instructor authority. */
-export async function activateInstructor(
-  _account: Account,
-  _input: Record<string, unknown>,
-) {
-  return reject("Only an administrator can approve instructor accounts.", 403);
-}
 export async function authenticate(
   action: "login" | "register",
   input: Record<string, unknown>,

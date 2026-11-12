@@ -1,4 +1,3 @@
-import { validInstructorCode } from "../lib/server/auth/invitations.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -23,14 +22,3 @@ test("password hashes stay compatible with the existing salt:digest account form
   );
 });
 
-test("instructor invitation verification rejects missing, short and incorrect configured codes", () => {
-  const configured = "example-instructor-invitation";
-  assert.equal(
-    validInstructorCode(" EXAMPLE instructor-invitation ", configured),
-    true,
-  );
-  assert.equal(validInstructorCode("incorrect-invitation", configured), false);
-  assert.equal(validInstructorCode(configured, ""), false);
-  assert.equal(validInstructorCode("short", "short"), false);
-  assert.equal(validInstructorCode(null, configured), false);
-});

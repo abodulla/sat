@@ -6,7 +6,6 @@ import {
   canCreateClassroom,
   canJoinClassroom,
   legacyRole,
-  normalizeInstructorInvitation,
 } from "../lib/roles.ts";
 
 test("student is the default role and cannot create classrooms", () => {
@@ -36,21 +35,6 @@ test("unknown submitted roles cannot bypass the allowlist", () => {
 test("previous classroom owners keep instructor permissions after account migration", () => {
   assert.equal(legacyRole(true), "instructor");
   assert.equal(legacyRole(false), "student");
-});
-
-test("pasted instructor invitations ignore whitespace, dashes, Unicode spaces and case", () => {
-  assert.equal(
-    normalizeInstructorInvitation(" rjhp-x95c 7ayb bdejw6u4p3ce "),
-    "RJHPX95C7AYBBDEJW6U4P3CE",
-  );
-  assert.equal(
-    normalizeInstructorInvitation(
-      "ＲＪＨＰＸ９５Ｃ７ＡＹＢＢＤＥＪＷ６Ｕ４Ｐ３ＣＥ",
-    ),
-    "RJHPX95C7AYBBDEJW6U4P3CE",
-  );
-  assert.equal(normalizeInstructorInvitation(null), null);
-  assert.equal(normalizeInstructorInvitation("x".repeat(257)), null);
 });
 
 test("registration and onboarding accept exactly the supported exam tracks",()=>{

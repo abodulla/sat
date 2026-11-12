@@ -7,7 +7,7 @@ import {
   hashToken,
 } from "@/lib/cloud";
 import { getWorkspaceVersioned } from "@/lib/server/workspaces";
-import { activateInstructor, authenticate } from "@/lib/server/auth/service";
+import { authenticate } from "@/lib/server/auth/service";
 import { ApplicationError } from "@/lib/server/errors";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 export const runtime = "nodejs";

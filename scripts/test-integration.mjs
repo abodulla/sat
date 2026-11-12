@@ -1707,7 +1707,7 @@ try {
     const restoreStudentEmail="restore-browser@example.test";
     const restoreStudentPassword="restore-browser-password";
     const restoreAccount=await request("/api/auth/register",{
-      method:"POST",user:"backup-restore-student",status:201,
+      method:"POST",user:"backup-restore-student",status:201,ip:"198.51.100.210",
       body:{name:"Restore Fixture Learner",
         email:restoreStudentEmail,password:restoreStudentPassword,
         role:"student",preferredExam:"sat"},
@@ -1746,7 +1746,7 @@ try {
     const browserStudentName = "Browser SAT Learner";
     const browserQuizTitle = "Browser SAT acceptance quiz";
     const browserStudent=await request("/api/auth/register", {
-      method: "POST", user: "browser-student", status: 201,
+      method: "POST", user: "browser-student", status: 201, ip: "198.51.100.211",
       body: {
         name: browserStudentName, email: "browser-learner@example.test",
         password: "browser-fixture-test-password", role: "student", preferredExam: "sat",

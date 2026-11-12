@@ -15,7 +15,7 @@ import {
   weakestArea,
 } from "@/lib/core";
 import type { FormEvent } from "react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
 import type { ExtraExam, ExtraSection } from "@/lib/domain/extra-exam-practice";
@@ -100,6 +100,10 @@ export function useStudioController() {
       setPage("choose-exam");
     },
   });
+  useEffect(()=>{
+    // Administrators keep their restricted overview, never the learner exam selector.
+    if(accountRole==="admin"&&page==="choose-exam")setPage("dashboard");
+  },[accountRole,page]);
   const {
     practice,
     setPractice,

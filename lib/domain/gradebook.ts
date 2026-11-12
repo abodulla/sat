@@ -6,11 +6,14 @@ export interface GradebookRoom {
     id: string; studentId: string; assignmentId: string;
     submittedAt: string; correct: number; total: number;
     teacherFeedback?: string;
+    teacherRubric?: unknown;
   }[];
 }
 export type GradebookStatus = "submitted" | "overdue" | "pending";
+export type GradebookFeedbackFilter = "missing" | "provided";
 export type GradebookRow = {
   studentId: string; studentName: string;
+  submissionId: string | null;
   assignmentId: string; assignmentTitle: string;
   dueAt: string | null;
   status: GradebookStatus;
@@ -19,6 +22,7 @@ export type GradebookRow = {
 };
 export type GradebookFilter = {
   studentId?: string; assignmentId?: string; status?: GradebookStatus;
+  feedbackStatus?: GradebookFeedbackFilter;
 };
 
 function validDate(date: string): number | null {
@@ -49,15 +53,20 @@ export function buildGradebook(
     const status: GradebookStatus = recorded ? "submitted" :
       deadline !== null && deadline < now ? "overdue" : "pending";
     if (filter.status && filter.status !== status) continue;
+    const hasFeedback=Boolean(recorded?.teacherFeedback?.trim() || recorded?.teacherRubric);
+    // Only submitted work is eligible for instructor feedback review.
+    if(filter.feedbackStatus && (!recorded ||
+      (filter.feedbackStatus==="provided")!==hasFeedback))continue;
     output.push({
       studentId:student.id, studentName:student.name,
+      submissionId:recorded?.id??null,
       assignmentId:assignment.id, assignmentTitle:assignment.title,
       dueAt:assignment.dueAt, status,
       correct:recorded?.correct ?? null,
       total:recorded?.total ?? null,
       accuracy:recorded ? Math.round(100*recorded.correct/recorded.total) : null,
       submittedAt:recorded?.submittedAt ?? null,
-      feedback:Boolean(recorded?.teacherFeedback?.trim()),
+      feedback:hasFeedback,
     });
   }
   return output.sort((a,b)=>a.studentName.localeCompare(b.studentName) ||

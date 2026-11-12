@@ -1,7 +1,7 @@
 import { loggedInAccount } from "@/lib/cloud";
 import { getRoomForUser } from "@/lib/classrooms";
 import { ApplicationError } from "@/lib/server/errors";
-import { buildGradebook, gradebookCsv, type GradebookStatus } from "@/lib/domain/gradebook";
+import { buildGradebook, gradebookCsv, type GradebookStatus, type GradebookFeedbackFilter } from "@/lib/domain/gradebook";
 import { fail } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -23,8 +23,10 @@ export async function GET(
     const studentId = url.searchParams.get("studentId") ?? "";
     const assignmentId = url.searchParams.get("assignmentId") ?? "";
     const status = url.searchParams.get("status") ?? "";
+    const feedbackStatus = url.searchParams.get("feedbackStatus") ?? "";
     if (studentId.length > 128 || assignmentId.length > 128 ||
         (status && !["submitted","overdue","pending"].includes(status)) ||
+        (feedbackStatus && !["missing","provided"].includes(feedbackStatus)) ||
         (studentId && !room.members.some(member=>member.id===studentId)) ||
         (assignmentId && !room.assignments.some(item=>item.id===assignmentId)))
       return fail("Invalid report filters.",400);
@@ -32,6 +34,7 @@ export async function GET(
       ...(studentId ? {studentId} : {}),
       ...(assignmentId ? {assignmentId} : {}),
       ...(status ? {status:status as GradebookStatus} : {}),
+      ...(feedbackStatus ? {feedbackStatus:feedbackStatus as GradebookFeedbackFilter} : {}),
     });
     return new Response(gradebookCsv(rows),{
       status:200,

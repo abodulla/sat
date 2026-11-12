@@ -2,24 +2,28 @@
 
 import { useMemo, useState } from "react";
 import { Download, Filter, GraduationCap, ShieldCheck } from "lucide-react";
-import { buildGradebook, gradebookCounts, type GradebookStatus } from "@/lib/domain/gradebook";
+import { buildGradebook, gradebookCounts, type GradebookStatus, type GradebookFeedbackFilter } from "@/lib/domain/gradebook";
 import type { RoomDetail } from "./types";
 
-export function TeacherGradebookPanel({room}:{room:RoomDetail}) {
+export function TeacherGradebookPanel({room,onWriteFeedback}:{room:RoomDetail;
+  onWriteFeedback?:(submissionId:string)=>void;}) {
   const [studentId,setStudentId] = useState("");
   const [assignmentId,setAssignmentId] = useState("");
   const [status,setStatus] = useState<GradebookStatus | "">("");
+  const [feedbackStatus,setFeedbackStatus]=useState<GradebookFeedbackFilter | "">("");
   const [visible,setVisible] = useState(60);
   const rows = useMemo(()=>buildGradebook(room,{
     ...(studentId ? {studentId}:{}),
     ...(assignmentId ? {assignmentId}:{}),
     ...(status ? {status}:{}),
-  }),[room,studentId,assignmentId,status]);
+    ...(feedbackStatus ? {feedbackStatus}:{}),
+  }),[room,studentId,assignmentId,status,feedbackStatus]);
   const counts = gradebookCounts(rows);
   const query = new URLSearchParams();
   if(studentId)query.set("studentId",studentId);
   if(assignmentId)query.set("assignmentId",assignmentId);
   if(status)query.set("status",status);
+  if(feedbackStatus)query.set("feedbackStatus",feedbackStatus);
   const downloadUrl = `/api/classrooms/${encodeURIComponent(room.id)}/report${query.size?"?"+query.toString():""}`;
 
   if(room.role!=="teacher")return null;
@@ -66,6 +70,16 @@ export function TeacherGradebookPanel({room}:{room:RoomDetail}) {
             <option value="pending">Not due / unscheduled</option>
           </select>
         </label>
+        <label className="field">
+          <span>Teacher feedback</span>
+          <select value={feedbackStatus} onChange={event=>{
+            setFeedbackStatus(event.target.value as GradebookFeedbackFilter|"");setVisible(60);
+          }}>
+            <option value="">All feedback states</option>
+            <option value="missing">Needs feedback</option>
+            <option value="provided">Feedback provided</option>
+          </select>
+        </label>
       </div>
       <div className="gradebook-metrics" aria-label="Filtered gradebook summary">
         <div><strong>{counts.total}</strong><span>Student–activity records</span></div>
@@ -91,7 +105,7 @@ export function TeacherGradebookPanel({room}:{room:RoomDetail}) {
               <thead><tr>
                 <th scope="col">Student</th><th scope="col">Activity</th><th scope="col">Status</th>
                 <th scope="col">Result</th><th scope="col">Accuracy</th>
-                <th scope="col">Due date</th><th scope="col">Submitted at</th><th scope="col">Feedback</th>
+                <th scope="col">Due date</th><th scope="col">Submitted at</th><th scope="col">Feedback</th><th scope="col">Action</th>
               </tr></thead>
               <tbody>
                 {rows.slice(0,visible).map(row=><tr key={row.studentId+":"+row.assignmentId}>
@@ -106,7 +120,13 @@ export function TeacherGradebookPanel({room}:{room:RoomDetail}) {
                     ? new Date(row.dueAt).toLocaleDateString():"—"}</td>
                   <td>{row.submittedAt && Number.isFinite(Date.parse(row.submittedAt))
                     ? new Date(row.submittedAt).toLocaleDateString():"—"}</td>
-                  <td>{row.feedback?"Provided":"—"}</td>
+                  <td>{row.feedback?"Provided":row.status==="submitted"?"Needs feedback":"—"}</td>
+                  <td>{row.submissionId?
+                    <button type="button" className="btn ghost small"
+                      onClick={()=>onWriteFeedback?.(row.submissionId!)}
+                      disabled={!onWriteFeedback}>
+                      {row.feedback?"Edit feedback":"Write feedback"}
+                    </button>:"—"}</td>
                 </tr>)}
               </tbody>
             </table>

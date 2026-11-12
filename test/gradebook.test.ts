@@ -57,3 +57,25 @@ test("CSV safely escapes commas, quotations, newlines and spreadsheet formulas",
   assert.ok(csv.includes('"75"'));
   assert.ok(csv.endsWith("\r\n"));
 });
+
+test("gradebook filters submitted work that needs feedback and retains submission ids",()=>{
+  const now=new Date("2026-10-28T18:00:00Z");
+  const missing=buildGradebook(room,{feedbackStatus:"missing"},now);
+  assert.deepEqual(missing,[]);
+  const provided=buildGradebook(room,{feedbackStatus:"provided"},now);
+  assert.equal(provided.length,1);
+  assert.equal(provided[0].submissionId,"new");
+  assert.equal(provided[0].studentId,"s1");
+  const withRubric={...room,submissions:[...room.submissions,
+    {id:"rubric",studentId:"s2",assignmentId:"a2",
+      submittedAt:"2026-10-28T10:00:00Z",correct:1,total:2,
+      teacherRubric:{total:12,maximum:16}}]};
+  const graded=buildGradebook(withRubric,{feedbackStatus:"provided"},now);
+  assert.equal(graded.length,2);
+  assert.equal(graded.find(row=>row.studentId==="s2")?.feedback,true);
+  const absent=buildGradebook({...room,submissions:room.submissions.filter(row=>row.id!=="new")},{
+    feedbackStatus:"missing"},now);
+  assert.equal(absent.length,1);
+  assert.equal(absent[0].submissionId,"old");
+  assert.ok(!absent.some(row=>row.status!=="submitted"));
+});

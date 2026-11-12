@@ -1,15 +1,28 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { RoomDetail } from "./types";
 import { request } from "@/lib/client/api";
-export function TeacherFeedbackPanel({room,onRefresh,onToast}:{
+export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
  room:RoomDetail;
  onRefresh:()=>Promise<unknown>;
  onToast:(message:string,error?:boolean)=>void;
+ target?:{id:string;version:number}|null;
 }) {
  const [editing,setEditing]=useState<string|null>(null);
  const [draft,setDraft]=useState("");
  const [saving,setSaving]=useState(false);
+ useEffect(()=>{
+   if(!target||room.role!=="teacher")return;
+   const submission=room.submissions.find(item=>item.id===target.id);
+   if(!submission)return;
+   setEditing(submission.id);
+   setDraft(submission.teacherFeedback??"");
+   const handle=requestAnimationFrame(()=>{
+     document.getElementById("classroom-feedback-"+submission.id)
+       ?.scrollIntoView({behavior:"smooth",block:"center"});
+   });
+   return()=>cancelAnimationFrame(handle);
+ },[target?.id,target?.version,room.id]);
  if(room.role!=="teacher" || room.submissions.length===0)return null;
  async function submit() {
   if(!editing || draft.trim().length<3 || saving)return;
@@ -27,7 +40,7 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast}:{
   <h3>Written feedback for submissions</h3>
   <p className="muted">Visible only to this learner and their instructor. Do not include sensitive personal information.</p>
   <div className="academy-stack">
-    {room.submissions.map(s=><div key={s.id} className="academy-question">
+    {room.submissions.map(s=><div key={s.id} id={"classroom-feedback-"+s.id} className="academy-question">
       <div className="academy-row"><strong>{s.studentName}</strong><span>{s.correct}/{s.total} correct</span></div>
       <small className="muted">{room.assignments.find(a=>a.id===s.assignmentId)?.title ?? "Classroom activity"}</small>
       {s.teacherFeedback && <p>Saved feedback: {s.teacherFeedback}</p>}

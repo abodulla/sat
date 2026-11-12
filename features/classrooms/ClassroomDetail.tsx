@@ -1,6 +1,6 @@
 "use client";
 import { Head, Note, fmtDate } from "@/features/academy/shared";
-import {useEffect} from "react";
+import {useEffect,useState} from "react";
 import { ChevronLeft, Copy, Play, Trophy, RefreshCw } from "lucide-react";
 import { AssignmentComposer } from "./AssignmentComposer";
 import { MembershipRequests } from "./MembershipRequests";
@@ -127,6 +127,7 @@ export function ClassroomDetail({
   | "setAlias"
 > & { room: NonNullable<ClassroomsViewProps["room"]>;
   focusAssignmentId?:string;focusGradebook?:boolean; }) {
+  const [feedbackTarget,setFeedbackTarget]=useState<{id:string;version:number}|null>(null);
   useEffect(()=>{
     const focusId=focusGradebook?"classroom-gradebook":
       focusAssignmentId?"classroom-assignment-"+focusAssignmentId:null;
@@ -219,9 +220,10 @@ export function ClassroomDetail({
         />
       )}
       {room.role === "teacher" && <TeacherIntelligencePanel room={room} />}
-      {room.role === "teacher" && <div id="classroom-gradebook"><TeacherGradebookPanel key={room.id} room={room} /></div>}
+      {room.role === "teacher" && <div id="classroom-gradebook"><TeacherGradebookPanel key={room.id} room={room}
+    onWriteFeedback={id=>setFeedbackTarget({id,version:Date.now()})}/></div>}
       {room.role === "teacher" && <TeacherQuestionBank selectedIds={bankQuestionIds} onToggle={toggleBankQuestion} onToast={onToast} />}
-      {room.role === "teacher" && <TeacherFeedbackPanel room={room} onRefresh={refreshRoom} onToast={onToast} />}
+      {room.role === "teacher" && <TeacherFeedbackPanel room={room} onRefresh={refreshRoom} onToast={onToast} target={feedbackTarget} />}
       <ClassroomRubrics key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
       <ClassroomCalendar key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
       <ClassroomAttendance key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />

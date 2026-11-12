@@ -8,7 +8,6 @@ import { BookmarksPanel } from "@/features/study/BookmarksPanel";
 import { VocabularyPanel } from "@/features/study/VocabularyPanel";
 import { ConceptLibraryPanel } from "@/features/study/ConceptLibraryPanel";
 import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
-import { ExtraExamPracticePanel } from "@/features/exams/ExtraExamPracticePanel";
 import { ExamTrackPanel } from "@/features/exams/ExamTrackPanel";
 import { AdminOverview,InstructorOverview } from "@/features/studio/views/RoleDashboard";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
@@ -333,12 +332,6 @@ export default function Studio() {
               mode={mode}
               initialSection={controller.extraExamFocus?.exam==="act"?controller.extraExamFocus.section:undefined}
               initialTab={controller.extraExamFocus?.exam==="act"?"drills":"exam"}
-            />}
-            {page === "extra-exams" && <ExtraExamPracticePanel
-              key={controller.extraExamFocus?.version??"default"}
-              mode={mode}
-              initialExam={controller.extraExamFocus?.exam}
-              initialSection={controller.extraExamFocus?.section}
             />}
             {page === "exams" && (
               <MockExamsPanel

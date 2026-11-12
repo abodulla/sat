@@ -1,0 +1,37 @@
+/** Only the signed-in student gets these summaries. No answer keys or
+ * other student submissions enter this projection.
+ */
+export type ResultAssignment={id:string;title:string;kind:"assignment"|"quiz"|"exam"};
+export type PrivateStudentSubmission={
+  assignmentId:string;studentId:string;submittedAt:string;correct:number;total:number;
+  teacherFeedback?:string;teacherRubric?:{total:number;maximum:number;comment:string};
+};
+export type PrivateStudentResultRoom={
+  id:string;name:string;assignments:readonly ResultAssignment[];
+  submissions:readonly PrivateStudentSubmission[];
+};
+export type StudentResultSummary={
+  roomId:string;roomName:string;assignmentId:string;title:string;
+  kind:ResultAssignment["kind"];submittedAt:string;correct:number;total:number;
+  teacherFeedback:string|null;rubric:{total:number;maximum:number;comment:string}|null;
+};
+export function buildStudentResults(rooms:readonly PrivateStudentResultRoom[],studentId:string){
+  const results:StudentResultSummary[]=rooms.flatMap(room=>{
+    const assigned=new Map(room.assignments.map(a=>[a.id,a]));
+    return room.submissions.filter(s=>s.studentId===studentId).flatMap(s=>{
+      const assignment=assigned.get(s.assignmentId);
+      if(!assignment)return [];
+      return [{
+        roomId:room.id,roomName:room.name,assignmentId:s.assignmentId,
+        title:assignment.title,kind:assignment.kind,submittedAt:s.submittedAt,
+        correct:s.correct,total:s.total,teacherFeedback:s.teacherFeedback?.trim()||null,
+        rubric:s.teacherRubric?{
+          total:s.teacherRubric.total,maximum:s.teacherRubric.maximum,
+          comment:s.teacherRubric.comment,
+        }:null,
+      }];
+    });
+  });
+  results.sort((a,b)=>b.submittedAt.localeCompare(a.submittedAt)||a.title.localeCompare(b.title));
+  return {results,count:results.length,withFeedback:results.filter(r=>r.teacherFeedback!==null||r.rubric!==null).length};
+}

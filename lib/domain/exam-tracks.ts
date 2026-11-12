@@ -125,7 +125,7 @@ export function timedTrackAnswer(
     throw Error("Choose a question from this exam section.");
   if(!Number.isInteger(answer)||Number(answer)<-1||Number(answer)>=question.options.length)
     throw Error("Choose a valid option or skip (-1).");
-  return {questionId,answer:answer as number};
+  return {questionId:question.id,answer:answer as number};
 }
 
 export function gradeTrackSection(

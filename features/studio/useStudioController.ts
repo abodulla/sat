@@ -151,6 +151,7 @@ export function useStudioController() {
       setActiveTrack("sat");
     }
     setPage(to);
+    if(to!=="classrooms")setClassroomFocus(null);
     setMobileOpen(false);
     if (to !== "practice") {
       setPractice(startSetup());

@@ -4,6 +4,7 @@ import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardStat} from "./components/DashboardStat";
 import {DashboardPanel} from "./components/DashboardPanel";
 import {StudentClassroomActions} from "./StudentClassroomActions";
+import {StudentResultsPanel} from "./StudentResultsPanel";
 import {ScoreChart,TestsTable,MistakeChart} from "@/features/studio/Charts";
 import {buildDashboardSnapshot} from "@/lib/domain/dashboard-snapshot";
 import {localDateKey} from "@/lib/domain/study";
@@ -78,6 +79,7 @@ export function StudentDashboard({
       </DashboardPanel>
     </div>
     <StudentClassroomActions navigate={navigate} openClassroom={openClassroom}/>
+    <StudentResultsPanel openClassroom={openClassroom}/>
     <div className="dash-grid">
       <DashboardPanel title="Recent SAT results"
         action={<button type="button" className="btn ghost small" onClick={()=>navigate("add-test")}>Log test <ArrowRight size={15}/></button>}>

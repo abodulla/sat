@@ -131,6 +131,10 @@ export function ClassroomDetail({
     const focusId=focusGradebook?"classroom-gradebook":
       focusAssignmentId?"classroom-assignment-"+focusAssignmentId:null;
     if(!focusId)return;
+    if(focusAssignmentId&&room.role==="student"){
+      const previous=room.submissions.find(item=>item.assignmentId===focusAssignmentId);
+      if(previous)setReview(previous);
+    }
     const raf=requestAnimationFrame(()=>{
       document.getElementById(focusId)?.scrollIntoView({behavior:"smooth",block:"center"});
     });

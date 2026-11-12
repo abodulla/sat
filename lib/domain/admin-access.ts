@@ -45,9 +45,9 @@ export function isPrimaryAdminId(
   if (!isProvisionedAdminId(id,allowlist)) return false;
   if (typeof configuredPrimary === "string" && configuredPrimary.trim()) {
     const primary=configuredPrimary.trim().toLowerCase();
-    return isProvisionedAdminId(primary,allowlist) && id===primary;
+    return isProvisionedAdminId(primary,allowlist) && (id as string).toLowerCase()===primary;
   }
   if (typeof allowlist !== "string") return false;
   const ids=[...new Set(allowlist.split(",").map(v=>v.trim().toLowerCase()).filter(Boolean))];
-  return ids.length===1 && ids[0]===id;
+  return ids.length===1 && ids[0]===(id as string).toLowerCase();
 }

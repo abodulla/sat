@@ -46,7 +46,7 @@ export function InstructorDashboard({navigate}:{navigate:(page:Page)=>void}){
     {error&&<div role="alert" className="dash-warning">{error}</div>}
     <div className="dash-stats">
       <DashboardStat tone="blue" icon={<GraduationCap size={21}/>} label="My classrooms" value={data?rooms.length:"—"} detail="Classes owned by your account"/>
-      <DashboardStat tone="violet" icon={<Users size={20}/>} label="Enrolled students" value={data?studentCount:"—"} detail="Across your own classrooms"/>
+      <DashboardStat tone="violet" icon={<Users size={20}/>} label="Student enrollments" value={data?studentCount:"—"} detail="Across your own classrooms (may overlap)"/>
       <DashboardStat tone="amber" icon={<ClipboardCheck size={20}/>} label="Published activities" value={data?assignments:"—"} detail="Your classroom assignments"/>
       <DashboardStat tone="lime" icon={<BookOpen size={20}/>} label="Question bank" value={data?published:"—"} detail={data?`${data.questions.length} questions saved`:"Loading your bank"}/>
     </div>

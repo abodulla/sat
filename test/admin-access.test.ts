@@ -45,6 +45,7 @@ test("administrator-issued grants require complete server-created proof",()=>{
 
 test("only the original bootstrap administrator can grant administrator privileges",()=>{
   assert.equal(isPrimaryAdminId(uid,uid,undefined),true);
+  assert.equal(isPrimaryAdminId(uid.toUpperCase(),uid,undefined),true);
   assert.equal(isPrimaryAdminId(other,uid,undefined),false);
   assert.equal(isPrimaryAdminId(uid,uid+","+other,undefined),false);
   assert.equal(isPrimaryAdminId(uid,uid+","+other,uid),true);

@@ -21,7 +21,8 @@ async function loadAdminData(signal:AbortSignal):Promise<AdminData>{
   catch(error){if(!signal.aborted)directoryError=error instanceof Error?error.message:"Account directory unavailable.";}
   return {overview,directory,directoryError};
 }
-const status=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Online":"Needs review";
+const storageStatus=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Connected":"Unavailable";
+const configStatus=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Configured":"Not configured";
 export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
   const {data,error,loading,refresh}=useDashboardResource(loadAdminData);
   const services=data?.overview.services;
@@ -43,9 +44,9 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
     {error&&<div role="alert" className="dash-warning">{error}</div>}
     <div className="dash-stats">
       <DashboardStat tone="violet" icon={<Users size={20}/>} label="Indexed accounts" value={directory?directory.totalIndexed:"—"} detail="Registered or signed-in users indexed"/>
-      <DashboardStat tone="lime" icon={<Database size={20}/>} label="Cloud storage" value={status(services?.storageConnected)} detail={services?.storageProvider??"Checking connection"}/>
-      <DashboardStat tone="blue" icon={<KeyRound size={20}/>} label="Sign-in service" value={status(services?.accountsConfigured)} detail="Account configuration"/>
-      <DashboardStat tone="amber" icon={<Activity size={20}/>} label="AI service" value={status(services?.aiAgentConfigured)} detail="Provider configuration"/>
+      <DashboardStat tone="lime" icon={<Database size={20}/>} label="Cloud storage" value={storageStatus(services?.storageConnected)} detail={services?.storageProvider??"Checking connection"}/>
+      <DashboardStat tone="blue" icon={<KeyRound size={20}/>} label="Sign-in service" value={configStatus(services?.accountsConfigured)} detail="Account configuration"/>
+      <DashboardStat tone="amber" icon={<Activity size={20}/>} label="AI service" value={configStatus(services?.aiAgentConfigured)} detail="Provider configuration"/>
     </div>
     <div className="dash-grid dash-grid--wide">
       <DashboardPanel title="Registered accounts" detail="Recent indexed accounts, never a public directory"

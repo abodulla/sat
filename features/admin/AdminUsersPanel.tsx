@@ -61,6 +61,7 @@ export function AdminUsersPanel(){
     }catch(err){setError((err as Error).message);}
     finally{setBusy(false);}
   }
+  const protectedAdmin=Boolean(user?.role==="admin"&&!canManageAdmins);
   return <div className="role-dashboard">
     <AdminDirectoryPanel revision={directoryRevision} onSelect={loadAccount}/>
     <section className="card" aria-label="Admin account management">
@@ -81,6 +82,7 @@ export function AdminUsersPanel(){
     </form>
     {error&&<Alert>{error}</Alert>}
     {notice&&<p role="status" className="notice">{notice}</p>}
+    {user&&protectedAdmin&&<p className="notice" role="status">Only the primary administrator may modify another administrator account.</p>}
     {user&&<form onSubmit={save} style={{display:"grid",gap:14,marginTop:20}}>
       <div className="range-visual" style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
         <div><strong>{user.email}</strong>
@@ -91,12 +93,12 @@ export function AdminUsersPanel(){
       <div className="grid two-col">
         <div className="field">
           <label htmlFor="admin-user-name">Display name</label>
-          <input id="admin-user-name" minLength={2} maxLength={60} required
+          <input id="admin-user-name" minLength={2} maxLength={60} disabled={protectedAdmin} required
             value={name} onChange={event=>setName(event.target.value)}/>
         </div>
         <div className="field">
           <label htmlFor="admin-user-role">Account role</label>
-          <select id="admin-user-role" value={role}
+          <select id="admin-user-role" value={role} disabled={protectedAdmin}
             onChange={event=>setRole(event.target.value as AccountRole)}>
             <option value="student">Student</option>
             <option value="instructor">Instructor — approved staff</option>
@@ -108,7 +110,7 @@ export function AdminUsersPanel(){
         Account lookup does not reveal passwords or private study records.
         This edits profile and staff permissions—not exam attempts or saved grades.
       </p>
-      <button type="submit" className="btn primary" disabled={busy}>
+      <button type="submit" className="btn primary" disabled={busy||protectedAdmin}>
         <ShieldCheck size={16}/> {busy?"Saving…":"Save user changes"}
       </button>
     </form>}

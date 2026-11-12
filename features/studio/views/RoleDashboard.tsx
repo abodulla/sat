@@ -1,5 +1,6 @@
 "use client";
 import { useEffect,useState } from "react";
+import { Alert } from "@/components/atoms/Alert";
 import { BookOpenCheck,BrainCircuit,ClipboardList,GraduationCap,RefreshCcw,ShieldCheck } from "lucide-react";
 import type { Page } from "@/features/studio/model";
 
@@ -45,7 +46,7 @@ export function InstructorOverview({navigate}:{navigate:(page:Page)=>void}){
         <p>Manage your own classrooms and question bank. Student submissions remain limited to your enrolled classes.</p>
       </div>
     </section>
-    {error&&<p className="notice" role="alert">{error}</p>}
+    {error&&<Alert>{error}</Alert>}
     <section className="card">
       <div className="card-title"><h3>Instructor activity</h3>
         <button type="button" className="btn ghost small" onClick={()=>setRevision(r=>r+1)} disabled={loading}>
@@ -113,7 +114,7 @@ export function AdminOverview(){
         <button className="btn ghost small" type="button" disabled={loading} onClick={()=>setRevision(n=>n+1)}>
           <RefreshCcw size={15}/> Recheck</button></div>
       {loading&&<p className="muted">Checking server permissions and services…</p>}
-      {error&&<p className="notice" role="alert">{error}</p>}
+      {error&&<Alert>{error}</Alert>}
       {value&&<div className="grid two-col">
         {([
           ["Cloud accounts",value.services.accountsConfigured],

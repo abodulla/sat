@@ -1,6 +1,10 @@
 "use client";
 import { useEffect,useState } from "react";
 import { ArrowRight,BookOpen,BrainCircuit,ChartColumn,CheckCircle2,Clock3,ClipboardList,RefreshCcw } from "lucide-react";
+import { Alert } from "@/components/atoms/Alert";
+import { TabBar } from "@/components/molecules/TabBar";
+import { ExamOverviewStats } from "@/components/organisms/ExamOverviewStats";
+import { createJsonApi } from "@/lib/client/request-json";
 import { ExtraExamPracticePanel } from "./ExtraExamPracticePanel";
 import { ExamTrackPanel } from "./ExamTrackPanel";
 import { ExamLessonsPanel } from "./ExamLessonsPanel";
@@ -19,16 +23,7 @@ const VIEWS:{id:View;label:string}[]=[
   {id:"analytics",label:"Analytics"},{id:"plan",label:"Study plan"},
 ];
 const LABELS:{[K in ExtraExam]:string}={"est-i":"EST I",act:"Enhanced ACT"};
-async function api<T>(url:string,payload?:unknown):Promise<T>{
-  const response=await fetch(url,{
-    method:payload===undefined?"GET":"POST",cache:"no-store",
-    headers:{"X-SAT-Request":"1",...(payload===undefined?{}:{"Content-Type":"application/json"})},
-    ...(payload===undefined?{}:{body:JSON.stringify(payload)}),
-  });
-  const data=await response.json() as T&{error?:string};
-  if(!response.ok)throw Error(data.error??"Unable to load your exam workspace.");
-  return data;
-}
+const api = createJsonApi("Unable to load your exam workspace.");
 export function ExamLearningWorkspace({
   exam,mode,initialSection,
 }:{exam:ExtraExam;mode:string;initialSection?:ExtraSection}) {
@@ -134,34 +129,27 @@ export function ExamLearningWorkspace({
         <h2 style={{marginTop:8}}>{LABELS[exam]} preparation</h2>
         <p className="muted">Your own dashboard, practice, timed exams, review, learning plan and analytics.</p>
       </div></div>
-      <div className="practice-options" role="tablist" aria-label={LABELS[exam]+" learning sections"}>
-        {VIEWS.map(tab=><button key={tab.id} type="button" role="tab"
-          aria-selected={view===tab.id}
-          className={"filter-btn "+(view===tab.id?"selected":"")}
-          onClick={()=>{setView(tab.id);setError("");}}>
-          {tab.label}</button>)}
-      </div>
+      <TabBar
+        ariaLabel={LABELS[exam] + " learning sections"}
+        className="practice-options"
+        mode="tab"
+        items={VIEWS}
+        value={view}
+        onChange={(selected) => { setView(selected); setError(""); }}
+      />
       <p className="muted" style={{fontSize:12}}>Original short questions only. Practice accuracy is not an official {LABELS[exam]} scaled score.</p>
     </section>
-    {error&&<p className="notice" role="alert">{error}</p>}
+    {error&&<Alert>{error}</Alert>}
     {(view==="overview"||view==="analytics"||view==="review"||view==="plan")&&loading
       ?<section className="card" role="status">Loading your private {LABELS[exam]} progress…</section>
       :null}
     {view==="overview"&&!loading&&<>
-      <div className="grid" style={{gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))"}}>
-        <section className="card stat"><div className="stat-icon"><BookOpen/></div>
-          <div className="stat-label">Section practices</div>
-          <div className="stat-number">{totalSessions}</div>
-          <div className="stat-note">Saved {LABELS[exam]} drills only</div></section>
-        <section className="card stat"><div className="stat-icon"><ChartColumn/></div>
-          <div className="stat-label">Observed accuracy</div>
-          <div className="stat-number">{accuracy===null?"—":accuracy+"%"}</div>
-          <div className="stat-note">Drills + recent timed sections · not a predicted score</div></section>
-        <section className="card stat"><div className="stat-icon"><Clock3/></div>
-          <div className="stat-label">Recent timed exams</div>
-          <div className="stat-number">{tests.length}</div>
-          <div className="stat-note">{hasActive?"One session in progress":"No active exam"}</div></section>
-      </div>
+      <ExamOverviewStats
+        sessions={totalSessions}
+        accuracy={accuracy}
+        timedExams={tests.length}
+        hasActive={hasActive}
+      />
       <section className="card" style={{display:"grid",gap:14}}>
         <h3>Your next {LABELS[exam]} activities</h3>
         <p className="muted">{suggestions[0]?.total===0

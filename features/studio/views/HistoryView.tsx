@@ -1,6 +1,7 @@
 "use client";
 import { Empty, SectionHeading, buttonIcon } from "@/components/ui/StudioUI";
 import { TestsTable } from "@/features/studio/Charts";
+import { TabBar } from "@/components/molecules/TabBar";
 import { displayDate } from "@/lib/client/format";
 import { formatMinutes } from "@/lib/core";
 import { ArrowRight, Plus } from "lucide-react";
@@ -35,21 +36,16 @@ export function HistoryView({
           </button>
         }
       />
-      <div className="tab-row">
-        {(["all", "tests", "practice"] as const).map((f) => (
-          <button
-            key={f}
-            onClick={() => setHistoryFilter(f)}
-            className={`filter-btn ${historyFilter === f ? "selected" : ""}`}
-          >
-            {f === "all"
-              ? "All activity"
-              : f === "tests"
-                ? "Score reports"
-                : "Practice sessions"}
-          </button>
-        ))}
-      </div>
+      <TabBar
+        ariaLabel="History filter"
+        value={historyFilter}
+        onChange={setHistoryFilter}
+        items={[
+          { id: "all", label: "All activity" },
+          { id: "tests", label: "Score reports" },
+          { id: "practice", label: "Practice sessions" },
+        ]}
+      />
       {historyFilter !== "practice" && (
         <section className="card" style={{ marginBottom: 18 }}>
           <div className="card-title">

@@ -1,6 +1,9 @@
 "use client";
 import { useEffect,useRef,useState } from "react";
 import { CheckCircle2,ChevronLeft,ChevronRight,Clock3,RotateCcw } from "lucide-react";
+import { Alert } from "@/components/atoms/Alert";
+import { TabBar } from "@/components/molecules/TabBar";
+import { createJsonApi } from "@/lib/client/request-json";
 import { ExtraExamPracticePanel } from "./ExtraExamPracticePanel";
 import { EXAM_TRACK_BLUEPRINT } from "@/lib/domain/exam-track-metadata";
 import type { ExamTrackSummary,SavedTrackResult,
@@ -12,16 +15,7 @@ type Tab="exam"|"drills";
 const LABELS:{[K in ExtraExam]:string}={"est-i":"EST I",act:"Enhanced ACT"};
 const formatSeconds=(n:number)=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
 
-async function callTrack<T>(url:string,body?:unknown):Promise<T>{
-  const response=await fetch(url,{
-    method:body===undefined?"GET":"POST",cache:"no-store",
-    headers:{"X-SAT-Request":"1",...(body===undefined?{}:{"Content-Type":"application/json"})},
-    ...(body===undefined?{}:{body:JSON.stringify(body)}),
-  });
-  const data=await response.json() as T&{error?:string};
-  if(!response.ok)throw Error(data.error??"Exam service is unavailable.");
-  return data;
-}
+const callTrack = createJsonApi("Exam service is unavailable.");
 export function ExamTrackPanel({
   exam,mode,initialSection,
   initialTab="exam",hideDrills=false,
@@ -179,23 +173,23 @@ export function ExamTrackPanel({
         <h2>{LABELS[exam]} · Exam workspace</h2>
         <p className="muted">Dedicated timed sections, cloud autosave, pause-safe resume after reload, private results and review.</p>
       </div><span className="tag lime">{exam==="est-i"?"EST TRACK":"ACT TRACK"}</span></div>
-      {!hideDrills&&<div className="practice-options" role="group" aria-label="Exam workspace mode">
-        <button className={"filter-btn "+(tab==="exam"?"selected":"")}
-          type="button" aria-pressed={tab==="exam"} onClick={()=>setTab("exam")}>
-          Timed exam
-        </button>
-        <button className={"filter-btn "+(tab==="drills"?"selected":"")}
-          type="button" aria-pressed={tab==="drills"} onClick={()=>setTab("drills")}>
-          Section drills & older history
-        </button>
-      </div>}
+      {!hideDrills&&<TabBar
+        ariaLabel="Exam workspace mode"
+        className="practice-options"
+        items={[
+          { id: "exam", label: "Timed exam" },
+          { id: "drills", label: "Section drills & older history" },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />}
       <p className="muted">These are short original-question simulations, not official full-length {LABELS[exam]} tests or calibrated scores. Time limits are scaled to the available questions; each official section has more questions.</p>
     </section>
     {tab==="drills"
       ?<ExtraExamPracticePanel key={exam} mode={mode} initialExam={exam}
         initialSection={initialSection} lockedExam/>
       :<>
-        {error&&<p className="notice" role="alert">{error}</p>}
+        {error&&<Alert>{error}</Alert>}
         {loading?<p className="muted" role="status">Loading your {LABELS[exam]} workspace…</p>
         :review?<section className="card">
           <div className="card-title"><h3>Completed {LABELS[exam]} exam review</h3>

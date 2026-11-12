@@ -1,11 +1,12 @@
+import { EXTRA_LABELS,EXTRA_SECTIONS,type ExtraExam,type ExtraSection } from "./extra-exam-metadata.ts";
+export { EXTRA_LABELS,EXTRA_SECTIONS } from "./extra-exam-metadata.ts";
+export type { ExtraExam,ExtraSection } from "./extra-exam-metadata.ts";
 import { EXTRA_QUESTIONS_V2 } from "./extra-exam-bank-2026.ts";
 /**
  * Independently authored short EST I and enhanced ACT practice.
  * These are formative mini-drills, NOT official exam questions, full-length
  * test simulations, calibrated score predictions or college admissions advice.
  */
-export type ExtraExam = "est-i" | "act";
-export type ExtraSection = "literacy" | "math" | "english" | "reading" | "science";
 export type ExtraQuestion = {
   id: string;
   exam: ExtraExam;
@@ -31,13 +32,6 @@ export type ExtraAttempt = {
   correct:number;
   total:number;
   seconds:number;
-};
-export const EXTRA_SECTIONS:Record<ExtraExam,readonly ExtraSection[]> = {
-  "est-i":["literacy","math"],
-  "act":["english","math","reading","science"],
-};
-export const EXTRA_LABELS:Record<ExtraSection,string> = {
-  literacy:"Literacy",math:"Math",english:"English",reading:"Reading",science:"Science (optional)",
 };
 const q = (
   id:string,exam:ExtraExam,section:ExtraSection,skill:string,

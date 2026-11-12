@@ -7,7 +7,7 @@ import { ShieldCheck, UserRoundSearch } from "lucide-react";
 
 type AdminUser={
   id:string; email:string; name:string; createdAt:string;
-  role:AccountRole; preferredExam:ExamTrack|null;
+  role:AccountRole;
 };
 export function AdminUsersPanel(){
   const [email,setEmail]=useState("");

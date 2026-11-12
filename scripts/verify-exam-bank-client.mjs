@@ -16,15 +16,11 @@ async function scripts(dir){
   }));
   return nested.flat();
 }
-const fingerprints=[
-  "The rise in attendance is a result of the longer hours.",
-  "Slope is change in y divided by change in x: 4/2 = 2.",
-  "The verb 'decided' replaces the unnecessary phrase 'made a decision'.",
-  "Subtract 3 to get 7x = 28, then divide by 7.",
-  "25 kWh at 10:00 is the largest of the three values.",
-  "The researchers intentionally change only the daily water volume.",
-  "The paragraph describes several ways rainwater collection reduces demand",
-];
+// Check independently authored SAT explanations, not retired exam signatures.
+const questions=JSON.parse(await readFile(resolve("lib/questions.json"),"utf8"));
+const fingerprints=[...new Set(questions.map(question=>question.explanation)
+  .filter(value=>typeof value==="string"&&value.length>=45))];
+assert.ok(fingerprints.length>=40,"SAT source bank has too few private explanations to audit.");
 const assets=await scripts(root);
 assert.ok(assets.length>0,"No browser JavaScript generated; run next build first.");
 const content=await Promise.all(assets.map(path=>readFile(path,"utf8")));
@@ -35,4 +31,4 @@ for(const phrase of fingerprints){
   }
 }
 console.log("PASS: "+assets.length+" browser JavaScript assets checked for "+
-  fingerprints.length+" private EST/ACT bank signatures.");
+  fingerprints.length+" private SAT answer explanations.");

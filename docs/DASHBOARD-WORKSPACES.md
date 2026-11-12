@@ -1,0 +1,29 @@
+# Private SAT Studio dashboard contracts
+
+## Student
+
+On login, the student receives their own **SAT** workspace. Their dashboard reads only their saved score history, target, completed practice, mistake categories and study tasks. An empty account shows empty states, never sample scores. Students can request to join classrooms but cannot create them, approve classmates, publish quizzes or manage accounts.
+
+## Instructor
+
+The instructor home loads owner-scoped `GET /api/classrooms` and `GET /api/question-bank`, with abortable requests. Only rooms owned by that instructor and their question bank contribute to its metrics. All classrooms, assignments, members and feedback are managed through the instructor classroom UI. The instructor does not see student SAT profile settings or the admin account directory.
+
+## Administrator
+
+The admin home loads `GET /api/admin/overview` and `GET /api/admin/directory?page=0`. The directory is a bounded index, **not a guaranteed count of every historical account**; older accounts may require lookup by exact email. It does not expose passwords, raw question answers, arbitrary personal study workspaces or private student grades.
+
+Admin management is handled by `GET/POST /api/admin/users`. The authorized admin may grant or remove instructor roles and update student/staff profiles. Only the **primary admin** may grant, modify or revoke administrator roles; permission checks are enforced on the server.
+
+## Authorization and migration
+
+- Public registration → `student` only, SAT by default.
+- Administrative authorization → server-only primary UUID from `SAT_ADMIN_ACCOUNT_IDS`, or `SAT_PRIMARY_ADMIN_ACCOUNT_ID` when multiple UUIDs are provisioned.
+- Promoted admins cannot approve other admins.
+- Instructor approval and admin edits produce audit records.
+- Historic EST/ACT storage is untouched; the now-retired exam APIs and UI are removed. A later retention policy may address old data in a separate, reviewed migration.
+- No guest/demo entry point. Authenticated cloud storage required.
+- Pages share design components, but not elevated permissions or access to another account's records.
+
+## Current limitations
+
+Provider-backed AI calls, backup restoration, staff identity verification, school privacy/compliance, transactional persistence and payment workflows require additional hosted validation before monetization or broad launch. Passing CI alone is not a production-release signoff.

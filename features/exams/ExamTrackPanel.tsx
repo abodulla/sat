@@ -2,8 +2,9 @@
 import { useEffect,useRef,useState } from "react";
 import { CheckCircle2,ChevronLeft,ChevronRight,Clock3,RotateCcw } from "lucide-react";
 import { ExtraExamPracticePanel } from "./ExtraExamPracticePanel";
-import { EXAM_TRACK_BLUEPRINT,type ExamTrackSummary,type SavedTrackResult,
-  type publicTrackSession } from "@/lib/domain/exam-tracks";
+import { EXAM_TRACK_BLUEPRINT } from "@/lib/domain/exam-track-metadata";
+import type { ExamTrackSummary,SavedTrackResult,
+  publicTrackSession } from "@/lib/domain/exam-tracks";
 import type { ExtraExam,ExtraSection } from "@/lib/domain/extra-exam-practice";
 
 type ActiveTrack=ReturnType<typeof publicTrackSession>;

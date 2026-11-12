@@ -4,6 +4,7 @@ import { ArrowRight,BookOpen,BrainCircuit,ChartColumn,CheckCircle2,Clock3,Clipbo
 import { ExtraExamPracticePanel } from "./ExtraExamPracticePanel";
 import { ExamTrackPanel } from "./ExamTrackPanel";
 import { ExamLessonsPanel } from "./ExamLessonsPanel";
+import { ExamAiTutorPanel,type ExamTutorFocus } from "./ExamAiTutorPanel";
 import { EXTRA_LABELS,EXTRA_SECTIONS } from "@/lib/domain/extra-exam-metadata";
 import type { ExtraExam,ExtraSection,ExtraReview } from "@/lib/domain/extra-exam-practice";
 import type { ExtraExamProgress } from "@/lib/domain/extra-exam-insights";
@@ -11,9 +12,9 @@ import type { ExtraAttemptSummary } from "@/lib/domain/extra-exam-history";
 import type { ExamTrackSummary,SavedTrackResult } from "@/lib/domain/exam-tracks";
 import { initialExamStudy,suggestedExamSections,examLearningSectionInsights,type ExamStudySettings } from "@/lib/domain/exam-study";
 
-type View="overview"|"lessons"|"practice"|"exam"|"review"|"analytics"|"plan";
+type View="overview"|"lessons"|"tutor"|"practice"|"exam"|"review"|"analytics"|"plan";
 const VIEWS:{id:View;label:string}[]=[
-  {id:"overview",label:"Dashboard"},{id:"lessons",label:"Lessons"},{id:"practice",label:"Practice"},
+  {id:"overview",label:"Dashboard"},{id:"lessons",label:"Lessons"},{id:"tutor",label:"AI tutor"},{id:"practice",label:"Practice"},
   {id:"exam",label:"Timed exam"},{id:"review",label:"Mistakes & review"},
   {id:"analytics",label:"Analytics"},{id:"plan",label:"Study plan"},
 ];
@@ -34,6 +35,8 @@ export function ExamLearningWorkspace({
   const [view,setView]=useState<View>(initialSection?"practice":"overview");
   const [practiceSection,setPracticeSection]=useState<ExtraSection>(initialSection??EXTRA_SECTIONS[exam][0]);
   const [lessonFocus,setLessonFocus]=useState<{section:ExtraSection;skill?:string;version:number}|null>(null);
+  const [tutorFocus,setTutorFocus]=useState<ExamTutorFocus|null>(null);
+  const [reviewOrigin,setReviewOrigin]=useState<{source:"practice"|"timed";attemptId:string}|null>(null);
   const [progress,setProgress]=useState<ExtraExamProgress|null>(null);
   const [recent,setRecent]=useState<ExtraAttemptSummary[]>([]);
   const [tests,setTests]=useState<ExamTrackSummary[]>([]);
@@ -87,17 +90,19 @@ export function ExamLearningWorkspace({
     const drill=type==="practice"?recent.find(item=>item.id===id&&item.reviewAvailable):undefined;
     const timed=type==="exam"?tests.find(item=>item.id===id):undefined;
     if(!drill&&!timed)return;
-    setBusy(true);setError("");setReviewQuestions(null);
+    setBusy(true);setError("");setReviewQuestions(null);setReviewOrigin(null);
     try {
       if(drill){
         const result=await api<{review:ExtraReview[]}>(
           "/api/extra-exams?attemptId="+encodeURIComponent(drill.id));
         setReviewQuestions(result.review);
+        setReviewOrigin({source:"practice",attemptId:drill.id});
         setReviewLabel(EXTRA_LABELS[drill.section]+" section practice");
       }else if(timed){
         const result=await api<{result:SavedTrackResult}>(
           "/api/exam-tracks?exam="+exam+"&attemptId="+encodeURIComponent(timed.id));
         setReviewQuestions(result.result.reviews.flatMap(section=>section.items));
+        setReviewOrigin({source:"timed",attemptId:timed.id});
         setReviewLabel("Timed exam ("+new Date(timed.completedAt).toLocaleDateString()+")");
       }
     }catch(err){setError((err as Error).message);}
@@ -109,6 +114,14 @@ export function ExamLearningWorkspace({
   function openLessons(section?:ExtraSection,skill?:string){
     setLessonFocus(old=>section?{section,skill,version:(old?.version??0)+1}:null);
     setView("lessons");
+  }
+  function openTutorForMistake(question:ExtraReview){
+    if(!reviewOrigin)return;
+    setTutorFocus(old=>({
+      ...reviewOrigin,questionId:question.id,section:question.section,
+      skill:question.skill,version:(old?.version??0)+1,
+    }));
+    setView("tutor");
   }
   if(mode!=="cloud")return <section className="card">
     <h2>Sign in for your {LABELS[exam]} learning workspace</h2>
@@ -161,6 +174,8 @@ export function ExamLearningWorkspace({
             <Clock3 size={16}/> {hasActive?"Resume timed exam":"Start timed exam"}</button>
           <button className="btn ghost" onClick={()=>openLessons(suggestions[0].section)}>
             <BookOpen size={16}/> Learn {EXTRA_LABELS[suggestions[0].section]}</button>
+          <button className="btn ghost" onClick={()=>{setTutorFocus(null);setView("tutor");}}>
+            <BrainCircuit size={16}/> AI skill tutor</button>
           <button className="btn ghost" onClick={()=>setView("plan")}>
             <ClipboardList size={16}/> My study plan</button>
         </div>
@@ -183,6 +198,9 @@ export function ExamLearningWorkspace({
       initialSection={lessonFocus?.section} initialSkill={lessonFocus?.skill}
       onPractice={openPractice}
       onToggle={(action,lessonId)=>changeStudy(action,{lessonId})}/>}
+    {view==="tutor"&&<ExamAiTutorPanel
+      key={exam+":"+(tutorFocus?.version??"general")}
+      exam={exam} focus={tutorFocus} onStudyLesson={openLessons}/>}
     {view==="practice"&&<ExtraExamPracticePanel
       key={exam+":"+practiceSection} mode={mode}
       initialExam={exam} initialSection={practiceSection} lockedExam/>}
@@ -284,6 +302,8 @@ export function ExamLearningWorkspace({
             <div className="practice-options">
               <button className="btn ghost small" onClick={()=>openLessons(q.section,q.skill)}>
                 Study this skill</button>
+              <button className="btn ghost small" onClick={()=>openTutorForMistake(q)}>
+                Ask AI about this mistake</button>
               <button className="btn ghost small" onClick={()=>openPractice(q.section)}>
                 Practice this section</button>
             </div>

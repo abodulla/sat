@@ -81,3 +81,21 @@
 @media(max-width:920px){.dash-header{grid-template-columns:1fr}.dash-header__aside{justify-content:stretch}.dash-target__circle{width:120px;height:120px}.dash-target__circle strong{font-size:28px}.dash-grid,.dash-grid--wide{grid-template-columns:1fr}}
 @media(max-width:550px){.dash-header{padding:24px 19px}.dash-header__actions{width:100%}.dash-header__actions .btn{width:100%}.dash-stats{grid-template-columns:1fr}.dash-panel{padding:19px}.dash-week{gap:6px}.dash-feature-kpi{min-height:160px}}
 @media(prefers-reduced-motion:reduce){.dash-page{animation:none}.dash-stat{transition:none}.dash-stat:hover{transform:none}}
+
+/* Shared workspace shell elements: the role dashboards and account manager
+   intentionally reuse the same responsive vocabulary. */
+.role-sidebar-label{display:flex;align-items:center;gap:9px;margin:22px 12px 10px;color:var(--muted);font-size:10px;font-weight:850;letter-spacing:1.25px}
+.role-status-dot{width:8px;height:8px;flex:none;background:var(--lime);border-radius:50%;box-shadow:0 0 0 4px #b8ff8814}
+.role-layout.role-admin .role-status-dot{background:#b7a8ff;box-shadow:0 0 0 4px #b7a8ff1c}
+.role-layout.role-instructor .role-status-dot{background:#80cfff;box-shadow:0 0 0 4px #80cfff1c}
+.role-dashboard{display:grid;gap:20px}
+.role-list{display:grid;gap:10px}
+.role-list-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);padding:15px}
+.role-list-item p{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.role-list-item strong{overflow-wrap:anywhere}
+.role-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.dash-auth-feature{display:flex;gap:12px;align-items:center;padding:14px 13px;border:1px solid #ffffff1a;border-radius:14px;background:#ffffff08}
+.dash-auth-feature>svg{color:#b8ff88;flex:none}
+.dash-auth-feature strong{display:block;color:#f3f8ff;font-size:13px}
+.dash-auth-feature small{display:block;color:#a5b8d1;font-size:11px;margin-top:3px}
+@media(max-width:550px){.role-list-item{align-items:flex-start}.role-list-item .btn{max-width:100%}}

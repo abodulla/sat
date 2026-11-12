@@ -8,7 +8,7 @@ export function RoleSettings({accountRole,accountName,onLogout}:{
   accountName:string;onLogout:()=>Promise<void>;
 }){
   const admin=accountRole==="admin";
-  return <div className="dash-page">
+  return <div className={`dash-page dash-page--${accountRole}`}>
     <DashboardHeader tone={admin?"admin":"instructor"}
       eyebrow={admin?"ADMIN / ACCOUNT":"INSTRUCTOR / ACCOUNT"}
       title="Your workspace settings"

@@ -19,7 +19,6 @@ export type Page =
   | "bookmarks"
   | "vocabulary"
   | "concepts"
-  | "extra-exams"
   | "exams"
   | "est-i"
   | "act"

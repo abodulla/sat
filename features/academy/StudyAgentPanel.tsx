@@ -18,7 +18,7 @@ import { AgentLessonFollowUp } from "@/features/academy/AgentLessonFollowUp";
 import { AdaptiveLearningPathPanel } from "@/features/academy/AdaptiveLearningPathPanel";
 import { validateAgentPracticeProposal, type AgentPracticeProposal } from "@/lib/domain/agent-practice";
 import { EXTRA_LABELS,type ExtraExam,type ExtraSection } from "@/lib/domain/extra-exam-metadata";
-import { parsePublicPublicExtraDrillProposal,type PublicPublicExtraDrillProposal } from "@/lib/domain/extra-exam-proposal-client";
+import { parsePublicExtraDrillProposal,type PublicExtraDrillProposal } from "@/lib/domain/extra-exam-proposal-client";
 import type { Mode } from "@/features/studio/model";
 
 interface Props {

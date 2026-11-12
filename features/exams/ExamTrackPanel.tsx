@@ -23,9 +23,10 @@ async function callTrack<T>(url:string,body?:unknown):Promise<T>{
 }
 export function ExamTrackPanel({
   exam,mode,initialSection,
-  initialTab="exam",
+  initialTab="exam",hideDrills=false,
 }:{
   exam:ExtraExam;mode:string;initialSection?:ExtraSection;initialTab?:Tab;
+  hideDrills?:boolean;
 }) {
   const [tab,setTab]=useState<Tab>(initialTab);
   const [includeScience,setIncludeScience]=useState(false);
@@ -177,7 +178,7 @@ export function ExamTrackPanel({
         <h2>{LABELS[exam]} · Exam workspace</h2>
         <p className="muted">Dedicated timed sections, cloud autosave, pause-safe resume after reload, private results and review.</p>
       </div><span className="tag lime">{exam==="est-i"?"EST TRACK":"ACT TRACK"}</span></div>
-      <div className="practice-options" role="group" aria-label="Exam workspace mode">
+      {!hideDrills&&<div className="practice-options" role="group" aria-label="Exam workspace mode">
         <button className={"filter-btn "+(tab==="exam"?"selected":"")}
           type="button" aria-pressed={tab==="exam"} onClick={()=>setTab("exam")}>
           Timed exam
@@ -186,7 +187,7 @@ export function ExamTrackPanel({
           type="button" aria-pressed={tab==="drills"} onClick={()=>setTab("drills")}>
           Section drills & older history
         </button>
-      </div>
+      </div>}
       <p className="muted">These are short original-question simulations, not official full-length {LABELS[exam]} tests or calibrated scores. Time limits are scaled to the available questions; each official section has more questions.</p>
     </section>
     {tab==="drills"

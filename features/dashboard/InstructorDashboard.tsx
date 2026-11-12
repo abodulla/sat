@@ -8,15 +8,18 @@ import type {Page} from "@/features/studio/model";
 
 type ClassroomSummary={id:string;name:string;students:number;assignments:number;pendingRequests:number};
 type BankQuestion={id:string;status:string;exam:string};
-type InstructorData={rooms:ClassroomSummary[];questions:BankQuestion[]};
+type FeedbackRoom={id:string;name:string;submissions:number;awaitingFeedback:number};
+type FeedbackSummary={rooms:FeedbackRoom[];awaitingFeedback:number;submittedTotal:number};
+type InstructorData={rooms:ClassroomSummary[];questions:BankQuestion[];feedback:FeedbackSummary};
 async function loadInstructorData(signal:AbortSignal):Promise<InstructorData>{
-  const [classrooms,bank]=await Promise.all([
+  const [classrooms,bank,feedback]=await Promise.all([
     dashboardJson<{classrooms:ClassroomSummary[]}>("/api/classrooms",signal),
     dashboardJson<{questions:BankQuestion[]}>("/api/question-bank",signal),
+    dashboardJson<FeedbackSummary>("/api/dashboard/instructor-review",signal),
   ]);
   if(!Array.isArray(classrooms.classrooms)||!Array.isArray(bank.questions))
     throw new Error("Teaching records are not available.");
-  return {rooms:classrooms.classrooms,questions:bank.questions.filter(q=>q.exam==="sat")};
+  return {rooms:classrooms.classrooms,questions:bank.questions.filter(q=>q.exam==="sat"),feedback};
 }
 export function InstructorDashboard({navigate}:{navigate:(page:Page)=>void}){
   const {data,error,loading,refresh}=useDashboardResource(loadInstructorData);
@@ -25,6 +28,7 @@ export function InstructorDashboard({navigate}:{navigate:(page:Page)=>void}){
   const pending=rooms.reduce((n,r)=>n+(r.pendingRequests??0),0);
   const assignments=rooms.reduce((n,r)=>n+(r.assignments??0),0);
   const published=(data?.questions??[]).filter(q=>q.status==="published").length;
+  const feedback=data?.feedback;
   const followUps=rooms.filter(room=>(room.pendingRequests??0)>0||(room.assignments??0)===0)
     .sort((a,b)=>(b.pendingRequests??0)-(a.pendingRequests??0));
   return <div className="dash-page dash-page--instructor">
@@ -95,6 +99,27 @@ export function InstructorDashboard({navigate}:{navigate:(page:Page)=>void}){
           {rooms.length?"No pending membership requests or empty lesson plans.":
             "Create your first classroom to start teaching."}
         </p>}
+    </DashboardPanel>
+    <DashboardPanel title="Submissions awaiting feedback"
+      detail="Auto-graded student submissions without an instructor comment or rubric"
+      action={<button type="button" className="btn ghost small" onClick={()=>navigate("classrooms")}>
+        Open gradebooks <ArrowRight size={15}/></button>}>
+      {loading?<p className="dash-empty" role="status">Checking submitted work…</p>:
+        feedback?.awaitingFeedback?<div className="dash-list">
+          {feedback.rooms.filter(room=>room.awaitingFeedback>0).map(room=><div className="dash-list__row" key={room.id}>
+            <div className="dash-list__avatar"><ClipboardCheck size={18}/></div>
+            <div className="dash-list__main"><strong>{room.name}</strong>
+              <p>{room.awaitingFeedback} of {room.submissions} submissions have no teacher feedback</p></div>
+            <button type="button" className="btn secondary small" onClick={()=>navigate("classrooms")}>
+              Review class
+            </button>
+          </div>)}
+        </div>:<p className="dash-empty">
+          {feedback?.submittedTotal?"Every submission has received feedback or a rubric.":
+          "No student submissions to review yet."}
+        </p>}
+      <p className="dash-subtext">Automatic objective grading remains available immediately.
+        Teacher feedback is optional and applies only to your own classrooms.</p>
     </DashboardPanel>
   </div>;
 }

@@ -122,11 +122,13 @@ export function useStudioController() {
     [data],
   );
   const completed = data?.tasks.filter((t) => t.done).length ?? 0;
-  const navigate = (to: Page) => {
+  const navigate = (to: Page, preserveExamDrillFocus=false) => {
     if(accountRole==="admin" && to!=="dashboard" && to!=="settings") {
       showToast("This page belongs to the student or instructor workspace.",true);
       return;
     }
+    if((to==="est-i"||to==="act")&&!preserveExamDrillFocus)
+      setExtraExamFocus(null);
     setPage(to);
     setMobileOpen(false);
     if (to !== "practice") {
@@ -140,7 +142,7 @@ export function useStudioController() {
     setExtraExamFocus(prev=>({exam,section,version:(prev?.version??0)+1}));
     // The agent recommendation opens the matching exam's own drill tab.
     // Legacy practice records and cloud data remain in their original keys.
-    navigate(exam);
+    navigate(exam,true);
   };
   const saveTest = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

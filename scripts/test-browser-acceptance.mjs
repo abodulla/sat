@@ -481,7 +481,10 @@ export async function runSatBrowserAcceptance({
     await restorePage.getByRole("button",{name:"Review timed exam"}).first().click();
     await restorePage.getByRole("region",{name:/Timed exam/}).waitFor();
     // A missed timed-exam skill opens the corresponding original lesson.
-    await restorePage.getByRole("button",{name:"Study this skill"}).first().click();
+    // The review details start collapsed, just as they do for real students.
+    const firstMistake=restorePage.getByRole("region",{name:/Timed exam/}).locator("details").first();
+    await firstMistake.locator("summary").click();
+    await firstMistake.getByRole("button",{name:"Study this skill"}).click();
     const estLessons=restorePage.getByRole("region",{name:"EST I lessons"});
     await estLessons.getByRole("heading",{name:"Skill lessons"}).waitFor();
     const markReviewed=estLessons.getByRole("button",{name:"Mark lesson reviewed"});

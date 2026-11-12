@@ -30,7 +30,7 @@ test("protected EST I session returns no answer keys or explanations",()=>{
   const publicView=publicTrackSession(session);
   assert.equal(publicView.exam,"est-i");
   assert.equal(publicView.sections.length,2);
-  assert.equal(publicView.active?.questions.length,4);
+  assert.equal(publicView.active?.questions.length,8);
   assert.ok(publicView.active?.questions.every(item=>
     !("correct" in item)&&!("explanation" in item)));
   assert.ok(!JSON.stringify(publicView).includes("isCorrect"));
@@ -47,7 +47,7 @@ test("EST and ACT reject answers after section deadline or from wrong exam",()=>
     /Choose a question/);
   assert.throws(()=>timedTrackAnswer(session,0,first.id,9,started+1000),
     /valid option/);
-  assert.throws(()=>timedTrackAnswer(session,0,first.id,2,started+180_000),
+  assert.throws(()=>timedTrackAnswer(session,0,first.id,2,started+360_000),
     /Time expired/);
 });
 test("EST/ACT snapshots keep starting questions and deadlines after bank upgrades",()=>{
@@ -83,7 +83,7 @@ test("EST sections advance in order and completed reviews contain only saved ans
   assert.equal(final.finished,true);
   const result=completedTrackResult(final.next);
   assert.equal(result.summary.correct,1);
-  assert.equal(result.summary.total,8);
+  assert.equal(result.summary.total,16);
   assert.equal(result.reviews.length,2);
   assert.equal(result.reviews[0].items[0].selected,first.correct);
   assert.equal(result.reviews[1].items[0].selected,-1);

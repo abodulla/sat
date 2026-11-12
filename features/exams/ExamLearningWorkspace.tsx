@@ -4,7 +4,8 @@ import { ArrowRight,BookOpen,BrainCircuit,ChartColumn,CheckCircle2,Clock3,Clipbo
 import { ExtraExamPracticePanel } from "./ExtraExamPracticePanel";
 import { ExamTrackPanel } from "./ExamTrackPanel";
 import { ExamLessonsPanel } from "./ExamLessonsPanel";
-import { EXTRA_LABELS,EXTRA_SECTIONS,type ExtraExam,type ExtraSection,type ExtraReview } from "@/lib/domain/extra-exam-practice";
+import { EXTRA_LABELS,EXTRA_SECTIONS } from "@/lib/domain/extra-exam-metadata";
+import type { ExtraExam,ExtraSection,ExtraReview } from "@/lib/domain/extra-exam-practice";
 import type { ExtraExamProgress } from "@/lib/domain/extra-exam-insights";
 import type { ExtraAttemptSummary } from "@/lib/domain/extra-exam-history";
 import type { ExamTrackSummary,SavedTrackResult } from "@/lib/domain/exam-tracks";

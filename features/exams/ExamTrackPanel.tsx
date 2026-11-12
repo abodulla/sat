@@ -6,13 +6,13 @@ import { TabBar } from "@/components/molecules/TabBar";
 import { createJsonApi } from "@/lib/client/request-json";
 import { ExtraExamPracticePanel } from "./ExtraExamPracticePanel";
 import { EXAM_TRACK_BLUEPRINT } from "@/lib/domain/exam-track-metadata";
+import { EXTRA_EXAM_LABELS } from "@/lib/domain/extra-exam-metadata";
 import type { ExamTrackSummary,SavedTrackResult,
   publicTrackSession } from "@/lib/domain/exam-tracks";
 import type { ExtraExam,ExtraSection } from "@/lib/domain/extra-exam-practice";
 
 type ActiveTrack=ReturnType<typeof publicTrackSession>;
 type Tab="exam"|"drills";
-const LABELS:{[K in ExtraExam]:string}={"est-i":"EST I",act:"Enhanced ACT"};
 const formatSeconds=(n:number)=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
 
 const callTrack = createJsonApi("Exam service is unavailable.");
@@ -164,13 +164,13 @@ export function ExamTrackPanel({
     finally{setBusy(false);}
   };
   if(mode!=="cloud")return <section className="card">
-    <h3>Sign in for your {LABELS[exam]} exam workspace</h3>
+    <h3>Sign in for your {EXTRA_EXAM_LABELS[exam]} exam workspace</h3>
     <p className="muted">Saved timed exams and private results require a student or instructor account. Your existing SAT progress stays unchanged.</p>
   </section>;
   return <div style={{display:"grid",gap:18}}>
     <section className="card">
       <div className="card-title"><div>
-        <h2>{LABELS[exam]} · Exam workspace</h2>
+        <h2>{EXTRA_EXAM_LABELS[exam]} · Exam workspace</h2>
         <p className="muted">Dedicated timed sections, cloud autosave, pause-safe resume after reload, private results and review.</p>
       </div><span className="tag lime">{exam==="est-i"?"EST TRACK":"ACT TRACK"}</span></div>
       {!hideDrills&&<TabBar
@@ -183,16 +183,16 @@ export function ExamTrackPanel({
         value={tab}
         onChange={setTab}
       />}
-      <p className="muted">These are short original-question simulations, not official full-length {LABELS[exam]} tests or calibrated scores. Time limits are scaled to the available questions; each official section has more questions.</p>
+      <p className="muted">These are short original-question simulations, not official full-length {EXTRA_EXAM_LABELS[exam]} tests or calibrated scores. Time limits are scaled to the available questions; each official section has more questions.</p>
     </section>
     {tab==="drills"
       ?<ExtraExamPracticePanel key={exam} mode={mode} initialExam={exam}
         initialSection={initialSection} lockedExam/>
       :<>
         {error&&<Alert>{error}</Alert>}
-        {loading?<p className="muted" role="status">Loading your {LABELS[exam]} workspace…</p>
+        {loading?<p className="muted" role="status">Loading your {EXTRA_EXAM_LABELS[exam]} workspace…</p>
         :review?<section className="card">
-          <div className="card-title"><h3>Completed {LABELS[exam]} exam review</h3>
+          <div className="card-title"><h3>Completed {EXTRA_EXAM_LABELS[exam]} exam review</h3>
             <button className="btn ghost small" onClick={()=>setReview(null)}>Back to exam workspace</button></div>
           <p><strong>{review.summary.correct}/{review.summary.total} correct</strong></p>
           <p className="muted">Raw practice accuracy only, not an official EST or ACT score.</p>
@@ -252,7 +252,7 @@ export function ExamTrackPanel({
           </button>
         </section>
         :<section className="card" style={{display:"grid",gap:14}}>
-          <h3>Start your {LABELS[exam]} timed practice</h3>
+          <h3>Start your {EXTRA_EXAM_LABELS[exam]} timed practice</h3>
           {EXAM_TRACK_BLUEPRINT[exam].sections.map(section=>
             <div className="academy-row" key={section.key}>
               <strong>{section.label}</strong>
@@ -265,11 +265,11 @@ export function ExamTrackPanel({
           </label>}
           <p className="muted">Starts a new private practice session. Existing SAT attempts, EST/ACT drills, and their results are preserved.</p>
           <button className="btn primary" disabled={busy} onClick={()=>void start()}>
-            <Clock3 size={16}/>{busy?"Starting…":"Start timed "+LABELS[exam]+" practice"}
+            <Clock3 size={16}/>{busy?"Starting…":"Start timed "+EXTRA_EXAM_LABELS[exam]+" practice"}
           </button>
         </section>}
         <section className="card">
-          <div className="card-title"><h3>My {LABELS[exam]} exam history</h3>
+          <div className="card-title"><h3>My {EXTRA_EXAM_LABELS[exam]} exam history</h3>
             <span className="tag">{history.length} saved</span></div>
           {!history.length?<p className="muted">Finished timed practice exams will appear here.</p>:
             <div className="academy-stack">{history.map(item=>

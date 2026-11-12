@@ -12,8 +12,9 @@ export async function request<T>(
   url: string,
   method = "GET",
   payload?: unknown,
+  options: { fallbackError?: string; fetcher?: typeof fetch } = {},
 ): Promise<T> {
-  const response = await fetch(url, {
+  const response = await (options.fetcher ?? fetch)(url, {
     method,
     credentials: "same-origin",
     cache: "no-store",
@@ -25,6 +26,6 @@ export async function request<T>(
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok)
-    throw new ApiError(result.error ?? `Request failed (${response.status}).`, response.status);
+    throw new ApiError(result.error ?? options.fallbackError ?? `Request failed (${response.status}).`, response.status);
   return result as T;
 }

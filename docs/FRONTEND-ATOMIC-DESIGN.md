@@ -26,3 +26,9 @@ The existing SAT Studio application remains a single Next.js App Router project.
 ## Follow-on work
 
 Continue migrating duplicated feature-specific markup into tested atoms and molecules and gradually migrate other duplicated exam UI once role-by-role browser acceptance coverage is in place. Avoid mixing restructuring with changes to security boundaries, scoring, or persistence. Do not merge or deploy until CI and hosted acceptance tests are reviewed.
+
+## Static source-usage audit
+
+Run `npm run audit:source` after moving or deleting components. It lists TypeScript/TSX modules with no detected incoming imports; it is advisory and deliberately does not delete files automatically. Check runtime references, public entrypoints, dynamic loading and tests before removal. Exports kept for backwards compatibility may still be intentional.
+
+The existing `lib/client/api.ts` remains the single transport implementation. `lib/client/request-json.ts` is a thin backward-compatible exam wrapper, not a second copy of the HTTP protocol.

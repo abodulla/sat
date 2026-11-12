@@ -11,3 +11,9 @@ export const EXTRA_LABELS:Record<ExtraSection,string>={
   literacy:"Literacy",math:"Math",english:"English",
   reading:"Reading",science:"Science (optional)",
 };
+
+/** Presentation labels are shared by all independent exam workspaces. */
+export const EXTRA_EXAM_LABELS: Record<ExtraExam, string> = {
+  "est-i": "EST I",
+  act: "Enhanced ACT",
+};

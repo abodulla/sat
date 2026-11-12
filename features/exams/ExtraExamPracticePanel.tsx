@@ -2,6 +2,9 @@
 import { useEffect,useState } from "react";
 import { BookOpenCheck,CheckCircle2,Clock3,RefreshCcw } from "lucide-react";
 import type { ExtraExam,ExtraReview,ExtraSection } from "@/lib/domain/extra-exam-practice";
+import { EXTRA_SECTIONS, EXTRA_LABELS, EXTRA_EXAM_LABELS } from "@/lib/domain/extra-exam-metadata";
+import { createJsonApi } from "@/lib/client/request-json";
+import { Alert } from "@/components/atoms/Alert";
 import type { ExtraAttemptSummary } from "@/lib/domain/extra-exam-history";
 import type { ExtraExamProgress } from "@/lib/domain/extra-exam-insights";
 
@@ -9,20 +12,12 @@ type PublicQuestion={
   id:string;exam:ExtraExam;section:ExtraSection;skill:string;passage:string;
   prompt:string;options:readonly string[];
 };
-const SECTIONS:Record<ExtraExam,readonly ExtraSection[]>={
-  "est-i":["literacy","math"],
-  act:["english","math","reading","science"],
-};
-const LABELS:Record<ExtraSection,string>={
-  literacy:"Literacy",math:"Math",english:"English",
-  reading:"Reading",science:"Science (optional)",
-};
-const EXAM_LABELS:Record<ExtraExam,string>={"est-i":"EST I",act:"Enhanced ACT"};
+const api = createJsonApi("Practice unavailable.");
 export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,lockedExam=false}:{mode:string;initialExam?:ExtraExam;initialSection?:ExtraSection;lockedExam?:boolean}) {
   const [exam,setExam]=useState<ExtraExam>(initialExam);
   const [section,setSection]=useState<ExtraSection>(
-    initialSection&&SECTIONS[initialExam].includes(initialSection)
-      ?initialSection:SECTIONS[initialExam][0]);
+    initialSection&&EXTRA_SECTIONS[initialExam].includes(initialSection)
+      ?initialSection:EXTRA_SECTIONS[initialExam][0]);
   const [questions,setQuestions]=useState<PublicQuestion[]>([]);
   const [answers,setAnswers]=useState<Record<string,number>>({});
   const [history,setHistory]=useState<ExtraAttemptSummary[]>([]);
@@ -41,13 +36,11 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
     setLoading(true);setError("");setReview(null);setReviewedAttempt(null);setAnswers({});setQuestions([]);setProgress(null);
     const url="/api/extra-exams?exam="+encodeURIComponent(exam)+
       "&section="+encodeURIComponent(section);
-    void fetch(url,{cache:"no-store",signal:controller.signal,
-      headers:{"X-SAT-Request":"1"}})
-      .then(async response=>{
-        const data=await response.json();
-        if(!response.ok)throw Error(data.error||"Practice unavailable.");
-        return data as {questions:PublicQuestion[];recentAttempts:ExtraAttemptSummary[];progress:ExtraExamProgress};
-      })
+    void api<{
+      questions: PublicQuestion[];
+      recentAttempts: ExtraAttemptSummary[];
+      progress: ExtraExamProgress;
+    }>(url)
       .then(data=>{
         if(!active)return;
         if(!Array.isArray(data.questions) || data.questions.length===0)
@@ -61,25 +54,25 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
     return()=>{active=false;controller.abort();};
   },[mode,exam,section,refresh]);
   const selectExam=(next:ExtraExam)=>{
-    setExam(next);setSection(SECTIONS[next][0]);
+    setExam(next);setSection(EXTRA_SECTIONS[next][0]);
     setReview(null);setReviewedAttempt(null);setAnswers({});
   };
   async function submit(){
     if(busy||loading||review||questions.length===0)return;
     setBusy(true);setError("");
     try{
-      const response=await fetch("/api/extra-exams",{
-        method:"POST",cache:"no-store",
-        headers:{"Content-Type":"application/json","X-SAT-Request":"1"},
-        body:JSON.stringify({
-          exam,section,answers,
-          seconds:Math.min(7200,Math.max(0,Math.floor((Date.now()-start)/1000))),
-        }),
+      const result = await api<{
+        attempt?: ExtraAttemptSummary;
+        review?: ExtraReview[];
+        progress?: ExtraExamProgress;
+        error?: string;
+      }>("/api/extra-exams", {
+        exam,
+        section,
+        answers,
+        seconds: Math.min(7200, Math.max(0, Math.floor((Date.now() - start) / 1000))),
       });
-      const result=await response.json() as {
-        attempt?:ExtraAttemptSummary;review?:ExtraReview[];progress?:ExtraExamProgress;error?:string;
-      };
-      if(!response.ok||!result.attempt||!result.review)
+      if(!result.attempt||!result.review)
         throw Error(result.error||"Your practice could not be saved.");
       setReview(result.review);
       setReviewedAttempt(result.attempt);
@@ -93,13 +86,12 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
     if(busy||loadingReview||!attempt.reviewAvailable)return;
     setLoadingReview(attempt.id);setError("");
     try{
-      const response=await fetch("/api/extra-exams?attemptId="+encodeURIComponent(attempt.id),{
-        cache:"no-store",headers:{"X-SAT-Request":"1"},
-      });
-      const payload=await response.json() as {
-        attempt?:ExtraAttemptSummary;review?:ExtraReview[];error?:string;
-      };
-      if(!response.ok||!payload.attempt||!Array.isArray(payload.review))
+      const payload = await api<{
+        attempt?: ExtraAttemptSummary;
+        review?: ExtraReview[];
+        error?: string;
+      }>("/api/extra-exams?attemptId=" + encodeURIComponent(attempt.id));
+      if(!payload.attempt||!Array.isArray(payload.review))
         throw Error(payload.error||"The saved review could not be opened.");
       if(payload.attempt.id!==attempt.id)
         throw Error("The server returned an unexpected practice record.");
@@ -117,7 +109,7 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
   return <div style={{display:"grid",gap:18}}>
     <section className="card" style={{display:"grid",gap:14}}>
       <div className="card-title" style={{marginBottom:0}}>
-        <div><h3><BookOpenCheck size={19}/> {lockedExam?EXAM_LABELS[exam]+" section drills":"EST I & ACT practice"}</h3>
+        <div><h3><BookOpenCheck size={19}/> {lockedExam?EXTRA_EXTRA_EXAM_LABELS[exam]+" section drills":"EST I & ACT practice"}</h3>
           <p className="muted">Original, independently written mini-drills with server-side grading and private history.</p></div>
         <span className="tag lime">ORIGINAL PRACTICE</span>
       </div>
@@ -126,14 +118,14 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
           <button key={key} type="button" disabled={busy}
             aria-pressed={exam===key}
             className={"filter-btn "+(exam===key?"selected":"")}
-            onClick={()=>selectExam(key)}>{EXAM_LABELS[key]}</button>)}
+            onClick={()=>selectExam(key)}>{EXTRA_EXTRA_EXAM_LABELS[key]}</button>)}
       </div>}
       <div className="practice-options" role="group" aria-label="Choose a section">
-        {SECTIONS[exam].map(key=>
+        {EXTRA_SECTIONS[exam].map(key=>
           <button key={key} type="button" disabled={busy} aria-pressed={section===key}
             className={"filter-btn "+(section===key?"selected":"")}
             onClick={()=>{setSection(key);setReview(null);}}>
-            {LABELS[key]}</button>)}
+            {EXTRA_LABELS[key]}</button>)}
       </div>
       <p className="muted" style={{fontSize:12}}>
         {exam==="est-i"
@@ -141,17 +133,17 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
           :"The enhanced ACT includes English, Math and Reading, with optional Science. This is an unscaled short exercise."}
       </p>
     </section>
-    {error&&<p className="notice" role="alert">{error}</p>}
+    {error&&<Alert>{error}</Alert>}
     {loading?<p className="muted" role="status">Loading original questions…</p>:
       !error||questions.length>0 ? <>
       {review?<section className="card">
         <div className="card-title"><h3><CheckCircle2 size={19}/> {reviewedAttempt
-          ? (EXAM_LABELS[reviewedAttempt.exam]+" · "+LABELS[reviewedAttempt.section]+" · saved review")
+          ? (EXTRA_EXTRA_EXAM_LABELS[reviewedAttempt.exam]+" · "+EXTRA_LABELS[reviewedAttempt.section]+" · saved review")
           : "Practice review"}</h3>
           <button type="button" className="btn ghost small" onClick={()=>setRefresh(n=>n+1)}>
             <RefreshCcw size={15}/> New practice</button></div>
         <p style={{fontSize:22,fontWeight:750}}>{review.filter(q=>q.isCorrect).length}/{review.length} correct</p>
-        <p className="muted">This is practice accuracy, not an official {EXAM_LABELS[reviewedAttempt?.exam??exam]} scaled score.</p>
+        <p className="muted">This is practice accuracy, not an official {EXTRA_EXTRA_EXAM_LABELS[reviewedAttempt?.exam??exam]} scaled score.</p>
         {review.map((q,i)=><details className="review-item" key={q.id}>
           <summary>{q.isCorrect?"✓":"○"} Question {i+1} · {q.skill}</summary>
           {q.passage&&<p className="passage">{q.passage}</p>}
@@ -162,7 +154,7 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
         </details>)}
       </section>:<section className="card" style={{display:"grid",gap:14}}>
         <div className="card-title" style={{marginBottom:0}}>
-          <h3>{LABELS[section]} · {questions.length} questions</h3>
+          <h3>{EXTRA_LABELS[section]} · {questions.length} questions</h3>
           <span className="tag"><Clock3 size={13}/> Untimed mini-drill</span>
         </div>
         <div className="progress-track"><div style={{width:(100*complete/Math.max(1,questions.length))+"%"}}/></div>
@@ -183,10 +175,10 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
           <BookOpenCheck size={17}/>{busy?"Saving results…":"Submit answers & see explanations"}
         </button>
       </section>}
-      <section className="card" aria-label={EXAM_LABELS[exam]+" practice progress"}>
+      <section className="card" aria-label={EXTRA_EXTRA_EXAM_LABELS[exam]+" practice progress"}>
         <div className="card-title">
           <div>
-            <h3>My {EXAM_LABELS[exam]} section progress</h3>
+            <h3>My {EXTRA_EXTRA_EXAM_LABELS[exam]} section progress</h3>
             <p className="muted">
               {progress?.sessions??0} saved sessions in the recent history window.
               These are original mini-drills, not official exam score estimates.
@@ -197,7 +189,7 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
           {progress?.sections.map(stat=><div className="range-visual"
             key={stat.section} style={{display:"grid",alignItems:"stretch",gap:10,margin:0}}>
             <div>
-              <h4>{LABELS[stat.section]}</h4>
+              <h4>{EXTRA_LABELS[stat.section]}</h4>
               <strong style={{display:"block",fontSize:23}}>
                 {stat.accuracy===null?"No data":stat.accuracy+"%"}
               </strong>
@@ -209,13 +201,13 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
               </p>
             </div>
             <div className="progress-track"
-              role="progressbar" aria-label={LABELS[stat.section]+" observed accuracy"}
+              role="progressbar" aria-label={EXTRA_LABELS[stat.section]+" observed accuracy"}
               aria-valuenow={stat.accuracy??0} aria-valuemin={0} aria-valuemax={100}>
               <div style={{width:(stat.accuracy??0)+"%"}}/>
             </div>
             <button type="button" className="btn ghost small" disabled={busy}
               onClick={()=>{setSection(stat.section);setReview(null);setReviewedAttempt(null);}}>
-              Practice {LABELS[stat.section]}
+              Practice {EXTRA_LABELS[stat.section]}
             </button>
           </div>)}
         </div>
@@ -226,13 +218,13 @@ export function ExtraExamPracticePanel({mode,initialExam="est-i",initialSection,
         </p>
       </section>
       <section className="card">
-        <h3>My saved {EXAM_LABELS[exam]} practice</h3>
+        <h3>My saved {EXTRA_EXTRA_EXAM_LABELS[exam]} practice</h3>
         {!history.length?<p className="muted">Your completed mini-drills will appear here.</p>:
           <div className="table-wrap"><table className="data-table">
             <thead><tr><th>Date</th><th>Section</th><th>Accuracy</th><th>Review</th></tr></thead>
             <tbody>{history.map(item=><tr key={item.id}>
               <td>{new Date(item.date).toLocaleDateString()}</td>
-              <td>{LABELS[item.section]}</td><td>{item.correct}/{item.total}</td>
+              <td>{EXTRA_LABELS[item.section]}</td><td>{item.correct}/{item.total}</td>
               <td>{item.reviewAvailable
                 ? <button type="button" className="btn ghost small"
                     disabled={Boolean(loadingReview)||busy}

@@ -9,7 +9,7 @@ import { ExtraExamPracticePanel } from "./ExtraExamPracticePanel";
 import { ExamTrackPanel } from "./ExamTrackPanel";
 import { ExamLessonsPanel } from "./ExamLessonsPanel";
 import { ExamAiTutorPanel,type ExamTutorFocus } from "./ExamAiTutorPanel";
-import { EXTRA_LABELS,EXTRA_SECTIONS } from "@/lib/domain/extra-exam-metadata";
+import { EXTRA_LABELS,EXTRA_SECTIONS,EXTRA_EXAM_LABELS } from "@/lib/domain/extra-exam-metadata";
 import type { ExtraExam,ExtraSection,ExtraReview } from "@/lib/domain/extra-exam-practice";
 import type { ExtraExamProgress } from "@/lib/domain/extra-exam-insights";
 import type { ExtraAttemptSummary } from "@/lib/domain/extra-exam-history";
@@ -22,7 +22,6 @@ const VIEWS:{id:View;label:string}[]=[
   {id:"exam",label:"Timed exam"},{id:"review",label:"Mistakes & review"},
   {id:"analytics",label:"Analytics"},{id:"plan",label:"Study plan"},
 ];
-const LABELS:{[K in ExtraExam]:string}={"est-i":"EST I",act:"Enhanced ACT"};
 const api = createJsonApi("Unable to load your exam workspace.");
 export function ExamLearningWorkspace({
   exam,mode,initialSection,
@@ -119,29 +118,29 @@ export function ExamLearningWorkspace({
     setView("tutor");
   }
   if(mode!=="cloud")return <section className="card">
-    <h2>Sign in for your {LABELS[exam]} learning workspace</h2>
+    <h2>Sign in for your {EXTRA_EXAM_LABELS[exam]} learning workspace</h2>
     <p className="muted">Independent progress, study plans and exam history require an account.</p>
   </section>;
   return <div style={{display:"grid",gap:18}}>
     <section className="card">
       <div className="card-title"><div>
         <span className="tag lime">INDEPENDENT LEARNING WORKSPACE</span>
-        <h2 style={{marginTop:8}}>{LABELS[exam]} preparation</h2>
+        <h2 style={{marginTop:8}}>{EXTRA_EXAM_LABELS[exam]} preparation</h2>
         <p className="muted">Your own dashboard, practice, timed exams, review, learning plan and analytics.</p>
       </div></div>
       <TabBar
-        ariaLabel={LABELS[exam] + " learning sections"}
+        ariaLabel={EXTRA_EXAM_LABELS[exam] + " learning sections"}
         className="practice-options"
         mode="tab"
         items={VIEWS}
         value={view}
         onChange={(selected) => { setView(selected); setError(""); }}
       />
-      <p className="muted" style={{fontSize:12}}>Original short questions only. Practice accuracy is not an official {LABELS[exam]} scaled score.</p>
+      <p className="muted" style={{fontSize:12}}>Original short questions only. Practice accuracy is not an official {EXTRA_EXAM_LABELS[exam]} scaled score.</p>
     </section>
     {error&&<Alert>{error}</Alert>}
     {(view==="overview"||view==="analytics"||view==="review"||view==="plan")&&loading
-      ?<section className="card" role="status">Loading your private {LABELS[exam]} progress…</section>
+      ?<section className="card" role="status">Loading your private {EXTRA_EXAM_LABELS[exam]} progress…</section>
       :null}
     {view==="overview"&&!loading&&<>
       <ExamOverviewStats
@@ -151,7 +150,7 @@ export function ExamLearningWorkspace({
         hasActive={hasActive}
       />
       <section className="card" style={{display:"grid",gap:14}}>
-        <h3>Your next {LABELS[exam]} activities</h3>
+        <h3>Your next {EXTRA_EXAM_LABELS[exam]} activities</h3>
         <p className="muted">{suggestions[0]?.total===0
           ?"Start with an unmeasured section to establish a baseline."
           :"Focus on a lower-accuracy section based on saved short drills and recent timed exams. Repeated questions can influence results."}</p>
@@ -194,7 +193,7 @@ export function ExamLearningWorkspace({
       initialExam={exam} initialSection={practiceSection} lockedExam/>}
     {view==="exam"&&<ExamTrackPanel key={exam} exam={exam} mode={mode} hideDrills/>}
     {view==="analytics"&&!loading&&<section className="card" style={{display:"grid",gap:14}}>
-      <div className="card-title"><h3><ChartColumn size={18}/> {LABELS[exam]} section analytics</h3>
+      <div className="card-title"><h3><ChartColumn size={18}/> {EXTRA_EXAM_LABELS[exam]} section analytics</h3>
         <button className="btn ghost small" onClick={()=>setRevision(n=>n+1)}>
           <RefreshCcw size={15}/> Refresh</button></div>
       {sections.map(item=><div className="range-visual" key={item.section} style={{display:"grid",gap:10}}>
@@ -217,7 +216,7 @@ export function ExamLearningWorkspace({
       <p className="muted">These counts include saved mini-drills and at most 10 recent timed exams. Questions can repeat; observed accuracy is not verified mastery or an official scaled score.</p>
     </section>}
     {view==="plan"&&!loading&&<section className="card" style={{display:"grid",gap:17}}>
-      <h3><ClipboardList size={18}/> {LABELS[exam]} study plan</h3>
+      <h3><ClipboardList size={18}/> {EXTRA_EXAM_LABELS[exam]} study plan</h3>
       <p className="muted">Set a weekly target, then mark sections reviewed. Your plan is stored privately for this exam, separately from SAT and the other exam.</p>
       <label className="form-field" style={{maxWidth:300}}>
         <span className="muted">Weekly study time</span>
@@ -253,7 +252,7 @@ export function ExamLearningWorkspace({
     </section>}
     {view==="review"&&!loading&&<section className="card" style={{display:"grid",gap:14}}>
       <h3><BrainCircuit size={18}/> Review your mistakes</h3>
-      <p className="muted">Read explanations from completed {LABELS[exam]} work. Correct answers are only available after submission.</p>
+      <p className="muted">Read explanations from completed {EXTRA_EXAM_LABELS[exam]} work. Correct answers are only available after submission.</p>
       <div className="grid" style={{gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,290px),1fr))"}}>
         <div style={{display:"grid",gap:10,alignContent:"start"}}>
           <h4>Completed section drills</h4>

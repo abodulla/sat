@@ -23,6 +23,7 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck -- --incremental false
+      - run: npm run audit:source
       - run: npm test
       - run: npm run build
       - run: npm run verify:exam-bank-client

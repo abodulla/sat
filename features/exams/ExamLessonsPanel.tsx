@@ -4,7 +4,8 @@ import { ArrowRight,BookOpenCheck,CheckCircle2,RotateCcw } from "lucide-react";
 import {
   lessonsForExam,lessonForQuestion,type ExamLesson,
 } from "@/lib/domain/exam-lessons";
-import { EXTRA_LABELS,EXTRA_SECTIONS,type ExtraExam,type ExtraSection } from "@/lib/domain/extra-exam-practice";
+import { EXTRA_LABELS,EXTRA_SECTIONS } from "@/lib/domain/extra-exam-metadata";
+import type { ExtraExam,ExtraSection } from "@/lib/domain/extra-exam-practice";
 import type { ExamStudySettings } from "@/lib/domain/exam-study";
 
 export function ExamLessonsPanel({

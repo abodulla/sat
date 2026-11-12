@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --no-tags --prune origin '+refs/heads/*:refs/remotes/origin/*'
+          # checkout with fetch-depth: 0 already fetched all remote heads.
           declare -A expected_sha=(
             [feature/adaptive-learning-baseline-20261109]=f876f92ffdad3b1b9205a1efea970d2058334136
             [feature/adaptive-learning-path-20261109]=96377cff5cd8b9a3a4be6230eea197e7f9dde213

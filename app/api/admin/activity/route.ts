@@ -17,7 +17,7 @@ export async function GET(){
     if(actor.role!=="admin")return fail("Administrator access required.",403);
     const primary=isPrimaryAdminId(
       actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID);
-    const directory=await listAdminAccounts(0,35);
+    const directory=await listAdminAccounts(0,25);
     const records=await Promise.all(directory.users.map(user=>kvGet<Account>("user:"+user.id)));
     const activity=summarizeAdminActivity(records.flatMap(account=>account?[account]:[]),primary);
     return json({

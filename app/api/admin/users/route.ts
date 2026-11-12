@@ -66,7 +66,8 @@ export async function POST(req:NextRequest) {
     const next:Account={...target};
     if(input.name!==undefined)next.name=(input.name as string).trim();
     if(input.preferredExam!==undefined)next.preferredExam=parseExamTrack(input.preferredExam)!;
-    if(changingRole)next.role=input.role==="instructor"?"instructor":"student";
+    if(changingRole && input.role!==originalRole)
+      next.role=input.role==="instructor"?"instructor":"student";
     const requestedFinalRole=changingRole ? input.role as "student"|"instructor"|"admin" : originalRole;
     const changedFields:("name"|"role")[]=[];
     if(next.name!==target.name)changedFields.push("name");

@@ -152,3 +152,9 @@ they contain no passwords or private SAT data. The public account serializer
 strips all admin audit fields. Grant changes still use a separate storage key
 and are not a multi-key database transaction. Migrating to transactional
 persistent storage and fully searchable indexes is a release-hardening task.
+
+The administration UI now exposes a paginated private directory, exact-email
+lookup, and the forty most recent successful profile/role edits for each
+selected account. Its visible totals count **indexed** accounts only. An
+instructor dashboard also shows real assignment totals, classroom enrollment
+counts, and owner-only pending join-request counts from the classroom API.

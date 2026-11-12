@@ -407,6 +407,22 @@ try {
   });
   assert.equal(teacherRole.user.role,"instructor");
   assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"instructor");
+  const auditLookup=await request("/api/admin/users?email=teacher@example.test",{user:"admin"});
+  assert.equal(auditLookup.audit[0].beforeRole,"student");
+  assert.equal(auditLookup.audit[0].afterRole,"instructor");
+  assert.equal(auditLookup.audit[0].actorId,adminId);
+  assert.ok(!("adminAudit" in auditLookup.user));
+  assert.ok(!("passwordHash" in auditLookup.user));
+  assert.ok(!("adminAudit" in (await request("/api/auth/me",{user:"teacher"})).user);
+  const listed=await request("/api/admin/directory?page=0",{user:"admin"});
+  assert.ok(listed.totalIndexed>=3);
+  assert.ok(listed.users.some(u=>u.email==="teacher@example.test"&&u.role==="instructor"));
+  assert.ok(listed.users.every(u=>!("passwordHash" in u)&&!("adminAudit" in u)));
+  assert.match(listed.note,/Older accounts/);
+  await request("/api/admin/directory?page=0",{user:"teacher",status:403});
+  await request("/api/admin/directory?page=0",{user:"student",status:403});
+  await request("/api/admin/directory?page=0",{user:"guest",status:401});
+  await request("/api/admin/directory?page=-1",{user:"admin",status:400});
   for (const [user, role] of [
     ["teacher2","instructor"],
     ["pending-student","student"],
@@ -1098,6 +1114,9 @@ try {
   ));
   const pendingList = await request("/api/classrooms", { user: "student" });
   assert.equal(pendingList.classrooms[0].status, "pending");
+  const ownerClassrooms = await request("/api/classrooms", { user: "teacher" });
+  assert.equal(ownerClassrooms.classrooms[0].pendingRequests, 2);
+  assert.equal(pendingList.classrooms[0].pendingRequests,0);
   await request(`/api/classrooms/${room.id}`, { user: "student", status: 403 });
   await request(`/api/classrooms/${room.id}`, {
     user: "teacher2",

@@ -8,7 +8,7 @@ import { BookOpen, CheckCircle2, ClipboardList, Cloud, GraduationCap,
 import type { Page } from "@/features/studio/model";
 
 type TeacherOverview={
-  rooms:{id:string;name:string}[];
+  rooms:{id:string;name:string;students?:number;assignments?:number;pendingRequests?:number}[];
   questions:{status:string}[];
 };
 type AdminServices={
@@ -46,6 +46,8 @@ export function InstructorOverview({navigate}:{navigate:(page:Page)=>void}) {
   },[revision]);
 
   const published=value?.questions.filter(item=>item.status==="published").length??0;
+  const pending=value?.rooms.reduce((sum,room)=>sum+(room.pendingRequests??0),0)??0;
+  const assignments=value?.rooms.reduce((sum,room)=>sum+(room.assignments??0),0)??0;
   return <div className="role-dashboard role-dashboard-instructor">
     <RoleDashboardHero eyebrow="INSTRUCTOR / SAT STUDIO"
       title="Your teaching command center"
@@ -64,8 +66,8 @@ export function InstructorOverview({navigate}:{navigate:(page:Page)=>void}) {
         detail="Only the classrooms you own" icon={<Users size={20}/>}/>
       <RoleDashboardStat label="Published questions" value={value?published:"—"}
         detail="Questions ready for assignments" icon={<BookOpen size={20}/>}/>
-      <RoleDashboardStat label="Saved questions" value={value?value.questions.length:"—"}
-        detail="Your private question bank" icon={<ClipboardList size={20}/>}/>
+      <RoleDashboardStat label="Pending approvals" value={value?pending:"—"}
+        detail="Join requests awaiting your review" icon={<ClipboardList size={20}/>}/>
     </div>
     <div className="grid two-col">
       <section className="card">
@@ -76,7 +78,7 @@ export function InstructorOverview({navigate}:{navigate:(page:Page)=>void}) {
         {loading?<p className="muted" role="status">Loading your classrooms…</p>:
           value?.rooms.length? <div className="role-list">
             {value.rooms.slice(0,5).map(room=><div key={room.id} className="role-list-item">
-              <div><strong>{room.name}</strong><p>Open to manage students and assignments</p></div>
+              <div><strong>{room.name}</strong><p>{room.students??0} enrolled · {room.assignments??0} assignments · {room.pendingRequests??0} pending</p></div>
               <button type="button" className="btn ghost small"
                 onClick={()=>navigate("classrooms")}>Open</button>
             </div>)}
@@ -84,7 +86,8 @@ export function InstructorOverview({navigate}:{navigate:(page:Page)=>void}) {
       </section>
       <section className="card">
         <div className="card-title"><h3>Teaching tools</h3><span className="tag">SAT</span></div>
-        <p className="muted">Create questions, publish quizzes, set assignments and review student submissions inside your classrooms.</p>
+        <p className="muted">{published} published questions · {value?.questions.length??0} saved questions · {assignments} classroom assignments.</p>
+        <p className="muted" style={{marginTop:8}}>Create questions, publish quizzes, set assignments and review student submissions inside your classrooms.</p>
         <div className="role-actions">
           <button type="button" className="btn primary" onClick={()=>navigate("classrooms")}>
             <ClipboardList size={17}/> Assignments and quizzes
@@ -155,7 +158,7 @@ export function AdminOverview({navigate}:{navigate:(page:Page)=>void}) {
           </button>
         </div>
         <p className="muted" style={{marginTop:16,fontSize:12}}>
-          A complete searchable user directory and audit history are not available yet.
+          Indexed accounts are browsable and profile/role edits have per-account activity history. Older accounts may need exact-email lookup.
         </p>
       </section>
       <section className="card">

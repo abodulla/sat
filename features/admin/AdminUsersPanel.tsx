@@ -1,10 +1,12 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import { AdminDirectoryPanel } from "./AdminDirectoryPanel";
 import { Alert } from "@/components/atoms/Alert";
 import { request } from "@/lib/client/api";
 import type { AccountRole } from "@/lib/roles";
 import { ShieldCheck, UserRoundSearch } from "lucide-react";
 
+type AdminAudit={id:string;at:string;actorId:string;beforeRole:AccountRole;afterRole:AccountRole;changedFields:("name"|"role")[]};
 type AdminUser={
   id:string; email:string; name:string; createdAt:string;
   role:AccountRole;
@@ -17,15 +19,27 @@ export function AdminUsersPanel(){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
-  const apply=(value:AdminUser)=>{
-    setUser(value);setName(value.name);setRole(value.role);
+  const [audit,setAudit]=useState<AdminAudit[]>([]);
+  const [directoryRevision,setDirectoryRevision]=useState(0);
+  const apply=(value:AdminUser,history:AdminAudit[]=[])=>{
+    setUser(value);setName(value.name);setRole(value.role);setAudit(history);
   };
+  async function loadAccount(targetEmail:string) {
+    setBusy(true);setError("");setNotice("");
+    try{
+      const result=await request<{user:AdminUser;audit:AdminAudit[]}>(
+        "/api/admin/users?email="+encodeURIComponent(targetEmail));
+      setEmail(result.user.email);apply(result.user,result.audit);
+    }catch(err){setError((err as Error).message);}
+    finally{setBusy(false);}
+  }
   async function find(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setUser(null);setError("");setNotice("");
     try{
-      const result=await request<{user:AdminUser}>(
+      const result=await request<{user:AdminUser;audit:AdminAudit[]}>(
         "/api/admin/users?email="+encodeURIComponent(email.trim()));
-      apply(result.user);
+      apply(result.user,result.audit);
+      setDirectoryRevision(r=>r+1);
     }catch(err){setError((err as Error).message);}
     finally{setBusy(false);}
   }
@@ -37,14 +51,18 @@ export function AdminUsersPanel(){
     if(role!==user.role && !confirm("Change this account from "+user.role+" to "+role+"?"))return;
     setBusy(true);setError("");setNotice("");
     try{
-      const result=await request<{user:AdminUser}>("/api/admin/users","POST",{
-        email:user.email,name,role,
+      const result=await request<{user:AdminUser;audit:AdminAudit[]}>("/api/admin/users","POST",{
+        email:user.email,name,...(role!==user.role?{role}:{}),
       });
-      apply(result.user);setNotice("Account profile and permissions saved.");
+      apply(result.user,result.audit);
+      setDirectoryRevision(r=>r+1);
+      setNotice("Account profile and permissions saved.");
     }catch(err){setError((err as Error).message);}
     finally{setBusy(false);}
   }
-  return <section className="card" aria-label="Admin account management">
+  return <div className="role-dashboard">
+    <AdminDirectoryPanel revision={directoryRevision} onSelect={loadAccount}/>
+    <section className="card" aria-label="Admin account management">
     <div className="card-title">
       <div><h3><ShieldCheck size={19}/> Manage accounts and staff roles</h3>
         <p className="muted">Only admins can approve instructors and other admins. Search a registered user by exact email.</p>
@@ -93,5 +111,19 @@ export function AdminUsersPanel(){
         <ShieldCheck size={16}/> {busy?"Saving…":"Save user changes"}
       </button>
     </form>}
-  </section>;
+    {user&&<section aria-label="Account activity" style={{marginTop:16}}>
+      <h3>Recent account changes</h3>
+      {audit.length?<div className="role-list" style={{marginTop:12}}>
+        {audit.slice(0,10).map(entry=><div className="role-list-item" key={entry.id}>
+          <div>
+            <strong>{entry.changedFields.includes("role") ?
+              `Role: ${entry.beforeRole} → ${entry.afterRole}` : "Display name updated"}</strong>
+            <p><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time>
+              {" · "}Admin {entry.actorId.slice(0,8)}…</p>
+          </div>
+        </div>)}
+      </div>:<p className="muted" style={{marginTop:12}}>No recorded administrative changes for this account.</p>}
+    </section>}
+  </section>
+  </div>;
 }

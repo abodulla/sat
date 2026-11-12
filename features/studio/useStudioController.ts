@@ -329,7 +329,6 @@ export function useStudioController() {
     setAuthInput,
     authBusy,
     cloudEnabled,
-    initLocal,
     toastMessage,
     mobileOpen,
     setMobileOpen,

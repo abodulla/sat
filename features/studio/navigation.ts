@@ -88,10 +88,7 @@ export function navigationForRole(
   ];
   return NAVIGATION_GROUPS.map(group=>({
     ...group,
-    items:group.items.filter(item=>item.id!=="est-i"&&item.id!=="act")
-      .map(item=>item.id==="dashboard"&&role==="instructor"
-        ?{...item,label:"Instructor overview",keywords:"teacher classes lessons"}
-        :item),
+    items:group.items.filter(item=>item.id!=="est-i"&&item.id!=="act"),
   }));
 }
 export function searchNavigation(

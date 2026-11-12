@@ -1,6 +1,4 @@
-import {
-  EXTRA_QUESTIONS,EXTRA_SECTIONS,type ExtraExam,type ExtraSection,
-} from "./extra-exam-practice.ts";
+import {EXTRA_SECTIONS,type ExtraExam,type ExtraSection} from "./extra-exam-metadata.ts";
 
 /** Original formative micro-lessons aligned to the current short question bank.
  * These are not copyrighted official test-prep explanations or AI-generated content.
@@ -162,11 +160,6 @@ export function lessonForQuestion(exam:ExtraExam,section:ExtraSection,skill:stri
 export function lessonById(exam:ExtraExam,id:unknown) {
   if(typeof id!=="string")return null;
   return EXAM_LESSONS.find(item=>item.exam===exam&&item.id===id)??null;
-}
-/** Optional data-quality check used by tests; no question key is exposed to UI. */
-export function missingLessonCoverage() {
-  return EXTRA_QUESTIONS.filter(question=>
-    !lessonForQuestion(question.exam,question.section,question.skill));
 }
 export function lessonsBelongToExam(exam:ExtraExam,section:ExtraSection) {
   return EXTRA_SECTIONS[exam].includes(section)&&lessonsForExam(exam,section).length>0;

@@ -1,4 +1,4 @@
-import { EXTRA_LABELS,EXTRA_SECTIONS,type ExtraExam,type ExtraSection } from "./extra-exam-metadata.ts";
+import { EXTRA_SECTIONS,type ExtraExam,type ExtraSection } from "./extra-exam-metadata.ts";
 export { EXTRA_LABELS,EXTRA_SECTIONS } from "./extra-exam-metadata.ts";
 export type { ExtraExam,ExtraSection } from "./extra-exam-metadata.ts";
 import { EXTRA_QUESTIONS_V2 } from "./extra-exam-bank-2026.ts";

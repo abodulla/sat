@@ -12,8 +12,9 @@ export function effectiveAccountRole(
   accountId: string,
   persistedRole: AccountRole | undefined,
   allowlist: unknown,
+  grant?: unknown,
 ): AccountRole {
-  if (isProvisionedAdminId(accountId, allowlist)) return "admin";
+  if (isProvisionedAdminId(accountId, allowlist) || isAuthorizedAdminGrant(grant)) return "admin";
   return persistedRole === "instructor" ? "instructor" : "student";
 }
 
@@ -23,4 +24,14 @@ export function isProvisionedAdminId(id:unknown, configured:unknown):boolean {
   if(typeof configured!=="string" || configured.length>4096)return false;
   return configured.split(",").map(value=>value.trim().toLowerCase())
     .includes(id.toLowerCase());
+}
+/** A grant is created only by authenticated administrators in server storage. */
+export function isAuthorizedAdminGrant(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const grant = value as Record<string, unknown>;
+  return grant.role === "admin" &&
+    typeof grant.grantedBy === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f-]{27,36}$/i.test(grant.grantedBy) &&
+    typeof grant.createdAt === "string" &&
+    Number.isFinite(Date.parse(grant.createdAt));
 }

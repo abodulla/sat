@@ -1,6 +1,5 @@
 import { loggedInAccount } from "@/lib/cloud";
 import { cloudEnabled,cloudProvider,checkStorage } from "@/lib/server/storage";
-import { isProvisionedAdminId } from "@/lib/domain/admin-access";
 import { studyAgentProvider } from "@/lib/server/study-agent";
 import { fail,json } from "@/lib/http";
 export const runtime="nodejs";
@@ -10,7 +9,7 @@ export async function GET(){
   try{
     const user=await loggedInAccount();
     if(!user)return fail("Sign in to access administration.",401);
-    if(!isProvisionedAdminId(user.id,process.env.SAT_ADMIN_ACCOUNT_IDS))
+    if(user.role!=="admin")
       return fail("Administrator access required.",403);
     let storageConnected=false;
     try{storageConnected=await checkStorage();}catch{}

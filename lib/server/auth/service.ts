@@ -6,26 +6,18 @@ import {
   randomId,
   hashToken,
 } from "./credentials";
-import { publicAccount, ensureAccountRole, type Account } from "./accounts";
+import { publicAccount, ensureAccountRole, resolvedAccountRole, type Account } from "./accounts";
 import { establishSession } from "./sessions";
 import { getWorkspaceVersioned } from "../workspaces";
-import { requestedRole } from "../../roles";
-import { validInstructorCode } from "./invitations";
+import { requestedRole, parseExamTrack } from "../../roles";
 import { reject } from "../errors";
 
+/** Legacy entrypoint remains blocked: only admins can grant instructor authority. */
 export async function activateInstructor(
-  account: Account,
-  input: Record<string, unknown>,
+  _account: Account,
+  _input: Record<string, unknown>,
 ) {
-  if (account.role === "instructor") return { user: publicAccount(account) };
-  if (!validInstructorCode(input.instructorCode))
-    return reject(
-      "Invalid instructor invitation code. Use the instructor code in Settings, not a classroom join code. Check for typing errors.",
-      403,
-    );
-  const upgraded: Account = { ...account, role: "instructor" };
-  await kvSet(`user:${account.id}`, upgraded);
-  return { user: publicAccount(upgraded) };
+  return reject("Only an administrator can approve instructor accounts.", 403);
 }
 export async function authenticate(
   action: "login" | "register",
@@ -53,19 +45,10 @@ export async function authenticate(
     if (name.length < 2 || name.length > 60)
       return reject("Name must contain 2–60 characters.");
     const role = requestedRole(input.role);
-    if (!role) return reject("Choose a valid account type.");
-    if (role === "instructor") {
-      if (!process.env.INSTRUCTOR_INVITE_CODE)
-        return reject(
-          "Instructor registrations are not configured. Contact the site administrator.",
-          503,
-        );
-      if (!validInstructorCode(input.instructorCode))
-        return reject(
-          "Invalid instructor invitation code. Use the instructor code in Settings, not a classroom join code. Check for typing errors.",
-          403,
-        );
-    }
+    if (role !== "student")
+      return reject("Only student accounts can be created publicly. Contact an administrator for instructor access.", 403);
+    const preferredExam = parseExamTrack(input.preferredExam);
+    if (!preferredExam) return reject("Choose SAT, EST I, or ACT as your primary workspace.");
     const id = randomId();
     const account: Account = {
       id,
@@ -74,10 +57,11 @@ export async function authenticate(
       createdAt: new Date().toISOString(),
       passwordHash: makePasswordHash(password),
       role,
+      preferredExam,
     };
     if (!(await kvSetNX(`email:${hashToken(email)}`, id)))
       return reject(
-        "This email already has an account. Sign in and use Settings → Activate instructor access rather than registering again.",
+        "This email already has an account. Please sign in.",
         409,
       );
     await kvSet(`user:${id}`, account);
@@ -102,7 +86,7 @@ export async function authenticate(
   const upgraded = await ensureAccountRole(account);
   await establishSession(upgraded.id);
   return {
-    user: publicAccount(upgraded),
+    user: publicAccount(upgraded, await resolvedAccountRole(upgraded)),
     ...(await getWorkspaceVersioned(upgraded.id)),
     status: 200,
   };

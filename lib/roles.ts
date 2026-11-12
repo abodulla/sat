@@ -24,3 +24,9 @@ export function normalizeInstructorInvitation(input: unknown): string | null {
     .replace(/[\s\u200B-\u200D\uFEFF-]/g, "")
     .toUpperCase();
 }
+
+/** Primary learning track is separate from authority; students may switch tracks. */
+export type ExamTrack = "sat" | "est-i" | "act";
+export function parseExamTrack(input: unknown): ExamTrack | null {
+  return input === "sat" || input === "est-i" || input === "act" ? input : null;
+}

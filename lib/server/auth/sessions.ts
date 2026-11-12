@@ -3,8 +3,7 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { cloudEnabled, kvGet, kvSet, kvDel } from "../storage";
 import { hashToken } from "./credentials";
-import { ensureAccountRole, type Account } from "./accounts";
-import { effectiveAccountRole } from "../../domain/admin-access";
+import { ensureAccountRole, resolvedAccountRole, type Account } from "./accounts";
 export const SESSION_AGE = 60 * 60 * 24 * 7;
 export async function establishSession(userId: string) {
   const value = randomBytes(32).toString("base64url");
@@ -26,15 +25,9 @@ export async function loggedInAccount(): Promise<Account | null> {
   const account = await kvGet<Account>(`user:${userId}`);
   if (!account) return null;
   const persisted = await ensureAccountRole(account);
-  // Permissions are derived from the current server allowlist on every request.
-  // Never persist "admin" as a role, or allow an admin session to act as a
-  // student/instructor through other authenticated API endpoints.
-  return {
-    ...persisted,
-    role: effectiveAccountRole(
-      persisted.id, persisted.role, process.env.SAT_ADMIN_ACCOUNT_IDS,
-    ),
-  };
+  // Never trust a persisted "admin" role. The allowlist and admin-issued
+  // grant are checked against server storage on every authenticated request.
+  return { ...persisted, role: await resolvedAccountRole(persisted) };
 }
 export async function dropSession() {
   const store = await cookies();

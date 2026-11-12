@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   requestedRole,
+  parseExamTrack,
   canCreateClassroom,
   canJoinClassroom,
   legacyRole,
@@ -50,4 +51,10 @@ test("pasted instructor invitations ignore whitespace, dashes, Unicode spaces an
   );
   assert.equal(normalizeInstructorInvitation(null), null);
   assert.equal(normalizeInstructorInvitation("x".repeat(257)), null);
+});
+
+test("registration and onboarding accept exactly the supported exam tracks",()=>{
+  for(const exam of ["sat","est-i","act"])assert.equal(parseExamTrack(exam),exam);
+  for(const exam of ["SAT","est",null,"ap",undefined,{},["act"]])
+    assert.equal(parseExamTrack(exam),null);
 });

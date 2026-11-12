@@ -13,7 +13,7 @@ test("EST I and enhanced ACT offer distinct original mini-drill sections",()=>{
   for(const exam of ["est-i","act"] as const){
     for(const section of EXTRA_SECTIONS[exam]){
       const items=publicExtraQuestions(exam,section);
-      assert.ok(items.length>=4);
+      assert.equal(items.length,8);
       for(const item of items){
         assert.ok(item.prompt.length>8);
         assert.equal(item.options.length,4);
@@ -31,7 +31,7 @@ test("server grades every original question and reveals feedback only after subm
   assert.equal(graded.correct,set.length);
   assert.ok(graded.review.every(item=>item.isCorrect && item.explanation));
   assert.equal(gradeExtraPractice("act","science",{}).correct,0);
-  assert.equal(gradeExtraPractice("est-i","literacy",{}).total,4);
+  assert.equal(gradeExtraPractice("est-i","literacy",{}).total,8);
 });
 test("drill selection rejects invalid exams, sections and injected answer IDs",()=>{
   for(const pair of [["sat","math"],["est-i","science"],["act","literacy"],["act","admin"]])
@@ -50,7 +50,7 @@ test("AI mini-drill recommendation uses real section history without inventing w
   const baseline=recommendExtraExamDrill([],"est-i");
   assert.deepEqual(
     {exam:baseline.exam,section:baseline.section,available:baseline.available},
-    {exam:"est-i",section:"literacy",available:4},
+    {exam:"est-i",section:"literacy",available:8},
   );
   assert.match(baseline.rationale,/no saved attempts/i);
   const records=[

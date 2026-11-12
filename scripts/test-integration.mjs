@@ -479,6 +479,77 @@ try {
   assert.equal(estReview.review.length,8);
   assert.ok(estReview.review.every(q=>typeof q.explanation==="string"));
   assert.ok(!("review" in estReview.attempt));
+
+  // Real-provider transport is exercised against a local isolated fixture.
+  // Only authenticated, exam-scoped original lessons or completed attempts
+  // can be used; a browser-supplied score or answer key cannot be trusted.
+  await request("/api/exam-tutor",{status:401});
+  await request("/api/exam-tutor",{user:"admin",status:403});
+  assert.equal((await request("/api/exam-tutor",{user:"student"})).modelConnected,true);
+  await request("/api/exam-tutor",{
+    method:"POST",status:401,
+    body:{exam:"est-i",mode:"lesson",lessonId:"est-lit-transitions"},
+  });
+  await request("/api/exam-tutor",{
+    method:"POST",user:"admin",status:403,
+    body:{exam:"act",mode:"lesson",lessonId:"act-read-inference"},
+  });
+  await request("/api/exam-tutor",{
+    method:"POST",user:"student",status:400,
+    body:{exam:"sat",mode:"lesson",lessonId:"est-lit-transitions"},
+  });
+  await request("/api/exam-tutor",{
+    method:"POST",user:"student",status:400,
+    body:{exam:"est-i",mode:"lesson",lessonId:"act-read-inference"},
+  });
+  await request("/api/exam-tutor",{
+    method:"POST",user:"student",status:400,
+    body:{exam:"act",mode:"lesson",lessonId:"act-read-inference",question:"a".repeat(451)},
+  });
+  const tutorBefore=modelRequests.length;
+  const estLessonTutor=await request("/api/exam-tutor",{
+    method:"POST",user:"student",
+    body:{exam:"est-i",mode:"lesson",lessonId:"est-lit-transitions",
+      question:"Explain how to spot a contrast."},
+  });
+  assert.equal(estLessonTutor.exam,"est-i");
+  assert.equal(estLessonTutor.skill,"Transitions");
+  assert.equal(estLessonTutor.modelBacked,true);
+  assert.match(estLessonTutor.answer,/original skill/i);
+  assert.deepEqual(modelRequests.slice(tutorBefore).map(x=>x.toolChoice),["tutor"]);
+  assert.equal(modelRequests[tutorBefore].reviewed,null,
+    "Unsubmitted practice answers are not available to skill-only tutoring.");
+  const estReviewTutor=await request("/api/exam-tutor",{
+    method:"POST",user:"student",
+    body:{exam:"est-i",mode:"review",source:"practice",
+      attemptId:estSaved.attempt.id,questionId:estSaved.review[0].id,
+      correct:"forged-browser-answer-key",question:"Explain my completed answer."},
+  });
+  assert.equal(estReviewTutor.exam,"est-i");
+  assert.equal(estReviewTutor.skill,estSaved.review[0].skill);
+  assert.equal(modelRequests.at(-1).reviewed.correct,
+    estSaved.review[0].options[estSaved.review[0].correct],
+    "The AI sees only the server-confirmed correct answer.");
+  await request("/api/exam-tutor",{
+    method:"POST",user:"teacher",status:404,
+    body:{exam:"est-i",mode:"review",source:"practice",
+      attemptId:estSaved.attempt.id,questionId:estSaved.review[0].id},
+  });
+  await request("/api/exam-tutor",{
+    method:"POST",user:"student",status:404,
+    body:{exam:"act",mode:"review",source:"practice",
+      attemptId:estSaved.attempt.id,questionId:estSaved.review[0].id},
+  });
+  await request("/api/exam-tutor",{
+    method:"POST",user:"student",status:400,
+    body:{exam:"est-i",mode:"review",source:"active",
+      attemptId:estSaved.attempt.id,questionId:estSaved.review[0].id},
+  });
+  await request("/api/exam-tutor",{
+    method:"POST",user:"student",status:404,
+    body:{exam:"est-i",mode:"review",source:"practice",
+      attemptId:estSaved.attempt.id,questionId:"nonexistent-question"},
+  });
   await request("/api/extra-exams?attemptId="+estSaved.attempt.id,{
     user:"teacher",status:404,
   });
@@ -702,6 +773,18 @@ try {
   });
   assert.equal(estFinished.active,null);
   assert.equal(estFinished.result.summary.total,16);
+  const timedTutor=await request("/api/exam-tutor",{
+    method:"POST",user:"student",
+    body:{exam:"est-i",mode:"review",source:"timed",attemptId:est.id,
+      questionId:estFinished.result.reviews[0].items[0].id},
+  });
+  assert.equal(timedTutor.exam,"est-i");
+  assert.equal(modelRequests.at(-1).mode,"review");
+  await request("/api/exam-tutor",{
+    method:"POST",user:"teacher",status:404,
+    body:{exam:"est-i",mode:"review",source:"timed",attemptId:est.id,
+      questionId:estFinished.result.reviews[0].items[0].id},
+  });
   assert.equal(estFinished.result.reviews[0].items[0].selected,1);
   assert.equal(estFinished.result.reviews[0].items[1].selected,-1,
     "Expired EST section must use only previously autosaved answers.");

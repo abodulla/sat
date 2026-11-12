@@ -7,7 +7,7 @@ import { EXTRA_LABELS,EXTRA_SECTIONS,type ExtraExam,type ExtraSection,type Extra
 import type { ExtraExamProgress } from "@/lib/domain/extra-exam-insights";
 import type { ExtraAttemptSummary } from "@/lib/domain/extra-exam-history";
 import type { ExamTrackSummary,SavedTrackResult } from "@/lib/domain/exam-tracks";
-import { initialExamStudy,suggestedExamSections,type ExamStudySettings } from "@/lib/domain/exam-study";
+import { initialExamStudy,suggestedExamSections,examLearningSectionInsights,type ExamStudySettings } from "@/lib/domain/exam-study";
 
 type View="overview"|"practice"|"exam"|"review"|"analytics"|"plan";
 const VIEWS:{id:View;label:string}[]=[
@@ -65,10 +65,11 @@ export function ExamLearningWorkspace({
       .finally(()=>{if(live)setLoading(false);});
     return()=>{live=false;};
   },[exam,mode,view,revision]);
-  const suggestions=suggestedExamSections(exam,progress);
+  const sections=examLearningSectionInsights(exam,progress,tests);
+  const suggestions=suggestedExamSections(exam,progress,tests);
   const totalSessions=progress?.sessions??0;
-  const overallCorrect=progress?.sections.reduce((sum,x)=>sum+x.correct,0)??0;
-  const overallQuestions=progress?.sections.reduce((sum,x)=>sum+x.total,0)??0;
+  const overallCorrect=sections.reduce((sum,x)=>sum+x.correct,0);
+  const overallQuestions=sections.reduce((sum,x)=>sum+x.total,0);
   const accuracy=overallQuestions?Math.round(100*overallCorrect/overallQuestions):null;
   async function changeStudy(action:"goal"|"complete"|"reset",details:Record<string,unknown>){
     setBusy(true);setError("");
@@ -79,21 +80,22 @@ export function ExamLearningWorkspace({
     }catch(err){setError((err as Error).message);}
     finally{setBusy(false);}
   }
-  async function loadReview(type:"practice"|"exam"){
-    const attempt=type==="practice"?recent.find(item=>item.reviewAvailable):tests[0];
-    if(!attempt)return;
-    setBusy(true);setError("");
+  async function loadReview(type:"practice"|"exam",id:string){
+    const drill=type==="practice"?recent.find(item=>item.id===id&&item.reviewAvailable):undefined;
+    const timed=type==="exam"?tests.find(item=>item.id===id):undefined;
+    if(!drill&&!timed)return;
+    setBusy(true);setError("");setReviewQuestions(null);
     try {
-      if(type==="practice"){
+      if(drill){
         const result=await api<{review:ExtraReview[]}>(
-          "/api/extra-exams?attemptId="+encodeURIComponent(attempt.id));
+          "/api/extra-exams?attemptId="+encodeURIComponent(drill.id));
         setReviewQuestions(result.review);
-        setReviewLabel(EXTRA_LABELS[(attempt as ExtraAttemptSummary).section]+" practice");
-      }else{
+        setReviewLabel(EXTRA_LABELS[drill.section]+" section practice");
+      }else if(timed){
         const result=await api<{result:SavedTrackResult}>(
-          "/api/exam-tracks?exam="+exam+"&attemptId="+encodeURIComponent(attempt.id));
+          "/api/exam-tracks?exam="+exam+"&attemptId="+encodeURIComponent(timed.id));
         setReviewQuestions(result.result.reviews.flatMap(section=>section.items));
-        setReviewLabel("Completed timed exam");
+        setReviewLabel("Timed exam ("+new Date(timed.completedAt).toLocaleDateString()+")");
       }
     }catch(err){setError((err as Error).message);}
     finally{setBusy(false);}
@@ -134,17 +136,17 @@ export function ExamLearningWorkspace({
         <section className="card stat"><div className="stat-icon"><ChartColumn/></div>
           <div className="stat-label">Observed accuracy</div>
           <div className="stat-number">{accuracy===null?"—":accuracy+"%"}</div>
-          <div className="stat-note">Not a predicted test score</div></section>
+          <div className="stat-note">Drills + recent timed sections · not a predicted score</div></section>
         <section className="card stat"><div className="stat-icon"><Clock3/></div>
-          <div className="stat-label">Timed exams</div>
+          <div className="stat-label">Recent timed exams</div>
           <div className="stat-number">{tests.length}</div>
           <div className="stat-note">{hasActive?"One session in progress":"No active exam"}</div></section>
       </div>
       <section className="card" style={{display:"grid",gap:14}}>
         <h3>Your next {LABELS[exam]} activities</h3>
-        <p className="muted">{suggestions[0]?.sessions===0
-          ?"Begin with a short baseline in a section you have not practiced."
-          :"Choose an area with fewer saved attempts to build a balanced baseline."}</p>
+        <p className="muted">{suggestions[0]?.total===0
+          ?"Start with an unmeasured section to establish a baseline."
+          :"Focus on a lower-accuracy section based on saved short drills and recent timed exams. Repeated questions can influence results."}</p>
         <div className="practice-options">
           <button className="btn primary" onClick={()=>openPractice(suggestions[0].section)}>
             <BookOpen size={16}/> Practice {EXTRA_LABELS[suggestions[0].section]}</button>
@@ -198,9 +200,9 @@ export function ExamLearningWorkspace({
         <div className="academy-row">
           <div><span className="tag">{index===0?"START HERE":"STUDY SECTION"}</span>
             <h3 style={{marginTop:8}}>{EXTRA_LABELS[item.section]}</h3>
-            <p className="muted">{item.sessions===0
-              ?"No completed practice yet. Start with a baseline."
-              :item.sessions+" saved sessions · "+(item.accuracy??"—")+"% observed accuracy"}</p>
+            <p className="muted">{item.total===0
+              ?"No recorded answers yet. Start with a baseline."
+              :item.drillSessions+" drills · "+item.timedSessions+" recent timed sections · "+(item.accuracy??"—")+"% observed accuracy"}</p>
           </div>
           {study.completed[item.section]
             ?<span className="tag lime"><CheckCircle2 size={14}/> Reviewed</span>:null}

@@ -245,7 +245,6 @@ export function useWorkspace({
     setData(null);
     setAccountRole(null);
     setAccountName("");
-    setPreferredExam(null);
     setAuthMode("login");
     setAuthInput({
       name: "",

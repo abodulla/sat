@@ -413,7 +413,8 @@ export async function runSatBrowserAcceptance({
     const mobileNav=restorePage.getByRole("navigation",{name:"Main navigation"});
     await mobileNav.getByRole("button",{name:"Switch Exam"}).click();
     await enterExam(restorePage,"sat");
-    await restorePage.getByRole("button",{name:"SAT Exams",exact:true}).click();
+    await mobileMenu.click();
+    await mobileNav.getByRole("button",{name:"SAT Exams",exact:true}).click();
     await restorePage.getByRole("heading",{name:"SAT Exams",exact:true}).waitFor();
     assert.equal(await restorePage.getByRole("button",{
       name:"Open navigation",

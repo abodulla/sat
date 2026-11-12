@@ -503,6 +503,14 @@ try {
       explanation:"Subtract two and divide by three to find x = 6.",
       tags:["linear equations"],status:"published",rights:"original"}
   });
+  await request("/api/question-bank",{
+    method:"POST",user:"teacher",status:400,
+    body:{action:"create",exam:"act",section:"math",category:"Algebra",
+      difficulty:"Medium",passage:"",prompt:"If 3x + 2 = 20, what is x?",
+      options:["4","5","6","7"],correct:2,
+      explanation:"Subtract two and divide by three to find x = 6.",
+      tags:["linear equations"],status:"published",rights:"original"},
+  });
   const bankId = bankCreated.question.id;
   assert.equal((await request("/api/question-bank",{user:"teacher"})).questions.length,1);
   assert.deepEqual((await request("/api/question-bank",{user:"teacher2"})).questions,[]);

@@ -1,4 +1,5 @@
 /** Reusable instructor-owned original/appropriately licensed practice questions. */
+/** Historical records may still carry retired exam identifiers; new questions are SAT-only. */
 export type ExamKey = "sat" | "est-i" | "act";
 export type TeacherQuestionStatus = "draft" | "published" | "archived";
 export type TeacherQuestionDraft = {
@@ -42,8 +43,8 @@ export function validateTeacherQuestion(input: unknown): TeacherQuestionDraft {
   const correct = input.correct;
   const rawTags = Array.isArray(input.tags) ? input.tags : [];
   const tags = [...new Set(rawTags.slice(0, 8).map(t => bounded(t, 35)).filter(Boolean))];
-  if (exam !== "sat" && exam !== "est-i" && exam !== "act")
-    throw Error("Select SAT, EST I, or ACT.");
+  if (exam !== "sat")
+    throw Error("SAT Studio currently accepts only SAT questions.");
   if (section !== "rw" && section !== "math")
     throw Error("Select an available English or Math section.");
   if (!["Easy", "Medium", "Hard"].includes(String(difficulty)))

@@ -7,7 +7,7 @@ import {useDashboardResource,dashboardJson} from "./hooks/useDashboardResource";
 import type {Page} from "@/features/studio/model";
 
 type ClassroomSummary={id:string;name:string;students:number;assignments:number;pendingRequests:number};
-type BankQuestion={id:string;status:string};
+type BankQuestion={id:string;status:string;exam:string};
 type InstructorData={rooms:ClassroomSummary[];questions:BankQuestion[]};
 async function loadInstructorData(signal:AbortSignal):Promise<InstructorData>{
   const [classrooms,bank]=await Promise.all([
@@ -16,7 +16,7 @@ async function loadInstructorData(signal:AbortSignal):Promise<InstructorData>{
   ]);
   if(!Array.isArray(classrooms.classrooms)||!Array.isArray(bank.questions))
     throw new Error("Teaching records are not available.");
-  return {rooms:classrooms.classrooms,questions:bank.questions};
+  return {rooms:classrooms.classrooms,questions:bank.questions.filter(q=>q.exam==="sat")};
 }
 export function InstructorDashboard({navigate}:{navigate:(page:Page)=>void}){
   const {data,error,loading,refresh}=useDashboardResource(loadInstructorData);

@@ -74,10 +74,10 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
     } catch(error){onToast((error as Error).message,true);}
     finally {setBusy(false);}
   };
-  const visible = items.filter(q => q.status !== "archived" &&
+  const visible = items.filter(q => q.exam === "sat" && q.status !== "archived" &&
     (q.prompt+" "+q.category+" "+q.tags.join(" ")).toLowerCase().includes(search.trim().toLowerCase()));
   return <section className="card" aria-label="Teacher reusable question bank" style={{marginBottom:18}}>
-    <div className="card-title"><h3>My Question Bank</h3><span className="tag lime">{items.filter(x=>x.status!=="archived").length} QUESTIONS</span></div>
+    <div className="card-title"><h3>My Question Bank</h3><span className="tag lime">{items.filter(x=>x.exam==="sat"&&x.status!=="archived").length} SAT QUESTIONS</span></div>
     <p className="muted">Build and reuse your own original or appropriately licensed questions. Drafts stay private. Published SAT questions can be added to your next assignment; their answers are hidden from students until grading.</p>
     <div className="academy-row" style={{gap:12,margin:"12px 0",flexWrap:"wrap"}}>
       <label className="field" style={{flex:"1 1 190px"}}>
@@ -111,9 +111,7 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
       <div className="academy-row"><h4>{editing?"Edit saved question":"Create saved question"}</h4>
         <button className="btn ghost small" type="button" onClick={reset}>Cancel</button></div>
       <div className="academy-form-grid">
-        <label className="field"><span>Exam</span><select value={draft.exam} onChange={e=>patch({exam:e.target.value as TeacherQuestionDraft["exam"]})}>
-          <option value="sat">SAT (assignable)</option><option value="est-i">EST I (save draft for later)</option><option value="act">ACT (save draft for later)</option>
-        </select></label>
+        <div className="field"><span>SAT question bank</span><p className="muted">Create an original SAT Reading & Writing or Math question.</p></div>
         <label className="field"><span>Section</span><select value={draft.section} onChange={e=>patch({section:e.target.value as "rw"|"math",category:e.target.value==="rw"?RW_CATEGORIES[0]:MATH_CATEGORIES[0]})}>
           <option value="rw">Reading & Writing / English</option><option value="math">Math</option>
         </select></label>
@@ -142,7 +140,6 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
       <label className="field"><span>Rights declaration</span><select value={draft.rights} onChange={e=>patch({rights:e.target.value as "original"|"authorized"})}>
         <option value="original">I wrote this original question</option><option value="authorized">I have permission to share this material</option>
       </select></label>
-      {draft.exam!=="sat" && <p className="muted">EST and ACT question management is saved for future support. These questions cannot yet be assigned to SAT classrooms.</p>}
       <button className="btn primary" type="submit" disabled={busy}>{busy?"Saving…":editing?"Save new version":"Save question"}</button>
     </form>}
   </section>;

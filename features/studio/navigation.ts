@@ -51,7 +51,7 @@ export const PAGE_LABELS: Record<Page,string> = {
   calendar:"Study Calendar",bookmarks:"Saved Questions",
   vocabulary:"Vocabulary Lab",concepts:"Concept Library",
   exams:"SAT Exams","est-i":"EST I Exams",act:"ACT Exams",
-  "extra-exams":"Section Practice Archive",methodology:"Methodology",
+  methodology:"Methodology",
 };
 /** Only expose pages belonging to this workspace; API permission checks still apply. */
 export function navigationForRole(role:AccountRole|null): readonly NavigationGroup[] {

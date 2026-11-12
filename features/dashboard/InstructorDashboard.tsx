@@ -21,7 +21,10 @@ async function loadInstructorData(signal:AbortSignal):Promise<InstructorData>{
     throw new Error("Teaching records are not available.");
   return {rooms:classrooms.classrooms,questions:bank.questions.filter(q=>q.exam==="sat"),feedback};
 }
-export function InstructorDashboard({navigate}:{navigate:(page:Page)=>void}){
+export function InstructorDashboard({navigate,openClassroom}:{
+  navigate:(page:Page)=>void;
+  openClassroom:(roomId:string,assignmentId?:string,section?:"gradebook")=>void;
+}){
   const {data,error,loading,refresh}=useDashboardResource(loadInstructorData);
   const rooms=data?.rooms??[];
   const studentCount=rooms.reduce((n,r)=>n+(r.students??0),0);
@@ -66,7 +69,7 @@ export function InstructorDashboard({navigate}:{navigate:(page:Page)=>void}){
             <div className="dash-list__avatar"><GraduationCap size={19}/></div>
             <div className="dash-list__main"><strong>{room.name}</strong><p>{room.students??0} students · {room.assignments??0} assignments</p></div>
             {(room.pendingRequests??0)>0&&<span className="dash-tag dash-tag--alert">{room.pendingRequests} pending</span>}
-            <button type="button" className="dash-icon-link" onClick={()=>navigate("classrooms")} aria-label={`Manage ${room.name}`}><ArrowRight size={18}/></button>
+            <button type="button" className="dash-icon-link" onClick={()=>openClassroom(room.id)} aria-label={`Manage ${room.name}`}><ArrowRight size={18}/></button>
           </div>)}</div>}
       </DashboardPanel>
       <DashboardPanel title="Teaching studio" detail="Everything you need to run your SAT classes">
@@ -93,7 +96,7 @@ export function InstructorDashboard({navigate}:{navigate:(page:Page)=>void}){
                 "No assignments published yet — create a SAT quiz or task"}</p>
             </div>
             <button type="button" className="btn secondary small"
-              onClick={()=>navigate("classrooms")}>Manage <ArrowRight size={15}/></button>
+              onClick={()=>openClassroom(room.id)}>Manage <ArrowRight size={15}/></button>
           </div>)}
         </div>:<p className="dash-empty">
           {rooms.length?"No pending membership requests or empty lesson plans.":
@@ -110,7 +113,7 @@ export function InstructorDashboard({navigate}:{navigate:(page:Page)=>void}){
             <div className="dash-list__avatar"><ClipboardCheck size={18}/></div>
             <div className="dash-list__main"><strong>{room.name}</strong>
               <p>{room.awaitingFeedback} of {room.submissions} submissions have no teacher feedback</p></div>
-            <button type="button" className="btn secondary small" onClick={()=>navigate("classrooms")}>
+            <button type="button" className="btn secondary small" onClick={()=>openClassroom(room.id,undefined,"gradebook")}>
               Review class
             </button>
           </div>)}

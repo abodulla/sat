@@ -1,5 +1,6 @@
 "use client";
 import { Head, Note, fmtDate } from "@/features/academy/shared";
+import {useEffect} from "react";
 import { ChevronLeft, Copy, Play, Trophy, RefreshCw } from "lucide-react";
 import { AssignmentComposer } from "./AssignmentComposer";
 import { MembershipRequests } from "./MembershipRequests";
@@ -67,6 +68,8 @@ export function ClassroomDetail({
   setLeaderboardOptIn,
   alias,
   setAlias,
+  focusAssignmentId,
+  focusGradebook,
 }: Pick<
   ClassroomsViewProps,
   | "membershipBusyId"
@@ -122,7 +125,17 @@ export function ClassroomDetail({
   | "setLeaderboardOptIn"
   | "alias"
   | "setAlias"
-> & { room: NonNullable<ClassroomsViewProps["room"]> }) {
+> & { room: NonNullable<ClassroomsViewProps["room"]>;
+  focusAssignmentId?:string;focusGradebook?:boolean; }) {
+  useEffect(()=>{
+    const focusId=focusGradebook?"classroom-gradebook":
+      focusAssignmentId?"classroom-assignment-"+focusAssignmentId:null;
+    if(!focusId)return;
+    const raf=requestAnimationFrame(()=>{
+      document.getElementById(focusId)?.scrollIntoView({behavior:"smooth",block:"center"});
+    });
+    return()=>cancelAnimationFrame(raf);
+  },[room.id,focusAssignmentId,focusGradebook]);
   return (
     <>
       <Head
@@ -202,7 +215,7 @@ export function ClassroomDetail({
         />
       )}
       {room.role === "teacher" && <TeacherIntelligencePanel room={room} />}
-      {room.role === "teacher" && <TeacherGradebookPanel key={room.id} room={room} />}
+      {room.role === "teacher" && <div id="classroom-gradebook"><TeacherGradebookPanel key={room.id} room={room} /></div>}
       {room.role === "teacher" && <TeacherQuestionBank selectedIds={bankQuestionIds} onToggle={toggleBankQuestion} onToast={onToast} />}
       {room.role === "teacher" && <TeacherFeedbackPanel room={room} onRefresh={refreshRoom} onToast={onToast} />}
       <ClassroomRubrics key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
@@ -274,7 +287,8 @@ export function ClassroomDetail({
                   (s) => s.assignmentId === a.id,
                 );
                 return (
-                  <div className="academy-activity" key={a.id}>
+                  <div className={"academy-activity "+(focusAssignmentId===a.id?"dash-classroom-selected":"")}
+                    id={"classroom-assignment-"+a.id} key={a.id}>
                     <div className="academy-row">
                       <span className="tag">{a.kind}</span>
                       <small className="muted">

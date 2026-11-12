@@ -104,3 +104,6 @@
 .dash-staff-request>.card-title{margin-bottom:3px}
 .dash-staff-pending{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:17px;border:1px solid #44546d;border-radius:14px;background:#1c2c41}
 .dash-staff-pending p{margin-top:5px}
+
+.dash-classroom-selected{border-color:#b8ff88!important;box-shadow:0 0 0 2px #b8ff881f;scroll-margin-top:100px}
+#classroom-gradebook{scroll-margin-top:100px}

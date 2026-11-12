@@ -16,7 +16,9 @@ const loadClassroomTasks=(signal:AbortSignal)=>dashboardJson<ClassroomTasks>(
 /** Always reads the signed-in student's approved classrooms; never cached
  * between accounts or populated from static seed data.
  */
-export function StudentClassroomActions({navigate}:{navigate:(page:Page)=>void}){
+export function StudentClassroomActions({navigate,openClassroom}:{
+  navigate:(page:Page)=>void;openClassroom:(roomId:string,assignmentId?:string)=>void;
+}){
   const {data,loading,error,refresh}=useDashboardResource(loadClassroomTasks);
   return <DashboardPanel title="My classroom assignments"
     detail="From classrooms where your instructor approved your membership"
@@ -42,9 +44,10 @@ export function StudentClassroomActions({navigate}:{navigate:(page:Page)=>void})
                 (todo.status==="closed"?"Past due: ":"Due: ")+new Date(todo.dueAt).toLocaleString():
                 "No due date"}</p>
             </div>
-            <span className={todo.status==="closed"?"dash-tag dash-tag--alert":"dash-tag"}>
-              {todo.status==="closed"?"Closed":"To do"}
-            </span>
+            <button type="button" className="btn ghost small"
+              onClick={()=>openClassroom(todo.roomId,todo.id)}>
+              {todo.status==="open"?"Open assignment":"View classroom"} <ArrowRight size={15}/>
+            </button>
           </div>)}
         </div>:<p className="dash-empty">
           {data.pendingEnrollmentCount?"Your membership requests are being reviewed. ":

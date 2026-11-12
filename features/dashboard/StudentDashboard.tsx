@@ -12,7 +12,7 @@ import type {StudioViewProps} from "@/features/studio/useStudioController";
 
 export function StudentDashboard({
   data,navigate,tests,total,gap,current,weakest,totals,completed,accountName,
-  recommendation,focusPractice,
+  recommendation,focusPractice,openClassroom,
 }:StudioViewProps){
   const snapshot=buildDashboardSnapshot(data,localDateKey());
   const firstName=(accountName||data.name).trim().split(/\s+/)[0]||"Student";
@@ -77,7 +77,7 @@ export function StudentDashboard({
         <MistakeChart totals={totals??{}}/>
       </DashboardPanel>
     </div>
-    <StudentClassroomActions navigate={navigate}/>
+    <StudentClassroomActions navigate={navigate} openClassroom={openClassroom}/>
     <div className="dash-grid">
       <DashboardPanel title="Recent SAT results"
         action={<button type="button" className="btn ghost small" onClick={()=>navigate("add-test")}>Log test <ArrowRight size={15}/></button>}>

@@ -28,6 +28,9 @@ export function useStudioController() {
   >("study");
 
   const [page, setPage] = useState<Page>("dashboard");
+  const [classroomFocus,setClassroomFocus]=useState<{
+    roomId:string;assignmentId?:string;section?:"gradebook";version:number;
+  }|null>(null);
   const [activeTrack,setActiveTrack]=useState<ExamWorkspace|null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<{
@@ -103,6 +106,7 @@ export function useStudioController() {
       setPractice(startSetup());
       setActiveTrack(null);
       setPage("dashboard");
+      setClassroomFocus(null);
     },
   });
   const {
@@ -155,6 +159,13 @@ export function useStudioController() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  /** Only account-authorized classrooms can be opened; API checks membership. */
+  const openClassroom=(roomId:string,assignmentId?:string,section?:"gradebook")=>{
+    if(accountRole!=="student"&&accountRole!=="instructor")return;
+    if(!/^[a-f0-9-]{36}$/i.test(roomId))return;
+    setClassroomFocus({roomId,assignmentId,section,version:Date.now()});
+    navigate("classrooms");
+  };
   const saveTest = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const rw = Number(testInput.rw),
@@ -336,6 +347,8 @@ export function useStudioController() {
     setMobileOpen,
     page,
     navigate,
+    classroomFocus,
+    openClassroom,
     total,
     gap,
     accountRole,

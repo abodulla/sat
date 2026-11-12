@@ -73,7 +73,7 @@ export function WorkspacePageContent({
                 {page === "dashboard" && (accountRole==="admin"
                   ?<AdminDashboard navigate={navigate}/>
                   :accountRole==="instructor"
-                    ?<InstructorDashboard navigate={navigate}/>
+                    ?<InstructorDashboard navigate={navigate} openClassroom={controller.openClassroom}/>
                     :<StudentDashboard {...viewProps}/>) }
                 {page === "admin-users" && accountRole==="admin" && <AdminUsersPanel/>}
                 {page === "add-test" && <AddTestView {...viewProps} />}

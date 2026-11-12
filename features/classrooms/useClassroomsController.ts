@@ -17,6 +17,7 @@ import type {
 } from "./types";
 export type ClassroomsProps = {
   mode: string;
+  classroomFocus?:{roomId:string;assignmentId?:string;section?:"gradebook";version:number}|null;
   accountRole: AccountRole | null;
   data: Data;
   onRecord: (record: {

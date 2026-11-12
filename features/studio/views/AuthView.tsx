@@ -1,6 +1,6 @@
 "use client";
 import { Brand, Toast, buttonIcon } from "@/components/ui/StudioUI";
-import { ArrowRight, HardDrive, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles, ShieldCheck, BookOpen, Users } from "lucide-react";
 
 import type { StudioViewProps } from "../useStudioController";
 export function AuthView({
@@ -11,7 +11,6 @@ export function AuthView({
   setAuthInput,
   authBusy,
   cloudEnabled,
-  initLocal,
   toastMessage,
 }: Pick<
   StudioViewProps,
@@ -22,7 +21,6 @@ export function AuthView({
   | "setAuthInput"
   | "authBusy"
   | "cloudEnabled"
-  | "initLocal"
   | "toastMessage"
 >) {
   return (
@@ -48,29 +46,13 @@ export function AuthView({
             </div>
           </div>
           <div className="auth-preview">
-            <div className="muted tiny">YOUR LEARNING DASHBOARD</div>
-            <div className="preview-metrics">
-              <div>
-                <small>TARGET SCORE</small>
-                <strong>1,500</strong>
-              </div>
-              <div>
-                <small>YOUR MOMENTUM</small>
-                <strong style={{ color: "var(--lime)" }}>↗ +90</strong>
-              </div>
-              <div>
-                <small>STUDY FOCUS</small>
-                <strong style={{ fontSize: 14 }}>Craft & Structure</strong>
-              </div>
+            <span className="muted tiny">THREE PRIVATE WORKSPACES · ONE PLATFORM</span>
+            <div className="dash-action-stack" style={{marginTop:18}}>
+              <div className="dash-auth-feature"><BookOpen size={20}/><span><strong>SAT Student</strong><small>Personal tests, learning plans and progress</small></span></div>
+              <div className="dash-auth-feature"><Users size={20}/><span><strong>Instructor</strong><small>Own classrooms and teacher tools</small></span></div>
+              <div className="dash-auth-feature"><ShieldCheck size={20}/><span><strong>Administrator</strong><small>Verified permissions and account management</small></span></div>
             </div>
-            <div className="mini-bars">
-              {[32, 46, 57, 70, 81, 95].map((h, i) => (
-                <div key={i} style={{ height: `${h}%` }} />
-              ))}
-            </div>
-            <p className="cloud-note">
-              Illustrative data · Not an official SAT score prediction
-            </p>
+            <p className="cloud-note">No example scores. Your account loads your own real data.</p>
           </div>
           <div className="auth-footer">
             © {new Date().getFullYear()} SAT Studio · An independent learning
@@ -177,27 +159,11 @@ export function AuthView({
               <div className="notice" style={{ marginTop: 16 }}>
                 <strong>Cloud sign-in is not configured yet.</strong>
                 <br />
-                Both options below are fully usable. Accounts will be available
-                after the secure database is connected to this deployment.
+                Private account workspaces require a configured cloud database.
               </div>
             )}
-            <div className="auth-divider">or start without an account</div>
-            <button
-              className="btn wide secondary"
-              onClick={() => initLocal("local")}
-            >
-              <HardDrive size={17} /> Continue on this device
-            </button>
-            <button
-              className="btn wide ghost"
-              style={{ marginTop: 11 }}
-              onClick={() => initLocal("demo")}
-            >
-              ✦ Explore sample dashboard
-            </button>
             <p className="auth-footnote">
-              Local progress is private to this browser. Demo scores are
-              fictional. SAT Studio is not affiliated with College Board.
+              SAT Studio is an independent learning platform and is not affiliated with College Board.
             </p>
           </div>
         </section>

@@ -1,5 +1,6 @@
 "use client";
 import { SectionHeading } from "@/components/ui/StudioUI";
+import { RoleSettings } from "@/features/dashboard/RoleSettings";
 import { fileDownload } from "@/lib/client/download";
 import { safeWorkspaceBackupData } from "@/lib/domain/workspace-backups";
 import { CloudBackupPanel } from "../CloudBackupPanel";
@@ -25,6 +26,7 @@ export function SettingsView({
   mode,
   loadBackup,
   accountRole,
+  accountName,
   logout,
 }: Pick<
   StudioViewProps,
@@ -37,8 +39,11 @@ export function SettingsView({
   | "mode"
   | "loadBackup"
   | "accountRole"
+  | "accountName"
   | "logout"
 >) {
+  if(mode==="cloud"&&(accountRole==="admin"||accountRole==="instructor"))
+    return <RoleSettings accountRole={accountRole} accountName={accountName} onLogout={logout}/>;
   return (
     <>
       <SectionHeading

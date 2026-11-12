@@ -289,7 +289,7 @@ export function useWorkspace({
   const completeOnboarding = async (exam: ExamTrack) => {
     if (await saveExamPreference(exam)) {
       onDashboard("student", exam);
-      showToast("Your " + (exam === "est-i" ? "EST I" : exam.toUpperCase()) + " workspace is ready.");
+      showToast("Your " + ("SAT") + " workspace is ready.");
     }
   };
   const logout = async () => {

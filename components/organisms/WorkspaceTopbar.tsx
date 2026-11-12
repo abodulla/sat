@@ -61,7 +61,7 @@ export function WorkspaceTopbar({
                   </button>
                   <div>
                     <div className="eyebrow">
-                      SAT STUDIO / {accountRole==="admin"?"ADMIN":accountRole==="instructor"?"INSTRUCTOR":activeTrack==="est-i"?"EST I":activeTrack==="act"?"ACT":"SAT"}
+                      SAT STUDIO / {accountRole==="admin"?"ADMIN":accountRole==="instructor"?"INSTRUCTOR":"DIGITAL SAT"}
                     </div>
                     <h1>{page==="dashboard" && accountRole==="admin"?"Platform overview":
                       page==="dashboard" && accountRole==="instructor"?"Instructor dashboard":page==="dashboard"?"Student dashboard":PAGE_LABELS[page]}</h1>

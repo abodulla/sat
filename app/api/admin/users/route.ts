@@ -65,7 +65,7 @@ export async function POST(req:NextRequest) {
       input.name.trim().length<2 || input.name.trim().length>60))
       return fail("Name must contain 2–60 characters.",400);
     if(input.preferredExam!==undefined && !parseExamTrack(input.preferredExam))
-      return fail("Choose SAT, EST I, or ACT.",400);
+      return fail("Only SAT workspaces are currently available.",400);
     const next:Account={...target};
     if(input.name!==undefined)next.name=(input.name as string).trim();
     if(input.preferredExam!==undefined)next.preferredExam=parseExamTrack(input.preferredExam)!;

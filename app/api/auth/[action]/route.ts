@@ -57,7 +57,7 @@ export async function POST(
       if (!account) return fail("Sign in to choose an exam workspace.", 401);
       if (account.role !== "student") return fail("Only students have a primary exam.", 403);
       const preferredExam = parseExamTrack((await body(req)).preferredExam);
-      if (!preferredExam) return fail("Choose SAT, EST I, or ACT.", 400);
+      if (!preferredExam) return fail("Only SAT workspaces are currently available.", 400);
       const stored = await kvGet<Account>(`user:${account.id}`);
       if (!stored) return fail("Account unavailable.", 404);
       const updated: Account = { ...stored, preferredExam };

@@ -54,7 +54,7 @@ test("pasted instructor invitations ignore whitespace, dashes, Unicode spaces an
 });
 
 test("registration and onboarding accept exactly the supported exam tracks",()=>{
-  for(const exam of ["sat","est-i","act"])assert.equal(parseExamTrack(exam),exam);
-  for(const exam of ["SAT","est",null,"ap",undefined,{},["act"]])
+  assert.equal(parseExamTrack("sat"),"sat");
+  for(const exam of ["SAT","est-i","act","est",null,"ap",undefined,{},["act"]])
     assert.equal(parseExamTrack(exam),null);
 });

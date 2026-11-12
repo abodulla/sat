@@ -30,7 +30,6 @@ export function WorkspaceSidebar({
     accountRole,
     logout,
   } = controller;
-  const isExternalExam = activeTrack === "est-i" || activeTrack === "act";
 
   return (
     <aside
@@ -58,8 +57,7 @@ export function WorkspaceSidebar({
               </div>
               <div className="role-sidebar-label">
                 <span className="role-status-dot" aria-hidden="true"/>
-                {accountRole==="admin"?"ADMIN CONTROL CENTER":
-                  accountRole==="instructor"?"INSTRUCTOR PORTAL":"SAT STUDENT PORTAL"}
+                {accountRole==="admin"?"PLATFORM ADMINISTRATION":accountRole==="instructor"?"INSTRUCTOR CENTER":"DIGITAL SAT"}
               </div>
               <nav className="nav" aria-label="Main navigation">
                 {navigationForRole(accountRole,activeTrack).map((group) => (
@@ -96,14 +94,6 @@ export function WorkspaceSidebar({
                   <div className="small">ROLE</div>
                   <strong>Instructor</strong>
                   <div className="small">Classes, questions and assessments</div>
-                </div> : activeTrack===null ? <div className="mini-goal">
-                  <div className="small">YOUR EXAM WORKSPACES</div>
-                  <strong>SAT · EST · ACT</strong>
-                  <div className="small">Choose a learning path to begin.</div>
-                </div> : isExternalExam ? <div className="mini-goal">
-                  <div className="small">CURRENT EXAM WORKSPACE</div>
-                  <strong>{page==="est-i"?"EST I":"ACT"}</strong>
-                  <div className="small">Your timed sections and private results are separate from SAT.</div>
                 </div> : <div className="mini-goal">
                   <div className="small">YOUR TARGET SCORE</div>
                   <strong>

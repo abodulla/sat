@@ -49,7 +49,7 @@ export async function authenticate(
     if (role !== "student")
       return reject("Only student accounts can be created publicly. Contact an administrator for instructor access.", 403);
     const preferredExam = parseExamTrack(input.preferredExam);
-    if (!preferredExam) return reject("Choose SAT, EST I, or ACT as your primary workspace.");
+    if (!preferredExam) return reject("Only SAT student registration is currently available.");
     const id = randomId();
     const account: Account = {
       id,

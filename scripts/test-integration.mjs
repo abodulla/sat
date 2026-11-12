@@ -1084,6 +1084,8 @@ try {
   await fileRequest(reportUrl,{user:"teacher2",status:403});
   await fileRequest(reportUrl,{user:"pending-student",status:403});
   await fileRequest(reportUrl+"?status=bogus",{user:"teacher",status:400});
+  await fileRequest(reportUrl+"?feedbackStatus=wrong",{user:"teacher",status:400});
+  await fileRequest(reportUrl+"?feedbackStatus=missing",{user:"student",status:403});
   const initialReport = await fileRequest(reportUrl,{user:"teacher"});
   assert.match(initialReport.headers.get("content-type")??" ",/text\/csv/);
   assert.match(initialReport.headers.get("cache-control")??" ",/no-store/);
@@ -1192,6 +1194,8 @@ try {
   assert.equal(submission.submission.total, 3);
   const reviewsBeforeFeedback=await request("/api/dashboard/instructor-review",{user:"teacher"});
   assert.equal(reviewsBeforeFeedback.awaitingFeedback,1);
+  const awaitingReport=await fileRequest(reportUrl+"?status=submitted&feedbackStatus=missing",{user:"teacher"});
+  assert.match(await awaitingReport.text(),/"Test Student"/);
   assert.equal(reviewsBeforeFeedback.submittedTotal,1);
   assert.equal(reviewsBeforeFeedback.rooms[0].id,room.id);
   assert.ok(!("studentName" in reviewsBeforeFeedback.rooms[0]));
@@ -1269,6 +1273,10 @@ try {
   });
   const withFeedback=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room;
   assert.equal(withFeedback.submissions[0].teacherFeedback,"Review the algebra rule.");
+  const providedReport=await fileRequest(reportUrl+"?status=submitted&feedbackStatus=provided",{user:"teacher"});
+  assert.match(await providedReport.text(),/"Test Student"/);
+  const noLongerMissing=await fileRequest(reportUrl+"?status=submitted&feedbackStatus=missing",{user:"teacher"});
+  assert.doesNotMatch(await noLongerMissing.text(),/"Test Student"/);
   assert.equal((await request("/api/dashboard/instructor-review",{user:"teacher"})).awaitingFeedback,0);
   const resultWithTeacher=await request("/api/dashboard/student-results",{user:"student"});
   assert.equal(resultWithTeacher.count,1);

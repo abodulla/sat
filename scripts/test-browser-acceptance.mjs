@@ -188,10 +188,13 @@ export async function runSatBrowserAcceptance({
     await teacher.getByRole("heading",{name:"Gradebook & reports"}).waitFor();
     // Teacher sees the submission, gives feedback, and the learner reads it.
     await teacher.getByRole("button", { name: "Refresh", exact: true }).click();
+    await teacher.getByRole("heading",{name:"Gradebook & reports"}).waitFor();
+    await teacher.getByRole("combobox",{name:"Teacher feedback"}).selectOption("missing");
+    const needingFeedback=teacher.locator(".gradebook-table tbody tr").filter({hasText:quizTitle});
+    await needingFeedback.getByRole("button",{name:"Write feedback"}).click();
     const feedback = teacher.locator('[aria-label="Instructor feedback"]')
       .locator(".academy-question").filter({ hasText: quizTitle });
-    await feedback.waitFor();
-    await feedback.getByRole("button", { name: /Write feedback/i }).click();
+    await feedback.getByRole("textbox", { name: "Feedback to student" }).waitFor();
     await feedback.getByRole("textbox", { name: "Feedback to student" })
       .fill("Good effort on the original SAT quiz. Review the explanation.");
     await feedback.getByRole("button", { name: "Save feedback" }).click();

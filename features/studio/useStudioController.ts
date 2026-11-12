@@ -140,6 +140,18 @@ export function useStudioController() {
   );
   const completed = data?.tasks.filter((t) => t.done).length ?? 0;
   const navigate = (to: Page, preserveExamDrillFocus=false) => {
+    if(to==="choose-exam"||to==="est-i"||to==="act") {
+      showToast("SAT Studio currently supports the SAT workspace only.",true);
+      return;
+    }
+    if(accountRole==="instructor" && !["dashboard","classrooms","settings"].includes(to)) {
+      showToast("This is part of the private student SAT workspace.",true);
+      return;
+    }
+    if(accountRole!=="admin" && to==="admin-users") {
+      showToast("Administrator access required.",true);
+      return;
+    }
     if(accountRole==="admin" && to!=="dashboard" && to!=="admin-users" && to!=="settings") {
       showToast("This page belongs to the student or instructor workspace.",true);
       return;

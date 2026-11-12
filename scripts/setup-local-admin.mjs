@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from "node:crypto";
 import {readFile,writeFile,rename,unlink} from "node:fs/promises";
 import {join,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
 
 const hash=value=>createHash("sha256").update(value).digest("hex");
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -47,15 +48,20 @@ export async function setupLocalAdmin({email,root=process.cwd(),environment=proc
   if((previousAllowlist&&previousAllowlist.toLowerCase()!==id.toLowerCase())||
      (previousPrimary&&previousPrimary.toLowerCase()!==id.toLowerCase()))
     throw new Error("An administrator is already configured. Use that admin's dashboard to approve staff. No changes were made.");
-  const additions=[];
-  if(!envVals.get("SAT_ADMIN_ACCOUNT_IDS"))additions.push("SAT_ADMIN_ACCOUNT_IDS="+id);
-  if(!envVals.get("SAT_PRIMARY_ADMIN_ACCOUNT_ID"))additions.push("SAT_PRIMARY_ADMIN_ACCOUNT_ID="+id);
+  const names=["SAT_ADMIN_ACCOUNT_IDS","SAT_PRIMARY_ADMIN_ACCOUNT_ID"];
+  const additions=names.filter(name=>!envVals.get(name));
   if(additions.length){
     // Fail closed if credentials are injected by system environment without a matching .env.local.
     if((environment.SAT_ADMIN_ACCOUNT_IDS&&environment.SAT_ADMIN_ACCOUNT_IDS.toLowerCase()!==id.toLowerCase())||
       (environment.SAT_PRIMARY_ADMIN_ACCOUNT_ID&&environment.SAT_PRIMARY_ADMIN_ACCOUNT_ID.toLowerCase()!==id.toLowerCase()))
       throw new Error("A different administrator is configured in the environment.");
-    const next=envText.trimEnd()+(envText.trim()?"\n":"")+additions.join("\n")+"\n";
+    let next=envText.trimEnd()+(envText.trim()?"\n":"");
+    for(const name of additions){
+      const empty=new RegExp("(^|\\n)(\\s*"+name+"\\s*=\\s*)(?=\\n|$)");
+      if(empty.test(next)) next=next.replace(empty,(_,leading,prefix)=>leading+prefix+id);
+      else next+=name+"="+id+"\n";
+    }
+    if(!next.endsWith("\n"))next+="\n";
     const tmp=join(root,".env.local."+randomUUID()+".tmp");
     try{
       await writeFile(tmp,next,{mode:0o600,flag:"wx"});
@@ -65,7 +71,7 @@ export async function setupLocalAdmin({email,root=process.cwd(),environment=proc
   return {id,changed:additions.length>0};
 }
 
-const invoked=process.argv[1]&&resolve(process.argv[1])===resolve(new URL(import.meta.url).pathname);
+const invoked=process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url);
 if(invoked){
   const index=process.argv.findIndex(value=>value==="--email");
   const inline=process.argv.find(value=>value.startsWith("--email="));

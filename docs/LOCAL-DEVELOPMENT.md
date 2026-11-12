@@ -27,17 +27,35 @@ Check http://localhost:3000/api/health. You should see
 `accountsEnabled: true`, `storageConnected: true`, and
 `storageProvider: "local-file-dev"` when running without external credentials.
 
-## Testing the original administrator
+## Access the first Admin dashboard
 
-1. Register a student account locally; sign in.
-2. Open http://localhost:3000/api/auth/me to obtain the account's UUID.
-3. Create `.env.local` containing `SAT_ADMIN_ACCOUNT_IDS=<that-uuid>`.
-4. Restart `npm run dev` and log in. Your server-provisioned account is now
-   the **primary admin**. Do not add ordinary users to that allowlist.
-5. Use the Admin dashboard to approve another account as an Instructor or Admin.
+You can't select Admin/Instructor during public signup: all new users start
+as students. The first trusted administrator is provisioned **locally by the
+machine owner**, not through the browser.
 
-Admin approval stays server-side. Do not add a public self-promotion route or
-client-side bypass to test roles.
+1. Sign up for a new local SAT student account (or use one you already created).
+2. In your VS Code terminal run this with the **same registered email**:
+
+```powershell
+npm run setup:local-admin -- --email=your-local-account@example.com
+```
+
+3. Stop and restart the VS Code dev server (`Ctrl+C`, then `npm run dev`).
+4. Sign out and back in (or reload the page after the restart). Your existing
+   account should open the **Admin Dashboard**.
+5. Create a **second student account** with a different email and sign into
+   the Admin Dashboard as the primary admin. Open **Manage accounts**, find
+   that second registered email, select **Instructor**, and save.
+6. Sign in as the approved second account to open the Instructor Dashboard.
+
+The script verifies that the requested account exists in your private local
+database and refuses to replace any different existing administrator. It
+updates only the Git-ignored `.env.local`. It refuses cloud database settings
+and production environments, and it never writes or reads passwords.
+
+If the local database already has a primary administrator, **use the existing
+Admin dashboard** to approve instructors and additional admins. Promoted admins
+cannot promote further admins.
 
 ## Production and safety
 

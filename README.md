@@ -49,7 +49,7 @@ Only the primary admin can approve or edit another admin. Other authorized admin
 ## Local setup
 
 1. Install Node.js 22+ and run `npm ci`.
-2. Local development creates a **real, persistent file-backed database** automatically when no cloud provider is configured. Sign up with a new local test account. Existing hosted accounts still require connecting their original private Vercel Blob or Upstash Redis database through `.env.local`. Never commit credentials.
+2. Local development creates a **real, persistent file-backed database** automatically when no cloud provider is configured. Sign up with a new local test account. To bootstrap the first local Admin use `npm run setup:local-admin -- --email=your-local-email@example.com` and restart the dev server. Existing hosted accounts still require connecting their original private Vercel Blob or Upstash Redis database through `.env.local`. Never commit credentials.
 3. Run `npm run dev`. The browser opens the sign-in screen.
 4. Validate with `npm run typecheck -- --incremental false`, `npm test`, `npm run audit:source` and `npm run build`.
 5. Run `npm run test:integration` after building. The suite starts isolated local fixtures and does **not** use production accounts.

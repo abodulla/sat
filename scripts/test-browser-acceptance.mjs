@@ -268,6 +268,7 @@ export async function runSatBrowserAcceptance({
       });
       const beforeReload=await stateFromCloud();
       await student.reload({waitUntil:"domcontentloaded"});
+      await enterExam(student,"sat");
       await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
       try {
         await student.locator(".exam-active-header")
@@ -524,6 +525,7 @@ export async function runSatBrowserAcceptance({
     });
     await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
     await student.reload({waitUntil:"domcontentloaded"});
+    await enterExam(student,"sat");
     await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
     // The expired module is submitted on the exam server after the automatic
     // retry. A failure must not cause the timer to remain stuck at zero.

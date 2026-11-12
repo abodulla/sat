@@ -404,12 +404,29 @@ try {
       password:"teacher-test-password",role:"student",preferredExam:"sat"},
   });
   assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"student");
+  const staffRequested=await request("/api/access-requests",{
+    user:"teacher",method:"POST",body:{role:"instructor"},
+  });
+  assert.equal(staffRequested.request.status,"pending");
+  assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"student");
+  assert.equal((await request("/api/access-requests",{user:"teacher"})).request.role,"instructor");
+  await request("/api/access-requests",{user:"guest",status:401});
+  await request("/api/access-requests",{
+    user:"student",method:"POST",status:403,body:{role:"student"},
+  });
+  await request("/api/admin/access-requests",{user:"student",status:403});
+  await request("/api/admin/access-requests",{user:"teacher",status:403});
+  const adminInbox=await request("/api/admin/access-requests",{user:"admin"});
+  assert.ok(adminInbox.requests.some(req=>req.email==="teacher@example.test"&&req.requestedRole==="instructor"));
   const teacherRole=await request("/api/admin/users",{
     method:"POST",user:"admin",
     body:{email:"teacher@example.test",role:"instructor"},
   });
   assert.equal(teacherRole.user.role,"instructor");
   assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"instructor");
+  assert.equal((await request("/api/access-requests",{user:"teacher"})).request.status,"approved");
+  assert.ok(!(await request("/api/admin/access-requests",{user:"admin"})).requests
+    .some(req=>req.email==="teacher@example.test"));
   const auditLookup=await request("/api/admin/users?email=teacher@example.test",{user:"admin"});
   assert.equal(auditLookup.audit[0].beforeRole,"student");
   assert.equal(auditLookup.audit[0].afterRole,"instructor");
@@ -439,6 +456,24 @@ try {
       method:"POST",user:"admin",body:{email:`${user}@example.test`,role},
     });
   }
+  const adminCandidate=await request("/api/access-requests",{
+    user:"pending-student",method:"POST",body:{role:"admin"},
+  });
+  assert.equal(adminCandidate.request.status,"pending");
+  assert.equal((await request("/api/auth/me",{user:"pending-student"})).user.role,"student");
+  assert.equal((await request("/api/admin/access-requests",{user:"invite-probe"})).requests
+    .some(req=>req.email==="pending-student@example.test"),false);
+  await request("/api/admin/access-requests",{
+    user:"invite-probe",method:"POST",status:403,
+    body:{id:(await request("/api/auth/me",{user:"pending-student"})).user.id,action:"decline"},
+  });
+  const primaryQueue=await request("/api/admin/access-requests",{user:"admin"});
+  assert.ok(primaryQueue.requests.some(req=>req.email==="pending-student@example.test"));
+  await request("/api/admin/access-requests",{
+    user:"admin",method:"POST",
+    body:{id:(await request("/api/auth/me",{user:"pending-student"})).user.id,action:"decline"},
+  });
+  assert.equal((await request("/api/access-requests",{user:"pending-student"})).request.status,"declined");
   // Admin authorization must apply on the server, not only in the sidebar.
   const adminSession=await request("/api/auth/login",{
     method:"POST",user:"admin",status:200,

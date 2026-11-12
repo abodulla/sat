@@ -11,7 +11,10 @@ const sleep=(ms:number)=>new Promise<void>(done=>setTimeout(done,ms));
  * an exclusive filesystem lock so separate Next.js workers serialize writes.
  */
 export class LocalFileStore implements KeyValueStore {
-  constructor(private readonly directory=resolve(process.cwd(),".sat-studio-local")) {}
+  private readonly directory:string;
+  constructor(directory=resolve(process.cwd(),".sat-studio-local")) {
+    this.directory=directory;
+  }
   private filename(key:string){
     if(typeof key!=="string"||key.length===0||key.length>512)
       throw new TypeError("Invalid storage key.");

@@ -3,15 +3,16 @@ import { useEffect,useState } from "react";
 import { ArrowRight,BookOpen,BrainCircuit,ChartColumn,CheckCircle2,Clock3,ClipboardList,RefreshCcw } from "lucide-react";
 import { ExtraExamPracticePanel } from "./ExtraExamPracticePanel";
 import { ExamTrackPanel } from "./ExamTrackPanel";
+import { ExamLessonsPanel } from "./ExamLessonsPanel";
 import { EXTRA_LABELS,EXTRA_SECTIONS,type ExtraExam,type ExtraSection,type ExtraReview } from "@/lib/domain/extra-exam-practice";
 import type { ExtraExamProgress } from "@/lib/domain/extra-exam-insights";
 import type { ExtraAttemptSummary } from "@/lib/domain/extra-exam-history";
 import type { ExamTrackSummary,SavedTrackResult } from "@/lib/domain/exam-tracks";
 import { initialExamStudy,suggestedExamSections,examLearningSectionInsights,type ExamStudySettings } from "@/lib/domain/exam-study";
 
-type View="overview"|"practice"|"exam"|"review"|"analytics"|"plan";
+type View="overview"|"lessons"|"practice"|"exam"|"review"|"analytics"|"plan";
 const VIEWS:{id:View;label:string}[]=[
-  {id:"overview",label:"Dashboard"},{id:"practice",label:"Practice"},
+  {id:"overview",label:"Dashboard"},{id:"lessons",label:"Lessons"},{id:"practice",label:"Practice"},
   {id:"exam",label:"Timed exam"},{id:"review",label:"Mistakes & review"},
   {id:"analytics",label:"Analytics"},{id:"plan",label:"Study plan"},
 ];
@@ -31,6 +32,7 @@ export function ExamLearningWorkspace({
 }:{exam:ExtraExam;mode:string;initialSection?:ExtraSection}) {
   const [view,setView]=useState<View>(initialSection?"practice":"overview");
   const [practiceSection,setPracticeSection]=useState<ExtraSection>(initialSection??EXTRA_SECTIONS[exam][0]);
+  const [lessonFocus,setLessonFocus]=useState<{section:ExtraSection;skill?:string;version:number}|null>(null);
   const [progress,setProgress]=useState<ExtraExamProgress|null>(null);
   const [recent,setRecent]=useState<ExtraAttemptSummary[]>([]);
   const [tests,setTests]=useState<ExamTrackSummary[]>([]);
@@ -71,7 +73,7 @@ export function ExamLearningWorkspace({
   const overallCorrect=sections.reduce((sum,x)=>sum+x.correct,0);
   const overallQuestions=sections.reduce((sum,x)=>sum+x.total,0);
   const accuracy=overallQuestions?Math.round(100*overallCorrect/overallQuestions):null;
-  async function changeStudy(action:"goal"|"complete"|"reset",details:Record<string,unknown>){
+  async function changeStudy(action:"goal"|"complete"|"reset"|"lesson-complete"|"lesson-reset",details:Record<string,unknown>){
     setBusy(true);setError("");
     try {
       const result=await api<{study:ExamStudySettings}>("/api/exam-study",
@@ -102,6 +104,10 @@ export function ExamLearningWorkspace({
   }
   function openPractice(section:ExtraSection){
     setPracticeSection(section);setView("practice");
+  }
+  function openLessons(section?:ExtraSection,skill?:string){
+    setLessonFocus(old=>section?{section,skill,version:(old?.version??0)+1}:null);
+    setView("lessons");
   }
   if(mode!=="cloud")return <section className="card">
     <h2>Sign in for your {LABELS[exam]} learning workspace</h2>
@@ -152,6 +158,8 @@ export function ExamLearningWorkspace({
             <BookOpen size={16}/> Practice {EXTRA_LABELS[suggestions[0].section]}</button>
           <button className="btn ghost" onClick={()=>setView("exam")}>
             <Clock3 size={16}/> {hasActive?"Resume timed exam":"Start timed exam"}</button>
+          <button className="btn ghost" onClick={()=>openLessons(suggestions[0].section)}>
+            <BookOpen size={16}/> Learn {EXTRA_LABELS[suggestions[0].section]}</button>
           <button className="btn ghost" onClick={()=>setView("plan")}>
             <ClipboardList size={16}/> My study plan</button>
         </div>
@@ -159,11 +167,21 @@ export function ExamLearningWorkspace({
       <section className="card">
         <h3>Your exam-specific subjects</h3>
         <div className="practice-options" style={{marginTop:14}}>
-          {EXTRA_SECTIONS[exam].map(section=><button key={section} className="btn ghost"
-            onClick={()=>openPractice(section)}>{EXTRA_LABELS[section]} <ArrowRight size={14}/></button>)}
+          {EXTRA_SECTIONS[exam].map(section=><div key={section} className="practice-options">
+            <button className="btn ghost" onClick={()=>openPractice(section)}>
+              Practice {EXTRA_LABELS[section]} <ArrowRight size={14}/></button>
+            <button className="btn ghost" onClick={()=>openLessons(section)}>
+              Study {EXTRA_LABELS[section]}</button>
+          </div>)}
         </div>
       </section>
     </>}
+    {view==="lessons"&&<ExamLessonsPanel
+      key={exam+":"+(lessonFocus?.version??"all")}
+      exam={exam} study={study} busy={busy}
+      initialSection={lessonFocus?.section} initialSkill={lessonFocus?.skill}
+      onPractice={openPractice}
+      onToggle={(action,lessonId)=>changeStudy(action,{lessonId})}/>}
     {view==="practice"&&<ExtraExamPracticePanel
       key={exam+":"+practiceSection} mode={mode}
       initialExam={exam} initialSection={practiceSection} lockedExam/>}
@@ -216,6 +234,8 @@ export function ExamLearningWorkspace({
         <div className="practice-options" style={{marginTop:10}}>
           <button className="btn ghost small" onClick={()=>openPractice(item.section)}>
             <BookOpen size={14}/> Practice section</button>
+          <button className="btn ghost small" onClick={()=>openLessons(item.section)}>
+            Study section lessons</button>
           <button className="btn ghost small" disabled={busy}
             onClick={()=>void changeStudy(study.completed[item.section]?"reset":"complete",
               {section:item.section})}>
@@ -260,7 +280,12 @@ export function ExamLearningWorkspace({
             <p>Your answer: {q.selected<0?"Unanswered":q.options[q.selected]}</p>
             <p>Correct answer: {q.options[q.correct]}</p>
             <p className="explanation">{q.explanation}</p>
-            <button className="btn ghost small" onClick={()=>openPractice(q.section)}>Practice this section</button>
+            <div className="practice-options">
+              <button className="btn ghost small" onClick={()=>openLessons(q.section,q.skill)}>
+                Study this skill</button>
+              <button className="btn ghost small" onClick={()=>openPractice(q.section)}>
+                Practice this section</button>
+            </div>
           </details>)}
         {reviewQuestions.every(q=>q.isCorrect)&&<p className="muted">Every question in this attempt was correct.</p>}
       </section>}

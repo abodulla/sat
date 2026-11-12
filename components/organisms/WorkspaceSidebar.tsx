@@ -28,6 +28,7 @@ export function WorkspaceSidebar({
     total,
     gap,
     accountRole,
+    accountName,
     logout,
   } = controller;
 
@@ -118,10 +119,10 @@ export function WorkspaceSidebar({
                 </div>}
                 <div className="user-mini">
                   <div className="avatar">
-                    {data.name.slice(0, 1).toUpperCase()}
+                    {(accountName||data.name).slice(0, 1).toUpperCase()}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <strong>{data.name}</strong>
+                    <strong>{accountName||data.name}</strong>
                     <small>
                       {mode === "demo"
                         ? "Demo workspace"

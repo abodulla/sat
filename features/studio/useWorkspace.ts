@@ -23,6 +23,7 @@ export function useWorkspace({
   const [mode, setMode] = useState<Mode>("loading");
   const [cloudEnabled, setCloudEnabled] = useState(false);
   const [accountRole, setAccountRole] = useState<AccountRole | null>(null);
+  const [accountName, setAccountName] = useState("");
   const [preferredExam, setPreferredExam] = useState<ExamTrack | null>(null);
   const [examChoiceBusy, setExamChoiceBusy] = useState(false);
   const [data, setData] = useState<Data | null>(null);
@@ -130,6 +131,8 @@ export function useWorkspace({
         if (result.user && result.data) {
           setCloudEnabled(true);
           setAccountRole(result.user.role);
+      setAccountName(result.user.name);
+          setAccountName(result.user.name);
           setPreferredExam(result.user.preferredExam ?? null);
           hydrateCloudAccount(result.user.id, result.data, result.revision);
           onDashboard(result.user.role, result.user.preferredExam ?? null);
@@ -236,6 +239,7 @@ export function useWorkspace({
     setData(fresh);
     setMode(kind);
     setAccountRole(null);
+    setAccountName("");
     setPreferredExam(null);
     onDashboard(null, null);
     setProfileName(fresh.name);
@@ -316,6 +320,7 @@ export function useWorkspace({
     setCloudSaveError(null);
     setData(null);
     setAccountRole(null);
+    setAccountName("");
     setPreferredExam(null);
     setAuthMode("login");
     setAuthInput({
@@ -468,6 +473,7 @@ export function useWorkspace({
     mode,
     cloudEnabled,
     accountRole,
+    accountName,
     preferredExam,
     examChoiceBusy,
     saveExamPreference,

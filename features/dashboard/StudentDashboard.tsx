@@ -10,11 +10,11 @@ import {accuracy} from "@/lib/core";
 import type {StudioViewProps} from "@/features/studio/useStudioController";
 
 export function StudentDashboard({
-  data,navigate,tests,total,gap,current,weakest,totals,completed,
+  data,navigate,tests,total,gap,current,weakest,totals,completed,accountName,
   recommendation,focusPractice,
 }:StudioViewProps){
   const snapshot=buildDashboardSnapshot(data,localDateKey());
-  const firstName=data.name.trim().split(/\s+/)[0]||"Student";
+  const firstName=(accountName||data.name).trim().split(/\s+/)[0]||"Student";
   const percent=total===null?0:Math.min(100,Math.round((total/data.target)*100));
   const practiceAccuracy=accuracy(data);
   return <div className="dash-page dash-page--student">

@@ -1,5 +1,6 @@
 import { EXTRA_SECTIONS, type ExtraExam, type ExtraSection } from "./extra-exam-practice.ts";
 import type { ExtraExamProgress } from "./extra-exam-insights.ts";
+import type { ExamTrackSummary } from "./exam-tracks.ts";
 
 /** Each exam has a private, durable study record: never reuse SAT workspace goals. */
 export type ExamStudySettings = {
@@ -35,13 +36,47 @@ export function updateExamStudy(
   }
   throw Error("Unknown study-plan action.");
 }
-export function suggestedExamSections(exam:ExtraExam,progress:ExtraExamProgress|null) {
-  const stats=EXTRA_SECTIONS[exam].map(section=>{
-    const metric=progress?.sections.find(item=>item.section===section);
-    return {section,sessions:metric?.sessions??0,
-      accuracy:metric?.accuracy??null};
+/** Read-only, exam-specific section analytics from independently retained histories.
+ * The drill and timed histories are limited windows and may repeat questions.
+ * They are not official scaled scores or verified mastery measurements.
+ */
+export function examLearningSectionInsights(
+  exam:ExtraExam,progress:ExtraExamProgress|null,
+  recentTimedExams:readonly ExamTrackSummary[]=[],
+) {
+  const valid=(correct:number,total:number)=>Number.isInteger(correct)&&
+    Number.isInteger(total)&&total>0&&correct>=0&&correct<=total;
+  return EXTRA_SECTIONS[exam].map(section=>{
+    const drill=progress?.exam===exam
+      ?progress.sections.find(item=>item.section===section):undefined;
+    const drillCorrect=drill&&valid(drill.correct,drill.total)?drill.correct:0;
+    const drillTotal=drill&&valid(drill.correct,drill.total)?drill.total:0;
+    const drillSessions=drillTotal>0&&drill&&Number.isInteger(drill.sessions)&&drill.sessions>=0
+      ?drill.sessions:0;
+    const timed=recentTimedExams
+      .filter(result=>result.exam===exam)
+      .flatMap(result=>result.sections)
+      .filter(item=>item.section===section&&valid(item.correct,item.total));
+    const timedCorrect=timed.reduce((sum,item)=>sum+item.correct,0);
+    const timedTotal=timed.reduce((sum,item)=>sum+item.total,0);
+    const correct=drillCorrect+timedCorrect,total=drillTotal+timedTotal;
+    return {
+      section,drillSessions,timedSessions:timed.length,
+      sessions:drillSessions+timed.length,
+      drillCorrect,drillTotal,timedCorrect,timedTotal,correct,total,
+      drillAccuracy:drillTotal?Math.round(100*drillCorrect/drillTotal):null,
+      timedAccuracy:timedTotal?Math.round(100*timedCorrect/timedTotal):null,
+      accuracy:total?Math.round(100*correct/total):null,
+    };
   });
-  // Prioritize never-practiced content, then least-practiced areas; no invented mastery.
-  return stats.sort((a,b)=>a.sessions-b.sessions||
-    (a.accuracy??100)-(b.accuracy??100));
+}
+/** Unmeasured sections first, then weakest observed combined accuracy. */
+export function suggestedExamSections(
+  exam:ExtraExam,progress:ExtraExamProgress|null,
+  recentTimedExams:readonly ExamTrackSummary[]=[],
+) {
+  return examLearningSectionInsights(exam,progress,recentTimedExams).sort((a,b)=>
+    Number(a.total>0)-Number(b.total>0) ||
+    (a.accuracy??101)-(b.accuracy??101) ||
+    a.sessions-b.sessions);
 }

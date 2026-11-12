@@ -31,15 +31,15 @@ export function AuthView({
         <section className="auth-showcase">
           <Brand />
           <div className="auth-hero">
-            <div className="badge-new">✦ SAT · EST I · ACT — YOUR WAY</div>
+            <div className="badge-new">✦ SAT STUDIO — YOUR LEARNING WORKSPACE</div>
             <h1>
               Your score,
               <br />
               <em>in progress.</em>
             </h1>
             <p>
-              Choose the exam you are preparing for. Your lessons, practice,
-              progress and study plan stay in their own workspace.
+              Build SAT skills with guided practice, progress tracking,
+              personalized study tools and clear next steps.
             </p>
             <div className="landing-benefits">
               <span>Smart analytics</span>
@@ -88,7 +88,7 @@ export function AuthView({
             <p>
               {authMode === "login"
                 ? "Pick up where your progress left off."
-                : "Create your student account and choose your exam workspace."}
+                : "Create a student account to start your SAT preparation."}
             </p>
             <div className="auth-mode">
               <button

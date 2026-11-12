@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/atoms/Alert";
 import { request } from "@/lib/client/api";
-import type { AccountRole, ExamTrack } from "@/lib/roles";
+import type { AccountRole } from "@/lib/roles";
 import { ShieldCheck, UserRoundSearch } from "lucide-react";
 
 type AdminUser={
@@ -14,13 +14,11 @@ export function AdminUsersPanel(){
   const [user,setUser]=useState<AdminUser|null>(null);
   const [name,setName]=useState("");
   const [role,setRole]=useState<AccountRole>("student");
-  const [track,setTrack]=useState<ExamTrack>("sat");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const apply=(value:AdminUser)=>{
     setUser(value);setName(value.name);setRole(value.role);
-    setTrack(value.preferredExam??"sat");
   };
   async function find(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setUser(null);setError("");setNotice("");
@@ -40,7 +38,7 @@ export function AdminUsersPanel(){
     setBusy(true);setError("");setNotice("");
     try{
       const result=await request<{user:AdminUser}>("/api/admin/users","POST",{
-        email:user.email,name,role,preferredExam:track,
+        email:user.email,name,role,
       });
       apply(result.user);setNotice("Account profile and permissions saved.");
     }catch(err){setError((err as Error).message);}
@@ -86,19 +84,10 @@ export function AdminUsersPanel(){
             <option value="admin">Administrator — full access</option>
           </select>
         </div>
-        <div className="field">
-          <label htmlFor="admin-user-track">Primary student exam</label>
-          <select id="admin-user-track" value={track}
-            onChange={event=>setTrack(event.target.value as ExamTrack)}>
-            <option value="sat">Digital SAT</option>
-            <option value="est-i">EST I</option>
-            <option value="act">Enhanced ACT</option>
-          </select>
-        </div>
       </div>
       <p className="muted" style={{fontSize:12}}>
         Account lookup does not reveal passwords or private study records.
-        This edits the registered profile, preferred exam and permissions—not exam answers.
+        This edits profile and staff permissions—not exam attempts or saved grades.
       </p>
       <button type="submit" className="btn primary" disabled={busy}>
         <ShieldCheck size={16}/> {busy?"Saving…":"Save user changes"}

@@ -1,0 +1,76 @@
+"use client";
+import {ArrowRight,BookOpen,ClipboardCheck,GraduationCap,RefreshCcw,Users} from "lucide-react";
+import {DashboardHeader} from "./components/DashboardHeader";
+import {DashboardStat} from "./components/DashboardStat";
+import {DashboardPanel} from "./components/DashboardPanel";
+import {useDashboardResource,dashboardJson} from "./hooks/useDashboardResource";
+import type {Page} from "@/features/studio/model";
+
+type ClassroomSummary={id:string;name:string;students:number;assignments:number;pendingRequests:number};
+type BankQuestion={id:string;status:string};
+type InstructorData={rooms:ClassroomSummary[];questions:BankQuestion[]};
+async function loadInstructorData(signal:AbortSignal):Promise<InstructorData>{
+  const [classrooms,bank]=await Promise.all([
+    dashboardJson<{classrooms:ClassroomSummary[]}>("/api/classrooms",signal),
+    dashboardJson<{questions:BankQuestion[]}>("/api/question-bank",signal),
+  ]);
+  if(!Array.isArray(classrooms.classrooms)||!Array.isArray(bank.questions))
+    throw new Error("Teaching records are not available.");
+  return {rooms:classrooms.classrooms,questions:bank.questions};
+}
+export function InstructorDashboard({navigate}:{navigate:(page:Page)=>void}){
+  const {data,error,loading,refresh}=useDashboardResource(loadInstructorData);
+  const rooms=data?.rooms??[];
+  const studentCount=rooms.reduce((n,r)=>n+(r.students??0),0);
+  const pending=rooms.reduce((n,r)=>n+(r.pendingRequests??0),0);
+  const assignments=rooms.reduce((n,r)=>n+(r.assignments??0),0);
+  const published=(data?.questions??[]).filter(q=>q.status==="published").length;
+  return <div className="dash-page dash-page--instructor">
+    <DashboardHeader tone="instructor" eyebrow="INSTRUCTOR / SAT STUDIO"
+      title="A better way to lead your classroom."
+      description="Your own teaching space—manage SAT classes, questions, assessments and learning progress without seeing anyone else's private workspace."
+      actions={<>
+        <button type="button" className="btn primary" onClick={()=>navigate("classrooms")}>
+          <GraduationCap size={17}/> Manage classrooms <ArrowRight size={16}/>
+        </button>
+        <button type="button" className="btn ghost" disabled={loading} onClick={refresh}>
+          <RefreshCcw size={16}/> Refresh
+        </button>
+      </>}
+      aside={<div className="dash-feature-kpi">
+        <span>JOIN REQUESTS</span>
+        <strong>{data?pending:"—"}</strong>
+        <p>{pending>0?"Students waiting for your decision":"Keep your classes moving"}</p>
+        <button type="button" onClick={()=>navigate("classrooms")}>Review members <ArrowRight size={15}/></button>
+      </div>}/>
+    {error&&<div role="alert" className="dash-warning">{error}</div>}
+    <div className="dash-stats">
+      <DashboardStat tone="blue" icon={<GraduationCap size={21}/>} label="My classrooms" value={data?rooms.length:"—"} detail="Classes owned by your account"/>
+      <DashboardStat tone="violet" icon={<Users size={20}/>} label="Enrolled students" value={data?studentCount:"—"} detail="Across your own classrooms"/>
+      <DashboardStat tone="amber" icon={<ClipboardCheck size={20}/>} label="Published activities" value={data?assignments:"—"} detail="Your classroom assignments"/>
+      <DashboardStat tone="lime" icon={<BookOpen size={20}/>} label="Question bank" value={data?published:"—"} detail={data?`${data.questions.length} questions saved`:"Loading your bank"}/>
+    </div>
+    <div className="dash-grid dash-grid--wide">
+      <DashboardPanel title="Your classrooms" detail="Live SAT classes and membership status"
+        action={<button className="btn ghost small" type="button" onClick={()=>navigate("classrooms")}>View all <ArrowRight size={15}/></button>}>
+        {loading?<p role="status" className="dash-empty">Loading your classrooms…</p>:
+          rooms.length===0?<div className="dash-empty"><h3>Make your first class</h3><p>Invite students and manage their SAT assignments in one place.</p>
+            <button type="button" className="btn primary" onClick={()=>navigate("classrooms")}>Create classroom</button>
+          </div>:<div className="dash-list">{rooms.slice(0,6).map(room=><div className="dash-list__row" key={room.id}>
+            <div className="dash-list__avatar"><GraduationCap size={19}/></div>
+            <div className="dash-list__main"><strong>{room.name}</strong><p>{room.students??0} students · {room.assignments??0} assignments</p></div>
+            {(room.pendingRequests??0)>0&&<span className="dash-tag dash-tag--alert">{room.pendingRequests} pending</span>}
+            <button type="button" className="dash-icon-link" onClick={()=>navigate("classrooms")} aria-label={`Manage ${room.name}`}><ArrowRight size={18}/></button>
+          </div>)}</div>}
+      </DashboardPanel>
+      <DashboardPanel title="Teaching studio" detail="Everything you need to run your SAT classes">
+        <div className="dash-action-stack">
+          <button type="button" onClick={()=>navigate("classrooms")}><span><ClipboardCheck size={20}/></span><span><strong>Assignments & quizzes</strong><small>Create, schedule and grade activities</small></span><ArrowRight size={18}/></button>
+          <button type="button" onClick={()=>navigate("classrooms")}><span><BookOpen size={20}/></span><span><strong>Question bank</strong><small>Write, tag and publish original questions</small></span><ArrowRight size={18}/></button>
+          <button type="button" onClick={()=>navigate("classrooms")}><span><Users size={20}/></span><span><strong>Student progress</strong><small>See only students in your own classrooms</small></span><ArrowRight size={18}/></button>
+        </div>
+        <p className="dash-subtext">Classroom content belongs to its instructor. Student records remain private outside authorized classes.</p>
+      </DashboardPanel>
+    </div>
+  </div>;
+}

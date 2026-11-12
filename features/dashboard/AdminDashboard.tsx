@@ -1,0 +1,72 @@
+"use client";
+import {ArrowRight,Activity,Database,KeyRound,RefreshCcw,ShieldCheck,UserRoundCog,Users} from "lucide-react";
+import {DashboardHeader} from "./components/DashboardHeader";
+import {DashboardStat} from "./components/DashboardStat";
+import {DashboardPanel} from "./components/DashboardPanel";
+import {useDashboardResource,dashboardJson} from "./hooks/useDashboardResource";
+import type {Page} from "@/features/studio/model";
+
+type AdminOverviewData={
+  canManageAdmins:boolean;
+  services:{accountsConfigured:boolean;storageConnected:boolean;storageProvider:string;aiAgentConfigured:boolean};
+  note:string;
+};
+type RecentAccount={id:string;name:string;email:string;role:string};
+type AccountDirectory={users:RecentAccount[];totalIndexed:number;note:string};
+type AdminData={overview:AdminOverviewData;directory:AccountDirectory|null;directoryError:string};
+async function loadAdminData(signal:AbortSignal):Promise<AdminData>{
+  const overview=await dashboardJson<AdminOverviewData>("/api/admin/overview",signal);
+  let directory:AccountDirectory|null=null,directoryError="";
+  try{directory=await dashboardJson<AccountDirectory>("/api/admin/directory?page=0",signal);}
+  catch(error){if(!signal.aborted)directoryError=error instanceof Error?error.message:"Account directory unavailable.";}
+  return {overview,directory,directoryError};
+}
+const status=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Online":"Needs review";
+export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
+  const {data,error,loading,refresh}=useDashboardResource(loadAdminData);
+  const services=data?.overview.services;
+  const directory=data?.directory;
+  const adminAccess=data?.overview.canManageAdmins;
+  return <div className="dash-page dash-page--admin">
+    <DashboardHeader tone="admin" eyebrow="ADMIN / SAT STUDIO"
+      title="Platform control center"
+      description="Your secure operations workspace. Approve instructor accounts, manage access and monitor the services powering every learner's private SAT dashboard."
+      actions={<>
+        <button type="button" className="btn primary" onClick={()=>navigate("admin-users")}><Users size={17}/> Manage accounts <ArrowRight size={16}/></button>
+        <button type="button" className="btn ghost" disabled={loading} onClick={refresh}><RefreshCcw size={16}/> Refresh</button>
+      </>}
+      aside={<div className="dash-feature-kpi"><span>ADMIN ACCESS</span>
+        <strong><ShieldCheck size={32}/></strong>
+        <p>{data?(adminAccess?"Primary administrator":"Authorized administrator"):"Verifying permissions…"}</p>
+        <small>{adminAccess?"You can authorize other administrators":"New administrator approvals are restricted"}</small>
+      </div>}/>
+    {error&&<div role="alert" className="dash-warning">{error}</div>}
+    <div className="dash-stats">
+      <DashboardStat tone="violet" icon={<Users size={20}/>} label="Indexed accounts" value={directory?directory.totalIndexed:"—"} detail="Registered or signed-in users indexed"/>
+      <DashboardStat tone="lime" icon={<Database size={20}/>} label="Cloud storage" value={status(services?.storageConnected)} detail={services?.storageProvider??"Checking connection"}/>
+      <DashboardStat tone="blue" icon={<KeyRound size={20}/>} label="Sign-in service" value={status(services?.accountsConfigured)} detail="Account configuration"/>
+      <DashboardStat tone="amber" icon={<Activity size={20}/>} label="AI service" value={status(services?.aiAgentConfigured)} detail="Provider configuration"/>
+    </div>
+    <div className="dash-grid dash-grid--wide">
+      <DashboardPanel title="Registered accounts" detail="Recent indexed accounts, never a public directory"
+        action={<button className="btn ghost small" type="button" onClick={()=>navigate("admin-users")}>Open manager <ArrowRight size={15}/></button>}>
+        {loading?<p className="dash-empty" role="status">Checking registered accounts…</p>:
+          !directory?<p className="dash-empty">{data?.directoryError??"Directory currently unavailable."}</p>:
+          directory.users.length===0?<p className="dash-empty">No accounts indexed yet. Existing accounts can be found by exact email.</p>:
+          <div className="dash-list">{directory.users.slice(0,6).map(user=><div className="dash-list__row" key={user.id}>
+            <div className="dash-list__avatar">{user.name.slice(0,1).toUpperCase()}</div>
+            <div className="dash-list__main"><strong>{user.name}</strong><p>{user.email}</p></div>
+            <span className="dash-tag">{user.role}</span>
+          </div>)}</div>}
+        <p className="dash-subtext">The indexed count is not guaranteed to include older accounts. Exact-email lookup is available in account management.</p>
+      </DashboardPanel>
+      <DashboardPanel title="Account permissions" detail="Three roles with server-verified boundaries">
+        <div className="dash-action-stack">
+          <button type="button" onClick={()=>navigate("admin-users")}><span><Users size={20}/></span><span><strong>Student accounts</strong><small>Personal SAT workspaces and account access</small></span><ArrowRight size={18}/></button>
+          <button type="button" onClick={()=>navigate("admin-users")}><span><UserRoundCog size={20}/></span><span><strong>Instructor approval</strong><small>Authorize teachers to manage classrooms</small></span><ArrowRight size={18}/></button>
+          <button type="button" onClick={()=>navigate("admin-users")}><span><ShieldCheck size={20}/></span><span><strong>Administrator access</strong><small>{adminAccess?"Only you can add other admins":"Primary administrator approval required"}</small></span><ArrowRight size={18}/></button>
+        </div>
+      </DashboardPanel>
+    </div>
+  </div>;
+}

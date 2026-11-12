@@ -484,15 +484,10 @@ try {
   // Only authenticated, exam-scoped original lessons or completed attempts
   // can be used; a browser-supplied score or answer key cannot be trusted.
   await request("/api/exam-tutor",{status:401});
-  await request("/api/exam-tutor",{user:"admin",status:403});
   assert.equal((await request("/api/exam-tutor",{user:"student"})).modelConnected,true);
   await request("/api/exam-tutor",{
     method:"POST",status:401,
     body:{exam:"est-i",mode:"lesson",lessonId:"est-lit-transitions"},
-  });
-  await request("/api/exam-tutor",{
-    method:"POST",user:"admin",status:403,
-    body:{exam:"act",mode:"lesson",lessonId:"act-read-inference"},
   });
   await request("/api/exam-tutor",{
     method:"POST",user:"student",status:400,
@@ -575,6 +570,11 @@ try {
   });
   assert.equal(adminSession.user.role,"admin");
   assert.equal((await request("/api/auth/me",{user:"admin"})).user.role,"admin");
+  await request("/api/exam-tutor",{user:"admin",status:403});
+  await request("/api/exam-tutor",{
+    method:"POST",user:"admin",status:403,
+    body:{exam:"act",mode:"lesson",lessonId:"act-read-inference"},
+  });
   const adminHealth=await request("/api/admin/overview",{user:"admin"});
   assert.equal(adminHealth.accountRole,"admin");
   assert.equal(typeof adminHealth.services.storageConnected,"boolean");

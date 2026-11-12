@@ -505,6 +505,18 @@ export async function runSatBrowserAcceptance({
       const data=await response.json();
       return Object.keys(data.study?.lessons??{}).length===1;
     },null,{timeout:15000,polling:400});
+    // A verified saved mistake can open a model-backed explanation with
+    // no active exam answer keys or browser-supplied scoring accepted.
+    await restorePage.getByRole("tab",{name:"Mistakes & review"}).click();
+    const previousReview=restorePage.getByRole("region",{name:/Timed exam/});
+    await previousReview.waitFor();
+    await previousReview.locator("details").first().locator("summary").click();
+    await previousReview.getByRole("button",{name:"Ask AI about this mistake"}).first().click();
+    const tutorPanel=restorePage.getByRole("region",{name:"EST I AI tutor"});
+    await tutorPanel.waitFor();
+    await tutorPanel.getByRole("button",{name:"Ask AI tutor"}).click();
+    await tutorPanel.getByRole("status",{name:"AI tutor explanation"}).waitFor();
+    await tutorPanel.getByText("original skill",{exact:false}).waitFor();
     await restorePage.getByRole("tab",{name:"Study plan"}).click();
     await restorePage.getByLabel("Weekly study time").selectOption("180");
     await restorePage.waitForFunction(async()=>{

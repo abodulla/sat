@@ -5,7 +5,7 @@ import { hashToken } from "@/lib/server/auth/credentials";
 import { kvGet,rateLimited } from "@/lib/server/storage";
 import { studyAgentProvider } from "@/lib/server/study-agent";
 import { ensureTrackExam,getTrackReview } from "@/lib/server/exam-tracks";
-import { lessonById } from "@/lib/domain/exam-lessons";
+import { lessonById,lessonForQuestion } from "@/lib/domain/exam-lessons";
 import { validExtraAttemptId,type SavedExtraAttempt } from "@/lib/domain/extra-exam-history";
 import type { ExtraExam,ExtraReview } from "@/lib/domain/extra-exam-practice";
 import { ApplicationError } from "@/lib/server/errors";
@@ -82,10 +82,8 @@ export async function POST(req:NextRequest){
       const mistake=await completedMistake(account.id,exam,input.source,
         input.attemptId,input.questionId);
       if(!mistake)return fail("Question not found in your completed review.",404);
-      const lesson=lessonById(exam,
-        // The appropriate rule is used only as context; no other answer keys.
-        (await import("@/lib/domain/exam-lessons")).lessonForQuestion(
-          exam,mistake.section,mistake.skill)?.id);
+      // Only the verified completed item and its rule are sent to the model.
+      const lesson=lessonForQuestion(exam,mistake.section,mistake.skill);
       context={section:mistake.section,skill:mistake.skill,
         principle:lesson?.principle??"Explain the verified result using the question evidence.",
         graded:{

@@ -27,7 +27,7 @@ export function useStudioController() {
     "study" | "studio" | "methodology"
   >("study");
 
-  const [page, setPage] = useState<Page>("choose-exam");
+  const [page, setPage] = useState<Page>("dashboard");
   const [activeTrack,setActiveTrack]=useState<ExamWorkspace|null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<{
@@ -105,13 +105,9 @@ export function useStudioController() {
       setReview(null);
       setPractice(startSetup());
       setActiveTrack(null);
-      setPage("choose-exam");
+      setPage("dashboard");
     },
   });
-  useEffect(()=>{
-    // Administrators keep their restricted overview, never the learner exam selector.
-    if(accountRole==="admin"&&page==="choose-exam")setPage("dashboard");
-  },[accountRole,page]);
   const {
     practice,
     setPractice,

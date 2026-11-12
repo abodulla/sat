@@ -20,6 +20,7 @@ export function AdminUsersPanel(){
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [audit,setAudit]=useState<AdminAudit[]>([]);
+  const [canManageAdmins,setCanManageAdmins]=useState(false);
   const [directoryRevision,setDirectoryRevision]=useState(0);
   const apply=(value:AdminUser,history:AdminAudit[]=[])=>{
     setUser(value);setName(value.name);setRole(value.role);setAudit(history);
@@ -27,18 +28,18 @@ export function AdminUsersPanel(){
   async function loadAccount(targetEmail:string) {
     setBusy(true);setError("");setNotice("");
     try{
-      const result=await request<{user:AdminUser;audit:AdminAudit[]}>(
+      const result=await request<{user:AdminUser;audit:AdminAudit[];canManageAdmins:boolean}>(
         "/api/admin/users?email="+encodeURIComponent(targetEmail));
-      setEmail(result.user.email);apply(result.user,result.audit);
+      setEmail(result.user.email);apply(result.user,result.audit);setCanManageAdmins(result.canManageAdmins);
     }catch(err){setError((err as Error).message);}
     finally{setBusy(false);}
   }
   async function find(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setUser(null);setError("");setNotice("");
     try{
-      const result=await request<{user:AdminUser;audit:AdminAudit[]}>(
+      const result=await request<{user:AdminUser;audit:AdminAudit[];canManageAdmins:boolean}>(
         "/api/admin/users?email="+encodeURIComponent(email.trim()));
-      apply(result.user,result.audit);
+      apply(result.user,result.audit);setCanManageAdmins(result.canManageAdmins);
       setDirectoryRevision(r=>r+1);
     }catch(err){setError((err as Error).message);}
     finally{setBusy(false);}
@@ -51,10 +52,10 @@ export function AdminUsersPanel(){
     if(role!==user.role && !confirm("Change this account from "+user.role+" to "+role+"?"))return;
     setBusy(true);setError("");setNotice("");
     try{
-      const result=await request<{user:AdminUser;audit:AdminAudit[]}>("/api/admin/users","POST",{
+      const result=await request<{user:AdminUser;audit:AdminAudit[];canManageAdmins:boolean}>("/api/admin/users","POST",{
         email:user.email,name,...(role!==user.role?{role}:{}),
       });
-      apply(result.user,result.audit);
+      apply(result.user,result.audit);setCanManageAdmins(result.canManageAdmins);
       setDirectoryRevision(r=>r+1);
       setNotice("Account profile and permissions saved.");
     }catch(err){setError((err as Error).message);}
@@ -65,7 +66,7 @@ export function AdminUsersPanel(){
     <section className="card" aria-label="Admin account management">
     <div className="card-title">
       <div><h3><ShieldCheck size={19}/> Manage accounts and staff roles</h3>
-        <p className="muted">Only admins can approve instructors and other admins. Search a registered user by exact email.</p>
+        <p className="muted">Administrators manage students and instructors; only the primary administrator can approve new admins.</p>
       </div>
     </div>
     <form onSubmit={find} className="field" style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}}>
@@ -99,7 +100,7 @@ export function AdminUsersPanel(){
             onChange={event=>setRole(event.target.value as AccountRole)}>
             <option value="student">Student</option>
             <option value="instructor">Instructor — approved staff</option>
-            <option value="admin">Administrator — full access</option>
+            {(canManageAdmins||user.role==="admin") && <option value="admin">Administrator — primary approval only</option>}
           </select>
         </div>
       </div>

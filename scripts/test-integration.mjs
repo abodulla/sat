@@ -598,6 +598,7 @@ try {
   });
   const adminHealth=await request("/api/admin/overview",{user:"admin"});
   assert.equal(adminHealth.accountRole,"admin");
+  assert.equal(adminHealth.canManageAdmins,true);
   assert.equal(typeof adminHealth.services.storageConnected,"boolean");
   const lookedUp=await request("/api/admin/users?email=teacher@example.test",{user:"admin"});
   assert.equal(lookedUp.user.role,"instructor");
@@ -614,6 +615,16 @@ try {
     body:{email:"invite-probe@example.test",role:"student"},
   });
   assert.equal((await request("/api/admin/overview",{user:"invite-probe"})).accountRole,"admin");
+  assert.equal((await request("/api/admin/overview",{user:"invite-probe"})).canManageAdmins,false);
+  const deniedAdminPromotion=await request("/api/admin/users",{
+    method:"POST",user:"invite-probe",status:403,
+    body:{email:"pending-student@example.test",role:"admin"},
+  });
+  assert.match(deniedAdminPromotion.error,/primary administrator/i);
+  await request("/api/admin/users",{
+    method:"POST",user:"invite-probe",status:403,
+    body:{email:"admin-fixture@example.test",name:"Not permitted"},
+  });
   await request("/api/question-bank",{user:"admin",status:403});
   await request("/api/agent",{user:"admin",status:403});
   await request("/api/agent",{

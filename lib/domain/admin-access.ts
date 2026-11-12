@@ -35,3 +35,19 @@ export function isAuthorizedAdminGrant(value: unknown): boolean {
     typeof grant.createdAt === "string" &&
     Number.isFinite(Date.parse(grant.createdAt));
 }
+
+/** Only the server-provisioned original administrator can approve admins.
+ * With multiple bootstrap IDs an explicit SAT_PRIMARY_ADMIN_ACCOUNT_ID is required.
+ */
+export function isPrimaryAdminId(
+  id: unknown, allowlist: unknown, configuredPrimary: unknown,
+): boolean {
+  if (!isProvisionedAdminId(id,allowlist)) return false;
+  if (typeof configuredPrimary === "string" && configuredPrimary.trim()) {
+    const primary=configuredPrimary.trim().toLowerCase();
+    return isProvisionedAdminId(primary,allowlist) && id===primary;
+  }
+  if (typeof allowlist !== "string") return false;
+  const ids=[...new Set(allowlist.split(",").map(v=>v.trim().toLowerCase()).filter(Boolean))];
+  return ids.length===1 && ids[0]===id;
+}

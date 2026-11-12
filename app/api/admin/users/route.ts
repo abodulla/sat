@@ -5,7 +5,7 @@ import { indexAccountForAdmin } from "@/lib/server/account-directory";
 import { loggedInAccount, kvGet, kvSet, kvDel, hashToken } from "@/lib/cloud";
 import { kvCompareAndSet } from "@/lib/server/storage";
 import { publicAccount, resolvedAccountRole, type Account } from "@/lib/server/auth/accounts";
-import { isProvisionedAdminId } from "@/lib/domain/admin-access";
+import { isProvisionedAdminId,isPrimaryAdminId } from "@/lib/domain/admin-access";
 import { parseExamTrack } from "@/lib/roles";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 export const runtime = "nodejs";
@@ -33,7 +33,7 @@ export async function GET(req:NextRequest) {
     if(!target)return fail("No account found for this email.",404);
     // Exact-email lookup also helps index older accounts without altering their records.
     try {await indexAccountForAdmin(target);}catch{}
-    return json({user:publicAccount(target,await resolvedAccountRole(target)),audit:target.adminAudit??[]});
+    return json({user:publicAccount(target,await resolvedAccountRole(target)),audit:target.adminAudit??[],canManageAdmins:isPrimaryAdminId(actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID)});
   }catch {
     return fail("Could not retrieve account.",503);
   }
@@ -51,7 +51,10 @@ export async function POST(req:NextRequest) {
     const target=await lookup(email);
     if(!target)return fail("No account found for this email.",404);
     const originalRole=await resolvedAccountRole(target);
+    const primary=isPrimaryAdminId(actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID);
     const changingRole=input.role!==undefined;
+    if((originalRole==="admin" || (changingRole && input.role==="admin")) && !primary)
+      return fail("Only the primary administrator can approve or edit administrator accounts.",403);
     if(changingRole && !["student","instructor","admin"].includes(String(input.role)))
       return fail("Choose a supported account role.",400);
     if(changingRole && target.id===actor.id)
@@ -90,7 +93,7 @@ export async function POST(req:NextRequest) {
       });
     const role=await resolvedAccountRole(next);
     try {await indexAccountForAdmin(next);}catch{}
-    return json({user:publicAccount(next,role),audit:next.adminAudit??[]});
+    return json({user:publicAccount(next,role),audit:next.adminAudit??[],canManageAdmins:primary});
   } catch {
     return fail("Account update unavailable. Verify the saved role before retrying.",503);
   }

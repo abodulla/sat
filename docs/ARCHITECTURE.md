@@ -158,3 +158,12 @@ lookup, and the forty most recent successful profile/role edits for each
 selected account. Its visible totals count **indexed** accounts only. An
 instructor dashboard also shows real assignment totals, classroom enrollment
 counts, and owner-only pending join-request counts from the classroom API.
+
+## Principal administrator protection (isolated dashboard branch)
+The original administrator specified in server configuration is the only account
+that may approve further administrator accounts or edit another administrator.
+Promoted administrators can manage students and instructors, but cannot grant
+administrator privileges. If `SAT_ADMIN_ACCOUNT_IDS` contains exactly one ID,
+it is treated as the principal. When there are multiple IDs,
+`SAT_PRIMARY_ADMIN_ACCOUNT_ID` must be set to one of the configured IDs.
+Client-supplied role flags never confer authority.

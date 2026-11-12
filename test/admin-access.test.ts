@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isProvisionedAdminId,effectiveAccountRole,isAuthorizedAdminGrant } from "../lib/domain/admin-access.ts";
+import { isProvisionedAdminId,effectiveAccountRole,isAuthorizedAdminGrant,isPrimaryAdminId } from "../lib/domain/admin-access.ts";
 import { requestedRole,canCreateClassroom,canJoinClassroom } from "../lib/roles.ts";
 const uid="123e4567-e89b-42d3-a456-426614174000";
 const other="123e4567-e89b-42d3-a456-426614174001";
@@ -41,4 +41,15 @@ test("administrator-issued grants require complete server-created proof",()=>{
   assert.equal(effectiveAccountRole(other,"admin",uid,{role:"admin"}),"student");
   assert.equal(isAuthorizedAdminGrant({role:"instructor",grantedBy:uid,createdAt:grant.createdAt}),false);
   assert.equal(isAuthorizedAdminGrant(null),false);
+});
+
+test("only the original bootstrap administrator can grant administrator privileges",()=>{
+  assert.equal(isPrimaryAdminId(uid,uid,undefined),true);
+  assert.equal(isPrimaryAdminId(other,uid,undefined),false);
+  assert.equal(isPrimaryAdminId(uid,uid+","+other,undefined),false);
+  assert.equal(isPrimaryAdminId(uid,uid+","+other,uid),true);
+  assert.equal(isPrimaryAdminId(other,uid+","+other,uid),false);
+  assert.equal(isPrimaryAdminId(other,uid,other),false);
+  assert.equal(isPrimaryAdminId(other,"",other),false);
+  assert.equal(isPrimaryAdminId(uid,uid,"not-an-id"),false);
 });

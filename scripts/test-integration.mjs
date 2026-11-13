@@ -2092,6 +2092,23 @@ try {
         category:"Craft & Structure",done:false,
         createdAt:"2026-11-10T10:00:00.000Z",
       }],
+      // A completed original practice answer is the browser fixture for
+      // reviewed-mistake -> concept lesson -> AI coaching navigation.
+      practices:[{
+        id:"recovery-practice-reviewed",date:"2026-11-10T11:00:00.000Z",
+        section:"rw",category:"Craft & Structure",correct:0,total:1,
+        seconds:40,categoryStats:{"Craft & Structure":{correct:0,total:1}},
+        answers:{"completed-practice-miss-1":0},
+        questionIds:["completed-practice-miss-1"],
+        review:[{
+          id:"completed-practice-miss-1",section:"rw",
+          category:"Craft & Structure",passage:"An original passage about rivers.",
+          prompt:"Which word best fits the writer's intended meaning?",
+          options:["A rushed guess","A careful reading","An unrelated fact","A conclusion"],
+          selected:0,correct:1,explanation:"Use the surrounding passage to determine meaning.",
+          isCorrect:false,
+        }],
+      }],
     };
     await request("/api/workspace",{
       method:"PUT",user:"backup-restore-student",

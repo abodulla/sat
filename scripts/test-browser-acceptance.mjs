@@ -660,6 +660,34 @@ export async function runSatBrowserAcceptance({
       "Important progress must survive recovery");
     assert.equal(restoredWorkspace.tasks[0].title,
       "Review evidence in original SAT passages");
+    assert.equal(restoredWorkspace.practices[0].review[0].isCorrect,false);
+    // The finished Practice Lab mistake now has a direct route to a matching
+    // original lesson and to exact-question AI investigation. Neither requires
+    // a model call or exposes unfinished exam answers.
+    await restorePage.getByRole("button",{name:"Mistake Notebook",exact:true}).click();
+    await restorePage.getByRole("heading",{name:"Mistake Notebook"}).waitFor();
+    const reviewedMistake=restorePage.locator(".academy-question")
+      .filter({hasText:"Which word best fits the writer's intended meaning?"});
+    await reviewedMistake.getByText("Practice Lab", {exact:false}).waitFor();
+    await reviewedMistake.getByRole("button",{
+      name:"Study lesson: Words in context",
+    }).click();
+    await restorePage.getByRole("heading",{name:"Words in context",exact:true}).waitFor();
+    assert.equal(await restorePage.getByRole("heading",{
+      name:"Grammar & Math Concept Library",
+    }).isVisible(),true);
+    await restorePage.getByRole("button",{name:"Mistake Notebook",exact:true}).click();
+    await reviewedMistake.getByRole("button",{
+      name:/Investigate with AI Agent/,
+    }).click();
+    await restorePage.getByText(
+      "Selected completed question: completed-practice-miss-1.",{exact:false},
+    ).waitFor();
+    await restorePage.getByLabel("Give the agent a goal").waitFor();
+    assert.match(await restorePage.getByLabel("Give the agent a goal").inputValue(),
+      /completed-practice-miss-1/,
+      "Agent should investigate the exact reviewed mistake, not an unrelated score.");
+    await restorePage.getByRole("button",{name:"Settings",exact:true}).click();
 
     // The direct cloud recovery UI must preview the actual verified daily
     // snapshot and perform a revision-checked server restore, not just import

@@ -210,6 +210,28 @@ export async function runSatBrowserAcceptance({
     await quiz.getByRole("button", { name: /Start quiz/i }).click();
     const firstChoice = student.locator(".academy-question .academy-choices .option").first();
     await firstChoice.waitFor();
+    // Simulate a 200 response which fails to acknowledge the requested quiz
+    // question. The student's draft must show an unsaved warning, not success.
+    let falseQuizAcknowledgements=0;
+    await student.route(url=>url.pathname.endsWith("/attempt"),async route=>{
+      const payload=route.request().postData()??"";
+      if(route.request().method()==="POST" &&
+          payload.includes('"action":"save"') && falseQuizAcknowledgements===0){
+        falseQuizAcknowledgements++;
+        await route.fulfill({
+          status:200,contentType:"application/json",
+          body:JSON.stringify({saved:{questionId:"not-the-student-question",answer:0}}),
+        });
+      } else await route.continue();
+    });
+    await firstChoice.click();
+    await student.getByRole("alert").filter({
+      hasText:"Some answers are not yet saved",
+    }).waitFor();
+    assert.equal(falseQuizAcknowledgements,1);
+    await student.unrouteAll({behavior:"ignoreErrors"});
+    // Selecting the same answer again must send it and clear the warning
+    // only after the server confirms the exact question and choice.
     const saved = student.waitForResponse(response =>
       response.url().includes("/attempt") &&
       response.request().method() === "POST" &&
@@ -218,6 +240,10 @@ export async function runSatBrowserAcceptance({
     await firstChoice.click();
     const savedResponse = await saved;
     assert.equal(savedResponse.status(), 200, "Quiz answer autosave must succeed");
+    await student.getByText("Answer changes confirmed").waitFor();
+    await student.getByRole("alert").filter({
+      hasText:"Some answers are not yet saved",
+    }).waitFor({state:"detached"});
 
     await student.reload({ waitUntil: "domcontentloaded" });
     await navigateToClassrooms(student);

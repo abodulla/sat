@@ -55,6 +55,16 @@ export function MistakePanel({
     source,
     query,
   });
+  // Respect the active section/source filters when recommending a practice topic.
+  const filteredFrequency = new Map<string, number>();
+  for (const item of filtered) {
+    filteredFrequency.set(
+      item.review.category,
+      (filteredFrequency.get(item.review.category) ?? 0) + 1,
+    );
+  }
+  const suggestedTopic = [...filteredFrequency.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
   const { entries: visible, page: currentPage, pageCount } = paginateCompletedMistakes(filtered, page);
   const clearFilters = () => {
     setCategory("all");
@@ -151,8 +161,8 @@ export function MistakePanel({
             <button
               type="button"
               className="btn primary"
-              disabled={topics.length === 0}
-              onClick={() => onFocus(selectedCategory === "all" ? topics[0] : selectedCategory)}
+              disabled={!suggestedTopic}
+              onClick={() => { if (suggestedTopic) onFocus(suggestedTopic); }}
             >
               Practice weak topic <ArrowRight size={15} />
             </button>

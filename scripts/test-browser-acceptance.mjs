@@ -505,8 +505,15 @@ export async function runSatBrowserAcceptance({
         // own capability, not through an asynchronously synced workspace copy.
         const token=route.request().headers()["x-exam-token"];
         assert.match(token,/^[a-f0-9]{64}$/i);
+        const sessionCookies=await student.context().cookies(route.request().url());
+        const sessionCookie=sessionCookies.find(cookie=>cookie.name==="sat_session_next");
+        assert.ok(sessionCookie,"Student's signed-in session is required for exam snapshots.");
         const snapshot=await student.request.get(route.request().url(),{
-          headers:{"X-SAT-Request":"1","X-Exam-Token":token},
+          headers:{
+            "X-SAT-Request":"1",
+            "X-Exam-Token":token,
+            "Cookie":sessionCookie.name+"="+sessionCookie.value,
+          },
         });
         assert.equal(snapshot.status(),200);
         await route.fulfill({status:200,contentType:"application/json",

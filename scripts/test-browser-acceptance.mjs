@@ -340,6 +340,83 @@ export async function runSatBrowserAcceptance({
       "Second teacher tab saved this newer feedback.");
     await feedbackRow.getByRole("button",{name:"Cancel"}).click();
 
+    // Rubric grading needs the same cross-tab protection as written feedback.
+    // A second authenticated instructor tab saves first; the stale form must
+    // receive HTTP 409 and keep its unsaved scores and explanation.
+    const rubricPanel=teacher.getByRole("region",{name:"Structured rubric grading"});
+    const rubricRow=rubricPanel.locator(".classroom-rubric-item")
+      .filter({hasText:quizTitle});
+    await rubricRow.getByRole("button",{name:"Grade with rubric"}).click();
+    await rubricRow.locator(".classroom-rubric-fields select").first().selectOption("3");
+    const staleRubricComment="My unsaved rubric explanation must not be lost.";
+    await rubricRow.getByRole("textbox",{name:"Rubric comment (optional)"})
+      .fill(staleRubricComment);
+    const remoteRubric=await teacher.evaluate(async({roomName,quizTitle,studentName})=>{
+      const roomsResponse=await fetch("/api/classrooms",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      const roomIndex=await roomsResponse.json();
+      const owned=roomIndex.classrooms.find(
+        r=>r.name===roomName&&r.role==="teacher");
+      if(!owned)throw Error("Instructor room not found.");
+      const res=await fetch("/api/classrooms/"+owned.id,{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      const room=(await res.json()).room;
+      const assignment=room.assignments.find(item=>item.title===quizTitle);
+      if(!assignment)throw Error("Rubric assessment assignment missing.");
+      const original=room.submissions.find(item=>item.assignmentId===assignment.id &&
+        item.studentName===studentName);
+      if(!original)throw Error("Student submission for rubric not found.");
+      const request=await fetch("/api/classrooms/"+owned.id+"/rubric",{
+        method:"POST",credentials:"same-origin",
+        headers:{"X-SAT-Request":"1","Content-Type":"application/json"},
+        body:JSON.stringify({
+          submissionId:original.id,
+          scores:{reasoning:4,accuracy:3,clarity:3,completion:4},
+          comment:"Other instructor tab saved rubric first.",
+          expectedRubricRevision:original.teacherRubric?.revision??null,
+        }),
+      });
+      const result=await request.json();
+      if(!request.ok)throw Error(result.error??"Remote rubric write failed.");
+      return result.assessment.teacherRubric;
+    },{roomName,quizTitle,studentName});
+    assert.equal(remoteRubric.total,14);
+    assert.ok(remoteRubric.revision);
+    const staleRubricRequest=teacher.waitForResponse(response=>
+      new URL(response.url()).pathname.endsWith("/rubric") &&
+      response.request().method()==="POST",
+    );
+    await rubricRow.getByRole("button",{name:"Save rubric"}).click();
+    assert.equal((await staleRubricRequest).status(),409);
+    await rubricRow.getByRole("alert").getByText(
+      "Rubric grading changed in another tab",{exact:false}).waitFor();
+    assert.equal(await rubricRow.getByRole("textbox",{name:"Rubric comment (optional)"})
+      .inputValue(),staleRubricComment);
+    assert.equal(await rubricRow.getByRole("button",{name:"Save rubric"}).isDisabled(),true);
+    teacher.once("dialog",dialog=>{void dialog.accept();});
+    await rubricRow.getByRole("button",{name:"Discard draft and reload latest rubric"}).click();
+    await teacher.waitForFunction(()=>{
+      const article=[...document.querySelectorAll(".classroom-rubric-item")]
+        .find(item=>item.textContent?.includes("Browser SAT acceptance quiz"));
+      const textarea=article?.querySelector("textarea");
+      return textarea instanceof HTMLTextAreaElement &&
+        textarea.value==="Other instructor tab saved rubric first.";
+    },null,{timeout:15000,polling:150});
+    assert.equal(await rubricRow.locator(".classroom-rubric-fields select").first().inputValue(),
+      "4","Restoring latest rubric must also restore current scores.");
+    await rubricRow.getByRole("button",{name:"Cancel"}).click();
+    const studentRubric=await student.evaluate(async()=>{
+      const response=await fetch("/api/dashboard/student-results",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      const data=await response.json();
+      return data.results.find(item=>item.title==="Browser SAT acceptance quiz");
+    });
+    assert.equal(studentRubric.rubric.total,14);
+    assert.equal(studentRubric.rubric.comment,"Other instructor tab saved rubric first.");
+
     // Timed classroom acceptance: after one answer is saved, the clock
     // expires. The first automatic submission fails, but the browser must
     // retry within the one-minute grace window without a manual click.

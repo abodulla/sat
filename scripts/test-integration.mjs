@@ -719,6 +719,23 @@ try {
   );
   assert.equal(otherAccountBackup.backup.data.name,"Teacher One Private",
     "A user ID query cannot access anyone else's recovery snapshots.");
+  // Restore is authenticated and revision-scoped, never a cross-account write.
+  await request("/api/workspace/backups",{
+    method:"POST",user:"guest",status:401,
+    body:{date:backupDate,expectedRevision:"0".repeat(64)},
+  });
+  await request("/api/workspace/backups",{
+    method:"POST",user:"admin",status:403,
+    body:{date:backupDate,expectedRevision:"0".repeat(64)},
+  });
+  await request("/api/workspace/backups",{
+    method:"POST",user:"student",status:400,
+    body:{date:backupDate,expectedRevision:"invalid"},
+  });
+  await request("/api/workspace/backups",{
+    method:"POST",user:"student",status:400,
+    body:{date:"../../secrets",expectedRevision:"0".repeat(64)},
+  });
   await request("/api/classrooms", {
     method: "POST",
     user: "student",
@@ -761,6 +778,30 @@ try {
   );
   assert.equal(dailyStillFirst.backup.data.target,1450,
     "Later same-day saves must not erase the first archived checkpoint.");
+  // An older daily snapshot can be restored only after explicitly providing
+  // the exact current revision. Restore must remain idempotent and preserve
+  // the original historical snapshot for later inspection.
+  const currentBeforeRestore=await request("/api/workspace",{user:"student"});
+  const restoredFromDaily=await request("/api/workspace/backups",{
+    method:"POST",user:"student",
+    body:{date:backupDate,expectedRevision:currentBeforeRestore.revision},
+  });
+  assert.equal(restoredFromDaily.data.target,1450);
+  assert.equal(restoredFromDaily.restoredDate,backupDate);
+  assert.equal((await request("/api/workspace",{user:"student"})).data.target,1450);
+  await request("/api/workspace/backups",{
+    method:"POST",user:"student",status:409,
+    body:{date:backupDate,expectedRevision:currentBeforeRestore.revision},
+  });
+  // Return to a later target so the existing multi-device conflict assertions
+  // still run against the same state and revisions.
+  const afterRestore=await request("/api/workspace",{user:"student"});
+  const restoredForward=await request("/api/workspace",{
+    method:"PUT",user:"student",
+    body:{data:later,expectedRevision:afterRestore.revision},
+  });
+  assert.equal((await request("/api/workspace",{user:"student"})).revision,
+    restoredForward.revision);
   // A partial or corrupted private backup must disappear from the
   // recovery index and never be downloaded as valid student progress.
   const originalDailyRecord=values.get(privateBackupKey);

@@ -492,6 +492,9 @@ export async function runSatBrowserAcceptance({
     assert.equal((await examSaved).status(),200,
       "Retry must confirm the missing SAT answer on the server.");
     await saveStatus.getByText("Latest answers saved to exam server").waitFor();
+    // Capture the genuine, already-verified acknowledgement from the first
+    // save. It is the authoritative pre-edit snapshot, without extra requests.
+    const savedExamView=await (await examSaved).json();
     await student.unrouteAll({behavior:"ignoreErrors"});
     // A late SAT autosave can return HTTP 200 with the old server answer.
     // It must NOT display "Latest answers saved" until an exact new acknowledgement.
@@ -501,23 +504,9 @@ export async function runSatBrowserAcceptance({
           route.request().postData()?.includes('"action":"save-one"') &&
           ignoredSaveCount===0){
         ignoredSaveCount++;
-        // Obtain the authoritative pre-write response through the request's
-        // own capability, not through an asynchronously synced workspace copy.
-        const token=route.request().headers()["x-exam-token"];
-        assert.match(token,/^[a-f0-9]{64}$/i);
-        const sessionCookies=await student.context().cookies(route.request().url());
-        const sessionCookie=sessionCookies.find(cookie=>cookie.name==="sat_session_next");
-        assert.ok(sessionCookie,"Student's signed-in session is required for exam snapshots.");
-        const snapshot=await student.request.get(route.request().url(),{
-          headers:{
-            "X-SAT-Request":"1",
-            "X-Exam-Token":token,
-            "Cookie":sessionCookie.name+"="+sessionCookie.value,
-          },
-        });
-        assert.equal(snapshot.status(),200);
+        // Deliberately return the real pre-edit, server-confirmed snapshot.
         await route.fulfill({status:200,contentType:"application/json",
-          body:JSON.stringify(await snapshot.json())});
+          body:JSON.stringify(savedExamView)});
       }else await route.continue();
     });
     // Change the already-saved answer. A false-success response still shows

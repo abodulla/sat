@@ -42,7 +42,10 @@ function privateBlobFixture(){
       records.set(pathname,{text,etag});
       return {url,downloadUrl:url,pathname,contentType:"application/json",contentDisposition:"attachment",etag};
     },
-    del:async pathname=>{records.delete(pathname);},
+    del:async pathname=>{
+      for (const key of Array.isArray(pathname) ? pathname : [pathname])
+        records.delete(key);
+    },
   };
   return {store:new BlobStore(operations),other:new BlobStore(operations),
     records,keys:()=>[...records.keys()]};

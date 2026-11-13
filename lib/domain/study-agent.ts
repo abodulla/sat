@@ -230,6 +230,32 @@ export function agentOpenTasks(data: Data) {
 }
 
 /**
+ * Tool data may exceed the model's context budget. Never slice raw JSON:
+ * that would produce a malformed tool message and break the next model turn.
+ * Keep a valid, explicitly marked JSON envelope even with many escapes.
+ */
+export function serializeAgentToolValue(value: unknown, maxLength = 9000): string {
+  const source = JSON.stringify(value ?? null) ?? "null";
+  if (source.length <= maxLength) return source;
+  const budget = Number.isFinite(maxLength)
+    ? Math.max(256, Math.min(9000, Math.floor(maxLength)))
+    : 9000;
+  let previewCharacters = Math.min(source.length, budget - 200);
+  while (previewCharacters >= 0) {
+    const envelope = JSON.stringify({
+      truncated: true,
+      originalCharacters: source.length,
+      note: "Tool evidence was too large. The preview is a string, not complete JSON; request a narrower skill or result limit for details.",
+      preview: source.slice(0, previewCharacters),
+    });
+    if (envelope.length <= budget) return envelope;
+    previewCharacters = Math.floor(previewCharacters * 0.7);
+    if (previewCharacters < 1) previewCharacters = previewCharacters === 0 ? -1 : 0;
+  }
+  throw Error("Unable to prepare bounded AI evidence.");
+}
+
+/**
  * The model must use real user-scoped tools. It cannot call arbitrary names,
  * forge system turns, persist changes, or run an unbounded reasoning loop.
  */
@@ -248,18 +274,29 @@ export async function runStudyAgent(
   let proposedTasks: AgentTaskProposal[] = [];
   let proposedPractice: AgentPracticeProposal | null = null;
   let calls = 0;
+  const usedToolCallIds = new Set<string>();
   for (let iteration = 0; iteration < 3; iteration++) {
     const response = await model(messages, iteration === 0 ? "required" :
       iteration === 2 ? "none" : "auto");
+    if (response.tool_calls !== undefined && !Array.isArray(response.tool_calls))
+      throw Error("The AI returned malformed tool calls.");
     const toolCalls = response.tool_calls ?? [];
     if (toolCalls.length > 0) {
       if (iteration === 2 || toolCalls.length > 4 || calls + toolCalls.length > 8)
         throw Error("Agent tool limit exceeded.");
+      const inThisRound = new Set<string>();
       const validCalls = toolCalls.map(call => {
-        if (call.type !== "function" ||
+        if (!call || call.type !== "function" ||
+            typeof call.id !== "string" ||
             !/^[a-zA-Z0-9_-]{1,128}$/.test(call.id) ||
-            !/^[a-z][a-z0-9_]{1,70}$/.test(call.function.name))
+            !call.function ||
+            typeof call.function.name !== "string" ||
+            !/^[a-z][a-z0-9_]{1,70}$/.test(call.function.name) ||
+            typeof call.function.arguments !== "string")
           throw Error("The AI returned an invalid tool request.");
+        if (usedToolCallIds.has(call.id) || inThisRound.has(call.id))
+          throw Error("The AI returned a duplicate tool call ID.");
+        inThisRound.add(call.id);
         let args: unknown;
         try { args = JSON.parse(call.function.arguments); }
         catch { throw Error("The AI returned malformed tool arguments."); }
@@ -267,6 +304,7 @@ export async function runStudyAgent(
         if (!parsed) throw Error("The AI returned invalid tool arguments.");
         return { ...call, parsed };
       });
+      for (const call of validCalls) usedToolCallIds.add(call.id);
       messages.push({
         role: "assistant", content: response.content ?? null,
         tool_calls: toolCalls,
@@ -280,10 +318,9 @@ export async function runStudyAgent(
           tool: call.function.name,
           summary: result.summary.slice(0, 150),
         });
-        const json = JSON.stringify(result.value);
         messages.push({
           role: "tool", tool_call_id: call.id,
-          content: json.length > 9000 ? json.slice(0, 9000) : json,
+          content: serializeAgentToolValue(result.value),
         });
       }
       continue;

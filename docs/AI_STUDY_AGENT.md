@@ -38,6 +38,9 @@ authenticated model request after deployment.
 - Model tool calls are limited to registered read-only study tools and a
   proposal-only planning tool. Unknown tool names are rejected.
 - Three bounded model rounds and at most eight tool calls per request.
+- Duplicate or malformed tool-call IDs are rejected before executing that round's tools.
+- Large tool results are capped at 9,000 characters using valid JSON
+  truncation envelopes rather than corrupting the next model message.
 - Twelve requests per learner per hour.
 - No arbitrary code execution, uncontrolled browsing, or autonomous
   background monitoring.

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   agentMistakeReviews, agentOpenTasks, agentProgressSnapshot,
-  normalizeAgentInput, runStudyAgent, validateAgentTasks,
+  normalizeAgentInput, runStudyAgent, validateAgentTasks, serializeAgentToolValue,
   type AgentModelMessage, type AgentToolCall,
 } from "../lib/domain/study-agent.ts";
 import { emptyData } from "../lib/domain/workspace.ts";
@@ -193,4 +193,68 @@ test("tool calls are not optional chatbot facades; unsafe and malformed tools fa
     async()=>({summary:"no",value:{}})),/malformed tool/);
 });
 
+test("large agent tool evidence stays bounded and valid JSON instead of being cut mid-object",()=>{
+  const huge={subject:"SAT lesson",items:Array.from({length:60},(_,i)=>({
+    id:i,explanation:'"\\\\' + "A".repeat(320),
+  }))};
+  const serialized=serializeAgentToolValue(huge);
+  assert.ok(serialized.length<=9000);
+  const decoded=JSON.parse(serialized);
+  assert.equal(decoded.truncated,true);
+  assert.ok(decoded.originalCharacters>9000);
+  assert.equal(typeof decoded.preview,"string");
+  assert.match(decoded.note,/narrower skill/);
+  assert.deepEqual(JSON.parse(serializeAgentToolValue({ok:true})),{ok:true});
+  assert.equal(serializeAgentToolValue(undefined),"null");
+  assert.ok(serializeAgentToolValue(huge,450).length<=450);
+  assert.doesNotThrow(()=>JSON.parse(serializeAgentToolValue(huge,450)));
+});
+
+test("agent sends parseable bounded evidence to its next real model round",async()=>{
+  let invocation=0;
+  let seen:null|Record<string,unknown>=null;
+  const response=await runStudyAgent(
+    normalizeAgentInput({goal:"Analyze saved practice"}),
+    "System",
+    async messages=>{
+      if(++invocation===1)return {
+        content:null,tool_calls:[{type:"function",id:"tool_1",
+          function:{name:"get_progress_snapshot",arguments:"{}"}}],
+      };
+      const tool=messages.find(item=>item.role==="tool");
+      assert.ok(tool && tool.role==="tool");
+      seen=JSON.parse(tool.content);
+      return {content:"The evidence was large; choose a more specific category."};
+    },
+    async()=>({summary:"Read actual learner practice",
+      value:{items:Array.from({length:150},(_,i)=>({
+        question:i,explanation:'\"\\\\'+"B".repeat(200),
+      }))},
+    }),
+  );
+  assert.equal(response.steps.length,1);
+  assert.equal((seen as {truncated:boolean}|null)?.truncated,true);
+});
+
+test("agent rejects repeated tool IDs and malformed calls before executing duplicates",async()=>{
+  const input=normalizeAgentInput({goal:"Review my practice"});
+  const first={type:"function" as const,id:"reused_call",
+    function:{name:"get_progress_snapshot",arguments:"{}"}};
+  let executions=0;
+  await assert.rejects(()=>runStudyAgent(input,"System",
+    async()=>({content:null,tool_calls:[first,first]}),
+    async()=>{executions++;return {summary:"Read progress",value:{}};}),
+    /duplicate tool call ID/);
+  assert.equal(executions,0);
+  let rounds=0;
+  await assert.rejects(()=>runStudyAgent(input,"System",
+    async()=>{rounds++;return {content:null,tool_calls:[first]};},
+    async()=>{executions++;return {summary:"Read progress",value:{}};}),
+    /duplicate tool call ID/);
+  assert.equal(executions,1);
+  await assert.rejects(()=>runStudyAgent(input,"System",
+    async()=>({content:null,tool_calls:[{type:"function",id:"broken"}] as any}),
+    async()=>{throw Error("Tool must not execute");}),
+    /invalid tool request/);
+});
 

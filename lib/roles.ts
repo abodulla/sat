@@ -12,7 +12,7 @@ export function requestedRole(input: unknown): AccountRole | null {
   return null;
 }
 /** Legacy account migration: only existing owners are grandfathered as instructors. */
-export function legacyRole(hasOwnedClassroom: boolean): AccountRole {
+export function legacyRole(hasOwnedClassroom: boolean): "student" | "instructor" {
   return hasOwnedClassroom ? "instructor" : "student";
 }
 

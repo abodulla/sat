@@ -27,7 +27,7 @@ import { validateTeacherFeedback } from "./domain/teacher-feedback";
 import { announcementDraft, orderedAnnouncements, pinAnnouncement, publishAnnouncement, type ClassroomAnnouncement } from "./domain/classroom-announcements";
 import { classroomEventDraft, upsertClassroomEvent, type ClassroomEvent } from "./domain/classroom-events";
 import {validateAttendanceInput,upsertAttendance,type AttendanceMark} from "./domain/classroom-attendance";
-import {validateRubric} from "./domain/teacher-rubric";
+import {validateRubric,sameRubricContent} from "./domain/teacher-rubric";
 import { assertCompleteClassroomQuestionSet, patchClassroomAnswerDraft, validateClassroomDraftAnswer, type ClassroomAnswerDraft } from "./domain/classroom-answer-drafts";
 import { publishedBankSnapshots } from "./server/teacher-bank";
 import { distinctQuestionChoices, questionMatchesActivity } from "./domain/classroom-question-selection";
@@ -208,16 +208,26 @@ export async function saveSubmissionRubric(
   if(typeof submissionId!=="string"||!/^[a-f\d-]{36}$/i.test(submissionId))
     throw new ApplicationError("Invalid submission.",400);
   const assessment=validateRubric(input);
+  const expectedRevision=input&&typeof input==="object"&&!Array.isArray(input)
+    ? (input as Record<string,unknown>).expectedRubricRevision
+    : undefined;
   return editClassroom(roomId,room=>{
     requireClassroomOwner(room,user);
     const item=room.submissions.find(submission=>submission.id===submissionId);
     if(!item)throw new ApplicationError("Submission not found.",404);
-    if(item.teacherRubric&&
-      JSON.stringify({...item.teacherRubric,gradedAt:""})===
-        JSON.stringify({...assessment,gradedAt:""}))
+    if(expectedRevision===undefined)
+      throw new ApplicationError("Reload the latest rubric before grading.",428);
+    if(expectedRevision!==null && (typeof expectedRevision!=="string"||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(expectedRevision)))
+      throw new ApplicationError("Invalid rubric revision.",400);
+    if(sameRubricContent(item.teacherRubric,assessment))
       return {changed:false,result:{id:submissionId,teacherRubric:item.teacherRubric}};
-    item.teacherRubric=assessment;
-    return {changed:true,result:{id:submissionId,teacherRubric:assessment}};
+    if((item.teacherRubric?.revision??null)!==expectedRevision)
+      throw new ApplicationError(
+        "Rubric grading changed in another tab. Review the latest assessment before saving.",409);
+    const saved={...assessment,revision:randomUUID()};
+    item.teacherRubric=saved;
+    return {changed:true,result:{id:submissionId,teacherRubric:saved}};
   });
 }
 export async function joinClassroom(user: Account, rawCode: string) {

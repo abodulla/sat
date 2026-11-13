@@ -16,6 +16,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
     const input=await body(request,4096);
     const assessment=await saveSubmissionRubric(id,user,input.submissionId,{
       scores:input.scores,comment:input.comment,
+      expectedRubricRevision:input.expectedRubricRevision,
     });
     return json({ok:true,assessment});
   }catch(error){

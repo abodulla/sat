@@ -8,6 +8,8 @@ export type RubricAssessment = {
   maximum:16;
   comment:string;
   gradedAt:string;
+  /** Unique revision for safe instructor edits; absent on legacy assessments. */
+  revision?:string;
 };
 export function validateRubric(input:unknown,gradedAt=new Date().toISOString()):RubricAssessment {
   if(!input||typeof input!=="object"||Array.isArray(input))
@@ -33,4 +35,13 @@ export function validateRubric(input:unknown,gradedAt=new Date().toISOString()):
     comment,
     gradedAt,
   };
+}
+
+/** A retried identical assessment must not rotate the saved rubric revision. */
+export function sameRubricContent(
+  prior:RubricAssessment|undefined,
+  proposed:RubricAssessment,
+):boolean {
+  return Boolean(prior && prior.comment===proposed.comment &&
+    RUBRIC_CRITERIA.every(key=>prior.scores[key]===proposed.scores[key]));
 }

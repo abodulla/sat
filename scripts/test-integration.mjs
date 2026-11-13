@@ -1417,7 +1417,14 @@ try {
     body:{...rubricBody,scores:{...rubricBody.scores,reasoning:6}}});
   await request(rubricUrl,{method:"POST",user:"teacher",status:404,
     body:{...rubricBody,submissionId:"aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"}});
-  await request(rubricUrl,{method:"POST",user:"teacher",body:rubricBody});
+  await request(rubricUrl,{method:"POST",user:"teacher",status:428,body:rubricBody});
+  await request(rubricUrl,{method:"POST",user:"teacher",status:400,
+    body:{...rubricBody,expectedRubricRevision:"invalid"}});
+  const firstRubric=await request(rubricUrl,{method:"POST",user:"teacher",
+    body:{...rubricBody,expectedRubricRevision:null}});
+  assert.match(firstRubric.assessment.teacherRubric.revision,
+    /^[0-9a-f]{8}-[0-9a-f-]{27}$/i);
+  const firstRubricRevision=firstRubric.assessment.teacherRubric.revision;
   const learnerRubric=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room.submissions[0];
   assert.equal(learnerRubric.correct,submission.submission.correct);
   assert.equal(learnerRubric.total,submission.submission.total);
@@ -1426,6 +1433,35 @@ try {
   assert.equal(learnerRubric.teacherRubric.comment,rubricBody.comment);
   const instructorRubric=(await request(`/api/classrooms/${room.id}`,{user:"teacher"})).room.submissions[0];
   assert.equal(instructorRubric.teacherRubric.scores.accuracy,4);
+  await request(rubricUrl,{method:"POST",user:"teacher",status:409,
+    body:{...rubricBody,comment:"Stale teacher tab should be rejected",
+      expectedRubricRevision:null}});
+  const newerRubric=await request(rubricUrl,{method:"POST",user:"teacher",
+    body:{...rubricBody,
+      comment:"Show intermediate reasoning and check your conclusion.",
+      expectedRubricRevision:firstRubricRevision}});
+  const currentRevision=newerRubric.assessment.teacherRubric.revision;
+  assert.notEqual(currentRevision,firstRubricRevision);
+  const duplicateRubric=await request(rubricUrl,{method:"POST",user:"teacher",
+    body:{...rubricBody,comment:"Show intermediate reasoning and check your conclusion.",
+      expectedRubricRevision:firstRubricRevision}});
+  assert.equal(duplicateRubric.assessment.teacherRubric.revision,currentRevision,
+    "Retrying a successfully saved rubric must not change its revision.");
+  await request(rubricUrl,{method:"POST",user:"teacher",status:409,
+    body:{...rubricBody,comment:"Obsolete assessment from another tab",
+      expectedRubricRevision:firstRubricRevision}});
+  const rubricAfterRace=(await request(`/api/classrooms/${room.id}`,
+    {user:"student"})).room.submissions[0];
+  assert.equal(rubricAfterRace.teacherRubric.comment,
+    "Show intermediate reasoning and check your conclusion.");
+  assert.equal(rubricAfterRace.correct,submission.submission.correct);
+  assert.equal(rubricAfterRace.total,submission.submission.total);
+  assert.equal(rubricAfterRace.teacherRubric.total,13,
+    "Updating rubric comments cannot modify automated quiz scores.");
+  const studentRubricSummary=await request("/api/dashboard/student-results",
+    {user:"student"});
+  assert.equal(studentRubricSummary.results[0].rubric.comment,
+    "Show intermediate reasoning and check your conclusion.");
 
   await request(`/api/classrooms/${room.id}/feedback`, {
     method: "POST",user:"student",status:403,

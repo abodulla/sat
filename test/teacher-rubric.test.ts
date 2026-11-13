@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validateRubric,RUBRIC_CRITERIA} from "../lib/domain/teacher-rubric.ts";
+import {validateRubric,RUBRIC_CRITERIA,sameRubricContent} from "../lib/domain/teacher-rubric.ts";
 
 const scores={reasoning:4,accuracy:3,clarity:2,completion:1};
 test("four-axis rubric computes a bounded score independent from objective marks",()=>{
@@ -22,4 +22,15 @@ test("rubric rejects missing, fractional, negative, excessive or non-numeric gra
   assert.throws(()=>validateRubric({scores:{...scores,accuracy:"3"}}),/whole number/);
   assert.throws(()=>validateRubric({scores,comment:"x".repeat(601)}),/600 characters/);
   assert.throws(()=>validateRubric(null),/Provide rubric/);
+});
+
+test("rubric revisions preserve idempotence without replacing human grading",()=>{
+  const prior={...validateRubric({scores,comment:"Show the algebra step."},
+    "2026-11-13T10:00:00.000Z"),revision:"first"};
+  const identical=validateRubric({scores,comment:"  Show the algebra step. "},
+    "2026-11-13T11:00:00.000Z");
+  assert.equal(sameRubricContent(prior,identical),true);
+  assert.equal(sameRubricContent(prior,{...identical,comment:"Improved"}),false);
+  assert.equal(sameRubricContent(prior,{...identical,scores:{...scores,clarity:3}}),false);
+  assert.equal(sameRubricContent(undefined,identical),false);
 });

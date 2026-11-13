@@ -1,7 +1,7 @@
 "use client";
 import { useState,type FormEvent } from "react";
 import { ClipboardCheck, Save, BookCheck } from "lucide-react";
-import { request as api } from "@/lib/client/api";
+import { request as api, ApiError } from "@/lib/client/api";
 import { RUBRIC_CRITERIA,type RubricScores } from "@/lib/domain/teacher-rubric";
 import type { RoomDetail } from "./types";
 
@@ -19,27 +19,50 @@ export function ClassroomRubrics({room,onRefresh,onToast}:{
   const [editing,setEditing]=useState<string|null>(null);
   const [scores,setScores]=useState<RubricScores>(defaultScores);
   const [comment,setComment]=useState("");
+  const [editingRevision,setEditingRevision]=useState<string|null>(null);
+  const [conflict,setConflict]=useState(false);
   const [saving,setSaving]=useState(false);
   const teacher=room.role==="teacher";
   const submissions=room.submissions??[];
-  function start(id:string){
-    const existing=submissions.find(item=>item.id===id)?.teacherRubric;
+  function start(id:string,latest?:RoomDetail["submissions"][number]){
+    const existing=(latest??submissions.find(item=>item.id===id))?.teacherRubric;
     setScores(existing?{...existing.scores}:defaultScores());
     setComment(existing?.comment??"");
+    setEditingRevision(existing?.revision??null);
+    setConflict(false);
     setEditing(id);
+  }
+  async function reloadLatest(){
+    if(!editing||saving||!window.confirm(
+      "Discard unsaved rubric scores and reload the latest assessment? Copy any comments you need first."
+    ))return;
+    setSaving(true);
+    try{
+      const response=await api<{room:RoomDetail}>(
+        "/api/classrooms/"+encodeURIComponent(room.id));
+      const latest=response.room.submissions.find(item=>item.id===editing);
+      if(!latest)throw Error("This student submission is unavailable.");
+      await onRefresh();
+      start(latest.id,latest);
+      onToast("Latest rubric loaded. Review the current scores before grading again.");
+    }catch(error){onToast((error as Error).message,true);}
+    finally{setSaving(false);}
   }
   async function save(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(!teacher||!editing||saving)return;
+    if(!teacher||!editing||saving||conflict)return;
     setSaving(true);
     try{
       await api(`/api/classrooms/${room.id}/rubric`,"POST",{
-        submissionId:editing,scores,comment
+        submissionId:editing,scores,comment,
+        expectedRubricRevision:editingRevision,
       });
       await onRefresh();
-      setEditing(null);
+      setEditing(null);setEditingRevision(null);setConflict(false);
       onToast("Private rubric assessment saved.");
     }catch(error){
+      if(error instanceof ApiError && (error.status===409||error.status===428))
+        setConflict(true);
       onToast(error instanceof Error?error.message:"Could not save rubric assessment.",true);
     }finally{setSaving(false);}
   }
@@ -76,6 +99,14 @@ export function ClassroomRubrics({room,onRefresh,onToast}:{
         {item.teacherRubric&&<p>Current rubric: <strong>{item.teacherRubric.total}/16</strong> · {
           new Date(item.teacherRubric.gradedAt).toLocaleDateString()}</p>}
         {editing===item.id?<form className="classroom-rubric-form" onSubmit={event=>void save(event)}>
+          {conflict&&<div className="notice" role="alert">
+            Rubric grading changed in another tab or device. Your unsaved
+            scores and comment are preserved, but cannot overwrite newer grades.
+            <button className="btn secondary small" type="button"
+              disabled={saving} onClick={()=>void reloadLatest()}>
+              Discard draft and reload latest rubric
+            </button>
+          </div>}
           <div className="classroom-rubric-fields">
             {RUBRIC_CRITERIA.map(key=><label key={key} className="field">
               <span>{key[0].toUpperCase()+key.slice(1)} <small>({criterionHelp[key]})</small></span>
@@ -92,8 +123,13 @@ export function ClassroomRubrics({room,onRefresh,onToast}:{
           </label>
           <p className="muted">Total: {RUBRIC_CRITERIA.reduce((n,key)=>n+scores[key],0)} / 16. Only this learner and their classroom instructor can view this assessment.</p>
           <div className="classroom-rubric-actions">
-            <button className="btn primary small" type="submit" disabled={saving}><Save size={15}/>{saving?"Saving…":"Save rubric"}</button>
-            <button className="btn ghost small" type="button" disabled={saving} onClick={()=>setEditing(null)}>Cancel</button>
+            <button className="btn primary small" type="submit" disabled={saving||conflict}>
+              <Save size={15}/>{saving?"Saving…":"Save rubric"}
+            </button>
+            <button className="btn ghost small" type="button" disabled={saving}
+              onClick={()=>{setEditing(null);setEditingRevision(null);setConflict(false);}}>
+              Cancel
+            </button>
           </div>
         </form>:<button className="btn secondary small" type="button" disabled={saving}
           onClick={()=>start(item.id)}>{item.teacherRubric?"Edit rubric":"Grade with rubric"}</button>}

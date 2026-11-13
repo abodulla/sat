@@ -41,6 +41,8 @@ export function useWorkspace({
   const [cloudSaveError, setCloudSaveError] = useState<string | null>(null);
   const [cloudConflict, setCloudConflict] = useState<string | null>(null);
   const [cloudRecoveryBusy, setCloudRecoveryBusy] = useState(false);
+  const [restoreBusy,setRestoreBusy]=useState(false);
+  const restoreLock=useRef(false);
   const [profileName, setProfileName] = useState("");
   const [profileTarget, setProfileTarget] = useState("1500");
   const cloudSkip = useRef(true);
@@ -368,9 +370,59 @@ export function useWorkspace({
       ? "Profile updated locally. Cloud sync will confirm when saving finishes."
       : "Profile and target saved.");
   };
+  const restoreDailyBackup=async(date:string):Promise<void>=>{
+    if(mode!=="cloud" || accountRole!=="student")
+      throw Error("Sign in to your private SAT student workspace before restoring.");
+    if(restoreLock.current || saving || cloudRecoveryBusy ||
+       cloudBlocked.current || cloudSaveError)
+      throw Error("Finish syncing or resolving your cloud changes before restoring. Export any unsaved work first.");
+    if(data?.activeExam)
+      throw Error("Finish your active SAT exam before restoring older progress.");
+    const expectedRevision=revisionRef.current;
+    if(!expectedRevision)throw Error("Your cloud revision is missing. Reload safely.");
+    const startingData=data;
+    restoreLock.current=true;
+    setRestoreBusy(true);
+    try {
+      // Drain any previously queued writes; never race recovery with this
+      // browser's own pending autosave pipeline.
+      await cloudWriteQueue.current?.idle();
+      if(cloudBlocked.current || latestCloudData.current!==startingData ||
+         revisionRef.current!==expectedRevision)
+        throw Error("Your workspace changed during recovery. Review the newest data before trying again.");
+      const result=await req<{data:Data;revision:string;restoredDate:string}>(
+        "/api/workspace/backups","POST",{date,expectedRevision},
+      );
+      if(!result.revision || !result.data)
+        throw Error("The server did not confirm the restored workspace.");
+      revisionRef.current=result.revision;
+      cloudSkip.current=true; // The server has already committed this exact snapshot.
+      setData(result.data);
+      setProfileName(result.data.name);
+      setProfileTarget(String(result.data.target));
+      setCloudSaveError(null);
+      setCloudConflict(null);
+      try {
+        if(cloudAccountId.current)
+          localStorage.removeItem(recoveryKey(cloudAccountId.current));
+      }catch {}
+      showToast("Your "+result.restoredDate+" backup was restored and confirmed in cloud storage.");
+    }catch(e){
+      if(e instanceof ApiError && e.status===409){
+        cloudBlocked.current=true;
+        setCloudConflict("Cloud data changed since you opened this backup. Export local changes and load the latest cloud version before trying again.");
+      }
+      throw e;
+    }finally{
+      restoreLock.current=false;
+      setRestoreBusy(false);
+    }
+  };
   const loadBackup = async (file: File | undefined) => {
     if (!file) return;
     try {
+      if(restoreLock.current)
+        throw Error("Finish restoring your daily snapshot before importing another backup.");
       if (mode === "cloud" && cloudBlocked.current)
         throw Error("Resolve your cloud sync conflict before importing another backup. Export your unsaved copy first.");
       if (file.size > 2 * 1024 * 1024)
@@ -411,6 +463,8 @@ export function useWorkspace({
     cloudConflict,
     cloudRecoveryBusy,
     recoverLatestCloud,
+    restoreBusy,
+    restoreDailyBackup,
     profileName,
     setProfileName,
     profileTarget,

@@ -89,6 +89,8 @@ export function useStudioController() {
     logout,
     updateProfile,
     loadBackup,
+    restoreBusy,
+    restoreDailyBackup,
   } = useWorkspace({
     showToast,
     onDashboard: (role: AccountRole | null) => {
@@ -401,6 +403,8 @@ export function useStudioController() {
     profileTarget,
     setProfileTarget,
     loadBackup,
+    restoreBusy,
+    restoreDailyBackup,
   };
 }
 export type StudioViewProps = ReturnType<typeof useStudioController> & {

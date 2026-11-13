@@ -25,6 +25,11 @@ export function SettingsView({
   data,
   mode,
   loadBackup,
+  restoreDailyBackup,
+  restoreBusy,
+  saving,
+  cloudConflict,
+  cloudSaveError,
   accountRole,
   accountName,
   logout,
@@ -38,6 +43,11 @@ export function SettingsView({
   | "data"
   | "mode"
   | "loadBackup"
+  | "restoreDailyBackup"
+  | "restoreBusy"
+  | "saving"
+  | "cloudConflict"
+  | "cloudSaveError"
   | "accountRole"
   | "accountName"
   | "logout"
@@ -159,7 +169,14 @@ export function SettingsView({
           </div>
         </section>
       </div>
-      {mode === "cloud" && accountRole !== "admin" && <CloudBackupPanel />}
+      {mode === "cloud" && accountRole !== "admin" && (
+        <CloudBackupPanel
+          data={data}
+          onRestore={restoreDailyBackup}
+          restoring={restoreBusy}
+          restoreBlocked={saving || Boolean(cloudConflict) || Boolean(cloudSaveError)}
+        />
+      )}
       {mode === "cloud" && accountRole === "student" && <RequestAccessPanel />}
       {mode === "cloud" && accountRole === "instructor" && (
         <section className="card" style={{ marginTop: 18 }}>

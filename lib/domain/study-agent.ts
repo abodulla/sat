@@ -2,8 +2,8 @@ import {
   MATH_CATEGORIES,
   RW_CATEGORIES,
   type Data,
-  type ReviewItem,
 } from "./types.ts";
+import { completedMistakes } from "./completed-mistakes.ts";
 import type { AgentPracticeProposal } from "./agent-practice.ts";
 
 export const AGENT_CATEGORIES = [
@@ -187,33 +187,31 @@ export function agentMistakeReviews(data: Data, args: Record<string, unknown>) {
     ? args.category : undefined;
   const limit = Number.isInteger(args.limit)
     ? Math.max(1, Math.min(6, Number(args.limit))) : 4;
-  const reviews: ReviewItem[] = [];
-  for (const practice of data.practices.slice(-25))
-    for (const q of practice.review ?? []) if (!q.isCorrect) reviews.push(q);
-  for (const exam of (data.mockExams ?? []).slice(0, 8))
-    for (const module of exam.modules)
-      for (const q of module.review) if (!q.isCorrect) reviews.push(q);
-  for (const bookmark of data.bookmarks ?? [])
-    if (!bookmark.question.isCorrect) reviews.push(bookmark.question);
-  const unique = new Map<string, ReviewItem>();
-  for (const q of reviews.reverse()) {
-    if (category && q.category !== category) continue;
-    if (!unique.has(q.id)) unique.set(q.id, q);
-    if (unique.size >= limit) break;
+  // Use the same completion-only, timestamp-sorted feed as the learner's
+  // Mistake Notebook. Never inspect active exam answers or promote an old
+  // bookmark above a more recent submitted mistake.
+  const reviewed = completedMistakes(data).filter(item=>
+    !category || item.review.category===category);
+  const unique = new Map<string,typeof reviewed[number]>();
+  for (const item of reviewed) {
+    if(!unique.has(item.review.id)) unique.set(item.review.id,item);
+    if(unique.size>=limit)break;
   }
   return {
-    totalReviewedWrongAnswers: reviews.filter(q => !category || q.category === category).length,
-    reviewed: [...unique.values()].map(q => ({
-      id: q.id.slice(0, 120),
-      category: q.category.slice(0, 100),
-      question: q.prompt.slice(0, 350),
-      explanation: q.explanation.slice(0, 650),
-      selectedAnswer: q.answerType === "numeric"
-        ? (q.numericResponse ?? "").slice(0, 40)
-        : q.selected < 0 ? "unanswered" : (q.options[q.selected] ?? "").slice(0, 150),
-      selfReportedCause: data.mistakeReasons?.[q.id] ?? "unknown",
+    totalReviewedWrongAnswers: reviewed.length,
+    reviewed: [...unique.values()].map(({review:q,session})=>({
+      id: q.id.slice(0,120),
+      category: q.category.slice(0,100),
+      source: session.source,
+      completedAt: session.date,
+      question: q.prompt.slice(0,350),
+      explanation: q.explanation.slice(0,650),
+      selectedAnswer: q.answerType==="numeric"
+        ? (q.numericResponse??"").slice(0,40)
+        : q.selected<0?"unanswered":(q.options[q.selected]??"").slice(0,150),
+      selfReportedCause: data.mistakeReasons?.[q.id]??"unknown",
     })),
-    note: "Only submitted/reviewed questions are included. A mistake cause is not inferred from correctness.",
+    note: "Newest submitted Practice Lab and completed SAT practice exams only; ungraded exam answers are excluded. Mistake causes are learner-reported, not inferred.",
   };
 }
 

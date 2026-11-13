@@ -100,6 +100,39 @@ test("agent mistakes tool reads only completed/reviewed wrong questions, never a
   assert.ok(!JSON.stringify(result).includes(data.activeExam.accessToken));
   assert.equal(agentMistakeReviews(data,{category:"Algebra"}).reviewed.length,0);
 });
+test("AI review tool prioritizes the newest completed SAT exam and practice mistakes",()=>{
+  const data=student();
+  const older={...review,id:"older-practice-miss"};
+  data.practices[0].review=[older];
+  data.practices.unshift({
+    ...data.practices[0],id:"newer-practice",
+    date:"2026-11-09T09:00:00.000Z",
+    review:[{...review,id:"newer-practice-miss"}],
+  });
+  data.mockExams=[{
+    id:"completed-test",startedAt:"2026-11-11T09:00:00.000Z",
+    completedAt:"2026-11-11T12:00:00.000Z",
+    correct:0,total:1,seconds:300,
+    modules:[{
+      index:0,title:"RW module",section:"rw",correct:0,total:1,
+      seconds:300,timedOut:false,review:[{...review,id:"newest-exam-miss"}],
+    }],
+  }];
+  data.activeExam={
+    id:"12345678-1234-1234-1234-123456789abc",
+    accessToken:"private-active-exam-token",
+    answers:{"hidden-question":2},questionIndex:0,
+  };
+  const result=agentMistakeReviews(data,{limit:2});
+  assert.deepEqual(result.reviewed.map(item=>item.id),
+    ["newest-exam-miss","newer-practice-miss"]);
+  assert.deepEqual(result.reviewed.map(item=>item.source),
+    ["sat-exam","practice"]);
+  assert.equal(result.totalReviewedWrongAnswers,3);
+  assert.ok(!JSON.stringify(result).includes("hidden-question"));
+  assert.ok(!JSON.stringify(result).includes("private-active-exam-token"));
+});
+
 
 test("actual bounded tool loop requires a real tool, supports sequential planning and only returns an uncommitted proposal", async()=>{
   let callCount=0;

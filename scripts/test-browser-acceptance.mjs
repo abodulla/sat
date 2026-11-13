@@ -327,8 +327,15 @@ export async function runSatBrowserAcceptance({
     assert.equal(await feedbackRow.getByRole("button",{name:"Save feedback"}).isDisabled(),true);
     teacher.once("dialog",dialog=>{void dialog.accept();});
     await feedbackRow.getByRole("button",{name:"Discard draft and reload latest feedback"}).click();
-    await feedbackRow.getByRole("textbox",{name:"Feedback to student"})
-      .waitFor();
+    // The reload runs asynchronously after the click. Presence of the field
+    // alone does not mean the fresh server value has finished hydrating.
+    await teacher.waitForFunction(()=>{
+      const area=document.querySelector(
+        '[aria-label="Instructor feedback"] .academy-question textarea',
+      );
+      return area instanceof HTMLTextAreaElement &&
+        area.value==="Second teacher tab saved this newer feedback.";
+    },null,{timeout:15000,polling:150});
     assert.equal(await feedbackRow.getByRole("textbox",{name:"Feedback to student"}).inputValue(),
       "Second teacher tab saved this newer feedback.");
     await feedbackRow.getByRole("button",{name:"Cancel"}).click();

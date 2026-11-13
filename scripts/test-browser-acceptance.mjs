@@ -685,7 +685,13 @@ export async function runSatBrowserAcceptance({
     await restorePage.getByText(
       "Selected completed question: completed-practice-miss-1.",{exact:false},
     ).waitFor();
-    await restorePage.getByLabel("Give the agent a goal").waitFor();
+    // The agent prepares its exact-question goal in a React effect after
+    // navigation; field existence alone is not proof the context has loaded.
+    await restorePage.waitForFunction(()=>{
+      const field=document.querySelector("#study-agent-goal");
+      return field instanceof HTMLTextAreaElement &&
+        field.value.includes("completed-practice-miss-1");
+    },null,{timeout:15000,polling:150});
     assert.match(await restorePage.getByLabel("Give the agent a goal").inputValue(),
       /completed-practice-miss-1/,
       "Agent should investigate the exact reviewed mistake, not an unrelated score.");

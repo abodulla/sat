@@ -1,4 +1,5 @@
 "use client";
+import {useEffect,useRef,useState} from "react";
 import {
   Clock3,
   ChevronLeft,
@@ -17,7 +18,7 @@ import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES, adaptivePracticeRoute } from "
 import { useMockExam } from "./useMockExam";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
 import { MathResponsePanel } from "./MathResponsePanel";
-import { examFocusReport } from "@/lib/domain/exam-insights";
+import { examFocusReport,filteredExamReview,type ExamReviewFilter } from "@/lib/domain/exam-insights";
 import { isAnsweredExamQuestion,unansweredExamQuestionIndexes,nextExamReviewIndex } from "@/lib/domain/exam-answer-progress";
 
 type Props = {
@@ -31,6 +32,9 @@ const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 export function MockExamsPanel(props: Props) {
   const { data } = props;
+  const [reviewFilter,setReviewFilter]=useState<ExamReviewFilter>("all");
+  const [submissionReviewKey,setSubmissionReviewKey]=useState<string|null>(null);
+  const submissionHeading=useRef<HTMLHeadingElement>(null);
   const controller = useMockExam(props);
   const { exam, busy, error, remaining, breakRemaining, selectedResult, recovery, saveState } = controller;
   const module = exam?.module;
@@ -48,6 +52,15 @@ export function MockExamsPanel(props: Props) {
     ? unansweredExamQuestionIndexes(module.questions,data.activeExam?.answers)
     : [];
   const answeredCount = (module?.questions.length ?? 0)-unansweredIndexes.length;
+  const moduleKey=module?`${exam?.id}:${exam?.moduleIndex}`:null;
+  const showingSubmitReview=moduleKey!==null &&
+    submissionReviewKey===moduleKey && remaining>0;
+  const resultItems=selectedResult?.modules.flatMap(item=>item.review)??[];
+  useEffect(()=>{
+    if(!showingSubmitReview)return;
+    const frame=requestAnimationFrame(()=>submissionHeading.current?.focus());
+    return()=>cancelAnimationFrame(frame);
+  },[showingSubmitReview]);
   if (selectedResult)
     return (
       <>
@@ -139,10 +152,36 @@ export function MockExamsPanel(props: Props) {
             </p>
           )}
         </section>
-        {selectedResult.modules.map((result) => (
-          <section className="card exam-review" key={result.index}>
-            <h3>{result.title} · answer review</h3>
-            {result.review.map((q, index) => (
+        <section className="card exam-review-toolbar" aria-label="Answer review filters">
+          <div className="card-title">
+            <h3>Review your answers</h3>
+            <span className="tag">{resultItems.length} questions</span>
+          </div>
+          <p className="muted">Filter questions to focus on mistakes and skipped responses. Correct answers and explanations remain available in every view.</p>
+          <div className="exam-review-filters" role="group" aria-label="Filter reviewed answers">
+            {([
+              ["all","All answers",resultItems.length],
+              ["needs-review","Needs review",resultItems.filter(q=>!q.isCorrect).length],
+              ["unanswered","Unanswered",filteredExamReview(resultItems,"unanswered").length],
+            ] as const).map(([filter,label,count])=>
+              <button className={`btn small ${reviewFilter===filter?"secondary":"ghost"}`}
+                type="button" key={filter} aria-pressed={reviewFilter===filter}
+                onClick={()=>setReviewFilter(filter)}>
+                {label} ({count})
+              </button>
+            )}
+          </div>
+        </section>
+        {selectedResult.modules.map((result) => {
+          const visible=filteredExamReview(result.review,reviewFilter);
+          return <section className="card exam-review" key={result.index}>
+            <div className="card-title">
+              <h3>{result.title} · answer review</h3>
+              <span className="tag">{visible.length} of {result.review.length} shown</span>
+            </div>
+            {visible.length===0&&
+              <p className="exam-review-empty">No questions match this filter in this module.</p>}
+            {visible.map(({question:q,index}) => (
               <details key={q.id}>
                 <summary>
                   {q.isCorrect ? "✓" : "○"} Question {index + 1} · {q.category}
@@ -170,8 +209,8 @@ export function MockExamsPanel(props: Props) {
                 )}
               </details>
             ))}
-          </section>
-        ))}
+          </section>;
+        })}
       </>
     );
   if (data.activeExam)
@@ -363,6 +402,50 @@ export function MockExamsPanel(props: Props) {
                   Retry unsaved answers
                 </button>}
             </div>
+            {showingSubmitReview&&
+              <section className="card exam-submit-review" role="region"
+                aria-label="Review module before submission">
+                <div className="exam-submit-review__heading">
+                  <span className="tag lime">REVIEW CHECKPOINT</span>
+                  <h3 tabIndex={-1} ref={submissionHeading}>Review before submitting</h3>
+                  <p>When you submit this module, you cannot return to its questions. Your SAT Studio practice result is calculated after the full exam.</p>
+                </div>
+                <div className="exam-submit-review__stats">
+                  <div><strong>{answeredCount}</strong><span>Answered</span></div>
+                  <div><strong>{unansweredIndexes.length}</strong><span>Unanswered</span></div>
+                  <div><strong>{flaggedIndexes.length}</strong><span>Flagged</span></div>
+                </div>
+                {unansweredIndexes.length>0&&
+                  <p className="exam-submit-review__note" role="note">Unanswered questions count as incorrect. You can still review them before submitting.</p>}
+                {(saveState.failed>0||saveState.pending>0)&&
+                  <p className="exam-submit-review__note" role="note">
+                    {saveState.pending>0?"Your latest edits are still saving. Wait for confirmation before submitting.":"Some individual answer saves failed. Check your connection or retry them. Submission will send the current answers to the server."}
+                  </p>}
+                <div className="exam-submit-review__actions">
+                  {unansweredIndexes.length>0&&
+                    <button className="btn ghost" type="button"
+                      onClick={()=>{
+                        const index=nextExamReviewIndex(unansweredIndexes,questionIndex);
+                        if(index!==null)controller.move(index);
+                        setSubmissionReviewKey(null);
+                      }}>Next unanswered question <ChevronRight size={16}/></button>}
+                  {flaggedIndexes.length>0&&
+                    <button className="btn ghost" type="button"
+                      onClick={()=>{
+                        const index=nextExamReviewIndex(flaggedIndexes,questionIndex);
+                        if(index!==null)controller.move(index);
+                        setSubmissionReviewKey(null);
+                      }}>Next flagged question <Flag size={16}/></button>}
+                  <button className="btn ghost" type="button"
+                    onClick={()=>setSubmissionReviewKey(null)}>Back to questions</button>
+                  <button className="btn primary" type="button"
+                    disabled={busy||Boolean(recovery)||saveState.pending>0}
+                    onClick={()=>void controller.submit(false,true)}>
+                    {busy?"Submitting…":(exam?.moduleIndex??0)===(exam?.totalModules??1)-1?"Confirm finish exam":"Confirm submit module"}
+                    <CheckCircle2 size={16}/>
+                  </button>
+                </div>
+              </section>}
             {question && (
               <section className="card exam-question">
                 <div className="exam-question-actions" style={{ justifyContent: "space-between" }}>
@@ -436,7 +519,10 @@ export function MockExamsPanel(props: Props) {
                   <button
                     className="btn primary"
                     disabled={busy || Boolean(recovery)}
-                    onClick={() => void controller.submit(remaining === 0)}
+                    onClick={()=>{
+                      if(remaining===0)void controller.submit(true);
+                      else setSubmissionReviewKey(moduleKey);
+                    }}
                   >
                     {busy
                       ? "Saving…"

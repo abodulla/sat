@@ -297,6 +297,15 @@ export async function runSatBrowserAcceptance({
       "Retry must confirm the missing SAT answer on the server.");
     await saveStatus.getByText("Latest answers saved to exam server").waitFor();
     await student.unrouteAll({behavior:"ignoreErrors"});
+    // A student can review exactly what will be submitted without
+    // immediately ending the current timed module.
+    await student.getByRole("button",{name:"Submit module",exact:false}).click();
+    const checkpoint=student.getByRole("region",{name:"Review module before submission"});
+    await checkpoint.getByRole("heading",{name:"Review before submitting"}).waitFor();
+    assert.match(await checkpoint.innerText(),/unanswered/i);
+    await checkpoint.getByRole("button",{name:"Next unanswered question"}).click();
+    await checkpoint.waitFor({state:"detached"});
+    await student.getByRole("button",{name:/^Question 1, answered/}).click();
     await student.reload({ waitUntil: "domcontentloaded" });
     await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
     await student.locator(".exam-active-header").waitFor();

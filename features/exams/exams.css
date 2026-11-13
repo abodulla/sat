@@ -156,3 +156,35 @@
  .exam-save-status .btn{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.exam-save-status__spinner{animation:none}}
+
+/* Explicit submission checkpoint and review filters, without native confirm loops. */
+.exam-submit-review{display:grid;gap:19px;margin:17px 0 20px;border-color:#6c865e;background:linear-gradient(135deg,#1c3236,#1a2940)}
+.exam-submit-review__heading{display:grid;gap:9px}
+.exam-submit-review__heading h3{color:#efffee;font-size:23px;line-height:1.3;letter-spacing:-.45px}
+.exam-submit-review__heading h3:focus{outline:none}
+.exam-submit-review__heading h3:focus-visible{outline:3px solid #b9ff91;outline-offset:4px;border-radius:5px}
+.exam-submit-review__heading p{color:#cadae3;font-size:13px;line-height:1.65;max-width:68ch}
+.exam-submit-review__stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.exam-submit-review__stats>div{display:grid;gap:5px;padding:16px 18px;border:1px solid #43596e;background:#233749;border-radius:14px}
+.exam-submit-review__stats strong{font-size:28px;line-height:1.2;color:#f4f9ff;font-variant-numeric:tabular-nums}
+.exam-submit-review__stats span{font-size:12px;color:#c0d0e3}
+.exam-submit-review__note{padding:13px 15px;border:1px solid #977c50;border-radius:11px;background:#40392c;color:#f6dfbc;font-size:13px;line-height:1.6}
+.exam-submit-review__actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.exam-submit-review__actions .btn.primary{margin-left:auto}
+.exam-review-toolbar{margin-top:19px}
+.exam-review-toolbar>.muted{font-size:13px;line-height:1.6}
+.exam-review-filters{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.exam-review-filters button[aria-pressed="true"]{border-color:#a9ef93;box-shadow:inset 0 0 0 1px #a9ef936b}
+.exam-review-empty{font-size:13px;color:#bed1e3;line-height:1.65;padding:17px 0}
+.exam-review .card-title{gap:10px;flex-wrap:wrap}
+.exam-review details summary:focus-visible{outline:3px solid #b8ff88;outline-offset:3px;border-radius:5px}
+@media(max-width:650px){
+ .exam-submit-review{gap:14px}
+ .exam-submit-review__stats{gap:7px}
+ .exam-submit-review__stats>div{padding:12px}
+ .exam-submit-review__stats strong{font-size:24px}
+ .exam-submit-review__actions{display:grid;grid-template-columns:1fr}
+ .exam-submit-review__actions .btn{width:100%;justify-content:center}
+ .exam-submit-review__actions .btn.primary{margin-left:0}
+ .exam-review-filters button{flex:1 1 145px}
+}

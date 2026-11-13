@@ -125,6 +125,22 @@ export async function runSatBrowserAcceptance({
     await admin.getByLabel("Registered email").fill("teacher@example.test");
     await admin.getByRole("button",{name:"Find user"}).click();
     await admin.getByText("Role: student → instructor").waitFor();
+    // Role elevations must be reviewed, not applied from an accidental
+    // dropdown change. Cancelling leaves the instructor unchanged.
+    await admin.getByLabel("Account role").selectOption("admin");
+    await admin.getByRole("button",{name:"Review role change"}).click();
+    const roleCheckpoint=admin.getByRole("region",{name:"Review account role change"});
+    await roleCheckpoint.getByText("Review permission change").waitFor();
+    const confirmRole=roleCheckpoint.getByRole("button",{name:"Confirm role change"});
+    assert.equal(await confirmRole.isDisabled(),true);
+    await roleCheckpoint.getByLabel("Type APPROVE to confirm this change").fill("APPROVE");
+    assert.equal(await confirmRole.isEnabled(),true);
+    await roleCheckpoint.getByRole("button",{name:"Cancel review"}).click();
+    assert.equal(await admin.getByLabel("Account role").inputValue(),"instructor");
+    assert.equal((await admin.evaluate(async()=>{
+      const r=await fetch("/api/admin/users?email=teacher@example.test",{headers:{"X-SAT-Request":"1"}});
+      return (await r.json()).user?.role;
+    })),"instructor","Cancelled role reviews must not mutate server permissions.");
 
     // A student first requests to join; only the owner can approve them.
     await navigateToClassrooms(student);

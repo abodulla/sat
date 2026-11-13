@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useRef,useState, type FormEvent } from "react";
 import { AdminDirectoryPanel } from "./AdminDirectoryPanel";
 import {AdminStaffRequestsPanel} from "./AdminStaffRequestsPanel";
 import { Alert } from "@/components/atoms/Alert";
@@ -12,6 +12,10 @@ type AdminUser={
   id:string; email:string; name:string; createdAt:string;
   role:AccountRole;
 };
+type PendingRoleReview={
+  id:string;email:string;name:string;
+  previousRole:AccountRole;nextRole:AccountRole;
+};
 export function AdminUsersPanel(){
   const [email,setEmail]=useState("");
   const [user,setUser]=useState<AdminUser|null>(null);
@@ -23,45 +27,69 @@ export function AdminUsersPanel(){
   const [audit,setAudit]=useState<AdminAudit[]>([]);
   const [canManageAdmins,setCanManageAdmins]=useState(false);
   const [directoryRevision,setDirectoryRevision]=useState(0);
+  const lookupSequence=useRef(0);
+  const [review,setReview]=useState<PendingRoleReview|null>(null);
+  const [reviewConfirmation,setReviewConfirmation]=useState("");
   const apply=(value:AdminUser,history:AdminAudit[]=[])=>{
     setUser(value);setName(value.name);setRole(value.role);setAudit(history);
   };
   async function loadAccount(targetEmail:string) {
-    setBusy(true);setError("");setNotice("");
+    // A slow prior lookup cannot overwrite a newer selected account.
+    const lookupId=++lookupSequence.current;
+    setBusy(true);setUser(null);setReview(null);setReviewConfirmation("");
+    setError("");setNotice("");
     try{
       const result=await request<{user:AdminUser;audit:AdminAudit[];canManageAdmins:boolean}>(
         "/api/admin/users?email="+encodeURIComponent(targetEmail));
-      setEmail(result.user.email);apply(result.user,result.audit);setCanManageAdmins(result.canManageAdmins);
-    }catch(err){setError((err as Error).message);}
-    finally{setBusy(false);}
+      if(lookupId!==lookupSequence.current)return;
+      setEmail(result.user.email);
+      apply(result.user,result.audit);
+      setCanManageAdmins(result.canManageAdmins);
+    }catch(err){
+      if(lookupId===lookupSequence.current)setError((err as Error).message);
+    }finally{
+      if(lookupId===lookupSequence.current)setBusy(false);
+    }
   }
   async function find(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();setBusy(true);setUser(null);setError("");setNotice("");
-    try{
-      const result=await request<{user:AdminUser;audit:AdminAudit[];canManageAdmins:boolean}>(
-        "/api/admin/users?email="+encodeURIComponent(email.trim()));
-      apply(result.user,result.audit);setCanManageAdmins(result.canManageAdmins);
-      setDirectoryRevision(r=>r+1);
-    }catch(err){setError((err as Error).message);}
-    finally{setBusy(false);}
+    event.preventDefault();
+    await loadAccount(email.trim());
+    setDirectoryRevision(r=>r+1);
   }
-  async function save(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!user||busy)return;
-    if(role==="admin"&&user.role!=="admin" &&
-       !confirm("Grant full administrator authority to this account? Only authorized admins can reverse this."))
-      return;
-    if(role!==user.role && !confirm("Change this account from "+user.role+" to "+role+"?"))return;
+  async function commitChanges(change:PendingRoleReview){
+    if(!user||busy||user.id!==change.id)return;
     setBusy(true);setError("");setNotice("");
     try{
-      const result=await request<{user:AdminUser;audit:AdminAudit[];canManageAdmins:boolean}>("/api/admin/users","POST",{
-        email:user.email,name,...(role!==user.role?{role}:{}),
-      });
-      apply(result.user,result.audit);setCanManageAdmins(result.canManageAdmins);
+      const result=await request<{user:AdminUser;audit:AdminAudit[];canManageAdmins:boolean}>(
+        "/api/admin/users","POST",{
+          email:change.email,name:change.name,
+          ...(change.nextRole!==change.previousRole?{role:change.nextRole}:{}),
+        });
+      apply(result.user,result.audit);
+      setReview(null);setReviewConfirmation("");
+      setCanManageAdmins(result.canManageAdmins);
       setDirectoryRevision(r=>r+1);
       setNotice("Account profile and permissions saved.");
     }catch(err){setError((err as Error).message);}
     finally{setBusy(false);}
   }
+  async function save(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!user||busy||review)return;
+    const change:PendingRoleReview={
+      id:user.id,email:user.email,name,
+      previousRole:user.role,nextRole:role,
+    };
+    if(role!==user.role){
+      setReview(change);
+      setReviewConfirmation("");
+      setNotice("");
+      return;
+    }
+    await commitChanges(change);
+  }
+  const requiredReviewWord=review?.nextRole==="admin"?"APPROVE":
+    review?.previousRole==="admin"?"REVOKE":null;
   const protectedAdmin=Boolean(user?.role==="admin"&&!canManageAdmins);
   return <div className="role-dashboard">
     <AdminStaffRequestsPanel revision={directoryRevision} onChanged={()=>setDirectoryRevision(r=>r+1)}/>
@@ -95,12 +123,12 @@ export function AdminUsersPanel(){
       <div className="grid two-col">
         <div className="field">
           <label htmlFor="admin-user-name">Display name</label>
-          <input id="admin-user-name" minLength={2} maxLength={60} disabled={protectedAdmin} required
+          <input id="admin-user-name" minLength={2} maxLength={60} disabled={protectedAdmin||busy||Boolean(review)} required
             value={name} onChange={event=>setName(event.target.value)}/>
         </div>
         <div className="field">
           <label htmlFor="admin-user-role">Account role</label>
-          <select id="admin-user-role" value={role} disabled={protectedAdmin}
+          <select id="admin-user-role" value={role} disabled={protectedAdmin||busy||Boolean(review)}
             onChange={event=>setRole(event.target.value as AccountRole)}>
             <option value="student">Student</option>
             <option value="instructor">Instructor — approved staff</option>
@@ -112,10 +140,50 @@ export function AdminUsersPanel(){
         Account lookup does not reveal passwords or private study records.
         This edits profile and staff permissions—not exam attempts or saved grades.
       </p>
-      <button type="submit" className="btn primary" disabled={busy||protectedAdmin}>
-        <ShieldCheck size={16}/> {busy?"Saving…":"Save user changes"}
+      <button type="submit" className="btn primary"
+        disabled={busy||protectedAdmin||Boolean(review)||(name===user.name&&role===user.role)}>
+        <ShieldCheck size={16}/>
+        {busy?"Saving…":role!==user.role?"Review role change":"Save user changes"}
       </button>
     </form>}
+    {user&&review&&<section className="card admin-role-review"
+      role="region" aria-label="Review account role change">
+      <h3>Review permission change</h3>
+      <p className="muted">Confirm this account's new permissions before updating the server.</p>
+      <dl className="admin-role-review__details">
+        <div><dt>Account</dt><dd>{review.email}</dd></div>
+        <div><dt>Current role</dt><dd>{review.previousRole}</dd></div>
+        <div><dt>New role</dt><dd>{review.nextRole}</dd></div>
+      </dl>
+      <p className="notice" role="note">
+        {review.nextRole==="admin"
+          ?"Administrator access is powerful. Only the primary administrator can approve it."
+          :review.previousRole==="admin"
+          ?"Removing administrator access takes effect for the account's existing sessions."
+          :"Instructor access permits creating classrooms, publishing assignments and grading enrolled students."}
+      </p>
+      {requiredReviewWord&&<div className="field">
+        <label htmlFor="admin-review-confirm">
+          Type {requiredReviewWord} to confirm this change
+        </label>
+        <input id="admin-review-confirm" value={reviewConfirmation}
+          autoComplete="off" maxLength={12} disabled={busy}
+          onChange={e=>setReviewConfirmation(e.target.value)}
+          placeholder={requiredReviewWord}/>
+      </div>}
+      <div className="admin-role-review__actions">
+        <button type="button" className="btn ghost" disabled={busy}
+          onClick={()=>{
+            setReview(null);setReviewConfirmation("");
+            setRole(user.role);setName(user.name);
+          }}>Cancel review</button>
+        <button type="button" className="btn primary" disabled={busy||
+          Boolean(requiredReviewWord&&reviewConfirmation!==requiredReviewWord)}
+          onClick={()=>void commitChanges(review)}>
+          <ShieldCheck size={16}/> {busy?"Saving…":"Confirm role change"}
+        </button>
+      </div>
+    </section>}
     {user&&<section aria-label="Account activity" style={{marginTop:16}}>
       <h3>Recent account changes</h3>
       {audit.length?<div className="role-list" style={{marginTop:12}}>

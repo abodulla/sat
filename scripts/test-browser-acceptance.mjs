@@ -667,7 +667,7 @@ export async function runSatBrowserAcceptance({
     const restoreNav=restorePage.getByRole("navigation",{name:"Main navigation"});
     await restoreNav.getByRole("button",{name:"MORE TOOLS"}).click();
     await restoreNav.getByRole("button",{name:"Mistake Notebook",exact:true}).click();
-    await restorePage.getByRole("heading",{name:"Mistake Notebook"}).waitFor();
+    await restorePage.getByRole("heading",{name:"Mistake Notebook",level:2}).waitFor();
     const reviewedMistake=restorePage.locator(".academy-question")
       .filter({hasText:"Which word best fits the writer's intended meaning?"});
     await reviewedMistake.getByText("Practice Lab", {exact:false}).waitFor();

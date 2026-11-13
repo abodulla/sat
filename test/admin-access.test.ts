@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isProvisionedAdminId,effectiveAccountRole,isAuthorizedAdminGrant,isPrimaryAdminId } from "../lib/domain/admin-access.ts";
+import { isProvisionedAdminId,effectiveAccountRole,isAuthorizedAdminGrant,isPrimaryAdminId,adminGrantMatchesAccount } from "../lib/domain/admin-access.ts";
 import { requestedRole,canCreateClassroom,canJoinClassroom } from "../lib/roles.ts";
 const uid="123e4567-e89b-42d3-a456-426614174000";
 const other="123e4567-e89b-42d3-a456-426614174001";
@@ -53,4 +53,24 @@ test("only the original bootstrap administrator can grant administrator privileg
   assert.equal(isPrimaryAdminId(other,uid,other),false);
   assert.equal(isPrimaryAdminId(other,"",other),false);
   assert.equal(isPrimaryAdminId(uid,uid,"not-an-id"),false);
+});
+
+test("nonce-bound admin grants cannot be replayed after revocation or a stale promotion",()=>{
+  const legacy={role:"admin",grantedBy:uid,createdAt:"2026-11-12T12:00:00.000Z"};
+  const first={...legacy,grantNonce:"generation-a"};
+  const second={...legacy,grantNonce:"generation-b"};
+  assert.equal(adminGrantMatchesAccount(legacy,undefined),true);
+  assert.equal(adminGrantMatchesAccount(first,undefined),false,
+    "Uncommitted grant must not authorize the old account snapshot.");
+  assert.equal(adminGrantMatchesAccount(first,"generation-a"),true);
+  assert.equal(adminGrantMatchesAccount(first,"generation-b"),false);
+  assert.equal(adminGrantMatchesAccount(legacy,"revoked-generation"),false,
+    "Legacy grants must lose authority after a profile-bound revocation.");
+  assert.equal(adminGrantMatchesAccount(second,"generation-b"),true);
+  assert.equal(effectiveAccountRole(other,"student",uid,first,"generation-a"),"admin");
+  assert.equal(effectiveAccountRole(other,"student",uid,first,"revoked-generation"),"student");
+  assert.equal(effectiveAccountRole(other,"student",uid,legacy,"revoked-generation"),"student");
+  assert.equal(effectiveAccountRole(other,"student",uid,second,"generation-b"),"admin");
+  assert.equal(adminGrantMatchesAccount({...first,role:"student"},"generation-a"),false);
+  assert.equal(adminGrantMatchesAccount({...first,grantNonce:""},"generation-a"),false);
 });

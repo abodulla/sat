@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { appendAdminAudit,makeAdminAuditEntry } from "@/lib/domain/admin-audit";
 import { indexAccountForAdmin } from "@/lib/server/account-directory";
 import {readStaffRequest,markStaffRequest} from "@/lib/server/staff-requests";
-import { loggedInAccount, kvGet, kvSet, kvDel, hashToken } from "@/lib/cloud";
+import { loggedInAccount, kvGet, kvSet, hashToken } from "@/lib/cloud";
 import { kvCompareAndSet } from "@/lib/server/storage";
 import { publicAccount, resolvedAccountRole, type Account } from "@/lib/server/auth/accounts";
 import { isProvisionedAdminId,isPrimaryAdminId } from "@/lib/domain/admin-access";
@@ -72,6 +72,12 @@ export async function POST(req:NextRequest) {
     if(input.preferredExam!==undefined)next.preferredExam=parseExamTrack(input.preferredExam)!;
     if(changingRole && input.role!==originalRole)
       next.role=input.role==="instructor"?"instructor":"student";
+    // Every primary-admin promotion or revocation advances the account's
+    // privilege generation. Any old or delayed grant then fails validation.
+    const promote=changingRole && requestedFinalRole==="admin" && originalRole!=="admin";
+    const revoke=changingRole && requestedFinalRole!=="admin" && originalRole==="admin";
+    const grantNonce=promote ? randomUUID() : undefined;
+    if(promote || revoke)next.adminGrantNonce=grantNonce??randomUUID();
     const requestedFinalRole=changingRole ? input.role as "student"|"instructor"|"admin" : originalRole;
     const changedFields:("name"|"role")[]=[];
     if(next.name!==target.name)changedFields.push("name");
@@ -79,19 +85,21 @@ export async function POST(req:NextRequest) {
     if(changedFields.length)next.adminAudit=appendAdminAudit(target.adminAudit,
       makeAdminAuditEntry(randomUUID(),new Date().toISOString(),actor.id,
         originalRole,requestedFinalRole,changedFields));
-    // Revoke an existing admin grant BEFORE editing the profile: a failed
-    // follow-on write must never leave an unwanted privileged session.
-    if(changingRole && requestedFinalRole!=="admin" && originalRole==="admin")
-      await kvDel("admin-grant:"+target.id);
+    // Write the new grant FIRST, while it cannot yet authorize the account:
+    // the account record still lacks the matching nonce. A failed account CAS
+    // leaves only an inert orphan grant, never a new admin session.
+    if(promote)
+      await kvSet("admin-grant:"+target.id,{
+        role:"admin",grantedBy:actor.id,createdAt:new Date().toISOString(),
+        grantNonce,
+      });
     if(JSON.stringify(next)!==JSON.stringify(target)) {
       if(!await kvCompareAndSet("user:"+target.id,target,next))
         return fail("Account changed elsewhere. Reload and verify its current role.",409);
     }
-    // A promotion is activated only by a separate, admin-issued server grant.
-    if(changingRole && requestedFinalRole==="admin" && originalRole!=="admin")
-      await kvSet("admin-grant:"+target.id,{
-        role:"admin",grantedBy:actor.id,createdAt:new Date().toISOString(),
-      });
+    // Revocation is effective at the account CAS above. The old grant may
+    // remain in storage but no longer matches the account's nonce. Avoid a
+    // delayed delete that could erase a newer, independently approved grant.
     const role=await resolvedAccountRole(next);
     const staffRequest=await readStaffRequest(next.id);
     if(staffRequest?.status==="pending"&&staffRequest.role===role){

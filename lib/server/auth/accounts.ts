@@ -14,13 +14,16 @@ export type Account = {
   role?: AccountRole;
   preferredExam?: ExamTrack;
   adminAudit?: AdminAuditEntry[];
+  /** Matches the currently issued admin grant; a revocation invalidates old grants. */
+  adminGrantNonce?: string;
 };
-export type PublicAccount = Omit<Account, "passwordHash" | "role" | "preferredExam" | "adminAudit"> & {
+export type PublicAccount = Omit<Account, "passwordHash" | "role" | "preferredExam" | "adminAudit" | "adminGrantNonce"> & {
   role: AccountRole;
   preferredExam: ExamTrack | null;
 };
 export function publicAccount(account: Account, verifiedRole?: AccountRole): PublicAccount {
-  const { passwordHash: _hash, role: _role, preferredExam: _exam, adminAudit: _audit, ...safe } = account;
+  const { passwordHash: _hash, role: _role, preferredExam: _exam, adminAudit: _audit,
+    adminGrantNonce: _grantNonce, ...safe } = account;
   return {
     ...safe,
     role: verifiedRole ?? effectiveAccountRole(account.id, account.role, process.env.SAT_ADMIN_ACCOUNT_IDS),
@@ -30,7 +33,8 @@ export function publicAccount(account: Account, verifiedRole?: AccountRole): Pub
 /** Always revalidate a stored admin grant; an account's mutable role field alone cannot confer admin. */
 export async function resolvedAccountRole(account: Account): Promise<AccountRole> {
   const grant = await kvGet<unknown>(`admin-grant:${account.id}`);
-  return effectiveAccountRole(account.id, account.role, process.env.SAT_ADMIN_ACCOUNT_IDS, grant);
+  return effectiveAccountRole(account.id, account.role,
+    process.env.SAT_ADMIN_ACCOUNT_IDS, grant, account.adminGrantNonce);
 }
 /** Upgrade pre-role accounts in place. All existing scores and class records remain untouched. */
 export async function ensureAccountRole(account: Account): Promise<Account> {

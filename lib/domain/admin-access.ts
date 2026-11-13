@@ -13,8 +13,11 @@ export function effectiveAccountRole(
   persistedRole: AccountRole | undefined,
   allowlist: unknown,
   grant?: unknown,
+  accountGrantNonce?: string,
 ): AccountRole {
-  if (isProvisionedAdminId(accountId, allowlist) || isAuthorizedAdminGrant(grant)) return "admin";
+  if (isProvisionedAdminId(accountId, allowlist)) return "admin";
+  if (isAuthorizedAdminGrant(grant) && adminGrantMatchesAccount(grant, accountGrantNonce))
+    return "admin";
   return persistedRole === "instructor" ? "instructor" : "student";
 }
 
@@ -50,4 +53,22 @@ export function isPrimaryAdminId(
   if (typeof allowlist !== "string") return false;
   const ids=[...new Set(allowlist.split(",").map(v=>v.trim().toLowerCase()).filter(Boolean))];
   return ids.length===1 && ids[0]===(id as string).toLowerCase();
+}
+
+/**
+ * New administrator grants are bound to a one-time nonce in the current
+ * account record. A delayed grant write cannot restore access after a revoke
+ * changes the account nonce. Existing grant records with no nonce continue to
+ * work for accounts that predate this upgrade.
+ */
+export function adminGrantMatchesAccount(
+  grant: unknown,
+  currentNonce: unknown,
+): boolean {
+  if (!isAuthorizedAdminGrant(grant)) return false;
+  if (typeof currentNonce === "string")
+    return currentNonce.length > 0 &&
+      (grant as Record<string,unknown>).grantNonce === currentNonce;
+  if (currentNonce !== undefined) return false;
+  return !Object.hasOwn(grant as Record<string,unknown>, "grantNonce");
 }

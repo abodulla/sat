@@ -67,6 +67,8 @@ export async function POST(req:NextRequest) {
       return fail("Name must contain 2–60 characters.",400);
     if(input.preferredExam!==undefined && !parseExamTrack(input.preferredExam))
       return fail("Only SAT workspaces are currently available.",400);
+    const requestedFinalRole=changingRole
+      ? input.role as "student"|"instructor"|"admin" : originalRole;
     const next:Account={...target};
     if(input.name!==undefined)next.name=(input.name as string).trim();
     if(input.preferredExam!==undefined)next.preferredExam=parseExamTrack(input.preferredExam)!;
@@ -78,7 +80,6 @@ export async function POST(req:NextRequest) {
     const revoke=changingRole && requestedFinalRole!=="admin" && originalRole==="admin";
     const grantNonce=promote ? randomUUID() : undefined;
     if(promote || revoke)next.adminGrantNonce=grantNonce??randomUUID();
-    const requestedFinalRole=changingRole ? input.role as "student"|"instructor"|"admin" : originalRole;
     const changedFields:("name"|"role")[]=[];
     if(next.name!==target.name)changedFields.push("name");
     if(requestedFinalRole!==originalRole)changedFields.push("role");
@@ -89,7 +90,7 @@ export async function POST(req:NextRequest) {
     // the account record still lacks the matching nonce. A failed account CAS
     // leaves only an inert orphan grant, never a new admin session.
     if(promote)
-      await kvSet("admin-grant:"+target.id,{
+      await kvSet("admin-grant:"+target.id+":"+grantNonce,{
         role:"admin",grantedBy:actor.id,createdAt:new Date().toISOString(),
         grantNonce,
       });

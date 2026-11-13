@@ -32,7 +32,13 @@ export function publicAccount(account: Account, verifiedRole?: AccountRole): Pub
 }
 /** Always revalidate a stored admin grant; an account's mutable role field alone cannot confer admin. */
 export async function resolvedAccountRole(account: Account): Promise<AccountRole> {
-  const grant = await kvGet<unknown>(`admin-grant:${account.id}`);
+  // Each new promotion writes a fresh, nonce-scoped grant. Concurrent
+  // promotions cannot overwrite each other's proof; only the nonce stored
+  // by the winning account CAS is used. Older accounts keep legacy keys.
+  const grantKey = account.adminGrantNonce
+    ? `admin-grant:${account.id}:${account.adminGrantNonce}`
+    : `admin-grant:${account.id}`;
+  const grant = await kvGet<unknown>(grantKey);
   return effectiveAccountRole(account.id, account.role,
     process.env.SAT_ADMIN_ACCOUNT_IDS, grant, account.adminGrantNonce);
 }

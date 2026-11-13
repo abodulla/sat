@@ -494,6 +494,22 @@ try {
   });
   assert.equal(grant.user.role,"admin");
   assert.equal((await request("/api/auth/me",{user:"invite-probe"})).user.role,"admin");
+  assert.ok(!("adminGrantNonce" in grant.user),
+    "Account grant generations must never appear in public account objects.");
+  const promotedNonce=(await request("/api/admin/users?email=invite-probe@example.test",
+    {user:"admin"}));
+  assert.ok(!("adminGrantNonce" in promotedNonce.user));
+  const probeId=promotedNonce.user.id;
+  const rawPromoted=JSON.parse(values.get(storagePrefix+"user:"+probeId));
+  assert.equal(typeof rawPromoted.adminGrantNonce,"string");
+  const firstGrantKey=storagePrefix+"admin-grant:"+probeId+":"+rawPromoted.adminGrantNonce;
+  const firstGrant=JSON.parse(values.get(firstGrantKey));
+  assert.equal(firstGrant.grantNonce,rawPromoted.adminGrantNonce);
+  // Concurrent or delayed grants are inert without a matching account CAS.
+  values.set(storagePrefix+"admin-grant:"+probeId+":stale-promotion",JSON.stringify({
+    ...firstGrant,grantNonce:"stale-promotion",
+  }));
+  assert.equal((await request("/api/auth/me",{user:"invite-probe"})).user.role,"admin");
   const adminCandidate=await request("/api/access-requests",{
     user:"pending-student",method:"POST",body:{role:"admin"},
   });
@@ -528,6 +544,27 @@ try {
     method:"POST",user:"invite-probe",status:403,
     body:{email:"admin-fixture@example.test",name:"Not permitted"},
   });
+  const revoked=await request("/api/admin/users",{
+    method:"POST",user:"admin",
+    body:{email:"invite-probe@example.test",role:"student"},
+  });
+  assert.equal(revoked.user.role,"student");
+  assert.equal((await request("/api/auth/me",{user:"invite-probe"})).user.role,"student",
+    "Revocation must remove authority from existing sessions.");
+  await request("/api/admin/overview",{user:"invite-probe",status:403});
+  // Even if an old grant reaches storage after the revoke, the fresh
+  // account generation rejects it.
+  values.set(firstGrantKey,JSON.stringify(firstGrant));
+  assert.equal((await request("/api/auth/me",{user:"invite-probe"})).user.role,"student");
+  const restored=await request("/api/admin/users",{
+    method:"POST",user:"admin",
+    body:{email:"invite-probe@example.test",role:"admin"},
+  });
+  assert.equal(restored.user.role,"admin");
+  const newerProfile=JSON.parse(values.get(storagePrefix+"user:"+probeId));
+  assert.notEqual(newerProfile.adminGrantNonce,rawPromoted.adminGrantNonce);
+  assert.equal((await request("/api/auth/me",{user:"invite-probe"})).user.role,"admin",
+    "A subsequent explicit primary-admin approval may issue a fresh grant.");
   await request("/api/question-bank",{user:"admin",status:403});
   await request("/api/agent",{user:"admin",status:403});
   await request("/api/agent",{

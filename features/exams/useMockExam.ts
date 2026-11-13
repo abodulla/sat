@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Data } from "@/lib/core";
 import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
-import { findExamRecoveryCandidates, updateExamAnswerDraft, unansweredExamQuestionIndexes, timedExamSubmitRetryDelay, type ExamAnswerDraft, type ExamRecoveryCandidate } from "@/lib/domain/exam-answer-progress";
+import { examAnswerSaveConfirmed, findExamRecoveryCandidates, updateExamAnswerDraft, unansweredExamQuestionIndexes, timedExamSubmitRetryDelay, type ExamAnswerDraft, type ExamRecoveryCandidate } from "@/lib/domain/exam-answer-progress";
 import type { MockExamView, MockExamResult } from "@/lib/domain/exam-types";
 
 type Props = {
@@ -18,6 +18,8 @@ async function examRequest<T>(
   const response = await fetch(url, {
     method: payload === undefined ? "GET" : "POST",
     cache: "no-store",
+    // Prevent a stalled request from blocking all subsequent autosaves or submission.
+    signal: AbortSignal.timeout(20_000),
     headers: {
       "X-SAT-Request": "1",
       ...(token ? { "X-Exam-Token": token } : {}),
@@ -217,35 +219,52 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     value:number|string,
   ) => {
     setSaveState(state=>({...state,pending:state.pending+1}));
-    const next=queue.current.catch(()=>{}).then(()=>examRequest<MockExamView>(
-      `/api/exams/${session.id}`,session.accessToken,{
-        action:"save-one",moduleIndex,questionId:id,answer:value,
-      },
-    ));
+    const next=queue.current.catch(()=>{}).then(()=>{
+      // If the learner typed a newer value while this request was queued,
+      // skip the obsolete write instead of sending it after the latest one.
+      const draft=answerDraft.current;
+      if(draft?.examId!==session.id || draft.moduleIndex!==moduleIndex ||
+         draft.answers[id]!==value)
+        return null;
+      return examRequest<MockExamView>(
+        `/api/exams/${session.id}`,session.accessToken,{
+          action:"save-one",moduleIndex,questionId:id,answer:value,
+        },
+      );
+    });
     queue.current=next;
-    void next.then(()=>{
+    void next.then((saved)=>{
       if(!mounted.current||current.current.data.activeExam?.id!==session.id)return;
-      // A response for an older choice cannot certify a newer answer.
-      if(answerDraft.current?.examId===session.id &&
-         answerDraft.current.moduleIndex===moduleIndex &&
-         answerDraft.current.answers[id]===value)
-        failedAnswers.current.delete(id);
+      const draft=answerDraft.current;
+      const currentValue=draft?.examId===session.id &&
+        draft.moduleIndex===moduleIndex && draft.answers[id]===value;
+      // The server returns HTTP 200 even for late, ignored saves.
+      const confirmed=Boolean(saved && examAnswerSaveConfirmed(
+        saved,session.id,moduleIndex,id,value,
+      ));
+      if(currentValue){
+        if(confirmed)failedAnswers.current.delete(id);
+        else failedAnswers.current.set(id,value);
+      }
       setSaveState(state=>({
         pending:Math.max(0,state.pending-1),
         failed:failedAnswers.current.size,
-        lastConfirmedAt:Date.now(),
+        lastConfirmedAt:currentValue && confirmed ? Date.now() : state.lastConfirmedAt,
       }));
+      if(currentValue&&!confirmed)current.current.onToast(
+        "This answer was not confirmed by the exam server. Retry before the module deadline.",true,
+      );
     }).catch(()=>{
       if(!mounted.current||current.current.data.activeExam?.id!==session.id)return;
-      if(answerDraft.current?.examId===session.id &&
-         answerDraft.current.moduleIndex===moduleIndex &&
-         answerDraft.current.answers[id]===value)
-        failedAnswers.current.set(id,value);
+      const currentValue=answerDraft.current?.examId===session.id &&
+        answerDraft.current.moduleIndex===moduleIndex &&
+        answerDraft.current.answers[id]===value;
+      if(currentValue)failedAnswers.current.set(id,value);
       setSaveState(state=>({...state,
         pending:Math.max(0,state.pending-1),
         failed:failedAnswers.current.size,
       }));
-      current.current.onToast(
+      if(currentValue)current.current.onToast(
         "An answer could not reach the exam server. Retry unsaved answers before the timer ends.",true,
       );
       // Preserve the browser-only answer for explicit recovery after reload.

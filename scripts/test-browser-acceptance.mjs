@@ -493,6 +493,50 @@ export async function runSatBrowserAcceptance({
       "Retry must confirm the missing SAT answer on the server.");
     await saveStatus.getByText("Latest answers saved to exam server").waitFor();
     await student.unrouteAll({behavior:"ignoreErrors"});
+    // A late SAT autosave can return HTTP 200 with the old server answer.
+    // It must NOT display "Latest answers saved" until an exact new acknowledgement.
+    const staleAnswerResponse=await student.evaluate(async()=>{
+      const workspaceResponse=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      const workspace=(await workspaceResponse.json()).data;
+      const active=workspace.activeExam;
+      const response=await fetch("/api/exams/"+active.id,{
+        cache:"no-store",
+        headers:{"X-SAT-Request":"1","X-Exam-Token":active.accessToken},
+      });
+      return response.json();
+    });
+    let ignoredSaveCount=0;
+    await student.route(url=>url.pathname.startsWith("/api/exams/"),async route=>{
+      if(route.request().method()==="POST" &&
+          route.request().postData()?.includes('"action":"save-one"') &&
+          ignoredSaveCount===0){
+        ignoredSaveCount++;
+        await route.fulfill({status:200,contentType:"application/json",
+          body:JSON.stringify(staleAnswerResponse)});
+      }else await route.continue();
+    });
+    // Change the already-saved answer. A false-success response still shows
+    // the old value, so the client must surface a retry instead of "saved".
+    const secondExamOption=student.locator(".exam-question .academy-choices .option").nth(1);
+    await secondExamOption.click();
+    await saveStatus.getByRole("button",{name:"Retry unsaved answers"}).waitFor();
+    assert.equal(ignoredSaveCount,1,
+      "This regression must simulate a successful HTTP response with stale data.");
+    const confirmedRetry=student.waitForResponse(response=>
+      response.url().includes("/api/exams/") &&
+      response.request().method()==="POST" &&
+      response.request().postData()?.includes('"action":"save-one"') &&
+      response.status()===200,
+    );
+    await saveStatus.getByRole("button",{name:"Retry unsaved answers"}).click();
+    await confirmedRetry;
+    await saveStatus.getByText("Latest answers saved to exam server").waitFor();
+    await student.unrouteAll({behavior:"ignoreErrors"});
+    // Restore the original option to keep later reload assertions deterministic.
+    await examOption.click();
+    await saveStatus.getByText("Latest answers saved to exam server").waitFor();
     // A student can review exactly what will be submitted without
     // immediately ending the current timed module.
     await student.getByRole("button",{name:"Submit module",exact:false}).click();

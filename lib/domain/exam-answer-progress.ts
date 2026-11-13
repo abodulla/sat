@@ -1,4 +1,21 @@
-import type { ExamPublicQuestion } from "./exam-types.ts";
+import type { ExamPublicQuestion, MockExamView } from "./exam-types.ts";
+
+/** HTTP success alone is not proof of persistence: expired modules return
+ * a read-only 200 response, and another tab can advance to the next module.
+ * Only exact server acknowledgement permits a "saved" indicator. */
+export function examAnswerSaveConfirmed(
+  server: Pick<MockExamView, "id" | "moduleIndex" | "module">,
+  examId: string,
+  moduleIndex: number,
+  questionId: string,
+  answer: number | string,
+): boolean {
+  return server.id === examId &&
+    server.moduleIndex === moduleIndex &&
+    server.module !== null &&
+    Object.hasOwn(server.module.answers, questionId) &&
+    server.module.answers[questionId] === answer;
+}
 
 export type ExamAnswerDraft = {
   examId: string;

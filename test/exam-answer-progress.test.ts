@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   isAnsweredExamQuestion,unansweredExamQuestionIndexes,updateExamAnswerDraft,
-  findExamRecoveryCandidates,
+  findExamRecoveryCandidates,examAnswerSaveConfirmed,
   timedExamSubmitRetryDelay,nextExamReviewIndex,
 } from "../lib/domain/exam-answer-progress.ts";
 import type { ExamPublicQuestion } from "../lib/domain/exam-types.ts";
@@ -122,3 +122,32 @@ test("SAT recovery offers explicitly cleared answers without deleting unrelated 
     "rw-1":null,"math-1":"<script>",
   } as unknown as Record<string,number|string>),[]);
 });
+
+test("SAT save status only trusts exact current-module server acknowledgements",()=>{
+  const module={
+    title:"Reading & Writing",section:"rw" as const,
+    deadline:"2026-11-13T12:00:00Z",durationSeconds:1920,
+    questions:[choice("rw-1")],answers:{"rw-1":2},
+  };
+  const server={id:"exam-1",moduleIndex:0,module};
+  assert.equal(examAnswerSaveConfirmed(server,"exam-1",0,"rw-1",2),true);
+  assert.equal(examAnswerSaveConfirmed(server,"exam-1",0,"rw-1",1),false,
+    "A 200 response with the older answer is not a saved update.");
+  assert.equal(examAnswerSaveConfirmed(server,"exam-2",0,"rw-1",2),false);
+  assert.equal(examAnswerSaveConfirmed(server,"exam-1",1,"rw-1",2),false);
+  assert.equal(examAnswerSaveConfirmed(server,"exam-1",0,"unknown",2),false);
+  assert.equal(examAnswerSaveConfirmed({...server,module:{...module,answers:{}}},
+    "exam-1",0,"rw-1",2),false);
+  assert.equal(examAnswerSaveConfirmed({...server,module:null},
+    "exam-1",0,"rw-1",2),false);
+  assert.equal(examAnswerSaveConfirmed({...server,moduleIndex:1},
+    "exam-1",0,"rw-1",2),false);
+  // Explicit clears are valid server saves too, not just filled answers.
+  assert.equal(examAnswerSaveConfirmed({
+    id:"exam-1",moduleIndex:2,module:{...module,answers:{"rw-1":-1}},
+  },"exam-1",2,"rw-1",-1),true);
+  assert.equal(examAnswerSaveConfirmed({
+    id:"exam-1",moduleIndex:2,module:{...module,answers:{"math-1":""}},
+  },"exam-1",2,"math-1",""),true);
+});
+

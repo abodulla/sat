@@ -3,6 +3,7 @@ import { isRW, startSetup, type Page } from "@/features/studio/model";
 import { dateToday } from "@/lib/client/format";
 import { toggleBookmark, setTaskCompletion } from "@/lib/domain/study";
 import type { MistakeReason } from "@/lib/domain/mistakes";
+import { CONCEPT_LESSONS } from "@/lib/domain/concepts";
 import type { Data, PracticeRecord, TestRecord, ReviewItem } from "@/lib/core";
 import {
   MATH_CATEGORIES,
@@ -23,6 +24,7 @@ import type { AccountRole } from "@/lib/roles";
 export function useStudioController() {
   const [tutorQuestion, setTutorQuestion] = useState<string | null>(null);
   const [agentFocus, setAgentFocus] = useState<{questionId: string; version: number} | null>(null);
+  const [conceptFocus,setConceptFocus]=useState<{lessonId:string;version:number}|null>(null);
   const [tutorContext, setTutorContext] = useState<
     "study" | "studio" | "methodology"
   >("study");
@@ -288,6 +290,16 @@ export function useStudioController() {
     setTutorQuestion(questionId ?? null);
     navigate("tutor");
   };
+  const openLessonForMistake=(lessonId:string)=>{
+    if(!CONCEPT_LESSONS.some(lesson=>lesson.id===lessonId)){
+      showToast("A matching lesson is unavailable.",true);
+      return;
+    }
+    setConceptFocus(previous=>({
+      lessonId,version:(previous?.version??0)+1,
+    }));
+    navigate("concepts");
+  };
   const openAgentForMistake = (questionId: string) => {
     if (!/^[a-zA-Z0-9_-]{1,120}$/.test(questionId)) {
       showToast("That reviewed question cannot be opened in the AI agent.", true);
@@ -331,6 +343,8 @@ export function useStudioController() {
     activeTrack,
     openAgentForMistake,
     agentFocus,
+    openLessonForMistake,
+    conceptFocus,
     openTutor,
     tutorContext,
     saveBookmark,

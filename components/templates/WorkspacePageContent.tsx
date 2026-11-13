@@ -122,6 +122,7 @@ export function WorkspacePageContent({
                 )}
                 {page === "concepts" && (
                   <ConceptLibraryPanel
+                    initialFocus={controller.conceptFocus}
                     data={data}
                     onChange={controller.changeData}
                     onToast={controller.showToast}

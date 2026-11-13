@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BookOpenCheck, CheckCircle2, ChevronRight, RotateCcw, Search, Target } from "lucide-react";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import {
@@ -17,6 +17,7 @@ type Props = {
   onChange: (update: (previous: Data) => Data) => void;
   onToast: (message: string, error?: boolean) => void;
   onFocus: (category: string) => void;
+  initialFocus?: {lessonId:string;version:number}|null;
 };
 
 function LessonCheck({
@@ -105,11 +106,20 @@ function LessonCheck({
   );
 }
 
-export function ConceptLibraryPanel({ data, onChange, onToast, onFocus }: Props) {
+export function ConceptLibraryPanel({ data, onChange, onToast, onFocus, initialFocus }: Props) {
   const [section, setSection] = useState<"all" | "rw" | "math">("all");
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string>(CONCEPT_LESSONS[0].id);
+  useEffect(()=>{
+    if(!initialFocus)return;
+    const lesson=CONCEPT_LESSONS.find(item=>item.id===initialFocus.lessonId);
+    if(!lesson)return;
+    setSection(lesson.section);
+    setCategory(lesson.category);
+    setQuery("");
+    setSelectedId(lesson.id);
+  },[initialFocus?.lessonId,initialFocus?.version]);
   const progress = data.conceptProgress ?? [];
   const completed = new Set(progress.filter((record) => record.completedAt).map((record) => record.lessonId));
   const categories = useMemo(() =>

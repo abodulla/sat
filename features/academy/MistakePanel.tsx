@@ -1,15 +1,17 @@
 "use client";
 import { fmtDate, Head, Note } from "@/features/academy/shared";
-import { wrongAnswers } from "@/lib/academy";
+import { completedMistakes } from "@/lib/domain/completed-mistakes";
+import { CONCEPT_LESSONS } from "@/lib/domain/concepts";
 import type { Data, ReviewItem } from "@/lib/core";
 import type { MistakeReason } from "@/lib/domain/mistakes";
-import { ArrowRight, BrainCircuit } from "lucide-react";
+import { ArrowRight, BrainCircuit, BookOpenCheck } from "lucide-react";
 import { useState } from "react";
 export function MistakePanel({
   data,
   onFocus,
   onTutor,
   onAgent,
+  onLesson,
   onBookmark,
   onTag,
 }: {
@@ -18,15 +20,20 @@ export function MistakePanel({
   onTutor: (questionId: string) => void;
   onBookmark?: (question: ReviewItem) => void;
   onAgent?: (questionId: string) => void;
+  onLesson?: (lessonId: string) => void;
   onTag?: (questionId: string, reason: MistakeReason) => void;
 }) {
-  const wrong = wrongAnswers(data);
+  const wrong = completedMistakes(data);
   const [cat, setCat] = useState("all");
   const [show, setShow] = useState<string | null>(null);
   const filtered = wrong.filter(
     (x) => cat === "all" || x.review.category === cat,
   );
-  const counts = [...new Set(wrong.map((x) => x.review.category))];
+  const frequency = new Map<string, number>();
+  for (const item of wrong) frequency.set(item.review.category,
+    (frequency.get(item.review.category) ?? 0) + 1);
+  const counts = [...frequency.keys()].sort((a,b)=>
+    (frequency.get(b)??0)-(frequency.get(a)??0) || a.localeCompare(b));
   return (
     <>
       <Head
@@ -71,19 +78,21 @@ export function MistakePanel({
         </div>
         {filtered.length === 0 ? (
           <Note>
-            Your notebook fills automatically when you answer practice questions
-            incorrectly. Start a practice session to get your first review.
+            Your notebook fills after graded Practice Lab sessions or completed
+            SAT-style exams. Finish a practice session to get your first review.
           </Note>
         ) : (
           <div className="academy-stack">
-            {filtered.map(({ review: r, practice: p }, index) => (
+            {filtered.map(({ review: r, session }, index) => (
               <article
                 className="academy-question"
-                key={`${p.id}-${r.id}-${index}`}
+                key={`${session.id}-${r.id}-${index}`}
               >
                 <div className="academy-row">
                   <span className="tag">{r.category}</span>
-                  <small className="muted">{fmtDate(p.date)}</small>
+                  <small className="muted">
+                    {session.source==="sat-exam"?"Completed SAT exam":"Practice Lab"} · {fmtDate(session.date)}
+                  </small>
                 </div>
                 <h3>{r.prompt}</h3>
                 <div className="academy-answer wrong">
@@ -131,6 +140,14 @@ export function MistakePanel({
                       : "Save question"}
                   </button>
                 )}
+                {onLesson && CONCEPT_LESSONS.filter(
+                  lesson=>lesson.category===r.category && lesson.section===r.section,
+                ).slice(0,1).map(lesson=>(
+                  <button type="button" className="btn secondary small"
+                    key={lesson.id} onClick={()=>onLesson(lesson.id)}>
+                    <BookOpenCheck size={15}/> Study lesson: {lesson.title}
+                  </button>
+                ))}
                 {onAgent && (
                   <button
                     type="button"

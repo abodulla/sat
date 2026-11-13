@@ -9,11 +9,12 @@ export function MistakesView({
   focusPractice,
   openTutor,
   openAgentForMistake,
+  openLessonForMistake,
   saveBookmark,
   tagMistake,
 }: Pick<
   StudioViewProps,
-  "data" | "focusPractice" | "openTutor" | "openAgentForMistake" | "saveBookmark" | "tagMistake"
+  "data" | "focusPractice" | "openTutor" | "openAgentForMistake" | "openLessonForMistake" | "saveBookmark" | "tagMistake"
 >) {
   return (
     <>
@@ -24,6 +25,7 @@ export function MistakesView({
       onFocus={focusPractice}
       onTutor={(id) => openTutor("study", id)}
       onAgent={openAgentForMistake}
+      onLesson={openLessonForMistake}
       onBookmark={saveBookmark}
       onTag={tagMistake}
     />

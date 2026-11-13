@@ -65,6 +65,8 @@ export interface ClassroomSubmission {
   alias: string;
   teacherFeedback?: string;
   feedbackUpdatedAt?: string;
+  /** Unique generation for optimistic concurrency of private instructor feedback. */
+  feedbackRevision?: string;
   teacherRubric?: RubricAssessment;
 }
 export interface Classroom {

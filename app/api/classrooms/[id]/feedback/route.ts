@@ -15,7 +15,9 @@ export async function POST(
   if(!user)return fail("Sign in to continue.",401);
   const {id}=await params;
   const input=await body(req);
-  const feedback=await saveSubmissionFeedback(id,user,String(input.submissionId ?? ""),input.feedback);
+  const feedback=await saveSubmissionFeedback(
+   id,user,String(input.submissionId ?? ""),input.feedback,input.expectedFeedbackRevision,
+  );
   return json({feedback});
  } catch(error) {
   return fail(error instanceof Error ? error.message : "Could not save feedback.",

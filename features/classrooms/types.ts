@@ -43,6 +43,7 @@ export interface StudentSubmission {
   alias: string;
   teacherFeedback?: string;
   feedbackUpdatedAt?: string;
+  feedbackRevision?: string;
   teacherRubric?: RubricAssessment;
 }
 export interface ClassroomMember {

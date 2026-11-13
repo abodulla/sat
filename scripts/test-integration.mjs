@@ -1402,9 +1402,22 @@ try {
     body:{submissionId:submission.submission.id,feedback:"Not my student"},
   });
   await request(`/api/classrooms/${room.id}/feedback`, {
-    method: "POST",user:"teacher",
-    body:{submissionId:submission.submission.id,feedback:"Review the algebra rule."},
+    method: "POST",user:"teacher",status:428,
+    body:{submissionId:submission.submission.id,feedback:"Missing version cannot save"},
   });
+  await request(`/api/classrooms/${room.id}/feedback`, {
+    method: "POST",user:"teacher",status:400,
+    body:{submissionId:submission.submission.id,feedback:"Invalid version",
+      expectedFeedbackRevision:"invalid"},
+  });
+  const firstFeedback=await request(`/api/classrooms/${room.id}/feedback`, {
+    method: "POST",user:"teacher",
+    body:{submissionId:submission.submission.id,feedback:"Review the algebra rule.",
+      expectedFeedbackRevision:null},
+  });
+  assert.match(firstFeedback.feedback.feedbackRevision,
+    /^[0-9a-f]{8}-[0-9a-f-]{27}$/i,
+    "First feedback save must issue a unique revision.");
   const withFeedback=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room;
   assert.equal(withFeedback.submissions[0].teacherFeedback,"Review the algebra rule.");
   const providedReport=await fileRequest(reportUrl+"?status=submitted&feedbackStatus=provided",{user:"teacher"});
@@ -1417,6 +1430,42 @@ try {
   assert.equal(resultWithTeacher.withFeedback,1);
   assert.equal(resultWithTeacher.results[0].teacherFeedback,"Review the algebra rule.");
   assert.ok(submission.submission.review.every((q) => q.explanation));
+  const originalFeedbackRevision=firstFeedback.feedback.feedbackRevision;
+  await request(`/api/classrooms/${room.id}/feedback`,{
+    method:"POST",user:"teacher",status:409,
+    body:{submissionId:submission.submission.id,
+      feedback:"Outdated teacher edit must not overwrite current feedback",
+      expectedFeedbackRevision:null},
+  });
+  const updatedFeedback=await request(`/api/classrooms/${room.id}/feedback`,{
+    method:"POST",user:"teacher",
+    body:{submissionId:submission.submission.id,
+      feedback:"Review the algebra rule and show the second step.",
+      expectedFeedbackRevision:originalFeedbackRevision},
+  });
+  assert.notEqual(updatedFeedback.feedback.feedbackRevision,originalFeedbackRevision);
+  const repeatedFeedback=await request(`/api/classrooms/${room.id}/feedback`,{
+    method:"POST",user:"teacher",
+    body:{submissionId:submission.submission.id,
+      feedback:"Review the algebra rule and show the second step.",
+      expectedFeedbackRevision:originalFeedbackRevision},
+  });
+  assert.equal(repeatedFeedback.feedback.feedbackRevision,
+    updatedFeedback.feedback.feedbackRevision,
+    "A retried successful feedback request must be idempotent.");
+  await request(`/api/classrooms/${room.id}/feedback`,{
+    method:"POST",user:"teacher",status:409,
+    body:{submissionId:submission.submission.id,
+      feedback:"Another outdated overwrite",
+      expectedFeedbackRevision:originalFeedbackRevision},
+  });
+  const refreshedStudentFeedback=await request("/api/dashboard/student-results",{user:"student"});
+  assert.equal(refreshedStudentFeedback.results[0].teacherFeedback,
+    "Review the algebra rule and show the second step.",
+    "The student sees the current feedback, not a stale instructor draft.");
+  assert.equal((await request("/api/classrooms/"+room.id,{user:"teacher"}))
+    .room.submissions[0].teacherRubric.total,13,
+    "Updating written feedback must not alter the rubric grade.");
   const retransmitted=await request(`/api/classrooms/${room.id}/attempt`, {
     method: "POST",
     user: "student",
@@ -1428,7 +1477,7 @@ try {
   });
   assert.equal(retransmitted.submission.id,submission.submission.id,
     "A duplicate quiz request must return the original grade, not create a new one.");
-  assert.equal(retransmitted.submission.teacherFeedback,"Review the algebra rule.",
+  assert.equal(retransmitted.submission.teacherFeedback,"Review the algebra rule and show the second step.",
     "Idempotent response includes the latest teacher feedback.");
   const reviewedQuestion = submission.submission.review[0];
   workspace.bookmarks = [

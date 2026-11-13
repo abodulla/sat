@@ -274,6 +274,54 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("heading",{name:"Graded submission"}).waitFor();
     await student.getByText("Good effort on the original SAT quiz.", { exact: false }).waitFor();
 
+    // Two authenticated teacher tabs editing the same submission must not
+    // replace one another. Keep the first tab's draft visible until review.
+    const feedbackRow=teacher.locator('[aria-label="Instructor feedback"]')
+      .locator(".academy-question").filter({hasText:quizTitle});
+    await feedbackRow.getByRole("button",{name:"Edit feedback"}).click();
+    const staleDraft="This unsaved teacher note must not overwrite another tab.";
+    await feedbackRow.getByRole("textbox",{name:"Feedback to student"}).fill(staleDraft);
+    const remoteFeedback=await teacher.evaluate(async({roomName})=>{
+      const roomsResponse=await fetch("/api/classrooms",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      if(!roomsResponse.ok)throw Error("Could not find owned classroom.");
+      const owned=(await roomsResponse.json()).classrooms.find(
+        r=>r.name===roomName&&r.role==="teacher");
+      if(!owned)throw Error("Owned classroom not found.");
+      const roomResponse=await fetch("/api/classrooms/"+owned.id,{
+        headers:{"X-SAT-Request":"1"},cache:"no-store",
+      });
+      const room=(await roomResponse.json()).room;
+      const original=room.submissions[0];
+      const response=await fetch("/api/classrooms/"+owned.id+"/feedback",{
+        method:"POST",credentials:"same-origin",
+        headers:{"Content-Type":"application/json","X-SAT-Request":"1"},
+        body:JSON.stringify({
+          submissionId:original.id,
+          feedback:"Second teacher tab saved this newer feedback.",
+          expectedFeedbackRevision:original.feedbackRevision??null,
+        }),
+      });
+      const result=await response.json();
+      if(!response.ok)throw Error(result.error||"Remote feedback save failed.");
+      return result.feedback;
+    },{roomName});
+    assert.ok(remoteFeedback.feedbackRevision);
+    await feedbackRow.getByRole("button",{name:"Save feedback"}).click();
+    await feedbackRow.getByRole("alert").getByText(
+      "Feedback was updated in another tab",{exact:false}).waitFor();
+    assert.equal(await feedbackRow.getByRole("textbox",{name:"Feedback to student"}).inputValue(),
+      staleDraft,"Conflicting feedback saves must preserve unsaved instructor text.");
+    assert.equal(await feedbackRow.getByRole("button",{name:"Save feedback"}).isDisabled(),true);
+    teacher.once("dialog",dialog=>{void dialog.accept();});
+    await feedbackRow.getByRole("button",{name:"Discard draft and reload latest feedback"}).click();
+    await feedbackRow.getByRole("textbox",{name:"Feedback to student"})
+      .waitFor();
+    assert.equal(await feedbackRow.getByRole("textbox",{name:"Feedback to student"}).inputValue(),
+      "Second teacher tab saved this newer feedback.");
+    await feedbackRow.getByRole("button",{name:"Cancel"}).click();
+
     // Timed classroom acceptance: after one answer is saved, the clock
     // expires. The first automatic submission fails, but the browser must
     // retry within the one-minute grace window without a manual click.

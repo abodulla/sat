@@ -161,7 +161,8 @@ export async function createClassroom(
 }
 /** Only the owning instructor can annotate a submitted attempt. */
 export async function saveSubmissionFeedback(
-  id: string, user: Account, submissionId: string, feedback: unknown
+  id: string, user: Account, submissionId: string, feedback: unknown,
+  expectedFeedbackRevision: unknown,
 ) {
   if (typeof submissionId !== "string" || !/^[a-f\d-]{36}$/i.test(submissionId))
     throw new ApplicationError("Invalid submission.", 400);
@@ -170,11 +171,28 @@ export async function saveSubmissionFeedback(
     requireClassroomOwner(room, user);
     const item = room.submissions.find((s) => s.id === submissionId);
     if (!item) throw new ApplicationError("Submission not found.", 404);
+    if (expectedFeedbackRevision === undefined)
+      throw new ApplicationError("Reload this submission before updating feedback.", 428);
+    if(expectedFeedbackRevision !== null &&
+       (typeof expectedFeedbackRevision !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(expectedFeedbackRevision)))
+      throw new ApplicationError("Invalid feedback revision.",400);
+    // Replaying a lost successful response must not create a new revision.
+    if (item.teacherFeedback === value) return {
+      changed:false,
+      result:{id:item.id,teacherFeedback:value,feedbackUpdatedAt:item.feedbackUpdatedAt,
+        feedbackRevision:item.feedbackRevision??null},
+    };
+    if((item.feedbackRevision??null)!==expectedFeedbackRevision)
+      throw new ApplicationError(
+        "Instructor feedback changed in another tab. Review the latest version before saving.",409);
     item.teacherFeedback = value;
     item.feedbackUpdatedAt = new Date().toISOString();
+    item.feedbackRevision = randomUUID();
     return {
       changed: true,
-      result: { id: item.id, teacherFeedback: value, feedbackUpdatedAt: item.feedbackUpdatedAt },
+      result: {id:item.id,teacherFeedback:value,feedbackUpdatedAt:item.feedbackUpdatedAt,
+        feedbackRevision:item.feedbackRevision},
     };
   });
 }

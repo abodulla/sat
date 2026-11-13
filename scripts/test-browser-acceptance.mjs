@@ -664,7 +664,9 @@ export async function runSatBrowserAcceptance({
     // The finished Practice Lab mistake now has a direct route to a matching
     // original lesson and to exact-question AI investigation. Neither requires
     // a model call or exposes unfinished exam answers.
-    await restorePage.getByRole("button",{name:"Mistake Notebook",exact:true}).click();
+    const restoreNav=restorePage.getByRole("navigation",{name:"Main navigation"});
+    await restoreNav.getByRole("button",{name:"MORE TOOLS"}).click();
+    await restoreNav.getByRole("button",{name:"Mistake Notebook",exact:true}).click();
     await restorePage.getByRole("heading",{name:"Mistake Notebook"}).waitFor();
     const reviewedMistake=restorePage.locator(".academy-question")
       .filter({hasText:"Which word best fits the writer's intended meaning?"});

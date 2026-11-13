@@ -112,3 +112,24 @@ test("leaderboard includes opted-in submissions only", () => {
   assert.equal(board.length, 1);
   assert.equal(board[0].alias, "MathStar");
 });
+
+test("smart study planner prioritizes unresolved SAT exam mistakes",()=>{
+  const data=emptyData();
+  data.mockExams=[{
+    id:"completed-exam",startedAt:"2026-10-01T10:00:00Z",
+    completedAt:"2026-10-01T12:00:00Z",
+    correct:0,total:1,seconds:7200,
+    modules:[{
+      index:0,title:"Math module",section:"math",
+      correct:0,total:1,seconds:7200,timedOut:false,
+      review:[{id:"q1",section:"math",category:"Algebra",
+        passage:"",prompt:"Find x",options:["1","2","3","4"],
+        correct:1,selected:0,explanation:"Solve the equation",
+        isCorrect:false}],
+    }],
+  }];
+  const plan=personalizedPlan(data);
+  assert.equal(plan[0].category,"Algebra");
+  assert.equal(plan[1].category,"Algebra");
+  assert.equal(plan.reduce((sum,item)=>sum+item.minutes,0),60);
+});

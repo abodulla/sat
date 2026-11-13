@@ -48,3 +48,54 @@ export function completedMistakes(
     a.session.id.localeCompare(b.session.id) ||
     a.review.id.localeCompare(b.review.id));
 }
+
+
+/** Filters only the already-completed, learner-visible mistake feed. */
+export type MistakeSourceFilter = "all" | CompletedMistake["session"]["source"];
+export type MistakeSectionFilter = "all" | "rw" | "math";
+export type MistakeNotebookFilters = {
+  category: string;
+  section: MistakeSectionFilter;
+  source: MistakeSourceFilter;
+  query: string;
+};
+
+export function filterCompletedMistakes(
+  entries: readonly CompletedMistake[],
+  filters: MistakeNotebookFilters,
+): CompletedMistake[] {
+  const search = filters.query.trim().toLocaleLowerCase();
+  return entries.filter(({ review, session }) =>
+    (filters.category === "all" || review.category === filters.category) &&
+    (filters.section === "all" || review.section === filters.section) &&
+    (filters.source === "all" || session.source === filters.source) &&
+    (!search || review.prompt.toLocaleLowerCase().includes(search))
+  );
+}
+
+export function summarizeCompletedMistakes(entries: readonly CompletedMistake[]) {
+  return {
+    totalQuestions: entries.length,
+    sessions: new Set(entries.map(({ session }) => session.source + ":" + session.id)).size,
+    examMistakes: entries.filter(({ session }) => session.source === "sat-exam").length,
+    practiceMistakes: entries.filter(({ session }) => session.source === "practice").length,
+  };
+}
+
+/** Clamps stale page indices after filters or incoming workspace data change. */
+export function paginateCompletedMistakes<T>(
+  entries: readonly T[],
+  requestedPage: number,
+  pageSize = 10,
+): { entries: T[]; page: number; pageCount: number } {
+  const size = Number.isFinite(pageSize) ? Math.max(1, Math.floor(pageSize)) : 10;
+  const pageCount = Math.max(1, Math.ceil(entries.length / size));
+  const page = Number.isFinite(requestedPage)
+    ? Math.min(pageCount, Math.max(1, Math.floor(requestedPage)))
+    : 1;
+  return {
+    entries: entries.slice((page - 1) * size, page * size),
+    page,
+    pageCount,
+  };
+}

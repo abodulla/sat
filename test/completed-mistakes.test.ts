@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { emptyData } from "../lib/core.ts";
-import { completedMistakes } from "../lib/domain/completed-mistakes.ts";
+import { completedMistakes, filterCompletedMistakes, paginateCompletedMistakes, summarizeCompletedMistakes } from "../lib/domain/completed-mistakes.ts";
 import type { ReviewItem } from "../lib/domain/types.ts";
 
 const answer=(id:string,isCorrect:boolean):ReviewItem=>({
@@ -57,3 +57,48 @@ test("malformed or non-completed histories never produce a notebook item",()=>{
   }];
   assert.deepEqual(completedMistakes(data),[]);
 });
+
+test("notebook filters completed results by SAT section, source, topic, and question text", () => {
+  const data = emptyData();
+  const algebra = { ...answer("exam-math", false), section: "math" as const, category: "Algebra", prompt: "Solve the linear equation." };
+  data.mockExams = [{
+    id: "exam", startedAt: "2026-11-10T10:00:00Z", completedAt: "2026-11-10T12:00:00Z",
+    correct: 0, total: 1, seconds: 200,
+    modules: [{ index: 0, title: "Math", section: "math", correct: 0, total: 1, seconds: 200, timedOut: false, review: [algebra] }],
+  }];
+  data.practices = [{
+    id: "practice", date: "2026-11-11T12:00:00Z",
+    section: "rw", category: "Craft & Structure", correct: 0, total: 1, seconds: 35,
+    categoryStats: {}, answers: {}, questionIds: ["practice-rw"], review: [answer("practice-rw", false)],
+  }];
+  const entries = completedMistakes(data);
+  assert.deepEqual(summarizeCompletedMistakes(entries), {
+    totalQuestions: 2, sessions: 2, examMistakes: 1, practiceMistakes: 1,
+  });
+  assert.deepEqual(
+    filterCompletedMistakes(entries, {
+      source: "sat-exam", section: "math", category: "Algebra", query: " LINEAR ",
+    }).map(({review}) => review.id),
+    ["exam-math"],
+  );
+  assert.deepEqual(filterCompletedMistakes(entries, {
+    source: "practice", section: "math", category: "all", query: "",
+  }), []);
+  assert.equal(filterCompletedMistakes(entries, {
+    source: "all", section: "all", category: "all", query: "sentence",
+  }).length, 1);
+});
+
+test("mistake notebook page navigation stays bounded and never repeats an item", () => {
+  const entries = Array.from({ length: 23 }, (_, index) => "mistake-" + index);
+  assert.deepEqual(paginateCompletedMistakes(entries, 1), {
+    entries: entries.slice(0, 10), page: 1, pageCount: 3,
+  });
+  assert.deepEqual(paginateCompletedMistakes(entries, 2).entries, entries.slice(10, 20));
+  assert.deepEqual(paginateCompletedMistakes(entries, 99), {
+    entries: entries.slice(20), page: 3, pageCount: 3,
+  });
+  assert.equal(paginateCompletedMistakes(entries, Number.NaN).page, 1);
+  assert.deepEqual(paginateCompletedMistakes([], 2), { entries: [], page: 1, pageCount: 1 });
+});
+

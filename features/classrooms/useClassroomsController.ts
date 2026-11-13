@@ -1,5 +1,6 @@
 "use client";
 import type { AssignmentKind, Difficulty } from "@/lib/academy";
+import { confirmedClassroomAnswerSave } from "@/lib/domain/classroom-answer-drafts";
 import { request as api } from "@/lib/client/api";
 import {
   classroomSubmissionWindowClosed, classroomSubmitRetryDelay,
@@ -56,6 +57,7 @@ export function useClassroomsController({
     [alias, setAlias] = useState("Learner");
   const responseDraft = useRef<Record<string,number>>({});
   const answerSaveQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const failedQuizAnswers = useRef(new Map<string, number>());
   const autoSubmitKey = useRef("");
   const submitting = useRef(false);
   const [bankQuestionIds, setBankQuestionIds] = useState<string[]>([]);
@@ -338,6 +340,7 @@ export function useClassroomsController({
       responseDraft.current = { ...(res.answers??{}) };
       setResponses(responseDraft.current);
       answerSaveQueue.current = Promise.resolve();
+      failedQuizAnswers.current.clear();
       setAnswerSaveError("");
       setAnswerSavesPending(0);
       setTimedSubmitError("");
@@ -354,20 +357,36 @@ export function useClassroomsController({
   const chooseAnswer = (questionId:string, answer:number) => {
     if(!room || !activity || busy || remaining===0 ||
       !activity.questions.some(question=>question.id===questionId))return;
-    // Synchronous draft captures consecutive clicks before React rerenders.
+    // The local draft updates immediately, while server confirmation remains separate.
     responseDraft.current={...responseDraft.current,[questionId]:answer};
     setResponses(responseDraft.current);
+    failedQuizAnswers.current.delete(questionId);
+    setAnswerSaveError(failedQuizAnswers.current.size
+      ? "Some answers are not yet saved. Choose those answers again to retry." : "");
     setAnswerSavesPending(n=>n+1);
     const roomId=room.id,assignmentId=activity.assignment.id;
-    // Serializing patches also protects rapid edits of the SAME question.
-    const pending=answerSaveQueue.current.catch(()=>{}).then(()=>api(
-      `/api/classrooms/${roomId}/attempt`,"POST",{
-        action:"save",assignmentId,questionId,answer,
-      },
-    ));
+    // Serialize writes; skip stale queued edits to the same question.
+    const pending=answerSaveQueue.current.catch(()=>{}).then(async()=>{
+      if(responseDraft.current[questionId]!==answer)return;
+      const result=await api<unknown>(
+        `/api/classrooms/${roomId}/attempt`,"POST",{
+          action:"save",assignmentId,questionId,answer,
+        },{timeoutMs:10_000},
+      );
+      if(!confirmedClassroomAnswerSave(result,questionId,answer))
+        throw Error("The quiz server did not confirm your latest answer.");
+    });
     answerSaveQueue.current=pending;
-    void pending.catch((error:Error)=>{
-      setAnswerSaveError("Some quiz answers could not be saved to the server. Keep this page open and submit before the deadline.");
+    void pending.then(()=>{
+      if(responseDraft.current[questionId]!==answer)return;
+      failedQuizAnswers.current.delete(questionId);
+      setAnswerSaveError(failedQuizAnswers.current.size
+        ? "Some answers are not yet saved. Choose those answers again to retry." : "");
+    }).catch((error:Error)=>{
+      // An older failed save must not mark a newer answer as unsaved.
+      if(responseDraft.current[questionId]!==answer)return;
+      failedQuizAnswers.current.set(questionId,answer);
+      setAnswerSaveError("Some answers are not yet saved. Choose those answers again to retry.");
       onToast(error.message,true);
     }).finally(()=>setAnswerSavesPending(n=>Math.max(0,n-1)));
   };
@@ -397,6 +416,7 @@ export function useClassroomsController({
       });
       setActivity(null);
       responseDraft.current={};
+      failedQuizAnswers.current.clear();
       autoSubmitKey.current="";
       setTimedSubmitError("");
       setTimedRetry({attempts:0,retryAt:0});

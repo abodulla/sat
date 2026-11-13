@@ -50,7 +50,8 @@ export function ClassroomAttempt({
           {" "}/ {activity.questions.length} answered
         </span>
         <span className="muted" role="status">
-          {answerSaveError?"Some answers not yet saved":answerSavesPending>0?"Saving quiz answers…":"Answers saved as you work"}
+          {answerSaveError?"Some answers not yet saved":answerSavesPending>0?"Saving quiz answers…":
+            Object.keys(responses).length>0?"Answer changes confirmed":"Ready to save answers"}
         </span>
         <span className={`academy-clock ${remaining < 60 ? "danger" : ""}`}>
           <Timer size={16} /> {secs(remaining)}

@@ -30,3 +30,19 @@ export function assertCompleteClassroomQuestionSet(actual: number, requested: nu
   if (actual !== requested)
     throw Error("Not enough matching SAT questions. Reduce the question count, change difficulty, or add teacher questions.");
 }
+
+/** HTTP 200 does not prove a classroom answer was stored. Only the exact
+ * assigned question + choice acknowledgement can mark this edit saved.
+ */
+export function confirmedClassroomAnswerSave(
+  response: unknown, questionId: string, answer: number,
+): boolean {
+  if (!response || typeof response !== "object" || Array.isArray(response))
+    return false;
+  const saved = (response as {saved?: unknown}).saved;
+  if (!saved || typeof saved !== "object" || Array.isArray(saved))
+    return false;
+  const item = saved as Record<string, unknown>;
+  return item.questionId === questionId && item.answer === answer;
+}
+

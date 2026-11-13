@@ -12,12 +12,14 @@ export async function request<T>(
   url: string,
   method = "GET",
   payload?: unknown,
-  options: { fallbackError?: string; fetcher?: typeof fetch } = {},
+  options: { fallbackError?: string; fetcher?: typeof fetch; timeoutMs?: number } = {},
 ): Promise<T> {
   const response = await (options.fetcher ?? fetch)(url, {
     method,
     credentials: "same-origin",
     cache: "no-store",
+    ...(options.timeoutMs && Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
+      ? {signal: AbortSignal.timeout(options.timeoutMs)} : {}),
     headers: {
       "X-SAT-Request": "1",
       ...(payload === undefined ? {} : { "Content-Type": "application/json" }),

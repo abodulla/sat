@@ -547,8 +547,27 @@ export async function runSatBrowserAcceptance({
         " Alerts: "+JSON.stringify(prompts.slice(0,5)));
     }
 
+    // Manual submission is a separate, explicit action. This verifies
+    // that reviewing an unanswered module never submits prematurely, but
+    // confirming it advances to the server-enforced SAT break.
+    await student.getByRole("button",{name:"Submit module",exact:true}).click();
+    const finalCheckpoint=student.getByRole("region",{name:"Review module before submission"});
+    await finalCheckpoint.getByRole("heading",{name:"Review before submitting"}).waitFor();
+    assert.match(await finalCheckpoint.innerText(),/unanswered/i);
+    const confirmedSubmit=student.waitForResponse(response=>
+      response.url().includes("/api/exams/") &&
+      response.request().method()==="POST" &&
+      response.request().postData()?.includes('"action":"submit"') &&
+      response.status()===200,
+    );
+    await finalCheckpoint.getByRole("button",{name:"Confirm submit module"}).click();
+    assert.equal((await confirmedSubmit).status(),200,
+      "Explicit confirmation must submit the SAT module to the server.");
+    await student.getByRole("region",{name:"Scheduled exam break"}).waitFor({timeout:20000});
+    await student.getByRole("heading",{name:"10-minute break before Math"}).waitFor();
+
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
-    console.log("PASS: Chromium student request, instructor approval, SAT quiz answer recovery, grading, feedback, and SAT-length exam reload.");
+    console.log("PASS: Chromium classroom workflows, SAT exam answer recovery, review checkpoint, confirmed submission and timed retries.");
   } finally {
     for (const context of contexts) await context.close().catch(() => {});
     await browser.close();

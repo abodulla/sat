@@ -465,6 +465,36 @@ export async function runSatBrowserAcceptance({
     assert.equal(restoredWorkspace.tasks[0].title,
       "Review evidence in original SAT passages");
 
+    // The direct cloud recovery UI must preview the actual verified daily
+    // snapshot and perform a revision-checked server restore, not just import
+    // a file and hope that a delayed autosave succeeds.
+    await restorePage.getByLabel("Your target SAT score").fill("1510");
+    await restorePage.getByRole("button",{name:"Save profile"}).click();
+    await restorePage.waitForFunction(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      return response.ok && (await response.json()).data?.target===1510;
+    },null,{timeout:20000,polling:500});
+    await restorePage.getByRole("button",{name:"Preview backup"}).first().click();
+    const restorePreview=restorePage.getByRole("region",{name:"Backup restore preview"});
+    await restorePreview.getByText("Snapshot from", {exact:false}).waitFor();
+    assert.match(await restorePreview.innerText(),/Backup: 1350/);
+    assert.match(await restorePreview.innerText(),/Current: 1510/);
+    const restoreButton=restorePreview.getByRole("button",{name:"Restore this backup"});
+    assert.equal(await restoreButton.isDisabled(),true,
+      "Destructive recovery must require an explicit confirmation.");
+    await restorePreview.getByLabel("Type RESTORE to confirm replacement")
+      .fill("RESTORE");
+    await restoreButton.click();
+    await restorePage.waitForFunction(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      return response.ok && (await response.json()).data?.target===1350;
+    },null,{timeout:20000,polling:500});
+    assert.equal(await restorePage.getByLabel("Your target SAT score").inputValue(),"1350");
+
     // Mobile viewport acceptance: a student must be able to reach settings,
     // use the menu, and view SAT sections without horizontal page overflow.
     await restorePage.setViewportSize({width:390,height:844});

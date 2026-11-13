@@ -236,7 +236,8 @@ export async function updateMockExam(
           session.moduleStartedAt = new Date().toISOString();
           return { replacement: session, value: view(session) };
         }
-        if (input.action !== "save" && input.action !== "save-one" && input.action !== "submit")
+        if (input.action !== "save" && input.action !== "save-one" &&
+            input.action !== "recover-one" && input.action !== "submit")
           throw Error("Unknown exam action.");
         if (session.breakUntil)
           throw Error("Finish the scheduled break and resume Math first.");
@@ -253,15 +254,23 @@ export async function updateMockExam(
             if (!item) throw Error("Exam question is unavailable.");
             return item;
           });
-          if (input.action === "save-one") {
-            // Patch only the selected question. Sending a stale whole-module
-            // snapshot from another tab must not erase unrelated saved answers.
-            // Reuse the strict bank-based validator; clients cannot create IDs
-            // or submit keys for hidden/unassigned questions.
+          if (input.action === "save-one" || input.action === "recover-one") {
+            // Patch just one assigned question; never erase other saved answers.
             const changed = validateExamAnswers(assigned, [{
               id: input.questionId,
               answer: input.answer,
             }]);
+            if (input.action === "recover-one") {
+              // Browser recovery is conditional: it cannot overwrite a newer
+              // answer from another tab after the recovery prompt was shown.
+              // Absence of expectedAnswer explicitly means "previously blank".
+              const questionId = input.questionId as string;
+              const wasSaved = Object.hasOwn(session.answers, questionId);
+              const expectedSaved = Object.hasOwn(input, "expectedAnswer");
+              if (wasSaved !== expectedSaved ||
+                  (wasSaved && session.answers[questionId] !== input.expectedAnswer))
+                throw Error("Saved exam answer changed in another tab. Review the latest server copy before restoring.");
+            }
             session.answers = { ...session.answers, ...changed };
           } else {
             // Older clients may send a full snapshot. During submission,
@@ -274,7 +283,8 @@ export async function updateMockExam(
               : checked;
           }
         }
-        if ((input.action === "save" || input.action === "save-one") && now >= deadline)
+        if ((input.action === "save" || input.action === "save-one" ||
+             input.action === "recover-one") && now >= deadline)
           return { value: view(session) };
         // Late payloads cannot change answers. Only answers saved before the deadline are graded.
         if (input.action === "submit") {

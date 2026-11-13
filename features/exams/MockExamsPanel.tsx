@@ -227,14 +227,14 @@ export function MockExamsPanel(props: Props) {
         )}
         {recovery && module && (
           <section className="card" role="alert" aria-label="Recover exam answers">
-            <h3>Unsynced answers found in this browser</h3>
+            <h3>Unsynced answer changes found in this browser</h3>
             <p className="muted">
-              This browser has {recovery.items.length} answer{recovery.items.length===1?"":"s"}
-              {" "}that differ from the exam server. Choose which copy to use before
-              continuing. We won't overwrite saved answers automatically.
+              This browser has {recovery.items.length} answer change{recovery.items.length===1?"":"s"}
+              {" "}that differ from the exam server, including answers you may have cleared.
+              Choose which copy to use before continuing. We won't overwrite saved answers automatically.
               {recovery.items.some(item=>item.replacesSavedAnswer)
-                ? " Some server answers are already filled and may be replaced if you restore."
-                : " These answers are missing from the server's saved copy."}
+                ? " Some server answers are already filled and may be replaced or cleared if you restore."
+                : " These responses have not reached the server."}
             </p>
             <div className="exam-question-actions">
               <button className="btn primary" type="button" disabled={busy||remaining===0}

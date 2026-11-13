@@ -66,14 +66,25 @@ export function findExamRecoveryCandidates(
   browserAnswers: Readonly<Record<string, number | string>>,
 ): ExamRecoveryCandidate[] {
   return questions.flatMap(question => {
+    // A missing property means the browser has no local change to recover;
+    // it must never be interpreted as an intentional cleared response.
+    if (!Object.hasOwn(browserAnswers, question.id)) return [];
     const browserAnswer = browserAnswers[question.id];
-    if (!isAnsweredExamQuestion(question, browserAnswer)) return [];
+    const answered = isAnsweredExamQuestion(question, browserAnswer);
+    const explicitlyCleared = question.answerType === "numeric"
+      ? typeof browserAnswer === "string" && browserAnswer.trim() === "" &&
+        browserAnswer.length <= 40
+      : browserAnswer === -1;
+    if (!answered && !explicitlyCleared) return [];
     if (question.answerType === "numeric" && (
       typeof browserAnswer !== "string" ||
       browserAnswer.length > 40 ||
       !/^[0-9+\-./\s]*$/.test(browserAnswer)
     )) return [];
     const serverAnswer = serverAnswers[question.id];
+    // A skip only matters when it would clear a real, saved answer.
+    if (explicitlyCleared && !isAnsweredExamQuestion(question, serverAnswer))
+      return [];
     if (browserAnswer === serverAnswer) return [];
     return [{
       questionId: question.id,

@@ -385,10 +385,14 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     try {
       await queue.current.catch(()=>{});
       for(const item of recovery.items){
+        const hadSavedAnswer = Object.hasOwn(exam.module.answers, item.questionId);
         await examRequest<MockExamView>(
           `/api/exams/${session.id}`,session.accessToken,{
-            action:"save-one",moduleIndex:recovery.moduleIndex,
+            action:"recover-one",moduleIndex:recovery.moduleIndex,
             questionId:item.questionId,answer:item.answer,
+            ...(hadSavedAnswer
+              ? {expectedAnswer:exam.module.answers[item.questionId]}
+              : {}),
           },
         );
       }
@@ -401,7 +405,28 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       receive(latest);
       current.current.onToast("Recovered browser answers were confirmed on the exam server.");
     }catch(error){
-      setError((error as Error).message);
+      const message=(error as Error).message;
+      // Conditional recovery can partially succeed before another tab edits
+      // the server. Refresh the preview without silently losing the local copy.
+      try {
+        const latest=await examRequest<MockExamView>(
+          `/api/exams/${session.id}`,session.accessToken,
+        );
+        const local=current.current.data.activeExam;
+        const candidates=local?.id===latest.id && latest.module &&
+          (local.moduleIndex??0)===latest.moduleIndex &&
+          Date.parse(latest.module.deadline)>Date.parse(latest.serverNow)
+          ? findExamRecoveryCandidates(
+              latest.module.questions,latest.module.answers,local.answers,
+            )
+          : [];
+        receive(latest,candidates.length>0);
+        if(candidates.length)
+          setRecovery({examId:latest.id,moduleIndex:latest.moduleIndex,items:candidates});
+      } catch {
+        // If offline, leave the recovery prompt and browser data intact.
+      }
+      setError(message);
     }finally{
       setBusy(false);
     }

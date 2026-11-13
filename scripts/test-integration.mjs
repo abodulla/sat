@@ -1759,9 +1759,24 @@ try {
       let patched = await examCall("GET");
       assert.equal(patched.module.answers[first],1);
       assert.equal(patched.module.answers[second],2);
-      await examCall("POST",{action:"save-one",moduleIndex,questionId:first,answer:3});
+      await examCall("POST",{action:"recover-one",moduleIndex,
+        questionId:first,answer:3,expectedAnswer:1});
       patched = await examCall("GET");
       assert.equal(patched.module.answers[first],3);
+      await examCall("POST",{action:"recover-one",moduleIndex,
+        questionId:first,answer:0,expectedAnswer:1},400);
+      await examCall("POST",{action:"recover-one",moduleIndex,
+        questionId:second,answer:-1},400);
+      patched = await examCall("GET");
+      assert.equal(patched.module.answers[first],3);
+      assert.equal(patched.module.answers[second],2,
+        "A recovery from an old tab must not overwrite newer saved answers.");
+      const third = exam.module.questions[2].id;
+      await examCall("POST",{action:"recover-one",moduleIndex,
+        questionId:third,answer:1});
+      await examCall("POST",{action:"recover-one",moduleIndex,
+        questionId:third,answer:3},400);
+      assert.equal((await examCall("GET")).module.answers[third],1);
       assert.equal(patched.module.answers[second],2,
         "Updating one SAT answer must never erase a separately saved answer.");
       await examCall("POST",{
@@ -1923,6 +1938,14 @@ try {
   await fullCall("POST", {action:"save-one",moduleIndex:2,
     questionId:sampleNumeric.id,answer:"1/4"});
   assert.equal((await fullCall("GET")).module.answers[sampleNumeric.id],"1/4");
+  await fullCall("POST",{action:"recover-one",moduleIndex:2,
+    questionId:sampleNumeric.id,answer:"",expectedAnswer:"1/4"});
+  assert.equal((await fullCall("GET")).module.answers[sampleNumeric.id],"",
+    "Explicitly clearing a Math response must be saved on the server.");
+  await fullCall("POST",{action:"recover-one",moduleIndex:2,
+    questionId:sampleNumeric.id,answer:"1/2",expectedAnswer:"1/4"},400);
+  await fullCall("POST",{action:"recover-one",moduleIndex:2,
+    questionId:sampleNumeric.id,answer:"1/4",expectedAnswer:""});
   await fullCall("POST", {action:"save-one",moduleIndex:2,
     questionId:sampleNumeric.id,answer:1},400);
   await fullCall("POST", {action:"save",moduleIndex:2,answers:[{id:sampleNumeric.id,answer:"1/4"}]});

@@ -98,3 +98,27 @@ test("SAT review shortcuts advance and wrap without mutating question indexes",(
   assert.equal(nextExamReviewIndex(original,3),7);
   assert.deepEqual(original,[7,2,7]);
 });
+
+test("SAT recovery offers explicitly cleared answers without deleting unrelated server choices",()=>{
+  const questions=[choice("rw-1"),choice("rw-2"),numeric];
+  const server={"rw-1":2,"rw-2":1,"math-1":"3/4"};
+  assert.deepEqual(findExamRecoveryCandidates(questions,server,{
+    "rw-1":-1,"math-1":"",
+  }),[
+    {questionId:"rw-1",answer:-1,replacesSavedAnswer:true},
+    {questionId:"math-1",answer:"",replacesSavedAnswer:true},
+  ]);
+  assert.deepEqual(findExamRecoveryCandidates(questions,server,{
+    "math-1":"  ",
+  }),[
+    {questionId:"math-1",answer:"  ",replacesSavedAnswer:true},
+  ]);
+  assert.deepEqual(findExamRecoveryCandidates(questions,{},{
+    "rw-1":-1,"math-1":"",
+  }),[]);
+  assert.deepEqual(findExamRecoveryCandidates(questions,server,{}),[],
+    "Missing browser keys must never clear saved answers.");
+  assert.deepEqual(findExamRecoveryCandidates(questions,server,{
+    "rw-1":null,"math-1":"<script>",
+  } as unknown as Record<string,number|string>),[]);
+});

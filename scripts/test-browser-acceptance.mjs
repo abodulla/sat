@@ -680,7 +680,7 @@ export async function runSatBrowserAcceptance({
     }).isVisible(),true);
     await restorePage.getByRole("button",{name:"Mistake Notebook",exact:true}).click();
     await reviewedMistake.getByRole("button",{
-      name:/Investigate with AI Agent/,
+      name:/Investigate this completed mistake with AI/,
     }).click();
     await restorePage.getByText(
       "Selected completed question: completed-practice-miss-1.",{exact:false},

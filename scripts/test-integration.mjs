@@ -1690,6 +1690,15 @@ try {
     "Regular practice retains its historical fallback behavior.");
   await request(practiceQuery + "&freshOnly=invalid", {status:400});
 
+  await request("/api/exams", {
+    method:"POST",status:401,body:{action:"start"},
+  });
+  await request("/api/exams", {
+    method:"POST",user:"teacher",status:403,body:{action:"start"},
+  });
+  await request("/api/exams", {
+    method:"POST",user:"admin",status:403,body:{action:"start"},
+  });
   const started = await request("/api/exams", {
     method: "POST",
     user: "student",
@@ -1739,6 +1748,30 @@ try {
     return result;
   };
   await examCall("GET", undefined, 404, "wrong-token");
+  const otherHeaders = {
+    "content-type":"application/json",
+    "x-sat-request":"1",
+    origin:base,
+    "x-exam-token":started.accessToken,
+  };
+  for (const [user,status] of [
+    ["guest",401],["pending-student",404],["teacher",403],["admin",403],
+  ]) {
+    const headers={...otherHeaders,cookie:cookieJars.get(user)??""};
+    const deniedRead=await fetch(base+"/api/exams/"+examId,{headers});
+    assert.equal(deniedRead.status,status,
+      "A different account must not read an active SAT exam.");
+    const deniedWrite=await fetch(base+"/api/exams/"+examId,{
+      method:"POST",headers,
+      body:JSON.stringify({action:"save-one",moduleIndex:0,
+        questionId:started.exam.module.questions[0].id,answer:2}),
+    });
+    assert.equal(deniedWrite.status,status,
+      "A different account must not edit an active SAT exam.");
+  }
+  assert.equal((await examCall("GET")).module.answers[
+    started.exam.module.questions[0].id],undefined);
+  assert.equal(Object.hasOwn(started.exam,"ownerId"),false);
   let exam = started.exam;
   for (let moduleIndex = 0; moduleIndex < 4; moduleIndex++) {
     assert.equal(exam.moduleIndex, moduleIndex);
@@ -1904,6 +1937,7 @@ try {
         "x-sat-request": "1",
         origin: base,
         "x-exam-token": full.accessToken,
+        cookie: cookieJars.get("student"),
       },
       ...(action ? { body: JSON.stringify(action) } : {}),
     });
@@ -1981,6 +2015,7 @@ try {
         "x-sat-request": "1",
         origin: base,
         "x-exam-token": adaptive.accessToken,
+        cookie: cookieJars.get("student"),
       },
       body: JSON.stringify(action),
     });

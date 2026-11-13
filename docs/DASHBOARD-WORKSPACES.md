@@ -27,3 +27,14 @@ Admin management is handled by `GET/POST /api/admin/users`. The authorized admin
 ## Current limitations
 
 Provider-backed AI calls, backup restoration, staff identity verification, school privacy/compliance, transactional persistence and payment workflows require additional hosted validation before monetization or broad launch. Passing CI alone is not a production-release signoff.
+
+## SAT exam ownership (new attempts)
+
+- Only signed-in students may start, view or submit SAT practice exams.
+- Newly started attempts store a server-only owner ID alongside the hashed exam
+  token. The exact student account must match on reads and mutations, including
+  autosave, answer recovery, and final submission.
+- Pre-upgrade exam sessions without an owner ID are still usable by signed-in
+  students holding their original exam token until their existing 24-hour expiry.
+  No historical attempts or workspace data are deleted.
+- Owner IDs, token hashes and answer keys are excluded from live exam views.

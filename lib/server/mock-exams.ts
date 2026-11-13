@@ -36,6 +36,9 @@ import type {
 } from "../domain/exam-types";
 
 interface ExamSession {
+  /** New attempts belong to the authenticated student; 24h legacy attempts
+   * without this field keep token-based access for signed-in students. */
+  ownerId?: string;
   format?: ExamFormat;
   /** Versioned opt-in: pre-upgrade sessions never gain a surprise break. */
   breakMode?: "sat-10m";
@@ -100,7 +103,7 @@ async function persist(session: ExamSession) {
     if (memory.size > 1000) memory.delete(memory.keys().next().value!);
   }
 }
-async function load(id: string, token: string) {
+async function load(id: string, token: string, authenticatedUserId: string) {
   assertCapabilityFormat(id, token);
   const session = cloudEnabled
     ? await kvGet<ExamSession>(storageKey(id))
@@ -115,6 +118,9 @@ async function load(id: string, token: string) {
       Buffer.from(digest(token), "hex"),
     )
   )
+    throw Error("This exam session is unavailable.");
+  // Owner ID is never accepted from the client and never appears in views.
+  if (session.ownerId && session.ownerId !== authenticatedUserId)
     throw Error("This exam session is unavailable.");
   return structuredClone(session);
 }
@@ -179,10 +185,11 @@ async function locked<T>(id: string, operation: () => Promise<T>): Promise<T> {
     if (pending.get(id) === next) pending.delete(id);
   }
 }
-export async function startMockExam(format: ExamFormat = "compact") {
+export async function startMockExam(format: ExamFormat, ownerId: string) {
   const now = new Date().toISOString(),
     accessToken = randomBytes(32).toString("hex");
   const session: ExamSession = {
+    ownerId,
     format,
     ...((format === "sat-practice" || format === "sat-adaptive") ? { breakMode: "sat-10m" as const } : {}),
     ...((format === "sat-practice" || format === "sat-adaptive") ? { mathInputMode: "mixed-v1" as const } : {}),
@@ -202,18 +209,19 @@ export async function startMockExam(format: ExamFormat = "compact") {
   await persist(session);
   return { accessToken, exam: view(session) };
 }
-export async function getMockExam(id: string, token: string) {
-  return view(await load(id, token));
+export async function getMockExam(id: string, token: string, authenticatedUserId: string) {
+  return view(await load(id, token, authenticatedUserId));
 }
 export async function updateMockExam(
   id: string,
   token: string,
   input: Record<string, unknown>,
+  authenticatedUserId: string,
 ) {
   assertCapabilityFormat(id, token);
   return locked(id, () =>
     mutateExamSnapshot(
-      () => load(id, token),
+      () => load(id, token, authenticatedUserId),
       (session) => {
         const format = session.format ?? "compact";
         const definitions = examModules(format);

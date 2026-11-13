@@ -150,6 +150,43 @@ export async function runSatBrowserAcceptance({
 
     await navigateToClassrooms(teacher);
     await openRoom(teacher);
+    // Instructor tabs may edit the same reusable question concurrently.
+    // The older editor must show a visible conflict, retain its draft and
+    // never overwrite the newer question in the private teacher bank.
+    const teacherBank=teacher.getByRole("region",{name:"Teacher reusable question bank"});
+    await teacherBank.getByRole("button",{name:"Edit",exact:true}).first().waitFor();
+    await teacherBank.getByRole("button",{name:"Edit",exact:true}).first().click();
+    const questionPrompt=teacherBank.getByLabel("Question prompt");
+    const unsavedDraft="Stale teacher draft should stay visible until reviewed.";
+    await questionPrompt.fill(unsavedDraft);
+    const remoteEdit=await teacher.evaluate(async()=>{
+      const read=await fetch("/api/question-bank",{headers:{"X-SAT-Request":"1"},cache:"no-store"});
+      if(!read.ok)throw Error("Question bank unavailable.");
+      const original=(await read.json()).questions[0];
+      const response=await fetch("/api/question-bank",{
+        method:"POST",credentials:"same-origin",
+        headers:{"X-SAT-Request":"1","Content-Type":"application/json"},
+        body:JSON.stringify({...original,action:"update",id:original.id,
+          expectedVersion:original.version,
+          prompt:"Updated from another teacher tab while the first form was open."}),
+      });
+      const result=await response.json();
+      if(!response.ok)throw Error(result.error||"Remote teacher edit failed.");
+      return result.question;
+    });
+    await teacherBank.getByRole("button",{name:"Save new version"}).click();
+    await teacherBank.getByRole("alert").getByText(
+      "This question changed in another tab or device.",{exact:false},
+    ).waitFor();
+    assert.equal(await questionPrompt.inputValue(),unsavedDraft,
+      "Stale save failures must preserve unsaved instructor question text.");
+    assert.equal(await teacherBank.getByRole("button",{name:"Save new version"}).isDisabled(),true);
+    teacher.once("dialog",dialog=>{void dialog.accept();});
+    await teacherBank.getByRole("button",{name:"Discard draft and reload latest"}).click();
+    await teacherBank.getByText("Editing version "+remoteEdit.version).waitFor();
+    assert.equal(await questionPrompt.inputValue(),remoteEdit.prompt,
+      "An explicit refresh must load the latest version.");
+    await teacherBank.getByRole("button",{name:"Cancel",exact:true}).click();
     const classroomSections=teacher.getByRole("navigation",{name:"Classroom sections"});
     assert.equal(await classroomSections.getByRole("link",{name:"Activities"}).getAttribute("href"),
       "#classroom-activities");

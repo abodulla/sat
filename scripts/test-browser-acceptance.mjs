@@ -281,7 +281,7 @@ export async function runSatBrowserAcceptance({
     await feedbackRow.getByRole("button",{name:"Edit feedback"}).click();
     const staleDraft="This unsaved teacher note must not overwrite another tab.";
     await feedbackRow.getByRole("textbox",{name:"Feedback to student"}).fill(staleDraft);
-    const remoteFeedback=await teacher.evaluate(async({roomName})=>{
+    const remoteFeedback=await teacher.evaluate(async({roomName,quizTitle,studentName})=>{
       const roomsResponse=await fetch("/api/classrooms",{
         cache:"no-store",headers:{"X-SAT-Request":"1"},
       });
@@ -293,7 +293,11 @@ export async function runSatBrowserAcceptance({
         headers:{"X-SAT-Request":"1"},cache:"no-store",
       });
       const room=(await roomResponse.json()).room;
-      const original=room.submissions[0];
+      const assignment=room.assignments.find(item=>item.title===quizTitle);
+      if(!assignment)throw Error("Classroom quiz not found for feedback race.");
+      const original=room.submissions.find(item=>
+        item.assignmentId===assignment.id && item.studentName===studentName);
+      if(!original)throw Error("Student quiz submission not found for feedback race.");
       const response=await fetch("/api/classrooms/"+owned.id+"/feedback",{
         method:"POST",credentials:"same-origin",
         headers:{"Content-Type":"application/json","X-SAT-Request":"1"},
@@ -306,9 +310,16 @@ export async function runSatBrowserAcceptance({
       const result=await response.json();
       if(!response.ok)throw Error(result.error||"Remote feedback save failed.");
       return result.feedback;
-    },{roomName});
+    },{roomName,quizTitle,studentName});
     assert.ok(remoteFeedback.feedbackRevision);
+    const staleFeedbackRequest=teacher.waitForResponse(response=>
+      new URL(response.url()).pathname.endsWith("/feedback") &&
+      response.request().method()==="POST",
+    );
     await feedbackRow.getByRole("button",{name:"Save feedback"}).click();
+    const staleFeedbackReply=await staleFeedbackRequest;
+    assert.equal(staleFeedbackReply.status(),409,
+      "Stale instructor notes must receive HTTP 409, never overwrite a newer saved comment.");
     await feedbackRow.getByRole("alert").getByText(
       "Feedback was updated in another tab",{exact:false}).waitFor();
     assert.equal(await feedbackRow.getByRole("textbox",{name:"Feedback to student"}).inputValue(),

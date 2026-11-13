@@ -6,6 +6,7 @@ import {
   updateMockExam,
   isMockExamRequestLimited,
   MockExamOverloadError,
+  MockExamUnavailableError,
 } from "@/lib/server/mock-exams";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,7 +55,8 @@ export async function POST(req: NextRequest, { params }: Context) {
   } catch (error) {
     return fail(
       error instanceof Error ? error.message : "Unable to save exam.",
-      error instanceof MockExamOverloadError ? 429 : 400,
+      error instanceof MockExamOverloadError ? 429 :
+      error instanceof MockExamUnavailableError ? 404 : 400,
     );
   }
 }

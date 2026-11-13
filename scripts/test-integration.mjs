@@ -1748,6 +1748,8 @@ try {
     return result;
   };
   await examCall("GET", undefined, 404, "wrong-token");
+  await examCall("POST",{action:"save-one",moduleIndex:0,
+    questionId:started.exam.module.questions[0].id,answer:1},404,"wrong-token");
   const otherHeaders = {
     "content-type":"application/json",
     "x-sat-request":"1",

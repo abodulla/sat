@@ -91,9 +91,11 @@ export async function isMockExamRequestLimited(address: string) {
     : limitRequest(key);
 }
 export class MockExamOverloadError extends Error {}
+/** A missing, expired, incorrectly signed or foreign-owned exam is equally unavailable. */
+export class MockExamUnavailableError extends Error {}
 function assertCapabilityFormat(id: string, token: string) {
   if (!/^[a-f0-9-]{36}$/i.test(id) || !/^[a-f0-9]{64}$/i.test(token))
-    throw Error("This exam session is unavailable.");
+    throw new MockExamUnavailableError("This exam session is unavailable.");
 }
 async function persist(session: ExamSession) {
   if (cloudEnabled)
@@ -109,7 +111,7 @@ async function load(id: string, token: string, authenticatedUserId: string) {
     ? await kvGet<ExamSession>(storageKey(id))
     : memory.get(id);
   if (!session || session.expiresAt < Date.now())
-    throw Error(
+    throw new MockExamUnavailableError(
       "This exam session expired. Local sessions also expire when the server restarts; please start another mock.",
     );
   if (
@@ -118,10 +120,10 @@ async function load(id: string, token: string, authenticatedUserId: string) {
       Buffer.from(digest(token), "hex"),
     )
   )
-    throw Error("This exam session is unavailable.");
+    throw new MockExamUnavailableError("This exam session is unavailable.");
   // Owner ID is never accepted from the client and never appears in views.
   if (session.ownerId && session.ownerId !== authenticatedUserId)
-    throw Error("This exam session is unavailable.");
+    throw new MockExamUnavailableError("This exam session is unavailable.");
   return structuredClone(session);
 }
 function view(session: ExamSession): MockExamView {

@@ -668,6 +668,28 @@ export async function runSatBrowserAcceptance({
     await restoreNav.getByRole("button",{name:"MORE TOOLS"}).click();
     await restoreNav.getByRole("button",{name:"Mistake Notebook",exact:true}).click();
     await restorePage.getByRole("heading",{name:"Mistake Notebook",level:2}).waitFor();
+    const notebook=restorePage.getByRole("region",{name:"Completed mistake review"});
+    // Filters must not leak completed Practice Lab results into the SAT-exam view.
+    const notebookSource=notebook.getByRole("combobox",{name:"Source"});
+    const practiceQuestion=notebook.locator(".academy-question")
+      .filter({hasText:"Which word best fits the writer's intended meaning?"});
+    await practiceQuestion.waitFor();
+    await notebookSource.selectOption("sat-exam");
+    assert.equal(await practiceQuestion.count(),0,
+      "Only completed SAT exam questions may appear in the exam filter");
+    await notebookSource.selectOption("practice");
+    await practiceQuestion.waitFor();
+    // Keyboard-friendly text search and one-step reset remain usable.
+    await notebook.getByRole("searchbox",{name:"Search question"})
+      .fill("a question that is not in the completed history");
+    await notebook.getByText("No mistakes match these filters",{exact:false}).waitFor();
+    await notebook.getByRole("button",{name:"Clear filters"}).click();
+    await practiceQuestion.waitFor();
+    await practiceQuestion.getByRole("button",{name:"Explain this mistake"}).click();
+    assert.equal(await practiceQuestion.getByRole("button",{
+      name:"Hide explanation",
+    }).getAttribute("aria-expanded"),"true");
+    await practiceQuestion.getByRole("button",{name:"Hide explanation"}).click();
     const reviewedMistake=restorePage.locator(".academy-question")
       .filter({hasText:"Which word best fits the writer's intended meaning?"});
     await reviewedMistake.getByText("Practice Lab", {exact:false}).waitFor();

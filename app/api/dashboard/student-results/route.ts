@@ -24,7 +24,7 @@ export async function GET(){
           assignments:room.assignments.map(a=>({id:a.id,title:a.title,kind:a.kind})),
           submissions:room.submissions.filter(s=>s.studentId===user.id)
             .map(s=>({
-              assignmentId:s.assignmentId,studentId:s.studentId,
+              id:s.id,assignmentId:s.assignmentId,studentId:s.studentId,
               submittedAt:s.submittedAt,correct:s.correct,total:s.total,
               teacherFeedback:s.teacherFeedback,
               teacherRubric:s.teacherRubric?{

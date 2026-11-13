@@ -48,3 +48,11 @@ scores, completion counts, feedback queues or skill analytics. Submission
 timestamps are compared as absolute instants, including time zone offsets.
 The original stored submissions are preserved for audit and recovery.
 
+## Student classroom grade consistency
+
+The private student results dashboard now uses the same valid, latest
+submission selection as the instructor gradebook. This keeps feedback counts
+and graded submission totals consistent when old snapshots contain duplicate
+grades, removed activities, malformed scores, or timezone-formatted dates.
+The endpoint never returns submission IDs or another learner's answers.
+

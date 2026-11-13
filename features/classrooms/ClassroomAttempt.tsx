@@ -13,6 +13,7 @@ export function ClassroomAttempt({
   difficulty,
   setResponses,
   chooseAnswer,
+  retryUnsavedQuizAnswers,
   answerSaveError,
   answerSavesPending,
   timedSubmitError,
@@ -31,6 +32,7 @@ export function ClassroomAttempt({
   | "difficulty"
   | "setResponses"
   | "chooseAnswer"
+  | "retryUnsavedQuizAnswers"
   | "answerSaveError"
   | "answerSavesPending"
   | "timedSubmitError"
@@ -58,8 +60,13 @@ export function ClassroomAttempt({
         </span>
       </div>
       {answerSaveError && <div className="notice" role="alert">
-        {answerSaveError} Once time expires, only answers already
-        confirmed by the server can be graded.
+        <p>{answerSaveError} Once time expires, only answers already
+          confirmed by the server can be graded.</p>
+        {remaining > 0 && <button type="button" className="btn secondary small"
+          disabled={busy || answerSavesPending > 0}
+          onClick={retryUnsavedQuizAnswers}>
+          Retry unsaved answers
+        </button>}
       </div>}
       {timedSubmitError && remaining===0 && <div className="notice" role="alert">
         {timedSubmitError}

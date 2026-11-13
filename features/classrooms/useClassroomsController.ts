@@ -362,7 +362,7 @@ export function useClassroomsController({
     setResponses(responseDraft.current);
     failedQuizAnswers.current.delete(questionId);
     setAnswerSaveError(failedQuizAnswers.current.size
-      ? "Some answers are not yet saved. Choose those answers again to retry." : "");
+      ? "Some answers are not yet saved. Retry these answers before the timer ends." : "");
     setAnswerSavesPending(n=>n+1);
     const roomId=room.id,assignmentId=activity.assignment.id;
     // Serialize writes; skip stale queued edits to the same question.
@@ -381,21 +381,33 @@ export function useClassroomsController({
       if(responseDraft.current[questionId]!==answer)return;
       failedQuizAnswers.current.delete(questionId);
       setAnswerSaveError(failedQuizAnswers.current.size
-        ? "Some answers are not yet saved. Choose those answers again to retry." : "");
+        ? "Some answers are not yet saved. Retry these answers before the timer ends." : "");
     }).catch((error:Error)=>{
       // An older failed save must not mark a newer answer as unsaved.
       if(responseDraft.current[questionId]!==answer)return;
       failedQuizAnswers.current.set(questionId,answer);
-      setAnswerSaveError("Some answers are not yet saved. Choose those answers again to retry.");
+      setAnswerSaveError("Some answers are not yet saved. Retry these answers before the timer ends.");
       onToast(error.message,true);
     }).finally(()=>setAnswerSavesPending(n=>Math.max(0,n-1)));
+  };
+  const retryUnsavedQuizAnswers = () => {
+    if (!activity || busy || remaining === 0 || failedQuizAnswers.current.size === 0)
+      return;
+    const failed = [...failedQuizAnswers.current];
+    for (const [questionId, answer] of failed)
+      if (responseDraft.current[questionId] === answer)
+        chooseAnswer(questionId, answer);
   };
   const submit = async (automatic=false) => {
     if (!room || !activity || submitting.current) return;
     submitting.current=true;
     setBusy(true);
     try {
-      await answerSaveQueue.current.catch(()=>{});
+      // After the timer expires, submission must reach the server immediately.
+      // It grades ONLY pre-deadline server autosaves, so waiting behind stalled
+      // individual writes would burn the one-minute network grace period.
+      if (!automatic && remaining > 0)
+        await answerSaveQueue.current.catch(()=>{});
       const res = await api<{ submission: StudentSubmission }>(
         `/api/classrooms/${room.id}/attempt`,
         "POST",
@@ -480,6 +492,7 @@ export function useClassroomsController({
     difficulty,
     setResponses,
     chooseAnswer,
+    retryUnsavedQuizAnswers,
     answerSaveError,
     answerSavesPending,
     timedSubmitError,

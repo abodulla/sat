@@ -664,14 +664,14 @@ export async function submitAttempt(
     !room.members.some((m) => m.id === user.id)
   )
     throw Error("Only enrolled students can submit.");
-  if (a.dueAt && Date.now() > Date.parse(a.dueAt))
-    throw Error("This activity has closed.");
+  // A successful grading response can be lost over the network. A retry must
+  // return the committed private grade even after the due date or timer closes.
   const existing = room.submissions.find(
     (s) => s.assignmentId === a.id && s.studentId === user.id,
   );
-  // A successful grading response can be lost over the network.
-  // Return the already committed private grade on retry; never duplicate it.
   if (existing) return existing;
+  if (a.dueAt && Date.now() > Date.parse(a.dueAt))
+    throw Error("This activity has closed.");
   const startedAt = await kvGet<string>(attemptKey(room.id, a.id, user.id));
   if (!startedAt) throw Error("Start the activity before submitting.");
   const seconds = Math.floor((Date.now() - Date.parse(startedAt)) / 1000);
@@ -722,15 +722,17 @@ export async function submitAttempt(
     ) throw Error("Only enrolled students can submit.");
     const liveAssignment = current.assignments.find((item) => item.id === assignmentId);
     if (!liveAssignment) throw Error("Activity not found.");
-    if (liveAssignment.dueAt && Date.now() > Date.parse(liveAssignment.dueAt))
-      throw Error("This activity has closed.");
-    if (classroomSubmissionWindowClosed(startedAt,liveAssignment.durationMinutes))
-      throw Error("Time limit exceeded.");
+    // Concurrent submissions may commit while the current request retries
+    // CAS. Resolve the winner before re-evaluating a now-expired deadline.
     const priorSubmission = current.submissions.find(
       item => item.assignmentId === a.id && item.studentId === user.id,
     );
     if (priorSubmission)
       return {result:priorSubmission,changed:false};
+    if (liveAssignment.dueAt && Date.now() > Date.parse(liveAssignment.dueAt))
+      throw Error("This activity has closed.");
+    if (classroomSubmissionWindowClosed(startedAt,liveAssignment.durationMinutes))
+      throw Error("Time limit exceeded.");
     current.submissions.push(submission);
     return { result: submission, changed: true };
   });

@@ -230,14 +230,16 @@ export async function runSatBrowserAcceptance({
     }).waitFor();
     assert.equal(falseQuizAcknowledgements,1);
     await student.unrouteAll({behavior:"ignoreErrors"});
-    // Selecting the same answer again must send it and clear the warning
-    // only after the server confirms the exact question and choice.
+    // A dedicated retry button resends the original local choice, without
+    // requiring the learner to remember which question failed to sync.
+    const retryQuizAnswers=student.getByRole("button",{name:"Retry unsaved answers"});
+    await retryQuizAnswers.waitFor();
     const saved = student.waitForResponse(response =>
       response.url().includes("/attempt") &&
       response.request().method() === "POST" &&
       response.request().postData()?.includes('"action":"save"'),
     );
-    await firstChoice.click();
+    await retryQuizAnswers.click();
     const savedResponse = await saved;
     assert.equal(savedResponse.status(), 200, "Quiz answer autosave must succeed");
     await student.getByText("Answer changes confirmed").waitFor();

@@ -1402,6 +1402,32 @@ try {
     (item) => item.assignmentId === assignment.id && item.studentId === student.user.id,
   ).length, 1);
 
+  // A retry can arrive AFTER the due date and timer window when the first
+  // successful grading response was lost. Never create a second grade or
+  // refuse the student's existing one.
+  const roomStorageKey=storagePrefix+"academy-room:"+room.id;
+  const originalRoomJson=values.get(roomStorageKey);
+  assert.ok(originalRoomJson);
+  const expiredRoom=JSON.parse(originalRoomJson);
+  const closedActivity=expiredRoom.assignments.find(item=>item.id===assignment.id);
+  assert.ok(closedActivity);
+  closedActivity.dueAt="2026-01-01T00:00:00.000Z";
+  values.set(roomStorageKey,JSON.stringify(expiredRoom));
+  const attemptStorageKey=storagePrefix+"academy-attempt:"+room.id+":"+assignment.id+":"+student.user.id;
+  const previousAttemptStart=values.get(attemptStorageKey);
+  assert.ok(previousAttemptStart);
+  values.set(attemptStorageKey,JSON.stringify("2026-01-01T00:00:00.000Z"));
+  const replay=await request(`/api/classrooms/${room.id}/attempt`,{
+    method:"POST",user:"student",body:JSON.parse(submitBody),
+  });
+  assert.equal(replay.submission.id,submission.submission.id);
+  assert.equal(replay.submission.correct,submission.submission.correct);
+  const afterReplay=JSON.parse(values.get(roomStorageKey));
+  assert.equal(afterReplay.submissions.filter(item=>
+    item.assignmentId===assignment.id&&item.studentId===student.user.id).length,1);
+  values.set(roomStorageKey,originalRoomJson);
+  values.set(attemptStorageKey,previousAttemptStart);
+
   // Rubric scores require the owning instructor and never alter objective grading.
   const rubricUrl = `/api/classrooms/${room.id}/rubric`;
   const rubricBody={

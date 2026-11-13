@@ -9,6 +9,8 @@ import {
   WORKSPACE_BACKUP_TTL_SECONDS,
 } from "../lib/domain/workspace-backups.ts";
 import { emptyData } from "../lib/domain/workspace.ts";
+import { verifyDailyWorkspaceBackup } from "../lib/domain/workspace-backup-integrity.ts";
+import { workspaceRevision } from "../lib/domain/workspace-revisions.ts";
 
 test("private SAT backups retain a bounded 14-day UTC window",()=>{
   const now=new Date("2026-11-11T23:40:00.000Z");
@@ -73,4 +75,29 @@ test("restoring older SAT history never discards the current unfinished exam",()
   assert.deepEqual(mergeRestoredWorkspaceKeepingActiveExam(
     maliciousHistorical,current).activeExam,activeExam,
     "Imported data cannot replace a currently active exam capability.");
+});
+
+test("daily backup read detects corruption without returning modified progress",()=>{
+  const date="2026-11-13";
+  const data={...emptyData(),name:"Recovery fixture",target:1460,
+    tests:[{id:"a",date:"2026-11-11",rw:600,math:610,
+      mistakes:{},source:"original",notes:"Private notes"}]};
+  const backup={date,savedAt:"2026-11-13T12:30:00.000Z",
+    revision:workspaceRevision(data),data};
+  const valid=verifyDailyWorkspaceBackup(backup,date);
+  assert.equal(valid?.data.target,1460);
+  assert.equal(valid?.revision,backup.revision);
+  assert.notEqual(valid?.data,backup.data,"Export must be a safe copy.");
+  const changed={...backup,data:{...data,target:1520}};
+  assert.equal(verifyDailyWorkspaceBackup(changed,date),null,
+    "A stale checksum cannot certify changed scores.");
+  assert.equal(verifyDailyWorkspaceBackup({...backup,revision:"f".repeat(64)},date),null);
+  assert.equal(verifyDailyWorkspaceBackup({...backup,data:{...data,activeExam:{
+    id:"exam",accessToken:"secret",answers:{},questionIndex:0,
+  }}},date),null,"Stored daily recovery files never include active exam capabilities.");
+  assert.equal(verifyDailyWorkspaceBackup({...backup,date:"2026-11-12"},date),null);
+  assert.equal(verifyDailyWorkspaceBackup({...backup,savedAt:"bad date"},date),null);
+  assert.equal(verifyDailyWorkspaceBackup({...backup,data:{name:"Missing lists"}},date),null);
+  assert.equal(verifyDailyWorkspaceBackup(null,date),null);
+  assert.equal(backup.data.target,1460);
 });

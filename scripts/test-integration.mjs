@@ -761,6 +761,24 @@ try {
   );
   assert.equal(dailyStillFirst.backup.data.target,1450,
     "Later same-day saves must not erase the first archived checkpoint.");
+  // A partial or corrupted private backup must disappear from the
+  // recovery index and never be downloaded as valid student progress.
+  const originalDailyRecord=values.get(privateBackupKey);
+  assert.ok(originalDailyRecord);
+  const damagedBackup=JSON.parse(originalDailyRecord);
+  values.set(privateBackupKey,JSON.stringify({
+    ...damagedBackup,revision:"0".repeat(64),
+  }));
+  await request("/api/workspace/backups?date="+backupDate,{
+    user:"student",status:404,
+  });
+  const afterCorruptBackup=await request("/api/workspace/backups",{user:"student"});
+  assert.ok(!afterCorruptBackup.backups.some(item=>item.date===backupDate));
+  values.set(privateBackupKey,originalDailyRecord);
+  assert.equal((await request(
+    "/api/workspace/backups?date="+backupDate,{user:"student"}
+  )).backup.data.target,1450,
+    "Restoring the intact snapshot record must restore its availability.");
   // A lost response or repeat tab action must not fail when data is already saved.
   const duplicate = await request("/api/workspace",{method:"PUT",user:"student",
     body:{data:later,expectedRevision:versioned.revision}});
@@ -784,6 +802,21 @@ try {
     body:{data:newerSatProgress,expectedRevision:deviceA.revision},
   });
   assert.notEqual(deviceASaved.revision,deviceA.revision);
+  // Device B downloaded an older recovery snapshot. It must not use a
+  // stale revision to overwrite device A's more recent SAT scores.
+  const obsoleteBackup=await request(
+    "/api/workspace/backups?date="+backupDate,
+    {user:"student-device-2"},
+  );
+  assert.equal(obsoleteBackup.backup.data.target,1450);
+  const blockedRestore=await request("/api/workspace",{
+    method:"PUT",user:"student-device-2",status:409,
+    body:{data:obsoleteBackup.backup.data,expectedRevision:deviceB.revision},
+  });
+  assert.match(blockedRestore.error,/changed|newer|refresh|updated/i);
+  assert.deepEqual(await request("/api/workspace",{user:"student"}),
+    {data:newerSatProgress,revision:deviceASaved.revision},
+    "A stale backup import must preserve the newer cloud record.");
   // A lagging legacy browser MUST be unable to bypass cross-device CAS.
   await request("/api/workspace",{
     method:"PUT",user:"student-device-2",status:428,

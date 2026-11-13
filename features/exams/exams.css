@@ -114,3 +114,45 @@
     min-width: 40px;
   }
 }
+
+/* SAT exam workflow: readable question map and server-confirmed answer status. */
+.exam-navigation-panel{padding:19px 20px 16px;margin:18px 0;border:1px solid #435772;border-radius:18px;background:linear-gradient(135deg,#1c2e44,#17263a)}
+.exam-navigation-panel__heading{display:flex;justify-content:space-between;align-items:flex-start;gap:13px;flex-wrap:wrap}
+.exam-navigation-panel__heading strong{font-size:16px;color:#f2f7ff;line-height:1.4}
+.exam-navigation-panel__heading p{color:#bdcee2;font-size:13px;margin-top:5px;line-height:1.5}
+.exam-navigation-panel__count{color:#d1e7d0;font-size:12px;font-weight:800;white-space:nowrap}
+.exam-progress-meter{display:block;width:100%;height:10px;margin:17px 0 15px;border:0;border-radius:999px;overflow:hidden;background:#34465d;accent-color:#a7f087}
+.exam-progress-meter::-webkit-progress-bar{background:#34465d;border-radius:999px}
+.exam-progress-meter::-webkit-progress-value{background:#a7f087;border-radius:999px}
+.exam-progress-meter::-moz-progress-bar{background:#a7f087;border-radius:999px}
+.exam-navigation-legend{display:flex;gap:15px;flex-wrap:wrap;color:#c7d8e9;font-size:12px}
+.exam-navigation-legend>span{display:inline-flex;gap:7px;align-items:center}
+.exam-legend-dot{width:9px;height:9px;display:inline-block;border-radius:3px;border:1px solid #8fa2be;background:#34465d}
+.exam-legend-dot--answered{background:#a7f087;border-color:#a7f087}
+.exam-legend-dot--flagged{background:#f5cb83;border-color:#f5cb83}
+.exam-legend-dot--current{background:#d5eaff;border-color:#d5eaff;box-shadow:0 0 0 2px #5279ae}
+.exam-navigation-panel .exam-question-navigation{margin:15px 0 6px;gap:8px}
+.exam-navigation-panel .exam-nav-question{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:42px;height:42px;border:1px solid #546985;border-radius:10px;background:#223650;color:#d5e4f4;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;transition:background .14s,border-color .14s}
+.exam-navigation-panel .exam-nav-answered{border-color:#779e76;background:#2c473e;color:#e4ffdf}
+.exam-navigation-panel .exam-nav-flagged{box-shadow:inset 0 -3px 0 #edc17b}
+.exam-navigation-panel .exam-nav-question.selected{background:#d6f5d0;color:#122839;border-color:#d6f5d0;box-shadow:0 0 0 2px #a7f08754}
+.exam-navigation-panel .exam-nav-question:focus-visible{outline:3px solid #b8ff88;outline-offset:3px}
+.exam-navigation-panel .exam-question-actions{justify-content:flex-start;margin:16px 0 0}
+.exam-save-status{display:flex;align-items:center;gap:13px;flex-wrap:wrap;min-width:0;border:1px solid #476652;border-radius:14px;background:#1e382f;padding:13px 16px;margin:12px 0 18px}
+.exam-save-status--failed{border-color:#b17a52;background:#412e29}
+.exam-save-status__icon{display:grid;place-items:center;flex:none;color:#b7f39a}
+.exam-save-status--failed .exam-save-status__icon{color:#ffd1a0}
+.exam-save-status__copy{flex:1;min-width:210px}
+.exam-save-status__copy strong{font-size:13px;color:#f0faee}
+.exam-save-status__copy p{font-size:12px;color:#c9dccf;line-height:1.5;margin-top:4px}
+.exam-save-status--failed .exam-save-status__copy p{color:#f3d2c2}
+.exam-save-status__spinner{animation:exam-save-spin 1.2s linear infinite}
+@keyframes exam-save-spin{to{transform:rotate(360deg)}}
+@media(max-width:620px){
+ .exam-navigation-panel{padding:15px}
+ .exam-navigation-panel__count{white-space:normal}
+ .exam-navigation-panel .exam-nav-question{min-width:41px;flex:1 0 41px;max-width:64px}
+ .exam-save-status{align-items:flex-start}
+ .exam-save-status .btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.exam-save-status__spinner{animation:none}}

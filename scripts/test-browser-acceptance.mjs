@@ -272,13 +272,31 @@ export async function runSatBrowserAcceptance({
     }, null, { timeout: 20_000, polling: 500 });
     const examOption = student.locator(".exam-question .academy-choices .option").first();
     await examOption.waitFor();
-    const examSaved = student.waitForResponse(response =>
-      response.url().includes("/api/exams/") &&
-      response.request().method() === "POST" &&
-      response.request().postData()?.includes('"action":"save-one"'),
-    );
+    let examSaveOutage=0;
+    await student.route(url=>url.pathname.startsWith("/api/exams/"),async route=>{
+      if(route.request().method()==="POST" &&
+          route.request().postData()?.includes('"action":"save-one"') &&
+          examSaveOutage===0){
+        examSaveOutage++;
+        await route.fulfill({status:503,contentType:"application/json",
+          body:JSON.stringify({error:"Simulated temporary answer save failure"})});
+      }else await route.continue();
+    });
     await examOption.click();
-    assert.equal((await examSaved).status(), 200, "SAT exam autosave must succeed");
+    const saveStatus=student.getByRole("status",{name:"Exam answer save status"});
+    await saveStatus.getByRole("button",{name:"Retry unsaved answers"}).waitFor();
+    assert.equal(examSaveOutage,1,"The first SAT answer save should fail once.");
+    const examSaved=student.waitForResponse(response=>
+      response.url().includes("/api/exams/") &&
+      response.request().method()==="POST" &&
+      response.request().postData()?.includes('"action":"save-one"') &&
+      response.status()===200,
+    );
+    await saveStatus.getByRole("button",{name:"Retry unsaved answers"}).click();
+    assert.equal((await examSaved).status(),200,
+      "Retry must confirm the missing SAT answer on the server.");
+    await saveStatus.getByText("Latest answers saved to exam server").waitFor();
+    await student.unrouteAll({behavior:"ignoreErrors"});
     await student.reload({ waitUntil: "domcontentloaded" });
     await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
     await student.locator(".exam-active-header").waitFor();

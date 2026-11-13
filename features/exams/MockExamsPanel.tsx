@@ -7,6 +7,9 @@ import {
   ExternalLink,
   CheckCircle2,
   Flag,
+  Cloud,
+  CloudAlert,
+  LoaderCircle,
 } from "lucide-react";
 import { Head, Note } from "@/features/academy/shared";
 import type { Data, ReviewItem } from "@/lib/core";
@@ -15,7 +18,7 @@ import { useMockExam } from "./useMockExam";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
 import { MathResponsePanel } from "./MathResponsePanel";
 import { examFocusReport } from "@/lib/domain/exam-insights";
-import { isAnsweredExamQuestion,unansweredExamQuestionIndexes } from "@/lib/domain/exam-answer-progress";
+import { isAnsweredExamQuestion,unansweredExamQuestionIndexes,nextExamReviewIndex } from "@/lib/domain/exam-answer-progress";
 
 type Props = {
   data: Data;
@@ -29,7 +32,7 @@ const clock = (seconds: number) =>
 export function MockExamsPanel(props: Props) {
   const { data } = props;
   const controller = useMockExam(props);
-  const { exam, busy, error, remaining, breakRemaining, selectedResult, recovery } = controller;
+  const { exam, busy, error, remaining, breakRemaining, selectedResult, recovery, saveState } = controller;
   const module = exam?.module;
   const focusReport = selectedResult ? examFocusReport(selectedResult) : null;
   const questionIndex = Math.min(
@@ -271,30 +274,51 @@ export function MockExamsPanel(props: Props) {
                 {module.questions.length} answered · {flaggedIndexes.length} flagged
               </span>
             </section>
+            <section className="exam-navigation-panel" aria-label="Question progress and navigation">
+              <div className="exam-navigation-panel__heading">
+                <div>
+                  <strong>Question {questionIndex+1} of {module.questions.length}</strong>
+                  <p>Choose any question below. The save indicator confirms when edits reach the server.</p>
+                </div>
+                <span className="exam-navigation-panel__count">
+                  {answeredCount} answered · {unansweredIndexes.length} unanswered
+                </span>
+              </div>
+              <progress className="exam-progress-meter" max={module.questions.length}
+                value={answeredCount} aria-label="Questions answered in this module"/>
+              <div className="exam-navigation-legend" aria-label="Question map legend">
+                <span><i className="exam-legend-dot exam-legend-dot--answered" aria-hidden="true"/>Answered</span>
+                <span><i className="exam-legend-dot exam-legend-dot--flagged" aria-hidden="true"/>Flagged</span>
+                <span><i className="exam-legend-dot exam-legend-dot--current" aria-hidden="true"/>Current question</span>
+              </div>
             <div
               className="exam-question-navigation"
               aria-label="Exam questions"
             >
-              {module.questions.map((q, index) => (
-                <button
-                  key={q.id}
-                  aria-label={`Question ${index + 1}${flaggedIds.includes(q.id) ? ", flagged for review" : ""}`}
-                  aria-current={questionIndex === index ? "step" : undefined}
-                  className={`filter-btn ${questionIndex === index ? "selected" : ""}`}
-                  onClick={() => controller.move(index)}
+              {module.questions.map((q, index) => {
+                const answered=isAnsweredExamQuestion(q,data.activeExam?.answers[q.id]);
+                const flagged=flaggedIds.includes(q.id);
+                return <button type="button" key={q.id}
+                  aria-label={`Question ${index+1}, ${answered?"answered":"not answered"}${flagged?", flagged for review":""}`}
+                  aria-current={questionIndex===index?"step":undefined}
+                  className={`filter-btn exam-nav-question ${questionIndex===index?"selected":""} ${answered?"exam-nav-answered":""} ${flagged?"exam-nav-flagged":""}`}
+                  onClick={()=>controller.move(index)}
                 >
-                  {index + 1}
-                  {isAnsweredExamQuestion(q,data.activeExam?.answers[q.id]) ? " ✓" : ""}
-                  {flaggedIds.includes(q.id) ? " ⚑" : ""}
-                </button>
-              ))}
+                  <span>{index+1}</span>
+                  {answered&&<CheckCircle2 size={11} aria-hidden="true"/>}
+                  {flagged&&<Flag size={11} aria-hidden="true"/>}
+                </button>;
+              })}
             </div>
             <div className="exam-question-actions" aria-label="Module review shortcuts">
               <button
                 className="btn ghost small"
                 type="button"
                 disabled={!unansweredIndexes.length}
-                onClick={() => controller.move(unansweredIndexes[0])}
+                onClick={() => {
+                  const index=nextExamReviewIndex(unansweredIndexes,questionIndex);
+                  if(index!==null)controller.move(index);
+                }}
               >
                 Review unanswered ({unansweredIndexes.length})
               </button>
@@ -302,10 +326,42 @@ export function MockExamsPanel(props: Props) {
                 className="btn ghost small"
                 type="button"
                 disabled={!flaggedIndexes.length}
-                onClick={() => controller.move(flaggedIndexes[0])}
+                onClick={() => {
+                  const index=nextExamReviewIndex(flaggedIndexes,questionIndex);
+                  if(index!==null)controller.move(index);
+                }}
               >
                 <Flag size={14} /> Review flagged ({flaggedIndexes.length})
               </button>
+            </div>
+            </section>
+            <div className={`exam-save-status ${saveState.failed>0?"exam-save-status--failed":""}`}
+              role="status" aria-label="Exam answer save status" aria-live="polite">
+              <span className="exam-save-status__icon" aria-hidden="true">
+                {saveState.failed>0?<CloudAlert size={18}/>:
+                  saveState.pending>0?<LoaderCircle size={18} className="exam-save-status__spinner"/>:
+                  <Cloud size={18}/>}
+              </span>
+              <div className="exam-save-status__copy">
+                <strong>{saveState.failed>0
+                  ? `${saveState.failed} answer change${saveState.failed===1?"":"s"} not confirmed`
+                  : saveState.pending>0
+                  ? `Saving ${saveState.pending} answer change${saveState.pending===1?"":"s"}…`
+                  : saveState.lastConfirmedAt!==null
+                  ? "Latest answers saved to exam server"
+                  : answeredCount>0?"Saved exam answers loaded":"Ready to save your answers"}</strong>
+                <p>{saveState.failed>0
+                  ? remaining>0
+                    ? "These edits are still in this browser. Retry before the timer ends."
+                    : "Time has expired. Only answers saved before the deadline count."
+                  : saveState.pending>0?"Keep this tab open until saving finishes."
+                  : "The question map shows browser answers; this indicator tracks server confirmation."}</p>
+              </div>
+              {saveState.failed>0&&remaining>0&&!busy&&!recovery&&
+                <button className="btn secondary small" type="button"
+                  onClick={controller.retryUnsavedAnswers}>
+                  Retry unsaved answers
+                </button>}
             </div>
             {question && (
               <section className="card exam-question">
@@ -348,7 +404,7 @@ export function MockExamsPanel(props: Props) {
                     <button
                       key={index}
                       className={`option ${data.activeExam?.answers[question.id] === index ? "selected" : ""}`}
-                      disabled={busy || remaining === 0}
+                      disabled={busy || remaining === 0 || Boolean(recovery)}
                       onClick={() => controller.answer(question.id, index)}
                     >
                       <span className="option-letter">

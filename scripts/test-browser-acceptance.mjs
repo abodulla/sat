@@ -495,26 +495,22 @@ export async function runSatBrowserAcceptance({
     await student.unrouteAll({behavior:"ignoreErrors"});
     // A late SAT autosave can return HTTP 200 with the old server answer.
     // It must NOT display "Latest answers saved" until an exact new acknowledgement.
-    const staleAnswerResponse=await student.evaluate(async()=>{
-      const workspaceResponse=await fetch("/api/workspace",{
-        cache:"no-store",headers:{"X-SAT-Request":"1"},
-      });
-      const workspace=(await workspaceResponse.json()).data;
-      const active=workspace.activeExam;
-      const response=await fetch("/api/exams/"+active.id,{
-        cache:"no-store",
-        headers:{"X-SAT-Request":"1","X-Exam-Token":active.accessToken},
-      });
-      return response.json();
-    });
     let ignoredSaveCount=0;
     await student.route(url=>url.pathname.startsWith("/api/exams/"),async route=>{
       if(route.request().method()==="POST" &&
           route.request().postData()?.includes('"action":"save-one"') &&
           ignoredSaveCount===0){
         ignoredSaveCount++;
+        // Obtain the authoritative pre-write response through the request's
+        // own capability, not through an asynchronously synced workspace copy.
+        const token=route.request().headers()["x-exam-token"];
+        assert.match(token,/^[a-f0-9]{64}$/i);
+        const snapshot=await student.request.get(route.request().url(),{
+          headers:{"X-SAT-Request":"1","X-Exam-Token":token},
+        });
+        assert.equal(snapshot.status(),200);
         await route.fulfill({status:200,contentType:"application/json",
-          body:JSON.stringify(staleAnswerResponse)});
+          body:JSON.stringify(await snapshot.json())});
       }else await route.continue();
     });
     // Change the already-saved answer. A false-success response still shows
@@ -535,7 +531,14 @@ export async function runSatBrowserAcceptance({
     await saveStatus.getByText("Latest answers saved to exam server").waitFor();
     await student.unrouteAll({behavior:"ignoreErrors"});
     // Restore the original option to keep later reload assertions deterministic.
+    const originalAnswerSaved=student.waitForResponse(response=>
+      response.url().includes("/api/exams/") &&
+      response.request().method()==="POST" &&
+      response.request().postData()?.includes('"action":"save-one"') &&
+      response.status()===200,
+    );
     await examOption.click();
+    await originalAnswerSaved;
     await saveStatus.getByText("Latest answers saved to exam server").waitFor();
     // A student can review exactly what will be submitted without
     // immediately ending the current timed module.

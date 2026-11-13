@@ -30,6 +30,7 @@ import {validateAttendanceInput,upsertAttendance,type AttendanceMark} from "./do
 import {validateRubric} from "./domain/teacher-rubric";
 import { assertCompleteClassroomQuestionSet, patchClassroomAnswerDraft, validateClassroomDraftAnswer, type ClassroomAnswerDraft } from "./domain/classroom-answer-drafts";
 import { publishedBankSnapshots } from "./server/teacher-bank";
+import { distinctQuestionChoices, questionMatchesActivity } from "./domain/classroom-question-selection";
 import {
   classroomAttemptTimedOut,
   classroomSubmissionWindowClosed,
@@ -491,6 +492,7 @@ export async function addAssignment(
         prompt.length < 8 ||
         options.length !== 4 ||
         options.some((o) => !o) ||
+         !distinctQuestionChoices(options) ||
         !Number.isInteger(correct) ||
         correct < 0 ||
         correct > 3 ||
@@ -500,6 +502,8 @@ export async function addAssignment(
         throw Error(
           "Every teacher question needs a prompt, four options, one correct answer, and an explanation.",
         );
+      if(section!=="all"&&qSection!==section)
+        throw Error("Teacher question section must match the activity section.");
       customQuestions.push({
         id: "teacher-" + randomUUID(),
         section: qSection,
@@ -515,6 +519,8 @@ export async function addAssignment(
   // Save instructor bank questions as immutable snapshots: later edits must not
   // silently change a quiz that students have already started or submitted.
   const reusableQuestions = await publishedBankSnapshots(user, input.bankQuestionIds ?? []);
+  if(reusableQuestions.some(question=>!questionMatchesActivity({section,difficulty},question)))
+    throw Error("Selected saved questions must match the activity section and difficulty.");
   const allCustomQuestions = [...reusableQuestions, ...customQuestions];
   if (allCustomQuestions.length > count)
     throw Error("Selected teacher questions exceed the assessment question count.");

@@ -1166,6 +1166,40 @@ try {
       customQuestions:[],
     },
   });
+  // Published quizzes must not silently mix Reading and Math sections
+  // or use bank questions from the wrong difficulty tier.
+  const mismatch={
+    title:"Wrong section saved question",description:"Validation probe",
+    kind:"quiz",section:"rw",difficulty:"all",count:2,durationMinutes:25,
+    materialsDeclaration:"original",customQuestions:[],bankQuestionIds:[bankId],
+  };
+  await request(`/api/classrooms/${room.id}/assignments`,{
+    method:"POST",user:"teacher",status:400,body:mismatch,
+  });
+  await request(`/api/classrooms/${room.id}/assignments`,{
+    method:"POST",user:"teacher",status:400,
+    body:{...mismatch,section:"math",difficulty:"easy"},
+  });
+  const originalCustom={
+    prompt:"If 3x + 2 = 20, what is x?",
+    options:["4","4","6","7"],
+    explanation:"Subtract two, then divide by three.",
+    correct:2,section:"math",category:"Algebra",
+  };
+  const invalidCustom={
+    title:"Teacher custom question validation",kind:"quiz",section:"math",
+    difficulty:"all",count:1,durationMinutes:25,materialsDeclaration:"original",
+    bankQuestionIds:[],customQuestions:[originalCustom],
+  };
+  await request(`/api/classrooms/${room.id}/assignments`,{
+    method:"POST",user:"teacher",status:400,body:invalidCustom,
+  });
+  await request(`/api/classrooms/${room.id}/assignments`,{
+    method:"POST",user:"teacher",status:400,
+    body:{...invalidCustom,section:"rw",customQuestions:[{
+      ...originalCustom,options:["4","5","6","7"],
+    }]},
+  });
   await request(`/api/classrooms/${room.id}/assignments`, {
     method: "POST",
     user: "teacher",

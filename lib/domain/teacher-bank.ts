@@ -1,3 +1,4 @@
+import { distinctQuestionChoices } from "./classroom-question-selection.ts";
 /** Reusable instructor-owned original/appropriately licensed practice questions. */
 /** Historical records may still carry retired exam identifiers; new questions are SAT-only. */
 export type ExamKey = "sat" | "est-i" | "act";
@@ -55,8 +56,7 @@ export function validateTeacherQuestion(input: unknown): TeacherQuestionDraft {
     throw Error("A question needs a prompt, category, four answers, correct choice, and explanation.");
   if (rights !== "original" && rights !== "authorized")
     throw Error("Confirm the question is original or licensed for use.");
-  const choices=options.map(option=>option.normalize("NFKC").replace(/\s+/g," ").toLowerCase());
-  if(new Set(choices).size!==4)
+  if(!distinctQuestionChoices(options))
     throw Error("All four answer options must be different.");
   return {
     exam, section, category, difficulty: difficulty as TeacherQuestionDraft["difficulty"],

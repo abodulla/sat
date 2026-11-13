@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   isAnsweredExamQuestion,unansweredExamQuestionIndexes,updateExamAnswerDraft,
   findExamRecoveryCandidates,
-  timedExamSubmitRetryDelay,
+  timedExamSubmitRetryDelay,nextExamReviewIndex,
 } from "../lib/domain/exam-answer-progress.ts";
 import type { ExamPublicQuestion } from "../lib/domain/exam-types.ts";
 
@@ -85,4 +85,16 @@ test("SAT timed module submit retries with bounded exponential backoff",()=>{
   assert.equal(timedExamSubmitRetryDelay(0),3000);
   assert.equal(timedExamSubmitRetryDelay(-4),3000);
   assert.equal(timedExamSubmitRetryDelay(100),30000);
+});
+
+test("SAT review shortcuts advance and wrap without mutating question indexes",()=>{
+  assert.equal(nextExamReviewIndex([],4),null);
+  assert.equal(nextExamReviewIndex([2,5,9],2),5);
+  assert.equal(nextExamReviewIndex([9,2,5,5],5),9);
+  assert.equal(nextExamReviewIndex([9,2,5],9),2);
+  assert.equal(nextExamReviewIndex([0],0),0);
+  assert.equal(nextExamReviewIndex([-1,3,NaN,1.5,3],2),3);
+  const original=[7,2,7];
+  assert.equal(nextExamReviewIndex(original,3),7);
+  assert.deepEqual(original,[7,2,7]);
 });

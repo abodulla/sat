@@ -94,3 +94,12 @@ export function timedExamSubmitRetryDelay(attempt: number): number {
   const count = Number.isFinite(attempt) ? Math.max(1, Math.floor(attempt)) : 1;
   return Math.min(30000, 3000 * 2 ** Math.min(4, count - 1));
 }
+
+/** Return the next flagged/unanswered question, wrapping to the beginning. */
+export function nextExamReviewIndex(
+  indexes:readonly number[],currentIndex:number,
+):number|null{
+  const valid=[...new Set(indexes.filter(index=>
+    Number.isSafeInteger(index)&&index>=0))].sort((a,b)=>a-b);
+  return valid.find(index=>index>currentIndex) ?? valid[0] ?? null;
+}

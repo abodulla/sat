@@ -37,6 +37,9 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     [now, setNow] = useState(Date.now()),
     [selectedResult, setSelectedResult] = useState<MockExamResult | null>(null),
     [timeoutRetry, setTimeoutRetry] = useState({ attempts: 0, retryAt: 0 }),
+    [saveState,setSaveState] = useState<{pending:number;failed:number;lastConfirmedAt:number|null}>({
+      pending:0,failed:0,lastConfirmedAt:null,
+    }),
     [recovery, setRecovery] = useState<{examId:string; moduleIndex:number;items:ExamRecoveryCandidate[]}|null>(null);
   const mounted = useRef(true);
   useEffect(() => {
@@ -50,6 +53,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
   const offset = useRef(0),
     answerDraft = useRef<ExamAnswerDraft | null>(null),
     queue = useRef<Promise<unknown>>(Promise.resolve()),
+    failedAnswers = useRef(new Map<string,number|string>()),
     submitting = useRef(false),
     timeoutSubmitted = useRef("");
   const active = data.activeExam;
@@ -66,6 +70,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       moduleIndex: response.moduleIndex,
       answers: { ...response.module.answers },
     } : null;
+    failedAnswers.current.clear();
+    setSaveState({pending:0,failed:0,lastConfirmedAt:null});
     setError("");
     if (response.result) {
       setSelectedResult(response.result);
@@ -179,6 +185,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       if (!mounted.current) return;
       setSelectedResult(null);
       queue.current = Promise.resolve();
+      failedAnswers.current.clear();
+      setSaveState({pending:0,failed:0,lastConfirmedAt:null});
       timeoutSubmitted.current = "";
       setTimeoutRetry({ attempts: 0, retryAt: 0 });
       answerDraft.current = null;
@@ -199,6 +207,62 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       current.current.onToast((error as Error).message, true);
     } finally {
       setBusy(false);
+    }
+  };
+  /** Server-confirmed per-question writes, serialized to avoid racing edits. */
+  const queueAnswerSave = (
+    session:{id:string;accessToken:string},
+    moduleIndex:number,
+    id:string,
+    value:number|string,
+  ) => {
+    setSaveState(state=>({...state,pending:state.pending+1}));
+    const next=queue.current.catch(()=>{}).then(()=>examRequest<MockExamView>(
+      `/api/exams/${session.id}`,session.accessToken,{
+        action:"save-one",moduleIndex,questionId:id,answer:value,
+      },
+    ));
+    queue.current=next;
+    void next.then(()=>{
+      if(!mounted.current||current.current.data.activeExam?.id!==session.id)return;
+      // A response for an older choice cannot certify a newer answer.
+      if(answerDraft.current?.examId===session.id &&
+         answerDraft.current.moduleIndex===moduleIndex &&
+         answerDraft.current.answers[id]===value)
+        failedAnswers.current.delete(id);
+      setSaveState(state=>({
+        pending:Math.max(0,state.pending-1),
+        failed:failedAnswers.current.size,
+        lastConfirmedAt:Date.now(),
+      }));
+    }).catch(()=>{
+      if(!mounted.current||current.current.data.activeExam?.id!==session.id)return;
+      if(answerDraft.current?.examId===session.id &&
+         answerDraft.current.moduleIndex===moduleIndex &&
+         answerDraft.current.answers[id]===value)
+        failedAnswers.current.set(id,value);
+      setSaveState(state=>({...state,
+        pending:Math.max(0,state.pending-1),
+        failed:failedAnswers.current.size,
+      }));
+      current.current.onToast(
+        "An answer could not reach the exam server. Retry unsaved answers before the timer ends.",true,
+      );
+      // Preserve the browser-only answer for explicit recovery after reload.
+    });
+  };
+  const retryUnsavedAnswers = () => {
+    const session=current.current.data.activeExam;
+    if(!session||!exam?.module||recovery||busy||submitting.current||remaining<=0)return;
+    const moduleIndex=exam.moduleIndex;
+    const assigned=new Set(exam.module.questions.map(question=>question.id));
+    for(const id of [...failedAnswers.current.keys()]){
+      if(!assigned.has(id))continue;
+      const draft=answerDraft.current;
+      const value=draft?.examId===session.id && draft.moduleIndex===moduleIndex
+        ? draft.answers[id] : undefined;
+      if(typeof value!=="number"&&typeof value!=="string")continue;
+      queueAnswerSave(session,moduleIndex,id,value);
     }
   };
   const answer = (id: string, value: number | string) => {
@@ -227,25 +291,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
         ? { ...previous, module: { ...previous.module, answers } }
         : previous,
     );
-    const save = () =>
-      examRequest<MockExamView>(
-        `/api/exams/${session.id}`,
-        session.accessToken,
-        {
-          // Patch one response instead of sending an old whole-module
-          // snapshot that could erase another question's saved value.
-          action: "save-one",
-          moduleIndex,
-          questionId: id,
-          answer: value,
-        },
-      );
-    const next = queue.current.catch(() => {}).then(save);
-    queue.current = next;
-    next.catch((error) => {
-      setError("An answer could not be saved. Submit again when connected.");
-      current.current.onToast((error as Error).message, true);
-    });
+    // Never claim an answer is saved until the exam server confirms it.
+    queueAnswerSave(session,moduleIndex,id,value);
   };
   const submit = useCallback(
     async (auto = false) => {
@@ -426,6 +473,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       current.current.onChange((d) => ({ ...d, activeExam: undefined }));
       setExam(null);
       answerDraft.current = null;
+      failedAnswers.current.clear();
+      setSaveState({pending:0,failed:0,lastConfirmedAt:null});
       setRecovery(null);
       setError("");
     }
@@ -434,6 +483,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     exam,
     busy,
     error,
+    saveState,
+    retryUnsavedAnswers,
     remaining,
     breakRemaining,
     recovery,

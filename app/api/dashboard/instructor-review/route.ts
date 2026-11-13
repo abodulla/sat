@@ -1,6 +1,7 @@
 import {loggedInAccount} from "@/lib/cloud";
 import {getRoomForUser,userClassrooms} from "@/lib/classrooms";
 import {submissionsAwaitingFeedback} from "@/lib/domain/instructor-review";
+import {latestClassroomSubmissions} from "@/lib/domain/classroom-submission-index";
 import {fail,json} from "@/lib/http";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -19,9 +20,10 @@ export async function GET(){
       try{
         const {room,role}=await getRoomForUser(summary.id,user);
         if(role!=="teacher")return null;
+        const submissions=[...latestClassroomSubmissions(room).values()];
         return {id:room.id,name:room.name,
-          submissions:room.submissions.length,
-          awaitingFeedback:submissionsAwaitingFeedback(room.submissions)};
+          submissions:submissions.length,
+          awaitingFeedback:submissionsAwaitingFeedback(submissions)};
       }catch{return null;}
     }))).filter((r):r is {id:string;name:string;submissions:number;awaitingFeedback:number}=>r!==null);
     rooms.sort((a,b)=>b.awaitingFeedback-a.awaitingFeedback||a.name.localeCompare(b.name));

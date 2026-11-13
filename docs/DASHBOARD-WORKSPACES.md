@@ -38,3 +38,13 @@ Provider-backed AI calls, backup restoration, staff identity verification, schoo
   students holding their original exam token until their existing 24-hour expiry.
   No historical attempts or workspace data are deleted.
 - Owner IDs, token hashes and answer keys are excluded from live exam views.
+
+## Consistent instructor submission analytics
+
+The gradebook, CSV export, instructor feedback summary and teacher intelligence
+use the same latest-valid submission selection for each approved student and
+published assignment. Duplicate or corrupt historical records do not inflate
+scores, completion counts, feedback queues or skill analytics. Submission
+timestamps are compared as absolute instants, including time zone offsets.
+The original stored submissions are preserved for audit and recovery.
+

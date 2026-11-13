@@ -1,3 +1,5 @@
+import { latestClassroomSubmissions } from "./classroom-submission-index.ts";
+
 /**
  * Pure, role-neutral aggregates for data already authorized by safeRoom().
  * Never fetches additional student records or guesses performance from absent submissions.
@@ -22,10 +24,9 @@ export interface TopicInsight {
 }
 export function teacherIntelligence(room: InsightRoom, asOf = new Date()) {
   const now = Number.isFinite(asOf.getTime()) ? asOf.getTime() : Date.now();
-  const validSubmissions = room.submissions.filter(s =>
-    Number.isFinite(s.correct) && Number.isFinite(s.total) && s.total > 0 &&
-    s.correct >= 0 && s.correct <= s.total
-  );
+  // Match the private gradebook: only current approved learners, published
+  // activities, and each pair's latest valid, objectively graded submission.
+  const validSubmissions = [...latestClassroomSubmissions(room).values()];
   const skillStats = new Map<string, TopicInsight>();
   for (const submission of validSubmissions) {
     for (const answer of submission.review ?? []) {
@@ -66,7 +67,8 @@ export function teacherIntelligence(room: InsightRoom, asOf = new Date()) {
     return {
       id: member.id, name: member.name, submitted: completedIds.size,
       assigned: room.assignments.length, accuracy, overdue,
-      lastActivity: dates.sort().at(-1) ?? null, weakestSkill: weakest,
+      lastActivity: dates.sort((a,b)=>Date.parse(b)-Date.parse(a))[0] ?? null,
+      weakestSkill: weakest,
       needsAttention: overdue > 0 || (total >= 5 && accuracy !== null && accuracy < 65)
     };
   });

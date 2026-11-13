@@ -90,3 +90,52 @@ test("gradebook filters submitted work that needs feedback and retains submissio
   assert.equal(absent[0].submissionId,"old");
   assert.ok(!absent.some(row=>row.status!=="submitted"));
 });
+
+test("gradebook selects the latest actual instant across time zone offsets",()=>{
+  const offsetRoom={
+    members:[{id:"student",name:"Student"}],
+    assignments:[{id:"practice",title:"SAT practice",dueAt:null}],
+    submissions:[
+      // Text comparison incorrectly prefers the later-looking 09:30+03
+      // over 07:20Z, although 09:30+03 is 06:30Z.
+      {id:"old",studentId:"student",assignmentId:"practice",
+        submittedAt:"2026-11-14T09:30:00+03:00",correct:1,total:4},
+      {id:"latest",studentId:"student",assignmentId:"practice",
+        submittedAt:"2026-11-14T07:20:00Z",correct:3,total:4,teacherFeedback:"Updated"},
+    ],
+  };
+  for(const submissions of [offsetRoom.submissions,[...offsetRoom.submissions].reverse()]){
+    const rows=buildGradebook({...offsetRoom,submissions});
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].submissionId,"latest");
+    assert.equal(rows[0].correct,3);
+    assert.equal(rows[0].feedback,true);
+    assert.ok(gradebookCsv(rows).includes('"3"'));
+  }
+});
+
+test("gradebook ignores orphaned, malformed and older duplicate submission snapshots",()=>{
+  const caseRoom={
+    members:[{id:"s1",name:"Student"}],
+    assignments:[{id:"a1",title:"Current activity",dueAt:null}],
+    submissions:[
+      {id:"valid",studentId:"s1",assignmentId:"a1",
+        submittedAt:"2026-11-13T09:00:00Z",correct:2,total:3},
+      {id:"removed-student",studentId:"former",assignmentId:"a1",
+        submittedAt:"2026-11-13T10:00:00Z",correct:0,total:3},
+      {id:"deleted-activity",studentId:"s1",assignmentId:"old",
+        submittedAt:"2026-11-13T10:00:00Z",correct:0,total:3},
+      {id:"bad-score",studentId:"s1",assignmentId:"a1",
+        submittedAt:"2026-11-13T11:00:00Z",correct:1.5,total:3},
+      {id:"bad-date",studentId:"s1",assignmentId:"a1",
+        submittedAt:"invalid",correct:3,total:3},
+    ],
+  };
+  const rows=buildGradebook(caseRoom);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].submissionId,"valid");
+  assert.equal(rows[0].accuracy,67);
+  assert.ok(!gradebookCsv(rows).includes("former"));
+  assert.ok(!gradebookCsv(rows).includes("old"));
+});
+

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { examFocusReport } from "../lib/domain/exam-insights.ts";
+import { examFocusReport,filteredExamReview,isUnansweredExamReview } from "../lib/domain/exam-insights.ts";
 import type { MockExamModuleResult } from "../lib/domain/exam-types.ts";
 import type { ReviewItem } from "../lib/domain/types.ts";
 
@@ -66,4 +66,22 @@ test("a one-question category is too small to be classified as a practice priori
   ])]});
   assert.equal(report.skills[0].accuracy,0);
   assert.equal(report.practiceNext.length,0);
+});
+
+test("exam review filters keep original question numbers and separate incorrect from unanswered",()=>{
+  const items=[
+    answer("a","Craft & Structure","rw",true),
+    {...answer("b","Craft & Structure","rw",false),selected:2},
+    answer("c","Information & Ideas","rw",false),
+    answer("d","Algebra","math",false,""),
+    answer("e","Algebra","math",false,"2"),
+    answer("f","Algebra","math",true,"4"),
+  ];
+  assert.deepEqual(filteredExamReview(items,"all").map(x=>x.index),[0,1,2,3,4,5]);
+  assert.deepEqual(filteredExamReview(items,"needs-review").map(x=>x.index),[1,2,3,4]);
+  assert.deepEqual(filteredExamReview(items,"unanswered").map(x=>x.index),[2,3]);
+  assert.equal(isUnansweredExamReview(items[4]),false);
+  assert.equal(isUnansweredExamReview(items[3]),true);
+  assert.deepEqual(filteredExamReview([],"needs-review"),[]);
+  assert.equal(items.length,6,"Filtering must never modify stored exam reviews");
 });

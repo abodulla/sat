@@ -1,5 +1,26 @@
 import type { MockExamResult } from "./exam-types.ts";
-import type { Section } from "./types.ts";
+import type { ReviewItem, Section } from "./types.ts";
+
+export type ExamReviewFilter = "all" | "needs-review" | "unanswered";
+
+/** Keep question state consistent between the focus report and review screen. */
+export function isUnansweredExamReview(item: Pick<ReviewItem,"answerType"|"numericResponse"|"selected">):boolean {
+  return item.answerType==="numeric"
+    ? !item.numericResponse?.trim()
+    : item.selected<0;
+}
+
+/** Preserve original module question numbers when a review filter is applied. */
+export function filteredExamReview(
+  review:readonly ReviewItem[],
+  filter:ExamReviewFilter,
+):Array<{question:ReviewItem;index:number}> {
+  return review.flatMap((question,index)=>
+    filter==="all" ||
+    (filter==="needs-review" && !question.isCorrect) ||
+    (filter==="unanswered" && isUnansweredExamReview(question))
+      ? [{question,index}]:[]);
+}
 
 export interface ExamSkillInsight {
   section: Section;
@@ -39,10 +60,8 @@ export function examFocusReport(result: Pick<MockExamResult, "modules">): ExamFo
       if (item.answerType === "numeric") {
         numericTotal++;
         if (item.isCorrect) numericCorrect++;
-        if (!item.numericResponse?.trim()) unanswered++;
-      } else if (item.selected === -1) {
-        unanswered++;
       }
+      if (isUnansweredExamReview(item)) unanswered++;
     }
   }
   const skills = [...groups.values()]

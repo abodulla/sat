@@ -295,13 +295,13 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     queueAnswerSave(session,moduleIndex,id,value);
   };
   const submit = useCallback(
-    async (auto = false) => {
+    async (auto = false, reviewed = false) => {
       const session = current.current.data.activeExam;
       // An expired module must still auto-submit saved server answers even if
       // the browser had unresolved recovery differences.
       if (!session || !exam?.module || submitting.current || (recovery && !auto)) return;
       if (
-        !auto &&
+        !auto && !reviewed &&
         unansweredExamQuestionIndexes(exam.module.questions,
           answerDraft.current?.examId === session.id &&
           answerDraft.current?.moduleIndex === exam.moduleIndex

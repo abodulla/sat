@@ -1,5 +1,7 @@
 import "server-only";
-import { kvGet, kvSet } from "../storage";
+import { kvGet, kvCompareAndSet } from "../storage";
+import { retryAtomicUpdate } from "../../domain/atomic-update";
+import { upgradeLegacyAccountRole } from "../../domain/account-legacy";
 import { legacyRole, parseExamTrack, type AccountRole, type ExamTrack } from "../../roles";
 import { effectiveAccountRole } from "../../domain/admin-access";
 import type { AdminAuditEntry } from "../../domain/admin-audit";
@@ -39,7 +41,14 @@ export async function ensureAccountRole(account: Account): Promise<Account> {
     ids.map((id) => kvGet<{ teacherId: string }>(`academy-room:${id}`)),
   );
   const role = legacyRole(rooms.some((room) => room?.teacherId === account.id));
-  const updated = { ...account, role };
-  await kvSet(`user:${account.id}`, updated);
-  return updated;
+  // Re-read before each conditional write. An administrator may promote or
+  // rename the account while a legacy sign-in is discovering owned rooms.
+  // Never put an old account snapshot back over a newer change.
+  return retryAtomicUpdate<Account,Account>(
+    () => kvGet<Account>(`user:${account.id}`),
+    current => upgradeLegacyAccountRole(current,role),
+    (previous,next) => previous === null
+      ? Promise.resolve(false)
+      : kvCompareAndSet(`user:${account.id}`,previous,next),
+  );
 }

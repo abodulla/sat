@@ -25,6 +25,11 @@ export async function changeTeacherBank(
 ): Promise<TeacherQuestion> {
   requireInstructor(user);
   const id = typeof raw.id === "string" ? raw.id : "";
+  const expectedVersion=raw.expectedVersion;
+  if(action !== "create" &&
+      (!Number.isSafeInteger(expectedVersion) || (expectedVersion as number)<1))
+    throw new ApplicationError(
+      "This question editor is outdated. Reload the question before changing it.",428);
   const draft = action === "archive" ? null : validateTeacherQuestion(raw);
   for (let attempt = 0; attempt < 8; attempt++) {
     const previous = await kvGet<TeacherQuestion[]>(key(user.id));
@@ -36,6 +41,11 @@ export async function changeTeacherBank(
     const existing = previous.find(q => q.id === id);
     if (action !== "create" && !existing)
       throw new ApplicationError("Question not found in your bank.", 404);
+    if(action !== "create" && existing!.version!==expectedVersion)
+      throw new ApplicationError(
+        "This question was changed in another tab. Review the latest version before saving.",409);
+    if(action !== "create" && existing!.status==="archived")
+      throw new ApplicationError("Archived questions cannot be changed or archived again.",409);
     if (action === "create" && previous.length >= MAX_TEACHER_QUESTIONS)
       throw new ApplicationError("Your question bank is full (150 questions).", 400);
     const now = new Date().toISOString();

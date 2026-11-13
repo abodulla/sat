@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
-import { request } from "@/lib/client/api";
+import { request, ApiError } from "@/lib/client/api";
 import type { TeacherQuestion, TeacherQuestionDraft } from "@/lib/domain/teacher-bank";
 import { MATH_CATEGORIES, RW_CATEGORIES } from "@/lib/core";
 
@@ -21,6 +21,8 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [editingVersion,setEditingVersion]=useState<number|null>(null);
+  const [editConflict,setEditConflict]=useState(false);
   const [draft, setDraft] = useState<TeacherQuestionDraft>(fresh);
   const [search, setSearch] = useState("");
   const [tagsInput, setTagsInput] = useState("");
@@ -34,22 +36,24 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
     return () => {live = false;};
   }, [onToast]);
   const reset = () => {
-    setDraft(fresh()); setEditing(null); setTagsInput(""); setOpen(false);
+    setDraft(fresh());setEditing(null);setEditingVersion(null);
+    setTagsInput("");setEditConflict(false);setOpen(false);
   };
   const edit = (q: TeacherQuestion) => {
     const {id: _id, createdAt: _created, updatedAt: _updated,
       version: _version, status, ...rest} = q;
     setDraft({...rest, status: status === "archived" ? "draft" : status});
     setTagsInput(q.tags.join(", "));
-    setEditing(q.id); setOpen(true);
+    setEditing(q.id);setEditingVersion(q.version);setEditConflict(false);setOpen(true);
   };
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    if(busy) return;
+    if(busy || editConflict || (editing && !editingVersion)) return;
     setBusy(true);
     try {
       const result = await request<{question: TeacherQuestion}>("/api/question-bank","POST",{
         action: editing ? "update" : "create", id:editing ?? undefined,
+        ...(editing ? {expectedVersion:editingVersion}:{}),
         ...draft, tags: tagsInput.split(",").map(t=>t.trim()).filter(Boolean),
       });
       setItems(current => editing
@@ -58,21 +62,45 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
       reset();
       onToast(editing ? "Saved question updated." : "Question saved to your private bank.");
     } catch (error) {
+      if(error instanceof ApiError && (error.status===409||error.status===428))
+        setEditConflict(true);
       onToast((error as Error).message, true);
     } finally {setBusy(false);}
+  };
+  const reloadLatest=async()=>{
+    if(busy || !window.confirm(
+      "Reload the latest question bank? This discards unsaved edits here. Copy anything you need first."
+    ))return;
+    setBusy(true);
+    try {
+      const response=await request<{questions:TeacherQuestion[]}>("/api/question-bank");
+      setItems(response.questions);
+      const latest=response.questions.find(q=>q.id===editing);
+      if(latest && latest.status!=="archived")edit(latest);
+      else reset();
+      onToast("Latest question version loaded. Review it before editing again.");
+    }catch(error){onToast((error as Error).message,true);}
+    finally{setBusy(false);}
   };
   const archive = async (q: TeacherQuestion) => {
     if(!window.confirm("Archive this question? Existing assignments will remain unchanged.")) return;
     setBusy(true);
     try {
       const result = await request<{question: TeacherQuestion}>("/api/question-bank","POST",{
-        action:"archive", id:q.id
+        action:"archive", id:q.id, expectedVersion:q.version,
       });
       setItems(current=>current.map(item=>item.id===q.id?result.question:item));
       if(selectedIds.includes(q.id))onToggle(q.id);
       onToast("Question archived. Existing assignments were not changed.");
-    } catch(error){onToast((error as Error).message,true);}
-    finally {setBusy(false);}
+    } catch(error){
+      onToast((error as Error).message,true);
+      if(error instanceof ApiError && (error.status===409||error.status===428)){
+        try {
+          const latest=await request<{questions:TeacherQuestion[]}>("/api/question-bank");
+          setItems(latest.questions);
+        }catch { /* Leave the local bank intact if cloud refresh fails. */ }
+      }
+    } finally {setBusy(false);}
   };
   const visible = items.filter(q => q.exam === "sat" && q.status !== "archived" &&
     (q.prompt+" "+q.category+" "+q.tags.join(" ")).toLowerCase().includes(search.trim().toLowerCase()));
@@ -109,7 +137,16 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
     </p>}
     {open && <form className="academy-compose academy-stack" onSubmit={save} style={{marginTop:18}}>
       <div className="academy-row"><h4>{editing?"Edit saved question":"Create saved question"}</h4>
+        {editingVersion!==null&&<span className="tag">Editing version {editingVersion}</span>}
         <button className="btn ghost small" type="button" onClick={reset}>Cancel</button></div>
+      {editConflict&&<div className="notice" role="alert">
+        This question changed in another tab or device. Your unsaved draft is still here,
+        but it cannot overwrite the newer version.
+        <button type="button" className="btn secondary small"
+          disabled={busy} onClick={()=>void reloadLatest()}>
+          Discard draft and reload latest
+        </button>
+      </div>}
       <div className="academy-form-grid">
         <div className="field"><span>SAT question bank</span><p className="muted">Create an original SAT Reading & Writing or Math question.</p></div>
         <label className="field"><span>Section</span><select value={draft.section} onChange={e=>patch({section:e.target.value as "rw"|"math",category:e.target.value==="rw"?RW_CATEGORIES[0]:MATH_CATEGORIES[0]})}>
@@ -140,7 +177,9 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
       <label className="field"><span>Rights declaration</span><select value={draft.rights} onChange={e=>patch({rights:e.target.value as "original"|"authorized"})}>
         <option value="original">I wrote this original question</option><option value="authorized">I have permission to share this material</option>
       </select></label>
-      <button className="btn primary" type="submit" disabled={busy}>{busy?"Saving…":editing?"Save new version":"Save question"}</button>
+      <button className="btn primary" type="submit" disabled={busy||editConflict}>
+        {busy?"Saving…":editing?"Save new version":"Save question"}
+      </button>
     </form>}
   </section>;
 }

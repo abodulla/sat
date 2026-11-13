@@ -55,6 +55,9 @@ export function validateTeacherQuestion(input: unknown): TeacherQuestionDraft {
     throw Error("A question needs a prompt, category, four answers, correct choice, and explanation.");
   if (rights !== "original" && rights !== "authorized")
     throw Error("Confirm the question is original or licensed for use.");
+  const choices=options.map(option=>option.normalize("NFKC").replace(/\s+/g," ").toLowerCase());
+  if(new Set(choices).size!==4)
+    throw Error("All four answer options must be different.");
   return {
     exam, section, category, difficulty: difficulty as TeacherQuestionDraft["difficulty"],
     passage, prompt, options: options as TeacherQuestionDraft["options"],

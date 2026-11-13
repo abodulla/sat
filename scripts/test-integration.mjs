@@ -602,6 +602,11 @@ try {
       tags:["linear equations"],status:"published",rights:"original"},
   });
   const bankId = bankCreated.question.id;
+  assert.equal(bankCreated.question.version,1);
+  await request("/api/question-bank",{method:"POST",user:"teacher",status:428,
+    body:{action:"archive",id:bankId}});
+  await request("/api/question-bank",{method:"POST",user:"teacher",status:409,
+    body:{action:"archive",id:bankId,expectedVersion:99}});
   assert.equal((await request("/api/question-bank",{user:"teacher"})).questions.length,1);
   assert.deepEqual((await request("/api/question-bank",{user:"teacher2"})).questions,[]);
   await request("/api/question-bank",{method:"POST",user:"student",status:403,
@@ -1267,12 +1272,24 @@ try {
   assert.equal(corrected.answers[secondId],2);
 
   // Editing the bank must not change an already published assignment.
-  await request("/api/question-bank",{method:"POST",user:"teacher",
-    body:{action:"update",id:bankId,exam:"sat",section:"math",category:"Algebra",
-      difficulty:"Medium",passage:"",prompt:"If 3x + 2 = 20, what is x now?",
-      options:["3","4","5","6"],correct:3,
-      explanation:"Subtract two and divide by three to find x = 6.",
-      tags:[],status:"published",rights:"original"}});
+  const nextBankQuestion={
+    action:"update",id:bankId,expectedVersion:1,
+    exam:"sat",section:"math",category:"Algebra",
+    difficulty:"Medium",passage:"",prompt:"If 3x + 2 = 20, what is x now?",
+    options:["3","4","5","6"],correct:3,
+    explanation:"Subtract two and divide by three to find x = 6.",
+    tags:[],status:"published",rights:"original",
+  };
+  const savedBankVersion=await request("/api/question-bank",{
+    method:"POST",user:"teacher",body:nextBankQuestion});
+  assert.equal(savedBankVersion.question.version,2);
+  await request("/api/question-bank",{method:"POST",user:"teacher",status:409,
+    body:{...nextBankQuestion,prompt:"Stale edit should not overwrite this question."}});
+  await request("/api/question-bank",{method:"POST",user:"teacher",status:409,
+    body:{action:"archive",id:bankId,expectedVersion:1}});
+  assert.equal((await request("/api/question-bank",{user:"teacher"}))
+    .questions.find(q=>q.id===bankId).prompt,nextBankQuestion.prompt,
+    "Stale instructor edits must preserve the latest question.");
   const reopened = await request(`/api/classrooms/${room.id}/attempt`,{
     method:"POST",user:"student",body:{action:"start",assignmentId:assignment.id}});
   assert.ok(reopened.questions.some(q=>q.prompt==="If 3x + 2 = 20, what is x?"));

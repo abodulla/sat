@@ -689,6 +689,16 @@ export async function runSatBrowserAcceptance({
       });
       return response.ok && (await response.json()).data?.target===1350;
     },null,{timeout:20000,polling:500});
+    // Server persistence can settle before React's local profile field is
+    // refreshed. Assert the visible UI eventually reflects the restored data.
+    await restorePage.waitForFunction(()=>{
+      const input=document.querySelector(
+        'input[aria-label="Your target SAT score"]',
+      )??[...document.querySelectorAll("input")].find(element=>
+        element.labels && [...element.labels].some(label=>
+          label.textContent?.includes("Your target SAT score")));
+      return input instanceof HTMLInputElement && input.value==="1350";
+    },null,{timeout:15000,polling:150});
     assert.equal(await restorePage.getByLabel("Your target SAT score").inputValue(),"1350");
 
     // Mobile viewport acceptance: a student must be able to reach settings,

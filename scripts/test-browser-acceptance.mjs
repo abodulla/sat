@@ -881,6 +881,36 @@ export async function runSatBrowserAcceptance({
       "Destructive recovery must require an explicit confirmation.");
     await restorePreview.getByLabel("Type RESTORE to confirm replacement")
       .fill("RESTORE");
+    // The server can detect that the archive changed after the learner
+    // previewed it. They must re-preview; the old consent cannot overwrite
+    // their current SAT scores.
+    let rejectedStalePreview=0;
+    const rejectFirstRestore=async route=>{
+      if(route.request().method()==="POST" && rejectedStalePreview===0){
+        rejectedStalePreview++;
+        await route.fulfill({status:412,contentType:"application/json",
+          body:JSON.stringify({error:"This backup changed since you previewed it. Open a new preview before restoring."})});
+      }else await route.continue();
+    };
+    await restorePage.route(url=>url.pathname==="/api/workspace/backups",rejectFirstRestore);
+    await restoreButton.click();
+    await restorePage.getByRole("alert").getByText(
+      "This backup changed since you previewed it",{exact:false}).waitFor();
+    await restorePreview.waitFor({state:"detached"});
+    assert.equal(rejectedStalePreview,1);
+    const unchangedWorkspace=await restorePage.evaluate(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      return (await response.json()).data.target;
+    });
+    assert.equal(unchangedWorkspace,1510,
+      "A rejected recovery preview must leave current scores unchanged.");
+    await restorePage.unrouteAll({behavior:"ignoreErrors"});
+    await restorePage.getByRole("button",{name:"Preview backup"}).first().click();
+    await restorePreview.getByText("Snapshot from",{exact:false}).waitFor();
+    await restorePreview.getByLabel("Type RESTORE to confirm replacement")
+      .fill("RESTORE");
     await restoreButton.click();
     await restorePage.waitForFunction(async()=>{
       const response=await fetch("/api/workspace",{

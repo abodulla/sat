@@ -748,7 +748,8 @@ try {
   });
   await request("/api/workspace/backups",{
     method:"POST",user:"student",status:400,
-    body:{date:"../../secrets",expectedRevision:"0".repeat(64)},
+    body:{date:"../../secrets",expectedRevision:"0".repeat(64),
+      expectedBackupRevision:"0".repeat(64)},
   });
   await request("/api/classrooms", {
     method: "POST",

@@ -71,3 +71,12 @@ comment and revision separately from the classroom refresh. If the write is
 confirmed but the refresh fails, the teacher can retry just the refresh while
 the rubric form remains locked to prevent accidental resubmission.
 
+## Restoring the exact previewed cloud snapshot
+
+Restoration now requires both the live workspace revision and the SHA-256
+revision of the `date` snapshot explicitly previewed by the student. A
+verified but replaced snapshot returns HTTP 412 (not the workspace's 409),
+leaves all current data intact, and requires a fresh preview. Missing backup
+approval returns 428. This adds recovery consent protection without
+changing older backups or changing the private storage retention period.
+

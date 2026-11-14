@@ -57,10 +57,20 @@ export async function POST(req: NextRequest) {
     if(typeof input.expectedRevision!=="string"||
        !/^[a-f0-9]{64}$/.test(input.expectedRevision))
       return fail("A current workspace revision is required.",400);
+    // The user must restore exactly the archived version they previewed.
+    // This is separate from the current workspace revision: an archive can
+    // change or be replaced after preview without a local editing conflict.
+    if(input.expectedBackupRevision===undefined)
+      return fail("Preview this backup before requesting a restore.",428);
+    if(typeof input.expectedBackupRevision!=="string"||
+       !/^[a-f0-9]{64}$/.test(input.expectedBackupRevision))
+      return fail("Invalid previewed backup revision.",400);
     // No write is permitted if this snapshot has expired or its checksum
     // no longer matches the stored content.
     const snapshot=await readDailyWorkspaceBackup(user.id,input.date);
     if(!snapshot)return fail("This recovery snapshot is unavailable.",404);
+    if(snapshot.revision!==input.expectedBackupRevision)
+      return fail("This backup changed since you previewed it. Open a new preview before restoring.",412);
     const current=await getWorkspaceVersioned(user.id);
     if(current.revision!==input.expectedRevision)
       return fail("Your workspace changed in another tab. Reload and review before restoring.",409);

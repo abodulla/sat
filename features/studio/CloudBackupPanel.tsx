@@ -2,13 +2,14 @@
 import { useEffect, useState } from "react";
 import { Download, RefreshCw, ShieldCheck, RotateCcw, Eye, X } from "lucide-react";
 import { fileDownload } from "@/lib/client/download";
+import { ApiError } from "@/lib/client/api";
 import type { Data } from "@/lib/core";
 
 type BackupSummary={date:string;savedAt:string;revision:string};
 type BackupDetail=BackupSummary & {data:Data};
 type Props={
   data:Data;
-  onRestore:(date:string)=>Promise<void>;
+  onRestore:(date:string,expectedBackupRevision:string)=>Promise<void>;
   restoring:boolean;
   restoreBlocked:boolean;
 };
@@ -83,11 +84,17 @@ export function CloudBackupPanel({
     if(!preview||confirmation!=="RESTORE"||restoring||restoreBlocked||data.activeExam)return;
     setError("");setNotice("");
     try{
-      await onRestore(preview.date);
+      await onRestore(preview.date,preview.revision);
       setNotice("Historical SAT progress restored and confirmed by the server.");
       setPreview(null);
       setConfirmation("");
     }catch(e){
+      // The archived content changed since preview; force a fresh review.
+      // This is not a concurrent-workspace conflict and must not lock syncing.
+      if(e instanceof ApiError && e.status===412){
+        setPreview(null);
+        setConfirmation("");
+      }
       setError(e instanceof Error?e.message:"The backup could not be restored.");
     }
   }

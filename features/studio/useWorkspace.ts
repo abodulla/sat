@@ -370,7 +370,7 @@ export function useWorkspace({
       ? "Profile updated locally. Cloud sync will confirm when saving finishes."
       : "Profile and target saved.");
   };
-  const restoreDailyBackup=async(date:string):Promise<void>=>{
+  const restoreDailyBackup=async(date:string,expectedBackupRevision:string):Promise<void>=>{
     if(mode!=="cloud" || accountRole!=="student")
       throw Error("Sign in to your private SAT student workspace before restoring.");
     if(restoreLock.current || saving || cloudRecoveryBusy ||
@@ -380,6 +380,8 @@ export function useWorkspace({
       throw Error("Finish your active SAT exam before restoring older progress.");
     const expectedRevision=revisionRef.current;
     if(!expectedRevision)throw Error("Your cloud revision is missing. Reload safely.");
+    if(!/^[a-f0-9]{64}$/.test(expectedBackupRevision))
+      throw Error("Open the verified recovery snapshot before restoring.");
     const startingData=data;
     restoreLock.current=true;
     setRestoreBusy(true);
@@ -391,7 +393,7 @@ export function useWorkspace({
          revisionRef.current!==expectedRevision)
         throw Error("Your workspace changed during recovery. Review the newest data before trying again.");
       const result=await req<{data:Data;revision:string;restoredDate:string}>(
-        "/api/workspace/backups","POST",{date,expectedRevision},
+        "/api/workspace/backups","POST",{date,expectedRevision,expectedBackupRevision},
       );
       if(!result.revision || !result.data)
         throw Error("The server did not confirm the restored workspace.");

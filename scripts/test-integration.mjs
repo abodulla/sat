@@ -738,6 +738,15 @@ try {
     body:{date:backupDate,expectedRevision:"invalid"},
   });
   await request("/api/workspace/backups",{
+    method:"POST",user:"student",status:428,
+    body:{date:backupDate,expectedRevision:"0".repeat(64)},
+  });
+  await request("/api/workspace/backups",{
+    method:"POST",user:"student",status:400,
+    body:{date:backupDate,expectedRevision:"0".repeat(64),
+      expectedBackupRevision:"not-a-sha256"},
+  });
+  await request("/api/workspace/backups",{
     method:"POST",user:"student",status:400,
     body:{date:"../../secrets",expectedRevision:"0".repeat(64)},
   });
@@ -789,14 +798,16 @@ try {
   const currentBeforeRestore=await request("/api/workspace",{user:"student"});
   const restoredFromDaily=await request("/api/workspace/backups",{
     method:"POST",user:"student",
-    body:{date:backupDate,expectedRevision:currentBeforeRestore.revision},
+    body:{date:backupDate,expectedRevision:currentBeforeRestore.revision,
+      expectedBackupRevision:snapshot.backup.revision},
   });
   assert.equal(restoredFromDaily.data.target,1450);
   assert.equal(restoredFromDaily.restoredDate,backupDate);
   assert.equal((await request("/api/workspace",{user:"student"})).data.target,1450);
   await request("/api/workspace/backups",{
     method:"POST",user:"student",status:409,
-    body:{date:backupDate,expectedRevision:currentBeforeRestore.revision},
+    body:{date:backupDate,expectedRevision:currentBeforeRestore.revision,
+      expectedBackupRevision:snapshot.backup.revision},
   });
   // Return to a later target so the existing multi-device conflict assertions
   // still run against the same state and revisions.
@@ -807,6 +818,38 @@ try {
   });
   assert.equal((await request("/api/workspace",{user:"student"})).revision,
     restoredForward.revision);
+  // The learner reviewed the first snapshot, but a storage repair replaced
+  // that date's record with different, still-integrity-verified progress.
+  // Their explicit approval MUST NOT restore the unreviewed replacement.
+  const archivedBeforeReplacement=values.get(privateBackupKey);
+  assert.ok(archivedBeforeReplacement);
+  const archivedRecord=JSON.parse(archivedBeforeReplacement);
+  const replacementData={...archivedRecord.data,target:1490};
+  // The revision is computed by the actual API after a signed-in workspace
+  // save, so this fixture models a valid replacement, not mere corruption.
+  const replacementSource=await request("/api/workspace",{
+    method:"PUT",user:"student",
+    body:{data:replacementData,expectedRevision:restoredForward.revision},
+  });
+  const afterReplacementWrite=await request("/api/workspace",{user:"student"});
+  values.set(privateBackupKey,JSON.stringify({
+    ...archivedRecord,data:replacementData,revision:replacementSource.revision,
+  }));
+  const stalePreviewRestore=await request("/api/workspace/backups",{
+    method:"POST",user:"student",status:412,
+    body:{date:backupDate,expectedRevision:afterReplacementWrite.revision,
+      expectedBackupRevision:snapshot.backup.revision},
+  });
+  assert.match(stalePreviewRestore.error,/changed since you previewed/i);
+  assert.deepEqual(await request("/api/workspace",{user:"student"}),
+    afterReplacementWrite,
+    "A changed daily backup may never overwrite newer workspace progress.");
+  values.set(privateBackupKey,archivedBeforeReplacement);
+  // Restore the previous current workspace used by later sync checks.
+  await request("/api/workspace",{
+    method:"PUT",user:"student",
+    body:{data:later,expectedRevision:afterReplacementWrite.revision},
+  });
   // A partial or corrupted private backup must disappear from the
   // recovery index and never be downloaded as valid student progress.
   const originalDailyRecord=values.get(privateBackupKey);

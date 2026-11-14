@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { RoomDetail } from "./types";
 import { request, ApiError } from "@/lib/client/api";
+import { confirmedTeacherFeedbackSave } from "@/lib/domain/teacher-feedback";
 export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
  room:RoomDetail;
  onRefresh:()=>Promise<unknown>;
@@ -13,6 +14,13 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
  const [editingRevision,setEditingRevision]=useState<string|null>(null);
  const [conflict,setConflict]=useState(false);
  const [saving,setSaving]=useState(false);
+ const [needsRefresh,setNeedsRefresh]=useState(false);
+ useEffect(()=>{
+   // This panel is reused between rooms. Never carry a stale editor or
+   // pending acknowledgement into another classroom's private workspace.
+   setEditing(null);setDraft("");setEditingRevision(null);
+   setConflict(false);setNeedsRefresh(false);
+ },[room.id]);
  useEffect(()=>{
    if(!target||room.role!=="teacher")return;
    const submission=room.submissions.find(item=>item.id===target.id);
@@ -20,7 +28,7 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
    setEditing(submission.id);
    setDraft(submission.teacherFeedback??"");
    setEditingRevision(submission.feedbackRevision??null);
-   setConflict(false);
+   setConflict(false);setNeedsRefresh(false);
    const handle=requestAnimationFrame(()=>{
      document.getElementById("classroom-feedback-"+submission.id)
        ?.scrollIntoView({behavior:"smooth",block:"center"});
@@ -32,7 +40,7 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
    setEditing(submission.id);
    setDraft(submission.teacherFeedback??"");
    setEditingRevision(submission.feedbackRevision??null);
-   setConflict(false);
+   setConflict(false);setNeedsRefresh(false);
  };
  async function reloadLatest(){
    if(!editing||saving||!window.confirm(
@@ -50,17 +58,45 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
    }catch(error){onToast((error as Error).message,true);}
    finally{setSaving(false);}
  }
+ function closeEditor(){
+  setEditing(null);setDraft("");setEditingRevision(null);
+  setConflict(false);setNeedsRefresh(false);
+ }
+ async function refreshSavedFeedback(){
+  if(saving)return;
+  setSaving(true);
+  try{
+   await onRefresh();
+   closeEditor();
+   onToast("Saved instructor feedback is now up to date.");
+  }catch{
+   setNeedsRefresh(true);
+   onToast("Feedback is saved, but the classroom view could not refresh. Retry the refresh.",true);
+  }finally{setSaving(false);}
+ }
  async function submit() {
-  if(!editing || draft.trim().length<3 || saving || conflict)return;
+  if(!editing || draft.trim().length<3 || saving || conflict || needsRefresh)return;
   setSaving(true);
   try {
-   await request("/api/classrooms/"+room.id+"/feedback","POST",{
-     submissionId:editing,feedback:draft.trim(),
+   const text=draft.trim();
+   const response=await request<unknown>(
+     "/api/classrooms/"+encodeURIComponent(room.id)+"/feedback","POST",{
+     submissionId:editing,feedback:text,
      expectedFeedbackRevision:editingRevision,
    });
-   await onRefresh();
-   setEditing(null);setDraft("");setEditingRevision(null);setConflict(false);
-   onToast("Private instructor feedback saved.");
+   const confirmed=confirmedTeacherFeedbackSave(response,editing,text);
+   if(!confirmed)throw Error("The server did not confirm this feedback save. Reload the classroom before retrying.");
+   setEditingRevision(confirmed.feedbackRevision);
+   // Saving and refreshing are separate operations. Never tell the instructor
+   // that the write failed just because a subsequent GET was interrupted.
+   try{
+    await onRefresh();
+    closeEditor();
+    onToast("Private instructor feedback saved.");
+   }catch{
+    setNeedsRefresh(true);
+    onToast("Feedback was saved, but the classroom view could not refresh.",true);
+   }
   } catch(error) {
    if(error instanceof ApiError && (error.status===409||error.status===428))
      setConflict(true);
@@ -70,6 +106,14 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
  return <section className="card" aria-label="Instructor feedback" style={{marginBottom:18}}>
   <h3>Written feedback for submissions</h3>
   <p className="muted">Visible only to this learner and their instructor. Do not include sensitive personal information.</p>
+  {needsRefresh&&<div className="notice" role="status">
+    Feedback was saved on the server, but the classroom view is out of date.
+    Do not submit the same comment again.
+    <button type="button" className="btn secondary small"
+      disabled={saving} onClick={()=>void refreshSavedFeedback()}>
+      Refresh saved feedback
+    </button>
+  </div>}
   <div className="academy-stack">
     {room.submissions.map(s=><div key={s.id} id={"classroom-feedback-"+s.id} className="academy-question">
       <div className="academy-row"><strong>{s.studentName}</strong><span>{s.correct}/{s.total} correct</span></div>
@@ -86,13 +130,13 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
         </div>}
         <label className="field"><span>Feedback to student</span>
           <textarea required minLength={3} maxLength={1000} value={draft} rows={3}
-            disabled={saving} onChange={e=>setDraft(e.target.value)}/>
+            disabled={saving||needsRefresh} onChange={e=>setDraft(e.target.value)}/>
         </label>
         <div className="academy-row" style={{marginTop:8}}>
           <button className="btn primary small" type="submit"
-            disabled={saving || conflict || draft.trim().length<3}>{saving?"Saving…":"Save feedback"}</button>
+            disabled={saving || conflict || needsRefresh || draft.trim().length<3}>{saving?"Saving…":"Save feedback"}</button>
           <button className="btn ghost small" type="button" onClick={()=>{
-            setEditing(null);setEditingRevision(null);setConflict(false);
+            closeEditor();
           }} disabled={saving}>Cancel</button>
         </div>
       </form> : <button className="btn secondary small" onClick={()=>beginEdit(s)}>

@@ -368,6 +368,38 @@ export async function runSatBrowserAcceptance({
       "Second teacher tab saved this newer feedback.");
     await feedbackRow.getByRole("button",{name:"Cancel"}).click();
 
+    // A successful feedback write may be followed by a temporary classroom
+    // GET outage. Confirm the save on the server and keep the form read-only,
+    // instead of incorrectly treating that completed write as a failure.
+    await feedbackRow.getByRole("button",{name:"Edit feedback"}).click();
+    const savedDespiteRefresh="Feedback was saved even though classroom refresh failed.";
+    await feedbackRow.getByRole("textbox",{name:"Feedback to student"})
+      .fill(savedDespiteRefresh);
+    let failedClassroomReads=0;
+    await teacher.route(url=>
+      /^\/api\/classrooms\/[a-f\d-]{36}$/i.test(url.pathname),
+      async route=>{
+        if(route.request().method()==="GET" && failedClassroomReads===0){
+          failedClassroomReads++;
+          await route.fulfill({
+            status:503,contentType:"application/json",
+            body:JSON.stringify({error:"Simulated classroom refresh outage"}),
+          });
+        }else await route.continue();
+      });
+    await feedbackRow.getByRole("button",{name:"Save feedback"}).click();
+    const refreshWarning=teacher.locator('[aria-label="Instructor feedback"]')
+      .getByRole("status");
+    await refreshWarning.getByText(
+      "Feedback was saved on the server",{exact:false}).waitFor();
+    assert.equal(failedClassroomReads,1);
+    assert.equal(await feedbackRow.getByRole("button",{name:"Save feedback"}).isDisabled(),true,
+      "Do not retry the committed write while the classroom GET is stale.");
+    await teacher.unrouteAll({behavior:"ignoreErrors"});
+    await refreshWarning.getByRole("button",{name:"Refresh saved feedback"}).click();
+    await feedbackRow.getByText("Saved feedback: "+savedDespiteRefresh).waitFor();
+    await refreshWarning.waitFor({state:"detached"});
+
     // Rubric grading needs the same cross-tab protection as written feedback.
     // A second authenticated instructor tab saves first; the stale form must
     // receive HTTP 409 and keep its unsaved scores and explanation.

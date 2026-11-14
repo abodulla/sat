@@ -56,3 +56,11 @@ and graded submission totals consistent when old snapshots contain duplicate
 grades, removed activities, malformed scores, or timezone-formatted dates.
 The endpoint never returns submission IDs or another learner's answers.
 
+## Instructor feedback save and refresh recovery
+
+A write is considered confirmed only when the server returns the exact
+submission ID, feedback text, and a valid revision. If that write succeeds but
+the following classroom refresh fails, the teacher sees a saved-but-stale
+notice and can retry just the read. The edit form is locked until refresh,
+preventing an unnecessary duplicate save or a misleading failure message.
+

@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {request} from "@/lib/client/api";
 import {ShieldCheck,GraduationCap,RefreshCcw} from "lucide-react";
-type Pending={id:string;email:string;name:string;currentRole:string;requestedRole:"admin"|"instructor";requestedAt:string};
+type Pending={id:string;email:string;name:string;currentRole:string;requestedRole:"admin"|"instructor";requestedAt:string;requestId?:string};
 type Inbox={requests:Pending[];hasMore:boolean;note:string};
 
 export function AdminStaffRequestsPanel({revision=0,onChanged}:{revision?:number;onChanged?:()=>void}){
@@ -26,7 +26,12 @@ export function AdminStaffRequestsPanel({revision=0,onChanged}:{revision?:number
       if(decision==="approve")
         await request("/api/admin/users","POST",{email:item.email,role:item.requestedRole});
       else
-        await request("/api/admin/access-requests","POST",{action:"decline",id:item.id});
+        await request("/api/admin/access-requests","POST",{
+          action:"decline",id:item.id,
+          expectedRole:item.requestedRole,
+          expectedRequestedAt:item.requestedAt,
+          expectedRequestId:item.requestId,
+        });
       setNotice(decision==="approve"?"Account approved. They can refresh or sign in again.":"Request declined.");
       setReload(r=>r+1);onChanged?.();
     }catch(err){setError((err as Error).message);}

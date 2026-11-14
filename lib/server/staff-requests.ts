@@ -1,8 +1,10 @@
 import "server-only";
+import {randomUUID} from "node:crypto";
 import {kvGet,kvSetNX,kvCompareAndSet} from "./storage";
 import {retryAtomicUpdate} from "../domain/atomic-update";
 import {accountBucket,ACCOUNT_INDEX_BUCKETS,includeAccountRef,type AccountIndexEntry} from "../domain/account-directory";
-import {newStaffRequest,decideStaffRequest,type RequestedStaffRole,type StaffAccessRequest} from "../domain/staff-requests";
+import {newStaffRequest,decideStaffRequest,matchesReviewedStaffRequest,type StaffRequestReview,type RequestedStaffRole,type StaffAccessRequest} from "../domain/staff-requests";
+import {ApplicationError} from "./errors";
 import {resolvedAccountRole,type Account} from "./auth/accounts";
 
 const requestKey=(id:string)=>"staff-request:"+id;
@@ -25,7 +27,7 @@ export async function submitStaffRequest(id:string,role:RequestedStaffRole){
     ()=>readStaffRequest(id),
     old=>{
       if(old?.status==="pending")return {result:old};
-      const next=newStaffRequest(role,now);
+      const next={...newStaffRequest(role,now),requestId:randomUUID()};
       return {result:next,next};
     },
     (old,next)=>old===null?kvSetNX(requestKey(id),next):kvCompareAndSet(requestKey(id),old,next),
@@ -33,10 +35,14 @@ export async function submitStaffRequest(id:string,role:RequestedStaffRole){
 }
 export async function markStaffRequest(
   id:string,decision:"approved"|"declined"|"cancelled",actorId?:string,
+  expected?:StaffRequestReview,
 ){
   return retryAtomicUpdate<StaffAccessRequest,StaffAccessRequest|null>(
     ()=>readStaffRequest(id),
     old=>{
+      if(expected && !matchesReviewedStaffRequest(old,expected))
+        throw new ApplicationError(
+          "This staff request changed since review. Refresh the approval queue.",409);
       if(!old||old.status!=="pending")return {result:old};
       const next=decideStaffRequest(old,decision,new Date().toISOString(),actorId);
       return {result:next,next};
@@ -46,6 +52,7 @@ export async function markStaffRequest(
 }
 export type PendingStaffRequest={
   id:string;email:string;name:string;currentRole:string;
+  requestId?:string;
   requestedRole:RequestedStaffRole;requestedAt:string;
 };
 /** Bounded review queue for the beta; does not expose private study data. */
@@ -64,6 +71,7 @@ export async function listPendingStaffRequests(canManageAdmins:boolean){
     const currentRole=await resolvedAccountRole(account);
     if(currentRole===request.role||currentRole==="admin")return null;
     return {id,email:account.email,name:account.name,currentRole,
+      requestId:request.requestId,
       requestedRole:request.role,requestedAt:request.requestedAt} satisfies PendingStaffRequest;
   }));
   const pending=candidates.flatMap(record=>record===null?[]:[record])

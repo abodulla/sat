@@ -522,12 +522,55 @@ try {
     body:{id:(await request("/api/auth/me",{user:"pending-student"})).user.id,action:"decline"},
   });
   const primaryQueue=await request("/api/admin/access-requests",{user:"admin"});
-  assert.ok(primaryQueue.requests.some(req=>req.email==="pending-student@example.test"));
+  const reviewedAdminRequest=primaryQueue.requests.find(req=>req.email==="pending-student@example.test");
+  assert.ok(reviewedAdminRequest);
+  assert.equal(reviewedAdminRequest.requestedRole,"admin");
+  assert.equal(typeof reviewedAdminRequest.requestId,"string");
+  const reviewedAdminDecline={
+    id:reviewedAdminRequest.id,action:"decline",
+    expectedRole:reviewedAdminRequest.requestedRole,
+    expectedRequestedAt:reviewedAdminRequest.requestedAt,
+    expectedRequestId:reviewedAdminRequest.requestId,
+  };
   await request("/api/admin/access-requests",{
-    user:"admin",method:"POST",
-    body:{id:(await request("/api/auth/me",{user:"pending-student"})).user.id,action:"decline"},
+    user:"admin",method:"POST",status:428,
+    body:{id:reviewedAdminRequest.id,action:"decline"},
+  });
+  await request("/api/admin/access-requests",{
+    user:"admin",method:"POST",body:reviewedAdminDecline,
   });
   assert.equal((await request("/api/access-requests",{user:"pending-student"})).request.status,"declined");
+  // The same student may create another access request after a decline.
+  // An administrator's old queue row must not decline the replacement.
+  const freshInstructor=await request("/api/access-requests",{
+    user:"pending-student",method:"POST",body:{role:"instructor"},
+  });
+  assert.equal(freshInstructor.request.status,"pending");
+  assert.notEqual(freshInstructor.request.requestId,reviewedAdminDecline.expectedRequestId);
+  const staleDecline=await request("/api/admin/access-requests",{
+    user:"admin",method:"POST",status:409,body:reviewedAdminDecline,
+  });
+  assert.match(staleDecline.error,/changed since review/i);
+  assert.equal((await request("/api/access-requests",{user:"pending-student"})).request.status,"pending");
+  const instructorQueue=await request("/api/admin/access-requests",{user:"invite-probe"});
+  const reviewedInstructor=instructorQueue.requests.find(req=>req.email==="pending-student@example.test");
+  assert.equal(reviewedInstructor?.requestedRole,"instructor");
+  // Simulate the applicant cancelling that instructor request and asking for
+  // admin instead before a promoted (non-primary) administrator clicks decline.
+  await request("/api/access-requests",{user:"pending-student",method:"DELETE"});
+  const replacementAdmin=await request("/api/access-requests",{
+    user:"pending-student",method:"POST",body:{role:"admin"},
+  });
+  assert.equal(replacementAdmin.request.status,"pending");
+  const nonPrimaryDecline=await request("/api/admin/access-requests",{
+    user:"invite-probe",method:"POST",status:403,
+    body:{id:reviewedInstructor.id,action:"decline",
+      expectedRole:reviewedInstructor.requestedRole,
+      expectedRequestedAt:reviewedInstructor.requestedAt,
+      expectedRequestId:reviewedInstructor.requestId},
+  });
+  assert.match(nonPrimaryDecline.error,/primary administrator/i);
+  assert.equal((await request("/api/access-requests",{user:"pending-student"})).request.status,"pending");
 
   await request("/api/admin/users",{
     method:"POST",user:"invite-probe",status:403,

@@ -64,3 +64,10 @@ the following classroom refresh fails, the teacher sees a saved-but-stale
 notice and can retry just the read. The edit form is locked until refresh,
 preventing an unnecessary duplicate save or a misleading failure message.
 
+## Instructor rubric refresh recovery
+
+Structured rubric grading now confirms the full server-saved score breakdown,
+comment and revision separately from the classroom refresh. If the write is
+confirmed but the refresh fails, the teacher can retry just the refresh while
+the rubric form remains locked to prevent accidental resubmission.
+

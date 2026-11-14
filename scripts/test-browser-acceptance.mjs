@@ -477,6 +477,44 @@ export async function runSatBrowserAcceptance({
     assert.equal(studentRubric.rubric.total,14);
     assert.equal(studentRubric.rubric.comment,"Other instructor tab saved rubric first.");
 
+    // Just like written feedback, saving a rubric must remain a confirmed
+    // success if the subsequent classroom GET fails. Retry only the read.
+    await rubricRow.getByRole("button",{name:"Edit rubric"}).click();
+    const savedRubricComment="Rubric score confirmed despite a refresh outage.";
+    await rubricRow.getByRole("textbox",{name:"Rubric comment (optional)"})
+      .fill(savedRubricComment);
+    let rubricRefreshFailures=0;
+    await teacher.route(url=>/^\/api\/classrooms\/[a-f\d-]{36}$/i.test(url.pathname),
+      async route=>{
+        if(route.request().method()==="GET"&&rubricRefreshFailures===0){
+          rubricRefreshFailures++;
+          await route.fulfill({status:503,contentType:"application/json",
+            body:JSON.stringify({error:"Simulated rubric refresh outage"})});
+        }else await route.continue();
+      });
+    await rubricRow.getByRole("button",{name:"Save rubric"}).click();
+    const rubricRefreshNotice=rubricPanel.getByRole("status");
+    await rubricRefreshNotice.getByText("Rubric was saved on the server",{exact:false}).waitFor();
+    assert.equal(rubricRefreshFailures,1);
+    assert.equal(await rubricRow.getByRole("button",{name:"Save rubric"}).isDisabled(),true);
+    await teacher.unrouteAll({behavior:"ignoreErrors"});
+    await rubricRefreshNotice.getByRole("button",{name:"Refresh saved rubric"}).click();
+    await rubricRefreshNotice.waitFor({state:"detached"});
+    const savedRubric=await teacher.evaluate(async({roomName,quizTitle,studentName})=>{
+      const index=await (await fetch("/api/classrooms",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      })).json();
+      const owned=index.classrooms.find(item=>item.name===roomName&&item.role==="teacher");
+      const detail=await (await fetch("/api/classrooms/"+owned.id,{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      })).json();
+      const activity=detail.room.assignments.find(item=>item.title===quizTitle);
+      return detail.room.submissions.find(item=>
+        item.assignmentId===activity.id&&item.studentName===studentName)?.teacherRubric;
+    },{roomName,quizTitle,studentName});
+    assert.equal(savedRubric.comment,savedRubricComment);
+    assert.equal(savedRubric.total,14);
+
     // Timed classroom acceptance: after one answer is saved, the clock
     // expires. The first automatic submission fails, but the browser must
     // retry within the one-minute grace window without a manual click.

@@ -34,3 +34,30 @@ test("rubric revisions preserve idempotence without replacing human grading",()=
   assert.equal(sameRubricContent(prior,{...identical,scores:{...scores,clarity:3}}),false);
   assert.equal(sameRubricContent(undefined,identical),false);
 });
+
+import {confirmedTeacherRubricSave} from "../lib/domain/teacher-rubric.ts";
+test("rubric save confirmation checks the correct submission and every score",()=>{
+ const id="123e4567-e89b-42d3-a456-426614174000";
+ const revision="123e4567-e89b-42d3-a456-426614174001";
+ const comment="Review original algebra evidence.";
+ const rubric={
+  scores,total:10,maximum:16,comment,
+  gradedAt:"2026-11-14T10:00:00.000Z",revision,
+ };
+ const ok={assessment:{id,teacherRubric:rubric}};
+ assert.deepEqual(confirmedTeacherRubricSave(ok,id,scores,comment),{id,revision});
+ for(const response of [
+  null,{}, {assessment:null},
+  {assessment:{...ok.assessment,id:"someone-else"}},
+  {assessment:{id,teacherRubric:{...rubric,scores:{...scores,reasoning:3}}}},
+  {assessment:{id,teacherRubric:{...rubric,total:9}}},
+  {assessment:{id,teacherRubric:{...rubric,comment:"Different"}}},
+  {assessment:{id,teacherRubric:{...rubric,revision:"bad"}}},
+  {assessment:{id,teacherRubric:{...rubric,gradedAt:"not-a-date"}}},
+ ])assert.equal(confirmedTeacherRubricSave(response,id,scores,comment),null);
+ const {revision:oldRevision,...legacy}=rubric;
+ assert.deepEqual(confirmedTeacherRubricSave({
+  assessment:{id,teacherRubric:legacy},
+ },id,scores,comment),{id,revision:null});
+});
+

@@ -5,10 +5,9 @@ import { BookmarksPanel } from "@/features/study/BookmarksPanel";
 import { VocabularyPanel } from "@/features/study/VocabularyPanel";
 import { ConceptLibraryPanel } from "@/features/study/ConceptLibraryPanel";
 import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
-import { ExamSelector } from "@/features/exams/ExamSelector";
-import { ExamLearningWorkspace } from "@/features/exams/ExamLearningWorkspace";
-import { AdminOverview,InstructorOverview } from "@/features/studio/views/RoleDashboard";
-import { StudentOverview } from "@/features/studio/views/StudentOverview";
+import {AdminDashboard} from "@/features/dashboard/AdminDashboard";
+import {InstructorDashboard} from "@/features/dashboard/InstructorDashboard";
+import {StudentDashboard} from "@/features/dashboard/StudentDashboard";
 import { AdminUsersPanel } from "@/features/admin/AdminUsersPanel";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import { AddTestView } from "@/features/studio/views/AddTestView";
@@ -38,7 +37,6 @@ export function WorkspacePageContent({
     mode,
     page,
     navigate,
-    selectExamTrack,
     accountRole,
     saving,
     cloudSaveError,
@@ -72,12 +70,11 @@ export function WorkspacePageContent({
                     onReload={recoverLatestCloud}
                   />
                 )}
-                {page === "choose-exam" && accountRole!=="admin" && <ExamSelector onSelect={selectExamTrack} />}
                 {page === "dashboard" && (accountRole==="admin"
-                  ?<AdminOverview navigate={navigate}/>
+                  ?<AdminDashboard navigate={navigate}/>
                   :accountRole==="instructor"
-                    ?<InstructorOverview navigate={navigate}/>
-                    :<StudentOverview {...viewProps}/>) }
+                    ?<InstructorDashboard navigate={navigate} openClassroom={controller.openClassroom}/>
+                    :<StudentDashboard {...viewProps}/>) }
                 {page === "admin-users" && accountRole==="admin" && <AdminUsersPanel/>}
                 {page === "add-test" && <AddTestView {...viewProps} />}
                 {page === "history" && <HistoryView {...viewProps} />}
@@ -96,7 +93,6 @@ export function WorkspacePageContent({
                   onChange={controller.changeData}
                   onToast={controller.showToast}
                   onFocus={controller.focusPractice}
-                  onOpenExtraExam={controller.openExtraExam}
                 />}
                 {page === "calculator" && <CalculatorView />}
                 {page === "settings" && <SettingsView {...viewProps} />}
@@ -126,22 +122,13 @@ export function WorkspacePageContent({
                 )}
                 {page === "concepts" && (
                   <ConceptLibraryPanel
+                    initialFocus={controller.conceptFocus}
                     data={data}
                     onChange={controller.changeData}
                     onToast={controller.showToast}
                     onFocus={controller.focusPractice}
                   />
                 )}
-                {page === "est-i" && <ExamLearningWorkspace
-                  key={"est-i-"+(controller.extraExamFocus?.exam==="est-i"?controller.extraExamFocus.version:"main")}
-                  exam="est-i" mode={mode}
-                  initialSection={controller.extraExamFocus?.exam==="est-i"?controller.extraExamFocus.section:undefined}
-                />}
-                {page === "act" && <ExamLearningWorkspace
-                  key={"act-"+(controller.extraExamFocus?.exam==="act"?controller.extraExamFocus.version:"main")}
-                  exam="act" mode={mode}
-                  initialSection={controller.extraExamFocus?.exam==="act"?controller.extraExamFocus.section:undefined}
-                />}
                 {page === "exams" && (
                   <MockExamsPanel
                     onBookmark={controller.saveBookmark}

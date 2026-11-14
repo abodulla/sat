@@ -1,5 +1,6 @@
 "use client";
 import { Head, Note } from "@/features/academy/shared";
+import {useEffect,useRef} from "react";
 import { ClassroomAttempt } from "./ClassroomAttempt";
 import { ClassroomDetail } from "./ClassroomDetail";
 import { ClassroomList } from "./ClassroomList";
@@ -10,7 +11,13 @@ import {
 export function ClassroomsPanel(props: ClassroomsProps) {
   const controller = useClassroomsController(props);
   const { activity, room } = controller;
-  const { mode } = props;
+  const { mode,classroomFocus } = props;
+  const lastFocus=useRef<number|null>(null);
+  useEffect(()=>{
+    if(mode!=="cloud"||!classroomFocus||lastFocus.current===classroomFocus.version)return;
+    lastFocus.current=classroomFocus.version;
+    void controller.openRoom(classroomFocus.roomId);
+  },[mode,classroomFocus?.roomId,classroomFocus?.version]);
   if (mode !== "cloud")
     return (
       <>
@@ -30,6 +37,8 @@ export function ClassroomsPanel(props: ClassroomsProps) {
     );
   if (activity)
     return <ClassroomAttempt {...controller} {...props} activity={activity} />;
-  if (room) return <ClassroomDetail {...controller} {...props} room={room} />;
+  if (room) return <ClassroomDetail {...controller} {...props} room={room}
+    focusAssignmentId={classroomFocus?.roomId===room.id?classroomFocus.assignmentId:undefined}
+    focusGradebook={classroomFocus?.roomId===room.id&&classroomFocus.section==="gradebook"} />;
   return <ClassroomList {...controller} {...props} />;
 }

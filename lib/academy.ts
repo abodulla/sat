@@ -2,6 +2,7 @@ import type { ClassroomAnnouncement } from "./domain/classroom-announcements.ts"
 import type { ClassroomEvent } from "./domain/classroom-events.ts";
 import type { AttendanceMark } from "./domain/classroom-attendance.ts";
 import type { RubricAssessment } from "./domain/teacher-rubric.ts";
+import {masteryRecoveryCycles} from "./domain/mastery-cycle.ts";
 import {
   RW_CATEGORIES,
   MATH_CATEGORIES,
@@ -65,6 +66,8 @@ export interface ClassroomSubmission {
   alias: string;
   teacherFeedback?: string;
   feedbackUpdatedAt?: string;
+  /** Unique generation for optimistic concurrency of private instructor feedback. */
+  feedbackRevision?: string;
   teacherRubric?: RubricAssessment;
 }
 export interface Classroom {
@@ -214,8 +217,12 @@ export function personalizedPlan(data: Data) {
   const topics = topicAccuracy(data)
     .filter((t) => t.total > 0)
     .sort((a, b) => (a.percent ?? 100) - (b.percent ?? 100));
-  const weakest = topics[0]?.category ?? RW_CATEGORIES[0];
-  const other = topics[1]?.category ?? MATH_CATEGORIES[0];
+  // Outstanding completed-exam mistakes take priority over generic accuracy
+  // rankings. Verified recovery cycles no longer crowd out fresh gaps.
+  const pending=masteryRecoveryCycles(data).filter(c=>c.status!=="verified");
+  const weakest=pending[0]?.category ?? topics[0]?.category ?? RW_CATEGORIES[0];
+  const other=pending.find(c=>c.category!==weakest)?.category ??
+    topics.find(t=>t.category!==weakest)?.category ?? MATH_CATEGORIES[0];
   return [
     {
       title: `15 min: review ${weakest}`,

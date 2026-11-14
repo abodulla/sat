@@ -39,3 +39,23 @@ test("browser HTTP adapter retains API errors and handles non-JSON failures", as
     /Request failed \(502\)/,
   );
 });
+
+test("browser HTTP adapter optionally bounds requests without changing unrelated calls",async()=>{
+  let attempts=0;
+  const fakeFetch:typeof fetch=async(_url,init)=>{
+    attempts++;
+    if(attempts===1){
+      assert.equal(init?.signal,undefined,
+        "Other API requests must not acquire an accidental deadline.");
+    }else{
+      assert.ok(init?.signal instanceof AbortSignal);
+      assert.equal(init.signal.aborted,false);
+    }
+    return Response.json({ok:true});
+  };
+  await request("/api/workspace","GET",undefined,{fetcher:fakeFetch});
+  await request("/api/classrooms/room/attempt","POST",{action:"save"},
+    {fetcher:fakeFetch,timeoutMs:10_000});
+  assert.equal(attempts,2);
+});
+

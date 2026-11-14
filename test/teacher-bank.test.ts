@@ -18,6 +18,10 @@ test("teacher bank rejects invalid answer keys and missing permissions", () => {
   assert.throws(() => validateTeacherQuestion({...input, correct: 4}), /four answers/);
   assert.throws(() => validateTeacherQuestion({...input, rights: ""}), /original or licensed/);
   assert.throws(() => validateTeacherQuestion({...input, options: ["1"]}), /four answers/);
+  assert.throws(() => validateTeacherQuestion({...input, options: ["4","4","6","7"]}), /must be different/);
+  assert.throws(() => validateTeacherQuestion({...input, options: ["4"," 4 ","6","7"]}), /must be different/);
+  assert.throws(() => validateTeacherQuestion({...input, exam: "est-i"}), /only SAT/);
+  assert.throws(() => validateTeacherQuestion({...input, exam: "act"}), /only SAT/);
 });
 test("teacher bank assignment snapshots are immutable copies and exclude unpublished content", () => {
   const original: TeacherQuestion = { ...validateTeacherQuestion(input), id:"q-id", version:3,

@@ -7,6 +7,7 @@ import {
   WORKSPACE_BACKUP_TTL_SECONDS,
 } from "../domain/workspace-backups.ts";
 import { workspaceRevision } from "../domain/workspace-revisions.ts";
+import { verifyDailyWorkspaceBackup } from "../domain/workspace-backup-integrity.ts";
 import { kvGet, kvSetNX } from "./storage";
 
 type Snapshot = {
@@ -45,14 +46,14 @@ export async function listDailyWorkspaceBackups(
   const dates = eligibleWorkspaceBackupDates(now);
   const records = await Promise.all(dates.map(date =>
     kvGet<Snapshot>(backupKey(userId, date))));
-  return records.flatMap((entry, index) => entry &&
-    entry.date === dates[index] && entry.data &&
-    typeof entry.revision === "string"
-      ? [{
-        date: entry.date,
-        savedAt: entry.savedAt,
-        revision: entry.revision,
-      }] : []);
+  return records.flatMap((entry,index)=>{
+    const verified=verifyDailyWorkspaceBackup(entry,dates[index]);
+    return verified ? [{
+      date:verified.date,
+      savedAt:verified.savedAt,
+      revision:verified.revision,
+    }] : [];
+  });
 }
 
 /** Read one historical user-only snapshot, without exposing other accounts. */
@@ -64,8 +65,7 @@ export async function readDailyWorkspaceBackup(
   if (!validWorkspaceBackupDate(requestedDate, now))
     throw new RangeError("Choose a recent cloud backup date.");
   const snapshot = await kvGet<Snapshot>(backupKey(userId, requestedDate));
-  if (!snapshot || snapshot.date !== requestedDate || !snapshot.data)
-    return null;
-  // Do not trust a historical record to preserve current token handling.
-  return { ...snapshot, data: safeWorkspaceBackupData(snapshot.data) };
+  // Fail closed on truncated or corrupted snapshots. Never offer a damaged
+  // recovery file to a learner, even if the key still exists in storage.
+  return verifyDailyWorkspaceBackup(snapshot,requestedDate);
 }

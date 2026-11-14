@@ -43,13 +43,6 @@ export async function runSatBrowserAcceptance({
     await page.getByRole("button", { name: "Classrooms", exact: true }).waitFor();
     return page;
   };
-  const enterExam=async(page,exam)=>{
-    const title=exam==="sat"?"Digital SAT":exam==="est-i"?"EST I":"Enhanced ACT";
-    const entry=page.getByRole("button",{name:"Enter "+title,exact:false});
-    if(!(await entry.isVisible()))
-      await page.getByRole("button",{name:"Switch Exam",exact:true}).click();
-    await entry.click();
-  };
   const resolveProtectedCloudCopy=async page=>{
     const banner=page.getByRole("alert",{name:"Cloud save requires attention"});
     if(!(await banner.isVisible()))return false;
@@ -118,6 +111,9 @@ export async function runSatBrowserAcceptance({
     await student.getByText("STUDENT / DIGITAL SAT",{exact:true}).waitFor();
     await teacher.getByText("INSTRUCTOR / SAT STUDIO",{exact:true}).waitFor();
     await admin.getByRole("heading",{name:"Platform control center"}).waitFor();
+    await student.getByRole("heading",{name:"Your SAT workflow"}).waitFor();
+    await teacher.getByRole("heading",{name:"Teaching workflow"}).waitFor();
+    await admin.getByRole("heading",{name:"Administration workflow"}).waitFor();
     const studentNav=student.getByRole("navigation",{name:"Main navigation"});
     const teacherNav=teacher.getByRole("navigation",{name:"Main navigation"});
     const adminNav=admin.getByRole("navigation",{name:"Main navigation"});
@@ -129,6 +125,22 @@ export async function runSatBrowserAcceptance({
     await admin.getByLabel("Registered email").fill("teacher@example.test");
     await admin.getByRole("button",{name:"Find user"}).click();
     await admin.getByText("Role: student → instructor").waitFor();
+    // Role elevations must be reviewed, not applied from an accidental
+    // dropdown change. Cancelling leaves the instructor unchanged.
+    await admin.getByLabel("Account role").selectOption("admin");
+    await admin.getByRole("button",{name:"Review role change"}).click();
+    const roleCheckpoint=admin.getByRole("region",{name:"Review account role change"});
+    await roleCheckpoint.getByText("Review permission change").waitFor();
+    const confirmRole=roleCheckpoint.getByRole("button",{name:"Confirm role change"});
+    assert.equal(await confirmRole.isDisabled(),true);
+    await roleCheckpoint.getByLabel("Type APPROVE to confirm this change").fill("APPROVE");
+    assert.equal(await confirmRole.isEnabled(),true);
+    await roleCheckpoint.getByRole("button",{name:"Cancel review"}).click();
+    assert.equal(await admin.getByLabel("Account role").inputValue(),"instructor");
+    assert.equal((await admin.evaluate(async()=>{
+      const r=await fetch("/api/admin/users?email=teacher@example.test",{headers:{"X-SAT-Request":"1"}});
+      return (await r.json()).user?.role;
+    })),"instructor","Cancelled role reviews must not mutate server permissions.");
 
     // A student first requests to join; only the owner can approve them.
     await navigateToClassrooms(student);
@@ -138,25 +150,102 @@ export async function runSatBrowserAcceptance({
 
     await navigateToClassrooms(teacher);
     await openRoom(teacher);
+    // Instructor tabs may edit the same reusable question concurrently.
+    // The older editor must show a visible conflict, retain its draft and
+    // never overwrite the newer question in the private teacher bank.
+    const teacherBank=teacher.getByRole("region",{name:"Teacher reusable question bank"});
+    await teacherBank.getByRole("button",{name:"Edit",exact:true}).first().waitFor();
+    await teacherBank.getByRole("button",{name:"Edit",exact:true}).first().click();
+    const questionPrompt=teacherBank.getByLabel("Question prompt");
+    const unsavedDraft="Stale teacher draft should stay visible until reviewed.";
+    await questionPrompt.fill(unsavedDraft);
+    const remoteEdit=await teacher.evaluate(async()=>{
+      const read=await fetch("/api/question-bank",{headers:{"X-SAT-Request":"1"},cache:"no-store"});
+      if(!read.ok)throw Error("Question bank unavailable.");
+      const original=(await read.json()).questions[0];
+      const response=await fetch("/api/question-bank",{
+        method:"POST",credentials:"same-origin",
+        headers:{"X-SAT-Request":"1","Content-Type":"application/json"},
+        body:JSON.stringify({...original,action:"update",id:original.id,
+          expectedVersion:original.version,
+          prompt:"Updated from another teacher tab while the first form was open."}),
+      });
+      const result=await response.json();
+      if(!response.ok)throw Error(result.error||"Remote teacher edit failed.");
+      return result.question;
+    });
+    await teacherBank.getByRole("button",{name:"Save new version"}).click();
+    await teacherBank.getByRole("alert").getByText(
+      "This question changed in another tab or device.",{exact:false},
+    ).waitFor();
+    assert.equal(await questionPrompt.inputValue(),unsavedDraft,
+      "Stale save failures must preserve unsaved instructor question text.");
+    assert.equal(await teacherBank.getByRole("button",{name:"Save new version"}).isDisabled(),true);
+    teacher.once("dialog",dialog=>{void dialog.accept();});
+    await teacherBank.getByRole("button",{name:"Discard draft and reload latest"}).click();
+    await teacherBank.getByText("Editing version "+remoteEdit.version).waitFor();
+    assert.equal(await questionPrompt.inputValue(),remoteEdit.prompt,
+      "An explicit refresh must load the latest version.");
+    await teacherBank.getByRole("button",{name:"Cancel",exact:true}).click();
+    const classroomSections=teacher.getByRole("navigation",{name:"Classroom sections"});
+    assert.equal(await classroomSections.getByRole("link",{name:"Activities"}).getAttribute("href"),
+      "#classroom-activities");
+    assert.equal(await classroomSections.getByRole("link",{name:"Gradebook"}).getAttribute("href"),
+      "#classroom-gradebook");
     await teacher.getByRole("button", { name: "Approve " + studentName }).click();
     await teacher.getByText("No pending requests.").waitFor();
 
     await student.getByRole("button", { name: "Refresh", exact: true }).click();
     await openRoom(student);
 
+    // Dashboard action must open the exact authorized classroom assignment.
+    await studentNav.getByRole("button",{name:"Overview",exact:true}).click();
+    await student.getByRole("heading",{name:"My classroom assignments"}).waitFor();
+    await student.locator(".dash-list__row").filter({hasText:quizTitle})
+      .getByRole("button",{name:/Open assignment/}).click();
+    await student.locator(".academy-activity").filter({hasText:quizTitle}).waitFor();
+
     // Student takes an assigned SAT quiz, saves an answer, and reloads.
     const quiz = student.locator(".academy-activity").filter({ hasText: quizTitle });
     await quiz.getByRole("button", { name: /Start quiz/i }).click();
     const firstChoice = student.locator(".academy-question .academy-choices .option").first();
     await firstChoice.waitFor();
+    // Simulate a 200 response which fails to acknowledge the requested quiz
+    // question. The student's draft must show an unsaved warning, not success.
+    let falseQuizAcknowledgements=0;
+    await student.route(url=>url.pathname.endsWith("/attempt"),async route=>{
+      const payload=route.request().postData()??"";
+      if(route.request().method()==="POST" &&
+          payload.includes('"action":"save"') && falseQuizAcknowledgements===0){
+        falseQuizAcknowledgements++;
+        await route.fulfill({
+          status:200,contentType:"application/json",
+          body:JSON.stringify({saved:{questionId:"not-the-student-question",answer:0}}),
+        });
+      } else await route.continue();
+    });
+    await firstChoice.click();
+    await student.getByRole("alert").filter({
+      hasText:"Some answers are not yet saved",
+    }).waitFor();
+    assert.equal(falseQuizAcknowledgements,1);
+    await student.unrouteAll({behavior:"ignoreErrors"});
+    // A dedicated retry button resends the original local choice, without
+    // requiring the learner to remember which question failed to sync.
+    const retryQuizAnswers=student.getByRole("button",{name:"Retry unsaved answers"});
+    await retryQuizAnswers.waitFor();
     const saved = student.waitForResponse(response =>
       response.url().includes("/attempt") &&
       response.request().method() === "POST" &&
       response.request().postData()?.includes('"action":"save"'),
     );
-    await firstChoice.click();
+    await retryQuizAnswers.click();
     const savedResponse = await saved;
     assert.equal(savedResponse.status(), 200, "Quiz answer autosave must succeed");
+    await student.getByText("Answer changes confirmed").waitFor();
+    await student.getByRole("alert").filter({
+      hasText:"Some answers are not yet saved",
+    }).waitFor({state:"detached"});
 
     await student.reload({ waitUntil: "domcontentloaded" });
     await navigateToClassrooms(student);
@@ -181,23 +270,250 @@ export async function runSatBrowserAcceptance({
         item.category === "Classroom · " + quizTitle);
     }, quizTitle, { timeout: 20_000, polling: 500 });
 
+    // Instructor dashboard opens the own gradebook without scanning room cards.
+    await teacherNav.getByRole("button",{name:"Instructor home",exact:true}).click();
+    await teacher.getByRole("heading",{name:"Submissions awaiting feedback"}).waitFor();
+    await teacher.getByRole("button",{name:"Review class"}).first().click();
+    await teacher.getByRole("heading",{name:"Gradebook & reports"}).waitFor();
     // Teacher sees the submission, gives feedback, and the learner reads it.
     await teacher.getByRole("button", { name: "Refresh", exact: true }).click();
+    await teacher.getByRole("heading",{name:"Gradebook & reports"}).waitFor();
+    assert.equal(await teacher.getByRole("combobox",{name:"Teacher feedback"}).inputValue(),"missing",
+      "Instructor review shortcut must open the Needs feedback queue by default.");
+    const needingFeedback=teacher.locator(".gradebook-table tbody tr").filter({hasText:quizTitle});
+    await needingFeedback.getByRole("button",{name:"Write feedback"}).click();
     const feedback = teacher.locator('[aria-label="Instructor feedback"]')
       .locator(".academy-question").filter({ hasText: quizTitle });
-    await feedback.waitFor();
-    await feedback.getByRole("button", { name: /Write feedback/i }).click();
+    await feedback.getByRole("textbox", { name: "Feedback to student" }).waitFor();
     await feedback.getByRole("textbox", { name: "Feedback to student" })
       .fill("Good effort on the original SAT quiz. Review the explanation.");
     await feedback.getByRole("button", { name: "Save feedback" }).click();
     await feedback.getByText("Saved feedback: Good effort on the original SAT quiz.", { exact: false }).waitFor();
+    await needingFeedback.waitFor({state:"detached"});
+    await teacher.getByRole("combobox",{name:"Teacher feedback"}).selectOption("provided");
+    await teacher.locator(".gradebook-table tbody tr").filter({hasText:quizTitle})
+      .getByRole("button",{name:"Edit feedback"}).waitFor();
 
     await student.reload({ waitUntil: "domcontentloaded" });
-    await navigateToClassrooms(student);
-    await openRoom(student);
-    await student.locator(".academy-activity").filter({ hasText: quizTitle })
-      .getByRole("button", { name: /Review answers/i }).click();
+    await student.getByRole("heading",{name:"My grades & teacher feedback"}).waitFor();
+    const gradedRow=student.locator(".dash-list__row").filter({hasText:quizTitle});
+    await gradedRow.getByText("Good effort on the original SAT quiz.",{exact:false}).waitFor();
+    await gradedRow.getByRole("button",{name:"Review",exact:true}).click();
+    await student.getByRole("heading",{name:"Graded submission"}).waitFor();
     await student.getByText("Good effort on the original SAT quiz.", { exact: false }).waitFor();
+
+    // Two authenticated teacher tabs editing the same submission must not
+    // replace one another. Keep the first tab's draft visible until review.
+    const feedbackRow=teacher.locator('[aria-label="Instructor feedback"]')
+      .locator(".academy-question").filter({hasText:quizTitle});
+    await feedbackRow.getByRole("button",{name:"Edit feedback"}).click();
+    const staleDraft="This unsaved teacher note must not overwrite another tab.";
+    await feedbackRow.getByRole("textbox",{name:"Feedback to student"}).fill(staleDraft);
+    const remoteFeedback=await teacher.evaluate(async({roomName,quizTitle,studentName})=>{
+      const roomsResponse=await fetch("/api/classrooms",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      if(!roomsResponse.ok)throw Error("Could not find owned classroom.");
+      const owned=(await roomsResponse.json()).classrooms.find(
+        r=>r.name===roomName&&r.role==="teacher");
+      if(!owned)throw Error("Owned classroom not found.");
+      const roomResponse=await fetch("/api/classrooms/"+owned.id,{
+        headers:{"X-SAT-Request":"1"},cache:"no-store",
+      });
+      const room=(await roomResponse.json()).room;
+      const assignment=room.assignments.find(item=>item.title===quizTitle);
+      if(!assignment)throw Error("Classroom quiz not found for feedback race.");
+      const original=room.submissions.find(item=>
+        item.assignmentId===assignment.id && item.studentName===studentName);
+      if(!original)throw Error("Student quiz submission not found for feedback race.");
+      const response=await fetch("/api/classrooms/"+owned.id+"/feedback",{
+        method:"POST",credentials:"same-origin",
+        headers:{"Content-Type":"application/json","X-SAT-Request":"1"},
+        body:JSON.stringify({
+          submissionId:original.id,
+          feedback:"Second teacher tab saved this newer feedback.",
+          expectedFeedbackRevision:original.feedbackRevision??null,
+        }),
+      });
+      const result=await response.json();
+      if(!response.ok)throw Error(result.error||"Remote feedback save failed.");
+      return result.feedback;
+    },{roomName,quizTitle,studentName});
+    assert.ok(remoteFeedback.feedbackRevision);
+    const staleFeedbackRequest=teacher.waitForResponse(response=>
+      new URL(response.url()).pathname.endsWith("/feedback") &&
+      response.request().method()==="POST",
+    );
+    await feedbackRow.getByRole("button",{name:"Save feedback"}).click();
+    const staleFeedbackReply=await staleFeedbackRequest;
+    assert.equal(staleFeedbackReply.status(),409,
+      "Stale instructor notes must receive HTTP 409, never overwrite a newer saved comment.");
+    await feedbackRow.getByRole("alert").getByText(
+      "Feedback was updated in another tab",{exact:false}).waitFor();
+    assert.equal(await feedbackRow.getByRole("textbox",{name:"Feedback to student"}).inputValue(),
+      staleDraft,"Conflicting feedback saves must preserve unsaved instructor text.");
+    assert.equal(await feedbackRow.getByRole("button",{name:"Save feedback"}).isDisabled(),true);
+    teacher.once("dialog",dialog=>{void dialog.accept();});
+    await feedbackRow.getByRole("button",{name:"Discard draft and reload latest feedback"}).click();
+    // The reload runs asynchronously after the click. Presence of the field
+    // alone does not mean the fresh server value has finished hydrating.
+    await teacher.waitForFunction(()=>{
+      const area=document.querySelector(
+        '[aria-label="Instructor feedback"] .academy-question textarea',
+      );
+      return area instanceof HTMLTextAreaElement &&
+        area.value==="Second teacher tab saved this newer feedback.";
+    },null,{timeout:15000,polling:150});
+    assert.equal(await feedbackRow.getByRole("textbox",{name:"Feedback to student"}).inputValue(),
+      "Second teacher tab saved this newer feedback.");
+    await feedbackRow.getByRole("button",{name:"Cancel"}).click();
+
+    // A successful feedback write may be followed by a temporary classroom
+    // GET outage. Confirm the save on the server and keep the form read-only,
+    // instead of incorrectly treating that completed write as a failure.
+    await feedbackRow.getByRole("button",{name:"Edit feedback"}).click();
+    const savedDespiteRefresh="Feedback was saved even though classroom refresh failed.";
+    await feedbackRow.getByRole("textbox",{name:"Feedback to student"})
+      .fill(savedDespiteRefresh);
+    let failedClassroomReads=0;
+    await teacher.route(url=>
+      /^\/api\/classrooms\/[a-f\d-]{36}$/i.test(url.pathname),
+      async route=>{
+        if(route.request().method()==="GET" && failedClassroomReads===0){
+          failedClassroomReads++;
+          await route.fulfill({
+            status:503,contentType:"application/json",
+            body:JSON.stringify({error:"Simulated classroom refresh outage"}),
+          });
+        }else await route.continue();
+      });
+    await feedbackRow.getByRole("button",{name:"Save feedback"}).click();
+    const refreshWarning=teacher.locator('[aria-label="Instructor feedback"]')
+      .getByRole("status");
+    await refreshWarning.getByText(
+      "Feedback was saved on the server",{exact:false}).waitFor();
+    assert.equal(failedClassroomReads,1);
+    assert.equal(await feedbackRow.getByRole("button",{name:"Save feedback"}).isDisabled(),true,
+      "Do not retry the committed write while the classroom GET is stale.");
+    await teacher.unrouteAll({behavior:"ignoreErrors"});
+    await refreshWarning.getByRole("button",{name:"Refresh saved feedback"}).click();
+    await feedbackRow.getByText("Saved feedback: "+savedDespiteRefresh).waitFor();
+    await refreshWarning.waitFor({state:"detached"});
+
+    // Rubric grading needs the same cross-tab protection as written feedback.
+    // A second authenticated instructor tab saves first; the stale form must
+    // receive HTTP 409 and keep its unsaved scores and explanation.
+    const rubricPanel=teacher.getByRole("region",{name:"Structured rubric grading"});
+    const rubricRow=rubricPanel.locator(".classroom-rubric-item")
+      .filter({hasText:quizTitle});
+    await rubricRow.getByRole("button",{name:"Grade with rubric"}).click();
+    await rubricRow.locator(".classroom-rubric-fields select").first().selectOption("3");
+    const staleRubricComment="My unsaved rubric explanation must not be lost.";
+    await rubricRow.getByRole("textbox",{name:"Rubric comment (optional)"})
+      .fill(staleRubricComment);
+    const remoteRubric=await teacher.evaluate(async({roomName,quizTitle,studentName})=>{
+      const roomsResponse=await fetch("/api/classrooms",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      const roomIndex=await roomsResponse.json();
+      const owned=roomIndex.classrooms.find(
+        r=>r.name===roomName&&r.role==="teacher");
+      if(!owned)throw Error("Instructor room not found.");
+      const res=await fetch("/api/classrooms/"+owned.id,{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      const room=(await res.json()).room;
+      const assignment=room.assignments.find(item=>item.title===quizTitle);
+      if(!assignment)throw Error("Rubric assessment assignment missing.");
+      const original=room.submissions.find(item=>item.assignmentId===assignment.id &&
+        item.studentName===studentName);
+      if(!original)throw Error("Student submission for rubric not found.");
+      const request=await fetch("/api/classrooms/"+owned.id+"/rubric",{
+        method:"POST",credentials:"same-origin",
+        headers:{"X-SAT-Request":"1","Content-Type":"application/json"},
+        body:JSON.stringify({
+          submissionId:original.id,
+          scores:{reasoning:4,accuracy:3,clarity:3,completion:4},
+          comment:"Other instructor tab saved rubric first.",
+          expectedRubricRevision:original.teacherRubric?.revision??null,
+        }),
+      });
+      const result=await request.json();
+      if(!request.ok)throw Error(result.error??"Remote rubric write failed.");
+      return result.assessment.teacherRubric;
+    },{roomName,quizTitle,studentName});
+    assert.equal(remoteRubric.total,14);
+    assert.ok(remoteRubric.revision);
+    const staleRubricRequest=teacher.waitForResponse(response=>
+      new URL(response.url()).pathname.endsWith("/rubric") &&
+      response.request().method()==="POST",
+    );
+    await rubricRow.getByRole("button",{name:"Save rubric"}).click();
+    assert.equal((await staleRubricRequest).status(),409);
+    await rubricRow.getByRole("alert").getByText(
+      "Rubric grading changed in another tab",{exact:false}).waitFor();
+    assert.equal(await rubricRow.getByRole("textbox",{name:"Rubric comment (optional)"})
+      .inputValue(),staleRubricComment);
+    assert.equal(await rubricRow.getByRole("button",{name:"Save rubric"}).isDisabled(),true);
+    teacher.once("dialog",dialog=>{void dialog.accept();});
+    await rubricRow.getByRole("button",{name:"Discard draft and reload latest rubric"}).click();
+    await teacher.waitForFunction(()=>{
+      const article=[...document.querySelectorAll(".classroom-rubric-item")]
+        .find(item=>item.textContent?.includes("Browser SAT acceptance quiz"));
+      const textarea=article?.querySelector("textarea");
+      return textarea instanceof HTMLTextAreaElement &&
+        textarea.value==="Other instructor tab saved rubric first.";
+    },null,{timeout:15000,polling:150});
+    assert.equal(await rubricRow.locator(".classroom-rubric-fields select").first().inputValue(),
+      "4","Restoring latest rubric must also restore current scores.");
+    await rubricRow.getByRole("button",{name:"Cancel"}).click();
+    const studentRubric=await student.evaluate(async()=>{
+      const response=await fetch("/api/dashboard/student-results",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      const data=await response.json();
+      return data.results.find(item=>item.title==="Browser SAT acceptance quiz");
+    });
+    assert.equal(studentRubric.rubric.total,14);
+    assert.equal(studentRubric.rubric.comment,"Other instructor tab saved rubric first.");
+
+    // Just like written feedback, saving a rubric must remain a confirmed
+    // success if the subsequent classroom GET fails. Retry only the read.
+    await rubricRow.getByRole("button",{name:"Edit rubric"}).click();
+    const savedRubricComment="Rubric score confirmed despite a refresh outage.";
+    await rubricRow.getByRole("textbox",{name:"Rubric comment (optional)"})
+      .fill(savedRubricComment);
+    let rubricRefreshFailures=0;
+    await teacher.route(url=>/^\/api\/classrooms\/[a-f\d-]{36}$/i.test(url.pathname),
+      async route=>{
+        if(route.request().method()==="GET"&&rubricRefreshFailures===0){
+          rubricRefreshFailures++;
+          await route.fulfill({status:503,contentType:"application/json",
+            body:JSON.stringify({error:"Simulated rubric refresh outage"})});
+        }else await route.continue();
+      });
+    await rubricRow.getByRole("button",{name:"Save rubric"}).click();
+    const rubricRefreshNotice=rubricPanel.getByRole("status");
+    await rubricRefreshNotice.getByText("Rubric was saved on the server",{exact:false}).waitFor();
+    assert.equal(rubricRefreshFailures,1);
+    assert.equal(await rubricRow.getByRole("button",{name:"Save rubric"}).isDisabled(),true);
+    await teacher.unrouteAll({behavior:"ignoreErrors"});
+    await rubricRefreshNotice.getByRole("button",{name:"Refresh saved rubric"}).click();
+    await rubricRefreshNotice.waitFor({state:"detached"});
+    const savedRubric=await teacher.evaluate(async({roomName,quizTitle,studentName})=>{
+      const index=await (await fetch("/api/classrooms",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      })).json();
+      const owned=index.classrooms.find(item=>item.name===roomName&&item.role==="teacher");
+      const detail=await (await fetch("/api/classrooms/"+owned.id,{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      })).json();
+      const activity=detail.room.assignments.find(item=>item.title===quizTitle);
+      return detail.room.submissions.find(item=>
+        item.assignmentId===activity.id&&item.studentName===studentName)?.teacherRubric;
+    },{roomName,quizTitle,studentName});
+    assert.equal(savedRubric.comment,savedRubricComment);
+    assert.equal(savedRubric.total,14);
 
     // Timed classroom acceptance: after one answer is saved, the clock
     // expires. The first automatic submission fails, but the browser must
@@ -236,7 +552,6 @@ export async function runSatBrowserAcceptance({
     await student.unrouteAll({behavior:"ignoreErrors"});
 
     // Enter the independent SAT workspace before starting a full-length exam.
-    await enterExam(student,"sat");
     await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
     await student.getByRole("button", { name: "Start 98-question practice" }).click();
     await student.locator(".exam-active-header").waitFor();
@@ -251,15 +566,84 @@ export async function runSatBrowserAcceptance({
     }, null, { timeout: 20_000, polling: 500 });
     const examOption = student.locator(".exam-question .academy-choices .option").first();
     await examOption.waitFor();
-    const examSaved = student.waitForResponse(response =>
+    let examSaveOutage=0;
+    await student.route(url=>url.pathname.startsWith("/api/exams/"),async route=>{
+      if(route.request().method()==="POST" &&
+          route.request().postData()?.includes('"action":"save-one"') &&
+          examSaveOutage===0){
+        examSaveOutage++;
+        await route.fulfill({status:503,contentType:"application/json",
+          body:JSON.stringify({error:"Simulated temporary answer save failure"})});
+      }else await route.continue();
+    });
+    await examOption.click();
+    const saveStatus=student.getByRole("status",{name:"Exam answer save status"});
+    await saveStatus.getByRole("button",{name:"Retry unsaved answers"}).waitFor();
+    assert.equal(examSaveOutage,1,"The first SAT answer save should fail once.");
+    const examSaved=student.waitForResponse(response=>
       response.url().includes("/api/exams/") &&
-      response.request().method() === "POST" &&
-      response.request().postData()?.includes('"action":"save-one"'),
+      response.request().method()==="POST" &&
+      response.request().postData()?.includes('"action":"save-one"') &&
+      response.status()===200,
+    );
+    await saveStatus.getByRole("button",{name:"Retry unsaved answers"}).click();
+    assert.equal((await examSaved).status(),200,
+      "Retry must confirm the missing SAT answer on the server.");
+    await saveStatus.getByText("Latest answers saved to exam server").waitFor();
+    // Capture the genuine, already-verified acknowledgement from the first
+    // save. It is the authoritative pre-edit snapshot, without extra requests.
+    const savedExamView=await (await examSaved).json();
+    await student.unrouteAll({behavior:"ignoreErrors"});
+    // A late SAT autosave can return HTTP 200 with the old server answer.
+    // It must NOT display "Latest answers saved" until an exact new acknowledgement.
+    let ignoredSaveCount=0;
+    await student.route(url=>url.pathname.startsWith("/api/exams/"),async route=>{
+      if(route.request().method()==="POST" &&
+          route.request().postData()?.includes('"action":"save-one"') &&
+          ignoredSaveCount===0){
+        ignoredSaveCount++;
+        // Deliberately return the real pre-edit, server-confirmed snapshot.
+        await route.fulfill({status:200,contentType:"application/json",
+          body:JSON.stringify(savedExamView)});
+      }else await route.continue();
+    });
+    // Change the already-saved answer. A false-success response still shows
+    // the old value, so the client must surface a retry instead of "saved".
+    const secondExamOption=student.locator(".exam-question .academy-choices .option").nth(1);
+    await secondExamOption.click();
+    await saveStatus.getByRole("button",{name:"Retry unsaved answers"}).waitFor();
+    assert.equal(ignoredSaveCount,1,
+      "This regression must simulate a successful HTTP response with stale data.");
+    const confirmedRetry=student.waitForResponse(response=>
+      response.url().includes("/api/exams/") &&
+      response.request().method()==="POST" &&
+      response.request().postData()?.includes('"action":"save-one"') &&
+      response.status()===200,
+    );
+    await saveStatus.getByRole("button",{name:"Retry unsaved answers"}).click();
+    await confirmedRetry;
+    await saveStatus.getByText("Latest answers saved to exam server").waitFor();
+    await student.unrouteAll({behavior:"ignoreErrors"});
+    // Restore the original option to keep later reload assertions deterministic.
+    const originalAnswerSaved=student.waitForResponse(response=>
+      response.url().includes("/api/exams/") &&
+      response.request().method()==="POST" &&
+      response.request().postData()?.includes('"action":"save-one"') &&
+      response.status()===200,
     );
     await examOption.click();
-    assert.equal((await examSaved).status(), 200, "SAT exam autosave must succeed");
+    await originalAnswerSaved;
+    await saveStatus.getByText("Latest answers saved to exam server").waitFor();
+    // A student can review exactly what will be submitted without
+    // immediately ending the current timed module.
+    await student.getByRole("button",{name:"Submit module",exact:false}).click();
+    const checkpoint=student.getByRole("region",{name:"Review module before submission"});
+    await checkpoint.getByRole("heading",{name:"Review before submitting"}).waitFor();
+    assert.match(await checkpoint.innerText(),/unanswered/i);
+    await checkpoint.getByRole("button",{name:"Next unanswered question"}).click();
+    await checkpoint.waitFor({state:"detached"});
+    await student.getByRole("button",{name:/^Question 1, answered/}).click();
     await student.reload({ waitUntil: "domcontentloaded" });
-    await enterExam(student,"sat");
     await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
     await student.locator(".exam-active-header").waitFor();
     assert.ok((await student.locator(".exam-question .academy-choices .option").first()
@@ -283,8 +667,7 @@ export async function runSatBrowserAcceptance({
       });
       const beforeReload=await stateFromCloud();
       await student.reload({waitUntil:"domcontentloaded"});
-      await enterExam(student,"sat");
-      await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
+        await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
       try {
         await student.locator(".exam-active-header")
           .waitFor({timeout:9000});
@@ -326,8 +709,7 @@ export async function runSatBrowserAcceptance({
     await student.getByLabel("Email address").fill(studentEmail);
     await student.getByLabel("Password").fill(studentPassword);
     await student.getByRole("button", { name: "Sign in to your workspace" }).click();
-    await student.getByRole("button", { name: "Switch Exam", exact: true }).waitFor();
-    await enterExam(student,"sat");
+    await student.getByRole("button", { name: "Overview", exact: true }).waitFor();
     await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
     await student.locator(".exam-active-header").waitFor();
     assert.ok((await student.locator(".exam-question .academy-choices .option").first()
@@ -419,6 +801,134 @@ export async function runSatBrowserAcceptance({
       "Important progress must survive recovery");
     assert.equal(restoredWorkspace.tasks[0].title,
       "Review evidence in original SAT passages");
+    assert.equal(restoredWorkspace.practices[0].review[0].isCorrect,false);
+    // The finished Practice Lab mistake now has a direct route to a matching
+    // original lesson and to exact-question AI investigation. Neither requires
+    // a model call or exposes unfinished exam answers.
+    const restoreNav=restorePage.getByRole("navigation",{name:"Main navigation"});
+    await restoreNav.getByRole("button",{name:"MORE TOOLS"}).click();
+    await restoreNav.getByRole("button",{name:"Mistake Notebook",exact:true}).click();
+    await restorePage.getByRole("heading",{name:"Mistake Notebook",level:2}).waitFor();
+    const notebook=restorePage.getByRole("region",{name:"Completed mistake review"});
+    // Filters must not leak completed Practice Lab results into the SAT-exam view.
+    const notebookSource=notebook.getByRole("combobox",{name:"Source"});
+    const practiceQuestion=notebook.locator(".academy-question")
+      .filter({hasText:"Which word best fits the writer's intended meaning?"});
+    await practiceQuestion.waitFor();
+    await notebookSource.selectOption("sat-exam");
+    assert.equal(await practiceQuestion.count(),0,
+      "Only completed SAT exam questions may appear in the exam filter");
+    await notebookSource.selectOption("practice");
+    await practiceQuestion.waitFor();
+    // Keyboard-friendly text search and one-step reset remain usable.
+    await notebook.getByRole("searchbox",{name:"Search question"})
+      .fill("a question that is not in the completed history");
+    await notebook.getByText("No mistakes match these filters",{exact:false}).waitFor();
+    await notebook.getByRole("button",{name:"Clear filters"}).click();
+    await practiceQuestion.waitFor();
+    await practiceQuestion.getByRole("button",{name:"Explain this mistake"}).click();
+    assert.equal(await practiceQuestion.getByRole("button",{
+      name:"Hide explanation",
+    }).getAttribute("aria-expanded"),"true");
+    await practiceQuestion.getByRole("button",{name:"Hide explanation"}).click();
+    const reviewedMistake=restorePage.locator(".academy-question")
+      .filter({hasText:"Which word best fits the writer's intended meaning?"});
+    await reviewedMistake.getByText("Practice Lab", {exact:false}).waitFor();
+    await reviewedMistake.getByRole("button",{
+      name:"Study lesson: Words in context",
+    }).click();
+    await restorePage.getByRole("heading",{name:"Words in context",exact:true}).waitFor();
+    assert.equal(await restorePage.getByRole("heading",{
+      name:"Grammar & Math Concept Library",
+    }).isVisible(),true);
+    await restorePage.getByRole("button",{name:"Mistake Notebook",exact:true}).click();
+    await reviewedMistake.getByRole("button",{
+      name:/Investigate this completed mistake with AI/,
+    }).click();
+    await restorePage.getByText(
+      "Selected completed question: completed-practice-miss-1.",{exact:false},
+    ).waitFor();
+    // The agent prepares its exact-question goal in a React effect after
+    // navigation; field existence alone is not proof the context has loaded.
+    await restorePage.waitForFunction(()=>{
+      const field=document.querySelector("#study-agent-goal");
+      return field instanceof HTMLTextAreaElement &&
+        field.value.includes("completed-practice-miss-1");
+    },null,{timeout:15000,polling:150});
+    assert.match(await restorePage.getByLabel("Give the agent a goal").inputValue(),
+      /completed-practice-miss-1/,
+      "Agent should investigate the exact reviewed mistake, not an unrelated score.");
+    await restorePage.getByRole("button",{name:"Settings",exact:true}).click();
+
+    // The direct cloud recovery UI must preview the actual verified daily
+    // snapshot and perform a revision-checked server restore, not just import
+    // a file and hope that a delayed autosave succeeds.
+    await restorePage.getByLabel("Your target SAT score").fill("1510");
+    await restorePage.getByRole("button",{name:"Save profile"}).click();
+    await restorePage.waitForFunction(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      return response.ok && (await response.json()).data?.target===1510;
+    },null,{timeout:20000,polling:500});
+    await restorePage.getByRole("button",{name:"Preview backup"}).first().click();
+    const restorePreview=restorePage.getByRole("region",{name:"Backup restore preview"});
+    await restorePreview.getByText("Snapshot from", {exact:false}).waitFor();
+    assert.match(await restorePreview.innerText(),/Backup: 1350/);
+    assert.match(await restorePreview.innerText(),/Current: 1510/);
+    const restoreButton=restorePreview.getByRole("button",{name:"Restore this backup"});
+    assert.equal(await restoreButton.isDisabled(),true,
+      "Destructive recovery must require an explicit confirmation.");
+    await restorePreview.getByLabel("Type RESTORE to confirm replacement")
+      .fill("RESTORE");
+    // The server can detect that the archive changed after the learner
+    // previewed it. They must re-preview; the old consent cannot overwrite
+    // their current SAT scores.
+    let rejectedStalePreview=0;
+    const rejectFirstRestore=async route=>{
+      if(route.request().method()==="POST" && rejectedStalePreview===0){
+        rejectedStalePreview++;
+        await route.fulfill({status:412,contentType:"application/json",
+          body:JSON.stringify({error:"This backup changed since you previewed it. Open a new preview before restoring."})});
+      }else await route.continue();
+    };
+    await restorePage.route(url=>url.pathname==="/api/workspace/backups",rejectFirstRestore);
+    await restoreButton.click();
+    await restorePage.getByRole("alert").getByText(
+      "This backup changed since you previewed it",{exact:false}).waitFor();
+    await restorePreview.waitFor({state:"detached"});
+    assert.equal(rejectedStalePreview,1);
+    const unchangedWorkspace=await restorePage.evaluate(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      return (await response.json()).data.target;
+    });
+    assert.equal(unchangedWorkspace,1510,
+      "A rejected recovery preview must leave current scores unchanged.");
+    await restorePage.unrouteAll({behavior:"ignoreErrors"});
+    await restorePage.getByRole("button",{name:"Preview backup"}).first().click();
+    await restorePreview.getByText("Snapshot from",{exact:false}).waitFor();
+    await restorePreview.getByLabel("Type RESTORE to confirm replacement")
+      .fill("RESTORE");
+    await restoreButton.click();
+    await restorePage.waitForFunction(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      return response.ok && (await response.json()).data?.target===1350;
+    },null,{timeout:20000,polling:500});
+    // Server persistence can settle before React's local profile field is
+    // refreshed. Assert the visible UI eventually reflects the restored data.
+    await restorePage.waitForFunction(()=>{
+      const input=document.querySelector(
+        'input[aria-label="Your target SAT score"]',
+      )??[...document.querySelectorAll("input")].find(element=>
+        element.labels && [...element.labels].some(label=>
+          label.textContent?.includes("Your target SAT score")));
+      return input instanceof HTMLInputElement && input.value==="1350";
+    },null,{timeout:15000,polling:150});
+    assert.equal(await restorePage.getByLabel("Your target SAT score").inputValue(),"1350");
 
     // Mobile viewport acceptance: a student must be able to reach settings,
     // use the menu, and view SAT sections without horizontal page overflow.
@@ -427,8 +937,7 @@ export async function runSatBrowserAcceptance({
     await mobileMenu.waitFor();
     await mobileMenu.click();
     const mobileNav=restorePage.getByRole("navigation",{name:"Main navigation"});
-    await mobileNav.getByRole("button",{name:"Switch Exam"}).click();
-    await enterExam(restorePage,"sat");
+    await mobileNav.getByRole("button",{name:"Overview",exact:true}).click();
     await mobileMenu.click();
     await mobileNav.getByRole("button",{name:"SAT Exams",exact:true}).click();
     await restorePage.getByRole("heading",{name:"SAT Exams",exact:true}).waitFor();
@@ -443,127 +952,6 @@ export async function runSatBrowserAcceptance({
     assert.ok(widths.document<=widths.viewport+2,
       "Mobile SAT UI should not require horizontal page scrolling: "+
       JSON.stringify(widths));
-
-    // EST I and enhanced ACT must be separate account-scoped exam routes,
-    // not tabs that can overwrite each other's active session or result data.
-    await restorePage.setViewportSize({width:1440,height:900});
-    await enterExam(restorePage,"est-i");
-    await restorePage.getByRole("tab",{name:"Timed exam"}).click();
-    await restorePage.getByRole("heading",{
-      name:"EST I · Exam workspace",
-    }).waitFor();
-    await restorePage.getByRole("button",{
-      name:"Start timed EST I practice",
-    }).click();
-    await restorePage.getByText("Section 1/2",{exact:false}).waitFor();
-    const estSave=restorePage.waitForResponse(response=>
-      response.url().includes("/api/exam-tracks")&&
-      response.request().method()==="POST"&&
-      response.request().postData()?.includes('"action":"save"'),{
-        timeout:15000,
-      });
-    await restorePage.locator(".exam-question .option").first().click();
-    assert.equal((await estSave).status(),200);
-    const estSessionId=await restorePage.evaluate(async()=>{
-      const result=await fetch("/api/exam-tracks?exam=est-i",{
-        headers:{"X-SAT-Request":"1"},cache:"no-store",
-      });
-      return (await result.json()).active?.id;
-    });
-    assert.match(estSessionId,/^[a-f0-9-]{36}$/i);
-    await restorePage.reload({waitUntil:"domcontentloaded"});
-    await enterExam(restorePage,"est-i");
-    await restorePage.getByRole("tab",{name:"Timed exam"}).click();
-    await restorePage.getByText("Section 1/2",{exact:false}).waitFor();
-    assert.ok((await restorePage.locator(".exam-question .option").first()
-      .getAttribute("class"))?.includes("selected"),
-      "EST I answers must resume after reload.");
-    await restorePage.getByRole("button",{
-      name:"Submit section & continue",
-    }).click();
-    await restorePage.getByText("Section 2/2",{exact:false}).waitFor();
-    await restorePage.getByRole("button",{
-      name:"Submit section & continue",
-    }).click();
-    await restorePage.getByRole("heading",{
-      name:"Completed EST I exam review",
-    }).waitFor();
-    // Timed exam results must feed the independent EST I dashboard and review.
-    await restorePage.getByRole("tab",{name:"Analytics"}).click();
-    await restorePage.getByRole("heading",{name:"EST I section analytics"}).waitFor();
-    await restorePage.getByText("1 recent timed sections",{exact:false}).first().waitFor();
-    await restorePage.getByRole("tab",{name:"Mistakes & review"}).click();
-    await restorePage.getByRole("button",{name:"Review timed exam"}).first().click();
-    await restorePage.getByRole("region",{name:/Timed exam/}).waitFor();
-    // A missed timed-exam skill opens the corresponding original lesson.
-    // The review details start collapsed, just as they do for real students.
-    const firstMistake=restorePage.getByRole("region",{name:/Timed exam/}).locator("details").first();
-    await firstMistake.locator("summary").click();
-    await firstMistake.getByRole("button",{name:"Study this skill"}).click();
-    const estLessons=restorePage.getByRole("region",{name:"EST I lessons"});
-    await estLessons.getByRole("heading",{name:"Skill lessons"}).waitFor();
-    const markReviewed=estLessons.getByRole("button",{name:"Mark lesson reviewed"});
-    assert.ok(await markReviewed.isDisabled(),
-      "A lesson must be checked correctly before marking reviewed.");
-    await estLessons.locator(".option").first().click();
-    const lessonSaved=restorePage.waitForResponse(response=>
-      response.url().includes("/api/exam-study")&&
-      response.request().method()==="POST"&&
-      response.request().postData()?.includes('"action":"lesson-complete"'));
-    await markReviewed.click();
-    assert.equal((await lessonSaved).status(),200);
-    await restorePage.waitForFunction(async()=>{
-      const response=await fetch("/api/exam-study?exam=est-i",{
-        headers:{"X-SAT-Request":"1"},cache:"no-store",
-      });
-      if(!response.ok)return false;
-      const data=await response.json();
-      return Object.keys(data.study?.lessons??{}).length===1;
-    },null,{timeout:15000,polling:400});
-    // A verified saved mistake can open a model-backed explanation with
-    // no active exam answer keys or browser-supplied scoring accepted.
-    await restorePage.getByRole("tab",{name:"Mistakes & review"}).click();
-    const previousReview=restorePage.getByRole("region",{name:/Timed exam/});
-    await previousReview.waitFor();
-    await previousReview.locator("details").first().locator("summary").click();
-    await previousReview.getByRole("button",{name:"Ask AI about this mistake"}).first().click();
-    const tutorPanel=restorePage.getByRole("region",{name:"EST I AI tutor"});
-    await tutorPanel.waitFor();
-    await tutorPanel.getByRole("button",{name:"Ask AI tutor"}).click();
-    await tutorPanel.getByRole("status",{name:"AI tutor explanation"}).waitFor();
-    await tutorPanel.getByText("original skill",{exact:false}).waitFor();
-    await restorePage.getByRole("tab",{name:"Study plan"}).click();
-    await restorePage.getByLabel("Weekly study time").selectOption("180");
-    await restorePage.waitForFunction(async()=>{
-      const response=await fetch("/api/exam-study?exam=est-i",{
-        headers:{"X-SAT-Request":"1"},cache:"no-store",
-      });
-      return response.ok&&(await response.json()).study?.weeklyMinutes===180;
-    },null,{timeout:15000,polling:400});
-    await enterExam(restorePage,"act");
-    await restorePage.getByRole("tab",{name:"Timed exam"}).click();
-    await restorePage.getByRole("heading",{
-      name:"Enhanced ACT · Exam workspace",
-    }).waitFor();
-    await restorePage.getByLabel("Include optional ACT Science section").check();
-    await restorePage.getByRole("button",{
-      name:"Start timed Enhanced ACT practice",
-    }).click();
-    await restorePage.getByText("Section 1/4",{exact:false}).waitFor();
-    const actSessionId=await restorePage.evaluate(async()=>{
-      const result=await fetch("/api/exam-tracks?exam=act",{
-        headers:{"X-SAT-Request":"1"},cache:"no-store",
-      });
-      return (await result.json()).active?.id;
-    });
-    assert.match(actSessionId,/^[a-f0-9-]{36}$/i);
-    assert.notEqual(actSessionId,estSessionId);
-    assert.equal(await restorePage.evaluate(async()=>{
-      const result=await fetch("/api/exam-tracks?exam=est-i",{
-        headers:{"X-SAT-Request":"1"},cache:"no-store",
-      });
-      return (await result.json()).history.length;
-    }),1,"ACT activity must not change EST I history.");
 
     // Simulate a SAT Reading module running out of time while offline.
     // The first timed submission fails; the client must retry automatically,
@@ -594,7 +982,6 @@ export async function runSatBrowserAcceptance({
     await expireCurrentSatModule(liveExam);
     await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
     await student.reload({waitUntil:"domcontentloaded"});
-    await enterExam(student,"sat");
     await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
     // The expired module is submitted on the exam server after the automatic
     // retry. A failure must not cause the timer to remain stuck at zero.
@@ -625,8 +1012,27 @@ export async function runSatBrowserAcceptance({
         " Alerts: "+JSON.stringify(prompts.slice(0,5)));
     }
 
+    // Manual submission is a separate, explicit action. This verifies
+    // that reviewing an unanswered module never submits prematurely, but
+    // confirming it advances to the server-enforced SAT break.
+    await student.getByRole("button",{name:"Submit module",exact:true}).click();
+    const finalCheckpoint=student.getByRole("region",{name:"Review module before submission"});
+    await finalCheckpoint.getByRole("heading",{name:"Review before submitting"}).waitFor();
+    assert.match(await finalCheckpoint.innerText(),/unanswered/i);
+    const confirmedSubmit=student.waitForResponse(response=>
+      response.url().includes("/api/exams/") &&
+      response.request().method()==="POST" &&
+      response.request().postData()?.includes('"action":"submit"') &&
+      response.status()===200,
+    );
+    await finalCheckpoint.getByRole("button",{name:"Confirm submit module"}).click();
+    assert.equal((await confirmedSubmit).status(),200,
+      "Explicit confirmation must submit the SAT module to the server.");
+    await student.getByRole("region",{name:"Scheduled exam break"}).waitFor({timeout:20000});
+    await student.getByRole("heading",{name:"10-minute break before Math"}).waitFor();
+
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
-    console.log("PASS: Chromium student request, instructor approval, SAT quiz answer recovery, grading, feedback, and SAT-length exam reload.");
+    console.log("PASS: Chromium classroom workflows, SAT exam answer recovery, review checkpoint, confirmed submission and timed retries.");
   } finally {
     for (const context of contexts) await context.close().catch(() => {});
     await browser.close();

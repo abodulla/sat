@@ -2,10 +2,9 @@ import {
   MATH_CATEGORIES,
   RW_CATEGORIES,
   type Data,
-  type ReviewItem,
 } from "./types.ts";
+import { completedMistakes } from "./completed-mistakes.ts";
 import type { AgentPracticeProposal } from "./agent-practice.ts";
-import type { ExtraDrillProposal } from "./extra-exam-practice.ts";
 
 export const AGENT_CATEGORIES = [
   ...RW_CATEGORIES, ...MATH_CATEGORIES, "General",
@@ -31,7 +30,6 @@ export interface AgentReply {
   steps: AgentStep[];
   proposedTasks: AgentTaskProposal[];
   proposedPractice: AgentPracticeProposal | null;
-  proposedExtraDrill: ExtraDrillProposal | null;
 }
 export interface AgentToolCall {
   id: string;
@@ -51,7 +49,6 @@ export type AgentToolResult = {
   value: unknown;
   proposedTasks?: AgentTaskProposal[];
   proposedPractice?: AgentPracticeProposal | null;
-  proposedExtraDrill?: ExtraDrillProposal | null;
 };
 export type AgentModelCall = (
   messages: AgentModelMessage[],
@@ -190,33 +187,31 @@ export function agentMistakeReviews(data: Data, args: Record<string, unknown>) {
     ? args.category : undefined;
   const limit = Number.isInteger(args.limit)
     ? Math.max(1, Math.min(6, Number(args.limit))) : 4;
-  const reviews: ReviewItem[] = [];
-  for (const practice of data.practices.slice(-25))
-    for (const q of practice.review ?? []) if (!q.isCorrect) reviews.push(q);
-  for (const exam of (data.mockExams ?? []).slice(0, 8))
-    for (const module of exam.modules)
-      for (const q of module.review) if (!q.isCorrect) reviews.push(q);
-  for (const bookmark of data.bookmarks ?? [])
-    if (!bookmark.question.isCorrect) reviews.push(bookmark.question);
-  const unique = new Map<string, ReviewItem>();
-  for (const q of reviews.reverse()) {
-    if (category && q.category !== category) continue;
-    if (!unique.has(q.id)) unique.set(q.id, q);
-    if (unique.size >= limit) break;
+  // Use the same completion-only, timestamp-sorted feed as the learner's
+  // Mistake Notebook. Never inspect active exam answers or promote an old
+  // bookmark above a more recent submitted mistake.
+  const reviewed = completedMistakes(data).filter(item=>
+    !category || item.review.category===category);
+  const unique = new Map<string,typeof reviewed[number]>();
+  for (const item of reviewed) {
+    if(!unique.has(item.review.id)) unique.set(item.review.id,item);
+    if(unique.size>=limit)break;
   }
   return {
-    totalReviewedWrongAnswers: reviews.filter(q => !category || q.category === category).length,
-    reviewed: [...unique.values()].map(q => ({
-      id: q.id.slice(0, 120),
-      category: q.category.slice(0, 100),
-      question: q.prompt.slice(0, 350),
-      explanation: q.explanation.slice(0, 650),
-      selectedAnswer: q.answerType === "numeric"
-        ? (q.numericResponse ?? "").slice(0, 40)
-        : q.selected < 0 ? "unanswered" : (q.options[q.selected] ?? "").slice(0, 150),
-      selfReportedCause: data.mistakeReasons?.[q.id] ?? "unknown",
+    totalReviewedWrongAnswers: reviewed.length,
+    reviewed: [...unique.values()].map(({review:q,session})=>({
+      id: q.id.slice(0,120),
+      category: q.category.slice(0,100),
+      source: session.source,
+      completedAt: session.date,
+      question: q.prompt.slice(0,350),
+      explanation: q.explanation.slice(0,650),
+      selectedAnswer: q.answerType==="numeric"
+        ? (q.numericResponse??"").slice(0,40)
+        : q.selected<0?"unanswered":(q.options[q.selected]??"").slice(0,150),
+      selfReportedCause: data.mistakeReasons?.[q.id]??"unknown",
     })),
-    note: "Only submitted/reviewed questions are included. A mistake cause is not inferred from correctness.",
+    note: "Newest submitted Practice Lab and completed SAT practice exams only; ungraded exam answers are excluded. Mistake causes are learner-reported, not inferred.",
   };
 }
 
@@ -232,6 +227,32 @@ export function agentOpenTasks(data: Data) {
         estimatedMinutes: task.estimatedMinutes ?? null,
       })),
   };
+}
+
+/**
+ * Tool data may exceed the model's context budget. Never slice raw JSON:
+ * that would produce a malformed tool message and break the next model turn.
+ * Keep a valid, explicitly marked JSON envelope even with many escapes.
+ */
+export function serializeAgentToolValue(value: unknown, maxLength = 9000): string {
+  const source = JSON.stringify(value ?? null) ?? "null";
+  if (source.length <= maxLength) return source;
+  const budget = Number.isFinite(maxLength)
+    ? Math.max(256, Math.min(9000, Math.floor(maxLength)))
+    : 9000;
+  let previewCharacters = Math.min(source.length, budget - 200);
+  while (previewCharacters >= 0) {
+    const envelope = JSON.stringify({
+      truncated: true,
+      originalCharacters: source.length,
+      note: "Tool evidence was too large. The preview is a string, not complete JSON; request a narrower skill or result limit for details.",
+      preview: source.slice(0, previewCharacters),
+    });
+    if (envelope.length <= budget) return envelope;
+    previewCharacters = Math.floor(previewCharacters * 0.7);
+    if (previewCharacters < 1) previewCharacters = previewCharacters === 0 ? -1 : 0;
+  }
+  throw Error("Unable to prepare bounded AI evidence.");
 }
 
 /**
@@ -252,20 +273,30 @@ export async function runStudyAgent(
   const steps: AgentStep[] = [];
   let proposedTasks: AgentTaskProposal[] = [];
   let proposedPractice: AgentPracticeProposal | null = null;
-  let proposedExtraDrill: ExtraDrillProposal | null = null;
   let calls = 0;
+  const usedToolCallIds = new Set<string>();
   for (let iteration = 0; iteration < 3; iteration++) {
     const response = await model(messages, iteration === 0 ? "required" :
       iteration === 2 ? "none" : "auto");
+    if (response.tool_calls !== undefined && !Array.isArray(response.tool_calls))
+      throw Error("The AI returned malformed tool calls.");
     const toolCalls = response.tool_calls ?? [];
     if (toolCalls.length > 0) {
       if (iteration === 2 || toolCalls.length > 4 || calls + toolCalls.length > 8)
         throw Error("Agent tool limit exceeded.");
+      const inThisRound = new Set<string>();
       const validCalls = toolCalls.map(call => {
-        if (call.type !== "function" ||
+        if (!call || call.type !== "function" ||
+            typeof call.id !== "string" ||
             !/^[a-zA-Z0-9_-]{1,128}$/.test(call.id) ||
-            !/^[a-z][a-z0-9_]{1,70}$/.test(call.function.name))
+            !call.function ||
+            typeof call.function.name !== "string" ||
+            !/^[a-z][a-z0-9_]{1,70}$/.test(call.function.name) ||
+            typeof call.function.arguments !== "string")
           throw Error("The AI returned an invalid tool request.");
+        if (usedToolCallIds.has(call.id) || inThisRound.has(call.id))
+          throw Error("The AI returned a duplicate tool call ID.");
+        inThisRound.add(call.id);
         let args: unknown;
         try { args = JSON.parse(call.function.arguments); }
         catch { throw Error("The AI returned malformed tool arguments."); }
@@ -273,6 +304,7 @@ export async function runStudyAgent(
         if (!parsed) throw Error("The AI returned invalid tool arguments.");
         return { ...call, parsed };
       });
+      for (const call of validCalls) usedToolCallIds.add(call.id);
       messages.push({
         role: "assistant", content: response.content ?? null,
         tool_calls: toolCalls,
@@ -282,15 +314,13 @@ export async function runStudyAgent(
         calls++;
         if (result.proposedTasks) proposedTasks = result.proposedTasks;
         if (result.proposedPractice !== undefined) proposedPractice = result.proposedPractice;
-        if (result.proposedExtraDrill !== undefined) proposedExtraDrill = result.proposedExtraDrill;
         steps.push({
           tool: call.function.name,
           summary: result.summary.slice(0, 150),
         });
-        const json = JSON.stringify(result.value);
         messages.push({
           role: "tool", tool_call_id: call.id,
-          content: json.length > 9000 ? json.slice(0, 9000) : json,
+          content: serializeAgentToolValue(result.value),
         });
       }
       continue;
@@ -303,7 +333,6 @@ export async function runStudyAgent(
       steps,
       proposedTasks,
       proposedPractice,
-      proposedExtraDrill,
     };
   }
   throw Error("The AI agent ran out of steps. Try a smaller goal.");

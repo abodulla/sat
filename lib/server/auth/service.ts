@@ -13,13 +13,6 @@ import { requestedRole, parseExamTrack } from "../../roles";
 import { indexAccountForAdmin } from "../account-directory";
 import { reject } from "../errors";
 
-/** Legacy entrypoint remains blocked: only admins can grant instructor authority. */
-export async function activateInstructor(
-  _account: Account,
-  _input: Record<string, unknown>,
-) {
-  return reject("Only an administrator can approve instructor accounts.", 403);
-}
 export async function authenticate(
   action: "login" | "register",
   input: Record<string, unknown>,
@@ -48,8 +41,8 @@ export async function authenticate(
     const role = requestedRole(input.role);
     if (role !== "student")
       return reject("Only student accounts can be created publicly. Contact an administrator for instructor access.", 403);
-    const preferredExam = parseExamTrack(input.preferredExam);
-    if (!preferredExam) return reject("Choose SAT, EST I, or ACT as your primary workspace.");
+    const preferredExam = parseExamTrack(input.preferredExam ?? "sat");
+    if (!preferredExam) return reject("Only SAT student registration is currently available.");
     const id = randomId();
     const account: Account = {
       id,

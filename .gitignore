@@ -6,3 +6,6 @@ out
 *.log
 .DS_Store
 .vercel
+
+# Private, real local-development accounts: never commit to GitHub.
+.sat-studio-local/

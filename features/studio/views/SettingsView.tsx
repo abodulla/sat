@@ -1,5 +1,7 @@
 "use client";
 import { SectionHeading } from "@/components/ui/StudioUI";
+import { RoleSettings } from "@/features/dashboard/RoleSettings";
+import {RequestAccessPanel} from "@/features/access/RequestAccessPanel";
 import { fileDownload } from "@/lib/client/download";
 import { safeWorkspaceBackupData } from "@/lib/domain/workspace-backups";
 import { CloudBackupPanel } from "../CloudBackupPanel";
@@ -10,7 +12,6 @@ import {
   HardDrive,
   LogOut,
   Save,
-  ShieldCheck,
   Upload,
 } from "lucide-react";
 
@@ -24,7 +25,13 @@ export function SettingsView({
   data,
   mode,
   loadBackup,
+  restoreDailyBackup,
+  restoreBusy,
+  saving,
+  cloudConflict,
+  cloudSaveError,
   accountRole,
+  accountName,
   logout,
 }: Pick<
   StudioViewProps,
@@ -36,9 +43,17 @@ export function SettingsView({
   | "data"
   | "mode"
   | "loadBackup"
+  | "restoreDailyBackup"
+  | "restoreBusy"
+  | "saving"
+  | "cloudConflict"
+  | "cloudSaveError"
   | "accountRole"
+  | "accountName"
   | "logout"
 >) {
+  if(mode==="cloud"&&(accountRole==="admin"||accountRole==="instructor"))
+    return <RoleSettings accountRole={accountRole} accountName={accountName} onLogout={logout}/>;
   return (
     <>
       <SectionHeading
@@ -154,17 +169,15 @@ export function SettingsView({
           </div>
         </section>
       </div>
-      {mode === "cloud" && accountRole !== "admin" && <CloudBackupPanel />}
-      {mode === "cloud" && accountRole === "student" && (
-        <section className="card" style={{ marginTop: 18 }}>
-          <h3><ShieldCheck size={17}/> Instructor access is administrator-managed</h3>
-          <p className="muted">
-            Students cannot activate instructor privileges using a shared code.
-            Ask the platform administrator to approve your registered email.
-            Your learning history is preserved when the administrator changes your account type.
-          </p>
-        </section>
+      {mode === "cloud" && accountRole !== "admin" && (
+        <CloudBackupPanel
+          data={data}
+          onRestore={restoreDailyBackup}
+          restoring={restoreBusy}
+          restoreBlocked={saving || Boolean(cloudConflict) || Boolean(cloudSaveError)}
+        />
       )}
+      {mode === "cloud" && accountRole === "student" && <RequestAccessPanel />}
       {mode === "cloud" && accountRole === "instructor" && (
         <section className="card" style={{ marginTop: 18 }}>
           <div className="card-title">

@@ -1,46 +1,89 @@
-import type { Data } from "./types.ts";
-/** Verified recovery requires new, different practice questions after the latest error.
- * This is internal formative feedback, never an official exam score prediction.
+import type { Data, ReviewItem } from "./types.ts";
+/**
+ * Verified improvement requires *new* correct practice questions after the
+ * latest mistake. Completed SAT-style exams may reveal gaps but cannot
+ * themselves satisfy the independent practice-recovery check.
+ *
+ * This is formative progress, not an official SAT proficiency measure.
  */
 export type MasteryRecovery = {
   section: "rw" | "math";
   category: string;
   lastMistakeAt: string;
+  lastMistakeSource: "practice" | "exam";
   mistakenQuestionId: string;
   newCorrect: number;
   required: number;
   status: "needs-retry" | "building" | "verified";
 };
+type ReviewEvent = {
+  at: number;
+  date: string;
+  source: "practice" | "exam";
+  sessionId: string;
+  review: ReviewItem;
+};
 export function masteryRecoveryCycles(
-  data: Pick<Data, "practices">,
+  data: Pick<Data,"practices"> & Partial<Pick<Data,"mockExams">>,
   required = 5,
 ): MasteryRecovery[] {
-  const results = new Map<string, MasteryRecovery & {seen: Set<string>}>();
-  const ordered = [...data.practices]
-    .filter(p=> Number.isFinite(Date.parse(p.date)))
-    .sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
-  for (const practice of ordered) {
-    for (const review of practice.review ?? []) {
-      if (!review || !["rw","math"].includes(review.section) ||
-          !review.category || typeof review.isCorrect !== "boolean" ||
-          typeof review.id !== "string") continue;
-      const key = JSON.stringify([review.section,review.category]);
-      if (!review.isCorrect) {
-        results.set(key,{
-          section:review.section,category:review.category,
-          lastMistakeAt:practice.date,mistakenQuestionId:review.id,
-          newCorrect:0,required,status:"needs-retry",seen:new Set(),
-        });
-      } else {
-        const cycle = results.get(key);
-        if (!cycle || cycle.mistakenQuestionId===review.id || cycle.seen.has(review.id)) continue;
-        cycle.seen.add(review.id);
-        cycle.newCorrect += 1;
-        cycle.status = cycle.newCorrect >= required ? "verified" : "building";
+  const events:ReviewEvent[]=[];
+  for(const practice of data.practices){
+    const at=Date.parse(practice.date);
+    if(!Number.isFinite(at) || !Array.isArray(practice.review))continue;
+    for(const review of practice.review){
+      events.push({at,date:practice.date,source:"practice",
+        sessionId:practice.id,review});
+    }
+  }
+  for(const exam of data.mockExams??[]){
+    const at=Date.parse(exam.completedAt);
+    if(!Number.isFinite(at) || !Array.isArray(exam.modules))continue;
+    for(const module of exam.modules){
+      for(const review of module.review??[]){
+        events.push({at,date:exam.completedAt,source:"exam",
+          sessionId:exam.id,review});
       }
     }
   }
-  return [...results.values()].map(({seen:_seen,...rest})=>rest)
-    .sort((a,b)=>Number(a.status==="verified")-Number(b.status==="verified")
-      || a.newCorrect-b.newCorrect || a.category.localeCompare(b.category));
+  // Never depend on the persistence order of imported sessions. Same-time
+  // exam misses are considered before any same-time practice, but even then
+  // same-timestamp answers cannot prove post-mistake improvement.
+  events.sort((a,b)=>a.at-b.at ||
+    Number(a.source==="practice")-Number(b.source==="practice") ||
+    a.sessionId.localeCompare(b.sessionId));
+  const cycles=new Map<string,MasteryRecovery>();
+  const everSeen=new Map<string,Set<string>>();
+  for(const event of events){
+    const review=event.review;
+    if(!review || (review.section!=="rw"&&review.section!=="math") ||
+       typeof review.category!=="string" || !review.category.trim() ||
+       typeof review.id!=="string" || !review.id ||
+       typeof review.isCorrect!=="boolean")continue;
+    const category=review.category.trim();
+    const key=JSON.stringify([review.section,category]);
+    const previous=everSeen.get(key)??new Set<string>();
+    const alreadyAttempted=previous.has(review.id);
+    if(!review.isCorrect){
+      cycles.set(key,{
+        section:review.section,category,
+        lastMistakeAt:event.date,lastMistakeSource:event.source,
+        mistakenQuestionId:review.id,
+        newCorrect:0,required,status:"needs-retry",
+      });
+    }else{
+      const cycle=cycles.get(key);
+      if(cycle && event.source==="practice" &&
+         event.at>Date.parse(cycle.lastMistakeAt) &&
+         review.id!==cycle.mistakenQuestionId && !alreadyAttempted){
+        cycle.newCorrect++;
+        cycle.status=cycle.newCorrect>=cycle.required?"verified":"building";
+      }
+    }
+    previous.add(review.id);
+    everSeen.set(key,previous);
+  }
+  return [...cycles.values()]
+    .sort((a,b)=>Number(a.status==="verified")-Number(b.status==="verified") ||
+      a.newCorrect-b.newCorrect || a.category.localeCompare(b.category));
 }

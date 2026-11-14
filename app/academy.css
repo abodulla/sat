@@ -26,3 +26,16 @@
 .vocab-disclaimer{margin:18px 0 6px;line-height:1.7}
 @media(max-width:640px){.vocab-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vocab-metrics .card{padding:14px 10px}.vocab-metrics strong{font-size:22px}.vocab-flashcard{min-height:250px;padding:25px 16px}.vocab-rate-actions .btn{flex:1 1 40%}}
 @media(prefers-reduced-motion:reduce){.vocab-flashcard{transition:none}}
+
+/* Completed SAT + Practice Lab mistake review: readable controls and bounded lists. */
+.notebook-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin-bottom:16px}
+.notebook-filters .field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.notebook-filters .field>span{font-size:12px;color:var(--muted)}
+.notebook-filters input,.notebook-filters select{width:100%;min-width:0}
+.notebook-toolbar{margin-bottom:18px;align-items:center}
+.notebook-toolbar p{font-size:12px;line-height:1.6}
+.notebook-item-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px}
+.notebook-item-actions .btn{margin:0}
+.notebook-pagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:14px;margin-top:20px}
+.notebook-pagination .btn{margin:0}
+

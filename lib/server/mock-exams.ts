@@ -36,6 +36,9 @@ import type {
 } from "../domain/exam-types";
 
 interface ExamSession {
+  /** New attempts belong to the authenticated student; 24h legacy attempts
+   * without this field keep token-based access for signed-in students. */
+  ownerId?: string;
   format?: ExamFormat;
   /** Versioned opt-in: pre-upgrade sessions never gain a surprise break. */
   breakMode?: "sat-10m";
@@ -88,9 +91,11 @@ export async function isMockExamRequestLimited(address: string) {
     : limitRequest(key);
 }
 export class MockExamOverloadError extends Error {}
+/** A missing, expired, incorrectly signed or foreign-owned exam is equally unavailable. */
+export class MockExamUnavailableError extends Error {}
 function assertCapabilityFormat(id: string, token: string) {
   if (!/^[a-f0-9-]{36}$/i.test(id) || !/^[a-f0-9]{64}$/i.test(token))
-    throw Error("This exam session is unavailable.");
+    throw new MockExamUnavailableError("This exam session is unavailable.");
 }
 async function persist(session: ExamSession) {
   if (cloudEnabled)
@@ -100,13 +105,13 @@ async function persist(session: ExamSession) {
     if (memory.size > 1000) memory.delete(memory.keys().next().value!);
   }
 }
-async function load(id: string, token: string) {
+async function load(id: string, token: string, authenticatedUserId: string) {
   assertCapabilityFormat(id, token);
   const session = cloudEnabled
     ? await kvGet<ExamSession>(storageKey(id))
     : memory.get(id);
   if (!session || session.expiresAt < Date.now())
-    throw Error(
+    throw new MockExamUnavailableError(
       "This exam session expired. Local sessions also expire when the server restarts; please start another mock.",
     );
   if (
@@ -115,7 +120,10 @@ async function load(id: string, token: string) {
       Buffer.from(digest(token), "hex"),
     )
   )
-    throw Error("This exam session is unavailable.");
+    throw new MockExamUnavailableError("This exam session is unavailable.");
+  // Owner ID is never accepted from the client and never appears in views.
+  if (session.ownerId && session.ownerId !== authenticatedUserId)
+    throw new MockExamUnavailableError("This exam session is unavailable.");
   return structuredClone(session);
 }
 function view(session: ExamSession): MockExamView {
@@ -179,10 +187,11 @@ async function locked<T>(id: string, operation: () => Promise<T>): Promise<T> {
     if (pending.get(id) === next) pending.delete(id);
   }
 }
-export async function startMockExam(format: ExamFormat = "compact") {
+export async function startMockExam(format: ExamFormat, ownerId: string) {
   const now = new Date().toISOString(),
     accessToken = randomBytes(32).toString("hex");
   const session: ExamSession = {
+    ownerId,
     format,
     ...((format === "sat-practice" || format === "sat-adaptive") ? { breakMode: "sat-10m" as const } : {}),
     ...((format === "sat-practice" || format === "sat-adaptive") ? { mathInputMode: "mixed-v1" as const } : {}),
@@ -202,18 +211,19 @@ export async function startMockExam(format: ExamFormat = "compact") {
   await persist(session);
   return { accessToken, exam: view(session) };
 }
-export async function getMockExam(id: string, token: string) {
-  return view(await load(id, token));
+export async function getMockExam(id: string, token: string, authenticatedUserId: string) {
+  return view(await load(id, token, authenticatedUserId));
 }
 export async function updateMockExam(
   id: string,
   token: string,
   input: Record<string, unknown>,
+  authenticatedUserId: string,
 ) {
   assertCapabilityFormat(id, token);
   return locked(id, () =>
     mutateExamSnapshot(
-      () => load(id, token),
+      () => load(id, token, authenticatedUserId),
       (session) => {
         const format = session.format ?? "compact";
         const definitions = examModules(format);
@@ -236,7 +246,8 @@ export async function updateMockExam(
           session.moduleStartedAt = new Date().toISOString();
           return { replacement: session, value: view(session) };
         }
-        if (input.action !== "save" && input.action !== "save-one" && input.action !== "submit")
+        if (input.action !== "save" && input.action !== "save-one" &&
+            input.action !== "recover-one" && input.action !== "submit")
           throw Error("Unknown exam action.");
         if (session.breakUntil)
           throw Error("Finish the scheduled break and resume Math first.");
@@ -253,15 +264,23 @@ export async function updateMockExam(
             if (!item) throw Error("Exam question is unavailable.");
             return item;
           });
-          if (input.action === "save-one") {
-            // Patch only the selected question. Sending a stale whole-module
-            // snapshot from another tab must not erase unrelated saved answers.
-            // Reuse the strict bank-based validator; clients cannot create IDs
-            // or submit keys for hidden/unassigned questions.
+          if (input.action === "save-one" || input.action === "recover-one") {
+            // Patch just one assigned question; never erase other saved answers.
             const changed = validateExamAnswers(assigned, [{
               id: input.questionId,
               answer: input.answer,
             }]);
+            if (input.action === "recover-one") {
+              // Browser recovery is conditional: it cannot overwrite a newer
+              // answer from another tab after the recovery prompt was shown.
+              // Absence of expectedAnswer explicitly means "previously blank".
+              const questionId = input.questionId as string;
+              const wasSaved = Object.hasOwn(session.answers, questionId);
+              const expectedSaved = Object.hasOwn(input, "expectedAnswer");
+              if (wasSaved !== expectedSaved ||
+                  (wasSaved && session.answers[questionId] !== input.expectedAnswer))
+                throw Error("Saved exam answer changed in another tab. Review the latest server copy before restoring.");
+            }
             session.answers = { ...session.answers, ...changed };
           } else {
             // Older clients may send a full snapshot. During submission,
@@ -274,7 +293,8 @@ export async function updateMockExam(
               : checked;
           }
         }
-        if ((input.action === "save" || input.action === "save-one") && now >= deadline)
+        if ((input.action === "save" || input.action === "save-one" ||
+             input.action === "recover-one") && now >= deadline)
           return { value: view(session) };
         // Late payloads cannot change answers. Only answers saved before the deadline are graded.
         if (input.action === "submit") {

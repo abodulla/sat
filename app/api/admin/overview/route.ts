@@ -1,4 +1,5 @@
 import { loggedInAccount } from "@/lib/cloud";
+import { isPrimaryAdminId } from "@/lib/domain/admin-access";
 import { cloudEnabled,cloudProvider,checkStorage } from "@/lib/server/storage";
 import { studyAgentProvider } from "@/lib/server/study-agent";
 import { fail,json } from "@/lib/http";
@@ -15,6 +16,7 @@ export async function GET(){
     try{storageConnected=await checkStorage();}catch{}
     return json({
       accountRole:"admin",
+      canManageAdmins:isPrimaryAdminId(user.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID),
       services:{
         accountsConfigured:cloudEnabled,
         storageConnected,

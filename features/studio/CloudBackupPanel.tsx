@@ -1,31 +1,51 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Download, RefreshCw, ShieldCheck } from "lucide-react";
+import { Download, RefreshCw, ShieldCheck, RotateCcw, Eye, X } from "lucide-react";
 import { fileDownload } from "@/lib/client/download";
+import { ApiError } from "@/lib/client/api";
 import type { Data } from "@/lib/core";
 
-type BackupSummary = { date:string; savedAt:string; revision:string };
-type BackupDetail = BackupSummary & { data:Data };
+type BackupSummary={date:string;savedAt:string;revision:string};
+type BackupDetail=BackupSummary & {data:Data};
+type Props={
+  data:Data;
+  onRestore:(date:string,expectedBackupRevision:string)=>Promise<void>;
+  restoring:boolean;
+  restoreBlocked:boolean;
+};
 
-export function CloudBackupPanel() {
+/** Read-only preview first, and an explicitly approved server-side restore.
+ * Account ownership and revision concurrency are enforced again by the API.
+ */
+export function CloudBackupPanel({
+  data,onRestore,restoring,restoreBlocked,
+}:Props){
   const [items,setItems]=useState<BackupSummary[]>([]);
   const [loading,setLoading]=useState(true);
   const [downloading,setDownloading]=useState<string|null>(null);
+  const [previewing,setPreviewing]=useState<string|null>(null);
+  const [preview,setPreview]=useState<BackupDetail|null>(null);
+  const [confirmation,setConfirmation]=useState("");
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
 
+  async function readSnapshot(date:string):Promise<BackupDetail>{
+    const response=await fetch("/api/workspace/backups?date="+encodeURIComponent(date),{
+      cache:"no-store",headers:{"X-SAT-Request":"1"},
+    });
+    const payload=await response.json() as {backup?:BackupDetail;error?:string};
+    if(!response.ok||!payload.backup?.data||payload.backup.date!==date)
+      throw Error(payload.error??"The chosen recovery snapshot is unavailable.");
+    return payload.backup;
+  }
+
   const refresh=async(signal?:AbortSignal)=>{
-    setLoading(true);
-    setError("");
-    try {
+    setLoading(true);setError("");
+    try{
       const response=await fetch("/api/workspace/backups",{
-        cache:"no-store",signal,
-        headers:{"X-SAT-Request":"1"},
+        cache:"no-store",signal,headers:{"X-SAT-Request":"1"},
       });
-      const result=await response.json() as {
-        backups?:BackupSummary[];
-        error?:string;
-      };
+      const result=await response.json() as {backups?:BackupSummary[];error?:string};
       if(!response.ok)throw Error(result.error??"Cloud backups are unavailable.");
       if(!signal?.aborted)setItems(result.backups??[]);
     }catch(e){
@@ -38,71 +58,142 @@ export function CloudBackupPanel() {
   useEffect(()=>{
     const controller=new AbortController();
     void refresh(controller.signal);
-    return ()=>controller.abort();
+    return()=>controller.abort();
   },[]);
 
-  const download=async(date:string)=>{
-    setDownloading(date);
-    setError("");
-    setNotice("");
-    try {
-      const response=await fetch(
-        "/api/workspace/backups?date="+encodeURIComponent(date),{
-          cache:"no-store",headers:{"X-SAT-Request":"1"},
-        },
-      );
-      const result=await response.json() as {
-        backup?:BackupDetail; error?:string;
-      };
-      if(!response.ok || !result.backup?.data)
-        throw Error(result.error??"The chosen backup is unavailable.");
-      fileDownload("sat-studio-cloud-"+date+".json",
-        JSON.stringify(result.backup.data,null,2));
-      setNotice("Backup downloaded. Use Restore from JSON if you choose to restore it.");
-    }catch(e){
-      setError(e instanceof Error?e.message:"Could not download cloud backup.");
-    }finally{setDownloading(null);}
-  };
+  async function download(date:string){
+    setDownloading(date);setError("");setNotice("");
+    try{
+      const snapshot=await readSnapshot(date);
+      fileDownload("sat-studio-cloud-"+date+".json",JSON.stringify(snapshot.data,null,2));
+      setNotice("Backup downloaded. Keep the file private. You can also preview and restore this snapshot here.");
+    }catch(e){setError(e instanceof Error?e.message:"Could not download backup.");}
+    finally{setDownloading(null);}
+  }
 
-  return (
-    <section className="card" style={{marginTop:18}}
-      aria-labelledby="daily-cloud-backups-title">
-      <div className="card-title">
+  async function openPreview(date:string){
+    setPreviewing(date);setError("");setNotice("");setConfirmation("");
+    try{
+      setPreview(await readSnapshot(date));
+    }catch(e){
+      setPreview(null);setError(e instanceof Error?e.message:"Could not preview backup.");
+    }finally{setPreviewing(null);}
+  }
+
+  async function applyRestore(){
+    if(!preview||confirmation!=="RESTORE"||restoring||restoreBlocked||data.activeExam)return;
+    setError("");setNotice("");
+    try{
+      await onRestore(preview.date,preview.revision);
+      setNotice("Historical SAT progress restored and confirmed by the server.");
+      setPreview(null);
+      setConfirmation("");
+    }catch(e){
+      // The archived content changed since preview; force a fresh review.
+      // This is not a concurrent-workspace conflict and must not lock syncing.
+      if(e instanceof ApiError && e.status===412){
+        setPreview(null);
+        setConfirmation("");
+      }
+      setError(e instanceof Error?e.message:"The backup could not be restored.");
+    }
+  }
+
+  const blocked=restoreBlocked||restoring||Boolean(data.activeExam);
+
+  return <section className="card cloud-backups" aria-labelledby="daily-cloud-backups-title">
+    <div className="card-title">
+      <div>
         <h3 id="daily-cloud-backups-title">
           <ShieldCheck size={18}/> Private cloud recovery snapshots
         </h3>
+        <p className="muted">Preview, download, or restore your saved SAT progress.</p>
+      </div>
+      <button type="button" className="btn ghost small"
+        disabled={loading||Boolean(downloading)||restoring} onClick={()=>void refresh()}>
+        <RefreshCw size={15}/> Refresh
+      </button>
+    </div>
+    <p className="muted cloud-backups__intro">
+      SAT Studio retains the first successfully saved workspace version each UTC day
+      for up to 14 recent days. No snapshot is created on days without saved changes.
+      Snapshots exclude unfinished exam access tokens and are not a replacement
+      for independent database backups.
+    </p>
+    {error&&<p className="notice" role="alert">{error}</p>}
+    {notice&&<p className="muted" role="status">{notice}</p>}
+    {loading?<p role="status" className="muted">Checking available cloud backups…</p>:
+      items.length===0?<p className="muted">No historical cloud snapshots available yet. You can export your progress above.</p>:
+      <div className="academy-stack">
+        {items.map(item=><div className="settings-row cloud-backups__row" key={item.date}>
+          <div>
+            <strong>{item.date} (UTC)</strong>
+            <p>Saved {new Date(item.savedAt).toLocaleString()}</p>
+          </div>
+          <div className="cloud-backups__row-actions">
+            <button type="button" className="btn ghost small"
+              disabled={restoring||Boolean(previewing)} onClick={()=>void openPreview(item.date)}>
+              <Eye size={15}/>{previewing===item.date?"Opening…":"Preview backup"}
+            </button>
+            <button type="button" className="btn secondary small"
+              disabled={restoring||Boolean(downloading)}
+              onClick={()=>void download(item.date)}>
+              <Download size={15}/>
+              {downloading===item.date?"Downloading…":"Download snapshot"}
+            </button>
+          </div>
+        </div>)}
+      </div>}
+    {preview&&<section className="cloud-backups__preview" role="region"
+      aria-label="Backup restore preview">
+      <div className="cloud-backups__preview-head">
+        <div>
+          <span className="tag lime">RECOVERY PREVIEW</span>
+          <h4>Snapshot from {preview.date} (UTC)</h4>
+          <p className="muted">Compare what will be restored with your current saved progress.</p>
+        </div>
         <button type="button" className="btn ghost small"
-          disabled={loading||Boolean(downloading)} onClick={()=>void refresh()}>
-          <RefreshCw size={15}/> Refresh
+          disabled={restoring} onClick={()=>{setPreview(null);setConfirmation("");}}>
+          <X size={15}/> Close preview
         </button>
       </div>
-      <p className="muted">
-        SAT Studio keeps the first successfully saved workspace version each UTC day,
-        for up to 14 recent days. There is no snapshot on days when you made no
-        saved changes. These private copies exclude active exam access tokens,
-        and are not a substitute for independent database backups.
+      <div className="cloud-backups__comparison" aria-label="Snapshot comparison">
+        {([
+          ["SAT target",String(preview.data.target),String(data.target)],
+          ["Score records",String(preview.data.tests.length),String(data.tests.length)],
+          ["Practice records",String(preview.data.practices.length),String(data.practices.length)],
+          ["Study tasks",String(preview.data.tasks.length),String(data.tasks.length)],
+        ] as const).map(([label,snapshot,current])=>
+          <div className="cloud-backups__compare-item" key={label}>
+            <strong>{label}</strong>
+            <span>Backup: <b>{snapshot}</b></span>
+            <span>Current: <b>{current}</b></span>
+          </div>
+        )}
+      </div>
+      <p className="cloud-backups__warning" role="note">
+        Restoring replaces your current SAT scores, practice, study tasks and
+        other saved progress with the historical snapshot. Download your current
+        JSON backup first if you want to keep anything newer.
+        This action cannot merge the two versions automatically.
       </p>
-      {error&&<p className="notice" role="alert">{error}</p>}
-      {notice&&<p className="muted" role="status">{notice}</p>}
-      {loading?<p role="status" className="muted">Checking available cloud backups…</p>:
-       items.length===0?<p className="muted">
-         No historical cloud snapshots available yet. You can always use
-         Export JSON backup above.
-       </p>:
-       <div className="academy-stack">
-         {items.map(item=><div className="settings-row" key={item.date}>
-           <div>
-             <strong>{item.date} (UTC)</strong>
-             <p>Saved {new Date(item.savedAt).toLocaleString()}</p>
-           </div>
-           <button type="button" className="btn secondary small"
-             disabled={Boolean(downloading)}
-             onClick={()=>void download(item.date)}>
-             <Download size={15}/>
-             {downloading===item.date?"Downloading…":"Download snapshot"}
-           </button>
-         </div>)}
-       </div>}
-    </section>
-  );
+      {blocked&&<p className="notice" role="status">
+        {data.activeExam?"Finish your active SAT exam before restoring progress."
+          : "Wait for cloud syncing to finish and resolve any cloud recovery errors first."}
+      </p>}
+      <div className="cloud-backups__confirm">
+        <label htmlFor="confirm-daily-restore">
+          Type <strong>RESTORE</strong> to confirm replacement
+        </label>
+        <input id="confirm-daily-restore" autoComplete="off"
+          value={confirmation} onChange={event=>setConfirmation(event.target.value)}
+          disabled={blocked} placeholder="RESTORE" maxLength={12}/>
+        <button type="button" className="btn primary" onClick={()=>void applyRestore()}
+          disabled={blocked||confirmation!=="RESTORE"}>
+          <RotateCcw size={16}/>
+          {restoring?"Restoring…":"Restore this backup"}
+        </button>
+      </div>
+    </section>}
+  </section>;
 }

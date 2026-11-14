@@ -6,6 +6,7 @@ import {
   BlobPreconditionFailedError,
 } from "@vercel/blob";
 import type { KeyValueStore } from "./types.ts";
+import { retryAtomicUpdate } from "../../domain/atomic-update.ts";
 export type BlobOperations = {
   get: typeof get;
   put: typeof put;
@@ -155,14 +156,37 @@ export class BlobStore implements KeyValueStore {
     }
   }
   async isRateLimited(key: string, max: number, windowSeconds: number) {
-    const storageKey = "throttle:" + key;
-    const prior = await this.get<{ count: number; until: number }>(storageKey);
+    if (!Number.isSafeInteger(max) || max < 1 ||
+        !Number.isSafeInteger(windowSeconds) || windowSeconds < 1 ||
+        windowSeconds > 365 * 86400)
+      throw new TypeError("Invalid rate limit configuration.");
+
+    // Separate time buckets avoid attempting a no-overwrite write against
+    // an expired-but-still-existing private Blob object. This also bounds
+    // counters by window and never resets the current bucket on each request.
     const now = Date.now();
-    const next =
-      prior && prior.until > now
-        ? { count: prior.count + 1, until: prior.until }
-        : { count: 1, until: now + windowSeconds * 1000 };
-    await this.set(storageKey, next, windowSeconds);
-    return next.count > max;
+    const windowMs = windowSeconds * 1000;
+    const slot = Math.floor(now / windowMs);
+    const storageKey = "throttle:" + key + ":" + slot;
+    const ttl = Math.ceil(((slot + 1) * windowMs - now) / 1000) + 60;
+    // Blob CAS uses the provider's ETag. Every concurrent request counts
+    // exactly once; exhausting retries fails closed instead of allowing
+    // unlimited authentication, registration or agent requests.
+    const count = await retryAtomicUpdate<{count:number},number>(
+      () => this.get<{count:number}>(storageKey),
+      previous => {
+        const prior = previous?.count ?? 0;
+        if (!Number.isSafeInteger(prior) || prior < 0 ||
+            prior >= Number.MAX_SAFE_INTEGER)
+          throw new Error("Rate limit counter is invalid.");
+        const next = { count: prior + 1 };
+        return { result: next.count, next };
+      },
+      (previous,next) => previous === null
+        ? this.setIfAbsent(storageKey,next,ttl)
+        : this.compareAndSet(storageKey,previous,next,ttl),
+      20,
+    );
+    return count > max;
   }
 }

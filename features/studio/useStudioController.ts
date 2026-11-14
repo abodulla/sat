@@ -3,6 +3,7 @@ import { isRW, startSetup, type Page } from "@/features/studio/model";
 import { dateToday } from "@/lib/client/format";
 import { toggleBookmark, setTaskCompletion } from "@/lib/domain/study";
 import type { MistakeReason } from "@/lib/domain/mistakes";
+import { CONCEPT_LESSONS } from "@/lib/domain/concepts";
 import type { Data, PracticeRecord, TestRecord, ReviewItem } from "@/lib/core";
 import {
   MATH_CATEGORIES,
@@ -18,19 +19,21 @@ import type { FormEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
-import type { ExtraExam, ExtraSection } from "@/lib/domain/extra-exam-practice";
 import type { ExamWorkspace } from "./navigation";
-import type { AccountRole, ExamTrack } from "@/lib/roles";
+import type { AccountRole } from "@/lib/roles";
 export function useStudioController() {
   const [tutorQuestion, setTutorQuestion] = useState<string | null>(null);
   const [agentFocus, setAgentFocus] = useState<{questionId: string; version: number} | null>(null);
+  const [conceptFocus,setConceptFocus]=useState<{lessonId:string;version:number}|null>(null);
   const [tutorContext, setTutorContext] = useState<
     "study" | "studio" | "methodology"
   >("study");
 
-  const [page, setPage] = useState<Page>("choose-exam");
+  const [page, setPage] = useState<Page>("dashboard");
+  const [classroomFocus,setClassroomFocus]=useState<{
+    roomId:string;assignmentId?:string;section?:"gradebook";version:number;
+  }|null>(null);
   const [activeTrack,setActiveTrack]=useState<ExamWorkspace|null>(null);
-  const [extraExamFocus,setExtraExamFocus]=useState<{exam:ExtraExam;section:ExtraSection;version:number}|null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<{
     message: string;
@@ -63,11 +66,9 @@ export function useStudioController() {
   const {
     mode,
     cloudEnabled,
+    storageProvider,
     accountRole,
-    preferredExam,
-    examChoiceBusy,
-    saveExamPreference,
-    completeOnboarding,
+    accountName,
     data,
     setData,
     authMode,
@@ -86,14 +87,15 @@ export function useStudioController() {
     profileTarget,
     setProfileTarget,
     changeData,
-    initLocal,
     signin,
     logout,
     updateProfile,
     loadBackup,
+    restoreBusy,
+    restoreDailyBackup,
   } = useWorkspace({
     showToast,
-    onDashboard: (role: AccountRole | null, exam: ExamTrack | null) => {
+    onDashboard: (role: AccountRole | null) => {
       if (role === "admin" || role === "instructor") {
         setActiveTrack(null);
         setPage("dashboard");
@@ -107,13 +109,10 @@ export function useStudioController() {
       setReview(null);
       setPractice(startSetup());
       setActiveTrack(null);
-      setPage("choose-exam");
+      setPage("dashboard");
+      setClassroomFocus(null);
     },
   });
-  useEffect(()=>{
-    // Administrators keep their restricted overview, never the learner exam selector.
-    if(accountRole==="admin"&&page==="choose-exam")setPage("dashboard");
-  },[accountRole,page]);
   const {
     practice,
     setPractice,
@@ -139,22 +138,24 @@ export function useStudioController() {
     [data],
   );
   const completed = data?.tasks.filter((t) => t.done).length ?? 0;
-  const navigate = (to: Page, preserveExamDrillFocus=false) => {
+  const navigate = (to: Page) => {
+    if(accountRole==="instructor" && !["dashboard","classrooms","settings"].includes(to)) {
+      showToast("This is part of the private student SAT workspace.",true);
+      return;
+    }
+    if(accountRole!=="admin" && to==="admin-users") {
+      showToast("Administrator access required.",true);
+      return;
+    }
     if(accountRole==="admin" && to!=="dashboard" && to!=="admin-users" && to!=="settings") {
       showToast("This page belongs to the student or instructor workspace.",true);
       return;
     }
-    if(to==="choose-exam") {
-      setActiveTrack(null);
-      setExtraExamFocus(null);
-    } else if(to==="est-i"||to==="act") {
-      setActiveTrack(to);
-      if(!preserveExamDrillFocus)setExtraExamFocus(null);
-    } else if(!["classrooms","settings"].includes(to)) {
+    if(!["classrooms","settings","admin-users"].includes(to)){
       setActiveTrack("sat");
-      setExtraExamFocus(null);
     }
     setPage(to);
+    if(to!=="classrooms")setClassroomFocus(null);
     setMobileOpen(false);
     if (to !== "practice") {
       setPractice(startSetup());
@@ -163,16 +164,12 @@ export function useStudioController() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const selectExamTrack=(exam:ExamWorkspace)=>{
-    navigate(exam==="sat"?"dashboard":exam);
-    if (mode === "cloud" && accountRole === "student")
-      void saveExamPreference(exam);
-  };
-  const openExtraExam=(exam:ExtraExam,section:ExtraSection)=>{
-    setExtraExamFocus(prev=>({exam,section,version:(prev?.version??0)+1}));
-    // The agent recommendation opens the matching exam's own drill tab.
-    // Legacy practice records and cloud data remain in their original keys.
-    navigate(exam,true);
+  /** Only account-authorized classrooms can be opened; API checks membership. */
+  const openClassroom=(roomId:string,assignmentId?:string,section?:"gradebook")=>{
+    if(accountRole!=="student"&&accountRole!=="instructor")return;
+    if(!/^[a-f0-9-]{36}$/i.test(roomId))return;
+    setClassroomFocus({roomId,assignmentId,section,version:Date.now()});
+    navigate("classrooms");
   };
   const saveTest = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -293,6 +290,16 @@ export function useStudioController() {
     setTutorQuestion(questionId ?? null);
     navigate("tutor");
   };
+  const openLessonForMistake=(lessonId:string)=>{
+    if(!CONCEPT_LESSONS.some(lesson=>lesson.id===lessonId)){
+      showToast("A matching lesson is unavailable.",true);
+      return;
+    }
+    setConceptFocus(previous=>({
+      lessonId,version:(previous?.version??0)+1,
+    }));
+    navigate("concepts");
+  };
   const openAgentForMistake = (questionId: string) => {
     if (!/^[a-zA-Z0-9_-]{1,120}$/.test(questionId)) {
       showToast("That reviewed question cannot be opened in the AI agent.", true);
@@ -334,20 +341,16 @@ export function useStudioController() {
   };
   return {
     activeTrack,
-    selectExamTrack,
-    extraExamFocus,
-    openExtraExam,
     openAgentForMistake,
     agentFocus,
+    openLessonForMistake,
+    conceptFocus,
     openTutor,
     tutorContext,
     saveBookmark,
     tagMistake,
     mode,
     data,
-    preferredExam,
-    examChoiceBusy,
-    completeOnboarding,
     authMode,
     setAuthMode,
     signin,
@@ -355,15 +358,18 @@ export function useStudioController() {
     setAuthInput,
     authBusy,
     cloudEnabled,
-    initLocal,
+    storageProvider,
     toastMessage,
     mobileOpen,
     setMobileOpen,
     page,
     navigate,
+    classroomFocus,
+    openClassroom,
     total,
     gap,
     accountRole,
+    accountName,
     logout,
     saving,
     cloudSaveError,
@@ -411,6 +417,8 @@ export function useStudioController() {
     profileTarget,
     setProfileTarget,
     loadBackup,
+    restoreBusy,
+    restoreDailyBackup,
   };
 }
 export type StudioViewProps = ReturnType<typeof useStudioController> & {

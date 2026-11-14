@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Data } from "@/lib/core";
 import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
-import { findExamRecoveryCandidates, updateExamAnswerDraft, unansweredExamQuestionIndexes, timedExamSubmitRetryDelay, type ExamAnswerDraft, type ExamRecoveryCandidate } from "@/lib/domain/exam-answer-progress";
+import { examAnswerSaveConfirmed, findExamRecoveryCandidates, updateExamAnswerDraft, unansweredExamQuestionIndexes, timedExamSubmitRetryDelay, type ExamAnswerDraft, type ExamRecoveryCandidate } from "@/lib/domain/exam-answer-progress";
 import type { MockExamView, MockExamResult } from "@/lib/domain/exam-types";
 
 type Props = {
@@ -18,6 +18,8 @@ async function examRequest<T>(
   const response = await fetch(url, {
     method: payload === undefined ? "GET" : "POST",
     cache: "no-store",
+    // Prevent a stalled request from blocking all subsequent autosaves or submission.
+    signal: AbortSignal.timeout(20_000),
     headers: {
       "X-SAT-Request": "1",
       ...(token ? { "X-Exam-Token": token } : {}),
@@ -37,6 +39,9 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     [now, setNow] = useState(Date.now()),
     [selectedResult, setSelectedResult] = useState<MockExamResult | null>(null),
     [timeoutRetry, setTimeoutRetry] = useState({ attempts: 0, retryAt: 0 }),
+    [saveState,setSaveState] = useState<{pending:number;failed:number;lastConfirmedAt:number|null}>({
+      pending:0,failed:0,lastConfirmedAt:null,
+    }),
     [recovery, setRecovery] = useState<{examId:string; moduleIndex:number;items:ExamRecoveryCandidate[]}|null>(null);
   const mounted = useRef(true);
   useEffect(() => {
@@ -50,6 +55,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
   const offset = useRef(0),
     answerDraft = useRef<ExamAnswerDraft | null>(null),
     queue = useRef<Promise<unknown>>(Promise.resolve()),
+    failedAnswers = useRef(new Map<string,number|string>()),
     submitting = useRef(false),
     timeoutSubmitted = useRef("");
   const active = data.activeExam;
@@ -66,6 +72,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       moduleIndex: response.moduleIndex,
       answers: { ...response.module.answers },
     } : null;
+    failedAnswers.current.clear();
+    setSaveState({pending:0,failed:0,lastConfirmedAt:null});
     setError("");
     if (response.result) {
       setSelectedResult(response.result);
@@ -179,6 +187,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       if (!mounted.current) return;
       setSelectedResult(null);
       queue.current = Promise.resolve();
+      failedAnswers.current.clear();
+      setSaveState({pending:0,failed:0,lastConfirmedAt:null});
       timeoutSubmitted.current = "";
       setTimeoutRetry({ attempts: 0, retryAt: 0 });
       answerDraft.current = null;
@@ -199,6 +209,79 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       current.current.onToast((error as Error).message, true);
     } finally {
       setBusy(false);
+    }
+  };
+  /** Server-confirmed per-question writes, serialized to avoid racing edits. */
+  const queueAnswerSave = (
+    session:{id:string;accessToken:string},
+    moduleIndex:number,
+    id:string,
+    value:number|string,
+  ) => {
+    setSaveState(state=>({...state,pending:state.pending+1}));
+    const next=queue.current.catch(()=>{}).then(()=>{
+      // If the learner typed a newer value while this request was queued,
+      // skip the obsolete write instead of sending it after the latest one.
+      const draft=answerDraft.current;
+      if(draft?.examId!==session.id || draft.moduleIndex!==moduleIndex ||
+         draft.answers[id]!==value)
+        return null;
+      return examRequest<MockExamView>(
+        `/api/exams/${session.id}`,session.accessToken,{
+          action:"save-one",moduleIndex,questionId:id,answer:value,
+        },
+      );
+    });
+    queue.current=next;
+    void next.then((saved)=>{
+      if(!mounted.current||current.current.data.activeExam?.id!==session.id)return;
+      const draft=answerDraft.current;
+      const currentValue=draft?.examId===session.id &&
+        draft.moduleIndex===moduleIndex && draft.answers[id]===value;
+      // The server returns HTTP 200 even for late, ignored saves.
+      const confirmed=Boolean(saved && examAnswerSaveConfirmed(
+        saved,session.id,moduleIndex,id,value,
+      ));
+      if(currentValue){
+        if(confirmed)failedAnswers.current.delete(id);
+        else failedAnswers.current.set(id,value);
+      }
+      setSaveState(state=>({
+        pending:Math.max(0,state.pending-1),
+        failed:failedAnswers.current.size,
+        lastConfirmedAt:currentValue && confirmed ? Date.now() : state.lastConfirmedAt,
+      }));
+      if(currentValue&&!confirmed)current.current.onToast(
+        "This answer was not confirmed by the exam server. Retry before the module deadline.",true,
+      );
+    }).catch(()=>{
+      if(!mounted.current||current.current.data.activeExam?.id!==session.id)return;
+      const currentValue=answerDraft.current?.examId===session.id &&
+        answerDraft.current.moduleIndex===moduleIndex &&
+        answerDraft.current.answers[id]===value;
+      if(currentValue)failedAnswers.current.set(id,value);
+      setSaveState(state=>({...state,
+        pending:Math.max(0,state.pending-1),
+        failed:failedAnswers.current.size,
+      }));
+      if(currentValue)current.current.onToast(
+        "An answer could not reach the exam server. Retry unsaved answers before the timer ends.",true,
+      );
+      // Preserve the browser-only answer for explicit recovery after reload.
+    });
+  };
+  const retryUnsavedAnswers = () => {
+    const session=current.current.data.activeExam;
+    if(!session||!exam?.module||recovery||busy||submitting.current||remaining<=0)return;
+    const moduleIndex=exam.moduleIndex;
+    const assigned=new Set(exam.module.questions.map(question=>question.id));
+    for(const id of [...failedAnswers.current.keys()]){
+      if(!assigned.has(id))continue;
+      const draft=answerDraft.current;
+      const value=draft?.examId===session.id && draft.moduleIndex===moduleIndex
+        ? draft.answers[id] : undefined;
+      if(typeof value!=="number"&&typeof value!=="string")continue;
+      queueAnswerSave(session,moduleIndex,id,value);
     }
   };
   const answer = (id: string, value: number | string) => {
@@ -227,34 +310,17 @@ export function useMockExam({ data, onChange, onToast }: Props) {
         ? { ...previous, module: { ...previous.module, answers } }
         : previous,
     );
-    const save = () =>
-      examRequest<MockExamView>(
-        `/api/exams/${session.id}`,
-        session.accessToken,
-        {
-          // Patch one response instead of sending an old whole-module
-          // snapshot that could erase another question's saved value.
-          action: "save-one",
-          moduleIndex,
-          questionId: id,
-          answer: value,
-        },
-      );
-    const next = queue.current.catch(() => {}).then(save);
-    queue.current = next;
-    next.catch((error) => {
-      setError("An answer could not be saved. Submit again when connected.");
-      current.current.onToast((error as Error).message, true);
-    });
+    // Never claim an answer is saved until the exam server confirms it.
+    queueAnswerSave(session,moduleIndex,id,value);
   };
   const submit = useCallback(
-    async (auto = false) => {
+    async (auto = false, reviewed = false) => {
       const session = current.current.data.activeExam;
       // An expired module must still auto-submit saved server answers even if
       // the browser had unresolved recovery differences.
       if (!session || !exam?.module || submitting.current || (recovery && !auto)) return;
       if (
-        !auto &&
+        !auto && !reviewed &&
         unansweredExamQuestionIndexes(exam.module.questions,
           answerDraft.current?.examId === session.id &&
           answerDraft.current?.moduleIndex === exam.moduleIndex
@@ -338,10 +404,14 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     try {
       await queue.current.catch(()=>{});
       for(const item of recovery.items){
+        const hadSavedAnswer = Object.hasOwn(exam.module.answers, item.questionId);
         await examRequest<MockExamView>(
           `/api/exams/${session.id}`,session.accessToken,{
-            action:"save-one",moduleIndex:recovery.moduleIndex,
+            action:"recover-one",moduleIndex:recovery.moduleIndex,
             questionId:item.questionId,answer:item.answer,
+            ...(hadSavedAnswer
+              ? {expectedAnswer:exam.module.answers[item.questionId]}
+              : {}),
           },
         );
       }
@@ -354,7 +424,28 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       receive(latest);
       current.current.onToast("Recovered browser answers were confirmed on the exam server.");
     }catch(error){
-      setError((error as Error).message);
+      const message=(error as Error).message;
+      // Conditional recovery can partially succeed before another tab edits
+      // the server. Refresh the preview without silently losing the local copy.
+      try {
+        const latest=await examRequest<MockExamView>(
+          `/api/exams/${session.id}`,session.accessToken,
+        );
+        const local=current.current.data.activeExam;
+        const candidates=local?.id===latest.id && latest.module &&
+          (local.moduleIndex??0)===latest.moduleIndex &&
+          Date.parse(latest.module.deadline)>Date.parse(latest.serverNow)
+          ? findExamRecoveryCandidates(
+              latest.module.questions,latest.module.answers,local.answers,
+            )
+          : [];
+        receive(latest,candidates.length>0);
+        if(candidates.length)
+          setRecovery({examId:latest.id,moduleIndex:latest.moduleIndex,items:candidates});
+      } catch {
+        // If offline, leave the recovery prompt and browser data intact.
+      }
+      setError(message);
     }finally{
       setBusy(false);
     }
@@ -426,6 +517,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       current.current.onChange((d) => ({ ...d, activeExam: undefined }));
       setExam(null);
       answerDraft.current = null;
+      failedAnswers.current.clear();
+      setSaveState({pending:0,failed:0,lastConfirmedAt:null});
       setRecovery(null);
       setError("");
     }
@@ -434,6 +527,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     exam,
     busy,
     error,
+    saveState,
+    retryUnsavedAnswers,
     remaining,
     breakRemaining,
     recovery,

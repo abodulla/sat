@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   isAnsweredExamQuestion,unansweredExamQuestionIndexes,updateExamAnswerDraft,
-  findExamRecoveryCandidates,
-  timedExamSubmitRetryDelay,
+  findExamRecoveryCandidates,examAnswerSaveConfirmed,
+  timedExamSubmitRetryDelay,nextExamReviewIndex,
 } from "../lib/domain/exam-answer-progress.ts";
 import type { ExamPublicQuestion } from "../lib/domain/exam-types.ts";
 
@@ -86,3 +86,68 @@ test("SAT timed module submit retries with bounded exponential backoff",()=>{
   assert.equal(timedExamSubmitRetryDelay(-4),3000);
   assert.equal(timedExamSubmitRetryDelay(100),30000);
 });
+
+test("SAT review shortcuts advance and wrap without mutating question indexes",()=>{
+  assert.equal(nextExamReviewIndex([],4),null);
+  assert.equal(nextExamReviewIndex([2,5,9],2),5);
+  assert.equal(nextExamReviewIndex([9,2,5,5],5),9);
+  assert.equal(nextExamReviewIndex([9,2,5],9),2);
+  assert.equal(nextExamReviewIndex([0],0),0);
+  assert.equal(nextExamReviewIndex([-1,3,NaN,1.5,3],2),3);
+  const original=[7,2,7];
+  assert.equal(nextExamReviewIndex(original,3),7);
+  assert.deepEqual(original,[7,2,7]);
+});
+
+test("SAT recovery offers explicitly cleared answers without deleting unrelated server choices",()=>{
+  const questions=[choice("rw-1"),choice("rw-2"),numeric];
+  const server={"rw-1":2,"rw-2":1,"math-1":"3/4"};
+  assert.deepEqual(findExamRecoveryCandidates(questions,server,{
+    "rw-1":-1,"math-1":"",
+  }),[
+    {questionId:"rw-1",answer:-1,replacesSavedAnswer:true},
+    {questionId:"math-1",answer:"",replacesSavedAnswer:true},
+  ]);
+  assert.deepEqual(findExamRecoveryCandidates(questions,server,{
+    "math-1":"  ",
+  }),[
+    {questionId:"math-1",answer:"  ",replacesSavedAnswer:true},
+  ]);
+  assert.deepEqual(findExamRecoveryCandidates(questions,{},{
+    "rw-1":-1,"math-1":"",
+  }),[]);
+  assert.deepEqual(findExamRecoveryCandidates(questions,server,{}),[],
+    "Missing browser keys must never clear saved answers.");
+  assert.deepEqual(findExamRecoveryCandidates(questions,server,{
+    "rw-1":null,"math-1":"<script>",
+  } as unknown as Record<string,number|string>),[]);
+});
+
+test("SAT save status only trusts exact current-module server acknowledgements",()=>{
+  const module={
+    title:"Reading & Writing",section:"rw" as const,
+    deadline:"2026-11-13T12:00:00Z",durationSeconds:1920,
+    questions:[choice("rw-1")],answers:{"rw-1":2},
+  };
+  const server={id:"exam-1",moduleIndex:0,module};
+  assert.equal(examAnswerSaveConfirmed(server,"exam-1",0,"rw-1",2),true);
+  assert.equal(examAnswerSaveConfirmed(server,"exam-1",0,"rw-1",1),false,
+    "A 200 response with the older answer is not a saved update.");
+  assert.equal(examAnswerSaveConfirmed(server,"exam-2",0,"rw-1",2),false);
+  assert.equal(examAnswerSaveConfirmed(server,"exam-1",1,"rw-1",2),false);
+  assert.equal(examAnswerSaveConfirmed(server,"exam-1",0,"unknown",2),false);
+  assert.equal(examAnswerSaveConfirmed({...server,module:{...module,answers:{}}},
+    "exam-1",0,"rw-1",2),false);
+  assert.equal(examAnswerSaveConfirmed({...server,module:null},
+    "exam-1",0,"rw-1",2),false);
+  assert.equal(examAnswerSaveConfirmed({...server,moduleIndex:1},
+    "exam-1",0,"rw-1",2),false);
+  // Explicit clears are valid server saves too, not just filled answers.
+  assert.equal(examAnswerSaveConfirmed({
+    id:"exam-1",moduleIndex:2,module:{...module,answers:{"rw-1":-1}},
+  },"exam-1",2,"rw-1",-1),true);
+  assert.equal(examAnswerSaveConfirmed({
+    id:"exam-1",moduleIndex:2,module:{...module,answers:{"math-1":""}},
+  },"exam-1",2,"math-1",""),true);
+});
+

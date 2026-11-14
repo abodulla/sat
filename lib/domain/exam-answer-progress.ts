@@ -1,4 +1,21 @@
-import type { ExamPublicQuestion } from "./exam-types.ts";
+import type { ExamPublicQuestion, MockExamView } from "./exam-types.ts";
+
+/** HTTP success alone is not proof of persistence: expired modules return
+ * a read-only 200 response, and another tab can advance to the next module.
+ * Only exact server acknowledgement permits a "saved" indicator. */
+export function examAnswerSaveConfirmed(
+  server: Pick<MockExamView, "id" | "moduleIndex" | "module">,
+  examId: string,
+  moduleIndex: number,
+  questionId: string,
+  answer: number | string,
+): boolean {
+  return server.id === examId &&
+    server.moduleIndex === moduleIndex &&
+    server.module !== null &&
+    Object.hasOwn(server.module.answers, questionId) &&
+    server.module.answers[questionId] === answer;
+}
 
 export type ExamAnswerDraft = {
   examId: string;
@@ -66,14 +83,25 @@ export function findExamRecoveryCandidates(
   browserAnswers: Readonly<Record<string, number | string>>,
 ): ExamRecoveryCandidate[] {
   return questions.flatMap(question => {
+    // A missing property means the browser has no local change to recover;
+    // it must never be interpreted as an intentional cleared response.
+    if (!Object.hasOwn(browserAnswers, question.id)) return [];
     const browserAnswer = browserAnswers[question.id];
-    if (!isAnsweredExamQuestion(question, browserAnswer)) return [];
+    const answered = isAnsweredExamQuestion(question, browserAnswer);
+    const explicitlyCleared = question.answerType === "numeric"
+      ? typeof browserAnswer === "string" && browserAnswer.trim() === "" &&
+        browserAnswer.length <= 40
+      : browserAnswer === -1;
+    if (!answered && !explicitlyCleared) return [];
     if (question.answerType === "numeric" && (
       typeof browserAnswer !== "string" ||
       browserAnswer.length > 40 ||
       !/^[0-9+\-./\s]*$/.test(browserAnswer)
     )) return [];
     const serverAnswer = serverAnswers[question.id];
+    // A skip only matters when it would clear a real, saved answer.
+    if (explicitlyCleared && !isAnsweredExamQuestion(question, serverAnswer))
+      return [];
     if (browserAnswer === serverAnswer) return [];
     return [{
       questionId: question.id,
@@ -93,4 +121,13 @@ export function findExamRecoveryCandidates(
 export function timedExamSubmitRetryDelay(attempt: number): number {
   const count = Number.isFinite(attempt) ? Math.max(1, Math.floor(attempt)) : 1;
   return Math.min(30000, 3000 * 2 ** Math.min(4, count - 1));
+}
+
+/** Return the next flagged/unanswered question, wrapping to the beginning. */
+export function nextExamReviewIndex(
+  indexes:readonly number[],currentIndex:number,
+):number|null{
+  const valid=[...new Set(indexes.filter(index=>
+    Number.isSafeInteger(index)&&index>=0))].sort((a,b)=>a-b);
+  return valid.find(index=>index>currentIndex) ?? valid[0] ?? null;
 }

@@ -1,0 +1,61 @@
+"use client";
+import {useEffect,useState} from "react";
+import {request} from "@/lib/client/api";
+import type {AccountRole} from "@/lib/roles";
+import type {RequestedStaffRole,StaffAccessRequest} from "@/lib/domain/staff-requests";
+import {ShieldCheck,GraduationCap,X} from "lucide-react";
+type Status={role:AccountRole;request:StaffAccessRequest|null};
+
+export function RequestAccessPanel(){
+  const [value,setValue]=useState<Status|null>(null);
+  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
+  const [error,setError]=useState(""),[notice,setNotice]=useState("");
+  useEffect(()=>{
+    let live=true;
+    void request<Status>("/api/access-requests")
+      .then(result=>{if(live)setValue(result);})
+      .catch(err=>{if(live)setError((err as Error).message);})
+      .finally(()=>{if(live)setLoading(false);});
+    return()=>{live=false;};
+  },[]);
+  async function submit(role:RequestedStaffRole){
+    setBusy(true);setError("");setNotice("");
+    try{
+      const result=await request<{request:StaffAccessRequest}>("/api/access-requests","POST",{role});
+      setValue(v=>v?{...v,request:result.request}:v);
+      setNotice("Request submitted. Your role will not change until it is approved.");
+    }catch(err){setError((err as Error).message);}
+    finally{setBusy(false);}
+  }
+  async function cancel(){
+    setBusy(true);setError("");setNotice("");
+    try{
+      const result=await request<{request:StaffAccessRequest|null}>("/api/access-requests","DELETE");
+      setValue(v=>v?{...v,request:result.request}:v);
+      setNotice("Request cancelled.");
+    }catch(err){setError((err as Error).message);}
+    finally{setBusy(false);}
+  }
+  return <section className="card dash-staff-request" aria-label="Request staff access">
+    <div className="card-title"><h3><ShieldCheck size={19}/> Request staff access</h3><span className="tag">APPROVAL REQUIRED</span></div>
+    <p className="muted">New accounts start as SAT students. You can request Instructor access or ask the primary administrator for Admin access. Requesting a role never grants it automatically.</p>
+    {error&&<p role="alert" className="dash-warning">{error}</p>}
+    {notice&&<p role="status" className="notice">{notice}</p>}
+    {loading?<p className="muted" role="status">Checking your access…</p>:
+      value?.request?.status==="pending"?<div className="dash-staff-pending">
+        <div><strong>{value.request.role==="admin"?"Admin":"Instructor"} request pending</strong>
+          <p className="muted">Waiting for {value.request.role==="admin"?"primary Admin":"an authorized Admin"} approval.</p>
+        </div><button type="button" className="btn secondary small" disabled={busy} onClick={()=>void cancel()}><X size={15}/> Cancel request</button>
+      </div>:
+      <div className="role-actions">
+        {value?.role==="student"&&<button className="btn secondary" type="button" disabled={busy} onClick={()=>void submit("instructor")}><GraduationCap size={16}/> Request Instructor</button>}
+        {(value?.role==="student"||value?.role==="instructor")&&
+          <button type="button" className="btn ghost" disabled={busy} onClick={()=>void submit("admin")}><ShieldCheck size={16}/> Request Admin</button>}
+      </div>}
+    {value?.request&&value.request.status!=="pending"&&<p className="muted" role="status">
+      Last request: {value.request.role} — {value.request.status}.
+      {value.request.status==="approved"?" Refresh or sign in again to see your dashboard.":""}
+    </p>}
+    <p className="muted" style={{fontSize:12}}>Your existing SAT results and progress remain private and saved if your role changes.</p>
+  </section>;
+}

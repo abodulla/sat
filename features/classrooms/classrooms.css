@@ -359,3 +359,33 @@
 .classroom-rubric-total{display:flex;align-items:center;gap:8px;color:#dbfbc5;font-size:13px;font-weight:850}
 .classroom-rubric :is(button,select,textarea):focus-visible{outline:3px solid #c9faa1;outline-offset:2px}
 @media(max-width:600px){.classroom-rubric-fields{grid-template-columns:1fr}.classroom-rubric-actions{flex-wrap:wrap}.classroom-rubric-form{padding:11px}.classroom-rubric-item{padding:13px}}
+
+/* Structured classroom journey: fast section navigation and clear onboarding. */
+.classroom-quick-nav{position:sticky;top:78px;z-index:4;display:flex;gap:9px;align-items:center;flex-wrap:wrap;min-width:0;padding:13px 15px;margin:17px 0;background:#15243af5;border:1px solid #405570;border-radius:15px;backdrop-filter:blur(12px);box-shadow:0 8px 22px #07101e44}
+.classroom-quick-nav__label{font-size:12px;font-weight:800;color:#b4c7de;margin-right:5px}
+.classroom-quick-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 12px;border-radius:9px;border:1px solid #42546d;background:#22344b;color:#e6f1fc;font-size:12px;font-weight:750;text-decoration:none}
+.classroom-quick-nav a:hover{background:#314861;border-color:#8fa9c1}
+.classroom-quick-nav a:focus-visible{outline:3px solid #beffa6;outline-offset:3px}
+.classroom-flow-section,.classroom-resource-group,#classroom-gradebook{scroll-margin-top:170px;min-width:0}
+.classroom-flow-section{margin:15px 0}
+.classroom-flow-section>.academy-two{align-items:start}
+.classroom-resource-group{padding-top:10px;margin-top:24px;border-top:1px solid #3c4e63}
+.classroom-resource-heading{display:grid;gap:6px;padding:13px 3px 8px}
+.classroom-resource-heading>span,.classroom-onboarding-guide__intro>span{color:#b9e5a4;font-size:11px;letter-spacing:1.25px;font-weight:850}
+.classroom-resource-heading h3{color:#edf5ff;font-size:20px;line-height:1.35}
+.classroom-resource-heading p{color:#bdcee2;font-size:13px;line-height:1.6}
+.classroom-onboarding-guide{display:grid;align-content:start;gap:20px}
+.classroom-onboarding-guide__intro{display:grid;gap:9px}
+.classroom-onboarding-guide__intro h3{font-size:19px;line-height:1.35;color:#f0f6ff}
+.classroom-onboarding-guide__intro p{font-size:13px;line-height:1.65;color:#bdcde0}
+.classroom-onboarding-guide__steps{list-style:none;display:grid;gap:0;padding:0;margin:0}
+.classroom-onboarding-guide__steps li{display:flex;gap:13px;padding:14px 0;border-top:1px solid #35475e}
+.classroom-onboarding-guide__steps li>span{flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;color:#d9f5ce;background:#284137;border:1px solid #4a7255;font-weight:800;font-size:12px}
+.classroom-onboarding-guide__steps strong{font-size:14px;color:#eef7ff}
+.classroom-onboarding-guide__steps p{color:#bfcfe1;font-size:12.5px;line-height:1.55;margin-top:4px}
+@media(max-width:760px){
+ .classroom-quick-nav{position:static;top:auto;gap:7px;padding:12px}
+ .classroom-quick-nav__label{width:100%}
+ .classroom-quick-nav a{flex:1 1 auto;min-height:38px}
+ .classroom-flow-section,.classroom-resource-group,#classroom-gradebook{scroll-margin-top:90px}
+}

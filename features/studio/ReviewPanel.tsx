@@ -1,20 +1,24 @@
 "use client";
 import { SectionHeading } from "@/components/ui/StudioUI";
+import {nextMissedPracticeFocus} from "@/lib/domain/practice-recovery-focus";
 import type { PracticeRecord, ReviewItem } from "@/lib/core";
 import { formatMinutes } from "@/lib/core";
 import { Bookmark as BookmarkIcon, Check, RotateCcw, X } from "lucide-react";
 export function ReviewPanel({
   record,
   onAgain,
+  onPracticeMisses,
   onBookmark,
   savedQuestionIds = [],
 }: {
   record: PracticeRecord;
   onAgain: () => void;
+  onPracticeMisses?: (category: string) => void;
   onBookmark?: (question: ReviewItem) => void;
   savedQuestionIds?: string[];
 }) {
   const percent = Math.round((100 * record.correct) / record.total);
+  const missedFocus=nextMissedPracticeFocus(record.review??[]);
   return (
     <>
       <SectionHeading
@@ -54,6 +58,18 @@ export function ReviewPanel({
             </span>
           </div>
         </div>
+        {missedFocus && onPracticeMisses && (
+          <div className="dash-focus" style={{marginTop:18}}>
+            <strong>Turn your mistakes into a new practice session</strong>
+            <p className="muted">{missedFocus.missed} missed out of {missedFocus.attempted}
+              {" "}answered in {missedFocus.category}. A fresh question set helps you
+              check your understanding, not memorize the same answers.</p>
+            <button type="button" className="btn primary"
+              onClick={()=>onPracticeMisses(missedFocus.category)}>
+              Practice this missed skill
+            </button>
+          </div>
+        )}
       </section>
       <section className="card" style={{ marginTop: 18 }}>
         <div className="card-title">

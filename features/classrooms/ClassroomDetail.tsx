@@ -1,5 +1,6 @@
 "use client";
 import { Head, Note, fmtDate } from "@/features/academy/shared";
+import {useEffect,useState} from "react";
 import { ChevronLeft, Copy, Play, Trophy, RefreshCw } from "lucide-react";
 import { AssignmentComposer } from "./AssignmentComposer";
 import { MembershipRequests } from "./MembershipRequests";
@@ -67,6 +68,8 @@ export function ClassroomDetail({
   setLeaderboardOptIn,
   alias,
   setAlias,
+  focusAssignmentId,
+  focusGradebook,
 }: Pick<
   ClassroomsViewProps,
   | "membershipBusyId"
@@ -122,7 +125,30 @@ export function ClassroomDetail({
   | "setLeaderboardOptIn"
   | "alias"
   | "setAlias"
-> & { room: NonNullable<ClassroomsViewProps["room"]> }) {
+> & { room: NonNullable<ClassroomsViewProps["room"]>;
+  focusAssignmentId?:string;focusGradebook?:boolean; }) {
+  const [feedbackTarget,setFeedbackTarget]=useState<{id:string;version:number}|null>(null);
+  useEffect(()=>{
+    const focusId=focusGradebook?"classroom-gradebook":
+      focusAssignmentId?"classroom-assignment-"+focusAssignmentId:null;
+    if(!focusId)return;
+    if(focusAssignmentId&&room.role==="student"){
+      const previous=room.submissions.find(item=>item.assignmentId===focusAssignmentId);
+      if(previous)setReview(previous);
+    }
+    const raf=requestAnimationFrame(()=>{
+      document.getElementById(focusId)?.scrollIntoView({behavior:"smooth",block:"center"});
+    });
+    return()=>cancelAnimationFrame(raf);
+  },[room.id,focusAssignmentId,focusGradebook]);
+  useEffect(()=>{
+    if(room.role!=="student"||!review)return;
+    const handle=requestAnimationFrame(()=>{
+      document.getElementById("classroom-submission-review")
+        ?.scrollIntoView({behavior:"smooth",block:"start"});
+    });
+    return()=>cancelAnimationFrame(handle);
+  },[room.id,room.role,review?.id]);
   return (
     <>
       <Head
@@ -167,6 +193,23 @@ export function ClassroomDetail({
           <strong>{room.submissions.length}</strong>
         </div>
       </div>
+      {room.description && (
+        <p className="muted" style={{ margin: "18px 0" }}>
+          {room.description}
+        </p>
+      )}
+
+      <nav className="classroom-quick-nav" aria-label="Classroom sections">
+        <span className="classroom-quick-nav__label">Go to section</span>
+        {room.role==="teacher"&&<a href="#classroom-enrollment">Enrollment</a>}
+        {room.role==="teacher"&&<a href="#classroom-bank">Question bank</a>}
+        <a href="#classroom-activities">Activities</a>
+        {room.role==="teacher"&&<a href="#classroom-gradebook">Gradebook</a>}
+        {room.role==="teacher"&&room.submissions.length>0&&<a href="#classroom-feedback-section">Feedback</a>}
+        <a href="#classroom-resources">Resources</a>
+        <a href="#classroom-leaderboard">Leaderboard</a>
+      </nav>
+      {room.role==="teacher"&&<div id="classroom-enrollment" className="classroom-flow-section">
       {room.role === "teacher" && (
         <div className="card academy-class-code">
           <div>
@@ -201,64 +244,11 @@ export function ClassroomDetail({
           onResolve={resolveMember}
         />
       )}
-      {room.role === "teacher" && <TeacherIntelligencePanel room={room} />}
-      {room.role === "teacher" && <TeacherGradebookPanel key={room.id} room={room} />}
+      </div>}
+      {room.role==="teacher"&&<div id="classroom-bank" className="classroom-flow-section">
       {room.role === "teacher" && <TeacherQuestionBank selectedIds={bankQuestionIds} onToggle={toggleBankQuestion} onToast={onToast} />}
-      {room.role === "teacher" && <TeacherFeedbackPanel room={room} onRefresh={refreshRoom} onToast={onToast} />}
-      <ClassroomRubrics key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
-      <ClassroomCalendar key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
-      <ClassroomAttendance key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
-      <ClassroomAnnouncements
-        key={room.id}
-        roomId={room.id}
-        isOwner={room.role === "teacher"}
-        announcements={room.announcements ?? []}
-        onRefresh={refreshRoom}
-        onToast={onToast}
-      />
-      <ClassroomFiles
-        key={room.id}
-        roomId={room.id}
-        files={room.files ?? []}
-        isOwner={room.role === "teacher"}
-        onRefresh={refreshRoom}
-        onToast={onToast}
-      />
-      {room.description && (
-        <p className="muted" style={{ margin: "18px 0" }}>
-          {room.description}
-        </p>
-      )}
-      {review && (
-        <div className="card">
-          <div className="card-title">
-            <h3>Graded submission</h3>
-            <span className="tag lime">
-              {review.correct}/{review.total} correct
-            </span>
-          </div>
-          {review.review.map((r, i) => (
-            <div className="academy-question" key={i}>
-              <span className="tag">
-                {r.isCorrect ? "Correct" : "Review"} · {r.category}
-              </span>
-              <h3>{r.prompt}</h3>
-              <p>
-                Your answer:{" "}
-                {r.selected === -1 ? "Unanswered" : r.options[r.selected]}
-              </p>
-              <p>Correct: {r.options[r.correct]}</p>
-              <p className="muted">{r.explanation}</p>
-            </div>
-          ))}
-          {review.teacherFeedback && <div className="academy-answer good" role="note">
-            <strong>Instructor feedback</strong><p>{review.teacherFeedback}</p>
-          </div>}
-          <button className="btn ghost" onClick={() => setReview(null)}>
-            Close review
-          </button>
-        </div>
-      )}
+      </div>}
+      <div id="classroom-activities" className="classroom-flow-section">
       <div className="academy-two">
         <section className="card">
           <div className="card-title">
@@ -274,7 +264,8 @@ export function ClassroomDetail({
                   (s) => s.assignmentId === a.id,
                 );
                 return (
-                  <div className="academy-activity" key={a.id}>
+                  <div className={"academy-activity "+(focusAssignmentId===a.id?"dash-classroom-selected":"")}
+                    id={"classroom-assignment-"+a.id} key={a.id}>
                     <div className="academy-row">
                       <span className="tag">{a.kind}</span>
                       <small className="muted">
@@ -408,6 +399,73 @@ export function ClassroomDetail({
           </section>
         )}
       </div>
+      </div>
+      <div id="classroom-submission-review" className="classroom-flow-section">
+      {review && (
+        <div className="card">
+          <div className="card-title">
+            <h3>Graded submission</h3>
+            <span className="tag lime">
+              {review.correct}/{review.total} correct
+            </span>
+          </div>
+          {review.review.map((r, i) => (
+            <div className="academy-question" key={i}>
+              <span className="tag">
+                {r.isCorrect ? "Correct" : "Review"} · {r.category}
+              </span>
+              <h3>{r.prompt}</h3>
+              <p>
+                Your answer:{" "}
+                {r.selected === -1 ? "Unanswered" : r.options[r.selected]}
+              </p>
+              <p>Correct: {r.options[r.correct]}</p>
+              <p className="muted">{r.explanation}</p>
+            </div>
+          ))}
+          {review.teacherFeedback && <div className="academy-answer good" role="note">
+            <strong>Instructor feedback</strong><p>{review.teacherFeedback}</p>
+          </div>}
+          <button className="btn ghost" onClick={() => setReview(null)}>
+            Close review
+          </button>
+        </div>
+      )}
+      </div>
+      {room.role === "teacher" && <TeacherIntelligencePanel room={room} />}
+      {room.role === "teacher" && <div id="classroom-gradebook"><TeacherGradebookPanel key={room.id} room={room}
+    initialFeedbackStatus={focusGradebook?"missing":""}
+    onWriteFeedback={id=>setFeedbackTarget({id,version:Date.now()})}/></div>}
+      {room.role==="teacher"&&<div id="classroom-feedback-section" className="classroom-flow-section">
+      {room.role === "teacher" && <TeacherFeedbackPanel room={room} onRefresh={refreshRoom} onToast={onToast} target={feedbackTarget} />}
+      </div>}
+      <section id="classroom-resources" className="classroom-resource-group" aria-label="Classroom resources">
+        <div className="classroom-resource-heading">
+          <span>CLASSROOM RESOURCES</span>
+          <h3>Materials, calendar & class updates</h3>
+          <p>Everything shared with this classroom, grouped in one place.</p>
+        </div>
+      <ClassroomRubrics key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
+      <ClassroomCalendar key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
+      <ClassroomAttendance key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
+      <ClassroomAnnouncements
+        key={room.id}
+        roomId={room.id}
+        isOwner={room.role === "teacher"}
+        announcements={room.announcements ?? []}
+        onRefresh={refreshRoom}
+        onToast={onToast}
+      />
+      <ClassroomFiles
+        key={room.id}
+        roomId={room.id}
+        files={room.files ?? []}
+        isOwner={room.role === "teacher"}
+        onRefresh={refreshRoom}
+        onToast={onToast}
+      />
+      </section>
+      <div id="classroom-leaderboard" className="classroom-flow-section">
       <div className="academy-two">
         <section className="card">
           <div className="card-title">
@@ -478,6 +536,7 @@ export function ClassroomDetail({
             ))}
           </section>
         )}
+      </div>
       </div>
     </>
   );

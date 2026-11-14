@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { appendAdminAudit,makeAdminAuditEntry } from "@/lib/domain/admin-audit";
 import { indexAccountForAdmin } from "@/lib/server/account-directory";
-import { loggedInAccount, kvGet, kvSet, kvDel, hashToken } from "@/lib/cloud";
+import {readStaffRequest,markStaffRequest} from "@/lib/server/staff-requests";
+import { loggedInAccount, kvGet, kvSet, hashToken } from "@/lib/cloud";
 import { kvCompareAndSet } from "@/lib/server/storage";
 import { publicAccount, resolvedAccountRole, type Account } from "@/lib/server/auth/accounts";
-import { isProvisionedAdminId } from "@/lib/domain/admin-access";
+import { isProvisionedAdminId,isPrimaryAdminId } from "@/lib/domain/admin-access";
 import { parseExamTrack } from "@/lib/roles";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 export const runtime = "nodejs";
@@ -33,7 +34,7 @@ export async function GET(req:NextRequest) {
     if(!target)return fail("No account found for this email.",404);
     // Exact-email lookup also helps index older accounts without altering their records.
     try {await indexAccountForAdmin(target);}catch{}
-    return json({user:publicAccount(target,await resolvedAccountRole(target)),audit:target.adminAudit??[]});
+    return json({user:publicAccount(target,await resolvedAccountRole(target)),audit:target.adminAudit??[],canManageAdmins:isPrimaryAdminId(actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID)});
   }catch {
     return fail("Could not retrieve account.",503);
   }
@@ -51,7 +52,10 @@ export async function POST(req:NextRequest) {
     const target=await lookup(email);
     if(!target)return fail("No account found for this email.",404);
     const originalRole=await resolvedAccountRole(target);
+    const primary=isPrimaryAdminId(actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID);
     const changingRole=input.role!==undefined;
+    if((originalRole==="admin" || (changingRole && input.role==="admin")) && !primary)
+      return fail("Only the primary administrator can approve or edit administrator accounts.",403);
     if(changingRole && !["student","instructor","admin"].includes(String(input.role)))
       return fail("Choose a supported account role.",400);
     if(changingRole && target.id===actor.id)
@@ -62,35 +66,49 @@ export async function POST(req:NextRequest) {
       input.name.trim().length<2 || input.name.trim().length>60))
       return fail("Name must contain 2–60 characters.",400);
     if(input.preferredExam!==undefined && !parseExamTrack(input.preferredExam))
-      return fail("Choose SAT, EST I, or ACT.",400);
+      return fail("Only SAT workspaces are currently available.",400);
+    const requestedFinalRole=changingRole
+      ? input.role as "student"|"instructor"|"admin" : originalRole;
     const next:Account={...target};
     if(input.name!==undefined)next.name=(input.name as string).trim();
     if(input.preferredExam!==undefined)next.preferredExam=parseExamTrack(input.preferredExam)!;
     if(changingRole && input.role!==originalRole)
       next.role=input.role==="instructor"?"instructor":"student";
-    const requestedFinalRole=changingRole ? input.role as "student"|"instructor"|"admin" : originalRole;
+    // Every primary-admin promotion or revocation advances the account's
+    // privilege generation. Any old or delayed grant then fails validation.
+    const promote=changingRole && requestedFinalRole==="admin" && originalRole!=="admin";
+    const revoke=changingRole && requestedFinalRole!=="admin" && originalRole==="admin";
+    const grantNonce=promote ? randomUUID() : undefined;
+    if(promote || revoke)next.adminGrantNonce=grantNonce??randomUUID();
     const changedFields:("name"|"role")[]=[];
     if(next.name!==target.name)changedFields.push("name");
     if(requestedFinalRole!==originalRole)changedFields.push("role");
     if(changedFields.length)next.adminAudit=appendAdminAudit(target.adminAudit,
       makeAdminAuditEntry(randomUUID(),new Date().toISOString(),actor.id,
         originalRole,requestedFinalRole,changedFields));
-    // Revoke an existing admin grant BEFORE editing the profile: a failed
-    // follow-on write must never leave an unwanted privileged session.
-    if(changingRole && requestedFinalRole!=="admin" && originalRole==="admin")
-      await kvDel("admin-grant:"+target.id);
+    // Write the new grant FIRST, while it cannot yet authorize the account:
+    // the account record still lacks the matching nonce. A failed account CAS
+    // leaves only an inert orphan grant, never a new admin session.
+    if(promote)
+      await kvSet("admin-grant:"+target.id+":"+grantNonce,{
+        role:"admin",grantedBy:actor.id,createdAt:new Date().toISOString(),
+        grantNonce,
+      });
     if(JSON.stringify(next)!==JSON.stringify(target)) {
       if(!await kvCompareAndSet("user:"+target.id,target,next))
         return fail("Account changed elsewhere. Reload and verify its current role.",409);
     }
-    // A promotion is activated only by a separate, admin-issued server grant.
-    if(changingRole && requestedFinalRole==="admin" && originalRole!=="admin")
-      await kvSet("admin-grant:"+target.id,{
-        role:"admin",grantedBy:actor.id,createdAt:new Date().toISOString(),
-      });
+    // Revocation is effective at the account CAS above. The old grant may
+    // remain in storage but no longer matches the account's nonce. Avoid a
+    // delayed delete that could erase a newer, independently approved grant.
     const role=await resolvedAccountRole(next);
+    const staffRequest=await readStaffRequest(next.id);
+    if(staffRequest?.status==="pending"&&staffRequest.role===role){
+      try{await markStaffRequest(next.id,"approved",actor.id);}
+      catch{console.warn("Role granted, but request history could not be updated.");}
+    }
     try {await indexAccountForAdmin(next);}catch{}
-    return json({user:publicAccount(next,role),audit:next.adminAudit??[]});
+    return json({user:publicAccount(next,role),audit:next.adminAudit??[],canManageAdmins:primary});
   } catch {
     return fail("Account update unavailable. Verify the saved role before retrying.",503);
   }

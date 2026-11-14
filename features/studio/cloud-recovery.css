@@ -17,3 +17,32 @@
 .cloud-recovery-actions{flex-direction:column;align-items:stretch}
 .cloud-recovery-actions .btn{width:100%}
 }
+
+/* Private SAT recovery preview: make destructive actions obvious and legible. */
+.cloud-backups{margin-top:18px;display:grid;gap:16px}
+.cloud-backups__intro{max-width:80ch;font-size:13px;line-height:1.65}
+.cloud-backups__row{gap:13px;flex-wrap:wrap}
+.cloud-backups__row-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.cloud-backups__preview{display:grid;gap:17px;margin-top:6px;padding:20px;background:#172238;border:1px solid #596782;border-radius:15px}
+.cloud-backups__preview-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.cloud-backups__preview-head>div{display:grid;gap:9px}
+.cloud-backups__preview-head h4{margin:0;font-size:19px;line-height:1.4;color:#f7f9ff}
+.cloud-backups__comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cloud-backups__compare-item{display:grid;gap:5px;background:#1f304b;border:1px solid #405470;border-radius:11px;padding:13px;font-size:13px}
+.cloud-backups__compare-item strong{color:#f6faff}
+.cloud-backups__compare-item span{color:#cad8e9}
+.cloud-backups__compare-item b{color:#fff;font-variant-numeric:tabular-nums}
+.cloud-backups__warning{padding:13px 15px;background:#42392e;border:1px solid #967245;color:#fce3bc;border-radius:11px;font-size:13px;line-height:1.65}
+.cloud-backups__confirm{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:9px}
+.cloud-backups__confirm label{grid-column:1/-1;font-weight:600;color:#f5f7ff;font-size:13px}
+.cloud-backups__confirm input{max-width:250px}
+.cloud-backups__confirm .btn{min-height:45px;white-space:normal;text-align:center}
+.cloud-backups :is(button,input):focus-visible{outline:3px solid #b8ff88;outline-offset:3px}
+@media(max-width:680px){
+ .cloud-backups__row-actions,.cloud-backups__row-actions>.btn{width:100%}
+ .cloud-backups__preview{padding:14px}
+ .cloud-backups__comparison{grid-template-columns:1fr}
+ .cloud-backups__confirm{grid-template-columns:1fr}
+ .cloud-backups__confirm input{max-width:none}
+ .cloud-backups__confirm .btn{width:100%;justify-content:center}
+}

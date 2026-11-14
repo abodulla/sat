@@ -13,8 +13,11 @@ export function effectiveAccountRole(
   persistedRole: AccountRole | undefined,
   allowlist: unknown,
   grant?: unknown,
+  accountGrantNonce?: string,
 ): AccountRole {
-  if (isProvisionedAdminId(accountId, allowlist) || isAuthorizedAdminGrant(grant)) return "admin";
+  if (isProvisionedAdminId(accountId, allowlist)) return "admin";
+  if (isAuthorizedAdminGrant(grant) && adminGrantMatchesAccount(grant, accountGrantNonce))
+    return "admin";
   return persistedRole === "instructor" ? "instructor" : "student";
 }
 
@@ -34,4 +37,38 @@ export function isAuthorizedAdminGrant(value: unknown): boolean {
     /^[0-9a-f]{8}-[0-9a-f-]{27,36}$/i.test(grant.grantedBy) &&
     typeof grant.createdAt === "string" &&
     Number.isFinite(Date.parse(grant.createdAt));
+}
+
+/** Only the server-provisioned original administrator can approve admins.
+ * With multiple bootstrap IDs an explicit SAT_PRIMARY_ADMIN_ACCOUNT_ID is required.
+ */
+export function isPrimaryAdminId(
+  id: unknown, allowlist: unknown, configuredPrimary: unknown,
+): boolean {
+  if (!isProvisionedAdminId(id,allowlist)) return false;
+  if (typeof configuredPrimary === "string" && configuredPrimary.trim()) {
+    const primary=configuredPrimary.trim().toLowerCase();
+    return isProvisionedAdminId(primary,allowlist) && (id as string).toLowerCase()===primary;
+  }
+  if (typeof allowlist !== "string") return false;
+  const ids=[...new Set(allowlist.split(",").map(v=>v.trim().toLowerCase()).filter(Boolean))];
+  return ids.length===1 && ids[0]===(id as string).toLowerCase();
+}
+
+/**
+ * New administrator grants are bound to a one-time nonce in the current
+ * account record. A delayed grant write cannot restore access after a revoke
+ * changes the account nonce. Existing grant records with no nonce continue to
+ * work for accounts that predate this upgrade.
+ */
+export function adminGrantMatchesAccount(
+  grant: unknown,
+  currentNonce: unknown,
+): boolean {
+  if (!isAuthorizedAdminGrant(grant)) return false;
+  if (typeof currentNonce === "string")
+    return currentNonce.length > 0 &&
+      (grant as Record<string,unknown>).grantNonce === currentNonce;
+  if (currentNonce !== undefined) return false;
+  return !Object.hasOwn(grant as Record<string,unknown>, "grantNonce");
 }

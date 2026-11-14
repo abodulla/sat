@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   validateClassroomDraftAnswer,
   patchClassroomAnswerDraft,
-  assertCompleteClassroomQuestionSet,
+  assertCompleteClassroomQuestionSet, confirmedClassroomAnswerSave,
 } from "../lib/domain/classroom-answer-drafts.ts";
 
 const items=[
@@ -74,3 +74,19 @@ test("classroom timeout retry backoff is bounded",()=>{
   assert.deepEqual([1,2,3,4,5,6].map(classroomSubmitRetryDelay),
     [3000,6000,12000,24000,30000,30000]);
 });
+
+test("classroom autosave accepts only the exact confirmed question and answer",()=>{
+  assert.equal(confirmedClassroomAnswerSave({
+    saved:{questionId:"sat-rw-1",answer:2},
+  },"sat-rw-1",2),true);
+  assert.equal(confirmedClassroomAnswerSave({
+    saved:{questionId:"sat-rw-1",answer:-1},
+  },"sat-rw-1",-1),true);
+  for(const response of [
+    null,{},{ok:true},{saved:null},{saved:{questionId:"sat-rw-2",answer:2}},
+    {saved:{questionId:"sat-rw-1",answer:3}},
+    {saved:{questionId:"sat-rw-1",answer:"2"}},
+    {saved:[{questionId:"sat-rw-1",answer:2}]},
+  ]) assert.equal(confirmedClassroomAnswerSave(response,"sat-rw-1",2),false);
+});
+

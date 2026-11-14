@@ -9,16 +9,17 @@ test("navigation has unique routes, grouped labels and destination titles",()=>{
   assert.ok(NAVIGATION_ITEMS.every(item=>PAGE_LABELS[item.id]&&item.label&&item.icon));
 });
 
-test("navigation scopes exams while keeping student history and shared account tools",()=>{
-  const ids=(track:"sat"|"est-i"|"act"|null)=>navigationForRole("student",track).flatMap(g=>g.items.map(i=>i.id));
-  assert.deepEqual(ids(null),["choose-exam","classrooms","settings"]);
-  assert.ok(ids("sat").includes("exams")&&!ids("sat").includes("act"));
-  assert.ok(ids("est-i").includes("est-i")&&!ids("est-i").includes("practice"));
-  assert.ok(ids("act").includes("act")&&!ids("act").includes("exams"));
-  assert.ok(ids("sat").includes("mistakes"));
-  assert.ok(!ids("est-i").includes("tutor"));
-  assert.deepEqual(navigationForRole("admin",null).flatMap(g=>g.items.map(i=>i.id)),["dashboard","admin-users","settings"]);
-  assert.deepEqual(navigationForRole("instructor",null).flatMap(g=>g.items.map(i=>i.id)),["dashboard","classrooms","settings"]);
+test("three independent role dashboards use SAT-only menus",()=>{
+  const ids=(role:"student"|"instructor"|"admin")=>navigationForRole(role,"sat").flatMap(g=>g.items.map(i=>i.id));
+  assert.ok(ids("student").includes("practice"));
+  assert.ok(ids("student").includes("exams"));
+  assert.ok(ids("student").includes("classrooms"));
+  assert.ok(ids("student").includes("mistakes"));
+  assert.ok(!ids("student").some(id=>["choose-exam","est-i","act","admin-users"].includes(id)));
+  assert.deepEqual(ids("admin"),["dashboard","admin-users","settings"]);
+  assert.deepEqual(ids("instructor"),["dashboard","classrooms","settings"]);
+  assert.ok(!ids("instructor").includes("practice"));
+  assert.ok(!NAVIGATION_ITEMS.some(item=>item.label.includes("EST")||item.label.includes("ACT")));
 });
 test("command palette filters labels and aliases predictably",()=>{
   assert.ok(searchNavigation("math").some(item=>item.id==="calculator"));

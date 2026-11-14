@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   agentMistakeReviews, agentOpenTasks, agentProgressSnapshot,
-  normalizeAgentInput, runStudyAgent, validateAgentTasks,
+  normalizeAgentInput, runStudyAgent, validateAgentTasks, serializeAgentToolValue,
   type AgentModelMessage, type AgentToolCall,
 } from "../lib/domain/study-agent.ts";
 import { emptyData } from "../lib/domain/workspace.ts";
@@ -100,6 +100,39 @@ test("agent mistakes tool reads only completed/reviewed wrong questions, never a
   assert.ok(!JSON.stringify(result).includes(data.activeExam.accessToken));
   assert.equal(agentMistakeReviews(data,{category:"Algebra"}).reviewed.length,0);
 });
+test("AI review tool prioritizes the newest completed SAT exam and practice mistakes",()=>{
+  const data=student();
+  const older={...review,id:"older-practice-miss"};
+  data.practices[0].review=[older];
+  data.practices.unshift({
+    ...data.practices[0],id:"newer-practice",
+    date:"2026-11-09T09:00:00.000Z",
+    review:[{...review,id:"newer-practice-miss"}],
+  });
+  data.mockExams=[{
+    id:"completed-test",startedAt:"2026-11-11T09:00:00.000Z",
+    completedAt:"2026-11-11T12:00:00.000Z",
+    correct:0,total:1,seconds:300,
+    modules:[{
+      index:0,title:"RW module",section:"rw",correct:0,total:1,
+      seconds:300,timedOut:false,review:[{...review,id:"newest-exam-miss"}],
+    }],
+  }];
+  data.activeExam={
+    id:"12345678-1234-1234-1234-123456789abc",
+    accessToken:"private-active-exam-token",
+    answers:{"hidden-question":2},questionIndex:0,
+  };
+  const result=agentMistakeReviews(data,{limit:2});
+  assert.deepEqual(result.reviewed.map(item=>item.id),
+    ["newest-exam-miss","newer-practice-miss"]);
+  assert.deepEqual(result.reviewed.map(item=>item.source),
+    ["sat-exam","practice"]);
+  assert.equal(result.totalReviewedWrongAnswers,3);
+  assert.ok(!JSON.stringify(result).includes("hidden-question"));
+  assert.ok(!JSON.stringify(result).includes("private-active-exam-token"));
+});
+
 
 test("actual bounded tool loop requires a real tool, supports sequential planning and only returns an uncommitted proposal", async()=>{
   let callCount=0;
@@ -160,41 +193,68 @@ test("tool calls are not optional chatbot facades; unsafe and malformed tools fa
     async()=>({summary:"no",value:{}})),/malformed tool/);
 });
 
-
-test("AI agent offers optional EST/ACT mini-drill without submitting answers or modifying grades",async()=>{
-  const model=async (_messages:AgentModelMessage[], choice:"required"|"auto"|"none")=>{
-    if(choice==="required")
-      return {content:null,tool_calls:[{id:"read_exam",type:"function" as const,
-        function:{name:"get_other_exam_progress",arguments:"{}"}}]};
-    if(choice==="auto")
-      return {content:null,tool_calls:[{id:"recommend_drill",type:"function" as const,
-        function:{name:"recommend_exam_drill",arguments:'{"exam":"act"}'}}]};
-    return {content:"You can review this short original ACT section before starting."};
-  };
-  const actions:string[]=[];
-  const result=await runStudyAgent(
-    normalizeAgentInput({goal:"Help me practice ACT English"}),
-    "System rules",model,
-    async(tool)=>{
-      actions.push(tool);
-      if(tool==="get_other_exam_progress")
-        return {summary:"Read saved ACT results",value:{attempts:0}};
-      if(tool==="recommend_exam_drill")
-        return {
-          summary:"Prepared ACT English practice for student review",
-          value:{status:"awaiting_learner_approval",saved:false,started:false},
-          proposedExtraDrill:{
-            exam:"act",section:"english",available:4,
-            rationale:"You have no saved attempts in English.",
-          },
-        };
-      throw Error("Unknown tool");
-    },
-  );
-  assert.deepEqual(actions,["get_other_exam_progress","recommend_exam_drill"]);
-  assert.equal(result.proposedExtraDrill?.exam,"act");
-  assert.equal(result.proposedExtraDrill?.section,"english");
-  assert.equal(result.proposedPractice,null);
-  assert.deepEqual(result.proposedTasks,[]);
-  assert.equal(result.steps.length,2);
+test("large agent tool evidence stays bounded and valid JSON instead of being cut mid-object",()=>{
+  const huge={subject:"SAT lesson",items:Array.from({length:60},(_,i)=>({
+    id:i,explanation:'"\\\\' + "A".repeat(320),
+  }))};
+  const serialized=serializeAgentToolValue(huge);
+  assert.ok(serialized.length<=9000);
+  const decoded=JSON.parse(serialized);
+  assert.equal(decoded.truncated,true);
+  assert.ok(decoded.originalCharacters>9000);
+  assert.equal(typeof decoded.preview,"string");
+  assert.match(decoded.note,/narrower skill/);
+  assert.deepEqual(JSON.parse(serializeAgentToolValue({ok:true})),{ok:true});
+  assert.equal(serializeAgentToolValue(undefined),"null");
+  assert.ok(serializeAgentToolValue(huge,450).length<=450);
+  assert.doesNotThrow(()=>JSON.parse(serializeAgentToolValue(huge,450)));
 });
+
+test("agent sends parseable bounded evidence to its next real model round",async()=>{
+  let invocation=0;
+  let seen:null|Record<string,unknown>=null;
+  const response=await runStudyAgent(
+    normalizeAgentInput({goal:"Analyze saved practice"}),
+    "System",
+    async messages=>{
+      if(++invocation===1)return {
+        content:null,tool_calls:[{type:"function",id:"tool_1",
+          function:{name:"get_progress_snapshot",arguments:"{}"}}],
+      };
+      const tool=messages.find(item=>item.role==="tool");
+      assert.ok(tool && tool.role==="tool");
+      seen=JSON.parse(tool.content);
+      return {content:"The evidence was large; choose a more specific category."};
+    },
+    async()=>({summary:"Read actual learner practice",
+      value:{items:Array.from({length:150},(_,i)=>({
+        question:i,explanation:'\"\\\\'+"B".repeat(200),
+      }))},
+    }),
+  );
+  assert.equal(response.steps.length,1);
+  assert.equal((seen as {truncated:boolean}|null)?.truncated,true);
+});
+
+test("agent rejects repeated tool IDs and malformed calls before executing duplicates",async()=>{
+  const input=normalizeAgentInput({goal:"Review my practice"});
+  const first={type:"function" as const,id:"reused_call",
+    function:{name:"get_progress_snapshot",arguments:"{}"}};
+  let executions=0;
+  await assert.rejects(()=>runStudyAgent(input,"System",
+    async()=>({content:null,tool_calls:[first,first]}),
+    async()=>{executions++;return {summary:"Read progress",value:{}};}),
+    /duplicate tool call ID/);
+  assert.equal(executions,0);
+  let rounds=0;
+  await assert.rejects(()=>runStudyAgent(input,"System",
+    async()=>{rounds++;return {content:null,tool_calls:[first]};},
+    async()=>{executions++;return {summary:"Read progress",value:{}};}),
+    /duplicate tool call ID/);
+  assert.equal(executions,1);
+  await assert.rejects(()=>runStudyAgent(input,"System",
+    async()=>({content:null,tool_calls:[{type:"function",id:"broken"}] as any}),
+    async()=>{throw Error("Tool must not execute");}),
+    /invalid tool request/);
+});
+

@@ -9,13 +9,15 @@ export function ClassroomsView({
   data,
   showToast,
   changeData,
+  classroomFocus,
 }: Pick<
   StudioViewProps,
-  "mode" | "accountRole" | "data" | "showToast" | "changeData"
+  "mode" | "accountRole" | "data" | "showToast" | "changeData" | "classroomFocus"
 >) {
   return (
     <ClassroomsPanel
       mode={mode}
+      classroomFocus={classroomFocus}
       accountRole={accountRole}
       data={data}
       onToast={showToast}

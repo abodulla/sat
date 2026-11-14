@@ -5,7 +5,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Page } from "./model";
-export type ExamWorkspace = "sat" | "est-i" | "act";
+export type ExamWorkspace = "sat";
 import type { AccountRole } from "@/lib/roles";
 
 export type NavigationItem = {id:Page; label:string; icon:LucideIcon; keywords?:string};
@@ -13,15 +13,12 @@ export type NavigationGroup = {label:string; items:readonly NavigationItem[]};
 
 export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
   { label:"WORKSPACE", items:[
-    {id:"choose-exam",label:"Switch Exam",icon:LayoutDashboard,keywords:"choose exam SAT EST ACT"},
     {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"home scores"},
     {id:"classrooms",label:"Classrooms",icon:School,keywords:"teachers assignments"},
     {id:"settings",label:"Settings",icon:Settings,keywords:"profile account"},
   ]},
-  { label:"EXAM TRACKS", items:[
+  { label:"SAT TESTS", items:[
     {id:"exams",label:"SAT Exams",icon:FileCheck2,keywords:"SAT 98 questions full test"},
-    {id:"est-i",label:"EST I Exams",icon:BookOpen,keywords:"EST literacy math timed exams"},
-    {id:"act",label:"ACT Exams",icon:FileCheck2,keywords:"ACT English Math Reading Science timed exams"},
   ]},
   { label:"LEARNING", items:[
     {id:"practice",label:"SAT Practice",icon:BookOpen,keywords:"SAT questions drills"},
@@ -46,14 +43,13 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
 ];
 export const NAVIGATION_ITEMS = NAVIGATION_GROUPS.flatMap(group=>group.items);
 export const PAGE_LABELS: Record<Page,string> = {
-  "choose-exam":"Choose your exam",
   dashboard:"Overview","admin-users":"Manage accounts",practice:"Practice Lab",history:"Test History",
   plan:"Study Plan",settings:"Settings","add-test":"Log a test",
   classrooms:"Classrooms",mistakes:"Mistake Notebook",insights:"Analytics",
   daily:"Today's Plan",tutor:"SAT Tutor",agent:"AI Study Agent",calculator:"Math Graphing Lab",
   calendar:"Study Calendar",bookmarks:"Saved Questions",
   vocabulary:"Vocabulary Lab",concepts:"Concept Library",
-  exams:"SAT Exams","est-i":"EST I Exams",act:"ACT Exams",
+  exams:"SAT Exams",
   methodology:"Methodology",
 };
 /** One global account, but a separate navigation flow for each selected exam. */
@@ -74,22 +70,8 @@ export function navigationForRole(
     ]},
     {label:"ACCOUNT",items:[{id:"settings",label:"Settings",icon:Settings,keywords:"profile"}]},
   ];
-  const find=(id:Page)=>NAVIGATION_ITEMS.find(item=>item.id===id)!;
-  const shared={label:"ACCOUNT",items:[find("classrooms"),find("settings")]};
-  if(workspace===null)return [
-    {label:"YOUR EXAM",items:[find("choose-exam")]},
-    shared,
-  ];
-  if(workspace==="est-i"||workspace==="act")return [
-    {label:workspace==="est-i"?"EST I WORKSPACE":"ACT WORKSPACE",items:[
-      find("choose-exam"),{...find(workspace),label:"Learning workspace",keywords:"dashboard practice timed exam review analytics study plan"},
-    ]},
-    shared,
-  ];
-  return NAVIGATION_GROUPS.map(group=>({
-    ...group,
-    items:group.items.filter(item=>item.id!=="est-i"&&item.id!=="act"),
-  }));
+  // All student controls are SAT-only; historical EST/ACT records remain safe.
+  return NAVIGATION_GROUPS;
 }
 export function searchNavigation(
   query:string,role:AccountRole|null=null,workspace:ExamWorkspace|null="sat",

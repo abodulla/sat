@@ -27,9 +27,10 @@ import { validateTeacherFeedback } from "./domain/teacher-feedback";
 import { announcementDraft, orderedAnnouncements, pinAnnouncement, publishAnnouncement, type ClassroomAnnouncement } from "./domain/classroom-announcements";
 import { classroomEventDraft, upsertClassroomEvent, type ClassroomEvent } from "./domain/classroom-events";
 import {validateAttendanceInput,upsertAttendance,type AttendanceMark} from "./domain/classroom-attendance";
-import {validateRubric} from "./domain/teacher-rubric";
+import {validateRubric,sameRubricContent} from "./domain/teacher-rubric";
 import { assertCompleteClassroomQuestionSet, patchClassroomAnswerDraft, validateClassroomDraftAnswer, type ClassroomAnswerDraft } from "./domain/classroom-answer-drafts";
 import { publishedBankSnapshots } from "./server/teacher-bank";
+import { distinctQuestionChoices, questionMatchesActivity } from "./domain/classroom-question-selection";
 import {
   classroomAttemptTimedOut,
   classroomSubmissionWindowClosed,
@@ -161,7 +162,8 @@ export async function createClassroom(
 }
 /** Only the owning instructor can annotate a submitted attempt. */
 export async function saveSubmissionFeedback(
-  id: string, user: Account, submissionId: string, feedback: unknown
+  id: string, user: Account, submissionId: string, feedback: unknown,
+  expectedFeedbackRevision: unknown,
 ) {
   if (typeof submissionId !== "string" || !/^[a-f\d-]{36}$/i.test(submissionId))
     throw new ApplicationError("Invalid submission.", 400);
@@ -170,11 +172,28 @@ export async function saveSubmissionFeedback(
     requireClassroomOwner(room, user);
     const item = room.submissions.find((s) => s.id === submissionId);
     if (!item) throw new ApplicationError("Submission not found.", 404);
+    if (expectedFeedbackRevision === undefined)
+      throw new ApplicationError("Reload this submission before updating feedback.", 428);
+    if(expectedFeedbackRevision !== null &&
+       (typeof expectedFeedbackRevision !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(expectedFeedbackRevision)))
+      throw new ApplicationError("Invalid feedback revision.",400);
+    // Replaying a lost successful response must not create a new revision.
+    if (item.teacherFeedback === value) return {
+      changed:false,
+      result:{id:item.id,teacherFeedback:value,feedbackUpdatedAt:item.feedbackUpdatedAt,
+        feedbackRevision:item.feedbackRevision??null},
+    };
+    if((item.feedbackRevision??null)!==expectedFeedbackRevision)
+      throw new ApplicationError(
+        "Instructor feedback changed in another tab. Review the latest version before saving.",409);
     item.teacherFeedback = value;
     item.feedbackUpdatedAt = new Date().toISOString();
+    item.feedbackRevision = randomUUID();
     return {
       changed: true,
-      result: { id: item.id, teacherFeedback: value, feedbackUpdatedAt: item.feedbackUpdatedAt },
+      result: {id:item.id,teacherFeedback:value,feedbackUpdatedAt:item.feedbackUpdatedAt,
+        feedbackRevision:item.feedbackRevision},
     };
   });
 }
@@ -189,16 +208,26 @@ export async function saveSubmissionRubric(
   if(typeof submissionId!=="string"||!/^[a-f\d-]{36}$/i.test(submissionId))
     throw new ApplicationError("Invalid submission.",400);
   const assessment=validateRubric(input);
+  const expectedRevision=input&&typeof input==="object"&&!Array.isArray(input)
+    ? (input as Record<string,unknown>).expectedRubricRevision
+    : undefined;
   return editClassroom(roomId,room=>{
     requireClassroomOwner(room,user);
     const item=room.submissions.find(submission=>submission.id===submissionId);
     if(!item)throw new ApplicationError("Submission not found.",404);
-    if(item.teacherRubric&&
-      JSON.stringify({...item.teacherRubric,gradedAt:""})===
-        JSON.stringify({...assessment,gradedAt:""}))
+    if(expectedRevision===undefined)
+      throw new ApplicationError("Reload the latest rubric before grading.",428);
+    if(expectedRevision!==null && (typeof expectedRevision!=="string"||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(expectedRevision)))
+      throw new ApplicationError("Invalid rubric revision.",400);
+    if(sameRubricContent(item.teacherRubric,assessment))
       return {changed:false,result:{id:submissionId,teacherRubric:item.teacherRubric}};
-    item.teacherRubric=assessment;
-    return {changed:true,result:{id:submissionId,teacherRubric:assessment}};
+    if((item.teacherRubric?.revision??null)!==expectedRevision)
+      throw new ApplicationError(
+        "Rubric grading changed in another tab. Review the latest assessment before saving.",409);
+    const saved={...assessment,revision:randomUUID()};
+    item.teacherRubric=saved;
+    return {changed:true,result:{id:submissionId,teacherRubric:saved}};
   });
 }
 export async function joinClassroom(user: Account, rawCode: string) {
@@ -473,6 +502,7 @@ export async function addAssignment(
         prompt.length < 8 ||
         options.length !== 4 ||
         options.some((o) => !o) ||
+         !distinctQuestionChoices(options) ||
         !Number.isInteger(correct) ||
         correct < 0 ||
         correct > 3 ||
@@ -482,6 +512,8 @@ export async function addAssignment(
         throw Error(
           "Every teacher question needs a prompt, four options, one correct answer, and an explanation.",
         );
+      if(section!=="all"&&qSection!==section)
+        throw Error("Teacher question section must match the activity section.");
       customQuestions.push({
         id: "teacher-" + randomUUID(),
         section: qSection,
@@ -497,6 +529,8 @@ export async function addAssignment(
   // Save instructor bank questions as immutable snapshots: later edits must not
   // silently change a quiz that students have already started or submitted.
   const reusableQuestions = await publishedBankSnapshots(user, input.bankQuestionIds ?? []);
+  if(reusableQuestions.some(question=>!questionMatchesActivity({section,difficulty},question)))
+    throw Error("Selected saved questions must match the activity section and difficulty.");
   const allCustomQuestions = [...reusableQuestions, ...customQuestions];
   if (allCustomQuestions.length > count)
     throw Error("Selected teacher questions exceed the assessment question count.");
@@ -630,14 +664,14 @@ export async function submitAttempt(
     !room.members.some((m) => m.id === user.id)
   )
     throw Error("Only enrolled students can submit.");
-  if (a.dueAt && Date.now() > Date.parse(a.dueAt))
-    throw Error("This activity has closed.");
+  // A successful grading response can be lost over the network. A retry must
+  // return the committed private grade even after the due date or timer closes.
   const existing = room.submissions.find(
     (s) => s.assignmentId === a.id && s.studentId === user.id,
   );
-  // A successful grading response can be lost over the network.
-  // Return the already committed private grade on retry; never duplicate it.
   if (existing) return existing;
+  if (a.dueAt && Date.now() > Date.parse(a.dueAt))
+    throw Error("This activity has closed.");
   const startedAt = await kvGet<string>(attemptKey(room.id, a.id, user.id));
   if (!startedAt) throw Error("Start the activity before submitting.");
   const seconds = Math.floor((Date.now() - Date.parse(startedAt)) / 1000);
@@ -688,15 +722,17 @@ export async function submitAttempt(
     ) throw Error("Only enrolled students can submit.");
     const liveAssignment = current.assignments.find((item) => item.id === assignmentId);
     if (!liveAssignment) throw Error("Activity not found.");
-    if (liveAssignment.dueAt && Date.now() > Date.parse(liveAssignment.dueAt))
-      throw Error("This activity has closed.");
-    if (classroomSubmissionWindowClosed(startedAt,liveAssignment.durationMinutes))
-      throw Error("Time limit exceeded.");
+    // Concurrent submissions may commit while the current request retries
+    // CAS. Resolve the winner before re-evaluating a now-expired deadline.
     const priorSubmission = current.submissions.find(
       item => item.assignmentId === a.id && item.studentId === user.id,
     );
     if (priorSubmission)
       return {result:priorSubmission,changed:false};
+    if (liveAssignment.dueAt && Date.now() > Date.parse(liveAssignment.dueAt))
+      throw Error("This activity has closed.");
+    if (classroomSubmissionWindowClosed(startedAt,liveAssignment.durationMinutes))
+      throw Error("Time limit exceeded.");
     current.submissions.push(submission);
     return { result: submission, changed: true };
   });

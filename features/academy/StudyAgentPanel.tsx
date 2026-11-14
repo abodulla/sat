@@ -17,8 +17,6 @@ import { InteractiveAgentLesson } from "@/features/academy/InteractiveAgentLesso
 import { AgentLessonFollowUp } from "@/features/academy/AgentLessonFollowUp";
 import { AdaptiveLearningPathPanel } from "@/features/academy/AdaptiveLearningPathPanel";
 import { validateAgentPracticeProposal, type AgentPracticeProposal } from "@/lib/domain/agent-practice";
-import { EXTRA_LABELS,type ExtraExam,type ExtraSection } from "@/lib/domain/extra-exam-metadata";
-import { parsePublicExtraDrillProposal,type PublicExtraDrillProposal } from "@/lib/domain/extra-exam-proposal-client";
 import type { Mode } from "@/features/studio/model";
 
 interface Props {
@@ -29,7 +27,6 @@ interface Props {
   onChange: (update: (data: Data) => Data) => void;
   onToast: (message: string, error?: boolean) => void;
   onFocus: (category: string, count?: number, freshOnly?: boolean) => void;
-  onOpenExtraExam: (exam: ExtraExam, section: ExtraSection) => void;
 }
 
 type AgentStatus = {
@@ -49,11 +46,6 @@ const SUGGESTIONS = [
     icon: BrainCircuit,
     label: "Check results after my last AI lesson",
     goal: "Use get_recent_coaching_followup to compare my last completed AI teaching lesson with independently saved Practice Lab work after it. Keep the coaching score separate from learning evidence and recommend an appropriate next practice action.",
-  },
-  {
-    icon: GraduationCap,
-    label: "Analyze my EST I & ACT practice",
-    goal: "Call get_other_exam_progress to analyze only my saved original EST I and ACT mini-drills, explain which section has enough evidence to practice next and which lacks evidence, and make no official score predictions.",
   },
   {
     icon: Activity,
@@ -88,7 +80,7 @@ function errorMessage(value: unknown): string {
 }
 
 export function StudyAgentPanel({
-  data, initialMistake, mode, cloudConflict, onChange, onToast, onFocus, onOpenExtraExam,
+  data, initialMistake, mode, cloudConflict, onChange, onToast, onFocus,
 }: Props) {
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [statusError, setStatusError] = useState("");
@@ -99,7 +91,6 @@ export function StudyAgentPanel({
   const [result, setResult] = useState<AgentReply | null>(null);
   const [pending, setPending] = useState<AgentTaskProposal[] | null>(null);
   const [pendingPractice, setPendingPractice] = useState<AgentPracticeProposal | null>(null);
-  const [pendingExtraDrill,setPendingExtraDrill]=useState<PublicExtraDrillProposal|null>(null);
   const [teachingCategory, setTeachingCategory] = useState<string | null>(null);
   const [followupRefresh,setFollowupRefresh] = useState(0);
   const approvalLock = useRef(false);
@@ -109,7 +100,6 @@ export function StudyAgentPanel({
     setHistory([]);
     setPending(null);
     setPendingPractice(null);
-    setPendingExtraDrill(null);
     setTeachingCategory(null);
     setError("");
     setResult(null);
@@ -160,7 +150,6 @@ export function StudyAgentPanel({
     setError("");
     setPending(null);
     setPendingPractice(null);
-    setPendingExtraDrill(null);
     setTeachingCategory(null);
     try {
       const response = await fetch("/api/agent", {
@@ -189,9 +178,7 @@ export function StudyAgentPanel({
       setResult(output);
       setPending(proposals);
       setPendingPractice(practice);
-      setPendingExtraDrill(output.proposedExtraDrill
-        ? parsePublicExtraDrillProposal(output.proposedExtraDrill) : null);
-      setHistory(previous => [
+        setHistory(previous => [
         ...previous.slice(-6),
         { role: "user", content: prompt },
         { role: "assistant", content: output.message.slice(0, 1200) },
@@ -337,7 +324,7 @@ export function StudyAgentPanel({
               {history.length > 0 && (
                 <button className="btn ghost small" type="button" disabled={busy}
                   onClick={() => {
-                    setHistory([]); setResult(null); setPending(null); setPendingPractice(null); setPendingExtraDrill(null); setError("");
+                    setHistory([]); setResult(null); setPending(null); setPendingPractice(null); setError("");
                   }}>
                   <RefreshCcw size={15}/> New goal
                 </button>
@@ -375,32 +362,6 @@ export function StudyAgentPanel({
           </details>
         </section>}
 
-
-        {pendingExtraDrill && <section className="study-agent-approval" aria-label="AI EST or ACT practice proposal">
-          <h3><GraduationCap size={19}/> Guided EST I / ACT mini-drill — your approval required</h3>
-          <p className="muted">{pendingExtraDrill.rationale}</p>
-          <p><strong>{pendingExtraDrill.exam==="est-i"?"EST I":"Enhanced ACT"}</strong> ·
-            {EXTRA_LABELS[pendingExtraDrill.section]} ·
-            {pendingExtraDrill.available} original questions</p>
-          <p className="muted">
-            No attempt has started or been graded. These are short original
-            exercises, not full official exam simulations or scaled scores.
-          </p>
-          <div className="study-agent-approval-actions">
-            <button className="btn primary" type="button" disabled={busy}
-              onClick={()=>{
-                const proposal=parsePublicExtraDrillProposal(pendingExtraDrill);
-                onOpenExtraExam(proposal.exam,proposal.section);
-                setPendingExtraDrill(null);
-              }}>
-              <Check size={16}/> Open this practice section
-            </button>
-            <button className="btn ghost" type="button"
-              onClick={()=>setPendingExtraDrill(null)}>
-              Reject practice suggestion
-            </button>
-          </div>
-        </section>}
 
         {pendingPractice && <section className="study-agent-approval" aria-label="AI guided practice proposal">
           <h3><GraduationCap size={19}/> Guided practice — review before opening</h3>

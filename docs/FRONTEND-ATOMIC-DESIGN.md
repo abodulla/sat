@@ -1,38 +1,39 @@
-# SAT Studio frontend architecture: Atomic Design
+# SAT Studio frontend: role dashboards and shared design system
 
-The existing SAT Studio application remains a single Next.js App Router project. This is an incremental refactor on `dev`; existing exam history, student workspaces, routes, and classroom data are unchanged.
+SAT Studio has exactly three dashboard experiences: SAT student, instructor and admin.
 
-## Component layers
+## Component structure
 
-- `components/atoms/`: primitive visual elements (brand mark, toast, inline icon, empty state, error alert).
-- `components/molecules/`: small combinations with a single purpose (section heading, metric card, accessible tab bar).
-- `components/organisms/`: feature-ready compositions made of molecules and atoms (independent-exam overview metrics, workspace sidebar and topbar).
-- `components/templates/`: page-level composition and routing between feature views, without persistence or scoring rules.
-- `features/<domain>/`: domain-specific screens, controller hooks, and complex organisms. Keep SAT, EST I, and ACT state and business rules separate even when the presentation is shared.
-- `app/`: Next.js routing, layouts and API handlers; no domain logic should be implemented in page markup.
-- `lib/domain/`: pure business rules, exam models and scoring; `lib/server/`: authentication, permissions, and private persistence; `lib/client/`: browser transport and recovery.
-- `test/`: unit and integration coverage for reusable logic; `scripts/`: release verification.
+- `features/dashboard/StudentDashboard.tsx`: personal SAT score and study insights.
+- `features/dashboard/InstructorDashboard.tsx`: teacher-owned classroom and question bank summaries.
+- `features/dashboard/AdminDashboard.tsx`: account index, verified admin access and service health.
+- `features/dashboard/RoleSettings.tsx`: staff account settings without SAT learner goals.
+- `features/dashboard/components/`: common `DashboardHeader`, `DashboardStat`, `DashboardPanel` components.
+- `features/dashboard/hooks/useDashboardResource.ts`: abortable, typed server data fetching and refresh.
+- `features/dashboard/dashboard.css`: scoped responsive colors, cards, statistics, layout and accessibility.
+- `components/atoms/`, `components/molecules/`, `components/organisms/`: reusable primitives and workspace shell.
+- `components/templates/WorkspacePageContent.tsx`: role-aware composition and SAT-only route selection.
+- `features/studio/navigation.ts`: one menu per verified account role.
 
-## Composition rules
+## Architecture rules
 
-1. Prefer a shared atom/molecule over repeated JSX when the behavior and semantics are identical across screens.
-2. Do not create one-off abstractions for incidental markup. An organism is justified when it encapsulates a meaningful feature composition.
-3. Prefer native HTML roles and accessible button states; shared `TabBar` supports both navigation tabs and non-navigation filters.
-4. Preserve CSS class names and public props during extraction. The existing `components/ui/StudioUI.tsx` exports remain a backwards-compatible barrel.
-5. Reuse `lib/client/request-json.ts` for exam API requests. Do not move private exam keys, grading logic, or storage credentials into client components.
-6. Remove obsolete code only after checking imports and test coverage. Never discard student records, local browser work, or existing exam progress for cosmetic cleanup.
-7. Keep exams independent: SAT, EST I, and ACT have distinct routes, persistence, timing, and scoring, but can share atoms, molecules, transport, and safe layout primitives.
+1. **Never** use static/fabricated learner scores, registrations or activity metrics in dashboards. Display a loading indicator, empty state or unavailable state.
+2. Client dashboards may request only their authenticated role-scoped API. The server is the source of authority. Never trust a submitted role, email alone, or client navigation.
+3. Share visually identical components across roles, while keeping role-specific data sources and actions in their own feature folders.
+4. Keep SAT assessment content and grading logic server-side, with answer keys withheld until grading.
+5. Preserve existing storage schemas and student/instructor account data. Removing an old feature does not authorize deleting saved storage keys.
+6. Mobile/responsive behavior, semantic buttons, loading/error states and abortable fetching are part of acceptance.
+7. Only the original, server-provisioned primary admin grants additional admin roles.
 
-## Follow-on work
+## Validation
 
-Continue migrating duplicated feature-specific markup into tested atoms and molecules and gradually migrate other duplicated exam UI once role-by-role browser acceptance coverage is in place. Avoid mixing restructuring with changes to security boundaries, scoring, or persistence. Do not merge or deploy until CI and hosted acceptance tests are reviewed.
+```bash
+npm run typecheck -- --incremental false
+npm run audit:source
+npm test
+npm run build
+npm run verify:exam-bank-client
+npm run test:integration
+```
 
-## Static source-usage audit
-
-Run `npm run audit:source` after moving or deleting components. It lists TypeScript/TSX modules with no detected incoming imports; it is advisory and deliberately does not delete files automatically. Check runtime references, public entrypoints, dynamic loading and tests before removal. Exports kept for backwards compatibility may still be intentional.
-
-The existing `lib/client/api.ts` remains the single transport implementation. `lib/client/request-json.ts` is a thin backward-compatible exam wrapper, not a second copy of the HTTP protocol.
-
-## Verified removal
-
-The import-graph audit identified the unused legacy `components/Academy.tsx` re-export barrel. It has no incoming project imports and was removed. The Academy feature components under `features/academy/` and all stored student data remain unchanged.
+Test-only account records remain isolated in CI. No merge/deploy without green checks and hosted/manual release gates.

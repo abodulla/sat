@@ -1,176 +1,281 @@
 "use client";
-import {ArrowRight,ArrowUpRight,BookOpen,CalendarDays,ChartNoAxesCombined,ClipboardCheck,GraduationCap,MessageSquareText,RefreshCcw,Users} from "lucide-react";
-import {DashboardHeader} from "./components/DashboardHeader";
-import {DashboardStat} from "./components/DashboardStat";
-import {DashboardPanel} from "./components/DashboardPanel";
 
-import {useDashboardResource,dashboardJson} from "./hooks/useDashboardResource";
-import type {Page} from "@/features/studio/model";
-import type {ClassroomSection} from "@/features/classrooms/types";
+import {
+  ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesCombined,
+  CheckCircle2, ClipboardCheck, GraduationCap, MessageSquareText,
+  RefreshCcw, ShieldCheck, Users,
+} from "lucide-react";
+import { instructorPriorities, type InstructorFeedbackRoom, type InstructorRoomSnapshot } from "@/lib/domain/instructor-priorities";
+import type { ClassroomSection } from "@/features/classrooms/types";
+import type { Page } from "@/features/studio/model";
+import { DashboardHeader } from "./components/DashboardHeader";
+import { DashboardPanel } from "./components/DashboardPanel";
+import { DashboardStat } from "./components/DashboardStat";
+import { dashboardJson, useDashboardResource } from "./hooks/useDashboardResource";
 
-type ClassroomSummary={id:string;name:string;students:number;assignments:number;pendingRequests:number};
-type BankQuestion={id:string;status:string;exam:string};
-type FeedbackRoom={id:string;name:string;submissions:number;awaitingFeedback:number};
-type FeedbackSummary={rooms:FeedbackRoom[];awaitingFeedback:number;submittedTotal:number};
-type InstructorData={rooms:ClassroomSummary[];questions:BankQuestion[];feedback:FeedbackSummary};
-async function loadInstructorData(signal:AbortSignal):Promise<InstructorData>{
-  const [classrooms,bank,feedback]=await Promise.all([
-    dashboardJson<{classrooms:ClassroomSummary[]}>("/api/classrooms",signal),
-    dashboardJson<{questions:BankQuestion[]}>("/api/question-bank",signal),
+type BankQuestion = { id: string; status: string; exam: string };
+type FeedbackSummary = {
+  rooms: InstructorFeedbackRoom[];
+  awaitingFeedback: number;
+  submittedTotal: number;
+};
+type InstructorData = {
+  rooms: InstructorRoomSnapshot[];
+  questions: BankQuestion[];
+  feedback: FeedbackSummary;
+};
+
+async function loadInstructorData(signal: AbortSignal): Promise<InstructorData> {
+  const [classrooms, bank, review] = await Promise.all([
+    dashboardJson<{classrooms: InstructorRoomSnapshot[]}>("/api/classrooms",signal),
+    dashboardJson<{questions: BankQuestion[]}>("/api/question-bank",signal),
     dashboardJson<FeedbackSummary>("/api/dashboard/instructor-review",signal),
   ]);
-  if(!Array.isArray(classrooms.classrooms)||!Array.isArray(bank.questions))
-    throw new Error("Teaching records are not available.");
-  return {rooms:classrooms.classrooms,questions:bank.questions.filter(q=>q.exam==="sat"),feedback};
+  if (!Array.isArray(classrooms.classrooms) || !Array.isArray(bank.questions) ||
+      !Array.isArray(review.rooms) || !Number.isFinite(review.awaitingFeedback) ||
+      !Number.isFinite(review.submittedTotal)) {
+    throw new Error("Teaching records could not be loaded.");
+  }
+  return {
+    rooms: classrooms.classrooms.filter(room => !room.role || room.role === "teacher"),
+    questions: bank.questions.filter(item => item.exam === "sat"),
+    feedback: review,
+  };
 }
-export function InstructorDashboard({navigate,openClassroom}:{
-  navigate:(page:Page)=>void;
-  openClassroom:(roomId:string,assignmentId?:string,section?:ClassroomSection)=>void;
-}){
-  const {data,error,loading,refresh}=useDashboardResource(loadInstructorData);
-  const rooms=data?.rooms??[];
-  const studentCount=rooms.reduce((n,r)=>n+(r.students??0),0);
-  const pending=rooms.reduce((n,r)=>n+(r.pendingRequests??0),0);
-  const assignments=rooms.reduce((n,r)=>n+(r.assignments??0),0);
-  const published=(data?.questions??[]).filter(q=>q.status==="published").length;
-  const feedback=data?.feedback;
-  const followUps=rooms.filter(room=>(room.pendingRequests??0)>0||(room.assignments??0)===0)
-    .sort((a,b)=>(b.pendingRequests??0)-(a.pendingRequests??0));
-  return <div className="dash-page dash-page--instructor">
-    <DashboardHeader tone="instructor" eyebrow="INSTRUCTOR / SAT STUDIO"
-      title="A better way to lead your classroom."
-      description="Your own teaching space—manage SAT classes, questions, assessments and learning progress without seeing anyone else's private workspace."
+
+type InstructorDashboardProps = {
+  navigate: (page: Page) => void;
+  openClassroom: (id: string, assignmentId?: string, section?: ClassroomSection) => void;
+};
+
+const TEACHING_TOOLS = [
+  {
+    id: "classrooms", icon: GraduationCap, label: "Classrooms",
+    description: "Class setup, private join codes and resources.",
+    page: "classrooms" as Page,
+  },
+  {
+    id: "students", icon: Users, label: "Student roster",
+    description: "Enrollments and access to your groups.",
+    page: "instructor-students" as Page,
+  },
+  {
+    id: "assignments", icon: ClipboardCheck, label: "Assignments",
+    description: "Publish original SAT quizzes and deadlines.",
+    page: "instructor-assignments" as Page,
+  },
+  {
+    id: "bank", icon: BookOpen, label: "Question bank",
+    description: "Organize reusable SAT questions.",
+    page: "instructor-question-bank" as Page,
+  },
+  {
+    id: "analytics", icon: ChartNoAxesCombined, label: "Analytics",
+    description: "Understand learning from recorded results.",
+    page: "instructor-analytics" as Page,
+  },
+  {
+    id: "calendar", icon: CalendarDays, label: "Class calendar",
+    description: "Sessions, lesson events and deadlines.",
+    page: "instructor-calendar" as Page,
+  },
+] as const;
+
+/** Data is read from instructor-scoped endpoints; the dashboard never invents students or results. */
+export function InstructorDashboard({navigate,openClassroom}: InstructorDashboardProps) {
+  const {data,error,loading,refresh} = useDashboardResource(loadInstructorData);
+  const rooms = data?.rooms ?? [];
+  const feedback = data?.feedback;
+  const pending = rooms.reduce((count,room) => count + (room.pendingRequests ?? 0),0);
+  const enrollments = rooms.reduce((count,room) => count + (room.students ?? 0),0);
+  const publishedActivities = rooms.reduce((count,room) => count + (room.assignments ?? 0),0);
+  const publishedBank = data?.questions.filter(item=>item.status==="published").length ?? 0;
+  const reviewCount = feedback?.awaitingFeedback ?? 0;
+  const attention = pending + reviewCount;
+  const priorities = instructorPriorities(rooms,feedback?.rooms ?? [],6);
+  const openFirstPriority = () => {
+    const first = priorities[0];
+    if (first) openClassroom(first.roomId,undefined,first.section);
+    else navigate("classrooms");
+  };
+  const statusDescription = loading && !data
+    ? "Checking your teaching records…"
+    : error && !data
+      ? "Classroom information is temporarily unavailable."
+      : attention > 0
+        ? `${pending} enrollment request${pending===1?"":"s"} · ${reviewCount} submission${reviewCount===1?"":"s"} awaiting feedback`
+        : "No pending enrollments or feedback reviews.";
+
+  return <div className="dash-page dash-page--instructor instructor-overview-v4">
+    <DashboardHeader
+      tone="instructor"
+      eyebrow="INSTRUCTOR / SAT STUDIO"
+      title="Your teaching command center."
+      description="Plan your next lesson, respond to your students and follow real classroom progress. Everything you need to teach the Digital SAT, together."
       actions={<>
         <button type="button" className="btn primary" onClick={()=>navigate("classrooms")}>
           <GraduationCap size={17}/> Manage classrooms <ArrowRight size={16}/>
         </button>
-        <button type="button" className="btn ghost" onClick={()=>navigate("instructor-analytics")}>
-          <ChartNoAxesCombined size={16}/> Class analytics
+        <button type="button" className="btn ghost" onClick={()=>navigate("instructor-assignments")}>
+          <ClipboardCheck size={16}/> Assign SAT practice
         </button>
-        <button type="button" className="btn ghost" disabled={loading} onClick={refresh}>
-          <RefreshCcw size={16}/> Refresh
-        </button>
+        <button type="button" className="btn ghost" disabled={loading} onClick={refresh}
+          aria-label="Refresh instructor overview"><RefreshCcw size={16}/> Refresh</button>
       </>}
-      aside={<div className="dash-feature-kpi">
-        <span>JOIN REQUESTS</span>
-        <strong>{data?pending:"—"}</strong>
-        <p>{pending>0?"Students waiting for your decision":"Keep your classes moving"}</p>
-        <button type="button" onClick={()=>navigate("classrooms")}>Review members <ArrowRight size={15}/></button>
-      </div>}/>
-    {error&&<div role="alert" className="dash-warning">{error}</div>}
-    <div className="dash-stats">
-      <DashboardStat tone="blue" icon={<GraduationCap size={21}/>} label="My classrooms" value={data?rooms.length:"—"} detail="Classes owned by your account"/>
-      <DashboardStat tone="violet" icon={<Users size={20}/>} label="Student enrollments" value={data?studentCount:"—"} detail="Across your own classrooms (may overlap)"/>
-      <DashboardStat tone="amber" icon={<ClipboardCheck size={20}/>} label="Published activities" value={data?assignments:"—"} detail="Your classroom assignments"/>
-      <DashboardStat tone="lime" icon={<BookOpen size={20}/>} label="Question bank" value={data?published:"—"} detail={data?`${data.questions.length} questions saved`:"Loading your bank"}/>
+      aside={<div className="instructor-hero-attention" aria-label="Teaching priorities">
+        <span className="instructor-hero-attention__eyebrow">
+          <span className={attention>0?"instructor-pulse is-pending":"instructor-pulse"}/>
+          YOUR ATTENTION QUEUE
+        </span>
+        <strong>{data ? attention : "—"}</strong>
+        <p>{statusDescription}</p>
+        <button type="button" disabled={!data||!priorities.length}
+          onClick={openFirstPriority}>
+          {priorities.length ? "Open highest priority" : "No urgent action needed"}
+          <ArrowUpRight size={15}/>
+        </button>
+      </div>}
+    />
+
+    {error&&<div role="alert" className="dash-warning">
+      <strong>Some teaching information could not refresh.</strong> {error}
+      {data&&<p>Previously loaded values may be outdated. Refresh before taking action.</p>}
+      <button type="button" className="btn secondary small" disabled={loading} onClick={refresh}>Retry</button>
+    </div>}
+
+    <div className="dash-stats instructor-overview-stats" aria-label="Verified teaching metrics">
+      <DashboardStat tone="blue" icon={<GraduationCap size={21}/>}
+        label="My classrooms" value={data?rooms.length:"—"}
+        detail="Private teaching groups"/>
+      <DashboardStat tone="violet" icon={<Users size={20}/>}
+        label="Student enrollments" value={data?enrollments:"—"}
+        detail="Memberships across your classes"/>
+      <DashboardStat tone="amber" icon={<ClipboardCheck size={20}/>}
+        label="Published activities" value={data?publishedActivities:"—"}
+        detail="Live SAT coursework"/>
+      <DashboardStat tone="lime" icon={<MessageSquareText size={20}/>}
+        label="Awaiting feedback" value={data?reviewCount:"—"}
+        detail="Auto-graded submissions to review"/>
     </div>
-    <div className="dash-grid dash-grid--wide">
-      <DashboardPanel title="Your classrooms" detail="Live SAT classes and membership status"
-        action={<button className="btn ghost small" type="button" onClick={()=>navigate("classrooms")}>View all <ArrowRight size={15}/></button>}>
-        {loading?<p role="status" className="dash-empty">Loading your classrooms…</p>:
-          rooms.length===0?<div className="dash-empty"><h3>Make your first class</h3><p>Invite students and manage their SAT assignments in one place.</p>
-            <button type="button" className="btn primary" onClick={()=>navigate("classrooms")}>Create classroom</button>
-          </div>:<div className="dash-list">{rooms.slice(0,6).map(room=><div className="dash-list__row" key={room.id}>
-            <div className="dash-list__avatar"><GraduationCap size={19}/></div>
-            <div className="dash-list__main"><strong>{room.name}</strong><p>{room.students??0} students · {room.assignments??0} assignments</p></div>
-            {(room.pendingRequests??0)>0&&<span className="dash-tag dash-tag--alert">{room.pendingRequests} pending</span>}
-            <button type="button" className="dash-icon-link" onClick={()=>openClassroom(room.id)} aria-label={`Manage ${room.name}`}><ArrowRight size={18}/></button>
-          </div>)}</div>}
+
+    <div className="instructor-overview-work">
+      <DashboardPanel className="instructor-priorities-panel"
+        title="Teaching priorities"
+        detail="A focused queue built from your actual enrollment and submission records"
+        action={<button type="button" className="btn ghost small"
+          onClick={()=>navigate("instructor-students")}>View students <ArrowRight size={15}/></button>}>
+        {loading&&!data?<p className="dash-empty" role="status">Checking your teaching priorities…</p>:
+          !data?<p className="dash-empty">Teaching priorities are unavailable. Try refreshing.</p>:
+          priorities.length?<ol className="instructor-priority-list">
+            {priorities.map((item,index)=><li key={item.id}>
+              <span className={`instructor-priority-icon instructor-priority-icon--${item.kind}`}
+                aria-hidden="true">
+                {item.kind==="enrollment"?<Users size={18}/>:
+                  item.kind==="feedback"?<MessageSquareText size={18}/>:<BookOpen size={18}/>}
+              </span>
+              <div className="instructor-priority-details">
+                <span className="instructor-priority-kicker">ACTION {String(index+1).padStart(2,"0")} · {item.roomName}</span>
+                <strong>{item.title}</strong>
+                <p>{item.description}</p>
+              </div>
+              <button type="button" className="btn secondary small"
+                onClick={()=>openClassroom(item.roomId,undefined,item.section)}>
+                {item.actionLabel} <ArrowRight size={14}/>
+              </button>
+            </li>)}
+          </ol>:<div className="instructor-priorities-empty">
+            <CheckCircle2 size={24} aria-hidden="true"/>
+            <div><strong>Your current teaching queue is clear.</strong>
+              <p>There are no pending join requests, unreviewed submissions or empty classroom activity plans.</p></div>
+            <button type="button" className="btn secondary small" onClick={()=>navigate("classrooms")}>Open classrooms</button>
+          </div>}
+        {data&&priorities.length>0&&<p className="instructor-priorities-note">
+          Displaying up to six priorities. Open a classroom to see its full activity and enrollment history.
+        </p>}
       </DashboardPanel>
-      <DashboardPanel title="Teaching control center" detail="Open a real workspace to complete your next teaching task">
-        <div className="hybrid-instructor-action-grid">
-          <button type="button" className="hybrid-instructor-action"
-            onClick={()=>navigate("classrooms")}>
-            <span className="hybrid-instructor-action__icon"><GraduationCap size={19}/></span>
-            <strong>Manage classrooms</strong>
-            <p>Create SAT classes, share join codes and open your private materials.</p>
-            <span>{data?`${rooms.length} teaching groups`:"View classrooms"} <ArrowUpRight size={15}/></span>
-          </button>
-          <button type="button" className="hybrid-instructor-action"
-            onClick={()=>{const target=rooms.find(room=>(room.pendingRequests??0)>0);
-              if(target)openClassroom(target.id,undefined,"enrollment");
-              else navigate("instructor-students");}}>
-            <span className="hybrid-instructor-action__icon"><Users size={19}/></span>
-            <strong>Student enrollment</strong>
-            <p>Review requests and approve who can enter your classrooms.</p>
-            <span>{data?`${pending} awaiting approval`:"Open enrollments"} <ArrowUpRight size={15}/></span>
-          </button>
-          <button type="button" className="hybrid-instructor-action"
-            onClick={()=>navigate("instructor-assignments")}>
-            <span className="hybrid-instructor-action__icon"><ClipboardCheck size={19}/></span>
-            <strong>Assignments & quizzes</strong>
-            <p>Publish SAT practice and inspect submission status.</p>
-            <span>{data?`${assignments} published activities`:"Open assignments"} <ArrowUpRight size={15}/></span>
-          </button>
-          <button type="button" className="hybrid-instructor-action"
-            onClick={()=>{const target=feedback?.rooms.find(room=>room.awaitingFeedback>0);
-              if(target)openClassroom(target.id,undefined,"gradebook");
-              else navigate("instructor-gradebook");}}>
-            <span className="hybrid-instructor-action__icon"><MessageSquareText size={19}/></span>
-            <strong>Gradebook & feedback</strong>
-            <p>Review private learner results and share useful feedback.</p>
-            <span>{feedback?`${feedback.awaitingFeedback} to review`:"Open gradebook"} <ArrowUpRight size={15}/></span>
-          </button>
-          <button type="button" className="hybrid-instructor-action"
-            onClick={()=>navigate("instructor-question-bank")}>
-            <span className="hybrid-instructor-action__icon"><BookOpen size={19}/></span>
-            <strong>Question bank</strong>
-            <p>Build and reuse your original Reading & Writing and Math items.</p>
-            <span>{data?`${published} published questions`:"Open question bank"} <ArrowUpRight size={15}/></span>
-          </button>
-          <button type="button" className="hybrid-instructor-action"
-            onClick={()=>navigate("instructor-calendar")}>
-            <span className="hybrid-instructor-action__icon"><CalendarDays size={19}/></span>
-            <strong>Sessions & calendar</strong>
-            <p>Keep lessons, class events and deadlines together.</p>
-            <span>Open calendar <ArrowUpRight size={15}/></span>
-          </button>
+
+      <DashboardPanel className="instructor-toolkit-panel" title="Teaching control center"
+        detail="One-click access to your primary teaching workflows">
+        <div className="instructor-toolkit-grid">
+          {TEACHING_TOOLS.map(item=>{
+            const Icon=item.icon;
+            const detail = item.id==="classrooms"&&data ? `${rooms.length} classes` :
+              item.id==="students"&&data ? `${pending} requests` :
+              item.id==="assignments"&&data ? `${publishedActivities} activities` :
+              item.id==="bank"&&data ? `${publishedBank} published` :
+              item.id==="analytics"&&feedback ? `${feedback.submittedTotal} submissions` : null;
+            return <button type="button" className="instructor-toolkit-action"
+              key={item.id} onClick={()=>navigate(item.page)}>
+              <span className="instructor-toolkit-icon"><Icon size={19}/></span>
+              <strong>{item.label}</strong>
+              <p>{item.description}</p>
+              <span className="instructor-toolkit-link">
+                {detail??"Open workspace"} <ArrowUpRight size={14}/>
+              </span>
+            </button>;
+          })}
         </div>
-        <p className="dash-subtext">Student records and grading permissions remain restricted to the owning instructor.</p>
+        <p className="dash-subtext"><ShieldCheck size={14}/> Student work and grades are restricted to the owning instructor.</p>
       </DashboardPanel>
     </div>
-    <DashboardPanel title="Classroom follow-ups"
-      detail="Real next steps from your classrooms — approval requests and classes without assignments"
-      action={<button type="button" className="btn ghost small" onClick={refresh} disabled={loading}>
-        <RefreshCcw size={15}/> Refresh</button>}>
-      {loading?<p className="dash-empty" role="status">Checking classroom action items…</p>:
-        followUps.length?<div className="dash-list">
-          {followUps.slice(0,6).map(room=><div className="dash-list__row" key={room.id}>
-            <div className="dash-list__avatar"><GraduationCap size={19}/></div>
-            <div className="dash-list__main">
-              <strong>{room.name}</strong>
-              <p>{(room.pendingRequests??0)>0?
-                `${room.pendingRequests} student join request(s) need a decision`:
-                "No assignments published yet — create a SAT quiz or task"}</p>
+
+    <DashboardPanel className="instructor-rooms-panel" title="Your classrooms"
+      detail="At-a-glance access to the SAT groups owned by your account"
+      action={<button type="button" className="btn ghost small"
+        onClick={()=>navigate("classrooms")}>All classrooms <ArrowRight size={15}/></button>}>
+      {loading&&!data?<p className="dash-empty" role="status">Loading your classrooms…</p>:
+        !data?<p className="dash-empty">Classrooms are unavailable.</p>:
+        rooms.length?<div className="instructor-room-grid">
+          {rooms.slice(0,6).map(room=><article className="instructor-room-card" key={room.id}>
+            <div className="instructor-room-card__head">
+              <span className="instructor-room-card__icon"><GraduationCap size={19}/></span>
+              {(room.pendingRequests??0)>0
+                ?<span className="instructor-room-card__alert">{room.pendingRequests} pending</span>
+                :<span className="instructor-room-card__status">Active classroom</span>}
             </div>
-            <button type="button" className="btn secondary small"
-              onClick={()=>openClassroom(room.id)}>Manage <ArrowRight size={15}/></button>
-          </div>)}
-        </div>:<p className="dash-empty">
-          {rooms.length?"No pending membership requests or empty lesson plans.":
-            "Create your first classroom to start teaching."}
-        </p>}
+            <h4>{room.name}</h4>
+            <div className="instructor-room-card__metrics">
+              <span><Users size={14}/> {room.students??0} students</span>
+              <span><ClipboardCheck size={14}/> {room.assignments??0} activities</span>
+            </div>
+            <div className="instructor-room-card__actions">
+              <button type="button" className="btn secondary small"
+                onClick={()=>openClassroom(room.id)}>Open classroom <ArrowRight size={14}/></button>
+              {(room.pendingRequests??0)>0&&<button type="button" className="instructor-quiet-link"
+                onClick={()=>openClassroom(room.id,undefined,"enrollment")}>Review requests</button>}
+            </div>
+          </article>)}
+        </div>:<div className="instructor-priorities-empty">
+          <GraduationCap size={25} aria-hidden="true"/>
+          <div><strong>Create your first SAT classroom.</strong>
+            <p>Once you create a group, share its private code and approve students to get started.</p></div>
+          <button type="button" className="btn primary" onClick={()=>navigate("classrooms")}>Create classroom</button>
+        </div>}
     </DashboardPanel>
-    <DashboardPanel title="Submissions awaiting feedback"
-      detail="Auto-graded student submissions without an instructor comment or rubric"
-      action={<button type="button" className="btn ghost small" onClick={()=>navigate("classrooms")}>
-        Open gradebooks <ArrowRight size={15}/></button>}>
-      {loading?<p className="dash-empty" role="status">Checking submitted work…</p>:
-        feedback?.awaitingFeedback?<div className="dash-list">
-          {feedback.rooms.filter(room=>room.awaitingFeedback>0).map(room=><div className="dash-list__row" key={room.id}>
-            <div className="dash-list__avatar"><ClipboardCheck size={18}/></div>
-            <div className="dash-list__main"><strong>{room.name}</strong>
-              <p>{room.awaitingFeedback} of {room.submissions} submissions have no teacher feedback</p></div>
-            <button type="button" className="btn secondary small" onClick={()=>openClassroom(room.id,undefined,"gradebook")}>
-              Review class
-            </button>
-          </div>)}
-        </div>:<p className="dash-empty">
-          {feedback?.submittedTotal?"Every submission has received feedback or a rubric.":
-          "No student submissions to review yet."}
-        </p>}
-      <p className="dash-subtext">Automatic objective grading remains available immediately.
-        Teacher feedback is optional and applies only to your own classrooms.</p>
+
+    <DashboardPanel className="instructor-feedback-panel" title="Submissions awaiting feedback"
+      detail="Real auto-graded submissions that are ready for optional instructor feedback"
+      action={<button type="button" className="btn ghost small"
+        onClick={()=>navigate("instructor-gradebook")}>Open gradebooks <ArrowRight size={15}/></button>}>
+      {loading&&!data?<p className="dash-empty" role="status">Loading feedback queue…</p>:
+        !data?<p className="dash-empty">Feedback records are unavailable.</p>:
+        feedback?.awaitingFeedback?<div className="instructor-feedback-rows">
+          {feedback.rooms.filter(room=>room.awaitingFeedback>0 &&
+            rooms.some(owned=>owned.id===room.id)).map(room=>
+            <div className="instructor-feedback-row" key={room.id}>
+              <span className="instructor-feedback-row__icon"><MessageSquareText size={17}/></span>
+              <div><strong>{room.name}</strong>
+                <p>{room.awaitingFeedback} of {room.submissions} submissions need review</p></div>
+              <button type="button" className="btn secondary small"
+                onClick={()=>openClassroom(room.id,undefined,"gradebook")}>Review class <ArrowRight size={14}/></button>
+            </div>)}
+        </div>:<div className="instructor-feedback-clear">
+          <CheckCircle2 size={20} aria-hidden="true"/>
+          <span>{feedback?.submittedTotal
+            ?"No submissions currently need teacher feedback."
+            :"There are no student submissions yet. Results will appear after students complete assignments."}</span>
+        </div>}
+      <p className="instructor-feedback-disclaimer">SAT Studio's objective grades appear automatically. Instructor feedback is separate and private to each classroom.</p>
     </DashboardPanel>
   </div>;
 }

@@ -123,7 +123,8 @@ export async function runSatBrowserAcceptance({
     await onboarding.getByLabel("Confirm password").waitFor();
     await onboarding.getByRole("button",{name:"Previous"}).click();
     await onboarding.getByLabel("Your name").waitFor();
-    await onboarding.getByRole("button",{name:"Sign in",exact:true}).click();
+    await onboarding.getByRole("group",{name:"Account access"})
+      .getByRole("button",{name:"Sign in",exact:true}).click();
     await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
 
     const student = await openStudentViaLogin();

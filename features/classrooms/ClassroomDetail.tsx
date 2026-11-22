@@ -206,7 +206,19 @@ export function ClassroomDetail({
           </button>
         </div>
       </Head>
-      <div className="academy-metrics">
+      <section className="instructor-classroom-hero" aria-label="Instructor classroom overview">
+        <div>
+          <span>INSTRUCTOR WORKSPACE / PRIVATE SAT CLASSROOM</span>
+          <h2>Teach, review and keep everyone on track.</h2>
+          <p>{room.description || "Manage enrollment, share SAT activities and review student learning in one organized workspace."}</p>
+        </div>
+        <div className="instructor-classroom-hero__status">
+          <strong>{(room.pendingMembers??[]).length}</strong>
+          <span>Enrollment request{(room.pendingMembers??[]).length===1?"":"s"} awaiting review</span>
+          <a href="#classroom-enrollment">Review requests</a>
+        </div>
+      </section>
+      <div className="academy-metrics instructor-classroom-metrics">
         <div className="card">
           <span className="muted">Published activities</span>
           <strong>{room.assignments.length}</strong>
@@ -219,21 +231,22 @@ export function ClassroomDetail({
           <span className="muted">Submissions</span>
           <strong>{room.submissions.length}</strong>
         </div>
+        <div className="card">
+          <span className="muted">Awaiting feedback</span>
+          <strong>{room.submissions.filter(item=>!item.teacherFeedback&&!item.teacherRubric).length}</strong>
+        </div>
       </div>
-      {room.description && (
-        <p className="muted" style={{ margin: "18px 0" }}>
-          {room.description}
-        </p>
-      )}
 
-      <nav className="classroom-quick-nav" aria-label="Classroom sections">
+      <nav className="classroom-quick-nav instructor-classroom-quick-nav" aria-label="Classroom sections">
         <span className="classroom-quick-nav__label">Go to section</span>
-        {room.role==="teacher"&&<a href="#classroom-enrollment">Enrollment</a>}
-        {room.role==="teacher"&&<a href="#classroom-bank">Question bank</a>}
-        <a href="#classroom-activities">Activities</a>
-        {room.role==="teacher"&&<a href="#classroom-gradebook">Gradebook</a>}
-        {room.role==="teacher"&&room.submissions.length>0&&<a href="#classroom-feedback-section">Feedback</a>}
+        <a href="#classroom-enrollment">Enrollment {(room.pendingMembers??[]).length>0?`(${(room.pendingMembers??[]).length})`:""}</a>
+        <a href="#classroom-bank">Question bank</a>
+        <a href="#classroom-activities">Assignments</a>
+        <a href="#classroom-gradebook">Gradebook</a>
+        <a href="#classroom-analytics">Analytics</a>
+        <a href="#classroom-calendar">Calendar</a>
         <a href="#classroom-resources">Resources</a>
+        {room.submissions.length>0&&<a href="#classroom-feedback-section">Feedback</a>}
         <a href="#classroom-leaderboard">Leaderboard</a>
       </nav>
       {room.role==="teacher"&&<div id="classroom-enrollment" className="classroom-flow-section">

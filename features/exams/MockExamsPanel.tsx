@@ -40,6 +40,11 @@ export function MockExamsPanel(props: Props) {
   const controller = useMockExam(props);
   const { exam, busy, error, remaining, breakRemaining, selectedResult, recovery, saveState } = controller;
   const module = exam?.module;
+  // The exam service is authoritative when there is no unresolved browser
+  // recovery choice. The workspace snapshot may lag a confirmed answer.
+  const visibleAnswers = recovery
+    ? data.activeExam?.answers ?? {}
+    : module?.answers ?? data.activeExam?.answers ?? {};
   const focusReport = selectedResult ? examFocusReport(selectedResult) : null;
   const questionIndex = Math.min(
     data.activeExam?.questionIndex ?? 0,
@@ -51,7 +56,7 @@ export function MockExamsPanel(props: Props) {
     flaggedIds.includes(q.id) ? [index] : [],
   ) ?? [];
   const unansweredIndexes = module
-    ? unansweredExamQuestionIndexes(module.questions,data.activeExam?.answers)
+    ? unansweredExamQuestionIndexes(module.questions,visibleAnswers)
     : [];
   const answeredCount = (module?.questions.length ?? 0)-unansweredIndexes.length;
   const moduleKey=module?`${exam?.id}:${exam?.moduleIndex}`:null;
@@ -496,8 +501,8 @@ export function MockExamsPanel(props: Props) {
                       maxLength={40}
                       aria-label="Math student-produced response"
                       placeholder="e.g. 3/4 or 0.75"
-                      value={typeof data.activeExam?.answers[question.id] === "string"
-                        ? data.activeExam.answers[question.id] as string : ""}
+                      value={typeof visibleAnswers[question.id] === "string"
+                        ? visibleAnswers[question.id] as string : ""}
                       disabled={busy || remaining === 0 || Boolean(recovery)}
                       onChange={event => controller.answer(question.id, event.target.value)}
                     />
@@ -507,7 +512,7 @@ export function MockExamsPanel(props: Props) {
                   {question.options.map((option, index) => (
                     <button
                       key={index}
-                      className={`option ${data.activeExam?.answers[question.id] === index ? "selected" : ""}`}
+                      className={`option ${visibleAnswers[question.id] === index ? "selected" : ""}`}
                       disabled={busy || remaining === 0 || Boolean(recovery)}
                       onClick={() => controller.answer(question.id, index)}
                     >

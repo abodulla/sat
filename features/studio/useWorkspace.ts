@@ -6,6 +6,7 @@ import { createWriteQueue } from "@/lib/client/write-queue";
 import type { Data } from "@/lib/core";
 import { parseImport, validTarget } from "@/lib/core";
 import { mergeRestoredWorkspaceKeepingActiveExam } from "@/lib/domain/workspace-backups";
+import { reconcileVerifiedExam } from "@/lib/domain/exam-workspace-recovery";
 import type { AccountRole } from "@/lib/roles";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -287,41 +288,35 @@ export function useWorkspace({
         throw new Error("The latest cloud workspace could not be verified.");
       let restored = result.data;
       let confirmedRevision = result.revision;
-      // A cloud conflict can involve an unfinished exam capability that
-      // exists only in the protected browser copy. Unlike a stale score or
-      // plan, an active server session is independently verifiable.
-      const localExam = data?.activeExam;
-      if (localExam && !restored.activeExam &&
-          /^[a-zA-Z0-9-]{10,100}$/.test(localExam.id)) {
-        const response = await fetch("/api/exams/"+encodeURIComponent(localExam.id),{
+      // Exam answers live on a separate, independently verified service.
+      // A cloud workspace can be behind it even when it already contains the
+      // active-exam pointer. Verify BOTH the recovered browser pointer and
+      // the pointer present in the latest cloud workspace.
+      const checkpoint = restored.activeExam ?? data?.activeExam;
+      if (checkpoint && /^[a-zA-Z0-9-]{10,100}$/.test(checkpoint.id)) {
+        const response = await fetch("/api/exams/"+encodeURIComponent(checkpoint.id),{
           headers:{
             "X-SAT-Request":"1",
-            "X-Exam-Token":localExam.accessToken,
+            "X-Exam-Token":checkpoint.accessToken,
           },
           cache:"no-store",
           signal:AbortSignal.timeout(8000),
         });
         if (response.ok) {
-          const verified = await response.json() as {
-            id:string;moduleIndex:number;result?:unknown;
-            module?:{answers:Record<string,number|string>}|null;
-          };
-          if(verified.id===localExam.id && !verified.result){
-            // Restore only the verified session pointer and server-confirmed
-            // answers. All other progress comes from the latest cloud copy.
-            restored={...restored,activeExam:{
-              ...localExam,
-              moduleIndex:verified.moduleIndex,
-              answers:verified.module?.answers??{},
-            }};
+          const verified = await response.json() as Pick<
+            import("@/lib/domain/exam-types").MockExamView,
+            "id"|"moduleIndex"|"module"|"result"
+          >;
+          const reconciled = reconcileVerifiedExam(restored,data?.activeExam,verified);
+          if(reconciled!==restored){
             const saved=await req<{revision:string}>("/api/workspace","PUT",{
-              data:restored,expectedRevision:result.revision,
+              data:reconciled,expectedRevision:result.revision,
             });
+            restored=reconciled;
             confirmedRevision=saved.revision;
           }
         }else if(response.status>=500){
-          // Do not discard a recoverable browser exam if verification is
-          // temporarily unavailable; keep the conflict and offer retry.
+          // Do not discard a recoverable exam on a temporary service error.
           throw Error("Could not verify your active SAT exam. Retry cloud recovery after the exam service responds.");
         }
       }

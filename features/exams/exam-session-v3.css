@@ -113,7 +113,7 @@
   border-radius:7px;padding:3px 6px;font-size:10px;
 }
 .exam-session-clock-toggle:hover{background:#eef2fa;color:#243b6c;}
-.exam-session-header-actions{
+.role-layout[data-exam-session="active"] .exam-focused-toolbar > .exam-session-header-actions{
   display:flex;align-items:center;justify-content:flex-end;
   gap:8px;min-width:0;flex-wrap:wrap;
 }

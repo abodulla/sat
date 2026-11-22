@@ -695,6 +695,9 @@ export async function runSatBrowserAcceptance({
         logoutNetwork.push(response.request().method()+" "+response.status()+
           " "+new URL(response.url()).pathname);
     });
+    // The dedicated SAT examination hides ordinary account navigation.
+    // Return to the authenticated workspace without discarding the attempt.
+    await student.getByRole("button", { name: "Exit exam view" }).click();
     await student.getByRole("button", { name: "Sign out" }).click();
     try {
       await student.getByRole("heading", { name: "Welcome back" })

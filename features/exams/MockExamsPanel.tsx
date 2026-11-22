@@ -47,6 +47,8 @@ export function MockExamsPanel(props: Props) {
   const [showInstructions,setShowInstructions]=useState(false);
   const [submissionReviewKey,setSubmissionReviewKey]=useState<string|null>(null);
   const submissionHeading=useRef<HTMLHeadingElement>(null);
+  const questionHeading=useRef<HTMLHeadingElement>(null);
+  const mapToggle=useRef<HTMLButtonElement>(null);
   const controller = useMockExam(props);
   const { exam, busy, error, remaining, breakRemaining, selectedResult, recovery, saveState } = controller;
   const module = exam?.module;
@@ -88,7 +90,10 @@ export function MockExamsPanel(props: Props) {
   useEffect(() => {
     if (!navigatorOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setNavigatorOpen(false);
+      if (event.key === "Escape") {
+        setNavigatorOpen(false);
+        mapToggle.current?.focus();
+      }
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
@@ -96,6 +101,11 @@ export function MockExamsPanel(props: Props) {
   const showingSubmitReview=moduleKey!==null &&
     submissionReviewKey===moduleKey && remaining>0;
   const resultItems=selectedResult?.modules.flatMap(item=>item.review)??[];
+  useEffect(() => {
+    if (!moduleKey || recovery || showingSubmitReview) return;
+    const frame = requestAnimationFrame(() => questionHeading.current?.focus({preventScroll:true}));
+    return () => cancelAnimationFrame(frame);
+  }, [moduleKey, questionIndex, recovery, showingSubmitReview]);
   useEffect(()=>{
     if(!showingSubmitReview)return;
     const frame=requestAnimationFrame(()=>submissionHeading.current?.focus());
@@ -363,7 +373,7 @@ export function MockExamsPanel(props: Props) {
               <progress className="exam-session-answer-progress"
                 aria-label="Questions answered in current module"
                 max={module.questions.length} value={answeredCount}/>
-              <button type="button" className="exam-session-map-toggle"
+              <button type="button" ref={mapToggle} className="exam-session-map-toggle"
                 aria-expanded={navigatorOpen} aria-controls="exam-question-map"
                 onClick={()=>setNavigatorOpen(value=>!value)}>
                 <ListChecks size={16}/>
@@ -530,7 +540,7 @@ export function MockExamsPanel(props: Props) {
                     <span className="exam-hybrid-question-number" aria-label={`Question ${questionIndex+1}`}>
                       {questionIndex+1}
                     </span>
-                    <h3>{question.prompt}</h3>
+                    <h3 tabIndex={-1} ref={questionHeading}>{question.prompt}</h3>
                 {question.answerType === "numeric" ? (
                   <label className="field">
                     <span>Student-produced Math answer (integer, decimal or fraction)</span>

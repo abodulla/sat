@@ -474,10 +474,18 @@ export function MockExamsPanel(props: Props) {
                     {flaggedIds.includes(question.id) ? "Remove review flag" : "Flag for review"}
                   </button>
                 </div>
-                {question.passage && (
-                  <p className="passage">{question.passage}</p>
-                )}
-                <h3>{question.prompt}</h3>
+                <div className={`exam-hybrid-question-layout ${question.passage ? "has-passage" : ""}`}>
+                  {question.passage && (
+                    <div className="exam-hybrid-passage">
+                      <span>TEXT PASSAGE</span>
+                      <p className="passage">{question.passage}</p>
+                    </div>
+                  )}
+                  <div className="exam-hybrid-answer-area">
+                    <span className="exam-hybrid-question-number" aria-label={`Question ${questionIndex+1}`}>
+                      {questionIndex+1}
+                    </span>
+                    <h3>{question.prompt}</h3>
                 {question.answerType === "numeric" ? (
                   <label className="field">
                     <span>Student-produced Math answer (integer, decimal or fraction)</span>
@@ -511,6 +519,8 @@ export function MockExamsPanel(props: Props) {
                   ))}
                 </div>
                 )}
+                  </div>
+                </div>
                 <div className="exam-question-actions">
                   <button
                     className="btn ghost"

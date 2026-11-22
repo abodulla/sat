@@ -151,6 +151,17 @@ export async function runSatBrowserAcceptance({
     await teacher.getByRole("heading",{name:"Teaching workflow"}).waitFor();
     await admin.getByRole("heading",{name:"Administration workflow"}).waitFor();
     const studentNav=student.getByRole("navigation",{name:"Main navigation"});
+    // Walk a real Hybrid workflow, not the standalone HTML prototype.
+    await student.getByRole("heading",{name:"Explore your learning workflows"}).waitFor();
+    await student.getByRole("button",{name:"Open Practice",exact:true}).click();
+    const learningSteps=student.getByRole("navigation",{name:"Learn and improve workflow steps"});
+    await learningSteps.waitFor();
+    assert.equal(await learningSteps.getByRole("button",{name:"Practice",exact:true})
+      .getAttribute("aria-current"),"step");
+    await learningSteps.getByRole("button",{name:"Review",exact:true}).click();
+    await student.getByRole("heading",{name:"Review",exact:true}).waitFor();
+    await studentNav.getByRole("button",{name:"Overview",exact:true}).click();
+    await student.getByRole("heading",{name:"Explore your learning workflows"}).waitFor();
     const teacherNav=teacher.getByRole("navigation",{name:"Main navigation"});
     const adminNav=admin.getByRole("navigation",{name:"Main navigation"});
     assert.equal(await studentNav.getByRole("button",{name:"Manage accounts"}).count(),0);

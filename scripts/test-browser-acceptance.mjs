@@ -112,8 +112,16 @@ export async function runSatBrowserAcceptance({
     await onboarding.getByRole("heading",{name:"Create your SAT Studio profile"}).waitFor();
     const roleOptions=onboarding.locator(".hybrid-auth-role-option");
     assert.equal(await roleOptions.count(),4);
-    assert.equal(await roleOptions.filter({hasText:"Parent"}).isDisabled(),true);
-    assert.equal(await roleOptions.filter({hasText:"Learning center"}).isDisabled(),true);
+    assert.equal(await roleOptions.filter({hasText:"Parent"}).isEnabled(),true);
+    assert.equal(await roleOptions.filter({hasText:"Learning center"}).isEnabled(),true);
+    await roleOptions.filter({hasText:"Parent"}).click();
+    await onboarding.getByRole("button",{name:"Continue"}).click();
+    await onboarding.getByRole("heading",{name:"Your parent profile"}).waitFor();
+    await onboarding.getByRole("button",{name:"Previous"}).click();
+    await roleOptions.filter({hasText:"Learning center"}).click();
+    await onboarding.getByRole("button",{name:"Continue"}).click();
+    await onboarding.getByRole("heading",{name:"Your learning center profile"}).waitFor();
+    await onboarding.getByRole("button",{name:"Previous"}).click();
     await roleOptions.filter({hasText:"Instructor"}).click();
     await onboarding.getByText(/instructor access request/i).first().waitFor();
     await onboarding.getByRole("button",{name:"Continue"}).click();

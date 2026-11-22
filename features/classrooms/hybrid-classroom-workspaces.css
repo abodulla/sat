@@ -380,3 +380,118 @@
 @media(prefers-reduced-motion:reduce){
   .student-classroom-detail *, .hybrid-classroom-landing *{scroll-behavior:auto!important;}
 }
+
+/* Instructor dashboard shortcuts use real role-allowed destinations,
+   not a numbered prototype workflow. */
+.role-layout.role-instructor .hybrid-instructor-action-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:11px;padding:2px 0 9px;
+}
+.role-layout.role-instructor .hybrid-instructor-action{
+  display:grid;gap:8px;align-content:start;text-align:left;
+  padding:17px;min-width:0;min-height:171px;
+  border-radius:13px;border:1px solid var(--v2-border);
+  background:var(--v2-subtle);color:var(--v2-foreground);
+  cursor:pointer;
+}
+.role-layout.role-instructor .hybrid-instructor-action:hover{
+  border-color:var(--v2-accent);
+  background:var(--v2-selection);
+  transform:translateY(-1px);
+}
+.role-layout.role-instructor .hybrid-instructor-action__icon{
+  width:36px;height:36px;display:grid;place-items:center;
+  border-radius:11px;background:var(--v2-selection);color:var(--v2-accent);
+}
+.role-layout.role-instructor .hybrid-instructor-action strong{
+  font-size:13px;font-weight:820;color:var(--v2-foreground);
+}
+.role-layout.role-instructor .hybrid-instructor-action p{
+  font-size:11px;line-height:1.6;color:var(--v2-muted);
+}
+.role-layout.role-instructor .hybrid-instructor-action>span:last-child{
+  display:flex;align-items:center;gap:5px;
+  margin-top:auto;color:var(--v2-accent);
+  font-size:11px;font-weight:790;
+}
+.role-layout.role-instructor .instructor-classroom-hero{
+  display:flex;align-items:center;justify-content:space-between;gap:19px;
+  padding:clamp(22px,3vw,32px);margin-bottom:19px;
+  background:linear-gradient(112deg,#193456,#285073 70%,#35618a);
+  border:1px solid #4b7299;border-radius:18px;color:#fff;
+}
+.instructor-classroom-hero>div:first-child{max-width:680px;}
+.instructor-classroom-hero>div:first-child>span{
+  font-size:10px;letter-spacing:1.4px;font-weight:840;color:#b1e2fa;
+}
+.instructor-classroom-hero h2{
+  font-size:clamp(23px,2.4vw,30px);font-weight:850;line-height:1.25;
+  color:#fff;margin:10px 0;
+}
+.instructor-classroom-hero p{font-size:12px;line-height:1.75;color:#d7e6f5;}
+.instructor-classroom-hero__status{
+  display:grid;gap:7px;flex:0 1 206px;
+  padding:16px;border-radius:13px;
+  border:1px solid #ffffff40;background:#ffffff18;
+}
+.instructor-classroom-hero__status strong{color:#fff;font-size:29px;}
+.instructor-classroom-hero__status span{font-size:11px;line-height:1.5;color:#dfeaf7;}
+.instructor-classroom-hero__status a{
+  color:#fff;text-decoration:underline;text-underline-offset:3px;
+  font-weight:750;font-size:11px;
+}
+.role-layout.role-instructor .instructor-classroom-metrics{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.role-layout.role-instructor .instructor-classroom-metrics .card{
+  background:var(--v2-surface);
+  border:1px solid var(--v2-border);border-radius:13px;
+}
+.role-layout.role-instructor .instructor-classroom-metrics .muted{font-size:11px;}
+.role-layout.role-instructor .instructor-classroom-metrics strong{
+  color:var(--v2-foreground);font-weight:850;
+}
+.role-layout.role-instructor .instructor-classroom-quick-nav{
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  padding:9px 10px;margin:18px 0;border:1px solid var(--v2-border);
+  border-radius:13px;background:var(--v2-surface);
+}
+.role-layout.role-instructor .instructor-classroom-quick-nav .classroom-quick-nav__label{
+  margin-right:7px;font-size:11px;font-weight:790;color:var(--v2-muted);
+}
+.role-layout.role-instructor .instructor-classroom-quick-nav>a{
+  text-decoration:none;min-height:34px;
+  display:inline-flex;align-items:center;
+  padding:7px 10px;border-radius:8px;font-size:11px;
+  font-weight:770;color:var(--v2-accent);
+  background:var(--v2-subtle);border:1px solid var(--v2-border);
+}
+.role-layout.role-instructor .instructor-classroom-quick-nav>a:hover{
+  background:var(--v2-selection);border-color:var(--v2-accent);
+}
+.role-layout.role-instructor .classroom-flow-section,
+.role-layout.role-instructor #classroom-gradebook,
+.role-layout.role-instructor #classroom-analytics{
+  scroll-margin-top:24px;
+}
+.role-layout.role-instructor .hybrid-instructor-action:focus-visible,
+.role-layout.role-instructor .instructor-classroom-quick-nav>a:focus-visible{
+  outline:3px solid var(--v2-accent);outline-offset:3px;
+}
+@media(max-width:960px){
+  .role-layout.role-instructor .instructor-classroom-metrics{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:640px){
+  .role-layout.role-instructor .hybrid-instructor-action-grid{
+    grid-template-columns:1fr;
+  }
+  .role-layout.role-instructor .instructor-classroom-hero{
+    flex-direction:column;align-items:stretch;
+  }
+  .instructor-classroom-hero__status{flex:auto;}
+}
+@media(prefers-reduced-motion:reduce){
+  .role-layout.role-instructor .hybrid-instructor-action:hover{transform:none;}
+}

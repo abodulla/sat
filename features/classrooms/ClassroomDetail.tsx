@@ -8,6 +8,7 @@ import { ClassroomFiles } from "./ClassroomFiles";
 import { ClassroomAnnouncements } from "./ClassroomAnnouncements";
 import { ClassroomCalendar } from "./ClassroomCalendar";
 import { ClassroomAttendance } from "./ClassroomAttendance";
+import { StudentClassroomDetail } from "./StudentClassroomDetail";
 import { ClassroomRubrics } from "./ClassroomRubrics";
 import { TeacherIntelligencePanel } from "./TeacherIntelligencePanel";
 import { TeacherGradebookPanel } from "./TeacherGradebookPanel";
@@ -158,6 +159,23 @@ export function ClassroomDetail({
     });
     return()=>cancelAnimationFrame(handle);
   },[room.id,room.role,review?.id]);
+  if(room.role==="student")return <StudentClassroomDetail
+    key={room.id}
+    room={room}
+    busy={busy}
+    onBack={()=>{setRoom(null);setReview(null);}}
+    onRefresh={refreshRoom}
+    onToast={onToast}
+    onStart={start}
+    review={review}
+    onReview={setReview}
+    leaderboardOptIn={leaderboardOptIn}
+    setLeaderboardOptIn={setLeaderboardOptIn}
+    alias={alias}
+    setAlias={setAlias}
+    focusAssignmentId={focusAssignmentId}
+    focusSection={focusSection}
+  />;
   return (
     <>
       <Head

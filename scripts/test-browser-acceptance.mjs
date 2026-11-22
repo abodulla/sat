@@ -109,7 +109,7 @@ export async function runSatBrowserAcceptance({
     });
     const teacher = await openAccount(teacherCookie);
     const admin = await openAccount(adminCookie,"admin");
-    await student.getByText("STUDENT / DIGITAL SAT",{exact:true}).waitFor();
+    await student.getByRole("heading",{name:/Welcome back,/}).waitFor();
     await teacher.getByText("INSTRUCTOR / SAT STUDIO",{exact:true}).waitFor();
     await admin.getByRole("heading",{name:"Platform control center"}).waitFor();
     await student.getByRole("heading",{name:"Your SAT workflow"}).waitFor();

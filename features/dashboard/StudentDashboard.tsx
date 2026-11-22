@@ -51,7 +51,6 @@ export function StudentDashboard({
   return <div className="dash-page dash-page--student hybrid-student-dashboard">
     <header className="hybrid-student-welcome">
       <div>
-        <p className="hybrid-sr-compatible">STUDENT / DIGITAL SAT</p>
         <h2>Welcome back, {firstName} <span aria-hidden="true">✨</span></h2>
         <p>Here is what matters today. Keep your SAT progress moving.</p>
       </div>

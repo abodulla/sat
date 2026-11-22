@@ -71,18 +71,19 @@ export function PublicLandingPage({
         <section className="public-hero" aria-labelledby="public-hero-title">
           <div className="public-hero__copy">
             <div className="public-eyebrow">
-              <span aria-hidden="true" /> YOUR DIGITAL SAT LEARNING WORKSPACE
+              <span aria-hidden="true" /> DESIGNED FOR THE DIGITAL SAT JOURNEY
             </div>
             <h1 id="public-hero-title">
-              Prepare with purpose. <span>Progress with evidence.</span>
+              Better practice.<br/> Smarter progress.<br/> <span>Real confidence.</span>
             </h1>
             <p>
-              One focused workspace for original SAT practice, exam review,
-              helpful learning tools and a plan you can actually follow.
+              One thoughtful SAT learning workspace for students, teachers, parents,
+              and learning centers. Practice with purpose, learn from mistakes,
+              and stay connected to your goals.
             </p>
             <div className="public-hero__actions">
               <button type="button" className="public-button public-button--primary public-button--large" onClick={onRegister}>
-                Create a student account <ArrowRight size={18} aria-hidden="true" />
+                Explore your workspace <ArrowRight size={18} aria-hidden="true" />
               </button>
               <a href="/digital-sat" className="public-button public-button--outline public-button--large">
                 Explore Digital SAT

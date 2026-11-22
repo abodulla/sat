@@ -1,0 +1,118 @@
+/*
+ * The approved Hybrid prototype's public homepage composition.
+ * All editorial sections and complete public routes stay intact.
+ * The backdrop / heading / product-card proportions mirror the original
+ * Midnight Intelligence design rather than introducing a second concept.
+ */
+.public-landing:not(.public-information-page) .public-hero {
+  position:relative;
+  isolation:isolate;
+  padding-block:clamp(60px,7.5vw,105px);
+  color:#fff;
+}
+.public-landing:not(.public-information-page) .public-hero::before {
+  content:"";
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:50%;
+  width:100vw;
+  transform:translateX(-50%);
+  background:linear-gradient(122deg,#111f42 0%,#253b6d 64%,#224d77 100%);
+  z-index:-1;
+}
+.public-landing:not(.public-information-page) .public-hero::after {
+  content:"";
+  width:480px;
+  height:480px;
+  position:absolute;
+  left:-240px;
+  top:-220px;
+  border:1px solid #ffffff17;
+  border-radius:50%;
+  box-shadow:0 0 0 72px #ffffff06,0 0 0 136px #ffffff03;
+  pointer-events:none;
+  z-index:-1;
+}
+.public-landing:not(.public-information-page) .public-hero__copy h1 {
+  max-width:780px;
+  font-size:clamp(42px,4.6vw,66px);
+  font-weight:850;
+  line-height:1.08;
+  letter-spacing:-2.2px;
+  color:#fff;
+}
+.public-landing:not(.public-information-page) .public-hero__copy h1 span {
+  background:linear-gradient(95deg,#91ccff,#83edc8);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.public-landing:not(.public-information-page) .public-eyebrow {
+  border:1px solid #ffffff30;
+  border-radius:999px;
+  padding:8px 11px;
+  color:#cbd8ff;
+  font-size:10px;
+  font-weight:750;
+  letter-spacing:.5px;
+}
+.public-landing:not(.public-information-page) .public-eyebrow>span {
+  width:6px;
+  height:6px;
+  background:#68d7b3;
+}
+.public-landing:not(.public-information-page) .public-hero__copy>p {
+  max-width:570px;
+  color:#b8c8e8;
+  font-size:14px;
+  line-height:1.8;
+}
+.public-landing:not(.public-information-page) .public-hero__trust {
+  color:#c8d7f1;
+}
+.public-landing:not(.public-information-page) .public-journey {
+  transform:rotate(1.2deg);
+  background:#fff;
+  color:#172744;
+  border:1px solid #dfe7f4;
+  border-radius:17px;
+  box-shadow:0 24px 65px #020c2540;
+}
+.public-landing:not(.public-information-page) .public-journey__bar {
+  background:#fff;
+  border-bottom:1px solid #e5eaf5;
+  color:#6b7d99;
+}
+.public-landing:not(.public-information-page) .public-journey__intro h2 {
+  color:#182b4c;
+}
+.public-landing:not(.public-information-page) .public-journey__steps li {
+  background:#f8faff;
+}
+.public-landing:not(.public-information-page) .public-journey__steps strong {
+  color:#1b2e4d;
+}
+.public-landing:not(.public-information-page) .public-section {
+  background:transparent;
+}
+.public-landing:not(.public-information-page) .public-hero .public-button--outline {
+  background:#ffffff12;
+  border-color:#ffffff45;
+  color:#fff;
+}
+.public-landing:not(.public-information-page) .public-hero .public-button--outline:hover {
+  background:#ffffff25;
+}
+@media(max-width:980px){
+  .public-landing:not(.public-information-page) .public-journey {transform:none;}
+}
+@media(max-width:640px){
+  .public-landing:not(.public-information-page) .public-hero__copy h1 {
+    letter-spacing:-1.4px;
+    font-size:clamp(36px,9vw,46px);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .public-landing:not(.public-information-page) .public-journey {transform:none;}
+}

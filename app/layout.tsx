@@ -6,6 +6,7 @@ import "@/features/study/concepts.css";
 import "@/features/exams/exams.css";
 import "@/features/classrooms/classrooms.css";
 import "@/features/classrooms/hybrid-classroom-workspaces.css";
+import "@/features/dashboard/instructor-professional.css";
 import "@/features/academy/tutor.css";
 import "@/features/academy/study-agent.css";
 import "@/features/studio/mission-control.css";

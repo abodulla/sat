@@ -20,8 +20,8 @@ export default function Studio() {
   // Public pages use normal links; deep links must still open the existing auth flow.
   useEffect(() => {
     const requestedEntry = new URLSearchParams(window.location.search).get("entry");
-    if (requestedEntry === "login" || requestedEntry === "register") {
-      setAuthMode(requestedEntry);
+    if (requestedEntry === "login" || requestedEntry === "register" || requestedEntry === "reset") {
+      setAuthMode(requestedEntry === "register" ? "register" : "login");
       setAuthPageOpen(true);
     }
   }, [setAuthMode]);

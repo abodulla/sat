@@ -27,6 +27,9 @@ export function useWorkspace({
   const [accountName, setAccountName] = useState("");
   const [data, setData] = useState<Data | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  // Public signup is student-only; an instructor choice creates a student
+  // account and submits a separate admin-reviewed access request.
+  const [onboardingRole, setOnboardingRole] = useState<"student"|"instructor">("student");
   const [authInput, setAuthInput] = useState<{
     name: string;
     email: string;
@@ -213,12 +216,24 @@ export function useWorkspace({
         data: Data;
         revision?: string;
       }>(`/api/auth/${authMode}`, "POST", authInput);
+      let successMessage = authMode === "register" ? "Student account created!" : "Welcome back!";
+      let staffRequestError = false;
+      if (authMode === "register" && onboardingRole === "instructor") {
+        try {
+          await req("/api/access-requests", "POST", {role:"instructor"});
+          successMessage = "Account created. Your instructor request is pending administrator approval.";
+        } catch {
+          staffRequestError = true;
+          successMessage = "Account created as a student. The instructor request could not be submitted; request instructor access from your workspace.";
+        }
+      }
       setAccountRole(result.user.role);
       setAccountName(result.user.name);
       hydrateCloudAccount(result.user.id, result.data, result.revision);
       onDashboard(result.user.role);
       localStorage.removeItem("sat-studio-mode-v2");
-      showToast(authMode === "register" ? "Account created!" : "Welcome back!");
+      setAuthInput({name:"",email:"",password:""});
+      showToast(successMessage,staffRequestError);
     } catch (e) {
       showToast((e as Error).message, true);
     } finally {
@@ -251,6 +266,7 @@ export function useWorkspace({
     setAccountRole(null);
     setAccountName("");
     setAuthMode("login");
+    setOnboardingRole("student");
     setAuthInput({
       name: "",
       email: "",
@@ -456,6 +472,8 @@ export function useWorkspace({
     setData,
     authMode,
     setAuthMode,
+    onboardingRole,
+    setOnboardingRole,
     authInput,
     setAuthInput,
     authBusy,

@@ -20,10 +20,15 @@ the application or claim sample data is a real user result.
    Calendar and Analytics from the new navigation.
 5. Open SAT Exams. Demonstrate the standalone exam workspace, split passage
    and response area, question map, review flags and server-confirmed saving.
-6. If authorized separate test accounts exist, demonstrate instructor classroom
+6. With authorized, isolated test accounts, demonstrate instructor classroom
    work and administrator approval workflows with their real permission checks.
-7. Explain that parent and center roles still require backend authorization,
-   consent, and hosted acceptance checks and are not yet production-complete.
+7. Demonstrate parent-to-student consent and center-to-instructor consent in
+   separate accounts. Before approval, linked progress/class summaries must
+   remain unavailable; revocation must remove future access.
+8. Revisit the student exam on desktop and a 390px viewport. Inspect the module
+   journey (break appears only in SAT-length attempts), question map, save
+   indicator, and the difference between safe exit/resume and confirmed discard.
+   Do not confuse a functioning review build with production verification.
 
 ## Presentation and release rules
 

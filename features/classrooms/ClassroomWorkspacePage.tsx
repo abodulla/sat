@@ -48,6 +48,7 @@ export function ClassroomWorkspacePage({screen,role,openClassroom,onToast,onOpen
   const [roomLoading,setRoomLoading]=useState(false);
   const [refreshVersion,setRefreshVersion]=useState(0);
   const [query,setQuery]=useState("");
+  const [assignmentFilter,setAssignmentFilter]=useState<"all"|"upcoming"|"past">("all");
   const owner=role==="instructor";
   const copy=COPY[screen];
 
@@ -99,9 +100,20 @@ export function ClassroomWorkspacePage({screen,role,openClassroom,onToast,onOpen
     setRoom(response.room);
   };
   const assignments=room?.assignments??[];
-  const matchedAssignments=assignments.filter(item=>
-    (item.title+" "+item.description+" "+item.kind+" "+item.section)
-      .toLowerCase().includes(query.trim().toLowerCase()));
+  const matchedAssignments=assignments.filter(item=>{
+    if(!(item.title+" "+item.description+" "+item.kind+" "+item.section)
+      .toLowerCase().includes(query.trim().toLowerCase()))return false;
+    if(!owner||assignmentFilter==="all")return true;
+    const due=item.dueAt?Date.parse(item.dueAt):NaN;
+    const isPast=Number.isFinite(due)&&due<Date.now();
+    return assignmentFilter==="past"?isPast:!isPast;
+  }).sort((a,b)=>{
+    const left=a.dueAt?Date.parse(a.dueAt):Infinity;
+    const right=b.dueAt?Date.parse(b.dueAt):Infinity;
+    const leftTime=Number.isFinite(left)?left:Infinity;
+    const rightTime=Number.isFinite(right)?right:Infinity;
+    return leftTime-rightTime||a.title.localeCompare(b.title);
+  });
   const members=room?.members.filter(item=>item.name.toLowerCase().includes(query.trim().toLowerCase()))??[];
   const ownRoom=list.find(item=>item.id===selectedId);
 
@@ -125,7 +137,7 @@ export function ClassroomWorkspacePage({screen,role,openClassroom,onToast,onOpen
       <label className="field" htmlFor="role-classroom-selection">
         <span>Approved classroom</span>
         <select id="role-classroom-selection" value={selectedId} disabled={listLoading||list.length===0}
-          onChange={event=>{setQuery("");setSelectedId(event.target.value);}}>
+          onChange={event=>{setQuery("");setAssignmentFilter("all");setSelectedId(event.target.value);}}>
           {list.length?list.map(item=><option key={item.id} value={item.id}>{item.name}</option>):
             <option value="">No classrooms</option>}
         </select>
@@ -149,12 +161,30 @@ export function ClassroomWorkspacePage({screen,role,openClassroom,onToast,onOpen
     {roomLoading&&<p role="status" className="card role-operation-status">Loading classroom data…</p>}
     {roomError&&<p role="alert" className="dash-warning">{roomError}</p>}
     {room&&<div className="role-operation-content">
-      <div className="role-operation-metrics">
+      {owner&&(room.pendingMembers??[]).length>0&&screen!=="students"&&
+        <div className="instructor-operation-attention" role="status">
+          <div><strong>{room.pendingMembers!.length} enrollment request{room.pendingMembers!.length===1?"":"s"} awaiting review</strong>
+            <p>Only approved students can view SAT assignments and classroom resources.</p></div>
+          <button type="button" className="btn secondary small"
+            onClick={()=>openClassroom(room.id,undefined,"enrollment")}>
+            Review members <ArrowRight size={14}/>
+          </button>
+        </div>}
+      {owner?<div className="role-operation-metrics instructor-operation-metrics">
+        <div className="card instructor-operation-classroom-card">
+          <span>CURRENT CLASSROOM</span><strong>{room.name}</strong>
+        </div>
+        <div className="card"><span>Enrolled students</span><strong>{room.members.length}</strong></div>
+        <div className="card"><span>Published activities</span><strong>{room.assignments.length}</strong></div>
+        <div className="card"><span>Recorded submissions</span><strong>{room.submissions.length}</strong></div>
+        <div className="card"><span>Needing feedback</span><strong>{
+          room.submissions.filter(item=>!item.teacherFeedback&&!item.teacherRubric).length
+        }</strong></div>
+      </div>:<div className="role-operation-metrics">
         <div className="card"><span>Classroom</span><strong>{room.name}</strong></div>
         <div className="card"><span>Published activities</span><strong>{room.assignments.length}</strong></div>
-        <div className="card"><span>{owner?"Approved students":"My submissions"}</span>
-          <strong>{owner?room.members.length:room.submissions.length}</strong></div>
-      </div>
+        <div className="card"><span>My submissions</span><strong>{room.submissions.length}</strong></div>
+      </div>}
 
       {screen==="students"&&owner&&<>
         <div className="role-operation-section-head">
@@ -176,13 +206,29 @@ export function ClassroomWorkspacePage({screen,role,openClassroom,onToast,onOpen
             value={query} onChange={event=>setQuery(event.target.value)}/>
         </label>
         {members.length?<div className="role-operation-cards">
-          {members.map(member=><article className="card role-operation-row" key={member.id}>
-            <span className="role-operation-avatar" aria-hidden="true">{member.name.slice(0,2).toUpperCase()}</span>
-            <div><strong>{member.name}</strong><small>Joined {formatDate(member.joinedAt)}</small></div>
-            <button className="btn secondary small" onClick={()=>openClassroom(room.id,undefined,"gradebook")}>
-              Gradebook <ArrowRight size={14}/>
-            </button>
-          </article>)}
+          {members.map(member=>{
+            const submitted=room.submissions.filter(item=>item.studentId===member.id);
+            const total=submitted.reduce((sum,item)=>sum+item.total,0);
+            const correct=submitted.reduce((sum,item)=>sum+item.correct,0);
+            const accuracy=total>0?Math.round(correct/total*100):null;
+            return <article className="card role-operation-row instructor-student-record" key={member.id}>
+              <span className="role-operation-avatar" aria-hidden="true">{member.name.slice(0,2).toUpperCase()}</span>
+              <div className="instructor-student-record__identity">
+                <strong>{member.name}</strong>
+                <small>Joined {formatDate(member.joinedAt)}</small>
+              </div>
+              <div className="instructor-student-record__performance">
+                <strong>{submitted.length}</strong><small>Submissions</small>
+              </div>
+              <div className="instructor-student-record__performance">
+                <strong>{accuracy===null?"—":accuracy+"%"}</strong>
+                <small>{accuracy===null?"No graded work":"Question accuracy"}</small>
+              </div>
+              <button type="button" className="btn secondary small" onClick={()=>openClassroom(room.id,undefined,"gradebook")}>
+                Open gradebook <ArrowRight size={14}/>
+              </button>
+            </article>;
+          })}
         </div>:<p className="card role-operation-status">{query?"No matching students.":"No approved students yet."}</p>}
       </>}
 
@@ -195,11 +241,20 @@ export function ClassroomWorkspacePage({screen,role,openClassroom,onToast,onOpen
             <ClipboardCheck size={16}/> Create assignment
           </button>}
         </div>
-        <label className="role-operation-search"><Search size={16}/>
-          <input placeholder="Search assignments" aria-label="Search assignments"
-            value={query} onChange={event=>setQuery(event.target.value)}/>
-        </label>
-        <div className="role-operation-cards">
+        <div className="instructor-operation-filter-row">
+          <label className="role-operation-search"><Search size={16}/>
+            <input placeholder="Search assignments" aria-label="Search assignments"
+              value={query} onChange={event=>setQuery(event.target.value)}/>
+          </label>
+          {owner&&<div className="instructor-operation-filters" role="group" aria-label="Assignment deadline filter">
+            {([["all","All"],["upcoming","Open / no deadline"],["past","Past due"]] as const).map(([value,label])=>
+              <button type="button" key={value} aria-pressed={assignmentFilter===value}
+                className={assignmentFilter===value?"is-active":""} onClick={()=>setAssignmentFilter(value)}>
+                {label}
+              </button>)}
+          </div>}
+        </div>
+        <div className="role-operation-cards instructor-assignment-records">
           {matchedAssignments.map(item=>{
             const sent=room.submissions.filter(record=>record.assignmentId===item.id);
             const mine=owner?null:sent[0];
@@ -212,7 +267,7 @@ export function ClassroomWorkspacePage({screen,role,openClassroom,onToast,onOpen
               <h3>{item.title}</h3><p>{item.description||"SAT classroom practice"}</p>
               <div className="role-operation-meta">
                 <span><CalendarDays size={14}/> {formatDate(item.dueAt)}</span>
-                <span>{owner?String(sent.length)+" submissions":mine
+                <span>{owner?`${sent.length} submission${sent.length===1?"":"s"} · ${room.members.length} enrolled`:mine
                   ?String(mine.correct)+"/"+String(mine.total)+" correct · Submitted"
                   :expired?"Past due":"Not submitted"}</span>
               </div>
@@ -223,7 +278,7 @@ export function ClassroomWorkspacePage({screen,role,openClassroom,onToast,onOpen
             </article>;
           })}
           {!matchedAssignments.length&&<p className="card role-operation-status">
-            {query?"No matches found.":owner
+            {query||assignmentFilter!=="all"?"No activities match these filters.":owner
               ?"No published assignments yet. Open this classroom to create one."
               :"No assignments published by this teacher yet."}
           </p>}

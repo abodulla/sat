@@ -12,6 +12,9 @@ import { AdminUsersPanel } from "@/features/admin/AdminUsersPanel";
 import { AdminOperationsPage } from "@/features/admin/AdminOperationsPage";
 import { ClassroomWorkspacePage } from "@/features/classrooms/ClassroomWorkspacePage";
 import { TeacherQuestionBankPage } from "@/features/classrooms/TeacherQuestionBankPage";
+import { IncomingConnections } from "@/features/connections/IncomingConnections";
+import { ParentWorkspace } from "@/features/parent/ParentWorkspace";
+import { CenterWorkspace } from "@/features/center/CenterWorkspace";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import { AddTestView } from "@/features/studio/views/AddTestView";
 import { CalculatorView } from "@/features/studio/views/CalculatorView";
@@ -77,7 +80,13 @@ export function WorkspacePageContent({
                   ?<AdminDashboard navigate={navigate}/>
                   :accountRole==="instructor"
                     ?<InstructorDashboard navigate={navigate} openClassroom={controller.openClassroom}/>
-                    :<StudentDashboard {...viewProps}/>) }
+                    :accountRole==="parent"
+                      ?<ParentWorkspace screen="overview" name={controller.accountName}
+                        navigate={navigate} onToast={controller.showToast}/>
+                      :accountRole==="center"
+                        ?<CenterWorkspace screen="overview" name={controller.accountName}
+                          navigate={navigate} onToast={controller.showToast}/>
+                        :<StudentDashboard {...viewProps}/>) }
                 {page === "admin-users" && accountRole==="admin" && <AdminUsersPanel/>}
                 {page === "admin-approvals" && accountRole==="admin" && <AdminOperationsPage screen="approvals"/>}
                 {page === "admin-activity" && accountRole==="admin" && <AdminOperationsPage screen="activity"/>}
@@ -94,8 +103,26 @@ export function WorkspacePageContent({
                   <ClassroomWorkspacePage screen="analytics" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
                 {page === "instructor-calendar" && accountRole==="instructor" &&
                   <ClassroomWorkspacePage screen="calendar" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
-                {page === "student-assignments" && accountRole!=="admin" && accountRole!=="instructor" &&
+                {page === "student-assignments" && accountRole==="student" &&
                   <ClassroomWorkspacePage screen="my-assignments" role="student" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
+                {page === "student-parent-access" && accountRole==="student" &&
+                  <IncomingConnections kind="parent" onToast={controller.showToast}/>}
+                {page === "instructor-centers" && accountRole==="instructor" &&
+                  <IncomingConnections kind="center" onToast={controller.showToast}/>}
+                {accountRole==="parent" && page==="parent-children" &&
+                  <ParentWorkspace screen="children" name={controller.accountName} navigate={navigate} onToast={controller.showToast}/>}
+                {accountRole==="parent" && page==="parent-progress" &&
+                  <ParentWorkspace screen="progress" name={controller.accountName} navigate={navigate} onToast={controller.showToast}/>}
+                {accountRole==="parent" && page==="parent-calendar" &&
+                  <ParentWorkspace screen="calendar" name={controller.accountName} navigate={navigate} onToast={controller.showToast}/>}
+                {accountRole==="center" && page==="center-instructors" &&
+                  <CenterWorkspace screen="instructors" name={controller.accountName} navigate={navigate} onToast={controller.showToast}/>}
+                {accountRole==="center" && page==="center-classrooms" &&
+                  <CenterWorkspace screen="classrooms" name={controller.accountName} navigate={navigate} onToast={controller.showToast}/>}
+                {accountRole==="center" && page==="center-performance" &&
+                  <CenterWorkspace screen="performance" name={controller.accountName} navigate={navigate} onToast={controller.showToast}/>}
+                {accountRole==="center" && page==="center-calendar" &&
+                  <CenterWorkspace screen="calendar" name={controller.accountName} navigate={navigate} onToast={controller.showToast}/>}
 
                 {page === "add-test" && <AddTestView {...viewProps} />}
                 {page === "history" && <HistoryView {...viewProps} />}

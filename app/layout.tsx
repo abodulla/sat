@@ -6,7 +6,6 @@ import "@/features/study/concepts.css";
 import "@/features/exams/exams.css";
 import "@/features/classrooms/classrooms.css";
 import "@/features/classrooms/hybrid-classroom-workspaces.css";
-import "@/features/dashboard/instructor-professional.css";
 import "@/features/academy/tutor.css";
 import "@/features/academy/study-agent.css";
 import "@/features/studio/mission-control.css";
@@ -28,6 +27,7 @@ import "@/features/workflows/family-center.css";
 import "@/features/exams/exam-session-v3.css";
 import "@/features/dashboard/student-layout-v3.css";
 import "@/features/exams/exam-catalog-v3.css";
+import "@/features/dashboard/instructor-professional.css";
 export const metadata: Metadata = {
   title: "SAT Studio | Intelligent SAT Preparation",
   description:

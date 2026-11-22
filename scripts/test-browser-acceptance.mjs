@@ -39,7 +39,7 @@ export async function runSatBrowserAcceptance({
     await page.goto("/?entry=login", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Welcome back" }).waitFor();
     await page.getByLabel("Email address").fill(email);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password",{exact:true}).fill(password);
     await page.getByRole("button", { name: "Sign in to your workspace" }).click();
     await page.getByRole("button", { name: "My Classrooms", exact: true }).waitFor();
     return page;
@@ -746,7 +746,7 @@ export async function runSatBrowserAcceptance({
         JSON.stringify(logoutNetwork.slice(-10)));
     }
     await student.getByLabel("Email address").fill(studentEmail);
-    await student.getByLabel("Password").fill(studentPassword);
+    await student.getByLabel("Password",{exact:true}).fill(studentPassword);
     await student.getByRole("button", { name: "Sign in to your workspace" }).click();
     await student.getByRole("button", { name: "Overview", exact: true }).waitFor();
     await student.getByRole("button", { name: "SAT Exams", exact: true }).click();

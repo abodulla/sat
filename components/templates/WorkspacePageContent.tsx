@@ -97,17 +97,17 @@ export function WorkspacePageContent({
                 {page === "instructor-question-bank" && accountRole==="instructor" &&
                   <TeacherQuestionBankPage onToast={controller.showToast}/>}
                 {page === "instructor-students" && accountRole==="instructor" &&
-                  <ClassroomWorkspacePage screen="students" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
+                  <ClassroomWorkspacePage screen="students" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")} onNavigate={navigate}/>}
                 {page === "instructor-assignments" && accountRole==="instructor" &&
-                  <ClassroomWorkspacePage screen="assignments" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
+                  <ClassroomWorkspacePage screen="assignments" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")} onNavigate={navigate}/>}
                 {page === "instructor-gradebook" && accountRole==="instructor" &&
-                  <ClassroomWorkspacePage screen="gradebook" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
+                  <ClassroomWorkspacePage screen="gradebook" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")} onNavigate={navigate}/>}
                 {page === "instructor-analytics" && accountRole==="instructor" &&
-                  <ClassroomWorkspacePage screen="analytics" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
+                  <ClassroomWorkspacePage screen="analytics" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")} onNavigate={navigate}/>}
                 {page === "instructor-calendar" && accountRole==="instructor" &&
-                  <ClassroomWorkspacePage screen="calendar" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
+                  <ClassroomWorkspacePage screen="calendar" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")} onNavigate={navigate}/>}
                 {page === "student-assignments" && accountRole==="student" &&
-                  <ClassroomWorkspacePage screen="my-assignments" role="student" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
+                  <ClassroomWorkspacePage screen="my-assignments" role="student" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")} onNavigate={navigate}/>}
                 {page === "student-parent-access" && accountRole==="student" &&
                   <IncomingConnections kind="parent" onToast={controller.showToast}/>}
                 {page === "instructor-centers" && accountRole==="instructor" &&

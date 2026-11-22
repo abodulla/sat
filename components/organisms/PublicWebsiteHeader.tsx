@@ -2,7 +2,7 @@
 
 import { ArrowRight, Menu } from "lucide-react";
 import { Brand } from "@/components/atoms/Brand";
-import { PUBLIC_NAVIGATION } from "@/features/marketing/publicContent";
+import { PUBLIC_NAVIGATION } from "@/features/marketing/navigation";
 
 type PublicWebsiteHeaderProps = {
   activePath?: string;

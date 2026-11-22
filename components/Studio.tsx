@@ -4,7 +4,7 @@ import { WorkspaceSidebar } from "@/components/organisms/WorkspaceSidebar";
 import { WorkspaceTopbar } from "@/components/organisms/WorkspaceTopbar";
 import { WorkspacePageContent } from "@/components/templates/WorkspacePageContent";
 import { PublicLandingPage } from "@/components/templates/PublicLandingPage";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useWorkspaceTheme } from "@/features/dashboard/hooks/useWorkspaceTheme";
 
 import { useStudioController } from "@/features/studio/useStudioController";
@@ -15,6 +15,16 @@ export default function Studio() {
   const [authPageOpen, setAuthPageOpen] = useState(false);
   const { theme, toggleTheme } = useWorkspaceTheme();
   const { mode, data, toastMessage, accountRole } = controller;
+  const { setAuthMode } = controller;
+
+  // Public pages use normal links; deep links must still open the existing auth flow.
+  useEffect(() => {
+    const requestedEntry = new URLSearchParams(window.location.search).get("entry");
+    if (requestedEntry === "login" || requestedEntry === "register") {
+      setAuthMode(requestedEntry);
+      setAuthPageOpen(true);
+    }
+  }, [setAuthMode]);
   if (mode === "loading")
     return (
       <div className="boot">
@@ -39,7 +49,17 @@ export default function Studio() {
     );
   }
   if (mode === "auth" || !data) {
-    return <AuthView {...controller} onBackToHome={() => setAuthPageOpen(false)} />;
+    return (
+      <AuthView
+        {...controller}
+        onBackToHome={() => {
+          setAuthPageOpen(false);
+          if (window.location.search.includes("entry=")) {
+            window.history.replaceState(null, "", "/");
+          }
+        }}
+      />
+    );
   }
 
   return (

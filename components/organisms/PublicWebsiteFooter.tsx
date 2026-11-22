@@ -1,5 +1,5 @@
 import { Brand } from "@/components/atoms/Brand";
-import { PUBLIC_NAVIGATION } from "@/features/marketing/publicContent";
+import { PUBLIC_NAVIGATION } from "@/features/marketing/navigation";
 
 export function PublicWebsiteFooter() {
   return (

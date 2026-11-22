@@ -15,7 +15,8 @@ import {
   Target,
   Users,
 } from "lucide-react";
-import { Brand } from "@/components/atoms/Brand";
+import { PublicWebsiteHeader } from "@/components/organisms/PublicWebsiteHeader";
+import { PublicWebsiteFooter } from "@/components/organisms/PublicWebsiteFooter";
 import { PublicFeatureCard } from "@/components/molecules/PublicFeatureCard";
 
 type PublicLandingPageProps = {
@@ -65,27 +66,7 @@ export function PublicLandingPage({
   return (
     <div className="public-landing" id="home">
       <a className="public-skip" href="#public-main">Skip to main content</a>
-      <header className="public-header">
-        <div className="public-header__inner">
-          <Brand />
-          <nav aria-label="Public website">
-            <a href="#digital-sat">Digital SAT</a>
-            <a href="#students">Students</a>
-            <a href="#teachers">Teachers</a>
-            <a href="#families">Parents & centers</a>
-            <a href="#resources">Resources</a>
-          </nav>
-          <div className="public-header__actions">
-            <button type="button" className="public-button public-button--quiet" onClick={onSignIn}>
-              Sign in
-            </button>
-            <button type="button" className="public-button public-button--primary" onClick={onRegister}>
-              Get started <ArrowRight size={15} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </header>
-
+      <PublicWebsiteHeader onSignIn={onSignIn} onRegister={onRegister} />
       <main id="public-main" className="public-main">
         <section className="public-hero" aria-labelledby="public-hero-title">
           <div className="public-hero__copy">
@@ -103,7 +84,7 @@ export function PublicLandingPage({
               <button type="button" className="public-button public-button--primary public-button--large" onClick={onRegister}>
                 Create a student account <ArrowRight size={18} aria-hidden="true" />
               </button>
-              <a href="#digital-sat" className="public-button public-button--outline public-button--large">
+              <a href="/digital-sat" className="public-button public-button--outline public-button--large">
                 Explore Digital SAT
               </a>
             </div>
@@ -225,6 +206,27 @@ export function PublicLandingPage({
           </div>
         </section>
 
+        <section className="public-about-spotlight" id="about-studio" aria-labelledby="public-about-title">
+          <div className="public-about-spotlight__copy">
+            <span className="public-kicker">ABOUT SAT STUDIO</span>
+            <h2 id="public-about-title">A clearer way to prepare, practice and improve.</h2>
+            <p>
+              SAT Studio is an independent educational project designed to bring
+              original SAT-style practice, thoughtful feedback and useful study
+              planning into one connected workspace. We are building it for
+              students and educators who value clarity over clutter.
+            </p>
+            <a className="public-button public-button--outline" href="/about">
+              Learn about SAT Studio <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          </div>
+          <div className="public-about-spotlight__principles" aria-label="SAT Studio principles">
+            <div><strong>Learn from real work</strong><span>No fabricated scores, progress or classroom activity.</span></div>
+            <div><strong>Keep study personal</strong><span>Role-specific spaces and carefully scoped information.</span></div>
+            <div><strong>Build for long-term quality</strong><span>Readable code, accessible screens and verified releases.</span></div>
+          </div>
+        </section>
+
         <section className="public-end" id="resources">
           <div>
             <span className="public-kicker">READY TO BEGIN?</span>
@@ -242,11 +244,7 @@ export function PublicLandingPage({
         </section>
       </main>
 
-      <footer className="public-footer">
-        <Brand />
-        <p>Independent SAT preparation software. Not affiliated with or endorsed by College Board.</p>
-        <span>© {new Date().getFullYear()} SAT Studio</span>
-      </footer>
+      <PublicWebsiteFooter />
     </div>
   );
 }

@@ -44,15 +44,6 @@ export type PublicContentPage = {
   related: readonly PublicPageKey[];
 };
 
-export const PUBLIC_NAVIGATION: ReadonlyArray<{ href: string; label: string }> = [
-  { href: "/digital-sat", label: "Digital SAT" },
-  { href: "/students", label: "Students" },
-  { href: "/teachers", label: "Teachers" },
-  { href: "/families", label: "Parents & centers" },
-  { href: "/resources", label: "Resources" },
-  { href: "/about", label: "About" },
-];
-
 export function isPublicPageKey(value: string): value is PublicPageKey {
   return (PUBLIC_PAGE_KEYS as readonly string[]).includes(value);
 }

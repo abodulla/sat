@@ -9,7 +9,8 @@ export function upgradeLegacyAccountRole<T extends { role?: AccountRole }>(
   inferredRole: "student" | "instructor",
 ): { result: T; next?: T } {
   if (!account) throw new Error("This account no longer exists.");
-  if (account.role === "student" || account.role === "instructor")
+  if (account.role === "student" || account.role === "instructor" ||
+      account.role === "parent" || account.role === "center")
     return { result: account };
   // Old persisted "admin" flags have no authority; administrative grants
   // are resolved independently from trusted server-side records.

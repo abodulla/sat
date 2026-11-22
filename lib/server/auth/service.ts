@@ -39,10 +39,10 @@ export async function authenticate(
     if (name.length < 2 || name.length > 60)
       return reject("Name must contain 2–60 characters.");
     const role = requestedRole(input.role);
-    if (role !== "student")
-      return reject("Only student accounts can be created publicly. Contact an administrator for instructor access.", 403);
+    if (role !== "student" && role !== "parent" && role !== "center")
+      return reject("Public registration is available for students, parents and learning centers. Instructors require administrator approval.", 403);
     const preferredExam = parseExamTrack(input.preferredExam ?? "sat");
-    if (!preferredExam) return reject("Only SAT student registration is currently available.");
+    if (!preferredExam) return reject("Only SAT registration is currently available.");
     const id = randomId();
     const account: Account = {
       id,

@@ -24,8 +24,8 @@ const ROLE_OPTIONS:readonly {
 }[] = [
   {id:"student",title:"Student",description:"Study and prepare for the SAT",available:true,icon:<GraduationCap size={20}/>},
   {id:"instructor",title:"Instructor",description:"Teach SAT students (approval required)",available:true,icon:<BookOpen size={20}/>},
-  {id:"parent",title:"Parent",description:"Support a learner (coming later)",available:false,icon:<Users size={20}/>},
-  {id:"center",title:"Learning center",description:"Manage an organization (coming later)",available:false,icon:<Building2 size={20}/>},
+  {id:"parent",title:"Parent",description:"Connect with a learner after their approval",available:true,icon:<Users size={20}/>},
+  {id:"center",title:"Learning center",description:"Invite approved instructors to your center",available:true,icon:<Building2 size={20}/>},
 ];
 
 function AuthFeature({icon,title,description}:{
@@ -235,7 +235,7 @@ export function AuthView({
                   {ROLE_OPTIONS.map(role=><button key={role.id} type="button"
                     disabled={!role.available} aria-pressed={onboardingRole===role.id}
                     className={`hybrid-auth-role-option ${onboardingRole===role.id?"is-selected":""}`}
-                    onClick={()=>{if(role.id==="student"||role.id==="instructor")setOnboardingRole(role.id);}}>
+                    onClick={()=>setOnboardingRole(role.id)}>
                     <span className="hybrid-auth-role-icon" aria-hidden="true">{role.icon}</span>
                     <span><strong>{role.title}</strong><small>{role.description}</small></span>
                     {!role.available&&<em>Planned</em>}
@@ -249,7 +249,9 @@ export function AuthView({
               </>}
 
               {signupStep===1&&<>
-                <h3>{onboardingRole==="instructor"?"Your instructor profile":"Your student profile"}</h3>
+                <h3>{onboardingRole==="instructor"?"Your instructor profile":
+                  onboardingRole==="parent"?"Your parent profile":
+                  onboardingRole==="center"?"Your learning center profile":"Your student profile"}</h3>
                 <p className="hybrid-auth-step-copy">These details identify your account.
                   You can edit your display name in workspace settings later.</p>
                 <div className="field"><label htmlFor="auth-name">Your name</label>
@@ -281,7 +283,11 @@ export function AuthView({
                 <p className="hybrid-auth-info">
                   {onboardingRole==="instructor"
                     ?"Instructor privileges require a separate administrator approval. Your account starts without teaching access."
-                    :"Your personal SAT results and study data belong to your own workspace."}
+                    :onboardingRole==="parent"
+                      ?"A student's permission is required before progress is shared."
+                      :onboardingRole==="center"
+                        ?"Instructors must approve invitations before class summaries are visible."
+                        :"Your personal SAT results and study data belong to your own workspace."}
                 </p>
               </>}
 

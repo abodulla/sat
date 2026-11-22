@@ -30,7 +30,7 @@ export function useWorkspace({
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   // Public signup is student-only; an instructor choice creates a student
   // account and submits a separate admin-reviewed access request.
-  const [onboardingRole, setOnboardingRole] = useState<"student"|"instructor">("student");
+  const [onboardingRole, setOnboardingRole] = useState<"student"|"instructor"|"parent"|"center">("student");
   const [authInput, setAuthInput] = useState<{
     name: string;
     email: string;
@@ -216,8 +216,14 @@ export function useWorkspace({
         user: { id: string; name: string; role: AccountRole };
         data: Data;
         revision?: string;
-      }>(`/api/auth/${authMode}`, "POST", authInput);
-      let successMessage = authMode === "register" ? "Student account created!" : "Welcome back!";
+      }>(`/api/auth/${authMode}`, "POST",
+        authMode === "register"
+          ? {...authInput,role:onboardingRole==="instructor"?"student":onboardingRole}
+          : authInput);
+      let successMessage = authMode === "register"
+        ? (onboardingRole==="parent"?"Parent account created.":
+            onboardingRole==="center"?"Learning center account created.":"Account created.")
+        : "Welcome back!";
       let staffRequestError = false;
       if (authMode === "register" && onboardingRole === "instructor") {
         try {

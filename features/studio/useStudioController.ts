@@ -99,7 +99,7 @@ export function useStudioController() {
   } = useWorkspace({
     showToast,
     onDashboard: (role: AccountRole | null) => {
-      if (role === "admin" || role === "instructor") {
+      if (role === "admin" || role === "instructor" || role === "parent" || role === "center") {
         setActiveTrack(null);
         setPage("dashboard");
       } else {

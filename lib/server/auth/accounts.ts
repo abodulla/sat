@@ -46,7 +46,8 @@ export async function resolvedAccountRole(account: Account): Promise<AccountRole
 }
 /** Upgrade pre-role accounts in place. All existing scores and class records remain untouched. */
 export async function ensureAccountRole(account: Account): Promise<Account> {
-  if (account.role === "student" || account.role === "instructor")
+  if (account.role === "student" || account.role === "instructor" ||
+      account.role === "parent" || account.role === "center")
     return account;
   const ids = (await kvGet<string[]>(`academy-index:${account.id}`)) ?? [];
   const rooms = await Promise.all(

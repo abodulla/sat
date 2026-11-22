@@ -15,7 +15,9 @@ export function WorkspaceSidebar({controller,data,onCollapse}:{
     accountRole,accountName,logout}=controller;
   const name=accountName||data.name;
   const roleName=accountRole==="admin"?"Administrator workspace":
-    accountRole==="instructor"?"Instructor workspace":"Student workspace";
+    accountRole==="instructor"?"Instructor workspace":
+    accountRole==="parent"?"Parent workspace":
+    accountRole==="center"?"Learning center workspace":"Student workspace";
   return <aside id="workspace-navigation" className={`sidebar ${mobileOpen?"open":""}`}
     aria-label="Workspace sidebar">
     <div className="hybrid-sidebar-brand">
@@ -44,9 +46,13 @@ export function WorkspaceSidebar({controller,data,onCollapse}:{
     <div className="sidebar-bottom">
       <div className="hybrid-sidebar-support">
         <small>SAT STUDIO</small>
-        <strong>{accountRole==="student"?"Your next step, made clear.":accountRole==="instructor"?"Your teaching space.":"Platform oversight."}</strong>
+        <strong>{accountRole==="student"?"Your next step, made clear.":accountRole==="instructor"?"Your teaching space.":
+          accountRole==="parent"?"Support with permission.":
+          accountRole==="center"?"Your center at a glance.":"Platform oversight."}</strong>
         <p>{accountRole==="student"?"Keep practice, learning and your study plan connected.":
-          accountRole==="instructor"?"Classes, assignments and feedback together.":"Privacy and permission controls."}</p>
+          accountRole==="instructor"?"Classes, assignments and feedback together.":
+          accountRole==="parent"?"See progress only when your student agrees.":
+          accountRole==="center"?"Invitations, instructors and class summaries.":"Privacy and permission controls."}</p>
       </div>
       {accountRole==="student"&&<div className="hybrid-sidebar-goal">
         <div>Target score <strong>{fmt(data.target)}</strong></div>

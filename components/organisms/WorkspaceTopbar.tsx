@@ -15,7 +15,8 @@ export function WorkspaceTopbar({controller,sidebarExpanded,onToggleSidebar,them
 }){
   const {mode,mobileOpen,setMobileOpen,page,navigate,activeTrack,accountRole,
     accountName,saving,cloudSaveError,cloudConflict}=controller;
-  const role=accountRole==="admin"?"Admin":accountRole==="instructor"?"Instructor":"Student";
+  const role=accountRole==="admin"?"Admin":accountRole==="instructor"?"Instructor":
+    accountRole==="parent"?"Parent":accountRole==="center"?"Center":"Student";
   return <header className="topbar">
     <div className="hybrid-topbar-title">
       <button type="button" className="mobile-menu" onClick={()=>setMobileOpen(v=>!v)}

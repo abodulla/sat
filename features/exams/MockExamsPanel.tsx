@@ -18,6 +18,7 @@ import type { Data, ReviewItem } from "@/lib/core";
 import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES, adaptivePracticeRoute } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
 import { ExamSessionHeader } from "./ExamSessionHeader";
+import { ExamJourney } from "./ExamJourney";
 import { ExamResultsOverview,type StudentNextPage } from "./ExamResultsOverview";
 import { ExamMathToolbox, type ExamToolTab } from "./ExamMathToolbox";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
@@ -49,6 +50,16 @@ export function MockExamsPanel(props: Props) {
   const controller = useMockExam(props);
   const { exam, busy, error, remaining, breakRemaining, selectedResult, recovery, saveState } = controller;
   const module = exam?.module;
+  const leaveKeepingAttempt = () => {
+    if (saveState.pending > 0 || saveState.failed > 0) {
+      props.onToast(
+        "Your latest answer edits have not been confirmed. Retry saving before leaving the exam.",
+        true,
+      );
+      return;
+    }
+    props.onLeaveExamView?.();
+  };
   // The exam service is authoritative when there is no unresolved browser
   // recovery choice. The workspace snapshot may lag a confirmed answer.
   const visibleAnswers = recovery
@@ -74,6 +85,14 @@ export function MockExamsPanel(props: Props) {
     setMathTool(null);
     setShowInstructions(false);
   },[moduleKey]);
+  useEffect(() => {
+    if (!navigatorOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNavigatorOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [navigatorOpen]);
   const showingSubmitReview=moduleKey!==null &&
     submissionReviewKey===moduleKey && remaining>0;
   const resultItems=selectedResult?.modules.flatMap(item=>item.review)??[];
@@ -226,11 +245,11 @@ export function MockExamsPanel(props: Props) {
           onToggleClock={()=>setClockVisible(value=>!value)}
           onMathTool={setMathTool}
           onInstructions={()=>setShowInstructions(value=>!value)}
-          onExit={()=>{if(saveState.pending>0||saveState.failed>0){
-            props.onToast("Your latest answer edits have not been confirmed. Retry saving before leaving the exam.",true);
-            return;
-          }
-          props.onLeaveExamView?.();}}
+          onExit={leaveKeepingAttempt}
+        />
+        <ExamJourney
+          moduleIndex={exam?.moduleIndex ?? 0}
+          isBreak={Boolean(exam?.breakUntil && !module)}
         />
         {mathTool&&module?.section==="math"&&<ExamMathToolbox
           tab={mathTool} onChange={setMathTool} onClose={()=>setMathTool(null)}/>}
@@ -311,9 +330,14 @@ export function MockExamsPanel(props: Props) {
                 ? "The break is enforced by the server. You can safely reload this page."
                 : "The break is complete. Continue when you are ready; your Math clock has not started yet."}
             </Note>
-            <button className="btn-link" onClick={controller.discard}>
-              Leave this mock exam
-            </button>
+            <div className="exam-session-end-actions">
+              <button type="button" className="btn secondary" onClick={leaveKeepingAttempt}>
+                Exit to workspace (keep attempt)
+              </button>
+              <button type="button" className="btn-link" onClick={controller.discard}>
+                Discard this attempt
+              </button>
+            </div>
           </section>
         ) : !module ? (
           <section className="card">
@@ -368,7 +392,7 @@ export function MockExamsPanel(props: Props) {
               aria-label="Exam questions"
             >
               {module.questions.map((q, index) => {
-                const answered=isAnsweredExamQuestion(q,data.activeExam?.answers[q.id]);
+                const answered=isAnsweredExamQuestion(q,visibleAnswers[q.id]);
                 const flagged=flaggedIds.includes(q.id);
                 return <button type="button" key={q.id}
                   aria-label={`Question ${index+1}, ${answered?"answered":"not answered"}${flagged?", flagged for review":""}`}
@@ -526,7 +550,9 @@ export function MockExamsPanel(props: Props) {
                 <div className="academy-choices">
                   {question.options.map((option, index) => (
                     <button
+                      type="button"
                       key={index}
+                      aria-pressed={visibleAnswers[question.id] === index}
                       className={`option ${visibleAnswers[question.id] === index ? "selected" : ""}`}
                       disabled={busy || remaining === 0 || Boolean(recovery)}
                       onClick={() => controller.answer(question.id, index)}
@@ -592,9 +618,14 @@ export function MockExamsPanel(props: Props) {
                 submission if the connection was interrupted.
               </Note>
             )}
-            <button className="btn-link" onClick={controller.discard}>
-              Leave this mock exam
-            </button>
+            <div className="exam-session-end-actions">
+              <button type="button" className="btn secondary" onClick={leaveKeepingAttempt}>
+                Exit to workspace (keep attempt)
+              </button>
+              <button type="button" className="btn-link" onClick={controller.discard}>
+                Discard this attempt
+              </button>
+            </div>
           </>
         )}
       </div>

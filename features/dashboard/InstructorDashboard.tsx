@@ -1,9 +1,9 @@
 "use client";
-import {ArrowRight,BookOpen,ClipboardCheck,GraduationCap,RefreshCcw,Users} from "lucide-react";
+import {ArrowRight,ArrowUpRight,BookOpen,CalendarDays,ChartNoAxesCombined,ClipboardCheck,GraduationCap,MessageSquareText,RefreshCcw,Users} from "lucide-react";
 import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardStat} from "./components/DashboardStat";
 import {DashboardPanel} from "./components/DashboardPanel";
-import {DashboardWorkflow} from "./components/DashboardWorkflow";
+
 import {useDashboardResource,dashboardJson} from "./hooks/useDashboardResource";
 import type {Page} from "@/features/studio/model";
 import type {ClassroomSection} from "@/features/classrooms/types";
@@ -44,6 +44,9 @@ export function InstructorDashboard({navigate,openClassroom}:{
         <button type="button" className="btn primary" onClick={()=>navigate("classrooms")}>
           <GraduationCap size={17}/> Manage classrooms <ArrowRight size={16}/>
         </button>
+        <button type="button" className="btn ghost" onClick={()=>navigate("instructor-analytics")}>
+          <ChartNoAxesCombined size={16}/> Class analytics
+        </button>
         <button type="button" className="btn ghost" disabled={loading} onClick={refresh}>
           <RefreshCcw size={16}/> Refresh
         </button>
@@ -74,38 +77,56 @@ export function InstructorDashboard({navigate,openClassroom}:{
             <button type="button" className="dash-icon-link" onClick={()=>openClassroom(room.id)} aria-label={`Manage ${room.name}`}><ArrowRight size={18}/></button>
           </div>)}</div>}
       </DashboardPanel>
-      <DashboardPanel title="Teaching workflow" detail="Your next actions, from creating a class to reviewing learner work">
-        <DashboardWorkflow steps={[
-          {
-            id:"classes",title:"Organize your SAT classrooms",
-            description:"Create a class, share its private join code and manage your class materials.",
-            context:data?`${rooms.length} classroom${rooms.length===1?"":"s"}`:"Checking your classrooms…",
-            actionLabel:"Manage classes",onAction:()=>navigate("classrooms"),
-          },
-          {
-            id:"members",title:"Review enrollment requests",
-            description:"Approve students before they can see a classroom's assignments.",
-            context:data?`${pending} waiting for approval`:"Checking enrollment…",
-            attention:pending>0,
-            actionLabel:"Review requests",
-            onAction:()=>{const target=rooms.find(room=>(room.pendingRequests??0)>0);if(target)openClassroom(target.id);else navigate("classrooms");},
-          },
-          {
-            id:"publish",title:"Publish SAT assignments",
-            description:"Select original questions, configure timing and assign activities.",
-            context:data?`${assignments} published activit${assignments===1?"y":"ies"}`:"Checking activities…",
-            actionLabel:"Create activity",onAction:()=>navigate("classrooms"),
-          },
-          {
-            id:"feedback",title:"Review results and give feedback",
-            description:"Open your private gradebook to comment on submitted work.",
-            context:feedback?`${feedback.awaitingFeedback} submission${feedback.awaitingFeedback===1?"":"s"} needing feedback`:"Checking submissions…",
-            attention:Boolean(feedback?.awaitingFeedback),
-            actionLabel:"Open reviews",
-            onAction:()=>{const target=feedback?.rooms.find(room=>room.awaitingFeedback>0);if(target)openClassroom(target.id,undefined,"gradebook");else navigate("classrooms");},
-          },
-        ]}/>
-        <p className="dash-subtext">Only the classroom owner can review members or view private student results.</p>
+      <DashboardPanel title="Teaching control center" detail="Open a real workspace to complete your next teaching task">
+        <div className="hybrid-instructor-action-grid">
+          <button type="button" className="hybrid-instructor-action"
+            onClick={()=>navigate("classrooms")}>
+            <span className="hybrid-instructor-action__icon"><GraduationCap size={19}/></span>
+            <strong>Manage classrooms</strong>
+            <p>Create SAT classes, share join codes and open your private materials.</p>
+            <span>{data?`${rooms.length} teaching groups`:"View classrooms"} <ArrowUpRight size={15}/></span>
+          </button>
+          <button type="button" className="hybrid-instructor-action"
+            onClick={()=>{const target=rooms.find(room=>(room.pendingRequests??0)>0);
+              if(target)openClassroom(target.id,undefined,"enrollment");
+              else navigate("instructor-students");}}>
+            <span className="hybrid-instructor-action__icon"><Users size={19}/></span>
+            <strong>Student enrollment</strong>
+            <p>Review requests and approve who can enter your classrooms.</p>
+            <span>{data?`${pending} awaiting approval`:"Open enrollments"} <ArrowUpRight size={15}/></span>
+          </button>
+          <button type="button" className="hybrid-instructor-action"
+            onClick={()=>navigate("instructor-assignments")}>
+            <span className="hybrid-instructor-action__icon"><ClipboardCheck size={19}/></span>
+            <strong>Assignments & quizzes</strong>
+            <p>Publish SAT practice and inspect submission status.</p>
+            <span>{data?`${assignments} published activities`:"Open assignments"} <ArrowUpRight size={15}/></span>
+          </button>
+          <button type="button" className="hybrid-instructor-action"
+            onClick={()=>{const target=feedback?.rooms.find(room=>room.awaitingFeedback>0);
+              if(target)openClassroom(target.id,undefined,"gradebook");
+              else navigate("instructor-gradebook");}}>
+            <span className="hybrid-instructor-action__icon"><MessageSquareText size={19}/></span>
+            <strong>Gradebook & feedback</strong>
+            <p>Review private learner results and share useful feedback.</p>
+            <span>{feedback?`${feedback.awaitingFeedback} to review`:"Open gradebook"} <ArrowUpRight size={15}/></span>
+          </button>
+          <button type="button" className="hybrid-instructor-action"
+            onClick={()=>navigate("instructor-question-bank")}>
+            <span className="hybrid-instructor-action__icon"><BookOpen size={19}/></span>
+            <strong>Question bank</strong>
+            <p>Build and reuse your original Reading & Writing and Math items.</p>
+            <span>{data?`${published} published questions`:"Open question bank"} <ArrowUpRight size={15}/></span>
+          </button>
+          <button type="button" className="hybrid-instructor-action"
+            onClick={()=>navigate("instructor-calendar")}>
+            <span className="hybrid-instructor-action__icon"><CalendarDays size={19}/></span>
+            <strong>Sessions & calendar</strong>
+            <p>Keep lessons, class events and deadlines together.</p>
+            <span>Open calendar <ArrowUpRight size={15}/></span>
+          </button>
+        </div>
+        <p className="dash-subtext">Student records and grading permissions remain restricted to the owning instructor.</p>
       </DashboardPanel>
     </div>
     <DashboardPanel title="Classroom follow-ups"

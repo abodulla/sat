@@ -92,15 +92,21 @@ export function navigationForRole(
     {label:"ACCOUNT",items:[{id:"settings",label:"Settings",icon:Settings,keywords:"profile"}]},
   ];
   if(role==="instructor")return [
-    {label:"TEACH",items:[
+    {label:"WORKSPACE",items:[
       {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"teacher overview"},
       {id:"classrooms",label:"My Classrooms",icon:School,keywords:"create join approvals"},
+    ]},
+    {label:"TEACHING",items:[
       {id:"instructor-students",label:"My Students",icon:Users,keywords:"members rosters enrollment"},
       {id:"instructor-assignments",label:"Assignments & Quizzes",icon:ClipboardCheck,keywords:"homework quizzes"},
       {id:"instructor-question-bank",label:"Question Bank Builder",icon:Library,keywords:"questions publish original"},
+    ]},
+    {label:"INSIGHTS & SCHEDULING",items:[
       {id:"instructor-gradebook",label:"Gradebook & Feedback",icon:ListChecks,keywords:"submissions grading"},
       {id:"instructor-analytics",label:"Class Analytics",icon:BarChart3,keywords:"performance learning"},
       {id:"instructor-calendar",label:"Sessions & Calendar",icon:CalendarCheck,keywords:"schedule events"},
+    ]},
+    {label:"PARTNERSHIPS",items:[
       {id:"instructor-centers",label:"Center Invitations",icon:Building2,keywords:"accept decline center access"},
     ]},
     {label:"ACCOUNT",items:[{id:"settings",label:"Settings",icon:Settings,keywords:"profile"}]},

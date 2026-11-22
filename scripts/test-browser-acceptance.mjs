@@ -153,10 +153,19 @@ export async function runSatBrowserAcceptance({
     const studentNav=student.getByRole("navigation",{name:"Main navigation"});
     // The approved prototype uses direct working pages, not a numbered stepper.
     await studentNav.getByRole("button",{name:"My Assignments",exact:true}).click();
-    await student.getByRole("heading",{name:"My Assignments",exact:true}).waitFor();
+    await student.locator(".role-operation-header h2").getByText("My Assignments",{exact:true}).waitFor();
     await studentNav.getByRole("button",{name:"Overview",exact:true}).click();
     const teacherNav=teacher.getByRole("navigation",{name:"Main navigation"});
     const adminNav=admin.getByRole("navigation",{name:"Main navigation"});
+    // Dedicated role pages contain real features, not decorative step links.
+    await teacherNav.getByRole("button",{name:"My Students",exact:true}).click();
+    await teacher.locator(".role-operation-header h2").getByText("My Students").waitFor();
+    await teacherNav.getByRole("button",{name:"Question Bank Builder",exact:true}).click();
+    await teacher.getByRole("region",{name:"Teacher reusable question bank"}).waitFor();
+    await teacherNav.getByRole("button",{name:"Overview",exact:true}).click();
+    await adminNav.getByRole("button",{name:"Security Center",exact:true}).click();
+    await admin.locator(".role-operation-header h2").getByText("Security Center").waitFor();
+    await adminNav.getByRole("button",{name:"Overview",exact:true}).click();
     assert.equal(await studentNav.getByRole("button",{name:"Manage accounts"}).count(),0);
     assert.equal(await teacherNav.getByRole("button",{name:"Manage accounts"}).count(),0);
     assert.equal(await adminNav.getByRole("button",{name:"Classrooms"}).count(),0);

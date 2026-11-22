@@ -46,13 +46,16 @@ test("each destination supplies substantial useful content", () => {
   }
 });
 
-test("parent and learning-center features never appear as launched", () => {
+test("parent and center content distinguishes implemented review workflows from production", () => {
   const family = PUBLIC_PAGES.families;
-  assert.ok(
-    family.sections.flatMap((section) => section.cards)
-      .every((card) => card.status === "Planned"),
-  );
-  assert.match(family.note, /planned/i);
+  const cards = family.sections.flatMap(section => section.cards);
+  assert.ok(cards.some(card => card.status === "In development"),
+    "New consent-based workflows must be identified as review-stage implementation.");
+  assert.ok(cards.some(card => card.status === "Planned"),
+    "Unimplemented organization and release features must remain planned.");
+  assert.match(family.note, /not public production/i);
+  assert.match(family.summary, /draft review build/i);
+  assert.match(family.questions[0].answer, /not yet deployed/i);
 });
 
 test("official links use HTTPS, and independent practice has a disclaimer", () => {

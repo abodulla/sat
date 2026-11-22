@@ -9,6 +9,33 @@ layout, accessible sidebar/topbar, light/dark theme and responsive cards.
 The previously rejected numbered multi-page workflow stepper and its extra
 student dashboard cards were removed. The focused SAT exam remains separate.
 
+## Student workspace implementation — November 22 review pass
+
+The **student sidebar** now keeps all SAT pages while grouping them by
+Workspace, Practice & Exams, Learning, Planner & Classrooms, Results & Analytics,
+and Tools & Account. The SAT Exam Simulator resume shortcut is pinned above
+the scrolling navigation. Secondary tools may be collapsed; deep links
+reopen the active group automatically.
+
+The **dedicated exam view** has an independent responsive module progress
+indicator: R&W Module 1, R&W Module 2, scheduled break for SAT-length
+attempts, Math Module 1 and Math Module 2. Compact formats correctly omit
+the break. Existing server timers, timed submission and answer persistence
+are unchanged. The question map now reflects the same resolved answer state
+as the actual choices and progress counter. Answer choices expose their
+selected state to assistive technology; Escape closes the question map.
+
+During an attempt, **Exit to workspace** keeps server-confirmed progress.
+**Discard this attempt** is a separate confirmed action. If the latest
+edits are not confirmed, the safe-exit action warns rather than silently
+dropping them. An explicit discard still abandons the active workspace link.
+
+Review desktop and 390px mobile: confirm the sidebar grouping, every student
+screen route, exam progress for both SAT-length and compact formats, question
+map and flags, autosave/recovery, safe exit and resume, scheduled break,
+Math utilities, submission and results. These are test tasks, **not** claims
+of completed live-browser or hosted-environment verification.
+
 ## Actual reviewer workflows
 
 | Audience | Functional screens in this branch | What to try |

@@ -3,6 +3,7 @@ import { Toast } from "@/components/ui/StudioUI";
 import { WorkspaceSidebar } from "@/components/organisms/WorkspaceSidebar";
 import { WorkspaceTopbar } from "@/components/organisms/WorkspaceTopbar";
 import { WorkspacePageContent } from "@/components/templates/WorkspacePageContent";
+import { PublicLandingPage } from "@/components/templates/PublicLandingPage";
 import { useState } from "react";
 import { useWorkspaceTheme } from "@/features/dashboard/hooks/useWorkspaceTheme";
 
@@ -11,6 +12,7 @@ import { AuthView } from "@/features/studio/views/AuthView";
 export default function Studio() {
   const controller = useStudioController();
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const [authPageOpen, setAuthPageOpen] = useState(false);
   const { theme, toggleTheme } = useWorkspaceTheme();
   const { mode, data, toastMessage, accountRole } = controller;
   if (mode === "loading")
@@ -22,7 +24,23 @@ export default function Studio() {
         <p>Preparing your workspace…</p>
       </div>
     );
-  if (mode === "auth" || !data) return <AuthView {...controller} />;
+  if (mode === "auth" && !authPageOpen) {
+    return (
+      <PublicLandingPage
+        onSignIn={() => {
+          controller.setAuthMode("login");
+          setAuthPageOpen(true);
+        }}
+        onRegister={() => {
+          controller.setAuthMode("register");
+          setAuthPageOpen(true);
+        }}
+      />
+    );
+  }
+  if (mode === "auth" || !data) {
+    return <AuthView {...controller} onBackToHome={() => setAuthPageOpen(false)} />;
+  }
 
   return (
     <>

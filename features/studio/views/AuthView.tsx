@@ -3,6 +3,7 @@ import { Brand, Toast, buttonIcon } from "@/components/ui/StudioUI";
 import { ArrowRight, Sparkles, ShieldCheck, BookOpen, Users } from "lucide-react";
 
 import type { StudioViewProps } from "../useStudioController";
+import { ArrowLeft } from "lucide-react";
 export function AuthView({
   authMode,
   setAuthMode,
@@ -13,6 +14,7 @@ export function AuthView({
   cloudEnabled,
   storageProvider,
   toastMessage,
+  onBackToHome,
 }: Pick<
   StudioViewProps,
   | "authMode"
@@ -24,7 +26,7 @@ export function AuthView({
   | "cloudEnabled"
   | "storageProvider"
   | "toastMessage"
->) {
+> & { onBackToHome?: () => void }) {
   return (
     <>
       <div className="auth-page">
@@ -63,6 +65,11 @@ export function AuthView({
         </section>
         <section className="auth-form-side">
           <div className="auth-card">
+            {onBackToHome && (
+              <button type="button" className="public-back-link" onClick={onBackToHome}>
+                <ArrowLeft size={16} aria-hidden="true" /> Back to SAT Studio home
+              </button>
+            )}
             <div className="auth-icon">
               <Sparkles />
             </div>

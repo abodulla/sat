@@ -34,7 +34,7 @@ that a prototype's local-only interactions are production-ready.
 | --- | --- | --- |
 | 0. Baseline audit | Inventory the current SAT roles, exam, classroom and workspace code | Complete |
 | 1. UI foundation | Hybrid appearance tokens, light/dark switch, accessible shell | In development |
-| 2. Screen composition | Public site, authenticated dashboards, responsive navigation and shared UI | Pending |
+| 2. Screen composition | Public site, authenticated dashboards, responsive navigation and shared UI | In development |
 | 3. Student learning | Practice, question bank, mistakes, study plan, AI, calendar, lessons | Pending |
 | 4. Dedicated SAT exam | Focused full-width exam shell, safe exit without discarding attempts; deeper runner UI next | In development |
 | 5. Teacher workflow | Classroom setup, assignments, grading, analytics and session calendar | Pending |

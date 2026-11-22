@@ -37,6 +37,13 @@ test("independent role dashboards use SAT-only menus",()=>{
     "instructor-question-bank","instructor-gradebook","instructor-analytics",
     "instructor-calendar","instructor-centers","settings",
   ]);
+  assert.deepEqual(navigationForRole("instructor").map(group=>group.label),[
+    "WORKSPACE","TEACHING","INSIGHTS & SCHEDULING","PARTNERSHIPS","ACCOUNT",
+  ]);
+  const instructorGroupFor=(id:string)=>navigationForRole("instructor").find(group=>
+    group.items.some(item=>item.id===id))?.label;
+  assert.equal(instructorGroupFor("instructor-assignments"),"TEACHING");
+  assert.equal(instructorGroupFor("instructor-gradebook"),"INSIGHTS & SCHEDULING");
   assert.ok(!ids("instructor").includes("practice"));
   assert.ok(!NAVIGATION_ITEMS.some(item=>item.label.includes("EST")||item.label.includes("ACT")));
 });

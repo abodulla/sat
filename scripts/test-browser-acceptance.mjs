@@ -848,7 +848,7 @@ export async function runSatBrowserAcceptance({
     // original lesson and to exact-question AI investigation. Neither requires
     // a model call or exposes unfinished exam answers.
     const restoreNav=restorePage.getByRole("navigation",{name:"Main navigation"});
-    await restoreNav.getByRole("button",{name:"MORE TOOLS"}).click();
+    // Hybrid V2 exposes learning tools directly in grouped navigation.
     await restoreNav.getByRole("button",{name:"Mistake-to-Mastery",exact:true}).click();
     await restorePage.getByRole("heading",{name:"Mistake Notebook",level:2}).waitFor();
     const notebook=restorePage.getByRole("region",{name:"Completed mistake review"});

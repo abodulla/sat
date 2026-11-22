@@ -41,7 +41,7 @@ export function instructorPriorities(
   const ownedIds = new Set(owned.map(room => room.id));
   const enrollment: InstructorPriority[] = owned
     .filter(room => (room.pendingRequests ?? 0) > 0)
-    .map(room => ({
+    .map<InstructorPriority>(room => ({
       id: `enrollment:${room.id}`, roomId: room.id, roomName: room.name,
       kind: "enrollment", section: "enrollment", count: room.pendingRequests ?? 0,
       title: `${room.pendingRequests} enrollment request${room.pendingRequests === 1 ? "" : "s"}`,
@@ -51,7 +51,7 @@ export function instructorPriorities(
     .sort((a,b) => b.count-a.count || a.roomName.localeCompare(b.roomName));
   const reviews: InstructorPriority[] = feedbackRooms
     .filter(room => ownedIds.has(room.id) && room.awaitingFeedback > 0)
-    .map(room => ({
+    .map<InstructorPriority>(room => ({
       id: `feedback:${room.id}`, roomId: room.id, roomName: room.name,
       kind: "feedback", section: "gradebook", count: room.awaitingFeedback,
       title: `${room.awaitingFeedback} submission${room.awaitingFeedback === 1 ? "" : "s"} to review`,
@@ -61,7 +61,7 @@ export function instructorPriorities(
     .sort((a,b) => b.count-a.count || a.roomName.localeCompare(b.roomName));
   const publishing: InstructorPriority[] = owned
     .filter(room => room.assignments === 0)
-    .map(room => ({
+    .map<InstructorPriority>(room => ({
       id: `publish:${room.id}`, roomId: room.id, roomName: room.name,
       kind: "publish", section: "activities", count: 0,
       title: "No activities published",

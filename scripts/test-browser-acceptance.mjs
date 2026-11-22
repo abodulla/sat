@@ -621,7 +621,7 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("button",{name:"Show clock"}).waitFor();
     await student.getByRole("button",{name:"Show clock"}).click();
     await student.getByRole("button",{name:"Hide clock"}).waitFor();
-    const mapToggle=student.getByRole("button",{name:"Question map",exact:true});
+    const mapToggle=student.locator(".exam-session-map-toggle");
     await mapToggle.click();
     await student.getByRole("region",{name:"Question progress and navigation"}).waitFor();
     assert.equal(await mapToggle.getAttribute("aria-expanded"),"true");

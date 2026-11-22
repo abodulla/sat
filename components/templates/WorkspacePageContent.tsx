@@ -85,17 +85,17 @@ export function WorkspacePageContent({
                 {page === "instructor-question-bank" && accountRole==="instructor" &&
                   <TeacherQuestionBankPage onToast={controller.showToast}/>}
                 {page === "instructor-students" && accountRole==="instructor" &&
-                  <ClassroomWorkspacePage screen="students" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast}/>}
+                  <ClassroomWorkspacePage screen="students" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
                 {page === "instructor-assignments" && accountRole==="instructor" &&
-                  <ClassroomWorkspacePage screen="assignments" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast}/>}
+                  <ClassroomWorkspacePage screen="assignments" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
                 {page === "instructor-gradebook" && accountRole==="instructor" &&
-                  <ClassroomWorkspacePage screen="gradebook" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast}/>}
+                  <ClassroomWorkspacePage screen="gradebook" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
                 {page === "instructor-analytics" && accountRole==="instructor" &&
-                  <ClassroomWorkspacePage screen="analytics" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast}/>}
+                  <ClassroomWorkspacePage screen="analytics" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
                 {page === "instructor-calendar" && accountRole==="instructor" &&
-                  <ClassroomWorkspacePage screen="calendar" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast}/>}
+                  <ClassroomWorkspacePage screen="calendar" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
                 {page === "student-assignments" && accountRole!=="admin" && accountRole!=="instructor" &&
-                  <ClassroomWorkspacePage screen="my-assignments" role="student" openClassroom={controller.openClassroom} onToast={controller.showToast}/>}
+                  <ClassroomWorkspacePage screen="my-assignments" role="student" openClassroom={controller.openClassroom} onToast={controller.showToast} onOpenClassroomList={()=>navigate("classrooms")}/>}
 
                 {page === "add-test" && <AddTestView {...viewProps} />}
                 {page === "history" && <HistoryView {...viewProps} />}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NAVIGATION_GROUPS, NAVIGATION_ITEMS, PAGE_LABELS, navigationForRole, searchNavigation } from "../features/studio/navigation.ts";
+import { NAVIGATION_GROUPS, NAVIGATION_ITEMS, PAGE_LABELS, navigationForRole, searchNavigation, mayOpenPage } from "../features/studio/navigation.ts";
 
 test("navigation has unique routes, grouped labels and destination titles",()=>{
   const ids=NAVIGATION_ITEMS.map(item=>item.id);
@@ -33,4 +33,23 @@ test("command palette filters labels and aliases predictably",()=>{
   assert.ok(searchNavigation("school").some(item=>item.id==="classrooms") === false);
   assert.equal(searchNavigation("something-never-matching").length,0);
   assert.equal(searchNavigation("").length,navigationForRole("student","sat").flatMap(g=>g.items).length);
+});
+
+test("account roles cannot navigate to other roles' operation screens",()=>{
+  const instructorPages=["instructor-students","instructor-assignments","instructor-question-bank",
+    "instructor-gradebook","instructor-analytics","instructor-calendar"] as const;
+  const adminPages=["admin-users","admin-approvals","admin-activity","admin-security"] as const;
+  for(const page of instructorPages){
+    assert.equal(mayOpenPage("instructor",page),true);
+    assert.equal(mayOpenPage("admin",page),false);
+    assert.equal(mayOpenPage("student",page),false);
+  }
+  for(const page of adminPages){
+    assert.equal(mayOpenPage("admin",page),true);
+    assert.equal(mayOpenPage("instructor",page),false);
+    assert.equal(mayOpenPage("student",page),false);
+  }
+  assert.equal(mayOpenPage("student","student-assignments"),true);
+  assert.equal(mayOpenPage("instructor","student-assignments"),false);
+  assert.equal(mayOpenPage("admin","student-assignments"),false);
 });

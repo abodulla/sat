@@ -11,7 +11,8 @@ export type ClassroomScreen="students"|"assignments"|"gradebook"|"analytics"|"ca
 type Role="instructor"|"student";
 type Props={screen:ClassroomScreen;role:Role;
   openClassroom:(id:string,assignmentId?:string,section?:ClassroomSection)=>void;
-  onToast:(message:string,error?:boolean)=>void;};
+  onToast:(message:string,error?:boolean)=>void;
+  onOpenClassroomList:()=>void;};
 
 const COPY:Record<ClassroomScreen,{title:string;intro:string;section:ClassroomSection}>={
   students:{title:"My Students",intro:"Review real class enrollments and handle incoming membership requests.",section:"enrollment"},
@@ -27,7 +28,7 @@ function formatDate(value:string|null|undefined){
     ?new Date(timestamp).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})
     :"No due date";
 }
-export function ClassroomWorkspacePage({screen,role,openClassroom,onToast}:Props){
+export function ClassroomWorkspacePage({screen,role,openClassroom,onToast,onOpenClassroomList}:Props){
   const [list,setList]=useState<RoomSummary[]>([]);
   const [listError,setListError]=useState("");
   const [listLoading,setListLoading]=useState(true);
@@ -120,9 +121,13 @@ export function ClassroomWorkspacePage({screen,role,openClassroom,onToast}:Props
     {listError&&<p role="alert" className="dash-warning">{listError}</p>}
     {listLoading&&<p role="status" className="card role-operation-status">Loading classrooms…</p>}
     {!listLoading&&!listError&&list.length===0&&
-      <section className="card role-operation-status">
-        {owner?"Create a class from My Classrooms to publish lessons and assignments.":
-          "No approved classes. Join your teacher using the code in My Classrooms."}
+      <section className="card role-operation-empty">
+        <h3>{owner?"Your first SAT classroom starts here":"No approved classrooms yet"}</h3>
+        <p>{owner?"Create a class to invite students, publish original questions and assign SAT practice.":
+          "Ask your teacher for a classroom code, then request enrollment."}</p>
+        <button className="btn primary" type="button" onClick={onOpenClassroomList}>
+          {owner?"Create classroom":"Join classroom"} <ArrowRight size={16}/>
+        </button>
       </section>}
     {roomLoading&&<p role="status" className="card role-operation-status">Loading classroom data…</p>}
     {roomError&&<p role="alert" className="dash-warning">{roomError}</p>}

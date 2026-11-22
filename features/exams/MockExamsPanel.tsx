@@ -250,6 +250,7 @@ export function MockExamsPanel(props: Props) {
         <ExamJourney
           moduleIndex={exam?.moduleIndex ?? 0}
           isBreak={Boolean(exam?.breakUntil && !module)}
+          format={exam?.format}
         />
         {mathTool&&module?.section==="math"&&<ExamMathToolbox
           tab={mathTool} onChange={setMathTool} onClose={()=>setMathTool(null)}/>}

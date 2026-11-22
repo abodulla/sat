@@ -58,7 +58,7 @@ export function parentProgressSummary(data:{
   const calendar=new Map<string,{day:string;scheduled:number;completed:number}>();
   for(const task of data.tasks){
     const day=task.scheduledFor;
-    if(!day||!/^\\d{4}-\\d{2}-\\d{2}$/.test(day))continue;
+    if(!day||!/^\d{4}-\d{2}-\d{2}$/.test(day))continue;
     const item=calendar.get(day)??{day,scheduled:0,completed:0};
     item.scheduled++;
     if(task.done)item.completed++;

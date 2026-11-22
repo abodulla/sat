@@ -80,15 +80,14 @@ export async function runSatBrowserAcceptance({
   };
   const navigateToClassrooms = async page => {
     await page.getByRole("button", { name: "My Classrooms", exact: true }).click();
-    await page.getByPlaceholder("A1B2C3D4E5").or(
-      page.getByRole("heading", { name: "Instructor Classrooms" }),
-    ).waitFor();
+    await page.locator(".hybrid-classroom-directory").waitFor();
   };
   const openRoom = async page => {
-    const room = page.getByRole("button", { name: "Open " + roomName });
+    const room = page.locator(".hybrid-classroom-card").filter({hasText:roomName})
+      .getByRole("button",{name:/Open classroom|Manage classroom/});
     await room.waitFor();
     await room.click();
-    await page.getByRole("heading", { name: "Assignments, quizzes & exams" }).waitFor();
+    await page.getByRole("heading",{name:/Assignments & quizzes|Assignments, quizzes & exams/}).waitFor();
   };
 
   try {
@@ -177,7 +176,7 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("heading",{name:"Your learning focus"}).waitFor();
     assert.equal(await student.getByRole("heading",{name:"Your SAT workflow"}).count(),0,
       "The redundant numbered student workflow card should stay removed.");
-    await teacher.getByRole("heading",{name:"Teaching workflow"}).waitFor();
+    await teacher.getByRole("heading",{name:"Teaching control center"}).waitFor();
     await admin.getByRole("heading",{name:"Administration workflow"}).waitFor();
     const studentNav=student.getByRole("navigation",{name:"Main navigation"});
     // The approved prototype uses direct working pages, not a numbered stepper.
@@ -224,7 +223,7 @@ export async function runSatBrowserAcceptance({
     await navigateToClassrooms(student);
     await student.getByPlaceholder("A1B2C3D4E5").fill(joinCode);
     await student.getByRole("button", { name: "Request to join" }).click();
-    await student.getByText("Approval pending").first().waitFor();
+    await student.getByText("Awaiting approval").first().waitFor();
 
     await navigateToClassrooms(teacher);
     await openRoom(teacher);
@@ -266,7 +265,7 @@ export async function runSatBrowserAcceptance({
       "An explicit refresh must load the latest version.");
     await teacherBank.getByRole("button",{name:"Cancel",exact:true}).click();
     const classroomSections=teacher.getByRole("navigation",{name:"Classroom sections"});
-    assert.equal(await classroomSections.getByRole("link",{name:"Activities"}).getAttribute("href"),
+    assert.equal(await classroomSections.getByRole("link",{name:"Assignments"}).getAttribute("href"),
       "#classroom-activities");
     assert.equal(await classroomSections.getByRole("link",{name:"Gradebook"}).getAttribute("href"),
       "#classroom-gradebook");
@@ -281,10 +280,13 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("heading",{name:"My classroom assignments"}).waitFor();
     await student.locator(".dash-list__row").filter({hasText:quizTitle})
       .getByRole("button",{name:/Open assignment/}).click();
-    await student.locator(".academy-activity").filter({hasText:quizTitle}).waitFor();
+    await student.locator(".student-classroom-assignment").filter({hasText:quizTitle}).waitFor();
+    const studentClassroomNav=student.getByRole("navigation",{name:"Student classroom sections"});
+    await studentClassroomNav.getByRole("button",{name:"Class calendar"}).waitFor();
+    await studentClassroomNav.getByRole("button",{name:"My progress"}).waitFor();
 
     // Student takes an assigned SAT quiz, saves an answer, and reloads.
-    const quiz = student.locator(".academy-activity").filter({ hasText: quizTitle });
+    const quiz = student.locator(".student-classroom-assignment").filter({ hasText: quizTitle });
     await quiz.getByRole("button", { name: /Start quiz/i }).click();
     const firstChoice = student.locator(".academy-question .academy-choices .option").first();
     await firstChoice.waitFor();
@@ -328,14 +330,14 @@ export async function runSatBrowserAcceptance({
     await student.reload({ waitUntil: "domcontentloaded" });
     await navigateToClassrooms(student);
     await openRoom(student);
-    await student.locator(".academy-activity").filter({ hasText: quizTitle })
+    await student.locator(".student-classroom-assignment").filter({ hasText: quizTitle })
       .getByRole("button", { name: /Start quiz/i }).click();
     const restored = student.locator(".academy-question .academy-choices .option").first();
     await restored.waitFor();
     assert.ok((await restored.getAttribute("class"))?.includes("selected"),
       "The browser must show the server-restored choice after reloading.");
     await student.getByRole("button", { name: "Submit answers" }).click();
-    await student.getByRole("heading", { name: "Graded submission" }).waitFor();
+    await student.getByRole("heading", { name: "Your answer review" }).waitFor();
     // Confirm a different browser session can recover the completed work.
     // A PUT response alone doesn't guarantee the correct revision was saved.
     await student.waitForFunction(async quizTitle => {
@@ -377,7 +379,7 @@ export async function runSatBrowserAcceptance({
     const gradedRow=student.locator(".dash-list__row").filter({hasText:quizTitle});
     await gradedRow.getByText("Good effort on the original SAT quiz.",{exact:false}).waitFor();
     await gradedRow.getByRole("button",{name:"Review",exact:true}).click();
-    await student.getByRole("heading",{name:"Graded submission"}).waitFor();
+    await student.getByRole("heading",{name:"Your answer review"}).waitFor();
     await student.getByText("Good effort on the original SAT quiz.", { exact: false }).waitFor();
 
     // Two authenticated teacher tabs editing the same submission must not
@@ -596,7 +598,7 @@ export async function runSatBrowserAcceptance({
     // Timed classroom acceptance: after one answer is saved, the clock
     // expires. The first automatic submission fails, but the browser must
     // retry within the one-minute grace window without a manual click.
-    await student.locator(".academy-activity").filter({hasText:timedQuizTitle})
+    await student.locator(".student-classroom-assignment").filter({hasText:timedQuizTitle})
       .getByRole("button",{name:/Start quiz/i}).click();
     const timedChoice=student.locator(".academy-question .academy-choices .option").first();
     await timedChoice.waitFor();
@@ -621,9 +623,9 @@ export async function runSatBrowserAcceptance({
     await student.reload({waitUntil:"domcontentloaded"});
     await navigateToClassrooms(student);
     await openRoom(student);
-    await student.locator(".academy-activity").filter({hasText:timedQuizTitle})
+    await student.locator(".student-classroom-assignment").filter({hasText:timedQuizTitle})
       .getByRole("button",{name:/Start quiz/i}).click();
-    await student.getByRole("heading",{name:"Graded submission"})
+    await student.getByRole("heading",{name:"Your answer review"})
       .waitFor({timeout:20000});
     assert.equal(timedSubmitFailures,1,
       "Timed classroom submission must retry after the network outage.");

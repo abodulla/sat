@@ -97,7 +97,9 @@ export async function requestPasswordReset(emailInput: unknown, ip: string) {
     await kvSet(resetKey(token), record, RESET_TTL_SECONDS);
     const link = new URL("/", provider.origin);
     link.searchParams.set("entry", "reset");
-    link.searchParams.set("token", token);
+    // Fragment tokens are not transmitted in the GET URL, so they never
+    // appear in normal access logs or upstream request paths.
+    link.hash = new URLSearchParams({token}).toString();
     try {
       await sendRecoveryMail(email, link.toString(), provider);
     } catch {

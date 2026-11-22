@@ -56,7 +56,8 @@ export function AuthView({
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
     if(params.get("entry")==="reset"){
-      setResetToken(params.get("token")||"");
+      const fragment = new URLSearchParams(window.location.hash.replace(/^#/,""));
+      setResetToken(fragment.get("token")||params.get("token")||"");
       setFlow("reset");
       // One-time tokens should not linger in browser history or referrers.
       window.history.replaceState(null,"","/");

@@ -1037,7 +1037,8 @@ export async function runSatBrowserAcceptance({
     },null,{timeout:20000,polling:500});
     assert.equal(interruptedTimedSubmit,1,
       "The first automatic timed submission must be interrupted once.");
-    await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
+    // Still inside the distraction-free exam. The general sidebar is hidden;
+    // the exam runner advances in place after the server confirms the retry.
     await student.locator(".exam-active-header").waitFor();
     try {
       await student.waitForFunction(()=>{

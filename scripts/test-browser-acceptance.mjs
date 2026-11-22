@@ -612,6 +612,19 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
     await student.getByRole("button", { name: "Start 98-question practice" }).click();
     await student.locator(".exam-active-header").waitFor();
+    // The signed-off dedicated exam hides the normal app navigation,
+    // exposes an accessible timer toggle, and opens the question map on demand.
+    assert.equal(await student.locator(".sidebar").isVisible(),false);
+    await student.getByRole("button",{name:"Hide clock"}).click();
+    await student.getByRole("button",{name:"Show clock"}).waitFor();
+    await student.getByRole("button",{name:"Show clock"}).click();
+    await student.getByRole("button",{name:"Hide clock"}).waitFor();
+    const mapToggle=student.getByRole("button",{name:"Question map",exact:true});
+    await mapToggle.click();
+    await student.getByRole("region",{name:"Question progress and navigation"}).waitFor();
+    assert.equal(await mapToggle.getAttribute("aria-expanded"),"true");
+    await mapToggle.click();
+    assert.equal(await mapToggle.getAttribute("aria-expanded"),"false");
     await student.waitForFunction(async () => {
       const response = await fetch("/api/workspace", {
         cache: "no-store", headers: { "X-SAT-Request": "1" },
@@ -699,6 +712,7 @@ export async function runSatBrowserAcceptance({
     assert.match(await checkpoint.innerText(),/unanswered/i);
     await checkpoint.getByRole("button",{name:"Next unanswered question"}).click();
     await checkpoint.waitFor({state:"detached"});
+    await student.getByRole("button",{name:"Question map",exact:true}).click();
     await student.getByRole("button",{name:/^Question 1, answered/}).click();
     await student.reload({ waitUntil: "domcontentloaded" });
     await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
@@ -741,6 +755,7 @@ export async function runSatBrowserAcceptance({
       // A cloud restore may legitimately restore a different last-viewed
       // question index. Explicitly return to Question 1 before checking the
       // answer that was confirmed by the independent exam service.
+      await student.getByRole("button",{name:"Question map",exact:true}).click();
       await student.getByRole("button",{name:/^Question 1, (?:answered|unanswered)/}).click();
       try {
         await student.waitForFunction(()=>{

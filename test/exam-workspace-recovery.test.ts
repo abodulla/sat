@@ -47,6 +47,6 @@ test("never overwrite a newer independent attempt or a completed exam",()=>{
   data.activeExam={id:"exam-b",accessToken:"fresh",answers:{},questionIndex:0,moduleIndex:0};
   const old={id:"exam-a",accessToken:"old",answers:{},questionIndex:0,moduleIndex:0};
   assert.equal(reconcileVerifiedExam(data,old,examView({"q1":1})),data);
-  const finished={...examView({}),result:{id:"exam-b",format:"sat-practice",startedAt:"",completedAt:"",correct:0,total:0,seconds:0,modules:[]}};
+  const finished:MockExamView={...examView({}),result:{id:"exam-b",format:"sat-practice",startedAt:"",completedAt:"",correct:0,total:0,seconds:0,modules:[]}};
   assert.equal(reconcileVerifiedExam(data,undefined,finished),data);
 });

@@ -5,9 +5,10 @@ import { cloudEnabled, kvGet, kvSet, kvDel } from "../storage";
 import { hashToken } from "./credentials";
 import { ensureAccountRole, resolvedAccountRole, type Account } from "./accounts";
 export const SESSION_AGE = 60 * 60 * 24 * 7;
-export async function establishSession(userId: string) {
+type SessionRecord = string | {userId:string;version:number};
+export async function establishSession(userId: string, version = 0) {
   const value = randomBytes(32).toString("base64url");
-  await kvSet(`session:${hashToken(value)}`, userId, SESSION_AGE);
+  await kvSet(`session:${hashToken(value)}`, {userId,version}, SESSION_AGE);
   (await cookies()).set("sat_session_next", value, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -20,10 +21,14 @@ export async function loggedInAccount(): Promise<Account | null> {
   if (!cloudEnabled) return null;
   const value = (await cookies()).get("sat_session_next")?.value;
   if (!value) return null;
-  const userId = await kvGet<string>(`session:${hashToken(value)}`);
-  if (!userId) return null;
+  const session = await kvGet<SessionRecord>(`session:${hashToken(value)}`);
+  if (!session) return null;
+  // Legacy sessions stored only the account ID. They remain valid only
+  // before the account has changed its recovery/session generation.
+  const userId = typeof session === "string" ? session : session.userId;
+  const issuedVersion = typeof session === "string" ? 0 : session.version;
   const account = await kvGet<Account>(`user:${userId}`);
-  if (!account) return null;
+  if (!account || (account.sessionVersion ?? 0) !== issuedVersion) return null;
   const persisted = await ensureAccountRole(account);
   // Never trust a persisted "admin" role. The allowlist and admin-issued
   // grant are checked against server storage on every authenticated request.

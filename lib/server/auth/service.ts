@@ -84,7 +84,7 @@ export async function authenticate(
   // Gradually include existing accounts without enumerating private storage.
   try { await indexAccountForAdmin(upgraded); }
   catch { console.warn("Administrative directory indexing unavailable during login."); }
-  await establishSession(upgraded.id);
+  await establishSession(upgraded.id, upgraded.sessionVersion ?? 0);
   return {
     user: publicAccount(upgraded, await resolvedAccountRole(upgraded)),
     ...(await getWorkspaceVersioned(upgraded.id)),

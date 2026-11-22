@@ -16,6 +16,8 @@ export type Account = {
   adminAudit?: AdminAuditEntry[];
   /** Matches the currently issued admin grant; a revocation invalidates old grants. */
   adminGrantNonce?: string;
+  /** Incremented on password reset to invalidate previously issued sessions. */
+  sessionVersion?: number;
 };
 export type PublicAccount = Omit<Account, "passwordHash" | "role" | "preferredExam" | "adminAudit" | "adminGrantNonce"> & {
   role: AccountRole;
@@ -23,7 +25,7 @@ export type PublicAccount = Omit<Account, "passwordHash" | "role" | "preferredEx
 };
 export function publicAccount(account: Account, verifiedRole?: AccountRole): PublicAccount {
   const { passwordHash: _hash, role: _role, preferredExam: _exam, adminAudit: _audit,
-    adminGrantNonce: _grantNonce, ...safe } = account;
+    adminGrantNonce: _grantNonce, sessionVersion: _sessionVersion, ...safe } = account;
   return {
     ...safe,
     role: verifiedRole ?? effectiveAccountRole(account.id, account.role, process.env.SAT_ADMIN_ACCOUNT_IDS),

@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
-import { MeetingShowcase } from "@/features/showcase/MeetingShowcase";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Interactive Product Walkthrough | SAT Studio",
-  description:
-    "A clearly labeled design preview of the SAT Studio learning platform. No user data or live account access.",
-  robots: { index: false, follow: false },
-};
-
+/**
+ * The meeting route opens the exact approved standalone Hybrid prototype.
+ * Its scenarios are browser-local and never call production services.
+ */
 export default function ShowcasePage() {
-  return <MeetingShowcase />;
+  redirect("/sat-studio-hybrid-demo.html");
 }

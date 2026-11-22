@@ -272,7 +272,7 @@ export async function runSatBrowserAcceptance({
     }, quizTitle, { timeout: 20_000, polling: 500 });
 
     // Instructor dashboard opens the own gradebook without scanning room cards.
-    await teacherNav.getByRole("button",{name:"Instructor home",exact:true}).click();
+    await teacherNav.getByRole("button",{name:"Overview",exact:true}).click();
     await teacher.getByRole("heading",{name:"Submissions awaiting feedback"}).waitFor();
     await teacher.getByRole("button",{name:"Review class"}).first().click();
     await teacher.getByRole("heading",{name:"Gradebook & reports"}).waitFor();
@@ -808,7 +808,7 @@ export async function runSatBrowserAcceptance({
     // a model call or exposes unfinished exam answers.
     const restoreNav=restorePage.getByRole("navigation",{name:"Main navigation"});
     await restoreNav.getByRole("button",{name:"MORE TOOLS"}).click();
-    await restoreNav.getByRole("button",{name:"Mistake Notebook",exact:true}).click();
+    await restoreNav.getByRole("button",{name:"Mistake-to-Mastery",exact:true}).click();
     await restorePage.getByRole("heading",{name:"Mistake Notebook",level:2}).waitFor();
     const notebook=restorePage.getByRole("region",{name:"Completed mistake review"});
     // Filters must not leak completed Practice Lab results into the SAT-exam view.
@@ -842,7 +842,7 @@ export async function runSatBrowserAcceptance({
     assert.equal(await restorePage.getByRole("heading",{
       name:"Grammar & Math Concept Library",
     }).isVisible(),true);
-    await restorePage.getByRole("button",{name:"Mistake Notebook",exact:true}).click();
+    await restorePage.getByRole("button",{name:"Mistake-to-Mastery",exact:true}).click();
     await reviewedMistake.getByRole("button",{
       name:/Investigate this completed mistake with AI/,
     }).click();

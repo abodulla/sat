@@ -122,7 +122,7 @@ export async function runSatBrowserAcceptance({
     await onboarding.getByRole("button",{name:"Continue"}).click();
     await onboarding.getByRole("heading",{name:"Your learning center profile"}).waitFor();
     await onboarding.getByRole("button",{name:"Previous"}).click();
-    await roleOptions.filter({hasText:"Instructor"}).click();
+    await roleOptions.filter({has:onboarding.getByText("Instructor",{exact:true})}).click();
     await onboarding.getByText(/instructor access request/i).first().waitFor();
     await onboarding.getByRole("button",{name:"Continue"}).click();
     await onboarding.getByLabel("Your name").fill("SAT Studio Demo Instructor");

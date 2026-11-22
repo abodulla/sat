@@ -8,6 +8,7 @@ import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
 import {AdminDashboard} from "@/features/dashboard/AdminDashboard";
 import {InstructorDashboard} from "@/features/dashboard/InstructorDashboard";
 import {StudentDashboard} from "@/features/dashboard/StudentDashboard";
+import {StudentWorkspaceContext} from "@/features/dashboard/StudentWorkspaceContext";
 import { AdminUsersPanel } from "@/features/admin/AdminUsersPanel";
 import { AdminOperationsPage } from "@/features/admin/AdminOperationsPage";
 import { ClassroomWorkspacePage } from "@/features/classrooms/ClassroomWorkspacePage";
@@ -76,6 +77,8 @@ export function WorkspacePageContent({
                     onReload={recoverLatestCloud}
                   />
                 )}
+                {accountRole==="student"&&page!=="dashboard"&&page!=="exams"&&
+                  <StudentWorkspaceContext page={page} onNavigate={navigate}/>}
                 {page === "dashboard" && (accountRole==="admin"
                   ?<AdminDashboard navigate={navigate}/>
                   :accountRole==="instructor"

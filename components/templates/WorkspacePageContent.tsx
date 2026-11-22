@@ -9,6 +9,9 @@ import {AdminDashboard} from "@/features/dashboard/AdminDashboard";
 import {InstructorDashboard} from "@/features/dashboard/InstructorDashboard";
 import {StudentDashboard} from "@/features/dashboard/StudentDashboard";
 import { AdminUsersPanel } from "@/features/admin/AdminUsersPanel";
+import { AdminOperationsPage } from "@/features/admin/AdminOperationsPage";
+import { ClassroomWorkspacePage } from "@/features/classrooms/ClassroomWorkspacePage";
+import { TeacherQuestionBankPage } from "@/features/classrooms/TeacherQuestionBankPage";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import { AddTestView } from "@/features/studio/views/AddTestView";
 import { CalculatorView } from "@/features/studio/views/CalculatorView";
@@ -76,6 +79,24 @@ export function WorkspacePageContent({
                     ?<InstructorDashboard navigate={navigate} openClassroom={controller.openClassroom}/>
                     :<StudentDashboard {...viewProps}/>) }
                 {page === "admin-users" && accountRole==="admin" && <AdminUsersPanel/>}
+                {page === "admin-approvals" && accountRole==="admin" && <AdminOperationsPage screen="approvals"/>}
+                {page === "admin-activity" && accountRole==="admin" && <AdminOperationsPage screen="activity"/>}
+                {page === "admin-security" && accountRole==="admin" && <AdminOperationsPage screen="security"/>}
+                {page === "instructor-question-bank" && accountRole==="instructor" &&
+                  <TeacherQuestionBankPage onToast={controller.showToast}/>}
+                {page === "instructor-students" && accountRole==="instructor" &&
+                  <ClassroomWorkspacePage screen="students" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast}/>}
+                {page === "instructor-assignments" && accountRole==="instructor" &&
+                  <ClassroomWorkspacePage screen="assignments" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast}/>}
+                {page === "instructor-gradebook" && accountRole==="instructor" &&
+                  <ClassroomWorkspacePage screen="gradebook" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast}/>}
+                {page === "instructor-analytics" && accountRole==="instructor" &&
+                  <ClassroomWorkspacePage screen="analytics" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast}/>}
+                {page === "instructor-calendar" && accountRole==="instructor" &&
+                  <ClassroomWorkspacePage screen="calendar" role="instructor" openClassroom={controller.openClassroom} onToast={controller.showToast}/>}
+                {page === "student-assignments" && accountRole!=="admin" && accountRole!=="instructor" &&
+                  <ClassroomWorkspacePage screen="my-assignments" role="student" openClassroom={controller.openClassroom} onToast={controller.showToast}/>}
+
                 {page === "add-test" && <AddTestView {...viewProps} />}
                 {page === "history" && <HistoryView {...viewProps} />}
                 {page === "plan" && <PlanView {...viewProps} />}

@@ -24,16 +24,15 @@ export function useWorkspaceTheme() {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme((current) => {
-      const next = nextWorkspaceTheme(current);
-      try {
-        window.localStorage.setItem(WORKSPACE_THEME_STORAGE_KEY, next);
-      } catch {
-        // Switching themes still works when persistence is unavailable.
-      }
-      return next;
-    });
-  }, []);
+    const next = nextWorkspaceTheme(theme);
+    setTheme(next);
+
+    try {
+      window.localStorage.setItem(WORKSPACE_THEME_STORAGE_KEY, next);
+    } catch {
+      // Switching themes still works when persistence is unavailable.
+    }
+  }, [theme]);
 
   return { theme, toggleTheme };
 }

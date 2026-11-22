@@ -1,9 +1,8 @@
 "use client";
 import { Brand, Toast, buttonIcon } from "@/components/ui/StudioUI";
-import { ArrowRight, Sparkles, ShieldCheck, BookOpen, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sparkles, ShieldCheck, BookOpen, Users } from "lucide-react";
 
 import type { StudioViewProps } from "../useStudioController";
-import { ArrowLeft } from "lucide-react";
 export function AuthView({
   authMode,
   setAuthMode,

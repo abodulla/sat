@@ -1,6 +1,6 @@
 "use client";
 import { ChevronRight, LogOut, PanelLeftClose } from "lucide-react";
-import { Brand } from "@/components/atoms/Brand";
+import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { fmt } from "@/lib/client/format";
 import { navigationForRole } from "@/features/studio/navigation";
 import type { useStudioController } from "@/features/studio/useStudioController";
@@ -19,8 +19,7 @@ export function WorkspaceSidebar({controller,data,onCollapse}:{
   return <aside id="workspace-navigation" className={`sidebar ${mobileOpen?"open":""}`}
     aria-label="Workspace sidebar">
     <div className="hybrid-sidebar-brand">
-      <Brand/>
-      <small>HYBRID INTELLIGENCE</small>
+      <HybridBrand/>
       <button className="sidebar-desktop-close" type="button" onClick={onCollapse}
         title="Hide sidebar" aria-label="Hide sidebar"><PanelLeftClose size={18}/></button>
       <button className="sidebar-close" type="button" onClick={()=>setMobileOpen(false)}

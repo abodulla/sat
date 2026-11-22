@@ -32,13 +32,15 @@ export function ExamSessionHeader({
   const titleText=section==="rw"?"Reading & Writing":
     section==="math"?"Math":title==="Resume practice"?"Preparing exam":"Scheduled break";
   const seconds=section===null?breakRemaining:remaining;
+  const moduleWithinSection=section==="math"
+    ? Math.max(1,moduleIndex-1) : moduleIndex+1;
   return <header className="exam-focused-toolbar exam-active-header">
     <div className="exam-session-identity">
       <span className="exam-session-mark" aria-hidden="true">S</span>
       <div>
         <strong>{titleText}</strong>
         <span>{section
-          ? "Module "+(moduleIndex+1)+" of "+totalModules+" · "+title
+          ? "Module "+moduleWithinSection+" of 2 · Practice module "+(moduleIndex+1)+"/"+totalModules
           : "Reading & Writing complete · Math next"}</span>
       </div>
     </div>

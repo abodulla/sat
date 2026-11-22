@@ -71,7 +71,7 @@ export function WorkspaceSidebar({controller,data,onCollapse}:{
               aria-current={page===id?"page":undefined} onClick={()=>navigate(id)}>
               <span className="icon"><Icon size={17} aria-hidden="true"/></span><span>{label}</span>
               {accountRole==="student"&&id==="exams"&&data.activeExam?
-                <span className="sidebar-resume-dot" title="Exam in progress" aria-label="Exam in progress"/>:null}
+                <span className="sidebar-resume-dot" title="Exam in progress" aria-hidden="true"/>:null}
             </button>)}
           </div>
         </div>;

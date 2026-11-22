@@ -296,6 +296,26 @@ try {
     await delay(200);
   }
   assert.ok(ready, "Application startup timed out; run npm run build first.");
+  // Public marketing routes must render real, accessible content, not a
+  // placeholder or a dashboard-only client shell.
+  const publicPages = [
+    ["/digital-sat", "Understand the Digital SAT. Practice with a purpose."],
+    ["/students", "One clear study path"],
+    ["/teachers", "Spend less time finding work"],
+    ["/families", "Support learning without compromising student privacy."],
+    ["/resources", "Learn the test. Build the skills."],
+    ["/about", "Built to make the next step in SAT preparation clearer."],
+  ];
+  for (const [route, headline] of publicPages) {
+    const response = await fetch(base + route);
+    assert.equal(response.status, 200, "Public route unavailable: " + route);
+    assert.match(response.headers.get("content-type") ?? "", /text\/html/);
+    const html = await response.text();
+    assert.ok(html.includes(headline), "Missing headline on " + route);
+    assert.ok(html.includes('href="/digital-sat"'), "Missing Digital SAT navigation on " + route);
+    assert.ok(html.includes('href="/about"'), "Missing About navigation on " + route);
+    assert.ok(html.includes("Frequently asked questions"), "Missing FAQ on " + route);
+  }
   const health = await request("/api/health");
   assert.equal(health.storageProvider, "redis");
   // Release headers must protect browser accounts, exam access and grading UI.

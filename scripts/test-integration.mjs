@@ -1032,12 +1032,12 @@ try {
   // Parent + center accounts have independent sessions and private workspaces.
   // Neither role receives access merely by knowing a learner/teacher email.
   const parent=await request("/api/auth/register",{
-    method:"POST",user:"parent",status:201,
+    method:"POST",user:"parent",status:201,ip:"198.51.100.81",
     body:{name:"Test Parent",email:"parent@example.test",
       password:"parent-fixture-password",role:"parent",preferredExam:"sat"},
   });
   const center=await request("/api/auth/register",{
-    method:"POST",user:"center",status:201,
+    method:"POST",user:"center",status:201,ip:"198.51.100.82",
     body:{name:"Test Learning Center",email:"center@example.test",
       password:"center-fixture-password",role:"center",preferredExam:"sat"},
   });

@@ -150,6 +150,12 @@ export async function runSatBrowserAcceptance({
         });
       }catch{}
     });
+    // Student's account tools may be collapsed in the organized Hybrid sidebar.
+    async function openStudentSettings(page){
+      const group=page.getByRole("button",{name:"TOOLS & ACCOUNT",exact:true});
+      if(await group.getAttribute("aria-expanded")==="false")await group.click();
+      await page.getByRole("button",{name:"Settings",exact:true}).click();
+    }
     const teacher = await openAccount(teacherCookie);
     const admin = await openAccount(adminCookie,"admin");
     await student.getByRole("heading",{name:/Welcome back,/}).waitFor();
@@ -825,7 +831,7 @@ export async function runSatBrowserAcceptance({
     // An active exam intentionally hides the regular sidebar; leave the focused
     // screen first without ending the saved attempt.
     await student.getByRole("button",{name:"Exit exam view"}).click();
-    await student.getByRole("button",{name:"Settings",exact:true}).click();
+    await openStudentSettings(student);
     const backupDownload=student.waitForEvent("download");
     await student.getByRole("button",{name:"Export JSON backup"}).click();
     const safeDownload=await backupDownload;
@@ -851,7 +857,7 @@ export async function runSatBrowserAcceptance({
     // upload the snapshot through the normal Settings restore control.
     const restorePage=await openStudentViaLogin(
       restoreStudentEmail,restoreStudentPassword);
-    await restorePage.getByRole("button",{name:"Settings",exact:true}).click();
+    await openStudentSettings(restorePage);
     await restorePage.getByRole("heading",{
       name:"Private cloud recovery snapshots",
     }).waitFor();
@@ -892,7 +898,7 @@ export async function runSatBrowserAcceptance({
         data.tasks?.some(t=>t.id==="recovery-task-original");
     },null,{timeout:20000,polling:500});
     await restorePage.reload({waitUntil:"domcontentloaded"});
-    await restorePage.getByRole("button",{name:"Settings",exact:true}).click();
+    await openStudentSettings(restorePage);
     await restorePage.getByLabel("Your target SAT score").waitFor();
     assert.equal(await restorePage.getByLabel("Your target SAT score").inputValue(),
       "1350","The restored historical SAT target must survive a fresh login.");
@@ -965,7 +971,7 @@ export async function runSatBrowserAcceptance({
     assert.match(await restorePage.getByLabel("Give the agent a goal").inputValue(),
       /completed-practice-miss-1/,
       "Agent should investigate the exact reviewed mistake, not an unrelated score.");
-    await restorePage.getByRole("button",{name:"Settings",exact:true}).click();
+    await openStudentSettings(restorePage);
 
     // The direct cloud recovery UI must preview the actual verified daily
     // snapshot and perform a revision-checked server restore, not just import

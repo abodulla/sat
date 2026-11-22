@@ -46,14 +46,14 @@ export function WorkspaceSidebar({controller,data,onCollapse}:{
       <span className="hybrid-workspace-card__details"><strong>{name}</strong><small>{roleName}</small></span>
       <ChevronRight size={16} aria-hidden="true"/>
     </button>
-    <div className="hybrid-sidebar-primary-action">
-      {accountRole==="student"&&<button type="button"
+    {accountRole==="student"&&<div className="hybrid-sidebar-primary-action">
+      <button type="button"
         className="student-sidebar-exam-shortcut" onClick={()=>navigate("exams")}>
         <FileCheck2 size={17} aria-hidden="true"/>
         <span>{data.activeExam?"Resume your SAT exam":"Open SAT Exam Simulator"}</span>
         <ChevronRight size={16} aria-hidden="true"/>
-      </button>}
-    </div>
+      </button>
+    </div>}
     <nav className="nav" aria-label="Main navigation">
       {navigationGroups.map(group=>{
         const closed=closedGroups.includes(group.label);

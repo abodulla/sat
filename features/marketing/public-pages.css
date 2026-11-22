@@ -36,13 +36,10 @@
   .public-header__actions .public-button--preview {
     display: none;
   }
-
-  .public-mobile-navigation nav::after {
-    content: "Explore the full platform preview at /showcase";
-    display: block;
-    font-size: 11px;
-    padding: 8px 12px;
-    color: var(--public-muted);
+  .public-mobile-preview-link {
+    color: var(--public-blue);
+    background: #edf1ff;
+    font-weight: 850;
   }
 }
 

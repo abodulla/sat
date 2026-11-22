@@ -33,7 +33,7 @@ export function PublicWebsiteHeader({
         </nav>
         <details className="public-mobile-navigation">
           <summary><Menu size={18} aria-hidden="true" /> Explore</summary>
-          <nav aria-label="Mobile website">{navigation}</nav>
+          <nav aria-label="Mobile website">{navigation}<a className="public-mobile-preview-link" href="/showcase">Interactive demo</a></nav>
         </details>
         <div className="public-header__actions">
           <a className="public-button public-button--preview" href="/showcase" title="Explore the approved interactive SAT Studio prototype">

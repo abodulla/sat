@@ -19,31 +19,31 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
     {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"dashboard home student goals"},
     {id:"daily",label:"Today's Study Plan",icon:Target,keywords:"daily focus recommendations"},
   ]},
-  {label:"SAT EXAMS & PRACTICE",items:[
-    {id:"exams",label:"SAT Exams",icon:FileCheck2,keywords:"digital sat 98 questions full length mock test exam"},
+  {label:"PRACTICE & EXAMS",items:[
+    {id:"exams",label:"Digital SAT Exams",icon:FileCheck2,keywords:"digital sat 98 questions full length mock test exam simulator"},
     {id:"practice",label:"Practice & Question Bank",icon:BookOpen,keywords:"reading writing math drills question bank"},
     {id:"mistakes",label:"Mistake-to-Mastery",icon:BookMarked,keywords:"incorrect review recovery mastery"},
     {id:"bookmarks",label:"Saved Questions",icon:Bookmark,keywords:"saved review questions"},
-    {id:"calculator",label:"Math Graphing Lab",icon:Calculator,keywords:"math graphing calculator functions"},
   ]},
-  {label:"LEARNING LIBRARY",items:[
+  {label:"LEARNING",items:[
     {id:"concepts",label:"Lessons & Masterclasses",icon:LibraryBig,keywords:"grammar math courses lesson library"},
     {id:"vocabulary",label:"Vocabulary Studio",icon:Languages,keywords:"word review flashcards"},
     {id:"tutor",label:"AI Study Tutor",icon:MessageCircle,keywords:"explanations tutoring chat"},
     {id:"agent",label:"AI Study Agent",icon:BrainCircuit,keywords:"study advice personal lessons"},
   ]},
-  {label:"PLAN & CLASSROOMS",items:[
+  {label:"PLANNER & CLASSROOMS",items:[
     {id:"plan",label:"Study Planner",icon:ClipboardList,keywords:"study tasks plans goals"},
     {id:"calendar",label:"Calendar",icon:CalendarDays,keywords:"study schedule due dates"},
     {id:"classrooms",label:"My Classrooms",icon:School,keywords:"instructors enrollment class"},
     {id:"student-assignments",label:"My Assignments",icon:ClipboardCheck,keywords:"classroom homework quiz feedback grades"},
   ]},
-  {label:"PROGRESS & RESULTS",items:[
+  {label:"RESULTS & ANALYTICS",items:[
     {id:"insights",label:"My Analytics",icon:ChartColumn,keywords:"skills accuracy performance trends"},
     {id:"history",label:"Test History",icon:History,keywords:"sat scores past practice results"},
-    {id:"add-test",label:"Record SAT Score",icon:FileCheck2,keywords:"log official bluebook est no sat practice score"},
+    {id:"add-test",label:"Record SAT Score",icon:FileCheck2,keywords:"log official bluebook sat practice score"},
   ]},
-  {label:"RESOURCES & ACCOUNT",items:[
+  {label:"TOOLS & ACCOUNT",items:[
+    {id:"calculator",label:"Math Graphing Lab",icon:Calculator,keywords:"math graphing calculator functions"},
     {id:"methodology",label:"SAT Resources",icon:Lightbulb,keywords:"official sat guidance strategies"},
     {id:"student-parent-access",label:"Parent Connections",icon:HeartHandshake,keywords:"privacy student consent approval revoke"},
     {id:"settings",label:"Settings",icon:Settings,keywords:"profile backups account"},

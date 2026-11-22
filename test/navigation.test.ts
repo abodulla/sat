@@ -9,7 +9,7 @@ test("navigation has unique routes, grouped labels and destination titles",()=>{
   assert.ok(NAVIGATION_ITEMS.every(item=>PAGE_LABELS[item.id]&&item.label&&item.icon));
 });
 
-test("three independent role dashboards use SAT-only menus",()=>{
+test("independent role dashboards use SAT-only menus",()=>{
   const ids=(role:"student"|"instructor"|"admin")=>navigationForRole(role,"sat").flatMap(g=>g.items.map(i=>i.id));
   assert.ok(ids("student").includes("practice"));
   assert.ok(ids("student").includes("exams"));
@@ -21,7 +21,7 @@ test("three independent role dashboards use SAT-only menus",()=>{
   assert.deepEqual(ids("instructor"),[
     "dashboard","classrooms","instructor-students","instructor-assignments",
     "instructor-question-bank","instructor-gradebook","instructor-analytics",
-    "instructor-calendar","settings",
+    "instructor-calendar","instructor-centers","settings",
   ]);
   assert.ok(!ids("instructor").includes("practice"));
   assert.ok(!NAVIGATION_ITEMS.some(item=>item.label.includes("EST")||item.label.includes("ACT")));

@@ -16,6 +16,13 @@ test("independent role dashboards use SAT-only menus",()=>{
   assert.ok(ids("student").includes("classrooms"));
   assert.ok(ids("student").includes("mistakes"));
   assert.ok(ids("student").includes("student-assignments"));
+  assert.ok(ids("student").includes("add-test"));
+  assert.ok(ids("student").includes("student-parent-access"));
+  assert.equal(new Set(ids("student")).size,ids("student").length);
+  assert.deepEqual(navigationForRole("student").map(group=>group.label),[
+    "WORKSPACE","SAT EXAMS & PRACTICE","LEARNING LIBRARY",
+    "PLAN & CLASSROOMS","PROGRESS & RESULTS","RESOURCES & ACCOUNT",
+  ]);
   assert.ok(!ids("student").some(id=>["choose-exam","est-i","act","admin-users"].includes(id)));
   assert.deepEqual(ids("admin"),["dashboard","admin-users","admin-approvals","admin-activity","admin-security","settings"]);
   assert.deepEqual(ids("instructor"),[

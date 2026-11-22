@@ -15,33 +15,38 @@ export type NavigationGroup = { label: string; items: readonly NavigationItem[] 
 
 /** The approved Hybrid navigation points to existing, working SAT features. */
 export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
-  {label:"LEARN",items:[
-    {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"home scores"},
-    {id:"exams",label:"SAT Exams",icon:FileCheck2,keywords:"SAT 98 questions full test"},
-    {id:"practice",label:"Practice & Question Bank",icon:BookOpen,keywords:"SAT questions drills"},
-    {id:"mistakes",label:"Mistake-to-Mastery",icon:BookMarked,keywords:"incorrect missed notebook"},
-    {id:"tutor",label:"AI Study Tutor",icon:MessageCircle,keywords:"explanations"},
-    {id:"concepts",label:"Lessons & Masterclasses",icon:LibraryBig,keywords:"grammar mathematics lessons"},
-    {id:"vocabulary",label:"Vocabulary Studio",icon:Languages,keywords:"flashcards words"},
+  {label:"WORKSPACE",items:[
+    {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"dashboard home student goals"},
+    {id:"daily",label:"Today's Study Plan",icon:Target,keywords:"daily focus recommendations"},
   ]},
-  {label:"ORGANIZE",items:[
-    {id:"plan",label:"Study Planner",icon:ClipboardList,keywords:"tasks goals"},
-    {id:"calendar",label:"Calendar",icon:CalendarDays,keywords:"schedule deadlines"},
-    {id:"classrooms",label:"My Classrooms",icon:School,keywords:"teachers enrollment"},
-    {id:"student-assignments",label:"My Assignments",icon:ClipboardCheck,keywords:"classroom due quiz homework submission feedback"},
-    {id:"student-parent-access",label:"Parent Connections",icon:HeartHandshake,keywords:"approve revoke parent consent"},
-    {id:"daily",label:"Today's Study Plan",icon:Target,keywords:"recommendations"},
+  {label:"SAT EXAMS & PRACTICE",items:[
+    {id:"exams",label:"SAT Exams",icon:FileCheck2,keywords:"digital sat 98 questions full length mock test exam"},
+    {id:"practice",label:"Practice & Question Bank",icon:BookOpen,keywords:"reading writing math drills question bank"},
+    {id:"mistakes",label:"Mistake-to-Mastery",icon:BookMarked,keywords:"incorrect review recovery mastery"},
+    {id:"bookmarks",label:"Saved Questions",icon:Bookmark,keywords:"saved review questions"},
+    {id:"calculator",label:"Math Graphing Lab",icon:Calculator,keywords:"math graphing calculator functions"},
   ]},
-  {label:"INSIGHTS",items:[
-    {id:"insights",label:"My Analytics",icon:ChartColumn,keywords:"progress"},
-    {id:"history",label:"Test History",icon:History,keywords:"scores"},
-    {id:"methodology",label:"SAT Resources",icon:Lightbulb,keywords:"study methodology"},
+  {label:"LEARNING LIBRARY",items:[
+    {id:"concepts",label:"Lessons & Masterclasses",icon:LibraryBig,keywords:"grammar math courses lesson library"},
+    {id:"vocabulary",label:"Vocabulary Studio",icon:Languages,keywords:"word review flashcards"},
+    {id:"tutor",label:"AI Study Tutor",icon:MessageCircle,keywords:"explanations tutoring chat"},
+    {id:"agent",label:"AI Study Agent",icon:BrainCircuit,keywords:"study advice personal lessons"},
   ]},
-  {label:"TOOLS",items:[
-    {id:"bookmarks",label:"Saved Questions",icon:Bookmark,keywords:"review"},
-    {id:"agent",label:"AI Study Agent",icon:BrainCircuit,keywords:"personalized tutoring"},
-    {id:"calculator",label:"Math Graphing Lab",icon:Calculator,keywords:"math graphs"},
-    {id:"settings",label:"Settings",icon:Settings,keywords:"profile account"},
+  {label:"PLAN & CLASSROOMS",items:[
+    {id:"plan",label:"Study Planner",icon:ClipboardList,keywords:"study tasks plans goals"},
+    {id:"calendar",label:"Calendar",icon:CalendarDays,keywords:"study schedule due dates"},
+    {id:"classrooms",label:"My Classrooms",icon:School,keywords:"instructors enrollment class"},
+    {id:"student-assignments",label:"My Assignments",icon:ClipboardCheck,keywords:"classroom homework quiz feedback grades"},
+  ]},
+  {label:"PROGRESS & RESULTS",items:[
+    {id:"insights",label:"My Analytics",icon:ChartColumn,keywords:"skills accuracy performance trends"},
+    {id:"history",label:"Test History",icon:History,keywords:"sat scores past practice results"},
+    {id:"add-test",label:"Record SAT Score",icon:FileCheck2,keywords:"log official bluebook est no sat practice score"},
+  ]},
+  {label:"RESOURCES & ACCOUNT",items:[
+    {id:"methodology",label:"SAT Resources",icon:Lightbulb,keywords:"official sat guidance strategies"},
+    {id:"student-parent-access",label:"Parent Connections",icon:HeartHandshake,keywords:"privacy student consent approval revoke"},
+    {id:"settings",label:"Settings",icon:Settings,keywords:"profile backups account"},
   ]},
 ];
 export const NAVIGATION_ITEMS = NAVIGATION_GROUPS.flatMap(group=>group.items);

@@ -1,5 +1,6 @@
 "use client";
-import { ChevronRight, LogOut, PanelLeftClose } from "lucide-react";
+import { ChevronDown, ChevronRight, FileCheck2, LogOut, PanelLeftClose } from "lucide-react";
+import { useEffect, useState } from "react";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { fmt } from "@/lib/client/format";
 import { navigationForRole } from "@/features/studio/navigation";
@@ -14,6 +15,18 @@ export function WorkspaceSidebar({controller,data,onCollapse}:{
   const {mode,mobileOpen,setMobileOpen,page,navigate,activeTrack,total,gap,
     accountRole,accountName,logout}=controller;
   const name=accountName||data.name;
+  const navigationGroups=navigationForRole(accountRole,activeTrack);
+  const [closedGroups,setClosedGroups]=useState<string[]>([]);
+  // A deep link never strands its active destination in a collapsed group.
+  useEffect(()=>{
+    setClosedGroups(previous=>previous.filter(label=>
+      !navigationGroups.some(group=>group.label===label &&
+        group.items.some(item=>item.id===page))));
+  },[page,accountRole]);
+  function toggleGroup(label:string){
+    setClosedGroups(previous=>previous.includes(label)
+      ?previous.filter(value=>value!==label):[...previous,label]);
+  }
   const roleName=accountRole==="admin"?"Administrator workspace":
     accountRole==="instructor"?"Instructor workspace":
     accountRole==="parent"?"Parent workspace":
@@ -34,16 +47,35 @@ export function WorkspaceSidebar({controller,data,onCollapse}:{
       <ChevronRight size={16} aria-hidden="true"/>
     </button>
     <nav className="nav" aria-label="Main navigation">
-      {navigationForRole(accountRole,activeTrack).map(group=><div className="nav-group" key={group.label}>
-        <div className="nav-group-label">{group.label}</div>
-        {group.items.map(({id,label,icon:Icon})=><button type="button" key={id}
-          className={`nav-btn ${page===id?"active":""}`}
-          aria-current={page===id?"page":undefined} onClick={()=>navigate(id)}>
-          <span className="icon"><Icon size={17} aria-hidden="true"/></span><span>{label}</span>
-        </button>)}
-      </div>)}
+      {navigationGroups.map(group=>{
+        const closed=closedGroups.includes(group.label);
+        const regionId="workspace-nav-"+group.label.toLowerCase().replace(/[^a-z0-9]+/g,"-");
+        return <div className="nav-group" key={group.label}>
+          <button type="button" className="nav-group-label nav-group-toggle"
+            aria-expanded={!closed} aria-controls={regionId}
+            onClick={()=>toggleGroup(group.label)}>
+            <span>{group.label}</span>
+            <ChevronDown size={14} aria-hidden="true" className={closed?"is-closed":""}/>
+          </button>
+          <div className="nav-group-items" id={regionId} hidden={closed}>
+            {group.items.map(({id,label,icon:Icon})=><button type="button" key={id}
+              className={`nav-btn ${page===id?"active":""}`}
+              aria-current={page===id?"page":undefined} onClick={()=>navigate(id)}>
+              <span className="icon"><Icon size={17} aria-hidden="true"/></span><span>{label}</span>
+              {accountRole==="student"&&id==="exams"&&data.activeExam?
+                <span className="sidebar-resume-dot" title="Exam in progress" aria-label="Exam in progress"/>:null}
+            </button>)}
+          </div>
+        </div>;
+      })}
     </nav>
     <div className="sidebar-bottom">
+      {accountRole==="student"&&<button type="button"
+        className="student-sidebar-exam-shortcut" onClick={()=>navigate("exams")}>
+        <FileCheck2 size={17} aria-hidden="true"/>
+        <span>{data.activeExam?"Resume your SAT exam":"Open SAT Exam Simulator"}</span>
+        <ChevronRight size={16} aria-hidden="true"/>
+      </button>}
       <div className="hybrid-sidebar-support">
         <small>SAT STUDIO</small>
         <strong>{accountRole==="student"?"Your next step, made clear.":accountRole==="instructor"?"Your teaching space.":

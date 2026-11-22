@@ -7,7 +7,6 @@ import {
 import type { CSSProperties } from "react";
 import { DashboardPanel } from "./components/DashboardPanel";
 import { DashboardStat } from "./components/DashboardStat";
-import { DashboardWorkflow } from "./components/DashboardWorkflow";
 import { StudentClassroomActions } from "./StudentClassroomActions";
 import { StudentResultsPanel } from "./StudentResultsPanel";
 import { ScoreChart, TestsTable, MistakeChart } from "@/features/studio/Charts";
@@ -177,24 +176,6 @@ export function StudentDashboard({
         </button>
       </article>
     </div>
-
-    <DashboardPanel title="Your SAT workflow"
-      detail="Practice, review and plan with your real saved work">
-      <DashboardWorkflow steps={[
-        {id:"practice",title:"Build accuracy with focused practice",
-          description:"Choose a Reading & Writing or Math skill and work at your own pace.",
-          context:`${data.practices.length} saved practice session(s)`,
-          actionLabel:"Open practice",onAction:()=>navigate("practice")},
-        {id:"exam",title:"Measure progress in SAT Exams",
-          description:"Start or resume a timed practice exam with server-verified answers.",
-          context:"Original SAT-style practice",
-          actionLabel:"Open SAT Exams",onAction:()=>navigate("exams")},
-        {id:"review",title:"Use mistakes to choose the next step",
-          description:"Review errors and build your upcoming study plan.",
-          context:weakest ? `Current focus: ${weakest}` : "Complete practice to identify your next focus",
-          actionLabel:"Review mistakes",onAction:()=>navigate("mistakes")},
-      ]}/>
-    </DashboardPanel>
 
     <div className="dash-grid dash-grid--wide">
       <DashboardPanel title="Score progression" detail="Results from saved practice tests"

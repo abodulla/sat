@@ -183,6 +183,13 @@ export function ParentWorkspace({screen,name,navigate,onToast}:{
           {item.id&&(item.status==="pending"||item.status==="approved")&&
             <button className="btn secondary small" type="button" disabled={busy}
               onClick={()=>withdraw(item)}>Remove connection</button>}
+          {!item.id&&item.status==="unavailable"&&
+            <div className="consent-link-actions">
+              <button className="btn secondary small" type="button" disabled={busy}
+                onClick={()=>void mutate("request",{email:item.email})}>Retry request</button>
+              <button className="btn ghost small" type="button" disabled={busy}
+                onClick={()=>void mutate("forget-unavailable",{email:item.email})}>Remove</button>
+            </div>}
         </article>)}
       </div>
     </>}

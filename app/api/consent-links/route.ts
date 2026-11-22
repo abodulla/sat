@@ -1,7 +1,7 @@
 import {NextRequest} from "next/server";
 import {loggedInAccount} from "@/lib/cloud";
 import {body,fail,json,sameOrigin} from "@/lib/http";
-import {listConsent,requestConsent,decideConsent} from "@/lib/server/consent-links";
+import {listConsent,requestConsent,decideConsent,forgetUnavailableConsent} from "@/lib/server/consent-links";
 import type {ConsentKind} from "@/lib/domain/consent-links";
 import {ApplicationError} from "@/lib/server/errors";
 export const runtime="nodejs";
@@ -32,6 +32,8 @@ export async function POST(req:NextRequest){
     if(!kind)return fail("Choose a valid connection type.",400);
     if(input.action==="request")
       return json(await requestConsent(kind,account,input.email));
+    if(input.action==="forget-unavailable")
+      return json({removed:await forgetUnavailableConsent(kind,account,input.email)});
     if(input.action==="approve"||input.action==="decline"||
        input.action==="revoke"||input.action==="withdraw"){
       return json({status:await decideConsent(kind,account,{

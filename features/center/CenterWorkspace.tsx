@@ -137,6 +137,13 @@ export function CenterWorkspace({screen,name,navigate,onToast}:{
             {item.id&&(item.status==="approved"||item.status==="pending")&&
               <button type="button" className="btn secondary small" disabled={busy}
                 onClick={()=>remove(item)}>Remove invitation</button>}
+            {!item.id&&item.status==="unavailable"&&
+              <div className="consent-link-actions">
+                <button type="button" className="btn secondary small" disabled={busy}
+                  onClick={()=>void mutate("request",{email:item.email})}>Retry invitation</button>
+                <button type="button" className="btn ghost small" disabled={busy}
+                  onClick={()=>void mutate("forget-unavailable",{email:item.email})}>Remove</button>
+              </div>}
           </article>)}
         </div>
       </>}

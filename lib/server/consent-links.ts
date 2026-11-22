@@ -56,6 +56,14 @@ export async function requestConsent(kind:ConsentKind,actor:Account,rawEmail:unk
   const at=new Date().toISOString();
   await updateList<ConsentIndexEntry,null>(indexKey(kind,actor.id),old=>{
     const prior=old.find(item=>item.requestedEmail===email);
+    // If an invitation was sent before this address had an account,
+    // an explicit retry may link it after the account is registered.
+    // No approval is implied by updating the request index.
+    if(prior&&active&&!prior.targetId)return {
+      next:old.map(item=>item.requestedEmail===email
+        ?{...item,targetId:target!.id,requestedAt:at}:item),
+      result:null,
+    };
     if(prior)return {result:null};
     if(old.length>=MAX_LINKS[kind])
       throw new ApplicationError("Your invitation list is full.",400);
@@ -73,6 +81,20 @@ export async function requestConsent(kind:ConsentKind,actor:Account,rawEmail:unk
     });
   }
   return {message:"If that account can receive requests, the invitation will appear in its workspace."};
+}
+
+/** Unknown-email invitations disclose no account identity. They can be
+ * discarded only by the requester who saved the pending address.
+ */
+export async function forgetUnavailableConsent(kind:ConsentKind,actor:Account,rawEmail:unknown){
+  if(!isRequester(kind,actor.role??""))throw new ApplicationError("Access denied.",403);
+  const email=normalizeEmail(rawEmail);
+  if(!validEmail(email))throw new ApplicationError("Enter a valid email address.",400);
+  return updateList<ConsentIndexEntry,boolean>(indexKey(kind,actor.id),old=>{
+    const pending=old.find(item=>item.requestedEmail===email&&!item.targetId);
+    if(!pending)return {result:false};
+    return {next:old.filter(item=>item!==pending),result:true};
+  });
 }
 
 /** Target approval and withdrawal both use the same authoritative per-target

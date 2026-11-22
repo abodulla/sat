@@ -6,13 +6,15 @@ import {TeacherGradebookPanel} from "./TeacherGradebookPanel";
 import {TeacherIntelligencePanel} from "./TeacherIntelligencePanel";
 import {ClassroomCalendar} from "./ClassroomCalendar";
 import type {ClassroomSection,RoomDetail,RoomSummary} from "./types";
+import type {Page} from "@/features/studio/model";
 
 export type ClassroomScreen="students"|"assignments"|"gradebook"|"analytics"|"calendar"|"my-assignments";
 type Role="instructor"|"student";
 type Props={screen:ClassroomScreen;role:Role;
   openClassroom:(id:string,assignmentId?:string,section?:ClassroomSection)=>void;
   onToast:(message:string,error?:boolean)=>void;
-  onOpenClassroomList:()=>void;};
+  onOpenClassroomList:()=>void;
+  onNavigate?:(page:Page)=>void;};
 
 const COPY:Record<ClassroomScreen,{title:string;intro:string;section:ClassroomSection}>={
   students:{title:"My Students",intro:"Review real class enrollments and handle incoming membership requests.",section:"enrollment"},
@@ -28,7 +30,15 @@ function formatDate(value:string|null|undefined){
     ?new Date(timestamp).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})
     :"No due date";
 }
-export function ClassroomWorkspacePage({screen,role,openClassroom,onToast,onOpenClassroomList}:Props){
+const INSTRUCTOR_SCREENS: readonly {screen:Exclude<ClassroomScreen,"my-assignments">|"bank";page:Page;label:string}[]=[
+  {screen:"students",page:"instructor-students",label:"Students"},
+  {screen:"assignments",page:"instructor-assignments",label:"Assignments"},
+  {screen:"bank",page:"instructor-question-bank",label:"Question bank"},
+  {screen:"gradebook",page:"instructor-gradebook",label:"Gradebook"},
+  {screen:"analytics",page:"instructor-analytics",label:"Analytics"},
+  {screen:"calendar",page:"instructor-calendar",label:"Calendar"},
+];
+export function ClassroomWorkspacePage({screen,role,openClassroom,onToast,onOpenClassroomList,onNavigate}:Props){
   const [list,setList]=useState<RoomSummary[]>([]);
   const [listError,setListError]=useState("");
   const [listLoading,setListLoading]=useState(true);
@@ -104,6 +114,13 @@ export function ClassroomWorkspacePage({screen,role,openClassroom,onToast,onOpen
       <button type="button" className="btn secondary" disabled={roomLoading||listLoading}
         onClick={()=>setRefreshVersion(value=>value+1)}><RefreshCcw size={16}/> Refresh</button>
     </header>
+    {owner&&onNavigate&&<nav className="instructor-operations-nav"
+      aria-label="Instructor teaching workflow">
+      {INSTRUCTOR_SCREENS.map(item=><button key={item.page} type="button"
+        aria-current={item.screen===screen?"page":undefined}
+        className={item.screen===screen?"is-active":""}
+        onClick={()=>onNavigate(item.page)}>{item.label}</button>)}
+    </nav>}
     <section className="card role-operation-select">
       <label className="field" htmlFor="role-classroom-selection">
         <span>Approved classroom</span>

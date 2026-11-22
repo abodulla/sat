@@ -1006,9 +1006,26 @@ export async function runSatBrowserAcceptance({
     });
     assert.match(liveExam,/^[a-f0-9-]{36}$/i);
     let interruptedTimedSubmit=0;
+    let clientClockExpired=false;
     await student.route(url=>url.pathname.startsWith("/api/exams/") &&
       /^[a-f0-9-]{36}$/i.test(url.pathname.slice("/api/exams/".length)),async route=>{
       const request=route.request();
+      if(request.method()==="GET" && !clientClockExpired){
+        // Test the actual browser timeout/retry path without expiring the
+        // persistent server session first. Otherwise GET may advance the
+        // module before the client sends its timed submit, making this test
+        // incorrectly report that automatic submission never happened.
+        const serverResponse=await route.fetch();
+        const view=await serverResponse.json();
+        if(serverResponse.ok() && view?.module && view.moduleIndex===0){
+          view.module.deadline=new Date(Date.now()-1500).toISOString();
+          clientClockExpired=true;
+          await route.fulfill({response:serverResponse,json:view});
+          return;
+        }
+        await route.fulfill({response:serverResponse});
+        return;
+      }
       if(request.method()==="POST" &&
           request.postData()?.includes('"action":"submit"') &&
           interruptedTimedSubmit===0){
@@ -1019,14 +1036,10 @@ export async function runSatBrowserAcceptance({
         });
       }else await route.continue();
     });
-    // Install the interceptor before expiring the section. The browser may
-    // submit immediately as the saved deadline passes; no race is permitted.
-    await expireCurrentSatModule(liveExam);
+    // The client receives a zero-second timer and must submit without a
+    // button press; the first POST is interrupted and then retried.
     await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
-    await student.reload({waitUntil:"domcontentloaded"});
-    await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
-    // The expired module is submitted on the exam server after the automatic
-    // retry. A failure must not cause the timer to remain stuck at zero.
+    // The server module advances only when the browser retry succeeds.
     await student.waitForFunction(async()=>{
       const response=await fetch("/api/workspace",{
         cache:"no-store",headers:{"X-SAT-Request":"1"},
@@ -1034,7 +1047,9 @@ export async function runSatBrowserAcceptance({
       if(!response.ok)return false;
       const exam=(await response.json()).data?.activeExam;
       return exam?.moduleIndex===1;
-    },null,{timeout:20000,polling:500});
+    },null,{timeout:30000,polling:500});
+    assert.equal(clientClockExpired,true,"The browser must receive an expired deadline.");
+    // A failure must not cause the timer to remain stuck at zero.
     assert.equal(interruptedTimedSubmit,1,
       "The first automatic timed submission must be interrupted once.");
     // Still inside the distraction-free exam. The general sidebar is hidden;

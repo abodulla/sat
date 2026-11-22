@@ -1,150 +1,62 @@
 "use client";
-import { useState } from "react";
-import { ChevronDown, ChevronRight, LogOut, PanelLeftClose } from "lucide-react";
+import { ChevronRight, LogOut, PanelLeftClose } from "lucide-react";
 import { Brand } from "@/components/atoms/Brand";
 import { fmt } from "@/lib/client/format";
 import { navigationForRole } from "@/features/studio/navigation";
 import type { useStudioController } from "@/features/studio/useStudioController";
 
-type StudioController = ReturnType<typeof useStudioController>;
+type Controller=ReturnType<typeof useStudioController>;
 
-export function WorkspaceSidebar({
-  controller,
-  data,
-  onCollapse,
-}: {
-  controller: StudioController;
-  data: NonNullable<StudioController["data"]>;
-  onCollapse: () => void;
-}) {
-  const [moreToolsOpen, setMoreToolsOpen] = useState(false);
-  const {
-    mode,
-    mobileOpen,
-    setMobileOpen,
-    page,
-    navigate,
-    activeTrack,
-    total,
-    gap,
-    accountRole,
-    accountName,
-    logout,
-  } = controller;
-
-  return (
-    <aside
-              id="workspace-navigation"
-              className={`sidebar ${mobileOpen ? "open" : ""}`}
-              aria-label="Workspace sidebar"
-            >
-              <div style={{ display: "flex", alignItems: "center" }}>
-                <Brand />
-                <button
-                  className="sidebar-desktop-close"
-                  onClick={onCollapse}
-                  aria-label="Hide sidebar"
-                  title="Hide sidebar"
-                >
-                  <PanelLeftClose size={18} />
-                </button>
-                <button
-                  className="sidebar-close"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label="Close menu"
-                >
-                  ×
-                </button>
-              </div>
-              <div className="role-sidebar-label">
-                <span className="role-status-dot" aria-hidden="true"/>
-                {accountRole==="admin"?"PLATFORM ADMINISTRATION":accountRole==="instructor"?"INSTRUCTOR CENTER":"DIGITAL SAT"}
-              </div>
-              <nav className="nav" aria-label="Main navigation">
-                {navigationForRole(accountRole,activeTrack).map((group) => (
-                  <div className="nav-group" key={group.label}>
-                    {group.label==="MORE TOOLS"
-                      ?<button type="button" className="nav-group-label"
-                        aria-expanded={moreToolsOpen}
-                        onClick={()=>setMoreToolsOpen(value=>!value)}
-                        style={{display:"flex",gap:8,alignItems:"center",width:"100%",cursor:"pointer",background:"transparent",border:0}}>
-                        {moreToolsOpen?<ChevronDown size={14}/>:<ChevronRight size={14}/>}
-                        MORE TOOLS
-                      </button>
-                      :<div className="nav-group-label">{group.label}</div>}
-                    {(group.label!=="MORE TOOLS"||moreToolsOpen)&&group.items.map(({ id, label, icon: Icon }) => (
-                      <button
-                        key={id}
-                        className={`nav-btn ${page === id ? "active" : ""}`}
-                        aria-current={page === id ? "page" : undefined}
-                        onClick={() => navigate(id)}
-                      >
-                        <span className="icon"><Icon size={19} /></span>
-                        <span>{label}</span>
-                      </button>
-                    ))}
-                  </div>
-                ))}
-              </nav>
-              <div className="sidebar-bottom">
-                {accountRole==="admin" ? <div className="mini-goal">
-                  <div className="small">ROLE</div>
-                  <strong>Administrator</strong>
-                  <div className="small">Accounts and platform operations</div>
-                </div> : accountRole==="instructor" ? <div className="mini-goal">
-                  <div className="small">ROLE</div>
-                  <strong>Instructor</strong>
-                  <div className="small">Classes, questions and assessments</div>
-                </div> : <div className="mini-goal">
-                  <div className="small">YOUR TARGET SCORE</div>
-                  <strong>
-                    {fmt(data.target)}{" "}
-                    <span style={{ color: "var(--lime)", fontSize: 17 }}>◎</span>
-                  </strong>
-                  <div className="goalbar">
-                    <span
-                      style={{
-                        width:
-                          total === null
-                            ? "0%"
-                            : `${Math.min(100, (100 * total) / data.target)}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="small">
-                    {total !== null
-                      ? `${fmt(total)} latest score · ${gap} to go`
-                      : "Log a test to begin"}
-                  </div>
-                </div>}
-                <div className="user-mini">
-                  <div className="avatar">
-                    {(accountName||data.name).slice(0, 1).toUpperCase()}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <strong>{accountName||data.name}</strong>
-                    <small>
-                      {mode === "demo"
-                        ? "Demo workspace"
-                        : mode === "cloud"
-                          ? accountRole === "admin"
-                            ? "Administrator account"
-                            : accountRole === "instructor"
-                              ? "Instructor account"
-                              : "Student account"
-                          : "Local workspace"}
-                    </small>
-                  </div>
-                  <button
-                    className="text-btn"
-                    onClick={logout}
-                    aria-label="Sign out"
-                    title="Sign out"
-                  >
-                    <LogOut size={18} />
-                  </button>
-                </div>
-              </div>
-            </aside>
-  );
+/** Real account shell styled to match the approved Hybrid prototype. */
+export function WorkspaceSidebar({controller,data,onCollapse}:{
+  controller:Controller;data:NonNullable<Controller["data"]>;onCollapse:()=>void;
+}){
+  const {mode,mobileOpen,setMobileOpen,page,navigate,activeTrack,total,gap,
+    accountRole,accountName,logout}=controller;
+  const name=accountName||data.name;
+  const roleName=accountRole==="admin"?"Administrator workspace":
+    accountRole==="instructor"?"Instructor workspace":"Student workspace";
+  return <aside id="workspace-navigation" className={`sidebar ${mobileOpen?"open":""}`}
+    aria-label="Workspace sidebar">
+    <div className="hybrid-sidebar-brand">
+      <Brand/>
+      <small>HYBRID INTELLIGENCE</small>
+      <button className="sidebar-desktop-close" type="button" onClick={onCollapse}
+        title="Hide sidebar" aria-label="Hide sidebar"><PanelLeftClose size={18}/></button>
+      <button className="sidebar-close" type="button" onClick={()=>setMobileOpen(false)}
+        aria-label="Close menu">×</button>
+    </div>
+    <button type="button" className="hybrid-workspace-card"
+      onClick={()=>navigate("settings")} aria-label={`Open settings for ${name}`}>
+      <span className="hybrid-workspace-card__avatar" aria-hidden="true">{name.slice(0,2).toUpperCase()}</span>
+      <span className="hybrid-workspace-card__details"><strong>{name}</strong><small>{roleName}</small></span>
+      <ChevronRight size={16} aria-hidden="true"/>
+    </button>
+    <nav className="nav" aria-label="Main navigation">
+      {navigationForRole(accountRole,activeTrack).map(group=><div className="nav-group" key={group.label}>
+        <div className="nav-group-label">{group.label}</div>
+        {group.items.map(({id,label,icon:Icon})=><button type="button" key={id}
+          className={`nav-btn ${page===id?"active":""}`}
+          aria-current={page===id?"page":undefined} onClick={()=>navigate(id)}>
+          <span className="icon"><Icon size={17} aria-hidden="true"/></span><span>{label}</span>
+        </button>)}
+      </div>)}
+    </nav>
+    <div className="sidebar-bottom">
+      <div className="hybrid-sidebar-support">
+        <small>SAT STUDIO</small>
+        <strong>{accountRole==="student"?"Your next step, made clear.":accountRole==="instructor"?"Your teaching space.":"Platform oversight."}</strong>
+        <p>{accountRole==="student"?"Keep practice, learning and your study plan connected.":
+          accountRole==="instructor"?"Classes, assignments and feedback together.":"Privacy and permission controls."}</p>
+      </div>
+      {accountRole==="student"&&<div className="hybrid-sidebar-goal">
+        <div>Target score <strong>{fmt(data.target)}</strong></div>
+        <small>{total===null?"Log a test to track progress":`${fmt(total)} latest · ${gap} to go`}</small>
+      </div>}
+      <div className="hybrid-sidebar-account">
+        <span>{mode==="cloud"?"Private cloud workspace":mode==="demo"?"Local demo workspace":"Local workspace"}</span>
+        <button type="button" onClick={logout} aria-label="Sign out"><LogOut size={15}/> Sign out</button>
+      </div>
+    </div>
+  </aside>;
 }

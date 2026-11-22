@@ -438,9 +438,9 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         title: "A child must approve a family connection.",
         description: "Parents can request access using the student's SAT Studio email. A request alone does not grant access.",
         cards: [
-          { title: "Request and approve", body: "A parent sends an invitation; the student reviews it in Parent Connections and approves or declines. Self-approval is blocked on the server.", status: "Review build" },
-          { title: "Multiple learners", body: "The parent dashboard maintains distinct links and pending states. A separate learner summary appears only for an approved connection.", status: "Review build" },
-          { title: "Revoke at any time", body: "Students can revoke a previously approved connection. The server checks the current link before each progress response.", status: "Review build" },
+          { title: "Request and approve", body: "A parent sends an invitation; the student reviews it in Parent Connections and approves or declines. Self-approval is blocked on the server.", status: "In development" },
+          { title: "Multiple learners", body: "The parent dashboard maintains distinct links and pending states. A separate learner summary appears only for an approved connection.", status: "In development" },
+          { title: "Revoke at any time", body: "Students can revoke a previously approved connection. The server checks the current link before each progress response.", status: "In development" },
         ],
       },
       {
@@ -449,9 +449,9 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         title: "See useful progress, not private answer content.",
         description: "Support a productive conversation without exposing answers, bookmarked questions or personal task notes.",
         cards: [
-          { title: "Aggregate learning activity", body: "View completed practice sessions, questions attempted, practice accuracy and total practice time from existing saved results.", status: "Review build" },
-          { title: "Observed focus areas", body: "See the learner's latest recorded SAT practice score and lowest observed topic accuracy when enough evidence exists.", status: "Review build" },
-          { title: "Task-count calendar", body: "The calendar shows scheduled and completed study-task counts by date. It never reveals private task titles.", status: "Review build" },
+          { title: "Aggregate learning activity", body: "View completed practice sessions, questions attempted, practice accuracy and total practice time from existing saved results.", status: "In development" },
+          { title: "Observed focus areas", body: "See the learner's latest recorded SAT practice score and lowest observed topic accuracy when enough evidence exists.", status: "In development" },
+          { title: "Task-count calendar", body: "The calendar shows scheduled and completed study-task counts by date. It never reveals private task titles.", status: "In development" },
         ],
       },
       {
@@ -460,9 +460,9 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         title: "Coordinate a trusted teaching team.",
         description: "Centers and instructors are separate account roles with separate permissions.",
         cards: [
-          { title: "Instructor invitations", body: "An organization can request an instructor connection, and that instructor independently accepts, declines or revokes it.", status: "Review build" },
-          { title: "Shared class summaries", body: "After approval, center staff can see shared classroom names, instructor names, student counts, assignment counts and submission totals.", status: "Review build" },
-          { title: "Sessions and performance", body: "A center-wide calendar and high-level teaching activity report aggregate only the classrooms whose instructor opted in.", status: "Review build" },
+          { title: "Instructor invitations", body: "An organization can request an instructor connection, and that instructor independently accepts, declines or revokes it.", status: "In development" },
+          { title: "Shared class summaries", body: "After approval, center staff can see shared classroom names, instructor names, student counts, assignment counts and submission totals.", status: "In development" },
+          { title: "Sessions and performance", body: "A center-wide calendar and high-level teaching activity report aggregate only the classrooms whose instructor opted in.", status: "In development" },
         ],
       },
       {
@@ -471,9 +471,9 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         title: "Consent is implemented; wider operations remain gated.",
         description: "A reviewable implementation is not the same thing as a finished commercial rollout.",
         cards: [
-          { title: "Authorized read APIs", body: "Parent and center reads require authenticated roles and approved relationships. Role-boundary and revocation tests are part of release verification.", status: "Review build" },
-          { title: "Center ownership and seat billing", body: "Center-created classrooms, staff hierarchy, purchases, gifts and seat billing require separate authorization and payment designs.", status: "Future phase" },
-          { title: "Delivery and compliance", body: "End-to-end hosted security review, email ownership verification and production data handling checks are needed before public launch.", status: "Release gate" },
+          { title: "Authorized read APIs", body: "Parent and center reads require authenticated roles and approved relationships. Role-boundary and revocation tests are part of release verification.", status: "In development" },
+          { title: "Center ownership and seat billing", body: "Center-created classrooms, staff hierarchy, purchases, gifts and seat billing require separate authorization and payment designs.", status: "Planned" },
+          { title: "Delivery and compliance", body: "End-to-end hosted security review, email ownership verification and production data handling checks are needed before public launch.", status: "Planned" },
         ],
       },
     ],

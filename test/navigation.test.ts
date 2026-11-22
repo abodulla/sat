@@ -26,6 +26,21 @@ test("three independent role dashboards use SAT-only menus",()=>{
   assert.ok(!ids("instructor").includes("practice"));
   assert.ok(!NAVIGATION_ITEMS.some(item=>item.label.includes("EST")||item.label.includes("ACT")));
 });
+test("parent and center navigation remains isolated and useful",()=>{
+  const pages=(role:"parent"|"center")=>navigationForRole(role)
+    .flatMap(group=>group.items.map(item=>item.id));
+  assert.deepEqual(pages("parent"),["dashboard","parent-children","parent-progress","parent-calendar","settings"]);
+  assert.deepEqual(pages("center"),["dashboard","center-instructors","center-classrooms",
+    "center-performance","center-calendar","settings"]);
+  for(const role of ["parent","center"] as const){
+    assert.equal(mayOpenPage(role,"practice"),false);
+    assert.equal(mayOpenPage(role,"admin-users"),false);
+    assert.equal(mayOpenPage(role,"instructor-assignments"),false);
+    assert.equal(mayOpenPage(role,"settings"),true);
+  }
+  assert.equal(mayOpenPage("student","student-parent-access"),true);
+  assert.equal(mayOpenPage("instructor","instructor-centers"),true);
+});
 test("command palette filters labels and aliases predictably",()=>{
   assert.ok(searchNavigation("math").some(item=>item.id==="calculator"));
   assert.ok(searchNavigation("grammar").some(item=>item.id==="concepts"));

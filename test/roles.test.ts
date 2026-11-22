@@ -42,3 +42,12 @@ test("registration and onboarding accept exactly the supported exam tracks",()=>
   for(const exam of ["SAT","est-i","act","est",null,"ap",undefined,{},["act"]])
     assert.equal(parseExamTrack(exam),null);
 });
+
+test("parent and center are distinct accounts, not instructor classroom owners",()=>{
+  assert.equal(requestedRole("parent"),"parent");
+  assert.equal(requestedRole("center"),"center");
+  for(const role of ["parent","center"] as const){
+    assert.equal(canCreateClassroom(role),false);
+    assert.equal(canJoinClassroom(role),false);
+  }
+});

@@ -42,6 +42,10 @@ export function WorkspaceTopbar({controller,sidebarExpanded,onToggleSidebar,them
       </span>
       {accountRole==="admin"&&<button className="btn primary small" type="button"
         onClick={()=>navigate("admin-users")}>Manage accounts</button>}
+      {accountRole==="center"&&<button className="btn primary small" type="button"
+        onClick={()=>navigate("center-instructors")}>My instructors</button>}
+      {accountRole==="parent"&&<button className="btn primary small" type="button"
+        onClick={()=>navigate("parent-children")}>My children</button>}
       {accountRole==="instructor"&&<button className="btn primary small" type="button"
         onClick={()=>navigate("classrooms")}>My classrooms</button>}
       {accountRole==="student"&&activeTrack==="sat"&&<button className="hybrid-topbar-help"

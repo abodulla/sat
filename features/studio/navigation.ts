@@ -3,6 +3,7 @@ import {
   FileCheck2, Lightbulb, ChartColumn, ClipboardList, History, LayoutDashboard,
   MessageCircle, BrainCircuit, School, Settings, ShieldCheck, Target, Users,
   CalendarCheck, ClipboardCheck, BarChart3, ListChecks, Library, UserCheck, Activity, LockKeyhole,
+  Building2, UserRoundCheck, HeartHandshake, UserRoundPlus, BookUser, ChartPie,
   type LucideIcon,
 } from "lucide-react";
 import type { Page } from "./model";
@@ -28,6 +29,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
     {id:"calendar",label:"Calendar",icon:CalendarDays,keywords:"schedule deadlines"},
     {id:"classrooms",label:"My Classrooms",icon:School,keywords:"teachers enrollment"},
     {id:"student-assignments",label:"My Assignments",icon:ClipboardCheck,keywords:"classroom due quiz homework submission feedback"},
+    {id:"student-parent-access",label:"Parent Connections",icon:HeartHandshake,keywords:"approve revoke parent consent"},
     {id:"daily",label:"Today's Study Plan",icon:Target,keywords:"recommendations"},
   ]},
   {label:"INSIGHTS",items:[
@@ -52,6 +54,14 @@ export const PAGE_LABELS:Record<Page,string>={
   "instructor-gradebook":"Gradebook & Feedback",
   "instructor-analytics":"Class Analytics","instructor-calendar":"Sessions & Calendar",
   "student-assignments":"My Assignments",
+  "student-parent-access":"Parent Connections",
+  "parent-children":"My Children",
+  "parent-progress":"Child Progress",
+  "parent-calendar":"Study Calendar",
+  "center-instructors":"Instructors",
+  "center-classrooms":"Center Classrooms",
+  "center-performance":"Center Performance",
+  "instructor-centers":"Center Invitations",
   practice:"Practice & Question Bank",history:"Test History",
   plan:"Study Planner",settings:"Settings","add-test":"Log a test",
   classrooms:"My Classrooms",mistakes:"Mistake-to-Mastery",insights:"My Analytics",
@@ -85,8 +95,28 @@ export function navigationForRole(
       {id:"instructor-gradebook",label:"Gradebook & Feedback",icon:ListChecks,keywords:"submissions grading"},
       {id:"instructor-analytics",label:"Class Analytics",icon:BarChart3,keywords:"performance learning"},
       {id:"instructor-calendar",label:"Sessions & Calendar",icon:CalendarCheck,keywords:"schedule events"},
+      {id:"instructor-centers",label:"Center Invitations",icon:Building2,keywords:"accept decline center access"},
     ]},
     {label:"ACCOUNT",items:[{id:"settings",label:"Settings",icon:Settings,keywords:"profile"}]},
+  ];
+  if(role==="parent")return [
+    {label:"FAMILY",items:[
+      {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"home children"},
+      {id:"parent-children",label:"My Children",icon:BookUser,keywords:"link invitations approval"},
+      {id:"parent-progress",label:"Child Progress",icon:ChartPie,keywords:"practice tests accuracy"},
+      {id:"parent-calendar",label:"Study Calendar",icon:CalendarDays,keywords:"scheduled tasks"},
+    ]},
+    {label:"ACCOUNT",items:[{id:"settings",label:"Settings",icon:Settings}]},
+  ];
+  if(role==="center")return [
+    {label:"CENTER MANAGEMENT",items:[
+      {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"organization"},
+      {id:"center-instructors",label:"Instructors",icon:UserRoundPlus,keywords:"invite teacher instructor"},
+      {id:"center-classrooms",label:"Center Classrooms",icon:School,keywords:"classrooms"},
+      {id:"center-performance",label:"Center Performance",icon:BarChart3,keywords:"submissions aggregate"},
+      {id:"center-calendar",label:"Center Calendar",icon:CalendarDays,keywords:"sessions lessons events"},
+    ]},
+    {label:"ACCOUNT",items:[{id:"settings",label:"Settings",icon:Settings}]},
   ];
   return NAVIGATION_GROUPS;
 }
@@ -104,5 +134,7 @@ export function searchNavigation(
 export function mayOpenPage(role:AccountRole|null,page:Page):boolean{
   if(role==="admin")return navigationForRole("admin").some(group=>group.items.some(item=>item.id===page));
   if(role==="instructor")return navigationForRole("instructor").some(group=>group.items.some(item=>item.id===page));
+  if(role==="parent")return navigationForRole("parent").some(group=>group.items.some(item=>item.id===page));
+  if(role==="center")return navigationForRole("center").some(group=>group.items.some(item=>item.id===page));
   return page==="add-test" || navigationForRole("student").some(group=>group.items.some(item=>item.id===page));
 }

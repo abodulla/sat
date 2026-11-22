@@ -21,6 +21,7 @@ export type Page =
   | "center-instructors"
   | "center-classrooms"
   | "center-performance"
+  | "center-calendar"
   | "instructor-centers"
   | "practice"
   | "history"

@@ -27,6 +27,8 @@ type Props = {
   onToast: (message: string, error?: boolean) => void;
   onBookmark?: (review: ReviewItem) => void;
   savedQuestionIds?: string[];
+  /** Leave the focused exam screen without discarding the saved attempt. */
+  onLeaveExamView?: () => void;
 };
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
@@ -216,6 +218,17 @@ export function MockExamsPanel(props: Props) {
   if (data.activeExam)
     return (
       <>
+        <div className="exam-focused-toolbar" role="navigation" aria-label="Exam workspace">
+          <div>
+            <strong>SAT Studio · Exam focus</strong>
+            <span>Your active attempt is preserved when you return to the dashboard.</span>
+          </div>
+          {props.onLeaveExamView && (
+            <button type="button" className="btn ghost small" onClick={props.onLeaveExamView}>
+              Exit exam view
+            </button>
+          )}
+        </div>
         <Head
           title={module?.title ?? (exam?.breakUntil ? "SAT-style scheduled break" : "Resume mock exam")}
           description="Your answers save as you work. Each module has its own server-enforced deadline."

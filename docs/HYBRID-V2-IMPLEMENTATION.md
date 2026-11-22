@@ -36,7 +36,7 @@ that a prototype's local-only interactions are production-ready.
 | 1. UI foundation | Hybrid appearance tokens, light/dark switch, accessible shell | In development |
 | 2. Screen composition | Public site, authenticated dashboards, responsive navigation and shared UI | Pending |
 | 3. Student learning | Practice, question bank, mistakes, study plan, AI, calendar, lessons | Pending |
-| 4. Dedicated SAT exam | Full-screen, distraction-free exam UI over existing tested exam engine | Pending |
+| 4. Dedicated SAT exam | Focused full-width exam shell, safe exit without discarding attempts; deeper runner UI next | In development |
 | 5. Teacher workflow | Classroom setup, assignments, grading, analytics and session calendar | Pending |
 | 6. Parent / center | Server-enforced role ownership and consent before real workspaces | Pending |
 | 7. Release validation | Typecheck, tests, CI, hosted backend security and recovery audits | Pending |
@@ -50,6 +50,11 @@ that a prototype's local-only interactions are production-ready.
 - `components/Studio.tsx`: integration without changing role decisions.
 - `components/organisms/WorkspaceTopbar.tsx`: theme toggle visible to all roles.
 - `test/workspace-theme.test.ts`: preference contract checks.
+
+Focused exam view hides general workspace navigation only while the learner is
+inside an active attempt; the explicit Exit exam view action returns to the
+dashboard without calling the exam discard operation. Existing server-enforced
+timers and autosave remain unchanged.
 
 The original prototype demonstrates flows, but its demo backend, fabricated
 statistics and locally simulated permissions must **never** be copied into

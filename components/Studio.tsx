@@ -29,6 +29,7 @@ export default function Studio() {
       <div
         className={`layout role-layout role-${accountRole ?? "student"} ${sidebarExpanded ? "navigation-expanded" : "navigation-collapsed"}`}
         data-workspace-theme={theme}
+        data-exam-session={controller.page === "exams" && Boolean(data.activeExam) ? "active" : undefined}
       >
         <a className="workspace-skip-link" href="#workspace-main-content">
           Skip to main content

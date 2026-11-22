@@ -25,7 +25,7 @@ export async function runSatBrowserAcceptance({
     const page = await context.newPage();
     page.on("pageerror", error => issues.push(error.message));
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: role==="admin" ? "Manage accounts" : "Classrooms", exact: true }).first().waitFor();
+    await page.getByRole("button", { name: role==="admin" ? "Manage accounts" : "My Classrooms", exact: true }).first().waitFor();
     return page;
   };
   const openStudentViaLogin = async (email=studentEmail,password=studentPassword) => {
@@ -41,7 +41,7 @@ export async function runSatBrowserAcceptance({
     await page.getByLabel("Email address").fill(email);
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Sign in to your workspace" }).click();
-    await page.getByRole("button", { name: "Classrooms", exact: true }).waitFor();
+    await page.getByRole("button", { name: "My Classrooms", exact: true }).waitFor();
     return page;
   };
   const resolveProtectedCloudCopy=async page=>{
@@ -79,7 +79,7 @@ export async function runSatBrowserAcceptance({
     return true;
   };
   const navigateToClassrooms = async page => {
-    await page.getByRole("button", { name: "Classrooms", exact: true }).click();
+    await page.getByRole("button", { name: "My Classrooms", exact: true }).click();
     await page.getByPlaceholder("A1B2C3D4E5").or(
       page.getByRole("heading", { name: "Instructor Classrooms" }),
     ).waitFor();

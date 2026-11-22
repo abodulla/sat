@@ -33,9 +33,9 @@ that a prototype's local-only interactions are production-ready.
 | Milestone | Work | Status |
 | --- | --- | --- |
 | 0. Baseline audit | Inventory the current SAT roles, exam, classroom and workspace code | Complete |
-| 1. UI foundation | Hybrid appearance tokens, light/dark switch, accessible shell | In development |
+| 1. UI foundation | Approved prototype navigation, sidebar, topbar and real account controls | Implemented on branch, browser verification pending |
 | 2. Screen composition | Six detailed public routes, shared navigation, About section; authenticated workspaces still in progress | In development |
-| 3. Student learning | Practice, question bank, mistakes, study plan, AI, calendar, lessons | Pending |
+| 3. Student learning | Approved prototype student overview with data-derived metrics and working page actions; remaining screens use original content with refreshed shell | In development |
 | 4. Dedicated SAT exam | Focused full-width exam shell, safe exit without discarding attempts; deeper runner UI next | In development |
 | 5. Teacher workflow | Classroom setup, assignments, grading, analytics and session calendar | Pending |
 | 6. Parent / center | Server-enforced role ownership and consent before real workspaces | Pending |

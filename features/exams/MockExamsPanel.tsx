@@ -226,7 +226,11 @@ export function MockExamsPanel(props: Props) {
           onToggleClock={()=>setClockVisible(value=>!value)}
           onMathTool={setMathTool}
           onInstructions={()=>setShowInstructions(value=>!value)}
-          onExit={props.onLeaveExamView}
+          onExit={()=>{if(saveState.pending>0||saveState.failed>0){
+            props.onToast("Your latest answer edits have not been confirmed. Retry saving before leaving the exam.",true);
+            return;
+          }
+          props.onLeaveExamView?.();}}
         />
         {mathTool&&module?.section==="math"&&<ExamMathToolbox
           tab={mathTool} onChange={setMathTool} onClose={()=>setMathTool(null)}/>}
@@ -370,7 +374,7 @@ export function MockExamsPanel(props: Props) {
                   aria-label={`Question ${index+1}, ${answered?"answered":"not answered"}${flagged?", flagged for review":""}`}
                   aria-current={questionIndex===index?"step":undefined}
                   className={`filter-btn exam-nav-question ${questionIndex===index?"selected":""} ${answered?"exam-nav-answered":""} ${flagged?"exam-nav-flagged":""}`}
-                  onClick={()=>controller.move(index)}
+                  onClick={()=>{controller.move(index);setNavigatorOpen(false);}}
                 >
                   <span>{index+1}</span>
                   {answered&&<CheckCircle2 size={11} aria-hidden="true"/>}
@@ -385,7 +389,7 @@ export function MockExamsPanel(props: Props) {
                 disabled={!unansweredIndexes.length}
                 onClick={() => {
                   const index=nextExamReviewIndex(unansweredIndexes,questionIndex);
-                  if(index!==null)controller.move(index);
+                  if(index!==null){controller.move(index);setNavigatorOpen(false);}
                 }}
               >
                 Review unanswered ({unansweredIndexes.length})
@@ -396,7 +400,7 @@ export function MockExamsPanel(props: Props) {
                 disabled={!flaggedIndexes.length}
                 onClick={() => {
                   const index=nextExamReviewIndex(flaggedIndexes,questionIndex);
-                  if(index!==null)controller.move(index);
+                  if(index!==null){controller.move(index);setNavigatorOpen(false);}
                 }}
               >
                 <Flag size={14} /> Review flagged ({flaggedIndexes.length})

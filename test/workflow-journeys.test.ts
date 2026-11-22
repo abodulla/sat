@@ -11,7 +11,8 @@ const roles=["student","instructor","admin"] as const;
 test("every authorized workflow destination maps to an actual page for that role",()=>{
   for(const role of roles) {
     const allowed=new Set(navigationForRole(role).flatMap(group=>group.items.map(item=>item.id)));
-    if(role==="student")allowed.add("add-test");
+    // The custom student dashboard is the hub rather than a journey step.
+    if(role==="student"){allowed.delete("dashboard");allowed.add("add-test");}
     const workflows=workflowsForRole(role);
     const pages=workflows.flatMap(j=>j.steps.map(s=>s.page));
     assert.equal(new Set(pages).size,pages.length,role+" journey contains duplicate pages");

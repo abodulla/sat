@@ -84,8 +84,8 @@ export function PublicLandingPage({
               <button type="button" className="public-button public-button--primary public-button--large" onClick={onRegister}>
                 Create a student account <ArrowRight size={18} aria-hidden="true" />
               </button>
-              <a href="/digital-sat" className="public-button public-button--outline public-button--large">
-                Explore Digital SAT
+              <a href="/showcase" className="public-button public-button--outline public-button--large">
+                Explore the interactive demo
               </a>
             </div>
             <div className="public-hero__trust">

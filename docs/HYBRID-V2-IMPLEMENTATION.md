@@ -56,6 +56,19 @@ inside an active attempt; the explicit Exit exam view action returns to the
 dashboard without calling the exam discard operation. Existing server-enforced
 timers and autosave remain unchanged.
 
+## Meeting-ready prototype
+
+- `/showcase` redirects to the **exact approved Hybrid HTML prototype** at
+  `/sat-studio-hybrid-demo.html` (verified byte-for-byte against the original).
+- The meeting layout contains the original public homepage, all five demo role
+  workspaces, all designed navigation destinations and the standalone exam view.
+- The preview is standalone, uses synthetic localStorage-backed demo data,
+  sends no network requests, and does not have production account access.
+- Public page buttons make the meeting preview discoverable without changing
+  existing server-side authentication or permission checks.
+- A working production dashboard cannot be inferred from demo-only interactions;
+  role-specific workspaces must still be implemented against the real backend.
+
 The original prototype demonstrates flows, but its demo backend, fabricated
 statistics and locally simulated permissions must **never** be copied into
 production source.

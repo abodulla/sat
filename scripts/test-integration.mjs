@@ -316,6 +316,20 @@ try {
     assert.ok(html.includes('href="/about"'), "Missing About navigation on " + route);
     assert.ok(html.includes("Frequently asked questions"), "Missing FAQ on " + route);
   }
+  // The meeting preview must be the approved self-contained prototype.
+  // It must be reachable without signing in or interacting with real accounts.
+  const presentation = await fetch(base + "/sat-studio-hybrid-demo.html");
+  assert.equal(presentation.status, 200);
+  assert.match(presentation.headers.get("content-type") ?? "", /text\/html/);
+  const presentationHtml = await presentation.text();
+  assert.match(presentationHtml, /SAT Studio · Hybrid Prototype/);
+  assert.match(presentationHtml, /satStudioHybridDemo/);
+  assert.ok(presentationHtml.includes("Mistake-to-Mastery"));
+  assert.ok(presentationHtml.includes("AI Study Tutor"));
+  assert.ok(!presentationHtml.includes("/api/auth/"));
+  const meetingRoute = await fetch(base + "/showcase", { redirect: "manual" });
+  assert.ok([301, 302, 303, 307, 308].includes(meetingRoute.status));
+  assert.equal(meetingRoute.headers.get("location"), "/sat-studio-hybrid-demo.html");
   const health = await request("/api/health");
   assert.equal(health.storageProvider, "redis");
   // Release headers must protect browser accounts, exam access and grading UI.

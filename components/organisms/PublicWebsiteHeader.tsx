@@ -36,6 +36,9 @@ export function PublicWebsiteHeader({
           <nav aria-label="Mobile website">{navigation}</nav>
         </details>
         <div className="public-header__actions">
+          <a className="public-button public-button--preview" href="/showcase" title="Explore the approved interactive SAT Studio prototype">
+            Interactive demo
+          </a>
           {onSignIn ? (
             <button type="button" className="public-button public-button--quiet" onClick={onSignIn}>
               Sign in

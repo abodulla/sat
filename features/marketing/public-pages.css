@@ -22,6 +22,30 @@
 
 .public-mobile-navigation { display: none; }
 
+.public-button--preview {
+  border: 1px solid #a2b4ff;
+  background: #edf1ff;
+  color: #344fd2;
+}
+
+.public-button--preview:hover {
+  background: #e2e9ff;
+}
+
+@media (max-width: 720px) {
+  .public-header__actions .public-button--preview {
+    display: none;
+  }
+
+  .public-mobile-navigation nav::after {
+    content: "Explore the full platform preview at /showcase";
+    display: block;
+    font-size: 11px;
+    padding: 8px 12px;
+    color: var(--public-muted);
+  }
+}
+
 .public-mobile-navigation summary {
   cursor: pointer;
   display: inline-flex;

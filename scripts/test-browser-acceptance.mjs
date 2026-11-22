@@ -717,9 +717,13 @@ export async function runSatBrowserAcceptance({
           " Headings: "+JSON.stringify(headings.slice(0,8))+
           " Workspace PUT sequence: "+JSON.stringify(workspaceWrites.slice(-20)));
       }
-      assert.ok((await student.locator(".exam-question .academy-choices .option").first()
-        .getAttribute("class"))?.includes("selected"),
-        "Refreshing the cloud workspace must not erase server-confirmed exam answers.");
+      // The exam header renders before the server-confirmed answers finish
+      // hydrating in React. Wait for the actual selected response rather than
+      // testing the transient first DOM frame.
+      await student.waitForFunction(()=>{
+        const first=document.querySelector(".exam-question .academy-choices .option");
+        return first instanceof HTMLElement && first.classList.contains("selected");
+      },null,{timeout:10000,polling:150});
     }
 
     // Verify session termination and reauthentication don't discard a

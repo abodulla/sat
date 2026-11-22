@@ -151,6 +151,19 @@ export async function runSatBrowserAcceptance({
       }catch{}
     });
     // Student's account tools may be collapsed in the organized Hybrid sidebar.
+    async function openDigitalSatExams(page){
+      // A restored attempt may already be in focus mode with no sidebar.
+      // Wait for either an active examination or an accessible exam destination.
+      await page.waitForFunction(()=>{
+        const active=document.querySelector(".exam-active-header");
+        if(active&&active.getClientRects().length>0)return true;
+        const nav=[...document.querySelectorAll(".sidebar .nav-btn")].find(
+          button=>button.textContent?.includes("Digital SAT Exams"));
+        return Boolean(nav&&nav.getClientRects().length>0);
+      },null,{timeout:20000,polling:200});
+      if(await page.locator(".exam-active-header").isVisible())return;
+      await page.getByRole("button",{name:"Digital SAT Exams",exact:true}).click();
+    }
     async function openStudentSettings(page){
       const group=page.getByRole("button",{name:"TOOLS & ACCOUNT",exact:true});
       if(await group.getAttribute("aria-expanded")==="false")await group.click();
@@ -617,7 +630,7 @@ export async function runSatBrowserAcceptance({
     await student.unrouteAll({behavior:"ignoreErrors"});
 
     // Enter the independent SAT workspace before starting a full-length exam.
-    await student.getByRole("button", { name: "Digital SAT Exams", exact: true }).click();
+    await openDigitalSatExams(student);
     await student.getByRole("button", { name: "Start 98-question practice" }).click();
     await student.locator(".exam-active-header").waitFor();
     // The signed-off dedicated exam hides the normal app navigation,
@@ -723,7 +736,7 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("button",{name:"Question map",exact:true}).click();
     await student.getByRole("button",{name:/^Question 1, answered/}).click();
     await student.reload({ waitUntil: "domcontentloaded" });
-    await student.getByRole("button", { name: "Digital SAT Exams", exact: true }).click();
+    await openDigitalSatExams(student);
     await student.locator(".exam-active-header").waitFor();
     assert.ok((await student.locator(".exam-question .academy-choices .option").first()
       .getAttribute("class"))?.includes("selected"),
@@ -746,7 +759,7 @@ export async function runSatBrowserAcceptance({
       });
       const beforeReload=await stateFromCloud();
       await student.reload({waitUntil:"domcontentloaded"});
-        await student.getByRole("button",{name:"Digital SAT Exams",exact:true}).click();
+        await openDigitalSatExams(student);
       try {
         await student.locator(".exam-active-header")
           .waitFor({timeout:9000});
@@ -820,7 +833,7 @@ export async function runSatBrowserAcceptance({
     await student.getByLabel("Password",{exact:true}).fill(studentPassword);
     await student.getByRole("button", { name: "Sign in to your workspace" }).click();
     await student.getByRole("button", { name: "Overview", exact: true }).waitFor();
-    await student.getByRole("button", { name: "Digital SAT Exams", exact: true }).click();
+    await openDigitalSatExams(student);
     await student.locator(".exam-active-header").waitFor();
     assert.ok((await student.locator(".exam-question .academy-choices .option").first()
       .getAttribute("class"))?.includes("selected"),
@@ -1109,7 +1122,7 @@ export async function runSatBrowserAcceptance({
     });
     // The client receives a zero-second timer and must submit without a
     // button press; the first POST is interrupted and then retried.
-    await student.getByRole("button",{name:"Digital SAT Exams",exact:true}).click();
+    await openDigitalSatExams(student);
     // The server module advances only when the browser retry succeeds.
     await student.waitForFunction(async()=>{
       const response=await fetch("/api/workspace",{

@@ -1,68 +1,71 @@
-# SAT Studio Hybrid V2 — functional workflow review
+# SAT Studio Hybrid V2 — Full workflow review status
 
-## Product decision
+Branch: \`dev-v2-dashboard\` · PR #40 (DRAFT) · SAT only.
 
-The user approved the standalone Hybrid prototype's **design**, not a numbered
-workflow stepper. That strip and its redundant dashboard tiles were removed.
-Every visible navigation item should open a functional feature screen or an
-honestly labeled service-status page. SAT-only scope is preserved.
+## Visual design
 
-## Current reviewable flows
+All five account roles share the approved Hybrid / Midnight Intelligence
+layout, accessible sidebar/topbar, light/dark theme and responsive cards.
+The previously rejected numbered multi-page workflow stepper and its extra
+student dashboard cards were removed. The focused SAT exam remains separate.
 
-### Students
-- Account signup (student), sign-in and verified email recovery (mail provider needed)
-- Dashboard and focused SAT-style exam runner: attempt, save, module review and results
-- Practice & question bank -> saved mistakes -> lessons -> tutor/agent
-- Planner, daily plan, calendar, vocabulary, saved questions, analytics, history
-- **My Assignments**: choose an approved classroom, inspect actual activities,
-  due dates and results; open that assignment to complete/review it in the
-  existing classroom service. No class without instructor approval appears.
+## Actual reviewer workflows
 
-### Instructors
-- Role approval by admin; independent private teaching dashboard
-- My Classrooms: create, invite, approve, manage resources/announcements
-- **My Students**: actual roster and pending requests with enrollment actions
-- **Assignments & Quizzes**: real activity list, due dates, submission counts,
-  create activity through the live classroom composer
-- **Question Bank Builder**: author, edit, publish, archive original questions
-  through the instructor bank service
-- **Gradebook & Feedback**: real filters, private CSV and feedback in class
-- **Class Analytics**: existing submission-based intelligence panel
-- **Sessions & Calendar**: real CRUD for authorized classroom events
+| Audience | Functional screens in this branch | What to try |
+| --- | --- | --- |
+| Student | Overview, SAT Exams, Practice, Mistake-to-Mastery, Tutor, Agent, Lessons, Vocabulary, Planner, Calendar, Classrooms, My Assignments, Analytics, History, Parent Connections | Finish a question, review mistakes, save task, request a class, start/resume an exam, approve/revoke a parent |
+| Instructor | Overview, My Classrooms, My Students, Assignments & Quizzes, Question Bank Builder, Gradebook & Feedback, Class Analytics, Sessions & Calendar, Center Invitations | Create class/assignment, add question, grade a submission, accept/revoke a center invite |
+| Parent | Overview, My Children, Child Progress, Study Calendar, Settings | Sign up, request a student link, see only approved aggregate progress, withdraw link |
+| Learning center | Overview, Instructors, Center Classrooms, Center Performance, Center Calendar, Settings | Sign up, invite existing instructor, wait for approval, review class-level counts and session dates |
+| Administrator | Overview, Manage Accounts, Staff Approvals, Permission Activity, Security Center, Settings | Inspect operational health, review instructor requests, see bounded audit data |
 
-### Administrators
-- Dashboard: real indexed accounts and service status
-- Manage accounts: exact account lookup, audited role changes
-- **Staff Approvals**: approve/decline real requests; primary-only admin grants
-- **Permission Activity**: bounded indexed-account audit, with coverage caveat
-- **Security Center**: live account/storage/AI service status and permissions
+## Review script (nonproduction test accounts only)
 
-## Reviewer walkthrough
+1. Create an instructor and obtain administrator approval.
+2. Instructor creates a SAT classroom, adds an original question and assigns
+   an activity with a due date; creates a class-calendar event.
+3. Student requests classroom access; instructor approves. Student opens My
+   Assignments, completes a quiz; instructor reviews and adds feedback.
+4. Student practices in Reading & Writing and Math, reviews mistakes and
+   completes a focused exam, checking save/resume and results.
+5. Parent creates a separate account and requests to connect with the student.
+   Verify there is NO progress before student approval. Student approves.
+   Check score summary, practice counts and the date-only study calendar.
+   Student revokes. Verify the next parent response contains NO progress.
+6. Center creates a separate account and invites the instructor. Before
+   approval the center sees NO classroom details. Instructor approves.
+   Center reviews instructor summaries, class counts and scheduled sessions.
+   Instructor revokes; verify the next center response contains NO class data.
+7. Admin and other roles attempt cross-role API calls and verify access is
+   denied. Recheck both narrow and desktop viewports and light/dark mode.
 
-Use at least one test student, one admin-approved instructor and one authorized
-admin in a nonproduction test environment; avoid real learner records. A fresh
-workspace without classes is expected to show useful empty states.
+## Consent guarantees in current implementation
 
-1. Instructor: create classroom, save invitation code, draft and publish an
-   original bank question, create an assignment, and schedule a calendar event.
-2. Student: join using class code. Before approval, confirm that assignment
-   contents are not visible. Instructor approves. Refresh student workspace.
-3. Student: open My Assignments, complete assignment, review feedback/result.
-4. Instructor: review the submission in Gradebook, add feedback, export CSV.
-5. Student: practice SAT questions, inspect mistakes, create study task, use
-   calendar and attempt the focused SAT exam. Check reload and resume.
-6. Admin: inspect the pending instructor request and approval permissions.
-   Confirm a student cannot open the admin and instructor routes.
-7. All roles: review light/dark, responsive layout, keyboard navigation and
-   honest empty/error states. Discuss confusing copy or next actions.
+- Parent/center accounts are distinct server roles; neither inherits student
+  or instructor permissions.
+- In-app requests use only the registered email; status alone grants nothing.
+- A student's consent is required before a parent receives aggregate progress.
+  An instructor's consent is required before a center receives class summaries.
+- Role-limited server endpoints recheck approval on each protected response.
+- Parents get only test/practice/task aggregates; no raw answers, bookmarks,
+  notes or private calendar titles.
+- Centers get only class names, staff names, activity totals and events;
+  no student rosters, grades, files, invite codes or modification permissions.
+- Students/instructors can decline/revoke; requesters can withdraw.
+- Account access, consent transitions and linked read endpoints use durable,
+  conditional storage where available. Quotas and request throttles apply.
 
-## Known limitations / release gate
+## Still pending before public deployment
 
-- Password reset mail requires a verified sender and Resend configuration.
-- Parent / learning-center backends are not active or impersonated.
-- This does NOT certify all 202 planned requirements or automated course content,
-  subscriptions, Google Meet calls or real AI availability.
-- Audit history is bounded and not a full security-event log.
-- Run browser/CI, mobile/light/dark screenshots and hosted security/storage tests.
-- No merge, deploy, data migration or production permission changes until
-  explicit approval.
+- Production hosted permission tests, identity/email ownership verification,
+  consent retention/audit policies and complete recovery drills.
+- True center-owned classrooms, center sub-admin hierarchies and seat billing.
+- External invitation emails, in-app notifications, gifts/subscriptions and
+  messaging are not implied by the in-app request flow.
+- Parent/center workflows have not been deployed. Real AI and external
+  integrations require separate configuration and verification.
+- This is a functional review build, NOT full completion of all 202
+  proposed platform requirements.
+
+Do not merge, deploy, migrate live data, or claim production readiness without
+explicit project approval.

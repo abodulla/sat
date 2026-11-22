@@ -495,3 +495,39 @@
 @media(prefers-reduced-motion:reduce){
   .role-layout.role-instructor .hybrid-instructor-action:hover{transform:none;}
 }
+
+/* Instructor operation pages share one clear navigation, without duplicating
+   the desktop sidebar or replacing role-specific server actions. */
+.role-layout.role-instructor .instructor-operations-nav{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:7px;margin:0 0 18px;
+  border:1px solid var(--v2-border);border-radius:12px;
+  background:var(--v2-surface);
+}
+.role-layout.role-instructor .instructor-operations-nav button{
+  min-height:36px;border:0;border-radius:8px;background:transparent;
+  color:var(--v2-muted);font-size:11px;font-weight:780;
+  padding:7px 12px;
+}
+.role-layout.role-instructor .instructor-operations-nav button.is-active{
+  color:var(--v2-accent);background:var(--v2-selection);
+}
+.role-layout.role-instructor .instructor-operations-nav button:hover{
+  color:var(--v2-foreground);background:var(--v2-subtle);
+}
+.role-layout.role-instructor .instructor-operations-nav button:focus-visible{
+  outline:3px solid var(--v2-accent);outline-offset:2px;
+}
+@media(max-width:690px){
+  .role-layout.role-instructor .instructor-operations-nav{
+    flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;
+  }
+  .role-layout.role-instructor .instructor-operations-nav button{
+    white-space:nowrap;flex:none;
+  }
+}
+/* Accessible search labels independent of utility classes available elsewhere. */
+.hybrid-classroom-search .sr-only{
+  position:absolute;width:1px;height:1px;clip:rect(0 0 0 0);
+  white-space:nowrap;overflow:hidden;
+}

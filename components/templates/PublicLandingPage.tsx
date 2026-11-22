@@ -188,22 +188,22 @@ export function PublicLandingPage({
         <section className="public-section" id="families" aria-labelledby="public-family-title">
           <div className="public-section__lead">
             <div>
-              <span className="public-kicker">FUTURE WORKSPACES</span>
+              <span className="public-kicker">CONNECTED WORKSPACES</span>
               <h2 id="public-family-title">Support for families and learning centers</h2>
               <p>
-                Our approved design includes parent and learning-center portals.
-                These require secure permissions and consent-aware data access
-                before they can be enabled for real accounts.
+                The current SAT Studio review build includes separate parent and
+                learning-center roles with in-app approval and private reporting.
+                Both remain subject to final hosted security and release checks.
               </p>
             </div>
           </div>
           <div className="public-role-grid public-role-grid--two">
-            <PublicFeatureCard icon={Users} title="Parent hub"
-              description="Planned: child-approved linking, progress summaries and a shared calendar."
-              label="Planned" />
-            <PublicFeatureCard icon={School} title="Learning center hub"
-              description="Planned: center-owned staff, class organization and performance reporting."
-              label="Planned" />
+            <PublicFeatureCard icon={Users} title="Parent workspace"
+              description="Child-approved connections, practice summaries and a privacy-first task-count calendar."
+              label="Internal review build" />
+            <PublicFeatureCard icon={School} title="Learning center workspace"
+              description="Instructor-approved team links, class activity summaries and shared session dates."
+              label="Internal review build" />
           </div>
         </section>
 

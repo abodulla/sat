@@ -3,7 +3,7 @@ import { PublicInformationPage } from "@/components/templates/PublicInformationP
 
 export const metadata: Metadata = {
   title: "Parents and Learning Centers | SAT Studio",
-  description: "Explore proposed consent-aware parent and center portals, with honest availability details.",
+  description: "Explore privacy-first parent and center workflows with consented progress and classroom summaries.",
 };
 
 export default function Page() {

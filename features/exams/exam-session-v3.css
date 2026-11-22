@@ -31,7 +31,13 @@
   border-radius:0;box-shadow:0 3px 12px #1c315214;
   background:#fff;color:var(--exam-ink);
 }
-.exam-session-identity{display:flex;align-items:center;gap:12px;min-width:0;}
+.role-layout[data-exam-session="active"] .exam-focused-toolbar > .exam-session-identity{
+  display:flex;align-items:center;gap:12px;min-width:0;
+}
+.role-layout[data-exam-session="active"] .exam-focused-toolbar > .exam-session-clock{
+  display:flex;align-items:center;justify-content:center;gap:3px;
+  flex-direction:column;min-width:84px;
+}
 .exam-session-mark{
   display:grid;place-items:center;width:36px;height:36px;flex:none;
   color:#fff;font-weight:850;font-size:16px;border-radius:10px;
@@ -290,6 +296,10 @@
 .exam-tool-field>input{
   width:100%;border:1px solid #cbd6e6;border-radius:10px;
   padding:12px 13px;color:#1d2b45;background:#fff;
+}
+.role-layout[data-exam-session="active"] .content .exam-tool-drawer .exam-tool-field>input,
+.role-layout[data-exam-session="active"] .content .exam-tool-drawer .exam-tool-scale select{
+  background:#fff;color:#1d2b45;border-color:#cbd6e6;
 }
 .exam-calculation-result{
   display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;

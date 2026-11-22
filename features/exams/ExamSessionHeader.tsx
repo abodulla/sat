@@ -1,6 +1,6 @@
 "use client";
 import {
-  BookOpen,Calculator,ChevronRight,Clock3,Eye,EyeOff,LogOut,
+  BookOpen,Calculator,Clock3,Eye,EyeOff,LogOut,
 } from "lucide-react";
 import type {ExamToolTab} from "./ExamMathToolbox";
 
@@ -30,7 +30,7 @@ export function ExamSessionHeader({
   onToggleClock,onMathTool,onInstructions,onExit,
 }:Props){
   const titleText=section==="rw"?"Reading & Writing":
-    section==="math"?"Math":"Scheduled break";
+    section==="math"?"Math":title==="Resume practice"?"Preparing exam":"Scheduled break";
   const seconds=section===null?breakRemaining:remaining;
   return <header className="exam-focused-toolbar exam-active-header">
     <div className="exam-session-identity">

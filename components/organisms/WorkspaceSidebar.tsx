@@ -16,7 +16,7 @@ export function WorkspaceSidebar({controller,data,onCollapse}:{
     accountRole,accountName,logout}=controller;
   const name=accountName||data.name;
   const navigationGroups=navigationForRole(accountRole,activeTrack);
-  const [closedGroups,setClosedGroups]=useState<string[]>([]);
+  const [closedGroups,setClosedGroups]=useState<string[]>(accountRole==="student"?["TOOLS & ACCOUNT"]:[]);
   // A deep link never strands its active destination in a collapsed group.
   useEffect(()=>{
     setClosedGroups(previous=>previous.filter(label=>
@@ -46,6 +46,14 @@ export function WorkspaceSidebar({controller,data,onCollapse}:{
       <span className="hybrid-workspace-card__details"><strong>{name}</strong><small>{roleName}</small></span>
       <ChevronRight size={16} aria-hidden="true"/>
     </button>
+    <div className="hybrid-sidebar-primary-action">
+      {accountRole==="student"&&<button type="button"
+        className="student-sidebar-exam-shortcut" onClick={()=>navigate("exams")}>
+        <FileCheck2 size={17} aria-hidden="true"/>
+        <span>{data.activeExam?"Resume your SAT exam":"Open SAT Exam Simulator"}</span>
+        <ChevronRight size={16} aria-hidden="true"/>
+      </button>}
+    </div>
     <nav className="nav" aria-label="Main navigation">
       {navigationGroups.map(group=>{
         const closed=closedGroups.includes(group.label);
@@ -70,12 +78,6 @@ export function WorkspaceSidebar({controller,data,onCollapse}:{
       })}
     </nav>
     <div className="sidebar-bottom">
-      {accountRole==="student"&&<button type="button"
-        className="student-sidebar-exam-shortcut" onClick={()=>navigate("exams")}>
-        <FileCheck2 size={17} aria-hidden="true"/>
-        <span>{data.activeExam?"Resume your SAT exam":"Open SAT Exam Simulator"}</span>
-        <ChevronRight size={16} aria-hidden="true"/>
-      </button>}
       <div className="hybrid-sidebar-support">
         <small>SAT STUDIO</small>
         <strong>{accountRole==="student"?"Your next step, made clear.":accountRole==="instructor"?"Your teaching space.":

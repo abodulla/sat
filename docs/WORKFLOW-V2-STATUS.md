@@ -36,6 +36,39 @@ map and flags, autosave/recovery, safe exit and resume, scheduled break,
 Math utilities, submission and results. These are test tasks, **not** claims
 of completed live-browser or hosted-environment verification.
 
+## Classroom workspace redesign — November 22
+
+**Student / My Classrooms**
+- Hybrid classroom directory with actual approved/pending classes, enrollment-code
+  form, searching, status filters, instructor names and role-safe entry actions.
+- Each approved student classroom opens an independent learning workspace:
+  assignment cards with due dates and personal completion status, announcements,
+  class calendar, shared files, private grades/feedback, instructor rubrics,
+  attendance and optional nickname-only leaderboard controls.
+- Every action still uses the existing instructor-approved membership and
+  server-backed quiz/feedback endpoints; no fabricated class, grade or task data.
+
+**Instructor workspace**
+- Dashboard teaching control center offers direct actions for owned classrooms,
+  enrollment requests, assignments, gradebooks, question bank and calendar.
+  The former numbered workflow panel has been replaced by working destinations.
+- Classroom directory has a separate instructor creation workflow and class
+  metadata. Detailed classroom management now highlights actual pending
+  approvals, published activities, student enrollments, submissions and
+  missing feedback, with direct section links.
+- Instructor operations share horizontal section navigation linking My Students,
+  Assignments, Question Bank, Gradebook, Analytics and Sessions & Calendar.
+  Owner-only API authorization remains unchanged.
+
+**Acceptance and release gates**
+- Browser acceptance selectors have been updated for the new student/instructor
+  screens. Validate pending enrollment before approval, full student access
+  afterward, quiz recovery, submission review and instructor feedback.
+- Review the layout at desktop and 390px width, keyboard tab navigation,
+  no unexpected overflow, and light/dark mode before any public release.
+- No merge, production deployment, data migration or role-permission change.
+  GitHub CI and hosted permission checks must be independently confirmed.
+
 ## Actual reviewer workflows
 
 | Audience | Functional screens in this branch | What to try |

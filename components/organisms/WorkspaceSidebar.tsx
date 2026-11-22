@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown, ChevronRight, FileCheck2, LogOut, PanelLeftClose } from "lucide-react";
+import { ChevronDown, ChevronRight, ClipboardCheck, FileCheck2, LogOut, PanelLeftClose } from "lucide-react";
 import { useEffect, useState } from "react";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { fmt } from "@/lib/client/format";
@@ -46,6 +46,14 @@ export function WorkspaceSidebar({controller,data,onCollapse}:{
       <span className="hybrid-workspace-card__details"><strong>{name}</strong><small>{roleName}</small></span>
       <ChevronRight size={16} aria-hidden="true"/>
     </button>
+    {accountRole==="instructor"&&<div className="hybrid-sidebar-primary-action">
+      <button type="button" className="instructor-sidebar-shortcut"
+        onClick={()=>navigate("instructor-assignments")}>
+        <ClipboardCheck size={17} aria-hidden="true"/>
+        <span>Open assignment studio</span>
+        <ChevronRight size={16} aria-hidden="true"/>
+      </button>
+    </div>}
     {accountRole==="student"&&<div className="hybrid-sidebar-primary-action">
       <button type="button"
         className="student-sidebar-exam-shortcut" onClick={()=>navigate("exams")}>

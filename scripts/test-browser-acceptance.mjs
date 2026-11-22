@@ -101,7 +101,7 @@ export async function runSatBrowserAcceptance({
     const onboarding=await onboardingContext.newPage();
     onboarding.on("pageerror",error=>issues.push(error.message));
     await onboarding.goto("/",{waitUntil:"domcontentloaded"});
-    await onboarding.getByRole("button",{name:"Sign in",exact:true}).click();
+    await onboarding.getByRole("banner").getByRole("button",{name:"Sign in",exact:true}).click();
     await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
     await onboarding.getByRole("button",{name:"Forgot password?"}).click();
     await onboarding.getByRole("heading",{name:"Reset your password"}).waitFor();

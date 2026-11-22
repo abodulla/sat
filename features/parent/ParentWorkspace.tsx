@@ -1,0 +1,190 @@
+"use client";
+import {useEffect,useState,type FormEvent} from "react";
+import {
+  ArrowRight,BookOpen,CalendarDays,ChartNoAxesCombined,CheckCircle2,
+  GraduationCap,RefreshCcw,ShieldCheck,Users,
+} from "lucide-react";
+import {useConsentLinks} from "@/features/connections/useConsentLinks";
+import type {ConsentLink} from "@/features/connections/types";
+import type {Page} from "@/features/studio/model";
+
+type ParentScreen="overview"|"children"|"progress"|"calendar";
+const TITLE:Record<ParentScreen,string>={
+  overview:"Your family overview",children:"My Children",
+  progress:"Child Progress",calendar:"Study Calendar",
+};
+export function ParentWorkspace({screen,name,navigate,onToast}:{
+  screen:ParentScreen;name:string;
+  navigate:(page:Page)=>void;
+  onToast:(message:string,error?:boolean)=>void;
+}){
+  const {links,loading,error,busy,refresh,mutate}=useConsentLinks("parent",onToast);
+  const [email,setEmail]=useState("");
+  const [selectedId,setSelectedId]=useState("");
+  const connected=links.filter(item=>item.status==="approved"&&item.progress);
+  useEffect(()=>{
+    if(!connected.some(item=>item.id===selectedId))setSelectedId(connected[0]?.id??"");
+  },[links,selectedId]);
+  const child=connected.find(item=>item.id===selectedId)??connected[0]??null;
+  const progress=child?.progress;
+  async function invite(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();
+    if(await mutate("request",{email}))setEmail("");
+  }
+  function withdraw(link:ConsentLink){
+    if(!link.id)return;
+    if(!window.confirm("Remove this connection? Access to the learner's progress will stop immediately."))return;
+    void mutate("withdraw",{targetId:link.id});
+  }
+  const tracked=connected.reduce((count,item)=>count+(item.progress?.practiceSessions??0),0);
+  return <div className="role-operation-page family-workspace">
+    <header className="role-operation-header">
+      <div>
+        <span className="role-operation-eyebrow">SAT STUDIO / FAMILY WORKSPACE</span>
+        <h2>{TITLE[screen]}</h2>
+        <p>{screen==="overview"
+          ?"Help learners stay organized while respecting their independent SAT study workspace."
+          :screen==="children"?"Request a student connection, manage approved links and review invitation status."
+          :screen==="progress"?"View only the aggregate practice and score information your learner agreed to share."
+          :"See how many study tasks your learner scheduled and completed on each day."}</p>
+      </div>
+      <button type="button" className="btn secondary" disabled={busy||loading} onClick={refresh}>
+        <RefreshCcw size={16}/> Refresh
+      </button>
+    </header>
+    {screen==="overview"&&<section className="family-greeting card">
+      <span className="role-operation-eyebrow">PARENT DASHBOARD</span>
+      <h3>Welcome, {name||"SAT Studio parent"}</h3>
+      <p>Connected students stay in control of what you can view. Begin by sending a request to their registered email.</p>
+      <button className="btn primary" type="button" onClick={()=>navigate("parent-children")}>
+        Manage child connections <ArrowRight size={16}/>
+      </button>
+    </section>}
+    {error&&<p className="dash-warning" role="alert">{error}</p>}
+    {loading&&<p className="card role-operation-status" role="status">Loading family connections…</p>}
+    {!loading&&(screen==="overview"||screen==="progress"||screen==="calendar")&&<>
+      <div className="role-operation-metrics">
+        <div className="card"><span><Users size={15}/> Approved children</span><strong>{connected.length}</strong></div>
+        <div className="card"><span><BookOpen size={15}/> Saved practice sessions</span><strong>{tracked}</strong></div>
+        <div className="card"><span><ShieldCheck size={15}/> Sharing</span><strong>Permission-based</strong></div>
+      </div>
+      {connected.length>0&&<div className="card role-operation-select">
+        <label className="field" htmlFor="family-child-selection">
+          <span>Choose a connected child</span>
+          <select id="family-child-selection" value={child?.id??""} onChange={e=>setSelectedId(e.target.value)}>
+            {connected.map(item=><option key={item.id} value={item.id}>{item.name??"Connected learner"}</option>)}
+          </select>
+        </label>
+        <button type="button" className="btn ghost" onClick={()=>navigate("parent-children")}>
+          Connection settings <ArrowRight size={15}/>
+        </button>
+      </div>}
+      {!connected.length&&<section className="card role-operation-empty">
+        <Users size={26}/><h3>No approved child connections yet</h3>
+        <p>After a student approves your connection, their study summary will appear here. Their answers and private notes stay hidden.</p>
+        <button className="btn primary" onClick={()=>navigate("parent-children")}>
+          Link a child <ArrowRight size={16}/>
+        </button>
+      </section>}
+      {progress&&screen==="overview"&&<>
+        <div className="role-operation-section-head"><div>
+          <h3>{child?.name??"Connected learner"} · Learning snapshot</h3>
+          <p>Actual saved SAT activity, updated on refresh.</p>
+        </div><button className="btn secondary" onClick={()=>navigate("parent-progress")}>
+          Explore progress <ArrowRight size={15}/>
+        </button></div>
+        <div className="family-stat-grid">
+          <div className="card"><small>Latest recorded test</small>
+            <strong>{progress.latestScore?.score??"—"}</strong>
+            <span>{progress.latestScore?"Recorded "+progress.latestScore.date:"No test recorded"}</span></div>
+          <div className="card"><small>Questions practiced</small>
+            <strong>{progress.questionsAttempted}</strong><span>{progress.practiceSessions} sessions</span></div>
+          <div className="card"><small>Open study tasks</small>
+            <strong>{progress.tasksOpen}</strong><span>{progress.tasksCompleted} completed</span></div>
+        </div>
+        <div className="family-shortcuts">
+          <button type="button" className="card" onClick={()=>navigate("parent-progress")}>
+            <ChartNoAxesCombined size={20}/><span>Progress overview</span><ArrowRight size={16}/>
+          </button>
+          <button type="button" className="card" onClick={()=>navigate("parent-calendar")}>
+            <CalendarDays size={20}/><span>Study calendar</span><ArrowRight size={16}/>
+          </button>
+        </div>
+      </>}
+      {progress&&screen==="progress"&&<>
+        <div className="family-stat-grid">
+          <div className="card"><small>Latest recorded SAT score</small>
+            <strong>{progress.latestScore?.score??"—"}</strong>
+            <span>{progress.latestScore?.date??"No test scores yet"}</span></div>
+          <div className="card"><small>Practice accuracy</small>
+            <strong>{progress.practiceAccuracy===null?"—":progress.practiceAccuracy+"%"}</strong>
+            <span>{progress.questionsAttempted} answered questions</span></div>
+          <div className="card"><small>Total practice time</small>
+            <strong>{progress.minutesPracticed} min</strong>
+            <span>{progress.practiceSessions} completed practice sessions</span></div>
+          <div className="card"><small>Goal score</small><strong>{progress.target}</strong>
+            <span>Set by the learner</span></div>
+        </div>
+        <section className="card family-insight">
+          <h3><GraduationCap size={19}/> What to focus on next</h3>
+          {progress.weakestTopic?<p>The lowest observed accuracy is in
+            <strong> {progress.weakestTopic.category}</strong>:
+            {" "+progress.weakestTopic.accuracy+"%"}
+            {" across "+progress.weakestTopic.attempted+" practice questions"}.
+            Encourage another session and a review of the explanations.</p>:
+            <p>There is not enough category-level practice evidence to identify a weak topic yet.</p>}
+          <p className="muted">This is a learning summary, not an official SAT score forecast or a comparison with other students.</p>
+        </section>
+        <section className="card family-insight">
+          <h3><CheckCircle2 size={19}/> Study consistency</h3>
+          <p>{progress.tasksCompleted} completed tasks · {progress.tasksOpen} open tasks.
+            Test results recorded: {progress.recordedTests}.</p>
+          <button className="btn secondary" onClick={()=>navigate("parent-calendar")}>Review calendar <ArrowRight size={15}/></button>
+        </section>
+      </>}
+      {progress&&screen==="calendar"&&<>
+        <section className="card family-insight">
+          <h3><CalendarDays size={19}/> {child?.name??"Learner"}'s scheduled activity</h3>
+          <p>The calendar shows only scheduled/completed task counts, not private notes or task titles.</p>
+          {progress.calendar.length>0?<div className="family-agenda">
+            {progress.calendar.map(day=><div key={day.day} className="family-agenda-row">
+              <time dateTime={day.day}>{new Date(day.day+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</time>
+              <span>{day.scheduled} scheduled</span>
+              <strong>{day.completed} done</strong>
+            </div>)}
+          </div>:<p className="muted">No dated study tasks shared yet.</p>}
+        </section>
+      </>}
+    </>}
+    {screen==="children"&&!loading&&<>
+      <section className="card family-link-form">
+        <div><h3>Connect another learner</h3>
+          <p>The student will receive an in-app request and must approve it. The system does not automatically share their data.</p>
+        </div>
+        <form onSubmit={invite}>
+          <label className="field" htmlFor="family-invite-email"><span>Student's registered email</span>
+            <input id="family-invite-email" type="email" required maxLength={180}
+              placeholder="student@example.com" value={email} onChange={e=>setEmail(e.target.value)}/>
+          </label>
+          <button className="btn primary" type="submit" disabled={busy}>Request connection <ArrowRight size={15}/></button>
+        </form>
+      </section>
+      <div className="role-operation-section-head"><div><h3>Connection requests</h3>
+        <p>Only approved connections can share an aggregate progress summary.</p></div></div>
+      {!links.length&&<p className="card role-operation-status">No invitations sent yet.</p>}
+      <div className="role-operation-cards">
+        {links.map((item,index)=><article className="card consent-link-card" key={item.id||item.email+index}>
+          <div className="consent-link-primary">
+            <span className="role-operation-avatar" aria-hidden="true">{(item.name??item.email).slice(0,2).toUpperCase()}</span>
+            <div><strong>{item.name??item.email}</strong><small>{item.email}</small>
+              <small>Requested {new Date(item.requestedAt).toLocaleDateString()}</small></div>
+            <span className={"consent-status "+item.status}>{item.status==="unavailable"?"Awaiting account":item.status}</span>
+          </div>
+          {item.id&&(item.status==="pending"||item.status==="approved")&&
+            <button className="btn secondary small" type="button" disabled={busy}
+              onClick={()=>withdraw(item)}>Remove connection</button>}
+        </article>)}
+      </div>
+    </>}
+  </div>;
+}

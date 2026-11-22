@@ -1029,6 +1029,91 @@ try {
       description: "Test fixture",
     },
   });
+  // Parent + center accounts have independent sessions and private workspaces.
+  // Neither role receives access merely by knowing a learner/teacher email.
+  const parent=await request("/api/auth/register",{
+    method:"POST",user:"parent",status:201,
+    body:{name:"Test Parent",email:"parent@example.test",
+      password:"parent-fixture-password",role:"parent",preferredExam:"sat"},
+  });
+  const center=await request("/api/auth/register",{
+    method:"POST",user:"center",status:201,
+    body:{name:"Test Learning Center",email:"center@example.test",
+      password:"center-fixture-password",role:"center",preferredExam:"sat"},
+  });
+  assert.equal(parent.user.role,"parent");
+  assert.equal(center.user.role,"center");
+  assert.equal((await request("/api/auth/me",{user:"parent"})).user.role,"parent");
+  assert.equal((await request("/api/auth/me",{user:"center"})).user.role,"center");
+  await request("/api/consent-links?kind=parent",{user:"guest",status:401});
+  await request("/api/consent-links?kind=parent",{user:"center",status:403});
+  await request("/api/consent-links?kind=center",{user:"student",status:403});
+  await request("/api/classrooms",{method:"POST",user:"parent",status:403,
+    body:{action:"create",name:"Wrong role class",description:"Not allowed"}});
+  await request("/api/classrooms",{method:"POST",user:"center",status:403,
+    body:{action:"create",name:"Wrong role class",description:"Not allowed"}});
+  await request("/api/consent-links",{
+    method:"POST",user:"parent",body:{kind:"parent",action:"request",email:"student@example.test"},
+  });
+  let parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});
+  assert.equal(parentLinks.links[0].status,"pending");
+  assert.equal(parentLinks.links[0].progress,undefined);
+  let incoming=await request("/api/consent-links?kind=parent",{user:"student"});
+  assert.equal(incoming.links[0].status,"pending");
+  assert.equal(incoming.links[0].id,parent.user.id);
+  await request("/api/consent-links",{
+    method:"POST",user:"parent",status:403,
+    body:{kind:"parent",action:"approve",requesterId:parent.user.id},
+  });
+  await request("/api/consent-links",{
+    method:"POST",user:"student",
+    body:{kind:"parent",action:"approve",requesterId:parent.user.id},
+  });
+  parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});
+  assert.equal(parentLinks.links[0].status,"approved");
+  assert.ok(parentLinks.links[0].progress);
+  assert.equal(parentLinks.links[0].progress.target,
+    (await request("/api/workspace",{user:"student"})).data.target);
+  assert.ok(!("practices" in parentLinks.links[0].progress),
+    "Parent receives summaries only; no individual answer records.");
+  await request("/api/consent-links",{
+    method:"POST",user:"student",
+    body:{kind:"parent",action:"revoke",requesterId:parent.user.id},
+  });
+  parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});
+  assert.equal(parentLinks.links[0].status,"revoked");
+  assert.equal(parentLinks.links[0].progress,undefined);
+
+  await request("/api/consent-links",{
+    method:"POST",user:"center",body:{kind:"center",action:"request",email:"teacher@example.test"},
+  });
+  let centerLinks=await request("/api/consent-links?kind=center",{user:"center"});
+  assert.equal(centerLinks.links[0].status,"pending");
+  assert.equal(centerLinks.links[0].classrooms,undefined);
+  await request("/api/consent-links",{
+    method:"POST",user:"center",status:403,
+    body:{kind:"center",action:"approve",requesterId:center.user.id},
+  });
+  await request("/api/consent-links",{
+    method:"POST",user:"teacher",
+    body:{kind:"center",action:"approve",requesterId:center.user.id},
+  });
+  centerLinks=await request("/api/consent-links?kind=center",{user:"center"});
+  assert.equal(centerLinks.links[0].status,"approved");
+  assert.equal(centerLinks.links[0].classrooms.length,1);
+  assert.equal(centerLinks.links[0].classrooms[0].id,room.id);
+  assert.ok(!("members" in centerLinks.links[0].classrooms[0]),
+    "Centers must not receive student rosters.");
+  assert.ok(!("grades" in centerLinks.links[0].classrooms[0]),
+    "Centers must not receive private student grades.");
+  await request("/api/consent-links",{
+    method:"POST",user:"teacher",
+    body:{kind:"center",action:"revoke",requesterId:center.user.id},
+  });
+  centerLinks=await request("/api/consent-links?kind=center",{user:"center"});
+  assert.equal(centerLinks.links[0].status,"revoked");
+  assert.equal(centerLinks.links[0].classrooms,undefined);
+
   // Distinct learners can join simultaneously without losing pending enrollment.
   await Promise.all(["student", "pending-student"].map(user =>
     request("/api/classrooms", {

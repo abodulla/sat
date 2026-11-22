@@ -61,6 +61,7 @@ export const PAGE_LABELS:Record<Page,string>={
   "center-instructors":"Instructors",
   "center-classrooms":"Center Classrooms",
   "center-performance":"Center Performance",
+  "center-calendar":"Center Calendar",
   "instructor-centers":"Center Invitations",
   practice:"Practice & Question Bank",history:"Test History",
   plan:"Study Planner",settings:"Settings","add-test":"Log a test",

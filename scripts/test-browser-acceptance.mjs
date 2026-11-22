@@ -35,7 +35,8 @@ export async function runSatBrowserAcceptance({
     contexts.push(context);
     const page = await context.newPage();
     page.on("pageerror", error => issues.push(error.message));
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    // The V2 public homepage is a first-class route; sign-in is deep-linked.
+    await page.goto("/?entry=login", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Welcome back" }).waitFor();
     await page.getByLabel("Email address").fill(email);
     await page.getByLabel("Password").fill(password);

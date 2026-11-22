@@ -56,18 +56,16 @@ inside an active attempt; the explicit Exit exam view action returns to the
 dashboard without calling the exam discard operation. Existing server-enforced
 timers and autosave remain unchanged.
 
-## Meeting-ready prototype
+## Approved prototype design integration
 
-- `/showcase` redirects to the **exact approved Hybrid HTML prototype** at
-  `/sat-studio-hybrid-demo.html` (verified byte-for-byte against the original).
-- The meeting layout contains the original public homepage, all five demo role
-  workspaces, all designed navigation destinations and the standalone exam view.
-- The preview is standalone, uses synthetic localStorage-backed demo data,
-  sends no network requests, and does not have production account access.
-- Public page buttons make the meeting preview discoverable without changing
-  existing server-side authentication or permission checks.
-- A working production dashboard cannot be inferred from demo-only interactions;
-  role-specific workspaces must still be implemented against the real backend.
+- The signed-off Hybrid prototype is the visual design reference, not an app
+  route, functional backend, or independent delivery target.
+- Real React student overview, topbar, navigation, and exam split-question UI
+  are being migrated to match the visual reference.
+- Every route still points at original authenticated SAT Studio features and
+  services. Server-side role checks and data isolation remain mandatory.
+- Product copy remains in the detailed public website content model.
+- A user-facing prototype launcher is intentionally **not** part of V2.
 
 The original prototype demonstrates flows, but its demo backend, fabricated
 statistics and locally simulated permissions must **never** be copied into

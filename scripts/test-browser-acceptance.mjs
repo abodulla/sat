@@ -728,13 +728,36 @@ export async function runSatBrowserAcceptance({
           " Headings: "+JSON.stringify(headings.slice(0,8))+
           " Workspace PUT sequence: "+JSON.stringify(workspaceWrites.slice(-20)));
       }
-      // The exam header renders before the server-confirmed answers finish
-      // hydrating in React. Wait for the actual selected response rather than
-      // testing the transient first DOM frame.
-      await student.waitForFunction(()=>{
-        const first=document.querySelector(".exam-question .academy-choices .option");
-        return first instanceof HTMLElement && first.classList.contains("selected");
-      },null,{timeout:10000,polling:150});
+      // A cloud restore may legitimately restore a different last-viewed
+      // question index. Explicitly return to Question 1 before checking the
+      // answer that was confirmed by the independent exam service.
+      await student.getByRole("button",{name:/^Question 1, (?:answered|unanswered)/}).click();
+      try {
+        await student.waitForFunction(()=>{
+          const first=document.querySelector(".exam-question .academy-choices .option");
+          return first instanceof HTMLElement && first.classList.contains("selected");
+        },null,{timeout:10000,polling:150});
+      }catch{
+        const diagnostic=await student.evaluate(async()=>{
+          const response=await fetch("/api/workspace",{headers:{"X-SAT-Request":"1"},cache:"no-store"});
+          const saved=(await response.json()).data?.activeExam;
+          const examResponse=saved
+            ?await fetch("/api/exams/"+encodeURIComponent(saved.id),{
+                headers:{"X-SAT-Request":"1","X-Exam-Token":saved.accessToken},cache:"no-store",
+              }):null;
+          const exam=examResponse?.ok?await examResponse.json():null;
+          return {
+            workspaceIndex:saved?.questionIndex,
+            moduleIndex:exam?.moduleIndex,
+            questionId:exam?.module?.questions?.[0]?.id,
+            serverAnswer:exam?.module?.answers?.[exam?.module?.questions?.[0]?.id],
+            uiOptions:[...document.querySelectorAll(".exam-question .academy-choices .option")]
+              .map(option=>({selected:option.classList.contains("selected"),label:option.textContent?.trim().slice(0,12)})),
+          };
+        });
+        throw Error("Confirmed exam answer did not appear on Question 1 after cloud restore: "+
+          JSON.stringify(diagnostic));
+      }
     }
 
     // Verify session termination and reauthentication don't discard a

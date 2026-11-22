@@ -611,7 +611,7 @@ export async function runSatBrowserAcceptance({
     await student.unrouteAll({behavior:"ignoreErrors"});
 
     // Enter the independent SAT workspace before starting a full-length exam.
-    await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
+    await student.getByRole("button", { name: "Digital SAT Exams", exact: true }).click();
     await student.getByRole("button", { name: "Start 98-question practice" }).click();
     await student.locator(".exam-active-header").waitFor();
     // The signed-off dedicated exam hides the normal app navigation,
@@ -717,7 +717,7 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("button",{name:"Question map",exact:true}).click();
     await student.getByRole("button",{name:/^Question 1, answered/}).click();
     await student.reload({ waitUntil: "domcontentloaded" });
-    await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
+    await student.getByRole("button", { name: "Digital SAT Exams", exact: true }).click();
     await student.locator(".exam-active-header").waitFor();
     assert.ok((await student.locator(".exam-question .academy-choices .option").first()
       .getAttribute("class"))?.includes("selected"),
@@ -740,7 +740,7 @@ export async function runSatBrowserAcceptance({
       });
       const beforeReload=await stateFromCloud();
       await student.reload({waitUntil:"domcontentloaded"});
-        await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
+        await student.getByRole("button",{name:"Digital SAT Exams",exact:true}).click();
       try {
         await student.locator(".exam-active-header")
           .waitFor({timeout:9000});
@@ -814,7 +814,7 @@ export async function runSatBrowserAcceptance({
     await student.getByLabel("Password",{exact:true}).fill(studentPassword);
     await student.getByRole("button", { name: "Sign in to your workspace" }).click();
     await student.getByRole("button", { name: "Overview", exact: true }).waitFor();
-    await student.getByRole("button", { name: "SAT Exams", exact: true }).click();
+    await student.getByRole("button", { name: "Digital SAT Exams", exact: true }).click();
     await student.locator(".exam-active-header").waitFor();
     assert.ok((await student.locator(".exam-question .academy-choices .option").first()
       .getAttribute("class"))?.includes("selected"),
@@ -1046,7 +1046,7 @@ export async function runSatBrowserAcceptance({
     const mobileNav=restorePage.getByRole("navigation",{name:"Main navigation"});
     await mobileNav.getByRole("button",{name:"Overview",exact:true}).click();
     await mobileMenu.click();
-    await mobileNav.getByRole("button",{name:"SAT Exams",exact:true}).click();
+    await mobileNav.getByRole("button",{name:"Digital SAT Exams",exact:true}).click();
     await restorePage.getByRole("heading",{name:"SAT Exams",exact:true}).waitFor();
     assert.equal(await restorePage.getByRole("button",{
       name:"Open navigation",
@@ -1103,7 +1103,7 @@ export async function runSatBrowserAcceptance({
     });
     // The client receives a zero-second timer and must submit without a
     // button press; the first POST is interrupted and then retried.
-    await student.getByRole("button",{name:"SAT Exams",exact:true}).click();
+    await student.getByRole("button",{name:"Digital SAT Exams",exact:true}).click();
     // The server module advances only when the browser retry succeeds.
     await student.waitForFunction(async()=>{
       const response=await fetch("/api/workspace",{

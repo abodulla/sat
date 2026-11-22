@@ -48,6 +48,9 @@ const references=[
 ];
 export function ExamMathToolbox({tab,onChange,onClose}:Props){
   const closeButton=useRef<HTMLButtonElement>(null);
+  const drawerRef=useRef<HTMLElement>(null);
+  const closeRef=useRef(onClose);
+  closeRef.current=onClose;
   const [expression,setExpression]=useState("x^2 - 3*x + 2");
   const [calculation,setCalculation]=useState("sqrt(49) + 3");
   const [scale,setScale]=useState(8);
@@ -63,16 +66,33 @@ export function ExamMathToolbox({tab,onChange,onClose}:Props){
   },[calculation]);
 
   useEffect(()=>{
+    // The exam timer rerenders every second. Focus only on opening the tool,
+    // then keep keyboard focus inside the drawer while it is visible.
     closeButton.current?.focus();
     const onKey=(event:KeyboardEvent)=>{
-      if(event.key==="Escape"){event.preventDefault();onClose();}
+      if(event.key==="Escape"){
+        event.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if(event.key!=="Tab")return;
+      const controls=drawerRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled])'
+      );
+      if(!controls?.length)return;
+      const first=controls[0],last=controls[controls.length-1];
+      if(event.shiftKey&&document.activeElement===first){
+        event.preventDefault();last.focus();
+      }else if(!event.shiftKey&&document.activeElement===last){
+        event.preventDefault();first.focus();
+      }
     };
     window.addEventListener("keydown",onKey);
     return()=>window.removeEventListener("keydown",onKey);
-  },[onClose]);
+  },[]);
   return <div className="exam-tool-overlay">
     <button type="button" className="exam-tool-backdrop" aria-label="Close Math tools" onClick={onClose}/>
-    <aside className="exam-tool-drawer" role="dialog" aria-modal="true"
+    <aside ref={drawerRef} className="exam-tool-drawer" role="dialog" aria-modal="true"
       aria-label="SAT Studio Math tools">
       <header className="exam-tool-heading">
         <div><span>MATH MODULE / UTILITIES</span><h2>Math tools</h2></div>

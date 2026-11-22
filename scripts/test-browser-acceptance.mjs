@@ -757,6 +757,9 @@ export async function runSatBrowserAcceptance({
 
     // A normal JSON backup is safe to share privately and cannot transfer a
     // live unfinished-exam capability. The actual server exam stays resumable.
+    // An active exam intentionally hides the regular sidebar; leave the focused
+    // screen first without ending the saved attempt.
+    await student.getByRole("button",{name:"Exit exam view"}).click();
     await student.getByRole("button",{name:"Settings",exact:true}).click();
     const backupDownload=student.waitForEvent("download");
     await student.getByRole("button",{name:"Export JSON backup"}).click();

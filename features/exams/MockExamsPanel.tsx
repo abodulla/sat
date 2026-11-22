@@ -11,11 +11,14 @@ import {
   Cloud,
   CloudAlert,
   LoaderCircle,
+  ListChecks,
 } from "lucide-react";
 import { Head, Note } from "@/features/academy/shared";
 import type { Data, ReviewItem } from "@/lib/core";
 import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES, adaptivePracticeRoute } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
+import { ExamSessionHeader } from "./ExamSessionHeader";
+import { ExamMathToolbox, type ExamToolTab } from "./ExamMathToolbox";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
 import { MathResponsePanel } from "./MathResponsePanel";
 import { examFocusReport,filteredExamReview,type ExamReviewFilter } from "@/lib/domain/exam-insights";
@@ -35,6 +38,10 @@ const clock = (seconds: number) =>
 export function MockExamsPanel(props: Props) {
   const { data } = props;
   const [reviewFilter,setReviewFilter]=useState<ExamReviewFilter>("all");
+  const [navigatorOpen,setNavigatorOpen]=useState(false);
+  const [clockVisible,setClockVisible]=useState(true);
+  const [mathTool,setMathTool]=useState<ExamToolTab|null>(null);
+  const [showInstructions,setShowInstructions]=useState(false);
   const [submissionReviewKey,setSubmissionReviewKey]=useState<string|null>(null);
   const submissionHeading=useRef<HTMLHeadingElement>(null);
   const controller = useMockExam(props);
@@ -60,6 +67,11 @@ export function MockExamsPanel(props: Props) {
     : [];
   const answeredCount = (module?.questions.length ?? 0)-unansweredIndexes.length;
   const moduleKey=module?`${exam?.id}:${exam?.moduleIndex}`:null;
+  useEffect(()=>{
+    setNavigatorOpen(false);
+    setMathTool(null);
+    setShowInstructions(false);
+  },[moduleKey]);
   const showingSubmitReview=moduleKey!==null &&
     submissionReviewKey===moduleKey && remaining>0;
   const resultItems=selectedResult?.modules.flatMap(item=>item.review)??[];
@@ -222,22 +234,39 @@ export function MockExamsPanel(props: Props) {
     );
   if (data.activeExam)
     return (
-      <>
-        <div className="exam-focused-toolbar" role="navigation" aria-label="Exam workspace">
-          <div>
-            <strong>SAT Studio · Exam focus</strong>
-            <span>Your active attempt is preserved when you return to the dashboard.</span>
-          </div>
-          {props.onLeaveExamView && (
-            <button type="button" className="btn ghost small" onClick={props.onLeaveExamView}>
-              Exit exam view
-            </button>
-          )}
-        </div>
-        <Head
-          title={module?.title ?? (exam?.breakUntil ? "SAT-style scheduled break" : "Resume mock exam")}
-          description="Your answers save as you work. Each module has its own server-enforced deadline."
+      <div className="exam-session-v3">
+        <ExamSessionHeader
+          section={module?.section ?? null}
+          title={module?.title??"Resume practice"}
+          moduleIndex={exam?.moduleIndex??0}
+          totalModules={exam?.totalModules??4}
+          remaining={remaining}
+          breakRemaining={breakRemaining}
+          showClock={clockVisible}
+          onToggleClock={()=>setClockVisible(value=>!value)}
+          onMathTool={setMathTool}
+          onInstructions={()=>setShowInstructions(value=>!value)}
+          onExit={props.onLeaveExamView}
         />
+        {mathTool&&module?.section==="math"&&<ExamMathToolbox
+          tab={mathTool} onChange={setMathTool} onClose={()=>setMathTool(null)}/>}
+        {showInstructions&&<section className="card exam-session-instructions"
+          aria-label="SAT Studio practice exam instructions">
+          <div className="card-title">
+            <h2>Exam instructions</h2>
+            <button type="button" className="btn ghost small"
+              onClick={()=>setShowInstructions(false)}>Close instructions</button>
+          </div>
+          <p>Complete one timed module at a time. You may move between questions within
+            the current module and mark questions for review. When a module is submitted,
+            you cannot return to its questions.</p>
+          <p>Module deadlines are enforced by the server. Your answers save as you work;
+            check the server-save status before leaving. If time expires, the module
+            submits automatically and only confirmed responses count.</p>
+          <p>Full-length practice includes a break between Reading &amp; Writing and Math.
+            SAT Studio's original practice questions and accuracy reports are not official
+            College Board tests or score predictions.</p>
+        </section>}
         {error && (
           <div className="notice" role="alert">
             {error}
@@ -576,7 +605,7 @@ export function MockExamsPanel(props: Props) {
             </button>
           </>
         )}
-      </>
+      </div>
     );
   return (
     <>

@@ -12,6 +12,7 @@ import "@/features/studio/cloud-recovery.css";
 import "@/features/dashboard/dashboard.css";
 import "@/features/dashboard/hybrid-v2.css";
 import "@/features/dashboard/hybrid-layout.css";
+import "@/features/dashboard/hybrid-student.css";
 import "@/features/exams/hybrid-exam.css";
 import "@/features/studio/public-landing.css";
 import "@/features/marketing/public-pages.css";

@@ -36,6 +36,29 @@ map and flags, autosave/recovery, safe exit and resume, scheduled break,
 Math utilities, submission and results. These are test tasks, **not** claims
 of completed live-browser or hosted-environment verification.
 
+## Instructor professional refinement — November 22
+
+**Implemented on `dev-v2-dashboard`; not merged/deployed.**
+- Instructor command center has an action-oriented hero, verified KPI cards,
+  priority-ranked enrollment and feedback queues, private classroom cards and
+  consistent navigation to the existing teaching tools.
+- The priority ordering is a pure, test-covered projection of owner-scoped
+  classroom records; enrollment requests precede feedback and empty classes.
+  It shows no invented student activity, scores or classroom data.
+- Instructor sidebar now groups workspace, teaching, insights and scheduling,
+  partnerships and account settings. All existing destinations remain.
+  A direct assignment studio shortcut opens the existing instructor page.
+- Student roster adds per-student question accuracy from actual submissions and
+  a submission count (no predicted SAT score or private data from other rooms).
+- Instructor assignment list adds search, due-date filters and earliest-deadline
+  ordering. The selected classroom summary shows actual enrollments, published
+  activities, submissions and feedback still needed.
+- Responsive styling is scoped to the instructor role, uses the approved Hybrid
+  light/dark theme and preserves the student, parent, center and admin UIs.
+- Review gates: TypeScript, source audit, unit and integration tests, production
+  build, real Chromium browser acceptance, dark/light and narrow-viewport UX,
+  instructor-only permissions and hosted credentials.
+
 ## Classroom workspace redesign — November 22
 
 **Student / My Classrooms**

@@ -47,7 +47,8 @@ export function WorkspacePageContent({
     recoverLatestCloud,
   } = controller;
   const viewProps = { ...controller, data };
-  const showWorkflow = page !== "dashboard" &&
+  // Classroom quizzes already have their own focused assignment workflow.
+  const showWorkflow = page !== "dashboard" && page !== "classrooms" &&
     !(page === "exams" && Boolean(data.activeExam)) &&
     !(page === "practice" && Boolean(controller.practice.questions || controller.review));
 

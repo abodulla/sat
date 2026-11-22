@@ -302,7 +302,7 @@ try {
     ["/digital-sat", "Understand the Digital SAT. Practice with a purpose."],
     ["/students", "One clear study path"],
     ["/teachers", "Spend less time finding work"],
-    ["/families", "Support learning without compromising student privacy."],
+    ["/families", "Support learning with clear permission and useful insight."],
     ["/resources", "Learn the test. Build the skills."],
     ["/about", "Built to make the next step in SAT preparation clearer."],
   ];

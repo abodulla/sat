@@ -344,23 +344,25 @@ export function MockExamsPanel(props: Props) {
           </section>
         ) : (
           <>
-            <section className="card exam-active-header">
-              <span className="tag">
-                Module {(exam?.moduleIndex ?? 0) + 1} of {exam?.totalModules}
+            <div className="exam-session-statusline">
+              <span className="exam-session-statusline__module">
+                {module.section==="rw"?"Reading & Writing":"Math"} · Module {(exam?.moduleIndex ?? 0)+1}
               </span>
-              <strong
-                className={remaining < 60 ? "exam-time danger" : "exam-time"}
-                aria-label="Time remaining"
-              >
-                <Clock3 size={18} />
-                {clock(remaining)}
-              </strong>
-              <span>
-                {answeredCount}/
-                {module.questions.length} answered · {flaggedIndexes.length} flagged
+              <span className="exam-session-statusline__count">
+                {answeredCount} of {module.questions.length} answered · {flaggedIndexes.length} flagged
               </span>
-            </section>
-            <section className="exam-navigation-panel" aria-label="Question progress and navigation">
+              <progress className="exam-session-answer-progress"
+                aria-label="Questions answered in current module"
+                max={module.questions.length} value={answeredCount}/>
+              <button type="button" className="exam-session-map-toggle"
+                aria-expanded={navigatorOpen} aria-controls="exam-question-map"
+                onClick={()=>setNavigatorOpen(value=>!value)}>
+                <ListChecks size={16}/>
+                {navigatorOpen?"Hide question map":"Question map"}
+              </button>
+            </div>
+            {navigatorOpen&&<section id="exam-question-map"
+              className="exam-navigation-panel" aria-label="Question progress and navigation">
               <div className="exam-navigation-panel__heading">
                 <div>
                   <strong>Question {questionIndex+1} of {module.questions.length}</strong>
@@ -420,7 +422,7 @@ export function MockExamsPanel(props: Props) {
                 <Flag size={14} /> Review flagged ({flaggedIndexes.length})
               </button>
             </div>
-            </section>
+            </section>}
             <div className={`exam-save-status ${saveState.failed>0?"exam-save-status--failed":""}`}
               role="status" aria-label="Exam answer save status" aria-live="polite">
               <span className="exam-save-status__icon" aria-hidden="true">
@@ -494,7 +496,7 @@ export function MockExamsPanel(props: Props) {
                 </div>
               </section>}
             {question && (
-              <section className="card exam-question">
+              <section className={`card exam-question ${showingSubmitReview?"is-reviewing":""}`}>
                 <div className="exam-question-actions" style={{ justifyContent: "space-between" }}>
                   <span className="tag">{question.category}</span>
                   <button
@@ -555,7 +557,8 @@ export function MockExamsPanel(props: Props) {
                 )}
                   </div>
                 </div>
-                <div className="exam-question-actions">
+                <div className="exam-question-actions exam-session-footer" role="toolbar"
+                  aria-label="Exam question controls">
                   <button
                     className="btn ghost"
                     disabled={questionIndex === 0}
@@ -563,6 +566,11 @@ export function MockExamsPanel(props: Props) {
                   >
                     <ChevronLeft size={16} />
                     Previous
+                  </button>
+                  <button type="button" className="btn ghost exam-session-footer-map"
+                    aria-expanded={navigatorOpen} aria-controls="exam-question-map"
+                    onClick={()=>setNavigatorOpen(value=>!value)}>
+                    <ListChecks size={16}/> Question {questionIndex+1} / {module.questions.length}
                   </button>
                   {questionIndex < module.questions.length - 1 && (
                     <button

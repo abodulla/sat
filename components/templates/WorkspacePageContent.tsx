@@ -190,6 +190,7 @@ export function WorkspacePageContent({
                     onChange={controller.changeData}
                     onToast={controller.showToast}
                     onLeaveExamView={() => navigate("dashboard")}
+                    onOpenStudentPage={(target)=>navigate(target)}
                   />
                 )}
                 {page === "methodology" && (

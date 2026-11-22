@@ -18,6 +18,7 @@ import type { Data, ReviewItem } from "@/lib/core";
 import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES, adaptivePracticeRoute } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
 import { ExamSessionHeader } from "./ExamSessionHeader";
+import { ExamResultsOverview,type StudentNextPage } from "./ExamResultsOverview";
 import { ExamMathToolbox, type ExamToolTab } from "./ExamMathToolbox";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
 import { MathResponsePanel } from "./MathResponsePanel";
@@ -32,6 +33,7 @@ type Props = {
   savedQuestionIds?: string[];
   /** Leave the focused exam screen without discarding the saved attempt. */
   onLeaveExamView?: () => void;
+  onOpenStudentPage?: (page:StudentNextPage)=>void;
 };
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
@@ -83,31 +85,9 @@ export function MockExamsPanel(props: Props) {
   if (selectedResult)
     return (
       <>
-        <Head
-          title="Mock exam results"
-          description="Review accuracy across all four practice modules. These are original practice questions, not official SAT scaled scores."
-        />
-        <section className="card exam-result-summary">
-          <div>
-            <span className="muted">{selectedResult.format === "sat-practice" ? "SAT-length practice accuracy" : selectedResult.format === "sat-adaptive" ? "SAT-length adaptive accuracy" : selectedResult.format === "adaptive-practice" ? "Adaptive practice accuracy" : "Compact mock accuracy"}</span>
-            <h3>
-              {Math.round(
-                (selectedResult.correct / selectedResult.total) * 100,
-              )}
-              %
-            </h3>
-            <p>
-              {selectedResult.correct} of {selectedResult.total} correct ·{" "}
-              {clock(selectedResult.seconds)} spent answering
-            </p>
-          </div>
-          <button
-            className="btn ghost"
-            onClick={() => controller.setSelectedResult(null)}
-          >
-            Back to mock exams
-          </button>
-        </section>
+        <ExamResultsOverview result={selectedResult}
+          onBack={()=>controller.setSelectedResult(null)}
+          onOpenStudentPage={props.onOpenStudentPage}/>
         <div className="exam-module-grid">
           {selectedResult.modules.map((result) => (
             <article className="card" key={result.index}>

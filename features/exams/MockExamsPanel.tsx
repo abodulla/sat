@@ -618,15 +618,84 @@ export function MockExamsPanel(props: Props) {
   return (
     <>
       <Head
-        title="Timed mock exams"
-        description="Choose a quick 32-question mock or a 98-question SAT-length practice. Both use original questions and include answer review."
+        title="SAT Exam Simulator"
+        description="Choose the timed SAT practice format you need. Your answers are saved on the exam server and every attempt ends with a detailed answer review."
       />
       {error && (
         <div className="notice" role="alert">
           {error}
         </div>
       )}
-      <section className="card">
+      <section className="exam-catalog-banner" aria-label="Digital SAT exam formats">
+        <div>
+          <span>INDEPENDENT DIGITAL SAT PRACTICE</span>
+          <h2>Find your exam format.</h2>
+          <p>Choose a full 98-question experience, or start with a shorter timed mock.
+            Each format uses original SAT-style questions, protected module timing,
+            answer recovery and detailed post-exam review.</p>
+        </div>
+        <div className="exam-catalog-facts" aria-label="Full practice structure">
+          <div><strong>98</strong><small>Questions</small></div>
+          <div><strong>4</strong><small>Modules</small></div>
+          <div><strong>134</strong><small>Answer minutes</small></div>
+        </div>
+      </section>
+      <div className="exam-catalog-options">
+      <section className="card exam-catalog-card exam-catalog-card--featured">
+        <div className="card-title">
+          <h3>Full-length adaptive-difficulty SAT practice</h3>
+          <span className="tag lime">98 QUESTIONS · 134 MINUTES</span>
+        </div>
+        <p className="muted">
+          Complete four SAT-length modules (27/27/22/22). After the first
+          module of each section, the server selects easier or harder fresh
+          questions for the second module based on accuracy. A 10-minute
+          break separates Reading &amp; Writing from Math. This is original,
+          independent practice—not official adaptive routing or calibrated
+          SAT scoring. New attempts contain six numeric-entry Math questions per module. Both the multiple-choice and numeric-entry Math difficulty routes respond to Math Module 1 accuracy.
+        </p>
+        <button className="btn primary" disabled={busy}
+          onClick={() => void controller.start("sat-adaptive")}>
+          <Play size={16} />
+          {busy ? "Preparing adaptive exam…" : "Start 98-question adaptive practice"}
+        </button>
+      </section>
+      <section className="card exam-catalog-card">
+        <div className="card-title">
+          <h3>Full-length SAT-style practice</h3>
+          <span className="tag lime">98 QUESTIONS · 134 MINUTES</span>
+        </div>
+        <p className="muted">
+          Practice with 54 Reading &amp; Writing and 44 Math questions across
+          four timed modules. This is an <strong>independently written,
+          nonadaptive</strong> SAT-length exercise.
+          New attempts contain six student-produced Math responses per Math module.
+          It does not include College Board scaled scoring. For authentic adaptive practice, use Bluebook below.
+        </p>
+        <div className="exam-module-grid">
+          {SAT_PRACTICE_MODULES.map((item, index) => (
+            <div className="exam-module-description" key={item.title}>
+              <strong>{index + 1}. {item.title}</strong>
+              <p>{item.count} questions · {item.durationSeconds / 60} minutes</p>
+            </div>
+          ))}
+        </div>
+        <button
+          className="btn primary"
+          disabled={busy}
+          onClick={() => void controller.start("sat-practice")}
+        >
+          <Play size={16} />
+          {busy ? "Preparing SAT-length practice…" : "Start 98-question practice"}
+        </button>
+        <Note>
+          Questions do not repeat within one attempt. New SAT-length attempts
+          include a server-enforced 10-minute break after Reading & Writing;
+          the Math timer starts only after you resume. Your result reports
+          accuracy, not a predicted SAT score. Saved attempts expire after 24 hours.
+        </Note>
+      </section>
+      <section className="card exam-catalog-card">
         <div className="card-title">
           <h3>Compact SAT-style mock</h3>
           <span className="tag lime">32 ORIGINAL QUESTIONS</span>
@@ -663,61 +732,7 @@ export function MockExamsPanel(props: Props) {
           finish it within 24 hours.
         </Note>
       </section>
-      <section className="card">
-        <div className="card-title">
-          <h3>Full-length SAT-style practice</h3>
-          <span className="tag lime">98 QUESTIONS · 134 MINUTES</span>
-        </div>
-        <p className="muted">
-          Practice with 54 Reading &amp; Writing and 44 Math questions across
-          four timed modules. This is an <strong>independently written,
-          nonadaptive</strong> SAT-length exercise.
-          New attempts contain six student-produced Math responses per Math module.
-          It does not include College Board scaled scoring. For authentic adaptive practice, use Bluebook below.
-        </p>
-        <div className="exam-module-grid">
-          {SAT_PRACTICE_MODULES.map((item, index) => (
-            <div className="exam-module-description" key={item.title}>
-              <strong>{index + 1}. {item.title}</strong>
-              <p>{item.count} questions · {item.durationSeconds / 60} minutes</p>
-            </div>
-          ))}
-        </div>
-        <button
-          className="btn primary"
-          disabled={busy}
-          onClick={() => void controller.start("sat-practice")}
-        >
-          <Play size={16} />
-          {busy ? "Preparing SAT-length practice…" : "Start 98-question practice"}
-        </button>
-        <Note>
-          Questions do not repeat within one attempt. New SAT-length attempts
-          include a server-enforced 10-minute break after Reading & Writing;
-          the Math timer starts only after you resume. Your result reports
-          accuracy, not a predicted SAT score. Saved attempts expire after 24 hours.
-        </Note>
-      </section>
-      <section className="card">
-        <div className="card-title">
-          <h3>Full-length adaptive-difficulty SAT practice</h3>
-          <span className="tag lime">98 QUESTIONS · 134 MINUTES</span>
-        </div>
-        <p className="muted">
-          Complete four SAT-length modules (27/27/22/22). After the first
-          module of each section, the server selects easier or harder fresh
-          questions for the second module based on accuracy. A 10-minute
-          break separates Reading &amp; Writing from Math. This is original,
-          independent practice—not official adaptive routing or calibrated
-          SAT scoring. New attempts contain six numeric-entry Math questions per module. Both the multiple-choice and numeric-entry Math difficulty routes respond to Math Module 1 accuracy.
-        </p>
-        <button className="btn primary" disabled={busy}
-          onClick={() => void controller.start("sat-adaptive")}>
-          <Play size={16} />
-          {busy ? "Preparing adaptive exam…" : "Start 98-question adaptive practice"}
-        </button>
-      </section>
-      <section className="card">
+      <section className="card exam-catalog-card">
         <div className="card-title">
           <h3>Adaptive difficulty practice</h3>
           <span className="tag lime">32 QUESTIONS</span>
@@ -734,6 +749,8 @@ export function MockExamsPanel(props: Props) {
           {busy ? "Preparing adaptive practice…" : "Start adaptive practice"}
         </button>
       </section>
+
+      </div>
       <section className="card exam-history">
         <h3>Previous mock exams</h3>
         {(data.mockExams ?? []).length ? (

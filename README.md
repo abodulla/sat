@@ -73,3 +73,33 @@ See [architecture](docs/ARCHITECTURE.md), [dashboard boundaries](docs/DASHBOARD-
 Development takes place on `dev-dashboard` (draft PR #39 targeting `dev`). The release is **not merged to main or deployed**. Automated tests do not replace manual hosted privacy, security, staff identity verification, privacy/consent, data-retention, payment, load-testing and backup restoration checks.
 
 Never upload copyrighted official SAT questions without permission. Do not change or erase stored learner records without an explicit, tested migration and a recovery plan.
+
+
+## Hybrid V2 sign-in, signup and password recovery
+
+The signed-off Hybrid design is implemented in the real `AuthView`, not a separate
+prototype window. From the public homepage, open **Sign in** or **Get started**.
+Direct routes `/?entry=login` and `/?entry=register` also work.
+
+- **Sign in:** One email/password form for all active, server-verified roles.
+  The password is never used to select a role in the browser.
+- **Sign up:** Three accessible steps: select role, profile and credentials.
+  Students register normally. An Instructor choice creates a student account
+  and submits a separate administrator-reviewed role request. Neither the
+  browser nor signup form can grant instructor privileges.
+- **Parent and center:** Visible in the role selection as **Planned**, disabled
+  until their consent and organization permission services are implemented.
+- **Forgot password:** Enter the account email, receive an expiring one-time
+  link, set and confirm a new password, and sign in again. Reset tokens are
+  stored only as SHA-256 hashes with a 15-minute expiry. Atomic one-time
+  redemption and a session version increment invalidate old sign-in sessions.
+
+**Mail configuration:** Set `RESEND_API_KEY`, `SAT_RESET_EMAIL_FROM`, and
+`SAT_PUBLIC_BASE_URL` in the server environment (see `.env.example`).
+The sender must be verified with Resend. With email delivery unconfigured,
+the reset request returns an explicit service-unavailable error, never a
+fake confirmation. Do not expose reset tokens through browser demos,
+server logs, API responses, or untrusted URL origins.
+
+Before production launch, test an actual delivery and completion using an
+authorized test inbox. SMTP/Resend configuration is not included in public Git.

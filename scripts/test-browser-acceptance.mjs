@@ -92,6 +92,40 @@ export async function runSatBrowserAcceptance({
   };
 
   try {
+    // Verify the same Hybrid identity experience that visitors reach from
+    // the public homepage. Do not create real accounts in this UI smoke test.
+    const onboardingContext=await browser.newContext({
+      baseURL:base,viewport:{width:1440,height:900},
+    });
+    contexts.push(onboardingContext);
+    const onboarding=await onboardingContext.newPage();
+    onboarding.on("pageerror",error=>issues.push(error.message));
+    await onboarding.goto("/",{waitUntil:"domcontentloaded"});
+    await onboarding.getByRole("button",{name:"Sign in",exact:true}).click();
+    await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
+    await onboarding.getByRole("button",{name:"Forgot password?"}).click();
+    await onboarding.getByRole("heading",{name:"Reset your password"}).waitFor();
+    await onboarding.getByLabel("Email address").waitFor();
+    await onboarding.getByRole("button",{name:"Back to sign in"}).click();
+    await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
+    await onboarding.getByRole("button",{name:"Sign up",exact:true}).click();
+    await onboarding.getByRole("heading",{name:"Create your SAT Studio profile"}).waitFor();
+    const roleOptions=onboarding.locator(".hybrid-auth-role-option");
+    assert.equal(await roleOptions.count(),4);
+    assert.equal(await roleOptions.filter({hasText:"Parent"}).isDisabled(),true);
+    assert.equal(await roleOptions.filter({hasText:"Learning center"}).isDisabled(),true);
+    await roleOptions.filter({hasText:"Instructor"}).click();
+    await onboarding.getByText(/instructor access request/i).first().waitFor();
+    await onboarding.getByRole("button",{name:"Continue"}).click();
+    await onboarding.getByLabel("Your name").fill("SAT Studio Demo Instructor");
+    await onboarding.getByLabel("Email address").fill("presenter@example.test");
+    await onboarding.getByRole("button",{name:"Continue"}).click();
+    await onboarding.getByLabel("Confirm password").waitFor();
+    await onboarding.getByRole("button",{name:"Previous"}).click();
+    await onboarding.getByLabel("Your name").waitFor();
+    await onboarding.getByRole("button",{name:"Sign in",exact:true}).click();
+    await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
+
     const student = await openStudentViaLogin();
     const workspaceWrites=[];
     student.on("request",request=>{

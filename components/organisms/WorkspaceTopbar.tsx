@@ -2,6 +2,8 @@
 import type { useStudioController } from "@/features/studio/useStudioController";
 import { PanelLeftClose, PanelLeftOpen, Menu, MessageCircle, Plus } from "lucide-react";
 import { CommandPalette } from "@/features/studio/CommandPalette";
+import { WorkspaceThemeToggle } from "@/components/molecules/WorkspaceThemeToggle";
+import type { WorkspaceTheme } from "@/features/dashboard/workspaceTheme";
 import { PAGE_LABELS } from "@/features/studio/navigation";
 import { dateToday, displayDate } from "@/lib/client/format";
 
@@ -11,10 +13,14 @@ export function WorkspaceTopbar({
   controller,
   sidebarExpanded,
   onToggleSidebar,
+  theme,
+  onToggleTheme,
 }: {
   controller: StudioController;
   sidebarExpanded: boolean;
   onToggleSidebar: () => void;
+  theme: WorkspaceTheme;
+  onToggleTheme: () => void;
 }) {
   const {
     mode,
@@ -69,6 +75,7 @@ export function WorkspaceTopbar({
                 </div>
                 <div className="top-right">
                   <CommandPalette onNavigate={navigate} role={accountRole} workspace={activeTrack}/>
+                  <WorkspaceThemeToggle theme={theme} onToggle={onToggleTheme} />
                   {mode === "demo" && <span className="demo-badge">DEMO</span>}
                   <span className="saved-indicator" role="status">
                     {cloudConflict

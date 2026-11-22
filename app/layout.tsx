@@ -10,6 +10,7 @@ import "@/features/academy/study-agent.css";
 import "@/features/studio/mission-control.css";
 import "@/features/studio/cloud-recovery.css";
 import "@/features/dashboard/dashboard.css";
+import "@/features/dashboard/hybrid-v2.css";
 export const metadata: Metadata = {
   title: "SAT Studio | Intelligent SAT Preparation",
   description:

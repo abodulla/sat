@@ -48,7 +48,7 @@ export function WorkspacePageContent({
   const viewProps = { ...controller, data };
 
   return (
-    <main className="content">
+    <main id="workspace-main-content" className="content" tabIndex={-1}>
                 {mode==="cloud" && cloudSaveError && !cloudConflict && (
                   <section className="card" role="alert" aria-label="Cloud save failure"
                     style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:14,flexWrap:"wrap"}}>

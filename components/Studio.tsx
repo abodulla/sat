@@ -4,12 +4,14 @@ import { WorkspaceSidebar } from "@/components/organisms/WorkspaceSidebar";
 import { WorkspaceTopbar } from "@/components/organisms/WorkspaceTopbar";
 import { WorkspacePageContent } from "@/components/templates/WorkspacePageContent";
 import { useState } from "react";
+import { useWorkspaceTheme } from "@/features/dashboard/hooks/useWorkspaceTheme";
 
 import { useStudioController } from "@/features/studio/useStudioController";
 import { AuthView } from "@/features/studio/views/AuthView";
 export default function Studio() {
   const controller = useStudioController();
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const { theme, toggleTheme } = useWorkspaceTheme();
   const { mode, data, toastMessage, accountRole } = controller;
   if (mode === "loading")
     return (
@@ -26,7 +28,11 @@ export default function Studio() {
     <>
       <div
         className={`layout role-layout role-${accountRole ?? "student"} ${sidebarExpanded ? "navigation-expanded" : "navigation-collapsed"}`}
+        data-workspace-theme={theme}
       >
+        <a className="workspace-skip-link" href="#workspace-main-content">
+          Skip to main content
+        </a>
         <WorkspaceSidebar
           controller={controller}
           data={data}
@@ -37,6 +43,8 @@ export default function Studio() {
             controller={controller}
             sidebarExpanded={sidebarExpanded}
             onToggleSidebar={() => setSidebarExpanded((expanded) => !expanded)}
+            theme={theme}
+            onToggleTheme={toggleTheme}
           />
           <WorkspacePageContent controller={controller} data={data} />
           <footer className="footer-small" style={{ padding: "0 30px 24px" }}>

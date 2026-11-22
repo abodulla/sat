@@ -15,9 +15,14 @@ test("three independent role dashboards use SAT-only menus",()=>{
   assert.ok(ids("student").includes("exams"));
   assert.ok(ids("student").includes("classrooms"));
   assert.ok(ids("student").includes("mistakes"));
+  assert.ok(ids("student").includes("student-assignments"));
   assert.ok(!ids("student").some(id=>["choose-exam","est-i","act","admin-users"].includes(id)));
-  assert.deepEqual(ids("admin"),["dashboard","admin-users","settings"]);
-  assert.deepEqual(ids("instructor"),["dashboard","classrooms","settings"]);
+  assert.deepEqual(ids("admin"),["dashboard","admin-users","admin-approvals","admin-activity","admin-security","settings"]);
+  assert.deepEqual(ids("instructor"),[
+    "dashboard","classrooms","instructor-students","instructor-assignments",
+    "instructor-question-bank","instructor-gradebook","instructor-analytics",
+    "instructor-calendar","settings",
+  ]);
   assert.ok(!ids("instructor").includes("practice"));
   assert.ok(!NAVIGATION_ITEMS.some(item=>item.label.includes("EST")||item.label.includes("ACT")));
 });

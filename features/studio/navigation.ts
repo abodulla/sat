@@ -1,7 +1,8 @@
 import {
   BookMarked, BookOpen, Calculator, CalendarDays, Bookmark, Languages, LibraryBig,
   FileCheck2, Lightbulb, ChartColumn, ClipboardList, History, LayoutDashboard,
-  MessageCircle, BrainCircuit, School, Settings, ShieldCheck, Target,
+  MessageCircle, BrainCircuit, School, Settings, ShieldCheck, Target, Users,
+  CalendarCheck, ClipboardCheck, BarChart3, ListChecks, Library, UserCheck, Activity, LockKeyhole,
   type LucideIcon,
 } from "lucide-react";
 import type { Page } from "./model";
@@ -25,7 +26,8 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
   {label:"ORGANIZE",items:[
     {id:"plan",label:"Study Planner",icon:ClipboardList,keywords:"tasks goals"},
     {id:"calendar",label:"Calendar",icon:CalendarDays,keywords:"schedule deadlines"},
-    {id:"classrooms",label:"My Classrooms",icon:School,keywords:"teachers assignments"},
+    {id:"classrooms",label:"My Classrooms",icon:School,keywords:"teachers enrollment"},
+    {id:"student-assignments",label:"My Assignments",icon:ClipboardCheck,keywords:"classroom due quiz homework submission feedback"},
     {id:"daily",label:"Today's Study Plan",icon:Target,keywords:"recommendations"},
   ]},
   {label:"INSIGHTS",items:[
@@ -43,6 +45,13 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
 export const NAVIGATION_ITEMS = NAVIGATION_GROUPS.flatMap(group=>group.items);
 export const PAGE_LABELS:Record<Page,string>={
   dashboard:"Overview","admin-users":"Manage accounts",
+  "admin-approvals":"Staff Approvals","admin-activity":"Permission Activity",
+  "admin-security":"Security Center","instructor-students":"My Students",
+  "instructor-assignments":"Assignments & Quizzes",
+  "instructor-question-bank":"Question Bank Builder",
+  "instructor-gradebook":"Gradebook & Feedback",
+  "instructor-analytics":"Class Analytics","instructor-calendar":"Sessions & Calendar",
+  "student-assignments":"My Assignments",
   practice:"Practice & Question Bank",history:"Test History",
   plan:"Study Planner",settings:"Settings","add-test":"Log a test",
   classrooms:"My Classrooms",mistakes:"Mistake-to-Mastery",insights:"My Analytics",
@@ -59,14 +68,23 @@ export function navigationForRole(
   if(role==="admin")return [
     {label:"ADMINISTRATION",items:[
       {id:"dashboard",label:"Overview",icon:ShieldCheck,keywords:"admin health"},
-      {id:"admin-users",label:"Manage accounts",icon:School,keywords:"users instructors approvals"},
+      {id:"admin-users",label:"Manage accounts",icon:Users,keywords:"users directory"},
+      {id:"admin-approvals",label:"Staff Approvals",icon:UserCheck,keywords:"approve instructors administrators"},
+      {id:"admin-activity",label:"Permission Activity",icon:Activity,keywords:"audit changes history"},
+      {id:"admin-security",label:"Security Center",icon:LockKeyhole,keywords:"services privacy status"},
     ]},
     {label:"ACCOUNT",items:[{id:"settings",label:"Settings",icon:Settings,keywords:"profile"}]},
   ];
   if(role==="instructor")return [
     {label:"TEACH",items:[
       {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"teacher overview"},
-      {id:"classrooms",label:"My Classrooms",icon:School,keywords:"assignments quizzes question bank students"},
+      {id:"classrooms",label:"My Classrooms",icon:School,keywords:"create join approvals"},
+      {id:"instructor-students",label:"My Students",icon:Users,keywords:"members rosters enrollment"},
+      {id:"instructor-assignments",label:"Assignments & Quizzes",icon:ClipboardCheck,keywords:"homework quizzes"},
+      {id:"instructor-question-bank",label:"Question Bank Builder",icon:Library,keywords:"questions publish original"},
+      {id:"instructor-gradebook",label:"Gradebook & Feedback",icon:ListChecks,keywords:"submissions grading"},
+      {id:"instructor-analytics",label:"Class Analytics",icon:BarChart3,keywords:"performance learning"},
+      {id:"instructor-calendar",label:"Sessions & Calendar",icon:CalendarCheck,keywords:"schedule events"},
     ]},
     {label:"ACCOUNT",items:[{id:"settings",label:"Settings",icon:Settings,keywords:"profile"}]},
   ];
@@ -80,4 +98,11 @@ export function searchNavigation(
   if(!q)return [...entries];
   return entries.filter(item=>
     [item.label,item.id,item.keywords??""].some(text=>text.toLocaleLowerCase().includes(q)));
+}
+
+/** Role menus improve discovery. The API still enforces every permission. */
+export function mayOpenPage(role:AccountRole|null,page:Page):boolean{
+  if(role==="admin")return navigationForRole("admin").some(group=>group.items.some(item=>item.id===page));
+  if(role==="instructor")return navigationForRole("instructor").some(group=>group.items.some(item=>item.id===page));
+  return page==="add-test" || navigationForRole("student").some(group=>group.items.some(item=>item.id===page));
 }

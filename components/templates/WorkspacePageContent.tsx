@@ -1,6 +1,5 @@
 "use client";
 import { CloudRecoveryBanner } from "@/features/studio/CloudRecoveryBanner";
-import { WorkflowBanner, WorkflowContinue } from "@/components/organisms/WorkflowBanner";
 import { CalendarPanel } from "@/features/study/CalendarPanel";
 import { BookmarksPanel } from "@/features/study/BookmarksPanel";
 import { VocabularyPanel } from "@/features/study/VocabularyPanel";
@@ -47,10 +46,6 @@ export function WorkspacePageContent({
     recoverLatestCloud,
   } = controller;
   const viewProps = { ...controller, data };
-  // Classroom quizzes already have their own focused assignment workflow.
-  const showWorkflow = page !== "dashboard" && page !== "classrooms" &&
-    !(page === "exams" && Boolean(data.activeExam)) &&
-    !(page === "practice" && Boolean(controller.practice.questions || controller.review));
 
   return (
     <main id="workspace-main-content" className="content" tabIndex={-1}>
@@ -75,12 +70,6 @@ export function WorkspacePageContent({
                     onReload={recoverLatestCloud}
                   />
                 )}
-                {showWorkflow && <WorkflowBanner
-                  role={accountRole}
-                  page={page}
-                  data={data}
-                  navigate={navigate}
-                />}
                 {page === "dashboard" && (accountRole==="admin"
                   ?<AdminDashboard navigate={navigate}/>
                   :accountRole==="instructor"
@@ -155,11 +144,6 @@ export function WorkspacePageContent({
                 {page === "methodology" && (
                   <MethodologyPanel onAskTutor={controller.openTutor} />
                 )}
-                {showWorkflow && <WorkflowContinue
-                  role={accountRole}
-                  page={page}
-                  navigate={navigate}
-                />}
               </main>
   );
 }

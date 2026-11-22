@@ -10,6 +10,7 @@ import type { AccountRole } from "@/lib/roles";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import type {
+  ClassroomSection,
   ActivitySummary,
   Attempt,
   RoomDetail,
@@ -18,7 +19,7 @@ import type {
 } from "./types";
 export type ClassroomsProps = {
   mode: string;
-  classroomFocus?:{roomId:string;assignmentId?:string;section?:"gradebook";version:number}|null;
+  classroomFocus?:{roomId:string;assignmentId?:string;section?:ClassroomSection;version:number}|null;
   accountRole: AccountRole | null;
   data: Data;
   onRecord: (record: {

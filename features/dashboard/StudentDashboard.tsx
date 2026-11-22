@@ -8,7 +8,6 @@ import type { CSSProperties } from "react";
 import { DashboardPanel } from "./components/DashboardPanel";
 import { DashboardStat } from "./components/DashboardStat";
 import { DashboardWorkflow } from "./components/DashboardWorkflow";
-import { StudentWorkflowHub } from "@/components/organisms/StudentWorkflowHub";
 import { StudentClassroomActions } from "./StudentClassroomActions";
 import { StudentResultsPanel } from "./StudentResultsPanel";
 import { ScoreChart, TestsTable, MistakeChart } from "@/features/studio/Charts";
@@ -178,8 +177,6 @@ export function StudentDashboard({
         </button>
       </article>
     </div>
-
-    <StudentWorkflowHub data={data} navigate={navigate}/>
 
     <DashboardPanel title="Your SAT workflow"
       detail="Practice, review and plan with your real saved work">

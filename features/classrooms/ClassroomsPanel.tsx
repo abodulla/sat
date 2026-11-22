@@ -39,6 +39,7 @@ export function ClassroomsPanel(props: ClassroomsProps) {
     return <ClassroomAttempt {...controller} {...props} activity={activity} />;
   if (room) return <ClassroomDetail {...controller} {...props} room={room}
     focusAssignmentId={classroomFocus?.roomId===room.id?classroomFocus.assignmentId:undefined}
-    focusGradebook={classroomFocus?.roomId===room.id&&classroomFocus.section==="gradebook"} />;
+    focusGradebook={classroomFocus?.roomId===room.id&&classroomFocus.section==="gradebook"}
+    focusSection={classroomFocus?.roomId===room.id?classroomFocus.section:undefined} />;
   return <ClassroomList {...controller} {...props} />;
 }

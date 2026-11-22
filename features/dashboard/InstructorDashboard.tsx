@@ -6,6 +6,7 @@ import {DashboardPanel} from "./components/DashboardPanel";
 import {DashboardWorkflow} from "./components/DashboardWorkflow";
 import {useDashboardResource,dashboardJson} from "./hooks/useDashboardResource";
 import type {Page} from "@/features/studio/model";
+import type {ClassroomSection} from "@/features/classrooms/types";
 
 type ClassroomSummary={id:string;name:string;students:number;assignments:number;pendingRequests:number};
 type BankQuestion={id:string;status:string;exam:string};
@@ -24,7 +25,7 @@ async function loadInstructorData(signal:AbortSignal):Promise<InstructorData>{
 }
 export function InstructorDashboard({navigate,openClassroom}:{
   navigate:(page:Page)=>void;
-  openClassroom:(roomId:string,assignmentId?:string,section?:"gradebook")=>void;
+  openClassroom:(roomId:string,assignmentId?:string,section?:ClassroomSection)=>void;
 }){
   const {data,error,loading,refresh}=useDashboardResource(loadInstructorData);
   const rooms=data?.rooms??[];

@@ -19,9 +19,7 @@ import "@/features/studio/public-landing.css";
 import "@/features/marketing/public-pages.css";
 import "@/features/marketing/public-approved-layout.css";
 import "@/features/studio/hybrid-auth.css";
-import "@/features/workflows/workflows.css";
 import "@/features/workflows/hybrid-screens.css";
-import "@/features/workflows/hybrid-workflow-hub.css";
 import "@/features/workflows/hybrid-deep-states.css";
 export const metadata: Metadata = {
   title: "SAT Studio | Intelligent SAT Preparation",

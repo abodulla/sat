@@ -19,7 +19,8 @@ import type { FormEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
-import type { ExamWorkspace } from "./navigation";
+import { mayOpenPage, type ExamWorkspace } from "./navigation";
+import type { ClassroomSection } from "@/features/classrooms/types";
 import type { AccountRole } from "@/lib/roles";
 export function useStudioController() {
   const [tutorQuestion, setTutorQuestion] = useState<string | null>(null);
@@ -31,7 +32,7 @@ export function useStudioController() {
 
   const [page, setPage] = useState<Page>("dashboard");
   const [classroomFocus,setClassroomFocus]=useState<{
-    roomId:string;assignmentId?:string;section?:"gradebook";version:number;
+    roomId:string;assignmentId?:string;section?:ClassroomSection;version:number;
   }|null>(null);
   const [activeTrack,setActiveTrack]=useState<ExamWorkspace|null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -141,16 +142,8 @@ export function useStudioController() {
   );
   const completed = data?.tasks.filter((t) => t.done).length ?? 0;
   const navigate = (to: Page) => {
-    if(accountRole==="instructor" && !["dashboard","classrooms","settings"].includes(to)) {
-      showToast("This is part of the private student SAT workspace.",true);
-      return;
-    }
-    if(accountRole!=="admin" && to==="admin-users") {
-      showToast("Administrator access required.",true);
-      return;
-    }
-    if(accountRole==="admin" && to!=="dashboard" && to!=="admin-users" && to!=="settings") {
-      showToast("This page belongs to the student or instructor workspace.",true);
+    if(!mayOpenPage(accountRole,to)){
+      showToast("This screen is not available to your account role.",true);
       return;
     }
     if(!["classrooms","settings","admin-users"].includes(to)){
@@ -167,7 +160,7 @@ export function useStudioController() {
   };
 
   /** Only account-authorized classrooms can be opened; API checks membership. */
-  const openClassroom=(roomId:string,assignmentId?:string,section?:"gradebook")=>{
+  const openClassroom=(roomId:string,assignmentId?:string,section?:ClassroomSection)=>{
     if(accountRole!=="student"&&accountRole!=="instructor")return;
     if(!/^[a-f0-9-]{36}$/i.test(roomId))return;
     setClassroomFocus({roomId,assignmentId,section,version:Date.now()});

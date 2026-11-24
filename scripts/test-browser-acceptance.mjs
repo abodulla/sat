@@ -180,7 +180,7 @@ export async function runSatBrowserAcceptance({
     await admin.getByRole("heading",{name:"Administration workflow"}).waitFor();
     const studentNav=student.getByRole("navigation",{name:"Main navigation"});
     // The approved prototype uses direct working pages, not a numbered stepper.
-    await studentNav.getByRole("button",{name:"My Assignments",exact:true}).click();
+    await studentNav.getByRole("button",{name:"Assignments",exact:true}).click();
     await student.locator(".role-operation-header h2").getByText("My Assignments",{exact:true}).waitFor();
     await studentNav.getByRole("button",{name:"Overview",exact:true}).click();
     const teacherNav=teacher.getByRole("navigation",{name:"Main navigation"});

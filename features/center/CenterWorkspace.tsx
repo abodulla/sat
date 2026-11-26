@@ -110,7 +110,7 @@ export function CenterWorkspace({
           </span>
           <h2>{LABELS[screen]}</h2>
           <p>
-            {{
+            ({
               overview:
                 "Manage your SAT teaching team from one connected workspace.",
               instructors:
@@ -129,7 +129,7 @@ export function CenterWorkspace({
                 "Review center activity and compliance summaries based on approved shared data.",
               notifications:
                 "Stay informed about instructor invitations, approvals and center updates.",
-            } satisfies Record<CenterScreen, string>}[screen]}
+            } satisfies Record<CenterScreen, string>)[screen]}
           </p>
         </div>
         <button

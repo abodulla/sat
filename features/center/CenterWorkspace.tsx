@@ -110,15 +110,26 @@ export function CenterWorkspace({
           </span>
           <h2>{LABELS[screen]}</h2>
           <p>
-            {screen === "overview"
-              ? "Manage your SAT teaching team from one connected workspace."
-              : screen === "instructors"
-                ? "Invite instructors and manage who has agreed to join your center."
-                : screen === "classrooms"
-                  ? "Review SAT classes shared by instructors who accepted your invitation."
-                  : screen === "performance"
-                    ? "See observed teaching activity without exposing student identities or private grades."
-                    : "See lesson and event dates from classrooms shared with your center."}
+            {{
+              overview:
+                "Manage your SAT teaching team from one connected workspace.",
+              instructors:
+                "Invite instructors and manage who has agreed to join your center.",
+              students:
+                "Review authorized student relationships and the aggregate enrollment information shared with your center.",
+              classrooms:
+                "Review SAT classes shared by instructors who accepted your invitation.",
+              performance:
+                "See observed teaching activity without exposing student identities or private grades.",
+              calendar:
+                "Review scheduled teaching dates and events from classrooms shared with your center.",
+              sessions:
+                "Track upcoming teaching sessions shared by your approved instructors.",
+              reports:
+                "Review center activity and compliance summaries based on approved shared data.",
+              notifications:
+                "Stay informed about instructor invitations, approvals and center updates.",
+            } satisfies Record<CenterScreen, string>}[screen]}
           </p>
         </div>
         <button

@@ -25,7 +25,7 @@ export async function runSatBrowserAcceptance({
     const page = await context.newPage();
     page.on("pageerror", error => issues.push(error.message));
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: role==="admin" ? "Manage accounts" : "My Classrooms", exact: true }).first().waitFor();
+    await page.getByRole("button", { name: role==="admin" ? "User Management" : "My Classrooms", exact: true }).first().waitFor();
     return page;
   };
   const openStudentViaLogin = async (email=studentEmail,password=studentPassword) => {
@@ -194,10 +194,10 @@ export async function runSatBrowserAcceptance({
     await adminNav.getByRole("button",{name:"Security Center",exact:true}).click();
     await admin.locator(".role-operation-header h2").getByText("Security Center").waitFor();
     await adminNav.getByRole("button",{name:"Overview",exact:true}).click();
-    assert.equal(await studentNav.getByRole("button",{name:"Manage accounts"}).count(),0);
-    assert.equal(await teacherNav.getByRole("button",{name:"Manage accounts"}).count(),0);
+    assert.equal(await studentNav.getByRole("button",{name:"User Management"}).count(),0);
+    assert.equal(await teacherNav.getByRole("button",{name:"User Management"}).count(),0);
     assert.equal(await adminNav.getByRole("button",{name:"Classrooms"}).count(),0);
-    await adminNav.getByRole("button",{name:"Manage accounts"}).click();
+    await adminNav.getByRole("button",{name:"User Management"}).click();
     await admin.getByRole("heading",{name:"Registered accounts"}).waitFor();
     await admin.getByLabel("Registered email").fill("teacher@example.test");
     await admin.getByRole("button",{name:"Find user"}).click();

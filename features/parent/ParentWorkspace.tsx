@@ -86,7 +86,7 @@ export function ParentWorkspace({
           </span>
           <h2>{TITLE[screen]}</h2>
           <p>
-            ({
+            {({
               overview:
                 "Help learners stay organized while respecting their independent SAT study workspace.",
               children:

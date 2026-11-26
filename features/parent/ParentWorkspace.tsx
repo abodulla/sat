@@ -86,13 +86,22 @@ export function ParentWorkspace({
           </span>
           <h2>{TITLE[screen]}</h2>
           <p>
-            {screen === "overview"
-              ? "Help learners stay organized while respecting their independent SAT study workspace."
-              : screen === "children"
-                ? "Request a student connection, manage approved links and review invitation status."
-                : screen === "progress"
-                  ? "View only the aggregate practice and score information your learner agreed to share."
-                  : "See how many study tasks your learner scheduled and completed on each day."}
+            {{
+              overview:
+                "Help learners stay organized while respecting their independent SAT study workspace.",
+              children:
+                "Request a student connection, manage approved links and review invitation status.",
+              progress:
+                "View only the aggregate practice and score information your learner agreed to share.",
+              calendar:
+                "See the study dates and task schedule your learner has agreed to share.",
+              assignments:
+                "Review shared assignment status and completion without accessing private student work.",
+              notifications:
+                "Stay informed about connection requests, approvals and family workspace updates.",
+              requests:
+                "Review connection requests and manage communication about family access.",
+            } satisfies Record<ParentScreen, string>}[screen]}
           </p>
         </div>
         <button

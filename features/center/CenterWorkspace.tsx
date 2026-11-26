@@ -110,7 +110,7 @@ export function CenterWorkspace({
           </span>
           <h2>{LABELS[screen]}</h2>
           <p>
-            ({
+            {({
               overview:
                 "Manage your SAT teaching team from one connected workspace.",
               instructors:

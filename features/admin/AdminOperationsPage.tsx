@@ -773,25 +773,24 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
               marginBottom: 16,
             }}
           >
-            Automated student workspace snapshots and recovery archives.
+            Backup and restore operations are not yet verified by this workspace. Treat the status below as an explicit release gate, not proof of recoverability.
           </p>
           <div className="role-operation-metrics">
             <div className="card">
-              <span>Snapshot window</span>
-              <strong>14-day rolling UTC</strong>
+              <span>Snapshot schedule</span>
+              <strong>Not verified</strong>
             </div>
             <div className="card">
-              <span>Integrity checks</span>
-              <strong>Checksum validated</strong>
+              <span>Restore integrity test</span>
+              <strong>Not verified</strong>
             </div>
             <div className="card">
-              <span>Restore policy</span>
-              <strong>Non-destructive</strong>
+              <span>Recovery drill</span>
+              <strong>Not completed</strong>
             </div>
           </div>
           <p className="muted" style={{ marginTop: 14 }}>
-            Restoring an older SAT history revision never discards an active
-            in-progress exam attempt.
+            A successful backup restore and an exam-recovery safety test must be completed before production release.
           </p>
         </section>
       )}
@@ -808,7 +807,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
             }}
           >
             <BarChart3 size={19} style={{ color: "var(--v2-accent)" }} />
-            Platform Operational Analytics
+            Platform Scope Overview
           </h3>
           <p
             style={{
@@ -817,28 +816,27 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
               marginBottom: 16,
             }}
           >
-            High-level platform activity indicators derived from verified
-            records.
+            This panel summarizes product scope. It does not currently display live usage or operational analytics.
           </p>
           <div className="family-stat-grid">
             <div className="card">
-              <small>Workspaces</small>
-              <strong>5 Active</strong>
+              <small>Defined workspaces</small>
+              <strong>5 roles</strong>
               <span>Student, Instructor, Parent, Center, Admin</span>
             </div>
             <div className="card">
-              <small>Digital SAT Format</small>
-              <strong>98 Items</strong>
+              <small>Target exam format</small>
+              <strong>98 questions</strong>
               <span>54 RW + 44 Math</span>
             </div>
             <div className="card">
-              <small>Adaptive Engine</small>
-              <strong>2-Stage</strong>
+              <small>Exam routing design</small>
+              <strong>2-stage</strong>
               <span>Module 1 & 2 Routing</span>
             </div>
             <div className="card">
-              <small>Audit Logs</small>
-              <strong>Bounded</strong>
+              <small>Live usage metrics</small>
+              <strong>Not connected</strong>
               <span>Immutable actor reference</span>
             </div>
           </div>
@@ -916,7 +914,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
               <dt>Email Service (Resend)</dt>
               <dd>
                 <strong>
-                  Configured via RESEND_API_KEY / SAT_RESET_EMAIL_FROM
+                  Credentials required; delivery not verified
                 </strong>
               </dd>
             </div>

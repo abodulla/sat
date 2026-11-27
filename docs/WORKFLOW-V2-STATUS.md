@@ -171,6 +171,11 @@ explicit project approval.
 - Exam results now include separate observed Reading & Writing and Math
   accuracy, plus direct actions to practice a missed skill, add a targeted
   study task, open Mistake-to-Mastery, or ask the SAT Study Tutor.
+- The exam catalog now opens a pre-start readiness screen. The timer starts
+  only after the learner acknowledges the rules and confirms Begin. On mobile,
+  the question map stays in document flow so it cannot cover its own toggle.
+  Returning from a completed result now returns to the catalog rather than
+  rendering a stale empty exam session.
 - The dashboard answer metric is explicitly limited to saved practice sessions;
   it does not claim to include separate classroom assignment records.
 - The question records currently have no per-item source/license metadata.
@@ -185,3 +190,7 @@ explicit project approval.
 
 - GitHub Actions run #950 passed on commit `00e9808a`. The additional numeric
   tutor integration changes require a fresh validation run.
+
+- GitHub Actions run #956 passed unit, typecheck, source audit and build checks.
+  Its mobile browser check exposed a question-map overlay issue, which has been
+  corrected and is awaiting a fresh browser acceptance run.

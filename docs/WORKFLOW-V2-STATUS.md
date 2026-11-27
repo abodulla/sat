@@ -11,11 +11,10 @@ student dashboard cards were removed. The focused SAT exam remains separate.
 
 ## Student workspace implementation — November 22 review pass
 
-The **student sidebar** now keeps all SAT pages while grouping them by
-Workspace, Practice & Exams, Learning, Planner & Classrooms, Results & Analytics,
-and Tools & Account. The SAT Exam Simulator resume shortcut is pinned above
-the scrolling navigation. Secondary tools may be collapsed; deep links
-reopen the active group automatically.
+The **student sidebar** keeps all SAT pages in four current groups:
+LEARNING, MY PROGRESS, MY CLASSROOM and PERSONAL. The SAT Exam Simulator
+resume shortcut is pinned above the scrolling navigation. Groups can be
+collapsed; deep links reopen the active group automatically.
 
 The **dedicated exam view** has an independent responsive module progress
 indicator: R&W Module 1, R&W Module 2, scheduled break for SAT-length
@@ -152,3 +151,33 @@ of completed live-browser or hosted-environment verification.
 
 Do not merge, deploy, migrate live data, or claim production readiness without
 explicit project approval.
+
+
+## SAT Exam Simulator and student learning integration — November 27
+
+- The server-backed simulator supports 98-question SAT-length attempts (54
+  Reading & Writing and 44 Math), four timed modules, adaptive-difficulty
+  second-module selection, a scheduled break, server-confirmed answer saves,
+  explicit browser recovery, and post-exam answer review. It does not claim
+  College Board's proprietary adaptive routing or official scaled scoring.
+- The blueprint coverage view now distinguishes Math multiple-choice from
+  numeric-entry content. The current bank can fill one complete attempt
+  without repeats inside that attempt; questions may repeat across later
+  attempts until the bank is expanded.
+- Standalone numeric-entry practice now saves graded question-review snapshots
+  into the student's practice history so missed numeric responses can appear
+  in Mistake-to-Mastery.
+- Exam results now include separate observed Reading & Writing and Math
+  accuracy, plus direct actions to practice a missed skill, add a targeted
+  study task, open Mistake-to-Mastery, or ask the SAT Study Tutor.
+- The dashboard answer metric is explicitly limited to saved practice sessions;
+  it does not claim to include separate classroom assignment records.
+- The question records currently have no per-item source/license metadata.
+  Confirm authorship or permission and add provenance tracking before any
+  external/public release. This is a release gate, not an assumption that
+  unverified content is licensed.
+- The earlier browser acceptance failure was caused by selectors that no
+  longer matched the current sidebar labels. Those selectors were corrected;
+  GitHub Actions run #947 passed on commit `923ee230`. The additional code
+  changes above require a fresh CI run before being considered verified.
+- No merge, production deployment, or data migration was performed.

@@ -1456,6 +1456,51 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("button",{name:"Ask SAT Study Tutor",exact:true}).click();
     await student.getByRole("heading",{name:"SAT Tutor",exact:true}).waitFor();
 
+    // Route-level acceptance for every remaining student destination. These
+    // checks exercise the actual sidebar navigation and require each route to
+    // render its contextual workspace header, not merely exist in the menu.
+    const studentRouteSmoke = [
+      ["LEARNING", "Question Bank"],
+      ["LEARNING", "Lessons & Masterclasses"],
+      ["LEARNING", "Vocabulary"],
+      ["LEARNING", "SAT Resources"],
+      ["MY PROGRESS", "Mistake-to-Mastery"],
+      ["MY PROGRESS", "Analytics"],
+      ["MY PROGRESS", "Score Progress"],
+      ["MY PROGRESS", "Study Planner"],
+      ["MY PROGRESS", "Calendar"],
+      ["MY PROGRESS", "Saved Questions"],
+      ["MY CLASSROOM", "My Teachers"],
+      ["PERSONAL", "AI Study Agent"],
+      ["PERSONAL", "Math Graphing Lab"],
+      ["PERSONAL", "Parent Connections"],
+      ["PERSONAL", "Profile & Settings"],
+    ];
+    for (const [groupName, destination] of studentRouteSmoke) {
+      const group = student.getByRole("button", { name: groupName, exact: true });
+      if (await group.getAttribute("aria-expanded") === "false") await group.click();
+      await studentNav.getByRole("button", { name: destination, exact: true }).click();
+      await student.locator(".student-page-context__copy strong")
+        .getByText(destination, { exact: true }).waitFor();
+      assert.equal(await student.locator("#workspace-main-content").isVisible(), true,
+        destination + " must render inside the student workspace.");
+      const routeWidth = await student.evaluate(() => ({
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth,
+      }));
+      assert.ok(routeWidth.document <= routeWidth.viewport + 2,
+        destination + " must not create horizontal page overflow: " + JSON.stringify(routeWidth));
+    }
+    // Verify the parent-consent destination remains a student-controlled
+    // privacy screen and settings remains reachable after all route changes.
+    await student.getByRole("heading", { name: "Parent Connections", exact: true }).waitFor();
+    await student.getByText(/parent/i).first().waitFor();
+    await student.getByRole("button", { name: "PERSONAL", exact: true }).click();
+    await student.getByRole("button", { name: "Profile & Settings", exact: true }).waitFor();
+    await student.getByRole("button", { name: "Profile & Settings", exact: true }).click();
+    await student.locator(".student-page-context__copy strong")
+      .getByText("Profile & Settings", { exact: true }).waitFor();
+
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
     console.log("PASS: Chromium classroom workflows, full-length SAT Math numeric entry, compact exam tools, recovery and learning handoffs.");
   } finally {

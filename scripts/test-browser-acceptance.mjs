@@ -1225,8 +1225,7 @@ export async function runSatBrowserAcceptance({
     await student.locator(".exam-session-statusline__module")
       .filter({hasText:"Reading & Writing · Module 2"}).waitFor();
     await submitCompactModule();
-    await student.locator(".exam-session-statusline__module")
-      .filter({hasText:"Math · Module 1"}).waitFor();
+    await student.getByRole("button",{name:"Calculator",exact:true}).waitFor();
 
     // Exercise the in-exam calculator, graph and reference sheet.
     await student.getByRole("button",{name:"Calculator",exact:true}).click();
@@ -1242,8 +1241,7 @@ export async function runSatBrowserAcceptance({
     await mathTools.getByRole("button",{name:"Close Math tools"}).click();
 
     await submitCompactModule();
-    await student.locator(".exam-session-statusline__module")
-      .filter({hasText:"Math · Module 2"}).waitFor();
+    await student.getByRole("button",{name:"Finish exam",exact:true}).waitFor();
     await submitCompactModule(true);
     await student.getByRole("heading",{name:"Your practice performance",exact:true}).waitFor();
     await student.getByRole("heading",{name:"Section performance",exact:true}).waitFor();

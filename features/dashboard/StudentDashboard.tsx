@@ -27,7 +27,7 @@ export function StudentDashboard({
   const snapshot = buildDashboardSnapshot(data, localDateKey());
   const firstName = (accountName || data.name).trim().split(/\s+/)[0] || "Student";
   const practiceAccuracy = accuracy(data);
-  const solved = data.practices.reduce((sum, session) => sum + session.total, 0);
+  const correctAnswers = data.practices.reduce((sum, session) => sum + session.correct, 0);
   const activeDays = snapshot.activeDays;
   const pendingTasks = data.tasks.filter(task => !task.done).length;
   const weeklyTarget = snapshot.goalMinutes * 7;
@@ -86,8 +86,8 @@ export function StudentDashboard({
         label="Active days" value={activeDays}
         detail="Studied in the last 7 days"/>
       <DashboardStat tone="lime" icon={<BookOpen size={20}/>}
-        label="Questions solved" value={solved}
-        detail={`${data.practices.length} saved practice sessions`}/>
+        label="Correct answers" value={correctAnswers}
+        detail="Across saved practice sessions"/>
       <DashboardStat tone="violet" icon={<Target size={20}/>}
         label="Practice accuracy" value={practiceAccuracy === null ? "—" : `${practiceAccuracy}%`}
         detail={practiceAccuracy === null ? "Complete practice to begin" : "From your recorded attempts"}/>

@@ -91,7 +91,7 @@ export function MethodologyPanel({
             </div>
             <p className="muted">
               Use College Board’s official resources for real SAT practice
-              tests. Studio’s included question bank is independently written.
+              tests. Studio also provides separate SAT-style practice questions.
             </p>
             <div className="academy-stack">
               <a

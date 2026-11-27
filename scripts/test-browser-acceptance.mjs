@@ -273,7 +273,7 @@ export async function runSatBrowserAcceptance({
     await teacher.getByText("No pending requests.").waitFor();
 
     // Private messaging is a two-account workflow, not only a unit-tested API.
-    const instructorMessages=teacher.getByRole("region",{name:/Private student messages/i});
+    const instructorMessages=teacher.locator("section.card").filter({has:teacher.getByRole("heading",{name:"Private student messages"})});
     await instructorMessages.getByRole("heading",{name:"Private student messages"}).waitFor();
     await instructorMessages.getByRole("button",{name:studentName,exact:true}).click();
     const teacherMessage="Welcome to your private SAT classroom conversation.";

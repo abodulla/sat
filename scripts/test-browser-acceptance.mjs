@@ -282,7 +282,7 @@ export async function runSatBrowserAcceptance({
       await personalGroup.click();
     await student.getByRole("button", { name: "Notifications", exact: true }).click();
     await student.getByRole("heading", { name: "Notifications Center", exact: true }).waitFor();
-    await student.getByText("Reading check-in", { exact: true }).waitFor();
+    await student.getByText("Math check-in", { exact: true }).waitFor();
     await student.getByRole("button", { name: "Mark all read" }).click();
     await student.getByRole("button", { name: /Unread \(0\)/ }).waitFor();
     await student.reload({ waitUntil: "domcontentloaded" });

@@ -198,3 +198,26 @@
   .exam-catalog-facts{gap:6px;}
   .exam-catalog-facts>div{padding:10px 6px;}
 }
+
+
+/* Explicitly separate the Math answer-type inventory from total question counts. */
+.exam-blueprint-coverage{
+  display:grid;
+  gap:6px;
+  margin:12px 0;
+  padding:13px;
+  border:1px solid var(--v2-border);
+  border-radius:10px;
+  background:var(--v2-subtle);
+}
+.exam-blueprint-coverage>strong{
+  color:var(--v2-foreground);
+  font-size:12px;
+  line-height:1.5;
+}
+.exam-blueprint-coverage>p{
+  margin:0;
+  color:var(--v2-muted);
+  font-size:11px;
+  line-height:1.6;
+}

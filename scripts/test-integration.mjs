@@ -2458,6 +2458,15 @@ try {
         session.moduleStartedAt=new Date(Date.now()-40*60*1000).toISOString();
         values.set(key,JSON.stringify(session));
       },
+      expireCurrentSatBreak: async (id) => {
+        const key=storagePrefix+"mock-exam:"+id;
+        const session=JSON.parse(values.get(key)??"null");
+        assert.ok(session && session.moduleIndex===2 && session.breakUntil,
+          "The SAT Math fixture must be paused at the scheduled break.");
+        // Move only the isolated test fixture's break clock forward.
+        session.breakUntil=new Date(Date.now()-1000).toISOString();
+        values.set(key,JSON.stringify(session));
+      },
     });
   }
 

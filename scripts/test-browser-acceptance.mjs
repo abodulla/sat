@@ -9,7 +9,7 @@ import { readFile } from "node:fs/promises";
 export async function runSatBrowserAcceptance({
   base, studentEmail, studentPassword, restoreStudentEmail, restoreStudentPassword,
   teacherCookie, adminCookie, studentName, roomName, joinCode, quizTitle,
-  timedQuizTitle,expireClassroomAttempt,expireCurrentSatModule,
+  timedQuizTitle,expireClassroomAttempt,expireCurrentSatModule,expireCurrentSatBreak,
 }) {
   const browser = await chromium.launch({ headless: true });
   const contexts = [];
@@ -1196,10 +1196,86 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("region",{name:"Scheduled exam break"}).waitFor({timeout:20000});
     await student.getByRole("heading",{name:"10-minute break before Math"}).waitFor();
 
-    // Discard this test-only full-length attempt, then exercise all four
-    // compact modules, Math utilities, the result screen and learning handoffs.
-    student.once("dialog",dialog=>{void dialog.accept();});
-    await student.getByRole("button",{name:"Discard this attempt",exact:true}).click();
+    // Expire only the isolated test fixture's break, then exercise both
+    // full-length Math modules and the numeric-entry controls in Chromium.
+    const fullLengthExamId=await student.evaluate(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      const active=(await response.json()).data?.activeExam;
+      return active?.id;
+    });
+    assert.match(fullLengthExamId,/^[a-f0-9-]{36}$/i);
+    await expireCurrentSatBreak(fullLengthExamId);
+    await student.reload({waitUntil:"domcontentloaded"});
+    await openDigitalSatExams(student);
+    await student.getByRole("region",{name:"Scheduled exam break"}).waitFor();
+    await student.getByRole("button",{name:"Continue to Math",exact:true}).click();
+    await student.locator(".exam-active-header").waitFor();
+
+    const readActiveMathModule=async()=>student.evaluate(async()=>{
+      const workspaceResponse=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      const active=(await workspaceResponse.json()).data?.activeExam;
+      if(!active?.id||!active.accessToken)throw Error("Active SAT exam credentials are unavailable.");
+      const response=await fetch("/api/exams/"+encodeURIComponent(active.id),{
+        cache:"no-store",headers:{"X-SAT-Request":"1","X-Exam-Token":active.accessToken},
+      });
+      const view=await response.json();
+      if(!response.ok||!view.module)throw Error("The Math module could not be loaded.");
+      return {moduleIndex:view.moduleIndex,questions:view.module.questions.map(q=>({
+        id:q.id,answerType:q.answerType,
+      }))};
+    });
+    const answerOneNumericQuestion=async(value)=>{
+      const module=await readActiveMathModule();
+      assert.equal(module.questions.length,22);
+      const numericIndex=module.questions.findIndex(question=>question.answerType==="numeric");
+      assert.ok(numericIndex>=0,"Every full-length Math module must include numeric-entry questions.");
+      await student.getByRole("button",{name:"Question map",exact:true}).click();
+      await student.getByRole("button",{name:new RegExp("^Question "+(numericIndex+1)+",")}).click();
+      const saved=student.waitForResponse(response=>
+        response.url().includes("/api/exams/")&&
+        response.request().method()==="POST"&&
+        response.request().postData()?.includes('"action":"save-one"')&&
+        response.status()===200,
+      );
+      await student.getByLabel("Math student-produced response").fill(value);
+      await saved;
+      await student.getByRole("status",{name:"Exam answer save status"})
+        .getByText("Latest answers saved to exam server").waitFor();
+      return module;
+    };
+    const firstFullMath=await readActiveMathModule();
+    assert.equal(firstFullMath.moduleIndex,2);
+    assert.equal(firstFullMath.questions.filter(question=>question.answerType==="numeric").length,6);
+    await answerOneNumericQuestion("1/4");
+    const submitFullLengthModule=async(finalModule=false)=>{
+      await student.getByRole("button",{
+        name:finalModule?"Finish exam":"Submit module",exact:true,
+      }).click();
+      const checkpoint=student.getByRole("region",{name:"Review module before submission"});
+      await checkpoint.waitFor();
+      await checkpoint.getByRole("button",{
+        name:finalModule?"Confirm finish exam":"Confirm submit module",exact:true,
+      }).click();
+    };
+    await submitFullLengthModule();
+    const secondFullMath=await readActiveMathModule();
+    assert.equal(secondFullMath.moduleIndex,3);
+    assert.equal(secondFullMath.questions.length,22);
+    assert.equal(secondFullMath.questions.filter(question=>question.answerType==="numeric").length,6);
+    await answerOneNumericQuestion("3/4");
+    await submitFullLengthModule(true);
+    await student.getByRole("heading",{name:"Your practice performance",exact:true}).waitFor();
+    await student.getByRole("heading",{name:"Section performance",exact:true}).waitFor();
+    assert.match(await student.locator(".exam-results-metric").first().innerText(),/\\/98/);
+    await student.getByText(/Student-produced Math responses:\\s*\\d+\\/12 correct/).waitFor();
+
+    // Continue with a compact exam to cover the shorter flow, Math tools,
+    // results navigation and learning handoffs.
+    await student.getByRole("button",{name:"Back to exam catalog",exact:true}).click();
     const startCompact=student.getByRole("button",{name:"Start timed mock",exact:true});
     await startCompact.waitFor();
     await startCompact.click();
@@ -1273,7 +1349,7 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("heading",{name:"SAT Tutor",exact:true}).waitFor();
 
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
-    console.log("PASS: Chromium classroom workflows, exam recovery, review checkpoint, and timed module transition.");
+    console.log("PASS: Chromium classroom workflows, full-length SAT Math numeric entry, compact exam tools, recovery and learning handoffs.");
   } finally {
     for (const context of contexts) await context.close().catch(() => {});
     await browser.close();

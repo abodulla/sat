@@ -8,11 +8,8 @@ import {
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
-  Clock,
   FileCheck2,
   HeartHandshake,
-  RefreshCw,
-  Sparkles,
 } from "lucide-react";
 import type { Data } from "@/lib/core";
 import type { Page } from "@/features/studio/model";
@@ -27,13 +24,16 @@ type Props = {
 
 type NotificationItem = {
   id: string;
-  type: "exam" | "assignment" | "mistake" | "task" | "parent";
+  type: "exam" | "assignment" | "announcement" | "mistake" | "task" | "parent";
   title: string;
   description: string;
   date: string;
   actionLabel: string;
   onAction: () => void;
-  read?: boolean;
+};
+
+type NotificationStateResponse = {
+  readIds: string[];
 };
 
 export function StudentNotificationsView({
@@ -45,111 +45,175 @@ export function StudentNotificationsView({
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
+  const [savingReadState, setSavingReadState] = useState(false);
+  const [stateError, setStateError] = useState("");
 
   useEffect(() => {
-    const list: NotificationItem[] = [];
+    const abort = new AbortController();
+    let live = true;
 
-    // 1. Active exam notification
-    if (data.activeExam) {
-      list.push({
-        id: "active-exam-" + data.activeExam.id,
-        type: "exam",
-        title: "Active SAT Exam Attempt in Progress",
-        description: `You have an unfinished attempt in Module ${(data.activeExam.moduleIndex ?? 0) + 1}. All answers are safely autosaved.`,
-        date: "Current session",
-        actionLabel: "Resume exam",
-        onAction: () => onNavigate("exams"),
-      });
-    }
+    async function load() {
+      setLoading(true);
+      setStateError("");
+      const list: NotificationItem[] = [];
 
-    // 2. Unresolved mistakes
-    const missedCount = data.practices.reduce(
-      (sum, p) => sum + (p.review?.filter((r) => !r.isCorrect).length ?? 0),
-      0,
-    );
-    if (missedCount > 0) {
-      list.push({
-        id: "mistake-review",
-        type: "mistake",
-        title: `${missedCount} Missed Questions in Notebook`,
-        description:
-          "Revisit your incorrect answers to master the underlying concepts and improve readiness.",
-        date: "Ongoing learning",
-        actionLabel: "Open Mistake-to-Mastery",
-        onAction: () => onNavigate("mistakes"),
-      });
-    }
+      if (data.activeExam) {
+        list.push({
+          id: "active-exam-" + data.activeExam.id,
+          type: "exam",
+          title: "Active SAT Exam Attempt in Progress",
+          description: `You have an unfinished attempt in Module ${(data.activeExam.moduleIndex ?? 0) + 1}. Your saved answers are ready when you return.`,
+          date: "Current session",
+          actionLabel: "Resume exam",
+          onAction: () => onNavigate("exams"),
+        });
+      }
 
-    // 3. Open study planner tasks
-    const openTasks = data.tasks.filter((t) => !t.done);
-    if (openTasks.length > 0) {
-      list.push({
-        id: "open-tasks",
-        type: "task",
-        title: `${openTasks.length} Planned Study Tasks`,
-        description: `Next task: "${openTasks[0].title}". Stay on track with your personalized daily goals.`,
-        date: "Study planner",
-        actionLabel: "View planner",
-        onAction: () => onNavigate("plan"),
-      });
-    }
+      const missedCount = data.practices.reduce(
+        (sum, practice) =>
+          sum + (practice.review?.filter((review) => !review.isCorrect).length ?? 0),
+        0,
+      );
+      if (missedCount > 0) {
+        list.push({
+          id: "mistake-review",
+          type: "mistake",
+          title: `${missedCount} Missed Questions in Notebook`,
+          description:
+            "Revisit your incorrect answers to master the underlying concepts and improve readiness.",
+          date: "Ongoing learning",
+          actionLabel: "Open Mistake-to-Mastery",
+          onAction: () => onNavigate("mistakes"),
+        });
+      }
 
-    // 4. Fetch classroom assignments
-    dashboardJson<{ classrooms: RoomSummary[] }>(
-      "/api/classrooms",
-      new AbortController().signal,
-    )
-      .then(async (res) => {
-        const studentRooms = (res.classrooms || []).filter(
-          (c) => c.role === "student" && c.status !== "pending",
+      const openTasks = data.tasks.filter((task) => !task.done);
+      if (openTasks.length > 0) {
+        list.push({
+          id: "open-tasks",
+          type: "task",
+          title: `${openTasks.length} Planned Study Tasks`,
+          description: `Next task: "${openTasks[0].title}". Stay on track with your personalized daily goals.`,
+          date: "Study planner",
+          actionLabel: "View planner",
+          onAction: () => onNavigate("plan"),
+        });
+      }
+
+      try {
+        const [classroomResponse, notificationState] = await Promise.all([
+          dashboardJson<{ classrooms: RoomSummary[] }>("/api/classrooms", abort.signal),
+          dashboardJson<NotificationStateResponse>("/api/student/notifications", abort.signal),
+        ]);
+        if (!live) return;
+        setReadIds(new Set(notificationState.readIds ?? []));
+
+        const studentRooms = (classroomResponse.classrooms ?? []).filter(
+          (room) => room.role === "student" && room.status !== "pending",
         );
-        for (const room of studentRooms) {
-          try {
-            const detailRes = await dashboardJson<{ room: RoomDetail }>(
-              `/api/classrooms/${encodeURIComponent(room.id)}`,
-              new AbortController().signal,
-            );
-            if (detailRes.room?.assignments) {
-              const submittedIds = new Set(
-                detailRes.room.submissions.map((s) => s.assignmentId),
+        const roomDetails = await Promise.all(
+          studentRooms.map(async (room) => {
+            try {
+              const response = await dashboardJson<{ room: RoomDetail }>(
+                `/api/classrooms/${encodeURIComponent(room.id)}`,
+                abort.signal,
               );
-              const pendingAssignments = detailRes.room.assignments.filter(
-                (a) => !submittedIds.has(a.id),
-              );
-              for (const a of pendingAssignments) {
-                list.push({
-                  id: "assignment-" + a.id,
-                  type: "assignment",
-                  title: `Assignment: ${a.title}`,
-                  description: `${room.name} · ${a.dueAt ? `Due ${new Date(a.dueAt).toLocaleDateString()}` : "No deadline set"}`,
-                  date: a.dueAt || "Upcoming",
-                  actionLabel: "Start assignment",
-                  onAction: () => openClassroom(room.id, a.id),
-                });
-              }
+              return { room, detail: response.room };
+            } catch {
+              return null;
             }
-          } catch {
-            // continue
+          }),
+        );
+
+        for (const result of roomDetails) {
+          if (!result?.detail) continue;
+          const { room, detail } = result;
+          for (const announcement of detail.announcements ?? []) {
+            list.push({
+              id: `announcement-${room.id}-${announcement.id}`,
+              type: "announcement",
+              title: announcement.title,
+              description: `${room.name} · ${announcement.body}`,
+              date: announcement.createdAt,
+              actionLabel: "Open classroom",
+              onAction: () => openClassroom(room.id),
+            });
+          }
+
+          const submittedIds = new Set(
+            detail.submissions.map((submission) => submission.assignmentId),
+          );
+          for (const assignment of detail.assignments ?? []) {
+            if (submittedIds.has(assignment.id)) continue;
+            list.push({
+              id: "assignment-" + assignment.id,
+              type: "assignment",
+              title: `Assignment: ${assignment.title}`,
+              description: `${room.name} · ${assignment.dueAt ? `Due ${new Date(assignment.dueAt).toLocaleDateString()}` : "No deadline set"}`,
+              date: assignment.dueAt || assignment.createdAt,
+              actionLabel: "Start assignment",
+              onAction: () => openClassroom(room.id, assignment.id),
+            });
           }
         }
-        setItems([...list]);
-      })
-      .catch(() => {
-        setItems([...list]);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, [data]);
+      } catch (error) {
+        if (!live || abort.signal.aborted) return;
+        setStateError(
+          error instanceof Error
+            ? error.message
+            : "Some classroom or notification updates could not be loaded.",
+        );
+      } finally {
+        if (live) {
+          setItems(list);
+          setLoading(false);
+        }
+      }
+    }
 
-  const markAllRead = () => {
-    setReadIds(new Set(items.map((i) => i.id)));
+    void load();
+    return () => {
+      live = false;
+      abort.abort();
+    };
+  }, [data, onNavigate, openClassroom]);
+
+  const persistRead = async (ids: string[], action: "mark-read" | "mark-all-read") => {
+    setSavingReadState(true);
+    setStateError("");
+    try {
+      const response = await fetch("/api/student/notifications", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          action === "mark-read"
+            ? { action, id: ids[0] }
+            : { action, ids },
+        ),
+      });
+      const result = (await response.json()) as {
+        readIds?: string[];
+        error?: string;
+      };
+      if (!response.ok) throw new Error(result.error ?? "Could not save notification status.");
+      setReadIds(new Set(result.readIds ?? []));
+    } catch (error) {
+      setStateError(
+        error instanceof Error ? error.message : "Could not save notification status.",
+      );
+    } finally {
+      setSavingReadState(false);
+    }
   };
 
-  const visibleItems = items.filter((item) => {
-    if (filter === "unread") return !readIds.has(item.id);
-    return true;
-  });
+  const markAllRead = () => {
+    void persistRead(items.map((item) => item.id), "mark-all-read");
+  };
+
+  const visibleItems = items.filter(
+    (item) => filter !== "unread" || !readIds.has(item.id),
+  );
 
   const getIcon = (type: NotificationItem["type"]) => {
     switch (type) {
@@ -157,6 +221,8 @@ export function StudentNotificationsView({
         return <FileCheck2 size={18} style={{ color: "var(--v2-accent)" }} />;
       case "assignment":
         return <ClipboardCheck size={18} style={{ color: "#10b981" }} />;
+      case "announcement":
+        return <Bell size={18} style={{ color: "#6366f1" }} />;
       case "mistake":
         return <BookMarked size={18} style={{ color: "#ef4444" }} />;
       case "task":
@@ -178,25 +244,26 @@ export function StudentNotificationsView({
           </span>
           <h2>Notifications Center</h2>
           <p>
-            Real updates on your assignments, active exams, homework feedback,
-            and study milestones.
+            Updates from your SAT activity, study plan, classroom assignments,
+            and instructor announcements.
           </p>
         </div>
 
         <div style={{ display: "flex", gap: 8 }}>
-          {items.length > 0 && (
+          {items.some((item) => !readIds.has(item.id)) && (
             <button
               type="button"
               className="btn secondary"
               onClick={markAllRead}
+              disabled={savingReadState}
             >
-              <CheckCircle2 size={15} /> Mark all read
+              <CheckCircle2 size={15} />
+              {savingReadState ? "Saving..." : "Mark all read"}
             </button>
           )}
         </div>
       </header>
 
-      {/* Filter tab bar */}
       <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
         <button
           type="button"
@@ -210,9 +277,15 @@ export function StudentNotificationsView({
           className={`btn small ${filter === "unread" ? "primary" : "secondary"}`}
           onClick={() => setFilter("unread")}
         >
-          Unread ({items.filter((i) => !readIds.has(i.id)).length})
+          Unread ({items.filter((item) => !readIds.has(item.id)).length})
         </button>
       </div>
+
+      {stateError && (
+        <p className="card role-operation-status" role="alert">
+          {stateError} Your current alerts are still available, but read status may not be synchronized.
+        </p>
+      )}
 
       {loading && (
         <p className="card role-operation-status" role="status">
@@ -229,10 +302,11 @@ export function StudentNotificationsView({
             size={34}
             style={{ color: "var(--muted)", margin: "0 auto 12px" }}
           />
-          <h3>All caught up!</h3>
+          <h3>{filter === "unread" ? "You're all caught up!" : "All caught up!"}</h3>
           <p>
-            You have no unread notifications or urgent study alerts at this
-            time.
+            {filter === "unread"
+              ? "You have no unread notifications."
+              : "There are no current study or classroom alerts."}
           </p>
         </div>
       )}
@@ -296,17 +370,16 @@ export function StudentNotificationsView({
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <span
-                    style={{ fontSize: "0.8rem", color: "var(--v2-muted)" }}
-                  >
-                    {item.date}
+                  <span style={{ fontSize: "0.8rem", color: "var(--v2-muted)" }}>
+                    {item.date === "Current session" || item.date === "Ongoing learning" || item.date === "Study planner"
+                      ? item.date
+                      : new Date(item.date).toLocaleDateString()}
                   </span>
                   <button
                     type="button"
                     className="btn primary small"
                     onClick={() => {
-                      setReadIds((prev) => new Set(prev).add(item.id));
-                      item.onAction();
+                      void persistRead([item.id], "mark-read").finally(item.onAction);
                     }}
                   >
                     {item.actionLabel} <ChevronRight size={14} />

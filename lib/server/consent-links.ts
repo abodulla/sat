@@ -129,7 +129,7 @@ export async function decideConsent(kind:ConsentKind,actor:Account,input:{
 }
 export type ParentSummary=ReturnType<typeof parentProgressSummary>;
 export type CenterRoomSummary={
-  id:string;name:string;instructorId:string;instructorName:string;
+  id:string;name:string;instructorName:string;
   students:number;assignments:number;submissions:number;
   events:{id:string;title:string;startsAt:string;kind:string}[];
 };
@@ -147,8 +147,8 @@ async function visibleCenterRooms(teacher:Account,centerId:string):Promise<Cente
       const {room,role}=await getRoomForUser(item.id,teacher);
       if(role!=="teacher")return null;
       return {
-        id:room.id,name:room.name,instructorId:teacher.id,
-        instructorName:teacher.name,students:room.members.length,
+        id:room.id,name:room.name,instructorName:teacher.name,
+        students:room.members.length,
         assignments:room.assignments.length,submissions:room.submissions.length,
         events:(room.events??[]).slice(0,30).map(event=>({
           id:event.id,title:event.title,startsAt:event.startsAt,kind:event.kind,

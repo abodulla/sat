@@ -135,6 +135,53 @@ function selectByDomainQuotas<T extends { id: string; category: string }>(
   return shuffleByRandom(selected, random);
 }
 
+/**
+ * Reserve enough non-hard numeric items for a foundation route and enough
+ * hard items for a challenge route after Math Module 1. Without this balanced
+ * first-module selection, random sampling can consume the only easy items in
+ * a domain before the adaptive route is chosen.
+ */
+function selectInitialAdaptiveNumericQuestions(
+  bank: readonly MathInputQuestion[],
+  quotas: DomainQuotas,
+  random: () => number,
+): string[] {
+  const selected: string[] = [];
+  for (const [category, count] of Object.entries(quotas)) {
+    const pool = shuffleByRandom(
+      bank.filter((item) => item.category === category),
+      random,
+    );
+    const foundationPool = pool
+      .filter((item) => difficultyRank(item.difficulty) < 3)
+      .sort((a, b) => difficultyRank(a.difficulty) - difficultyRank(b.difficulty));
+    const challengePool = pool.filter((item) => difficultyRank(item.difficulty) === 3);
+    const hardToUse = Math.max(1, 2 * count - foundationPool.length);
+    const foundationToUse = count - hardToUse;
+    if (
+      hardToUse > challengePool.length ||
+      foundationToUse < 0 ||
+      foundationPool.length - foundationToUse < count ||
+      challengePool.length - hardToUse < 1
+    ) {
+      throw Error(
+        `The adaptive numeric bank cannot preserve both foundation and challenge routes for ${category}.`,
+      );
+    }
+    selected.push(
+      ...shuffleByRandom(challengePool, random)
+        .slice(0, hardToUse)
+        .map((item) => item.id),
+      ...shuffleByRandom(foundationPool, random)
+        .slice(0, foundationToUse)
+        .map((item) => item.id),
+    );
+  }
+  if (new Set(selected).size !== selected.length)
+    throw Error("The initial adaptive numeric module contains duplicate questions.");
+  return shuffleByRandom(selected, random);
+}
+
 export const NUMERIC_MATH_PER_MODULE = 6;
 export const CHOICE_MATH_PER_MODULE = 16;
 const numericPositions = new Set([3, 7, 11, 15, 19, 21]);
@@ -168,9 +215,13 @@ export function createMixedExamQuestionSets(
   const mathChoice1 = selectByDomainQuotas(
     mathPool, SAT_MATH_CHOICE_MODULE_1_DOMAIN_QUOTAS, [], random,
   );
-  const mathNumeric1 = selectByDomainQuotas(
-    numericBank, SAT_MATH_NUMERIC_DOMAIN_QUOTAS, [], random,
-  );
+  const mathNumeric1 = format === "sat-adaptive"
+    ? selectInitialAdaptiveNumericQuestions(
+        numericBank, SAT_MATH_NUMERIC_DOMAIN_QUOTAS, random,
+      )
+    : selectByDomainQuotas(
+        numericBank, SAT_MATH_NUMERIC_DOMAIN_QUOTAS, [], random,
+      );
 
   if (format === "sat-adaptive")
     return [rw1, [], mixMathItems(mathChoice1, mathNumeric1), []];

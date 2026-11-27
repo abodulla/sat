@@ -1211,7 +1211,6 @@ export async function runSatBrowserAcceptance({
     await openDigitalSatExams(student);
     await student.getByRole("region",{name:"Scheduled exam break"}).waitFor();
     await student.getByRole("button",{name:"Continue to Math",exact:true}).click();
-    await student.locator(".exam-active-header").waitFor();
 
     const readActiveMathModule=async()=>student.evaluate(async()=>{
       const workspaceResponse=await fetch("/api/workspace",{
@@ -1228,6 +1227,25 @@ export async function runSatBrowserAcceptance({
         id:q.id,answerType:q.answerType,
       }))};
     });
+    const waitForActiveMathModule=async(expectedIndex)=>{
+      await student.waitForFunction(async expectedIndex=>{
+        const workspaceResponse=await fetch("/api/workspace",{
+          cache:"no-store",headers:{"X-SAT-Request":"1"},
+        });
+        if(!workspaceResponse.ok)return false;
+        const active=(await workspaceResponse.json()).data?.activeExam;
+        if(!active?.id||!active.accessToken)return false;
+        const response=await fetch("/api/exams/"+encodeURIComponent(active.id),{
+          cache:"no-store",headers:{"X-SAT-Request":"1","X-Exam-Token":active.accessToken},
+        });
+        if(!response.ok)return false;
+        const view=await response.json();
+        return view.moduleIndex===expectedIndex&&view.module?.section==="math"&&
+          view.module.questions.length===22;
+      },expectedIndex,{timeout:20000,polling:250});
+      return readActiveMathModule();
+    };
+    await waitForActiveMathModule(2);
     const answerOneNumericQuestion=async(value)=>{
       const module=await readActiveMathModule();
       assert.equal(module.questions.length,22);
@@ -1264,7 +1282,7 @@ export async function runSatBrowserAcceptance({
       }).click();
     };
     await submitFullLengthModule();
-    const secondFullMath=await readActiveMathModule();
+    const secondFullMath=await waitForActiveMathModule(3);
     assert.equal(secondFullMath.moduleIndex,3);
     assert.equal(secondFullMath.questions.length,22);
     assert.equal(secondFullMath.questions.filter(question=>question.answerType==="numeric").length,6);

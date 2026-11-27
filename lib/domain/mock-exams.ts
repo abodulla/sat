@@ -87,6 +87,71 @@ export function createExamQuestionSets(
   });
 }
 
+/** Rounded module quotas based on College Board's published SAT content-domain proportions. */
+export const SAT_RW_MODULE_1_DOMAIN_QUOTAS = {
+  "Craft & Structure": 8,
+  "Information & Ideas": 7,
+  "Expression of Ideas": 5,
+  "Standard English Conventions": 7,
+} as const;
+export const SAT_RW_MODULE_2_DOMAIN_QUOTAS = {
+  "Craft & Structure": 7,
+  "Information & Ideas": 7,
+  "Expression of Ideas": 6,
+  "Standard English Conventions": 7,
+} as const;
+export const SAT_MATH_CHOICE_MODULE_1_DOMAIN_QUOTAS = {
+  "Algebra": 6,
+  "Advanced Math": 6,
+  "Problem Solving & Data Analysis": 2,
+  "Geometry & Trigonometry": 2,
+} as const;
+export const SAT_MATH_CHOICE_MODULE_2_DOMAIN_QUOTAS = {
+  "Algebra": 6,
+  "Advanced Math": 5,
+  "Problem Solving & Data Analysis": 3,
+  "Geometry & Trigonometry": 2,
+} as const;
+export const SAT_MATH_NUMERIC_DOMAIN_QUOTAS = {
+  "Algebra": 2,
+  "Advanced Math": 2,
+  "Problem Solving & Data Analysis": 1,
+  "Geometry & Trigonometry": 1,
+} as const;
+
+type DomainQuotas = Readonly<Record<string, number>>;
+
+function shuffleByRandom<T>(items: readonly T[], random: () => number): T[] {
+  const result = [...items];
+  for (let index = result.length - 1; index > 0; index--) {
+    const swap = Math.floor(random() * (index + 1));
+    [result[index], result[swap]] = [result[swap], result[index]];
+  }
+  return result;
+}
+
+function selectByDomainQuotas<T extends { id: string; category: string }>(
+  bank: readonly T[],
+  quotas: DomainQuotas,
+  alreadyAssigned: readonly string[],
+  random: () => number,
+): string[] {
+  const excluded = new Set(alreadyAssigned);
+  const selected: string[] = [];
+  for (const [category, count] of Object.entries(quotas)) {
+    const pool = shuffleByRandom(
+      bank.filter((item) => item.category === category && !excluded.has(item.id)),
+      random,
+    );
+    if (pool.length < count)
+      throw Error(`Not enough questions in ${category} for a domain-balanced SAT module.`);
+    selected.push(...pool.slice(0, count).map((item) => item.id));
+  }
+  if (new Set(selected).size !== selected.length)
+    throw Error("A domain-balanced module contains duplicate questions.");
+  return shuffleByRandom(selected, random);
+}
+
 export const NUMERIC_MATH_PER_MODULE = 6;
 export const CHOICE_MATH_PER_MODULE = 16;
 const numericPositions = new Set([3, 7, 11, 15, 19, 21]);
@@ -102,26 +167,46 @@ export function mixMathItems(choices: string[], numeric: string[]): string[] {
   return result;
 }
 
-/** Only newly started SAT-length sessions use these mixed question sets. */
+/** Only newly started SAT-length sessions use domain-balanced mixed question sets. */
 export function createMixedExamQuestionSets(
   bank: Question[], numericBank: readonly MathInputQuestion[],
   random = Math.random,
   format: "sat-practice" | "sat-adaptive" = "sat-practice",
 ): string[][] {
-  if (numericBank.length < 12) throw Error("Not enough original numeric Math items.");
-  const sets = createExamQuestionSets(bank, random, format);
-  const ids = numericBank.map(q => q.id);
+  const ids = numericBank.map((question) => question.id);
+  if (ids.length < 12) throw Error("Not enough original numeric Math items.");
   if (new Set(ids).size !== ids.length ||
-      ids.some(id => bank.some(q => q.id === id)))
+      ids.some((id) => bank.some((question) => question.id === id)))
     throw Error("Math item IDs must be unique.");
-  for (let i = ids.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-  }
-  sets[2] = mixMathItems(sets[2].slice(0, 16), ids.slice(0, 6));
-  if (format === "sat-practice")
-    sets[3] = mixMathItems(sets[3].slice(0, 16), ids.slice(6, 12));
-  return sets;
+
+  const rwPool = bank.filter((question) => question.section === "rw");
+  const mathPool = bank.filter((question) => question.section === "math");
+  const rw1 = selectByDomainQuotas(rwPool, SAT_RW_MODULE_1_DOMAIN_QUOTAS, [], random);
+  const mathChoice1 = selectByDomainQuotas(
+    mathPool, SAT_MATH_CHOICE_MODULE_1_DOMAIN_QUOTAS, [], random,
+  );
+  const mathNumeric1 = selectByDomainQuotas(
+    numericBank, SAT_MATH_NUMERIC_DOMAIN_QUOTAS, [], random,
+  );
+
+  if (format === "sat-adaptive")
+    return [rw1, [], mixMathItems(mathChoice1, mathNumeric1), []];
+
+  const rw2 = selectByDomainQuotas(
+    rwPool, SAT_RW_MODULE_2_DOMAIN_QUOTAS, rw1, random,
+  );
+  const mathChoice2 = selectByDomainQuotas(
+    mathPool, SAT_MATH_CHOICE_MODULE_2_DOMAIN_QUOTAS, mathChoice1, random,
+  );
+  const mathNumeric2 = selectByDomainQuotas(
+    numericBank, SAT_MATH_NUMERIC_DOMAIN_QUOTAS, mathNumeric1, random,
+  );
+  return [
+    rw1,
+    rw2,
+    mixMathItems(mathChoice1, mathNumeric1),
+    mixMathItems(mathChoice2, mathNumeric2),
+  ];
 }
 
 /**
@@ -136,6 +221,36 @@ function difficultyRank(value: string | undefined): number {
   return value?.toLowerCase() === "hard" ? 3 : value?.toLowerCase() === "easy" ? 1 : 2;
 }
 
+function selectAdaptiveByDomainQuotas<T extends {
+  id: string; category: string; difficulty?: string;
+}>(
+  bank: readonly T[],
+  quotas: DomainQuotas,
+  alreadyAssigned: readonly string[],
+  correct: number,
+  total: number,
+  random: () => number,
+): string[] {
+  const excluded = new Set(alreadyAssigned);
+  const challenge = adaptivePracticeRoute(correct, total) === "challenge";
+  const selected: string[] = [];
+  for (const [category, count] of Object.entries(quotas)) {
+    const pool = shuffleByRandom(
+      bank.filter((item) => item.category === category && !excluded.has(item.id)),
+      random,
+    );
+    pool.sort((a, b) => challenge
+      ? difficultyRank(b.difficulty) - difficultyRank(a.difficulty)
+      : difficultyRank(a.difficulty) - difficultyRank(b.difficulty));
+    if (pool.length < count)
+      throw Error(`Not enough unseen ${category} questions for the adaptive SAT module.`);
+    selected.push(...pool.slice(0, count).map((item) => item.id));
+  }
+  if (new Set(selected).size !== selected.length)
+    throw Error("An adaptive domain-balanced module contains duplicate questions.");
+  return shuffleByRandom(selected, random);
+}
+
 /** Route unseen numeric Math items by difficulty, just like choice Math items.
  * Legacy numeric items without difficulty labels are treated as medium.
  * The original question bank remains unmodified; returned IDs are unique.
@@ -146,7 +261,13 @@ export function selectAdaptiveNumericMathQuestions(
   correct: number,
   total: number,
   count = NUMERIC_MATH_PER_MODULE,
+  random = Math.random,
 ): string[] {
+  if (count === NUMERIC_MATH_PER_MODULE)
+    return selectAdaptiveByDomainQuotas(
+      numericBank, SAT_MATH_NUMERIC_DOMAIN_QUOTAS,
+      alreadyAssigned, correct, total, random,
+    );
   const excluded = new Set(alreadyAssigned);
   const challenge = adaptivePracticeRoute(correct, total) === "challenge";
   const available = numericBank
@@ -165,10 +286,11 @@ export function selectAdaptiveNumericMathQuestions(
 export function selectAdaptiveMixedMathQuestions(
   bank: Question[], numericBank: readonly MathInputQuestion[],
   assigned: readonly string[], correct: number, total: number,
+  random = Math.random,
 ): string[] {
-  const choice = selectAdaptiveQuestions(bank, "math", assigned, correct, total, 16);
+  const choice = selectAdaptiveQuestions(bank, "math", assigned, correct, total, 16, random);
   const numeric = selectAdaptiveNumericMathQuestions(
-    numericBank, assigned, correct, total, NUMERIC_MATH_PER_MODULE,
+    numericBank, assigned, correct, total, NUMERIC_MATH_PER_MODULE, random,
   );
   return mixMathItems(choice, numeric);
 }
@@ -183,7 +305,20 @@ export function selectAdaptiveQuestions(
   correct: number,
   total: number,
   count = 8,
+  random = Math.random,
 ): string[] {
+  if (section === "rw" && count === 27)
+    return selectAdaptiveByDomainQuotas(
+      bank.filter((question) => question.section === "rw"),
+      SAT_RW_MODULE_2_DOMAIN_QUOTAS,
+      alreadyAssigned, correct, total, random,
+    );
+  if (section === "math" && count === CHOICE_MATH_PER_MODULE)
+    return selectAdaptiveByDomainQuotas(
+      bank.filter((question) => question.section === "math"),
+      SAT_MATH_CHOICE_MODULE_2_DOMAIN_QUOTAS,
+      alreadyAssigned, correct, total, random,
+    );
   const excluded = new Set(alreadyAssigned);
   const advanced = adaptivePracticeRoute(correct, total) === "challenge";
   const pool = bank

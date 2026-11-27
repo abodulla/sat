@@ -116,6 +116,7 @@ function isUsableReview(review: ReviewItem): boolean {
       typeof review.numericResponse === "string" &&
       review.numericResponse.length <= 40 &&
       typeof review.numericAnswer === "string" &&
+      review.numericAnswer.trim().length > 0 &&
       review.numericAnswer.length <= 40;
   }
 

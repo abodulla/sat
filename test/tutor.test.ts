@@ -143,7 +143,7 @@ test("tutor collects reviewed practice, mock-exam and bookmark snapshots without
     practices: [{
       id: "numeric-practice",
       date: "2026-10-24T10:30:00Z",
-      section: "math",
+      section: "math" as const,
       category: "all",
       correct: 0,
       total: 1,

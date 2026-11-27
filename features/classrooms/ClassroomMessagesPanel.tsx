@@ -50,7 +50,10 @@ export function ClassroomMessagesPanel({ roomId, onToast }: Props) {
     }).then(async (response) => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not open this conversation.");
-      if (!controller.signal.aborted) setMessages(data.thread.messages ?? []);
+      if (!controller.signal.aborted) {
+        setMessages(data.thread.messages ?? []);
+        setConversations((current) => current.map((item) => item.studentId === selectedStudentId ? { ...item, unreadCount: 0 } : item));
+      }
     }).catch((cause) => {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not open this conversation.");
     });

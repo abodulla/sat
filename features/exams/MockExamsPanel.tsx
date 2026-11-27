@@ -660,7 +660,8 @@ export function MockExamsPanel(props: Props) {
         )}
       </div>
     );
-  if (launchFormat)
+  if (launchFormat) {
+    const selectedFormat = launchFormat;
     return (
       <>
         <Head
@@ -669,13 +670,17 @@ export function MockExamsPanel(props: Props) {
         />
         {error && <div className="notice" role="alert">{error}</div>}
         <ExamLaunchPanel
-          format={launchFormat}
+          format={selectedFormat}
           busy={busy}
           onCancel={() => setLaunchFormat(null)}
-          onStart={() => void controller.start(launchFormat)}
+          onStart={async () => {
+            await controller.start(selectedFormat);
+            setLaunchFormat(null);
+          }}
         />
       </>
     );
+  }
   return (
     <>
       <Head

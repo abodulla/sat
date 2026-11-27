@@ -551,16 +551,16 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
           </p>
           <div className="role-operation-metrics">
             <div className="card">
-              <span>Registered centers</span>
-              <strong>Active</strong>
+              <span>Center directory</span>
+              <strong>Not connected</strong>
             </div>
             <div className="card">
               <span>Instructor consent links</span>
               <strong>Protected</strong>
             </div>
             <div className="card">
-              <span>Tenancy isolation</span>
-              <strong>Strict</strong>
+              <span>Student records</span>
+              <strong>Not shared</strong>
             </div>
           </div>
           <p className="muted" style={{ marginTop: 14 }}>
@@ -597,16 +597,16 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
           </p>
           <div className="role-operation-metrics">
             <div className="card">
-              <span>Classrooms registered</span>
-              <strong>Live</strong>
+              <span>Global directory</span>
+              <strong>Not connected</strong>
             </div>
             <div className="card">
               <span>Owner-only access</span>
               <strong>Enforced</strong>
             </div>
             <div className="card">
-              <span>Enrollment codes</span>
-              <strong>Unique</strong>
+              <span>Enrollment access</span>
+              <strong>Server checked</strong>
             </div>
           </div>
         </section>
@@ -645,8 +645,9 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
                 border: "1px solid var(--v2-border)",
               }}
             >
-              <strong>Original Question Authoring:</strong> All items in the
-              studio bank are independently authored, SAT-style practice items.
+              <strong>Original Question Authoring:</strong> Question records include a rights declaration such as original or licensed.
+              A declaration is metadata, not proof of permission. Verify the
+              source and applicable license before publishing.
             </div>
             <div
               style={{
@@ -746,8 +747,9 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
             </div>
           </dl>
           <p className="muted">
-            All writes verify the incoming snapshot version before updating.
-            Stale edits trigger non-destructive conflict alerts.
+            Versioned updates use atomic compare-and-set checks where supported.
+            This status panel does not certify every write path or provider-level
+            durability; remaining paths still require release testing.
           </p>
         </section>
       )}

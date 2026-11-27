@@ -139,15 +139,18 @@ export function QuestionBankView({
   const handleBookmark = (q: PublicQuestion) => {
     if (!onBookmark) return;
     const expl = explanations[q.id];
+    // A bank bookmark is not a learner attempt. Keep it explicitly unanswered
+    // so it cannot be counted as a correct response in review history.
+    if (!expl) return;
     const reviewItem: ReviewItem = {
       id: q.id,
       prompt: q.prompt,
       passage: q.passage ?? "",
       options: q.options ?? [],
-      selected: expl?.correct ?? 0,
-      correct: expl?.correct ?? 0,
-      isCorrect: true,
-      explanation: expl?.explanation ?? "Saved from question bank.",
+      selected: -1,
+      correct: expl.correct,
+      isCorrect: false,
+      explanation: expl.explanation,
       category: q.category,
       section: q.section,
     };
@@ -444,9 +447,12 @@ export function QuestionBankView({
                       <button
                         type="button"
                         className={`btn small ${isSaved ? "primary" : "secondary"}`}
+                        disabled={loadingExplId === q.id || (!isRevealed && !isSaved)}
                         onClick={() => handleBookmark(q)}
                         title={
-                          isSaved ? "Saved to your bookmarks" : "Save question"
+                          isSaved ? "Saved to your bookmarks" :
+                          isRevealed ? "Save unanswered question for review" :
+                          "Reveal the answer and explanation before saving"
                         }
                       >
                         <Bookmark size={14} /> {isSaved ? "Saved" : "Save"}

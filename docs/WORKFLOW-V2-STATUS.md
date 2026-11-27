@@ -272,7 +272,7 @@ explicit project approval.
 - Isolated Chromium browser acceptance covers instructor-to-student and
   student-to-instructor delivery, unread notification actions, thread
   persistence after reload, and the student Messages screen at 390px width.
-- GitHub Actions run #1026 passed both the standard test job and the isolated
+- GitHub Actions run #1029 passed both the standard test job and the isolated
   Chromium browser-acceptance job on commit 9336453058300d97c67ce394c1380b12ba93aafa.
   TypeScript, source audit, unit tests, production build, exam-bank client
   verification and API/browser integration tests all passed.

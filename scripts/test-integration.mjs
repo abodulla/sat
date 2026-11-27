@@ -385,9 +385,10 @@ try {
       ids: ["active-exam-fixture", "assignment-fixture"],
     },
   });
-  assert.deepEqual(allMarkedNotifications.readIds, [
-    "active-exam-fixture", "assignment-fixture",
-  ]);
+  assert.ok(allMarkedNotifications.readIds.includes("active-exam-fixture"));
+  assert.ok(allMarkedNotifications.readIds.includes("assignment-fixture"));
+  assert.ok(allMarkedNotifications.readIds.includes("parallel-read-one"));
+  assert.ok(allMarkedNotifications.readIds.includes("parallel-read-two"));
   assert.deepEqual(
     (await request("/api/student/notifications", { user: "student" })).readIds,
     allMarkedNotifications.readIds,

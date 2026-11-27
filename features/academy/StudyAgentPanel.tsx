@@ -40,7 +40,7 @@ const SUGGESTIONS = [
   {
     icon: Target,
     label: "Explain my adaptive learning path",
-    goal: "Use get_personalized_learning_path to explain my current prioritized multi-skill route from original saved practice. Explain why the first skill is recommended, how the route changes as I practice, and what needs independent verification. Do not invent SAT scores or weaknesses.",
+    goal: "Use get_personalized_learning_path to explain my current prioritized multi-skill route from saved practice. Explain why the first skill is recommended, how the route changes as I practice, and what needs independent verification. Do not invent SAT scores or weaknesses.",
   },
   {
     icon: BrainCircuit,
@@ -60,7 +60,7 @@ const SUGGESTIONS = [
   {
     icon: GraduationCap,
     label: "Verify my progress after mistakes",
-    goal: "Use get_mastery_recovery and inspect_mistake_reflections to check which recorded skills are still rebuilding after mistakes, and recommend fresh distinct original questions without declaring official mastery.",
+    goal: "Use get_mastery_recovery and inspect_mistake_reflections to check which recorded skills are still rebuilding after mistakes, and recommend fresh distinct questions without declaring official mastery.",
   },
   {
     icon: ClipboardList,
@@ -70,7 +70,7 @@ const SUGGESTIONS = [
   {
     icon: GraduationCap,
     label: "Prepare fresh targeted practice",
-    goal: "Inspect my verified mastery recovery and actual practice results, then call recommend_fresh_practice to prepare a real five-question session using recently unseen original SAT Studio questions. I want to review the setup before starting.",
+    goal: "Inspect my verified mastery recovery and actual practice results, then call recommend_fresh_practice to prepare a real five-question session using recently unseen SAT Studio questions. I want to review the setup before starting.",
   },
 ];
 
@@ -110,7 +110,7 @@ export function StudyAgentPanel({
       "then get_mastery_recovery for that skill. Explain what the correct " +
       "approach is, use my own reflection tag only if I provided one, " +
       "ask me one diagnostic question about my reasoning if the cause is " +
-      "unknown, and show how to verify progress using different original " +
+      "unknown, and show how to verify progress using different " +
       "practice questions. Do not reveal active exam answers.",
     );
   }, [initialMistake?.questionId, initialMistake?.version]);

@@ -178,13 +178,13 @@ export function PracticeView({
     <>
       <SectionHeading
         title="Build your next breakthrough"
-        description="Choose a focus, set your question count, and practice with original SAT-style questions."
+        description="Choose a focus, set your question count, and practice with SAT-style questions."
       />
       {practice.freshOnly && (
         <div className="notice" role="status">
           <strong>Fresh-question recovery setup:</strong> This five-question session
           excludes your recently reviewed questions. Nothing has started yet.
-          If fewer than five unseen original questions are available, the
+          If fewer than five unseen questions are available, the
           session will not begin with repeats.
           <button type="button" className="btn ghost small"
             onClick={() => setPractice(p=>({...p,freshOnly:false}))}>
@@ -195,7 +195,7 @@ export function PracticeView({
       <section className="card practice-setup">
         <div className="card-title">
           <h3>1. Choose your practice section</h3>
-          <span className="tag lime">112 ORIGINAL QUESTIONS</span>
+          <span className="tag lime">SAT QUESTION BANK</span>
         </div>
         <div className="practice-options">
           {[
@@ -292,9 +292,8 @@ export function PracticeView({
           ))}
         </div>
         <div className="notice">
-          <strong>Practice scores ≠ official SAT scores.</strong> Questions are
-          independently written examples; this session grades question accuracy
-          but does not estimate a College Board scaled score.
+          <strong>Practice scores ≠ official SAT scores.</strong> This session grades
+          question accuracy but does not estimate a College Board scaled score.
         </div>
         <button
           className="btn primary wide"

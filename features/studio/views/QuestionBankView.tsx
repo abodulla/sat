@@ -124,7 +124,7 @@ export function QuestionBankView({
             correct: reviewItem.correct,
             explanation:
               reviewItem.explanation ||
-              "Official explanation verified on server.",
+              "Explanation available from the question bank.",
           },
         }));
         setExpandedId(q.id);
@@ -180,7 +180,7 @@ export function QuestionBankView({
           </span>
           <h2>Question Bank Explorer</h2>
           <p>
-            Explore original SAT-style questions by domain, skill, and
+            Explore SAT-style questions by domain, skill, and
             difficulty. Review explanations or launch focused practice.
           </p>
         </div>
@@ -576,7 +576,7 @@ export function QuestionBankView({
                       onClick={() => revealExplanation(q)}
                     >
                       {loadingExplId === q.id
-                        ? "Loading verified explanation..."
+                        ? "Loading explanation..."
                         : isRevealed
                           ? isExpanded
                             ? "Hide explanation"
@@ -620,7 +620,7 @@ export function QuestionBankView({
                           size={14}
                           style={{ display: "inline", marginRight: 5 }}
                         />
-                        Verified Solution & Explanation
+                        Solution & Explanation
                       </strong>
                       <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>
                         {expl.explanation}

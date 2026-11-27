@@ -154,7 +154,7 @@ export function MockExamsPanel(props: Props) {
             <span className="tag lime">OBSERVED PRACTICE</span>
           </div>
           <p className="muted">
-            Based only on the original practice questions in this attempt. Review
+            Based only on the questions in this attempt. Review
             categories with enough questions to identify a helpful starting point;
             this is not a calibrated score prediction.
           </p>
@@ -297,7 +297,7 @@ export function MockExamsPanel(props: Props) {
             check the server-save status before leaving. If time expires, the module
             submits automatically and only confirmed responses count.</p>
           <p>Full-length practice includes a break between Reading &amp; Writing and Math.
-            SAT Studio's original practice questions and accuracy reports are not official
+            SAT Studio practice questions and accuracy reports are not official
             College Board tests or score predictions.</p>
         </section>}
         {error && (
@@ -697,7 +697,7 @@ export function MockExamsPanel(props: Props) {
           <span>INDEPENDENT DIGITAL SAT PRACTICE</span>
           <h2>Find your exam format.</h2>
           <p>Choose a full 98-question experience, or start with a shorter timed mock.
-            Each format uses original SAT-style questions, protected module timing,
+            Each format uses available SAT-style questions, protected module timing,
             answer recovery and detailed post-exam review.</p>
         </div>
         <div className="exam-catalog-facts" aria-label="Full practice structure">
@@ -716,8 +716,7 @@ export function MockExamsPanel(props: Props) {
           Complete four SAT-length modules (27/27/22/22). After the first
           module of each section, the server selects easier or harder fresh
           questions for the second module based on accuracy. A 10-minute
-          break separates Reading &amp; Writing from Math. This is original,
-          independent practice—not official adaptive routing or calibrated
+          break separates Reading &amp; Writing from Math. This is independent practice—not official adaptive routing or calibrated
           SAT scoring. New attempts contain six numeric-entry Math questions per module. Both the multiple-choice and numeric-entry Math difficulty routes respond to Math Module 1 accuracy.
         </p>
         <button className="btn primary" disabled={busy}
@@ -733,8 +732,7 @@ export function MockExamsPanel(props: Props) {
         </div>
         <p className="muted">
           Practice with 54 Reading &amp; Writing and 44 Math questions across
-          four timed modules. This is an <strong>independently written,
-          nonadaptive</strong> SAT-length exercise.
+          four timed modules. This is a <strong>nonadaptive</strong> SAT-length exercise.
           New attempts contain six student-produced Math responses per Math module.
           It does not include College Board scaled scoring. For authentic adaptive practice, use Bluebook below.
         </p>
@@ -764,7 +762,7 @@ export function MockExamsPanel(props: Props) {
       <section className="card exam-catalog-card">
         <div className="card-title">
           <h3>Compact SAT-style mock</h3>
-          <span className="tag lime">32 ORIGINAL QUESTIONS</span>
+          <span className="tag lime">32 QUESTIONS</span>
         </div>
         <p className="muted">
           Two Reading & Writing modules and two Math modules. This is a compact,
@@ -804,7 +802,7 @@ export function MockExamsPanel(props: Props) {
           <span className="tag lime">32 QUESTIONS</span>
         </div>
         <p className="muted">
-          Four original practice modules. After each first module, your accuracy
+          Four practice modules. After each first module, your accuracy
           chooses a fresh easier or harder second-module question set. This is
           an educational difficulty exercise, not official digital SAT
           adaptive routing or score calibration.

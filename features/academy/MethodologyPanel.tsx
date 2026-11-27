@@ -26,7 +26,7 @@ const learningSteps = [
   {
     title: "Build pacing gradually",
     detail:
-      "Use the timed mock to practice moving between modules. These compact mocks use original Studio questions; official Bluebook tests are the place to practice the complete digital SAT experience.",
+      "Use the timed mock to practice moving between modules. These compact mocks use Studio practice questions; official Bluebook tests are the place to practice the complete digital SAT experience.",
   },
 ];
 export function MethodologyPanel({

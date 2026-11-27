@@ -76,7 +76,7 @@ export function StudentNotificationsView({
       );
       if (missedCount > 0) {
         list.push({
-          id: "mistake-review",
+          id: "mistake-review-" + missedCount,
           type: "mistake",
           title: `${missedCount} Missed Questions in Notebook`,
           description:
@@ -90,7 +90,7 @@ export function StudentNotificationsView({
       const openTasks = data.tasks.filter((task) => !task.done);
       if (openTasks.length > 0) {
         list.push({
-          id: "open-tasks",
+          id: `open-tasks-${openTasks.length}-${openTasks[0].id}`,
           type: "task",
           title: `${openTasks.length} Planned Study Tasks`,
           description: `Next task: "${openTasks[0].title}". Stay on track with your personalized daily goals.`,

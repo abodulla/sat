@@ -2,7 +2,7 @@
 
 import {
   ArrowRight, BookOpen, CalendarDays, ChartNoAxesCombined, ClipboardList,
-  FileCheck2, MessageCircle, Sparkles, Target, Timer, TrendingUp, Users,
+  FileCheck2, MessageCircle, Sparkles, Target, TrendingUp,
 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { DashboardPanel } from "./components/DashboardPanel";
@@ -50,8 +50,7 @@ export function StudentDashboard({
   return <div className="dash-page dash-page--student hybrid-student-dashboard">
     <header className="hybrid-student-welcome">
       <div>
-        <h2>Welcome back, {firstName} <span aria-hidden="true">✨</span></h2>
-        <p>Here is what matters today. Keep your SAT progress moving.</p>
+        <h2>Welcome back, {firstName}</h2>
       </div>
       <button className="btn primary" type="button" onClick={() => navigate("exams")}>
         <FileCheck2 size={16} /> {snapshot.hasActiveExam ? "Resume exam" : "Launch exam"}
@@ -60,11 +59,10 @@ export function StudentDashboard({
 
     <section className="hybrid-student-hero" aria-label="Your personalized learning journey">
       <div className="hybrid-student-hero__copy">
-        <span>YOUR PERSONALIZED LEARNING JOURNEY</span>
-        <h3>Build confidence, one<br/>strong session at a time.</h3>
+        <h3>Your next focus</h3>
         <p>{weakest
-          ? `Your next focus: ${weakest}. Review, practice and measure real improvement.`
-          : "Start with targeted practice. Your learning focus will grow from your actual results."}</p>
+          ? `${weakest} — review the skill, then check your progress with fresh practice.`
+          : "Complete a practice session to identify the skills to focus on next."}</p>
         <div className="hybrid-student-hero__actions">
           <button className="btn hybrid-white-btn" type="button" onClick={() => navigate("practice")}>
             Continue practice <ArrowRight size={16}/>
@@ -148,33 +146,6 @@ export function StudentDashboard({
           </button>
         </div>
       </DashboardPanel>
-    </div>
-
-    <div className="hybrid-quick-links">
-      <article>
-        <div className="hybrid-quick-links__icon"><FileCheck2 size={22}/></div>
-        <h3>SAT exam simulator</h3>
-        <p>Practice the Digital SAT structure in a dedicated, distraction-reduced examination screen.</p>
-        <button className="btn hybrid-soft-btn" type="button" onClick={() => navigate("exams")}>
-          Choose an exam <ArrowRight size={14}/>
-        </button>
-      </article>
-      <article>
-        <div className="hybrid-quick-links__icon is-teal"><Target size={22}/></div>
-        <h3>Mistake-to-Mastery</h3>
-        <p>Understand incorrect answers, revisit the skill and test your improvement.</p>
-        <button className="btn hybrid-soft-btn" type="button" onClick={() => navigate("mistakes")}>
-          Review mistakes <ArrowRight size={14}/>
-        </button>
-      </article>
-      <article>
-        <div className="hybrid-quick-links__icon is-amber"><Users size={22}/></div>
-        <h3>Classroom learning</h3>
-        <p>Manage approved classes, assignments, lessons and feedback from your teachers.</p>
-        <button className="btn hybrid-soft-btn" type="button" onClick={() => navigate("classrooms")}>
-          My classrooms <ArrowRight size={14}/>
-        </button>
-      </article>
     </div>
 
     <div className="dash-grid dash-grid--wide">

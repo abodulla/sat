@@ -313,6 +313,14 @@ export async function runSatBrowserAcceptance({
     if(await reopenedClassroomGroup.getAttribute("aria-expanded")==="false") await reopenedClassroomGroup.click();
     await student.getByRole("button",{name:"Messages",exact:true}).click();
     await student.getByRole("article").getByText(teacherFollowup,{exact:true}).waitFor();
+    await student.setViewportSize({width:390,height:844});
+    const studentMessageLayout=student.locator(".student-private-messages-layout");
+    const mobileColumns=await studentMessageLayout.evaluate(el=>getComputedStyle(el).gridTemplateColumns);
+    assert.equal(mobileColumns.trim().split(/\\s+/).length,1,
+      "Student private messages must stack into one column on mobile.");
+    assert.ok(await student.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),
+      "Student private messages must not cause horizontal page overflow on mobile.");
+    await student.setViewportSize({width:1440,height:900});
 
     // Reopen notifications after verifying the private thread survives reload.
     if (await personalGroup.getAttribute("aria-expanded") === "false")

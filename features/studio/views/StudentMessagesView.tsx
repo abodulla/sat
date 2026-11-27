@@ -1,17 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  Bell,
-  ChevronRight,
-  MessageSquare,
-  RefreshCw,
-  School,
-  Sparkles,
-  User,
-} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { MessageCircle, RefreshCw, Send, User } from "lucide-react";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
-import type { RoomSummary, RoomDetail } from "@/features/classrooms/types";
+import type { RoomSummary } from "@/features/classrooms/types";
+import type { ClassroomDirectMessage } from "@/lib/domain/classroom-messages";
 import type { Page } from "@/features/studio/model";
 
 type Props = {
@@ -19,236 +12,143 @@ type Props = {
   onNavigate: (page: Page) => void;
   onToast: (msg: string, error?: boolean) => void;
 };
-
-type AnnouncementItem = {
-  id: string;
-  roomId: string;
-  roomName: string;
-  teacherName: string;
-  title: string;
-  body: string;
-  createdAt: string;
+type ConversationPreview = {
+  room: RoomSummary;
+  lastMessage: ClassroomDirectMessage | null;
+  unreadCount: number;
 };
 
-export function StudentMessagesView({
-  openClassroom,
-  onNavigate,
-  onToast,
-}: Props) {
-  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+export function StudentMessagesView({ openClassroom, onNavigate, onToast }: Props) {
+  const [conversations, setConversations] = useState<ConversationPreview[]>([]);
+  const [selectedRoomId, setSelectedRoomId] = useState("");
+  const [messages, setMessages] = useState<ClassroomDirectMessage[]>([]);
+  const [viewerId, setViewerId] = useState("");
+  const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
 
-  const loadMessages = async () => {
+  const loadConversations = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const res = await dashboardJson<{ classrooms: RoomSummary[] }>(
-        "/api/classrooms",
-        new AbortController().signal,
-      );
-      const studentRooms = (res.classrooms || []).filter(
-        (c) => c.role === "student" && c.status !== "pending",
-      );
-
-      // Fetch room details for each to get announcements
-      const items: AnnouncementItem[] = [];
-      for (const room of studentRooms) {
+      const result = await dashboardJson<{ classrooms: RoomSummary[] }>("/api/classrooms", new AbortController().signal);
+      const rooms = (result.classrooms ?? []).filter((room) => room.role === "student" && room.status === "approved");
+      const previews = await Promise.all(rooms.map(async (room) => {
         try {
-          const detailRes = await dashboardJson<{ room: RoomDetail }>(
-            `/api/classrooms/${encodeURIComponent(room.id)}`,
-            new AbortController().signal,
-          );
-          if (detailRes.room?.announcements) {
-            for (const a of detailRes.room.announcements) {
-              items.push({
-                id: a.id,
-                roomId: room.id,
-                roomName: room.name,
-                teacherName: room.teacherName || "Instructor",
-                title: a.title,
-                body: a.body,
-                createdAt: a.createdAt,
-              });
-            }
-          }
+          const response = await fetch(`/api/classrooms/${encodeURIComponent(room.id)}/messages?preview=1`, { cache: "no-store" });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Could not load conversation.");
+          return { room, lastMessage: data.thread.messages.at(-1) ?? null, unreadCount: data.unreadCount ?? 0 } satisfies ConversationPreview;
         } catch {
-          // continue
+          return { room, lastMessage: null, unreadCount: 0 } satisfies ConversationPreview;
         }
-      }
-
-      // Sort newest first
-      items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-      setAnnouncements(items);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load messages.");
+      }));
+      setConversations(previews);
+      setSelectedRoomId((current) => current || previews[0]?.room.id || "");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load your conversations.");
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadMessages();
   }, []);
 
+  useEffect(() => { void loadConversations(); }, [loadConversations]);
+
+  useEffect(() => {
+    if (!selectedRoomId) { setMessages([]); return; }
+    const controller = new AbortController();
+    fetch(`/api/classrooms/${encodeURIComponent(selectedRoomId)}/messages`, { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not open this conversation.");
+        if (!controller.signal.aborted) {
+          setMessages(data.thread.messages ?? []);
+          setViewerId(data.viewerId ?? "");
+        }
+      })
+      .catch((cause) => {
+        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not open this conversation.");
+      });
+    return () => controller.abort();
+  }, [selectedRoomId]);
+
+  const sendMessage = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!draft.trim() || !selectedRoomId || sending) return;
+    setSending(true);
+    try {
+      const response = await fetch(`/api/classrooms/${encodeURIComponent(selectedRoomId)}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-SAT-Request": "1" },
+        body: JSON.stringify({ body: draft }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Message could not be sent.");
+      setMessages((current) => [...current, data.message].slice(-200));
+      setDraft("");
+      await loadConversations();
+    } catch (cause) {
+      onToast(cause instanceof Error ? cause.message : "Message could not be sent.", true);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const selected = conversations.find((item) => item.room.id === selectedRoomId);
   return (
-    <div
-      className="dash-page role-operation-page"
-      style={{ maxWidth: 960, margin: "0 auto" }}
-    >
+    <div className="dash-page role-operation-page" style={{ maxWidth: 1000, margin: "0 auto" }}>
       <header className="role-operation-header">
         <div>
-          <span className="role-operation-eyebrow">
-            MY CLASSROOM / COMMUNICATIONS
-          </span>
-          <h2>Classroom Messages & Updates</h2>
-          <p>
-            Stay up to date with announcements and direct updates from your SAT
-            instructors.
-          </p>
+          <span className="role-operation-eyebrow">MY CLASSROOM / COMMUNICATIONS</span>
+          <h2>Private Messages</h2>
+          <p>Message your instructors privately inside classrooms where your enrollment is approved.</p>
         </div>
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={loadMessages}
-          disabled={loading}
-        >
-          <RefreshCw size={15} /> Refresh
-        </button>
+        <button type="button" className="btn secondary" onClick={() => void loadConversations()} disabled={loading}><RefreshCw size={15} /> Refresh</button>
       </header>
-
-      {loading && (
-        <p className="card role-operation-status" role="status">
-          Loading announcements and teacher updates...
-        </p>
-      )}
-
-      {error && (
-        <p className="dash-warning" role="alert">
-          {error}
-        </p>
-      )}
-
-      {!loading && !error && announcements.length === 0 && (
-        <div
-          className="card role-operation-empty"
-          style={{ textAlign: "center", padding: 44 }}
-        >
-          <MessageSquare
-            size={34}
-            style={{ color: "var(--muted)", margin: "0 auto 12px" }}
-          />
-          <h3>No announcements yet</h3>
-          <p>
-            When your teachers publish announcements in your enrolled
-            classrooms, they will appear here.
-          </p>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => onNavigate("classrooms")}
-          >
-            View classrooms
-          </button>
+      {error && <p className="dash-warning" role="alert">{error}</p>}
+      {loading ? <p className="card role-operation-status" role="status">Loading your conversations…</p> : conversations.length === 0 ? (
+        <div className="card role-operation-empty" style={{ textAlign: "center", padding: 44 }}>
+          <MessageCircle size={34} style={{ color: "var(--muted)", margin: "0 auto 12px" }} />
+          <h3>No active classroom conversations</h3>
+          <p>Join a classroom and wait for instructor approval to start a private conversation.</p>
+          <button type="button" className="btn primary" onClick={() => onNavigate("classrooms")}>View classrooms</button>
         </div>
-      )}
-
-      {!loading && !error && announcements.length > 0 && (
-        <div style={{ display: "grid", gap: 14 }}>
-          {announcements.map((msg) => (
-            <article
-              key={msg.id}
-              className="card"
-              style={{ padding: "18px 22px" }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  gap: 12,
-                  marginBottom: 10,
-                  flexWrap: "wrap",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: "50%",
-                      background: "rgba(38, 59, 101, 0.12)",
-                      color: "var(--v2-navy)",
-                      display: "grid",
-                      placeItems: "center",
-                      fontWeight: 750,
-                    }}
-                  >
-                    <User size={16} />
-                  </div>
-                  <div>
-                    <strong style={{ fontSize: "0.95rem" }}>
-                      {msg.teacherName}
-                    </strong>
-                    <span style={{ margin: "0 6px", color: "var(--v2-muted)" }}>
-                      ·
-                    </span>
-                    <span className="tag" style={{ fontSize: "0.78rem" }}>
-                      {msg.roomName}
-                    </span>
-                  </div>
-                </div>
-
-                <span style={{ fontSize: "0.82rem", color: "var(--v2-muted)" }}>
-                  {new Date(msg.createdAt).toLocaleDateString(undefined, {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
-                </span>
-              </div>
-
-              <h3
-                style={{
-                  fontSize: "1.1rem",
-                  marginBottom: 8,
-                  color: "var(--v2-foreground)",
-                }}
-              >
-                {msg.title}
-              </h3>
-
-              <p
-                style={{
-                  fontSize: "0.94rem",
-                  lineHeight: 1.6,
-                  color: "var(--v2-foreground)",
-                  whiteSpace: "pre-wrap",
-                  margin: "0 0 14px",
-                }}
-              >
-                {msg.body}
-              </p>
-
-              <div
-                style={{
-                  borderTop: "1px solid var(--v2-border)",
-                  paddingTop: 10,
-                  display: "flex",
-                  justifyContent: "flex-end",
-                }}
-              >
-                <button
-                  type="button"
-                  className="btn ghost small"
-                  onClick={() => openClassroom(msg.roomId)}
-                >
-                  Open classroom <ChevronRight size={14} />
+      ) : (
+        <section className="card" style={{ padding: 18 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(180px, .72fr) minmax(0, 1.5fr)", gap: 16 }}>
+            <nav aria-label="Instructor conversations" style={{ display: "grid", alignContent: "start", gap: 8 }}>
+              {conversations.map(({ room, lastMessage, unreadCount }) => (
+                <button key={room.id} type="button" className={selectedRoomId === room.id ? "btn secondary" : "btn ghost"} onClick={() => setSelectedRoomId(room.id)} style={{ textAlign: "left", display: "grid", gap: 3 }}>
+                  <strong>{room.teacherName}</strong>
+                  <span style={{ fontSize: ".8rem", opacity: .8 }}>{room.name}</span>
+                  {unreadCount > 0 && <span className="tag">{unreadCount} unread</span>}
+                  {lastMessage && <small style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lastMessage.body}</small>}
                 </button>
+              ))}
+            </nav>
+            <div style={{ minWidth: 0 }}>
+              <header style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 10 }}>
+                <span className="tag"><User size={13} /> {selected?.room.teacherName ?? "Instructor"}</span>
+                <span style={{ color: "var(--v2-muted)", fontSize: ".82rem" }}>{selected?.room.name}</span>
+                <button type="button" className="btn ghost small" style={{ marginLeft: "auto" }} onClick={() => selected && openClassroom(selected.room.id)}>Open classroom</button>
+              </header>
+              <div aria-live="polite" style={{ minHeight: 280, maxHeight: 440, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: 14, border: "1px solid var(--v2-border)", borderRadius: 12, background: "var(--v2-subtle)" }}>
+                {messages.length === 0 ? <p style={{ color: "var(--v2-muted)", margin: "auto", textAlign: "center" }}>Send your instructor a private message to start this conversation.</p> : messages.map((message) => (
+                  <article key={message.id} style={{ alignSelf: message.senderId === viewerId ? "flex-end" : "flex-start", maxWidth: "88%", background: "var(--card)", border: "1px solid var(--v2-border)", borderRadius: 12, padding: "9px 12px" }}>
+                    <strong style={{ display: "block", fontSize: ".78rem", marginBottom: 4 }}>{message.senderName}</strong>
+                    <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{message.body}</p>
+                    <small style={{ color: "var(--v2-muted)" }}>{new Date(message.createdAt).toLocaleString()}</small>
+                  </article>
+                ))}
               </div>
-            </article>
-          ))}
-        </div>
+              <form onSubmit={sendMessage} style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                <textarea aria-label="Write a private message" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={2000} rows={2} placeholder="Write a message…" style={{ flex: 1, resize: "vertical" }} />
+                <button className="btn primary" type="submit" disabled={sending || !draft.trim()}><Send size={15} /> {sending ? "Sending…" : "Send"}</button>
+              </form>
+            </div>
+          </div>
+        </section>
       )}
     </div>
   );

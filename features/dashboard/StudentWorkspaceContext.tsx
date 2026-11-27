@@ -219,7 +219,7 @@ export function StudentWorkspaceContext({
           <Compass size={13} aria-hidden="true" />
           {groupLabel}
         </span>
-        <strong>{PAGE_LABELS[page]}</strong>
+        <h1>{PAGE_LABELS[page]}</h1>
         <p>{meta.description}</p>
       </div>
       <nav

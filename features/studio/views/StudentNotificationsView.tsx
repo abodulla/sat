@@ -136,7 +136,7 @@ export function StudentNotificationsView({
             description: `${preview.room.teacherName} · ${preview.room.name}`,
             date: preview.lastMessage?.createdAt ?? "New message",
             actionLabel: "Open messages",
-            onAction: () => onNavigate("messages"),
+            onAction: () => onNavigate("student-messages"),
           });
         }
         const roomDetails = await Promise.all(

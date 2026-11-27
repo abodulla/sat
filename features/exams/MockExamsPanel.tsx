@@ -35,6 +35,8 @@ type Props = {
   /** Leave the focused exam screen without discarding the saved attempt. */
   onLeaveExamView?: () => void;
   onOpenStudentPage?: (page:StudentNextPage)=>void;
+  onFocusPractice?: (category:string)=>void;
+  onAddStudyTask?: (category:string)=>void;
 };
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
@@ -162,6 +164,20 @@ export function MockExamsPanel(props: Props) {
                   <p>{skill.correct}/{skill.total} correct ({Math.round(100 * skill.accuracy)}%)</p>
                   <p className="muted">Next step: revisit these answer explanations, then
                     practice similar questions in Practice Lab.</p>
+                  <div className="exam-focus-actions">
+                    {props.onFocusPractice&&(
+                      <button type="button" className="btn secondary small"
+                        onClick={()=>props.onFocusPractice?.(skill.category)}>
+                        Practice this skill
+                      </button>
+                    )}
+                    {props.onAddStudyTask&&(
+                      <button type="button" className="btn ghost small"
+                        onClick={()=>props.onAddStudyTask?.(skill.category)}>
+                        Add to study plan
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

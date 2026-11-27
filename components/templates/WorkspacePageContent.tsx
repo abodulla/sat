@@ -482,6 +482,11 @@ export function WorkspacePageContent({
           onToast={controller.showToast}
           onLeaveExamView={() => navigate("dashboard")}
           onOpenStudentPage={(target) => navigate(target)}
+          onFocusPractice={controller.focusPractice}
+          onAddStudyTask={(category) => {
+            controller.addTask(`Review ${category} after SAT exam`, category);
+            navigate("plan");
+          }}
         />
       )}
       {page === "methodology" && (

@@ -221,3 +221,68 @@
   font-size:11px;
   line-height:1.6;
 }
+
+
+.exam-results-section-breakdown{
+  display:grid;
+  gap:12px;
+}
+.exam-results-section-breakdown>h3{
+  color:var(--v2-foreground);
+  font-size:15px;
+  font-weight:820;
+}
+.exam-results-section-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.exam-results-section-card{
+  display:grid;
+  gap:12px;
+  padding:16px 18px;
+  border:1px solid var(--v2-border);
+  border-radius:13px;
+  background:var(--v2-surface);
+}
+.exam-results-section-heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.exam-results-section-heading strong{
+  color:var(--v2-foreground);
+  font-size:13px;
+}
+.exam-results-section-heading span{
+  color:var(--v2-muted);
+  font-size:12px;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+}
+.exam-results-section-card progress{
+  display:block;
+  width:100%;
+  height:9px;
+  accent-color:var(--v2-accent);
+}
+.exam-results-section-breakdown>.muted{
+  color:var(--v2-muted);
+  font-size:11px;
+  line-height:1.5;
+}
+.exam-focus-actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:12px;
+}
+.exam-focus-actions .btn{
+  min-height:34px;
+}
+@media(max-width:700px){
+  .exam-results-section-grid{grid-template-columns:1fr;}
+  .exam-focus-actions .btn{flex:1 1 100%;}
+}

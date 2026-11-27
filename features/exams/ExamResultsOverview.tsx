@@ -1,6 +1,6 @@
 "use client";
 import {
-  ArrowRight,CalendarDays,CheckCircle2,ChartNoAxesCombined,Target,Timer,
+  ArrowRight,CalendarDays,CheckCircle2,ChartNoAxesCombined,MessageCircle,Target,Timer,
 } from "lucide-react";
 import type {MockExamResult} from "@/lib/domain/exam-types";
 
@@ -22,6 +22,15 @@ export function ExamResultsOverview({result,onBack,onOpenStudentPage}:Props){
   const accuracy=result.total?Math.round(result.correct/result.total*100):0;
   const minutes=Math.round(result.seconds/60);
   const missed=Math.max(0,result.total-result.correct);
+  const sections=[
+    {id:"rw" as const,label:"Reading & Writing"},
+    {id:"math" as const,label:"Math"},
+  ].map(({id,label})=>{
+    const modules=result.modules.filter(module=>module.section===id);
+    const correct=modules.reduce((sum,module)=>sum+module.correct,0);
+    const total=modules.reduce((sum,module)=>sum+module.total,0);
+    return {id,label,correct,total,accuracy:total?Math.round(correct/total*100):0};
+  });
   return <div className="exam-results-overview">
     <header className="exam-results-heading">
       <span><CheckCircle2 size={15}/> ASSESSMENT COMPLETE</span>
@@ -52,6 +61,22 @@ export function ExamResultsOverview({result,onBack,onOpenStudentPage}:Props){
         <p>Total time in scored modules</p>
       </div>
     </section>
+    <section className="exam-results-section-breakdown" aria-label="Section performance">
+      <h3>Section performance</h3>
+      <div className="exam-results-section-grid">
+        {sections.map(section=>(
+          <article className="exam-results-section-card" key={section.id}>
+            <div className="exam-results-section-heading">
+              <strong>{section.label}</strong>
+              <span>{section.correct}/{section.total} · {section.accuracy}%</span>
+            </div>
+            <progress max={100} value={section.accuracy}
+              aria-label={section.label+": "+section.correct+" of "+section.total+" correct, "+section.accuracy+" percent accuracy"}/>
+          </article>
+        ))}
+      </div>
+      <p className="muted">These are observed results from this attempt, not scaled SAT section scores.</p>
+    </section>
     <section className="exam-results-next" aria-label="Continue learning from your results">
       <div>
         <span>YOUR NEXT STEP</span>
@@ -68,6 +93,10 @@ export function ExamResultsOverview({result,onBack,onOpenStudentPage}:Props){
           <button type="button" className="btn secondary"
             onClick={()=>onOpenStudentPage("plan")}>
             <CalendarDays size={15}/> Build study plan
+          </button>
+          <button type="button" className="btn secondary"
+            onClick={()=>onOpenStudentPage("tutor")}>
+            <MessageCircle size={15}/> Ask SAT Study Tutor
           </button>
         </>}
         <button type="button" className="btn ghost"

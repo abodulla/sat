@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Bookmark,
@@ -57,36 +57,53 @@ export function QuestionBankView({
     return [...RW_CATEGORIES, ...MATH_CATEGORIES];
   }, [sectionFilter]);
 
-  const loadQuestions = () => {
+  const [hasMore, setHasMore] = useState(true);
+  const requestSequence = useRef(0);
+
+  const loadQuestions = useCallback(async (
+    append = false,
+    excludedIds: string[] = [],
+  ) => {
+    const requestId = ++requestSequence.current;
     setLoading(true);
     setError("");
+    if (!append) {
+      setQuestions([]);
+      setHasMore(true);
+    }
     const params = new URLSearchParams();
     params.set("section", sectionFilter);
     params.set("category", categoryFilter);
     params.set("difficulty", difficultyFilter);
     params.set("count", "27");
+    if (append && excludedIds.length) {
+      params.set("exclude", excludedIds.join(","));
+      params.set("freshOnly", "1");
+    }
 
-    fetch(`/api/questions?${params.toString()}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("Could not load question bank.");
-        return res.json();
-      })
-      .then((data) => {
-        setQuestions(data.questions || []);
-      })
-      .catch((err) => {
+    try {
+      const res = await fetch(`/api/questions?${params.toString()}`);
+      if (!res.ok) throw new Error("Could not load question bank.");
+      const data = await res.json();
+      if (requestId !== requestSequence.current) return;
+      const incoming: PublicQuestion[] = Array.isArray(data.questions)
+        ? data.questions : [];
+      setQuestions(current => append ? [...current, ...incoming] : incoming);
+      setHasMore(incoming.length === 27);
+    } catch (err) {
+      if (requestId === requestSequence.current) {
         setError(
           err instanceof Error ? err.message : "Error fetching questions.",
         );
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  };
+      }
+    } finally {
+      if (requestId === requestSequence.current) setLoading(false);
+    }
+  }, [sectionFilter, categoryFilter, difficultyFilter]);
 
   useEffect(() => {
-    loadQuestions();
-  }, [sectionFilter, categoryFilter, difficultyFilter]);
+    void loadQuestions();
+  }, [loadQuestions]);
 
   const filteredQuestions = useMemo(() => {
     if (!searchQuery.trim()) return questions;
@@ -188,7 +205,7 @@ export function QuestionBankView({
           <button
             type="button"
             className="btn secondary"
-            onClick={loadQuestions}
+            onClick={() => void loadQuestions()}
             disabled={loading}
           >
             <RefreshCw size={15} /> Refresh
@@ -370,10 +387,14 @@ export function QuestionBankView({
         </div>
       </div>
 
-      {loading && (
+      {loading && questions.length === 0 && (
         <p className="card role-operation-status" role="status">
           Loading questions from bank...
         </p>
+      )}
+
+      {loading && questions.length > 0 && (
+        <p className="muted" role="status">Loading more questions...</p>
       )}
 
       {error && (
@@ -382,8 +403,16 @@ export function QuestionBankView({
         </p>
       )}
 
+      {questions.length === 0 && !loading && !error && (
+        <div className="card role-operation-empty" style={{textAlign:"center",padding:40}}>
+          <Layers size={32} style={{color:"var(--muted)",margin:"0 auto 12px"}}/>
+          <h3>No questions found</h3>
+          <p>Try adjusting your filters or selecting a different category.</p>
+        </div>
+      )}
+
       {/* Question list */}
-      {!loading && !error && (
+      {questions.length > 0 && (
         <div style={{ display: "grid", gap: 14 }}>
           {filteredQuestions.length === 0 ? (
             <div
@@ -394,7 +423,7 @@ export function QuestionBankView({
                 size={32}
                 style={{ color: "var(--muted)", margin: "0 auto 12px" }}
               />
-              <h3>No questions found</h3>
+              <h3>No matching questions</h3>
               <p>
                 Try adjusting your search query or selecting a different
                 category.
@@ -632,6 +661,25 @@ export function QuestionBankView({
             })
           )}
         </div>
+      )}
+
+      {questions.length > 0 && hasMore && (
+        <div style={{display:"flex",justifyContent:"center",marginTop:16}}>
+          <button
+            type="button"
+            className="btn secondary"
+            disabled={loading}
+            onClick={() => void loadQuestions(true, questions.map(question => question.id))}
+          >
+            {loading ? "Loading more questions..." : "Load more questions"}
+          </button>
+        </div>
+      )}
+
+      {questions.length > 0 && !hasMore && (
+        <p className="muted" role="status" style={{textAlign:"center",marginTop:16}}>
+          All matching questions are loaded.
+        </p>
       )}
     </div>
   );

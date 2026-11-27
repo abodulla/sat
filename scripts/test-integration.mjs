@@ -1230,6 +1230,61 @@ try {
     user: "pending-student",
     body: { action: "join", code: room.code },
   });
+  // Private one-to-one messaging: membership, role isolation, persistence,
+  // unread/read state, and protection against cross-student thread access.
+  const messagesUrl = `/api/classrooms/${room.id}/messages`;
+  await request(messagesUrl,{user:"guest",status:401});
+  await request(messagesUrl,{user:"admin",status:403});
+  await request(messagesUrl,{user:"teacher2",status:403});
+  await request(messagesUrl,{user:"pending-student",status:403});
+  const emptyStudentThread=await request(messagesUrl,{user:"student"});
+  assert.deepEqual(emptyStudentThread.thread.messages,[]);
+  const teacherWelcome=await request(messagesUrl,{
+    method:"POST",user:"teacher",status:201,
+    body:{studentId:student.user.id,body:"Welcome to our private SAT classroom conversation."},
+  });
+  assert.equal(teacherWelcome.message.body,
+    "Welcome to our private SAT classroom conversation.");
+  const unreadPreview=await request(messagesUrl+"?preview=1",{user:"student"});
+  assert.equal(unreadPreview.unreadCount,1,
+    "A student must see an unread instructor message in the preview.");
+  assert.equal((await request(messagesUrl+"?preview=1",{user:"student"})).unreadCount,1,
+    "Previewing must not silently mark a message as read.");
+  const studentThread=await request(messagesUrl,{user:"student"});
+  assert.equal(studentThread.thread.messages.length,1);
+  assert.equal(studentThread.unreadCount,0,
+    "Opening a conversation marks incoming messages as read.");
+  const studentReply=await request(messagesUrl,{
+    method:"POST",user:"student",status:201,
+    body:{body:"Thank you. I will start with the practice plan."},
+  });
+  assert.equal(studentReply.message.senderId,student.user.id);
+  const instructorInbox=await request(messagesUrl,{user:"teacher"});
+  assert.equal(instructorInbox.conversations.length,1);
+  assert.equal(instructorInbox.conversations[0].studentId,student.user.id);
+  assert.equal(instructorInbox.conversations[0].unreadCount,1,
+    "Instructor inbox must count a new student reply.");
+  const instructorThread=await request(messagesUrl+`?studentId=${student.user.id}`,{user:"teacher"});
+  assert.equal(instructorThread.thread.messages.length,2,
+    "Conversation history must persist across authenticated requests.");
+  assert.equal(instructorThread.unreadCount,0);
+  await request(messagesUrl+`?studentId=${student.user.id}`,{user:"teacher2",status:403});
+  await request(messagesUrl,{
+    method:"POST",user:"student",status:201,
+    body:{studentId:"00000000-0000-4000-8000-000000000099",body:"This stays in my own thread."},
+  });
+  assert.equal((await request(messagesUrl,{user:"student"})).thread.messages.length,3,
+    "A student-supplied studentId must never switch the message destination.");
+  await request(messagesUrl,{
+    method:"POST",user:"teacher",status:403,
+    body:{studentId:"00000000-0000-4000-8000-000000000099",body:"Unauthorized target."},
+  });
+  await request(messagesUrl,{
+    method:"POST",user:"student",status:400,body:{body:"   "},
+  });
+  await request(messagesUrl,{
+    method:"POST",user:"student",status:400,body:{body:"x".repeat(2001)},
+  });
   // Instructor announcement updates: pending students and other instructors are excluded.
   const announcementsUrl = `/api/classrooms/${room.id}/announcements`;
   await request(announcementsUrl, {

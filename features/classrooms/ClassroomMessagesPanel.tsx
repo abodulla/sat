@@ -45,7 +45,7 @@ export function ClassroomMessagesPanel({ roomId, onToast }: Props) {
   useEffect(() => {
     if (!selectedStudentId) { setMessages([]); return; }
     const controller = new AbortController();
-    fetch(`/api/classrooms/${encodeURIComponent(roomId)}/messages?studentId=${encodeURIComponent(selectedStudentId)}`, {
+    const refreshThread = () => fetch(`/api/classrooms/${encodeURIComponent(roomId)}/messages?studentId=${encodeURIComponent(selectedStudentId)}`, {
       cache: "no-store", signal: controller.signal,
     }).then(async (response) => {
       const data = await response.json();
@@ -54,7 +54,9 @@ export function ClassroomMessagesPanel({ roomId, onToast }: Props) {
     }).catch((cause) => {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not open this conversation.");
     });
-    return () => controller.abort();
+    void refreshThread();
+    const poll = window.setInterval(() => void refreshThread(), 15000);
+    return () => { controller.abort(); window.clearInterval(poll); };
   }, [roomId, selectedStudentId]);
 
   const sendMessage = async (event: React.FormEvent) => {
@@ -100,7 +102,7 @@ export function ClassroomMessagesPanel({ roomId, onToast }: Props) {
       {loading ? <p role="status">Loading conversations…</p> : conversations.length === 0 ? (
         <p style={{ color: "var(--v2-muted)" }}>There are no approved students in this classroom yet.</p>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(170px, .7fr) minmax(0, 1.5fr)", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, .7fr) minmax(0, 1.5fr)", gap: 16 }}>
           <nav aria-label="Student conversations" style={{ display: "grid", alignContent: "start", gap: 6 }}>
             {conversations.map((item) => (
               <button key={item.studentId} type="button" className={selectedStudentId === item.studentId ? "btn secondary" : "btn ghost"} onClick={() => setSelectedStudentId(item.studentId)} style={{ textAlign: "left", justifyContent: "space-between", minWidth: 0 }}>

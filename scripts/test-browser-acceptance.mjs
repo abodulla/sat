@@ -157,7 +157,7 @@ export async function runSatBrowserAcceptance({
         const active=document.querySelector(".exam-active-header");
         if(active&&active.getClientRects().length>0)return true;
         const nav=[...document.querySelectorAll(".sidebar .nav-btn")].find(
-          button=>button.textContent?.includes("Digital SAT Exams"));
+          button=>button.textContent?.trim()==="SAT Exams");
         return Boolean(nav&&nav.getClientRects().length>0);
       },null,{timeout:20000,polling:200});
       if(await page.locator(".exam-active-header").isVisible())return;

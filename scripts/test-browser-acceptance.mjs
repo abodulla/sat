@@ -1498,7 +1498,7 @@ export async function runSatBrowserAcceptance({
     if (await finalPersonalGroup.getAttribute("aria-expanded") === "false") await finalPersonalGroup.click();
     await studentNav.getByRole("button", { name: "Parent Connections", exact: true }).click();
     await student.locator(".role-operation-page .role-operation-header").waitFor({ state: "visible" });
-    await student.getByRole("heading", { name: "Parent Connections", exact: true }).waitFor();
+    await student.locator("#workspace-main-content").getByRole("heading", { name: "Parent Connections", exact: true }).waitFor();
     await student.getByText(/parent/i).first().waitFor();
     await studentNav.getByRole("button", { name: "Profile & Settings", exact: true }).click();
     await student.getByRole("heading", { name: "Your workspace settings", exact: true }).waitFor();

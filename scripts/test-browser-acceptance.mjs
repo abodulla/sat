@@ -293,9 +293,26 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("button",{name:"Send",exact:true}).click();
     await student.getByRole("article").getByText(studentReply,{exact:true}).waitFor();
     await instructorMessages.locator(".classroom-messages-thread").getByRole("article").getByText(studentReply,{exact:true}).waitFor({timeout:20000});
+    const teacherFollowup="I have added a follow-up note to your SAT study plan.";
+    await instructorMessages.getByLabel("Write a private message").fill(teacherFollowup);
+    await instructorMessages.getByRole("button",{name:"Send",exact:true}).click();
+    await instructorMessages.locator(".classroom-messages-thread").getByRole("article").getByText(teacherFollowup,{exact:true}).waitFor();
 
-    // Notifications combine instructor announcements with learner activity,
-    // and their read state must survive a browser reload.
+    // An unread private message must create a durable, actionable notification.
+    const personalGroup = student.getByRole("button", { name: "PERSONAL", exact: true });
+    if (await personalGroup.getAttribute("aria-expanded") === "false")
+      await personalGroup.click();
+    await student.getByRole("button", { name: "Notifications", exact: true }).click();
+    await student.getByRole("heading", { name: "Notifications Center", exact: true }).waitFor();
+    await student.getByText(/1 unread private message/).waitFor();
+    await student.getByRole("button",{name:"Open messages"}).click();
+    await student.getByRole("heading",{name:"Private Messages",exact:true}).waitFor();
+    await student.getByRole("article").getByText(teacherFollowup,{exact:true}).waitFor();
+    await student.reload({waitUntil:"domcontentloaded"});
+    const reopenedClassroomGroup=student.getByRole("button",{name:"MY CLASSROOM",exact:true});
+    if(await reopenedClassroomGroup.getAttribute("aria-expanded")==="false") await reopenedClassroomGroup.click();
+    await student.getByRole("button",{name:"Messages",exact:true}).click();
+    await student.getByRole("article").getByText(teacherFollowup,{exact:true}).waitFor();
 
     // Notifications combine instructor announcements with learner activity,
     // and their read state must survive a browser reload.

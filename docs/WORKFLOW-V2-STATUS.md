@@ -207,14 +207,14 @@ explicit project approval.
   student role can open it; the hidden student utilities `add-test` and
   `daily` are checked separately. Server APIs remain the actual security
   boundary and must continue to enforce role and ownership checks.
-- The Student Notifications screen is only partially complete: it currently
-  derives alerts from active exams, practice mistakes, planner tasks and
-  classroom assignments. Read state is component-local and is lost when the
-  screen remounts; teacher announcements and durable notification delivery
-  are not integrated. Treat persistent notification state and a complete
-  event source as an outstanding Student Workspace item.
-- Student Messages currently aggregates classroom announcements; it should
-  not be represented as a general-purpose private messaging system.
+- Student Notifications now combines active exams, practice mistakes, planner
+  tasks, classroom assignments, instructor announcements and unread private
+  classroom messages. Read-state is persisted through the student notification
+  API. Notifications are loaded when the screen opens; push delivery and
+  background notification delivery are not claimed.
+- Student Messages is a dedicated private instructor conversation inbox for
+  approved classrooms. It is separate from classroom announcements and is
+  restricted to the signed-in student and the instructor of that classroom.
 - Route presence and source inspection do not constitute full browser
   acceptance. Continue route-by-route desktop/mobile interaction testing,
   empty/error/loading states, cloud persistence and account-isolation checks
@@ -235,10 +235,45 @@ explicit project approval.
   98-question flow, numeric-entry Math, scheduled break, compact exam,
   calculator, graphing and formula reference), result handoffs, and a 390px
   mobile navigation / overflow check.
-- This closes the Stage 1 route-and-validation checkpoint. It does not mean
-  every Student Workspace feature is finished: durable notifications,
-  complete private messaging, broader route-by-route empty/error/loading
-  checks, and production-hosted permission / recovery tests remain open.
+- This closes the Stage 1 route-and-validation checkpoint. The private
+  instructor-student messaging implementation and isolated browser/API
+  acceptance are now complete on this branch. Broader route-by-route
+  empty/error/loading checks and production-hosted permission / recovery tests
+  remain open for the overall Student Workspace and release process.
 - Changes remain on `dev-v2-dashboard` and PR #40 remains a draft against
   `dev-dashboard`. No merge, production deployment or live-data migration
   was performed.
+
+## Private instructor-student messaging — November 27
+
+- Added one-to-one, private conversations between a student and the approved
+  instructor of each classroom. Students can message only their own approved
+  classroom instructors; instructors can start or reply to conversations
+  with approved members of classrooms they own.
+- Messages persist independently from classroom records using atomic updates.
+  Each thread is bounded to the latest 200 messages; each message is limited
+  to 2,000 characters and send requests are rate-limited.
+- Inbox previews show latest messages and unread counts. Opening a thread marks
+  incoming messages as read. Student notifications include unread private
+  messages and link directly to the Messages screen; notification read state
+  is persisted separately.
+- API authorization checks signed-in identity, classroom ownership or
+  approved membership, and the target student. Students cannot redirect a
+  message to another student's thread; instructors cannot read or message
+  outside their own classrooms. Same-origin validation protects message sends.
+- The instructor inbox refreshes after classroom membership changes and lists
+  approved students before a conversation exists, so instructors can initiate
+  the first message. Student and instructor threads refresh periodically.
+  Both interfaces adapt to narrow mobile layouts.
+- API integration tests cover unauthenticated and wrong-role access, pending
+  membership denial, cross-classroom and cross-student isolation, empty/overlong
+  message rejection, persistence, unread previews, read receipts and both
+  message directions.
+- Isolated Chromium browser acceptance covers instructor-to-student and
+  student-to-instructor delivery, unread notification actions, thread
+  persistence after reload, and the student Messages screen at 390px width.
+- GitHub Actions run #1026 passed both the standard test job and the isolated
+  Chromium browser-acceptance job on commit 9336453058300d97c67ce394c1380b12ba93aafa.
+  TypeScript, source audit, unit tests, production build, exam-bank client
+  verification and API/browser integration tests all passed.
+- No merge, production deployment, or live-data migration was performed.

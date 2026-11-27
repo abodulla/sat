@@ -176,7 +176,10 @@ export function StudentNotificationsView({
       live = false;
       abort.abort();
     };
-  }, [data, onNavigate, openClassroom]);
+  // The controller supplies navigation callbacks as fresh functions on each
+  // render. Reload only when the underlying workspace snapshot changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
 
   const persistRead = async (ids: string[], action: "mark-read" | "mark-all-read") => {
     setSavingReadState(true);

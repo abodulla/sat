@@ -31,13 +31,6 @@ async function updateThread<T>(
   );
 }
 
-async function approvedStudent(roomId: string, studentId: string) {
-  const { room } = await getRoomForUser(roomId, { id: studentId, role: "student" });
-  const member = room.members.find((entry) => entry.id === studentId);
-  if (!member) throw new ApplicationError("This student is not enrolled in the classroom.", 403);
-  return { room, member };
-}
-
 export async function listClassroomMessageThreads(roomId: string, user: Account) {
   const { room, role } = await getRoomForUser(roomId, user);
   if (role !== "teacher")
@@ -45,15 +38,16 @@ export async function listClassroomMessageThreads(roomId: string, user: Account)
   const threads = await Promise.all(
     room.members.map((member) => kvGet<ClassroomMessageThread>(threadKey(roomId, member.id))),
   );
-  return threads
-    .filter((thread): thread is ClassroomMessageThread => Boolean(thread?.messages.length))
-    .map((thread) => ({
-      studentId: thread.studentId,
-      studentName: thread.studentName,
-      lastMessage: thread.messages.at(-1)!,
-      unreadCount: unreadDirectMessageCount(thread, user.id),
-      updatedAt: thread.updatedAt,
-    }))
+  return room.members.map((member, index) => {
+    const thread = threads[index];
+    return {
+      studentId: member.id,
+      studentName: member.name,
+      lastMessage: thread?.messages.at(-1) ?? null,
+      unreadCount: thread ? unreadDirectMessageCount(thread, user.id) : 0,
+      updatedAt: thread?.updatedAt ?? "",
+    };
+  })
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
@@ -61,6 +55,7 @@ export async function getClassroomMessageThread(
   roomId: string,
   user: Account,
   requestedStudentId?: string,
+  markRead = true,
 ) {
   const { room, role } = await getRoomForUser(roomId, user);
   const studentId = role === "student" ? user.id : requestedStudentId;
@@ -81,6 +76,7 @@ export async function getClassroomMessageThread(
       unreadCount: 0,
     };
   }
+  if (!markRead) return { thread, unreadCount: unreadDirectMessageCount(thread, user.id) };
   const updated = await updateThread(roomId, studentId, (current) => {
     if (!current) return { result: null };
     const next = markDirectMessagesRead(current, user.id);

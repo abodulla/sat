@@ -45,7 +45,7 @@ export function StudentMessagesView({ openClassroom, onNavigate, onToast }: Prop
         }
       }));
       setConversations(previews);
-      setSelectedRoomId((current) => current || previews[0]?.room.id || "");
+      setSelectedRoomId((current) => previews.some((item) => item.room.id === current) ? current : previews[0]?.room.id || "");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load your conversations.");
     } finally {
@@ -58,7 +58,7 @@ export function StudentMessagesView({ openClassroom, onNavigate, onToast }: Prop
   useEffect(() => {
     if (!selectedRoomId) { setMessages([]); return; }
     const controller = new AbortController();
-    fetch(`/api/classrooms/${encodeURIComponent(selectedRoomId)}/messages`, { cache: "no-store", signal: controller.signal })
+    const refreshThread = () => fetch(`/api/classrooms/${encodeURIComponent(selectedRoomId)}/messages`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Could not open this conversation.");
@@ -70,7 +70,9 @@ export function StudentMessagesView({ openClassroom, onNavigate, onToast }: Prop
       .catch((cause) => {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not open this conversation.");
       });
-    return () => controller.abort();
+    void refreshThread();
+    const poll = window.setInterval(() => void refreshThread(), 15000);
+    return () => { controller.abort(); window.clearInterval(poll); };
   }, [selectedRoomId]);
 
   const sendMessage = async (event: React.FormEvent) => {
@@ -116,7 +118,7 @@ export function StudentMessagesView({ openClassroom, onNavigate, onToast }: Prop
         </div>
       ) : (
         <section className="card" style={{ padding: 18 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(180px, .72fr) minmax(0, 1.5fr)", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, .72fr) minmax(0, 1.5fr)", gap: 16 }}>
             <nav aria-label="Instructor conversations" style={{ display: "grid", alignContent: "start", gap: 8 }}>
               {conversations.map(({ room, lastMessage, unreadCount }) => (
                 <button key={room.id} type="button" className={selectedRoomId === room.id ? "btn secondary" : "btn ghost"} onClick={() => setSelectedRoomId(room.id)} style={{ textAlign: "left", display: "grid", gap: 3 }}>

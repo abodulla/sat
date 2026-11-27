@@ -166,7 +166,8 @@ explicit project approval.
   attempts until the bank is expanded.
 - Standalone numeric-entry practice now saves graded question-review snapshots
   into the student's practice history so missed numeric responses can appear
-  in Mistake-to-Mastery.
+  in Mistake-to-Mastery. The notebook labels numeric-entry practice separately,
+  and saved numeric reviews can be opened in the SAT Study Tutor and AI Agent.
 - Exam results now include separate observed Reading & Writing and Math
   accuracy, plus direct actions to practice a missed skill, add a targeted
   study task, open Mistake-to-Mastery, or ask the SAT Study Tutor.
@@ -181,3 +182,6 @@ explicit project approval.
   GitHub Actions run #947 passed on commit `923ee230`. The additional code
   changes above require a fresh CI run before being considered verified.
 - No merge, production deployment, or data migration was performed.
+
+- GitHub Actions run #950 passed on commit `00e9808a`. The additional numeric
+  tutor integration changes require a fresh validation run.

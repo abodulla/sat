@@ -87,7 +87,7 @@ export function StudentDashboard({
         detail="Studied in the last 7 days"/>
       <DashboardStat tone="lime" icon={<BookOpen size={20}/>}
         label="Correct answers" value={correctAnswers}
-        detail="Across Practice Lab and classroom sessions"/>
+        detail="Across saved practice sessions"/>
       <DashboardStat tone="violet" icon={<Target size={20}/>}
         label="Practice accuracy" value={practiceAccuracy === null ? "—" : `${practiceAccuracy}%`}
         detail={practiceAccuracy === null ? "Complete practice to begin" : "From your recorded attempts"}/>

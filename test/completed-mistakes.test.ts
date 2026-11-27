@@ -12,12 +12,26 @@ const answer=(id:string,isCorrect:boolean):ReviewItem=>({
 });
 test("mistake notebook combines completed SAT exams and saved practice chronologically",()=>{
   const data=emptyData();
-  data.practices=[{
-    id:"saved-practice",date:"2026-11-10T12:00:00.000Z",
-    section:"rw",category:"Craft & Structure",correct:0,total:1,seconds:30,
-    categoryStats:{},answers:{},questionIds:["practice-miss"],
-    review:[answer("practice-miss",false)],
-  }];
+  const numericReview:ReviewItem={
+    id:"grid-01",section:"math",category:"Algebra",passage:"",
+    prompt:"Solve for x: 3x + 7 = 34.",options:[],selected:-1,correct:-1,
+    explanation:"Subtract 7, then divide by 3.",isCorrect:false,
+    answerType:"numeric",numericResponse:"",numericAnswer:"9",
+  };
+  data.practices=[
+    {
+      id:"saved-practice",date:"2026-11-10T12:00:00.000Z",
+      section:"rw",category:"Craft & Structure",correct:0,total:1,seconds:30,
+      categoryStats:{},answers:{},questionIds:["practice-miss"],
+      review:[answer("practice-miss",false)],
+    },
+    {
+      id:"numeric-practice",date:"2026-11-10T18:00:00.000Z",
+      section:"math",category:"all",correct:0,total:1,seconds:45,
+      categoryStats:{Algebra:{correct:0,total:1}},answers:{},questionIds:["grid-01"],
+      review:[numericReview],
+    },
+  ];
   data.mockExams=[{
     id:"finished-sat",startedAt:"2026-11-11T10:00:00.000Z",
     completedAt:"2026-11-11T12:00:00.000Z",
@@ -34,9 +48,11 @@ test("mistake notebook combines completed SAT exams and saved practice chronolog
   };
   const entries=completedMistakes(data);
   assert.deepEqual(entries.map(entry=>entry.review.id),
-    ["exam-miss","practice-miss"]);
+    ["exam-miss","grid-01","practice-miss"]);
   assert.deepEqual(entries.map(entry=>entry.session.source),
-    ["sat-exam","practice"]);
+    ["sat-exam","practice","practice"]);
+  assert.equal(entries[1].review.answerType,"numeric",
+    "Standalone numeric-entry practice mistakes should appear in the notebook.");
   assert.equal(entries[0].session.date,"2026-11-11T12:00:00.000Z");
   assert.ok(!JSON.stringify(entries).includes("private-token"));
   assert.ok(!JSON.stringify(entries).includes("active-ungraded-answer"));

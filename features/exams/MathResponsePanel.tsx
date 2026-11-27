@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { Data } from "@/lib/core";
+import type { Data, ReviewItem } from "@/lib/core";
 
 type Item = {id:string;category:string;prompt:string};
 type Review = Item & {response:string;correct:number;isCorrect:boolean;explanation:string};
@@ -62,6 +62,13 @@ export function MathResponsePanel({onChange,onToast}:Props) {
           correct:graded.correct,total:graded.total,seconds,
           categoryStats:stats,answers:{},
           questionIds:graded.review.map(item=>item.id),
+          review:graded.review.map((item):ReviewItem=>({
+            id:item.id,section:"math",category:item.category,passage:"",
+            prompt:item.prompt,options:[],selected:-1,correct:-1,
+            explanation:item.explanation,isCorrect:item.isCorrect,
+            answerType:"numeric",numericResponse:item.response,
+            numericAnswer:String(item.correct),
+          })),
         },...previous.practices],
       }));
       onToast("Numeric-entry practice saved to your progress.");

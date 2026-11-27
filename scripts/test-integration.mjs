@@ -492,6 +492,12 @@ try {
   });
   assert.equal(teacherRole.user.role,"instructor");
   assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"instructor");
+  await request("/api/student/notifications", { user: "teacher", status: 403 });
+  await request("/api/student/notifications", { user: "admin", status: 403 });
+  await request("/api/student/notifications", {
+    method: "PUT", user: "teacher", status: 403,
+    body: { action: "mark-read", id: "active-exam-fixture" },
+  });
   await request("/api/dashboard/student-results",{user:"teacher",status:403});
   await request("/api/dashboard/student-results",{user:"admin",status:403});
   assert.equal((await request("/api/access-requests",{user:"teacher"})).request.status,"approved");

@@ -12,9 +12,13 @@ type Conversation = {
   updatedAt: string;
 };
 
-type Props = { roomId: string; onToast: (message: string, error?: boolean) => void };
+type Props = {
+  roomId: string;
+  approvedStudents: { id: string; name: string }[];
+  onToast: (message: string, error?: boolean) => void;
+};
 
-export function ClassroomMessagesPanel({ roomId, onToast }: Props) {
+export function ClassroomMessagesPanel({ roomId, approvedStudents, onToast }: Props) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [messages, setMessages] = useState<ClassroomDirectMessage[]>([]);
@@ -30,7 +34,17 @@ export function ClassroomMessagesPanel({ roomId, onToast }: Props) {
       const response = await fetch(`/api/classrooms/${encodeURIComponent(roomId)}/messages`, { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not load classroom messages.");
-      const items = (data.conversations ?? []) as Conversation[];
+      const existing = (data.conversations ?? []) as Conversation[];
+      // Include every approved student so an instructor can initiate a private
+      // conversation before either participant has sent the first message.
+      const existingByStudent = new Map(existing.map((item) => [item.studentId, item]));
+      const items = approvedStudents.map((student) => existingByStudent.get(student.id) ?? ({
+        studentId: student.id,
+        studentName: student.name,
+        lastMessage: null,
+        unreadCount: 0,
+        updatedAt: "",
+      }));
       setConversations(items);
       setSelectedStudentId((current) => current || items[0]?.studentId || "");
     } catch (cause) {
@@ -38,7 +52,7 @@ export function ClassroomMessagesPanel({ roomId, onToast }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [roomId]);
+  }, [roomId, approvedStudents]);
 
   useEffect(() => { void loadInbox(); }, [loadInbox]);
 

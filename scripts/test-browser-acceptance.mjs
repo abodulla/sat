@@ -279,7 +279,7 @@ export async function runSatBrowserAcceptance({
     const teacherMessage="Welcome to your private SAT classroom conversation.";
     await instructorMessages.getByLabel("Write a private message").fill(teacherMessage);
     await instructorMessages.getByRole("button",{name:"Send",exact:true}).click();
-    await instructorMessages.getByText(teacherMessage,{exact:true}).waitFor();
+    await instructorMessages.locator(".classroom-messages-thread").getByRole("article").getByText(teacherMessage,{exact:true}).waitFor();
 
     await student.getByRole("button", { name: "Refresh", exact: true }).click();
     await openRoom(student);
@@ -287,12 +287,12 @@ export async function runSatBrowserAcceptance({
     if(await classroomGroup.getAttribute("aria-expanded")==="false") await classroomGroup.click();
     await student.getByRole("button",{name:"Messages",exact:true}).click();
     await student.getByRole("heading",{name:"Private Messages",exact:true}).waitFor();
-    await student.getByText(teacherMessage,{exact:true}).waitFor();
+    await student.getByRole("article").getByText(teacherMessage,{exact:true}).waitFor();
     const studentReply="Thanks. I will begin with the assigned SAT practice.";
     await student.getByLabel("Write a private message").fill(studentReply);
     await student.getByRole("button",{name:"Send",exact:true}).click();
-    await student.getByText(studentReply,{exact:true}).waitFor();
-    await instructorMessages.getByText(studentReply,{exact:true}).waitFor({timeout:20000});
+    await student.getByRole("article").getByText(studentReply,{exact:true}).waitFor();
+    await instructorMessages.locator(".classroom-messages-thread").getByRole("article").getByText(studentReply,{exact:true}).waitFor({timeout:20000});
 
     // Notifications combine instructor announcements with learner activity,
     // and their read state must survive a browser reload.

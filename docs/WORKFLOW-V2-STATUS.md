@@ -219,3 +219,26 @@ explicit project approval.
   acceptance. Continue route-by-route desktop/mobile interaction testing,
   empty/error/loading states, cloud persistence and account-isolation checks
   before declaring the Student Workspace complete.
+
+## Stage 1 validation checkpoint — November 27
+
+- Pull request #40 validation run 986 completed successfully on
+  `dev-v2-dashboard` at commit `1216421e1be2ebb29693a0e2845a10d9935d914c`.
+  Both the standard test job and the isolated Chromium browser-acceptance job
+  passed.
+- Standard checks passed: TypeScript, source audit, unit tests, production
+  build, exam-bank client verification and integration tests.
+- Browser acceptance passed against isolated test fixtures. It covered the
+  public sign-in / password-reset entry flow, role-specific navigation and
+  protected workspaces, classroom enrollment and assignments, answer-save
+  retry and reload recovery, the SAT exam lifecycle (including full-length
+  98-question flow, numeric-entry Math, scheduled break, compact exam,
+  calculator, graphing and formula reference), result handoffs, and a 390px
+  mobile navigation / overflow check.
+- This closes the Stage 1 route-and-validation checkpoint. It does not mean
+  every Student Workspace feature is finished: durable notifications,
+  complete private messaging, broader route-by-route empty/error/loading
+  checks, and production-hosted permission / recovery tests remain open.
+- Changes remain on `dev-v2-dashboard` and PR #40 remains a draft against
+  `dev-dashboard`. No merge, production deployment or live-data migration
+  was performed.

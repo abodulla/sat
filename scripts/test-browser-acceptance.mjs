@@ -1233,7 +1233,9 @@ export async function runSatBrowserAcceptance({
       assert.equal(module.questions.length,22);
       const numericIndex=module.questions.findIndex(question=>question.answerType==="numeric");
       assert.ok(numericIndex>=0,"Every full-length Math module must include numeric-entry questions.");
-      await student.getByRole("button",{name:"Question map",exact:true}).click();
+      const questionMapToggle=student.getByRole("button",{name:"Question map",exact:true});
+      if(await questionMapToggle.getAttribute("aria-expanded")!=="true")
+        await questionMapToggle.click();
       await student.getByRole("button",{name:new RegExp("^Question "+(numericIndex+1)+",")}).click();
       const saved=student.waitForResponse(response=>
         response.url().includes("/api/exams/")&&

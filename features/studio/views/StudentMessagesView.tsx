@@ -119,8 +119,8 @@ export function StudentMessagesView({ openClassroom, onNavigate, onToast }: Prop
         </div>
       ) : (
         <section className="card" style={{ padding: 18 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, .72fr) minmax(0, 1.5fr)", gap: 16 }}>
-            <nav aria-label="Instructor conversations" style={{ display: "grid", alignContent: "start", gap: 8 }}>
+          <div className="student-private-messages-layout">
+            <nav className="student-private-messages-list" aria-label="Instructor conversations">
               {conversations.map(({ room, lastMessage, unreadCount }) => (
                 <button key={room.id} type="button" className={selectedRoomId === room.id ? "btn secondary" : "btn ghost"} onClick={() => setSelectedRoomId(room.id)} style={{ textAlign: "left", display: "grid", gap: 3 }}>
                   <strong>{room.teacherName}</strong>
@@ -130,7 +130,7 @@ export function StudentMessagesView({ openClassroom, onNavigate, onToast }: Prop
                 </button>
               ))}
             </nav>
-            <div style={{ minWidth: 0 }}>
+            <div className="student-private-messages-thread">
               <header style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 10 }}>
                 <span className="tag"><User size={13} /> {selected?.room.teacherName ?? "Instructor"}</span>
                 <span style={{ color: "var(--v2-muted)", fontSize: ".82rem" }}>{selected?.room.name}</span>

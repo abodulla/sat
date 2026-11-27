@@ -1495,7 +1495,8 @@ export async function runSatBrowserAcceptance({
     // privacy screen and settings remains reachable after all route changes.
     await student.getByRole("heading", { name: "Parent Connections", exact: true }).waitFor();
     await student.getByText(/parent/i).first().waitFor();
-    await student.getByRole("button", { name: "PERSONAL", exact: true }).click();
+    const finalPersonalGroup = student.getByRole("button", { name: "PERSONAL", exact: true });
+    if (await finalPersonalGroup.getAttribute("aria-expanded") === "false") await finalPersonalGroup.click();
     await student.getByRole("button", { name: "Profile & Settings", exact: true }).waitFor();
     await student.getByRole("button", { name: "Profile & Settings", exact: true }).click();
     await student.locator(".student-page-context__copy strong")

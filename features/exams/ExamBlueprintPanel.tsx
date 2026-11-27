@@ -37,7 +37,7 @@ export function ExamBlueprintPanel() {
         <span className="tag">PRACTICE & ROADMAP</span>
       </div>
       <p className="muted">
-        Compare the Digital SAT structure with the original questions currently
+        Compare the Digital SAT structure with the questions currently
         available in SAT Studio. Studio practice is independent and does not
         provide official College Board adaptive routing or scaled scoring.
       </p>
@@ -90,7 +90,7 @@ export function ExamBlueprintPanel() {
                 </p>
               </section>
             )}
-            <div className="exam-blueprint-coverage" aria-label="Current original question coverage">
+            <div className="exam-blueprint-coverage" aria-label="Available question coverage">
               <strong>Question coverage for one complete attempt</strong>
               <p>
                 Reading &amp; Writing: {plan.coverage.available.rw}/{plan.coverage.required.rw}

@@ -93,7 +93,7 @@ export function MathResponsePanel({onChange,onToast}:Props) {
     </div>
     <p className="muted">
       Type your own numeric answers, including fractions like 1/4.
-      This original untimed practice is graded on the server and tracked in
+      This untimed practice is graded on the server and tracked in
       your practice history. It is separate from the 98-question mock.
     </p>
     {error && <p className="notice" role="alert">{error}</p>}

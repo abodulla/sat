@@ -24,7 +24,7 @@ export const MOCK_EXAM_MODULES = [
   { title: "Math · Module 2", section: "math", count: 8, durationSeconds: 720 },
 ] as const;
 
-/** SAT-length, original multiple-choice practice only: no calibrated score or official adaptivity. */
+/** SAT-length multiple-choice practice selection; it is not an official SAT score or routing model. */
 export const SAT_PRACTICE_MODULES = [
   { title: "Reading & Writing · Module 1", section: "rw", count: 27, durationSeconds: 32 * 60 },
   { title: "Reading & Writing · Module 2", section: "rw", count: 27, durationSeconds: 32 * 60 },
@@ -157,7 +157,7 @@ export function createMixedExamQuestionSets(
   format: "sat-practice" | "sat-adaptive" = "sat-practice",
 ): string[][] {
   const ids = numericBank.map((question) => question.id);
-  if (ids.length < 12) throw Error("Not enough original numeric Math items.");
+  if (ids.length < 12) throw Error("Not enough available numeric Math questions.");
   if (new Set(ids).size !== ids.length ||
       ids.some((id) => bank.some((question) => question.id === id)))
     throw Error("Math item IDs must be unique.");
@@ -236,7 +236,7 @@ function selectAdaptiveByDomainQuotas<T extends {
 
 /** Route unseen numeric Math items by difficulty, just like choice Math items.
  * Legacy numeric items without difficulty labels are treated as medium.
- * The original question bank remains unmodified; returned IDs are unique.
+ * The source question bank remains unmodified; returned IDs are unique.
  */
 export function selectAdaptiveNumericMathQuestions(
   numericBank: readonly MathInputQuestion[],
@@ -307,7 +307,7 @@ export function selectAdaptiveQuestions(
   const pool = bank
     .filter(q => q.section === section && !excluded.has(q.id))
     .sort((a,b) => (advanced ? difficultyRank(b.difficulty) - difficultyRank(a.difficulty) : difficultyRank(a.difficulty) - difficultyRank(b.difficulty)) || a.id.localeCompare(b.id));
-  if (pool.length < count) throw Error("Not enough original questions for adaptive practice.");
+  if (pool.length < count) throw Error("Not enough available questions for adaptive practice.");
   return pool.slice(0, count).map(q => q.id);
 }
 

@@ -634,7 +634,22 @@ export async function runSatBrowserAcceptance({
     // Enter the independent SAT workspace before starting a full-length exam.
     await openDigitalSatExams(student);
     await student.getByRole("button", { name: "Start 98-question practice" }).click();
+    await student.getByRole("heading",{name:"Before you begin",exact:true}).waitFor();
+    const beginExam=student.getByRole("button",{name:"Begin timed exam",exact:true});
+    assert.equal(await beginExam.isDisabled(),true,
+      "The exam timer must not start before the learner confirms the rules.");
+    await student.getByRole("checkbox",{
+      name:/I understand that the timer starts immediately/,
+    }).check();
+    await beginExam.click();
     await student.locator(".exam-active-header").waitFor();
+    await student.setViewportSize({width:390,height:844});
+    const mobileExamWidths=await student.evaluate(()=>({
+      viewport:window.innerWidth,
+      document:document.documentElement.scrollWidth,
+    }));
+    assert.ok(mobileExamWidths.document<=mobileExamWidths.viewport+2,
+      "The active exam must fit a 390px mobile viewport: "+JSON.stringify(mobileExamWidths));
     // The signed-off dedicated exam hides the normal app navigation,
     // exposes an accessible timer toggle, and opens the question map on demand.
     assert.equal(await student.locator(".sidebar").isVisible(),false);
@@ -648,6 +663,7 @@ export async function runSatBrowserAcceptance({
     assert.equal(await mapToggle.getAttribute("aria-expanded"),"true");
     await mapToggle.click();
     assert.equal(await mapToggle.getAttribute("aria-expanded"),"false");
+    await student.setViewportSize({width:1280,height:900});
     await student.waitForFunction(async () => {
       const response = await fetch("/api/workspace", {
         cache: "no-store", headers: { "X-SAT-Request": "1" },

@@ -406,7 +406,14 @@
   }
   .role-layout[data-exam-session="active"] .exam-session-footer-map{margin:0;}
   .role-layout[data-exam-session="active"] .exam-navigation-panel{
-    bottom:75px;max-height:calc(100dvh - 165px);
+    position:relative;
+    z-index:1;
+    left:auto;
+    bottom:auto;
+    transform:none;
+    width:auto;
+    max-height:min(42vh,340px);
+    margin:10px 10px 16px;
     padding:15px;
   }
   .exam-header-tool{font-size:10px;min-height:33px;padding:6px 9px;}

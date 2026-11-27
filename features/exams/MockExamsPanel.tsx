@@ -260,7 +260,7 @@ export function MockExamsPanel(props: Props) {
         })}
       </>
     );
-  if (data.activeExam || exam)
+  if (data.activeExam || (exam && !exam.result))
     return (
       <div className="exam-session-v3">
         <ExamSessionHeader

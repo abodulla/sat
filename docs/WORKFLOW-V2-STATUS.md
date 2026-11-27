@@ -182,15 +182,12 @@ explicit project approval.
   Confirm authorship or permission and add provenance tracking before any
   external/public release. This is a release gate, not an assumption that
   unverified content is licensed.
-- The earlier browser acceptance failure was caused by selectors that no
-  longer matched the current sidebar labels. Those selectors were corrected;
-  GitHub Actions run #947 passed on commit `923ee230`. The additional code
-  changes above require a fresh CI run before being considered verified.
+- Earlier browser failures exposed stale sidebar selectors and a mobile
+  question-map overlay. Both were corrected.
+- GitHub Actions run #963 passed both jobs, including TypeScript, source audit,
+  unit and integration tests, production builds, exam-bank client verification,
+  and Chromium browser acceptance. The browser flow now covers pre-start
+  confirmation, 390px active-exam layout, question-map open/close, a complete
+  compact four-module exam, calculator, graphing lab, formula reference,
+  section results, result-to-planner/practice actions, and the SAT Tutor route.
 - No merge, production deployment, or data migration was performed.
-
-- GitHub Actions run #950 passed on commit `00e9808a`. The additional numeric
-  tutor integration changes require a fresh validation run.
-
-- GitHub Actions run #956 passed unit, typecheck, source audit and build checks.
-  Its mobile browser check exposed a question-map overlay issue, which has been
-  corrected and is awaiting a fresh browser acceptance run.

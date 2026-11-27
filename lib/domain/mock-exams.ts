@@ -147,6 +147,7 @@ function selectInitialAdaptiveNumericQuestions(
   random: () => number,
 ): string[] {
   const selected: string[] = [];
+  let remainingChallengeItems = 0;
   for (const [category, count] of Object.entries(quotas)) {
     const pool = shuffleByRandom(
       bank.filter((item) => item.category === category),
@@ -161,13 +162,13 @@ function selectInitialAdaptiveNumericQuestions(
     if (
       hardToUse > challengePool.length ||
       foundationToUse < 0 ||
-      foundationPool.length - foundationToUse < count ||
-      challengePool.length - hardToUse < 1
+      foundationPool.length - foundationToUse < count
     ) {
       throw Error(
         `The adaptive numeric bank cannot preserve both foundation and challenge routes for ${category}.`,
       );
     }
+    remainingChallengeItems += challengePool.length - hardToUse;
     selected.push(
       ...shuffleByRandom(challengePool, random)
         .slice(0, hardToUse)
@@ -177,6 +178,8 @@ function selectInitialAdaptiveNumericQuestions(
         .map((item) => item.id),
     );
   }
+  if (remainingChallengeItems < 1)
+    throw Error("The adaptive numeric bank cannot preserve a challenge route after Math Module 1.");
   if (new Set(selected).size !== selected.length)
     throw Error("The initial adaptive numeric module contains duplicate questions.");
   return shuffleByRandom(selected, random);

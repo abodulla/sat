@@ -1480,7 +1480,7 @@ export async function runSatBrowserAcceptance({
       const group = student.getByRole("button", { name: groupName, exact: true });
       if (await group.getAttribute("aria-expanded") === "false") await group.click();
       await studentNav.getByRole("button", { name: destination, exact: true }).click();
-      await student.locator(".student-page-context__copy strong")
+      await student.locator(".student-page-context__copy h1")
         .getByText(destination, { exact: true }).waitFor();
       assert.equal(await student.locator("#workspace-main-content").isVisible(), true,
         destination + " must render inside the student workspace.");
@@ -1493,13 +1493,14 @@ export async function runSatBrowserAcceptance({
     }
     // Verify the parent-consent destination remains a student-controlled
     // privacy screen and settings remains reachable after all route changes.
+    await student.locator(".role-operation-page").waitFor({ state: "visible" });
     await student.getByRole("heading", { name: "Parent Connections", exact: true }).waitFor();
     await student.getByText(/parent/i).first().waitFor();
     const finalPersonalGroup = student.getByRole("button", { name: "PERSONAL", exact: true });
     if (await finalPersonalGroup.getAttribute("aria-expanded") === "false") await finalPersonalGroup.click();
     await student.getByRole("button", { name: "Profile & Settings", exact: true }).waitFor();
     await student.getByRole("button", { name: "Profile & Settings", exact: true }).click();
-    await student.locator(".student-page-context__copy strong")
+    await student.locator(".student-page-context__copy h1")
       .getByText("Profile & Settings", { exact: true }).waitFor();
 
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");

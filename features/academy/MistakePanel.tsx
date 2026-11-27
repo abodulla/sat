@@ -126,7 +126,7 @@ export function MistakePanel({
             }}>
               <option value="all">All completed work</option>
               <option value="sat-exam">Completed SAT exams</option>
-              <option value="practice">Practice Lab</option>
+              <option value="practice">Practice sessions</option>
             </select>
           </label>
           <label className="field">
@@ -170,8 +170,9 @@ export function MistakePanel({
         </div>
         {wrong.length === 0 ? (
           <Note>
-            Your notebook fills after graded Practice Lab sessions or completed
-            SAT-style exams. Finish a practice session to get your first review.
+            Your notebook fills after graded Practice Lab or numeric-entry
+            practice sessions and completed SAT-style exams. Finish a practice
+            session to get your first review.
           </Note>
         ) : filtered.length === 0 ? (
           <Note>No mistakes match these filters. Change the filters or clear them to review your completed work.</Note>
@@ -187,7 +188,7 @@ export function MistakePanel({
                     <div className="academy-row">
                       <span className="tag">{r.category}</span>
                       <small className="muted">
-                        {session.source === "sat-exam" ? "Completed SAT exam" : "Practice Lab"}
+                        {session.source === "sat-exam" ? "Completed SAT exam" : r.answerType === "numeric" ? "Numeric-entry practice" : "Practice Lab"}
                         {" · "}{r.section === "math" ? "Math" : "Reading & Writing"}
                         {" · "}{fmtDate(session.date)}
                       </small>

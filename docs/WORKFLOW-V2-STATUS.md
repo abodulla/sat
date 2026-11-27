@@ -191,3 +191,31 @@ explicit project approval.
   compact four-module exam, calculator, graphing lab, formula reference,
   section results, result-to-planner/practice actions, and the SAT Tutor route.
 - No merge, production deployment, or data migration was performed.
+
+
+## Student Workspace route audit — November 27
+
+- Source-level routing review confirms that every destination in the student
+  navigation is connected to a dedicated screen or shared SAT learning panel
+  in `WorkspacePageContent`. The exam, practice, question-bank, lessons,
+  vocabulary, methodology, mistake review, analytics, score history, planner,
+  calendar, saved questions, classrooms, assignments, teachers, messages,
+  tutor, agent, notifications, parent connections, graphing lab and settings
+  destinations are all represented.
+- `mayOpenPage` is the client navigation gate. New automated coverage now
+  iterates every student navigation destination and asserts that only the
+  student role can open it; the hidden student utilities `add-test` and
+  `daily` are checked separately. Server APIs remain the actual security
+  boundary and must continue to enforce role and ownership checks.
+- The Student Notifications screen is only partially complete: it currently
+  derives alerts from active exams, practice mistakes, planner tasks and
+  classroom assignments. Read state is component-local and is lost when the
+  screen remounts; teacher announcements and durable notification delivery
+  are not integrated. Treat persistent notification state and a complete
+  event source as an outstanding Student Workspace item.
+- Student Messages currently aggregates classroom announcements; it should
+  not be represented as a general-purpose private messaging system.
+- Route presence and source inspection do not constitute full browser
+  acceptance. Continue route-by-route desktop/mobile interaction testing,
+  empty/error/loading states, cloud persistence and account-isolation checks
+  before declaring the Student Workspace complete.

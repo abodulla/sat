@@ -346,6 +346,41 @@ try {
   });
   assert.equal(student.user.role, "student");
   assert.equal(student.user.preferredExam, "sat");
+
+  // Student notification read state is durable, account-scoped, and role-gated.
+  const emptyNotificationState = await request("/api/student/notifications", {
+    user: "student",
+  });
+  assert.deepEqual(emptyNotificationState.readIds, []);
+  await request("/api/student/notifications", { user: "guest", status: 401 });
+  await request("/api/student/notifications", {
+    method: "PUT", user: "guest", status: 401,
+    body: { action: "mark-read", id: "active-exam-fixture" },
+  });
+  const markedNotification = await request("/api/student/notifications", {
+    method: "PUT", user: "student",
+    body: { action: "mark-read", id: "active-exam-fixture" },
+  });
+  assert.deepEqual(markedNotification.readIds, ["active-exam-fixture"]);
+  const allMarkedNotifications = await request("/api/student/notifications", {
+    method: "PUT", user: "student",
+    body: {
+      action: "mark-all-read",
+      ids: ["active-exam-fixture", "assignment-fixture"],
+    },
+  });
+  assert.deepEqual(allMarkedNotifications.readIds, [
+    "active-exam-fixture", "assignment-fixture",
+  ]);
+  assert.deepEqual(
+    (await request("/api/student/notifications", { user: "student" })).readIds,
+    allMarkedNotifications.readIds,
+    "Read state must survive a separate authenticated request.",
+  );
+  await request("/api/student/notifications", {
+    method: "PUT", user: "student", status: 400,
+    body: { action: "mark-read", id: "!" },
+  });
   const initialStudentTodos=await request("/api/dashboard/student-todos",{user:"student"});
   assert.deepEqual(initialStudentTodos.todos,[]);
   const initialResults=await request("/api/dashboard/student-results",{user:"student"});

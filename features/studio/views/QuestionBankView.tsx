@@ -139,8 +139,19 @@ export function QuestionBankView({
   const handleBookmark = (q: PublicQuestion) => {
     if (!onBookmark) return;
     const expl = explanations[q.id];
-    // A bank bookmark is not a learner attempt. Keep it explicitly unanswered
-    // so it cannot be counted as a correct response in review history.
+    // Existing bookmarks can always be removed, even before this page has
+    // loaded their saved explanation into local component state.
+    if (!expl && savedQuestionIds.includes(q.id)) {
+      onBookmark({
+        id: q.id, prompt: q.prompt, passage: q.passage ?? "",
+        options: q.options ?? [], selected: -1, correct: -1,
+        isCorrect: false, explanation: "", category: q.category,
+        section: q.section,
+      });
+      return;
+    }
+    // A new bank bookmark is not a learner attempt. Keep it explicitly
+    // unanswered so it cannot be counted as a correct response.
     if (!expl) return;
     const reviewItem: ReviewItem = {
       id: q.id,

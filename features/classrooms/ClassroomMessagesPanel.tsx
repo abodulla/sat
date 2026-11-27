@@ -98,7 +98,7 @@ export function ClassroomMessagesPanel({ roomId, onToast }: Props) {
           </p>
         </div>
         <button type="button" className="btn secondary small" onClick={() => void loadInbox()} disabled={loading}>
-          <RefreshCw size={14} /> Refresh
+          <RefreshCw size={14} /> Refresh inbox
         </button>
       </header>
       {error && <p className="dash-warning" role="alert">{error}</p>}

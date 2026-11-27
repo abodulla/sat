@@ -332,18 +332,27 @@ test("adaptive routing selects new easy or hard section questions after first-mo
 });
 
 
-test("full-length adaptive routes select different unseen R&W and Math questions", () => {
+test("full-length adaptive routes preserve domain quotas while selecting different unseen questions", () => {
  const bank=JSON.parse(readFileSync(new URL("../lib/questions.json",import.meta.url),"utf8")) as Question[];
  assert.equal(bank.length,120);
- const first=createExamQuestionSets(bank,()=>0.5,"sat-adaptive");
+ const first=createMixedExamQuestionSets(bank,satExamMathInputQuestions,()=>0.5,"sat-adaptive");
  assert.deepEqual(first.map(x=>x.length),[27,0,22,0]);
  const easy=selectAdaptiveQuestions(bank,"rw",first.flat(),3,27,27);
  const hard=selectAdaptiveQuestions(bank,"rw",first.flat(),25,27,27);
  assert.notDeepEqual(easy,hard);
- const easyM=selectAdaptiveQuestions(bank,"math",[...first[0],...easy,...first[2]],3,22,22);
- const hardM=selectAdaptiveQuestions(bank,"math",[...first[0],...hard,...first[2]],20,22,22);
+ const easyM=selectAdaptiveMixedMathQuestions(
+   bank,satExamMathInputQuestions,[...first[0],...hard,...first[2]],3,22,
+ );
+ const hardM=selectAdaptiveMixedMathQuestions(
+   bank,satExamMathInputQuestions,[...first[0],...easy,...first[2]],20,22,
+ );
  assert.notDeepEqual(easyM,hardM);
- const modules=[first[0],hard,first[2],easyM].map((ids,i)=>gradeExamModule(bank,ids,{},i,10,false,"sat-adaptive"));
+ const modules=[
+   gradeExamModule(bank,first[0],{},0,10,false,"sat-adaptive"),
+   gradeExamModule(bank,hard,{},1,10,false,"sat-adaptive"),
+   gradeExamModule(bank,first[2],{},2,10,false,"sat-adaptive",satExamMathInputQuestions),
+   gradeExamModule(bank,hardM,{},3,10,false,"sat-adaptive",satExamMathInputQuestions),
+ ];
  const result=completeExam("adaptive-98","2026-10-27","2026-10-27",modules,"sat-adaptive");
  assert.equal(result.total,98);
  assert.equal(new Set(modules.flatMap(m=>m.review.map(r=>r.id))).size,98);

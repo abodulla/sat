@@ -88,7 +88,7 @@ export function MistakePanel({
           <strong>{summary.totalQuestions}</strong>
         </div>
         <div className="card">
-          <span className="muted">Weakest topic</span>
+          <span className="muted">Most missed topic</span>
           <strong style={{ fontSize: 18 }}>{topics[0] || "Not yet"}</strong>
         </div>
         <div className="card">

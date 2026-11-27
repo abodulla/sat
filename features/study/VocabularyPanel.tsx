@@ -51,7 +51,7 @@ export function VocabularyPanel({ data, onChange, onToast }: Props) {
       setView("due");
       setActiveId(null);
       setFlipped(false);
-      onToast("Original SAT vocabulary starter cards added to your workspace.");
+      onToast("SAT vocabulary starter cards added to your workspace.");
     } catch (error) {
       onToast((error as Error).message, true);
     }
@@ -176,7 +176,7 @@ export function VocabularyPanel({ data, onChange, onToast }: Props) {
             title={cards.length === 0 ? "Start your vocabulary collection" :
               due.length === 0 && view === "due" ? "All caught up for today" : "No matching cards"}
             detail={cards.length === 0
-              ? "Add the original starter deck or create a word card of your own."
+              ? "Add the starter deck or create a word card of your own."
               : due.length === 0 && view === "due"
                 ? "Your next review date is saved on each card. Select All cards to practice more."
                 : "Try another search or review filter."}

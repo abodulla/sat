@@ -36,7 +36,7 @@ export function ExamResultsOverview({result,onBack,onOpenStudentPage}:Props){
       <span><CheckCircle2 size={15}/> ASSESSMENT COMPLETE</span>
       <h2>Your practice performance</h2>
       <p>{examLabel(result.format)} · {new Date(result.completedAt).toLocaleDateString()}.
-        This result measures accuracy on original SAT Studio questions,
+        This result measures accuracy on SAT Studio practice questions,
         not an official or predicted SAT scaled score.</p>
     </header>
     <section className="exam-results-metrics" aria-label="Practice result summary">

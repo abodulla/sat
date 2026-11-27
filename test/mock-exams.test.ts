@@ -418,7 +418,7 @@ test("numeric Math answers are type-checked, safely graded, and preserved in exa
   const sets = createMixedExamQuestionSets(original, satExamMathInputQuestions, () => 0.5, "sat-practice");
   const answers: Record<string,number|string> = {};
   for (const id of sets[2]) if (satExamMathInputQuestions.some(q => q.id === id)) {
-    const q = mathInputQuestions.find(q => q.id === id)!;
+    const q = satExamMathInputQuestions.find(q => q.id === id)!;
     answers[id] = q.id === "grid-10" ? "1/4" : String(q.answer);
   }
   const reviewed = gradeExamModule(original,sets[2],answers,2,100,false,"sat-practice",satExamMathInputQuestions);

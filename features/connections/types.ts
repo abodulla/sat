@@ -9,7 +9,7 @@ export type ConsentLink={
     calendar:{day:string;scheduled:number;completed:number}[];
   };
   classrooms?:{
-    id:string;name:string;instructorId:string;instructorName:string;
+    id:string;name:string;instructorName:string;
     students:number;assignments:number;submissions:number;
     events:{id:string;title:string;startsAt:string;kind:string}[];
   }[];

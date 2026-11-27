@@ -128,7 +128,7 @@ export function ClassroomMessagesPanel({ roomId, approvedStudents, onToast }: Pr
               </button>
             ))}
           </nav>
-          <div style={{ minWidth: 0 }}>
+          <div className="classroom-messages-thread">
             <div style={{ minHeight: 220, maxHeight: 360, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: 12, border: "1px solid var(--v2-border)", borderRadius: 12, background: "var(--v2-subtle)" }} aria-live="polite">
               {messages.length === 0 ? <p style={{ color: "var(--v2-muted)", margin: "auto", textAlign: "center" }}>Start a private conversation with {selected?.studentName ?? "this student"}.</p> : messages.map((message) => (
                 <article key={message.id} style={{ alignSelf: message.senderId === selectedStudentId ? "flex-start" : "flex-end", maxWidth: "88%", background: "var(--card)", border: "1px solid var(--v2-border)", borderRadius: 12, padding: "9px 12px" }}>

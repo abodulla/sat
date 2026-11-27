@@ -84,6 +84,30 @@ test("full-length adaptive exams use distinct, difficulty-responsive numeric Mat
     .every(id => original.some(item => item.id === id && item.section === "math")));
 });
 
+test("adaptive first Math module preserves both foundation and challenge numeric routes", () => {
+  const initial = createMixedExamQuestionSets(
+    original, satExamMathInputQuestions, () => 0.5, "sat-adaptive",
+  );
+  const assigned = initial.flat();
+  const foundation = selectAdaptiveNumericMathQuestions(
+    satExamMathInputQuestions, assigned, 4, 22,
+  );
+  const challenge = selectAdaptiveNumericMathQuestions(
+    satExamMathInputQuestions, assigned, 20, 22,
+  );
+  assert.equal(foundation.length, 6);
+  assert.equal(challenge.length, 6);
+  assert.ok(foundation.every(id => /^grid-(?:0[1-9]|1[0-2])$/.test(id)));
+  const rank = (id: string) => {
+    const difficulty = satExamMathInputQuestions.find(item => item.id === id)?.difficulty;
+    return difficulty === "hard" ? 3 : difficulty === "easy" ? 1 : 2;
+  };
+  const average = (ids: string[]) => ids.reduce((sum, id) => sum + rank(id), 0) / ids.length;
+  assert.ok(average(challenge) > average(foundation));
+  assert.equal(new Set([...assigned, ...foundation]).size, assigned.length + 6);
+  assert.equal(new Set([...assigned, ...challenge]).size, assigned.length + 6);
+});
+
 test("adaptive routing tolerates hard questions in Math Module 1, avoids duplicates, and rejects undersized banks", () => {
   const alreadyAssigned = satExamMathInputQuestions.filter(q => q.difficulty === "hard")
     .slice(0, 6).map(q => q.id);

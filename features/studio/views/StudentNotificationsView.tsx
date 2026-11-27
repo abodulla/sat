@@ -188,7 +188,10 @@ export function StudentNotificationsView({
       const response = await fetch("/api/student/notifications", {
         method: "PUT",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-SAT-Request": "1",
+        },
         body: JSON.stringify(
           action === "mark-read"
             ? { action, id: ids[0] }

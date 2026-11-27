@@ -48,7 +48,7 @@ export function ClassroomsPanel(props: ClassroomsProps) {
         <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 16px 28px" }}>
           <ClassroomMessagesPanel
             roomId={room.id}
-            approvedStudents={room.members.map((member) => ({ id: member.id, name: member.name }))}
+            approvedStudents={room.members}
             onToast={props.onToast}
           />
         </div>

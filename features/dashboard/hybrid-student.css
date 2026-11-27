@@ -61,15 +61,6 @@
   z-index:1;
   max-width:620px;
 }
-.role-layout .hybrid-student-hero__copy>span {
-  display:block;
-  color:#9be6d4;
-  font-weight:850;
-  font-size:10px;
-  letter-spacing:1.3px;
-  line-height:1.4;
-  margin-bottom:9px;
-}
 .role-layout .hybrid-student-hero__copy h3 {
   font-size:clamp(22px,2.4vw,27px);
   letter-spacing:-.8px;
@@ -257,55 +248,12 @@
   color:var(--v2-muted);
   font-size:11px;
 }
-.role-layout .hybrid-quick-links {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:17px;
-}
-.role-layout .hybrid-quick-links article {
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  gap:11px;
-  border:1px solid var(--v2-border);
-  border-radius:17px;
-  padding:20px;
-  background:var(--v2-surface);
-  box-shadow:var(--v2-shadow);
-}
-.role-layout .hybrid-quick-links__icon {
-  width:42px;height:42px;
-  border-radius:12px;
-  display:grid;
-  place-items:center;
-  background:#eaf0ff;
-  color:#536ef7;
-}
-.role-layout .hybrid-quick-links__icon.is-teal {background:#e4f9f0;color:#159c70;}
-.role-layout .hybrid-quick-links__icon.is-amber {background:#fff2dc;color:#dd982f;}
-.role-layout .hybrid-quick-links h3 {font-size:16px;color:var(--v2-foreground);}
-.role-layout .hybrid-quick-links p {
-  color:var(--v2-muted);
-  font-size:12px;
-  line-height:1.55;
-  flex:1;
-}
-.role-layout[data-workspace-theme] .hybrid-soft-btn {
-  border:0;
-  background:var(--v2-selection);
-  color:var(--v2-accent);
-  font-size:11px;
-  min-height:33px;
-  padding:8px 12px;
-}
-.role-layout[data-workspace-theme] .hybrid-soft-btn:hover {filter:brightness(.98);}
 
 .role-layout[data-exam-session="active"] .sidebar,
 .role-layout[data-exam-session="active"] .topbar {display:none;}
 .role-layout[data-exam-session="active"] .content {max-width:1200px;}
 
 @media(max-width:1200px) {
-  .role-layout .hybrid-quick-links {grid-template-columns:repeat(2,minmax(0,1fr));}
   .role-layout .hybrid-student-hero__ring {margin-right:0;}
 }
 
@@ -331,7 +279,6 @@
   .role-layout .hybrid-sidebar-brand>.sidebar-desktop-close {display:none;}
   .role-layout .sidebar-close {display:block;position:absolute;right:6px;top:8px;}
   .role-layout .hybrid-student-welcome {align-items:flex-start;flex-wrap:wrap;}
-  .role-layout .hybrid-quick-links {grid-template-columns:1fr;}
 }
 
 @media(max-width:620px) {

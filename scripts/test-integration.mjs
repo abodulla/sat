@@ -1102,6 +1102,8 @@ try {
   assert.equal(centerLinks.links[0].status,"approved");
   assert.equal(centerLinks.links[0].classrooms.length,1);
   assert.equal(centerLinks.links[0].classrooms[0].id,room.id);
+  assert.ok(!("instructorId" in centerLinks.links[0].classrooms[0]),
+    "Center summaries must not expose unnecessary internal instructor identifiers.");
   assert.ok(!("members" in centerLinks.links[0].classrooms[0]),
     "Centers must not receive student rosters.");
   assert.ok(!("grades" in centerLinks.links[0].classrooms[0]),

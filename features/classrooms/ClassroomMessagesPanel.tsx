@@ -119,8 +119,8 @@ export function ClassroomMessagesPanel({ roomId, approvedStudents, onToast }: Pr
       {loading ? <p role="status">Loading conversations…</p> : conversations.length === 0 ? (
         <p style={{ color: "var(--v2-muted)" }}>There are no approved students in this classroom yet.</p>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, .7fr) minmax(0, 1.5fr)", gap: 16 }}>
-          <nav aria-label="Student conversations" style={{ display: "grid", alignContent: "start", gap: 6 }}>
+        <div className="classroom-messages-layout">
+          <nav className="classroom-messages-list" aria-label="Student conversations">
             {conversations.map((item) => (
               <button key={item.studentId} type="button" className={selectedStudentId === item.studentId ? "btn secondary" : "btn ghost"} onClick={() => setSelectedStudentId(item.studentId)} style={{ textAlign: "left", justifyContent: "space-between", minWidth: 0 }}>
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{item.studentName}</span>

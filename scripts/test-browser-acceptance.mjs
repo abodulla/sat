@@ -272,8 +272,30 @@ export async function runSatBrowserAcceptance({
     await teacher.getByRole("button", { name: "Approve " + studentName }).click();
     await teacher.getByText("No pending requests.").waitFor();
 
+    // Private messaging is a two-account workflow, not only a unit-tested API.
+    const instructorMessages=teacher.getByRole("region",{name:/Private student messages/i});
+    await instructorMessages.getByRole("heading",{name:"Private student messages"}).waitFor();
+    await instructorMessages.getByRole("button",{name:studentName,exact:true}).click();
+    const teacherMessage="Welcome to your private SAT classroom conversation.";
+    await instructorMessages.getByLabel("Write a private message").fill(teacherMessage);
+    await instructorMessages.getByRole("button",{name:"Send",exact:true}).click();
+    await instructorMessages.getByText(teacherMessage,{exact:true}).waitFor();
+
     await student.getByRole("button", { name: "Refresh", exact: true }).click();
     await openRoom(student);
+    const classroomGroup=student.getByRole("button",{name:"MY CLASSROOM",exact:true});
+    if(await classroomGroup.getAttribute("aria-expanded")==="false") await classroomGroup.click();
+    await student.getByRole("button",{name:"Messages",exact:true}).click();
+    await student.getByRole("heading",{name:"Private Messages",exact:true}).waitFor();
+    await student.getByText(teacherMessage,{exact:true}).waitFor();
+    const studentReply="Thanks. I will begin with the assigned SAT practice.";
+    await student.getByLabel("Write a private message").fill(studentReply);
+    await student.getByRole("button",{name:"Send",exact:true}).click();
+    await student.getByText(studentReply,{exact:true}).waitFor();
+    await instructorMessages.getByText(studentReply,{exact:true}).waitFor({timeout:20000});
+
+    // Notifications combine instructor announcements with learner activity,
+    // and their read state must survive a browser reload.
 
     // Notifications combine instructor announcements with learner activity,
     // and their read state must survive a browser reload.

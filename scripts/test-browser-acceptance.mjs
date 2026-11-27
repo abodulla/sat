@@ -1234,6 +1234,7 @@ export async function runSatBrowserAcceptance({
     await mathTools.waitFor();
     await mathTools.getByLabel("Calculate an expression").fill("2+2");
     assert.match(await mathTools.locator(".exam-calculation-result").innerText(),/4/);
+    await mathTools.getByRole("button",{name:"Graphing lab",exact:true}).click();
     await mathTools.getByLabel("Graph y = f(x)").fill("x^2");
     await mathTools.getByRole("img",{name:"Graph of y = x^2"}).waitFor();
     await mathTools.getByRole("button",{name:"Reference",exact:true}).click();

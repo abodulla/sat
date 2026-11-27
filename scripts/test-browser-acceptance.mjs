@@ -161,7 +161,7 @@ export async function runSatBrowserAcceptance({
         return Boolean(nav&&nav.getClientRects().length>0);
       },null,{timeout:20000,polling:200});
       if(await page.locator(".exam-active-header").isVisible())return;
-      await page.getByRole("button",{name:"Digital SAT Exams",exact:true}).click();
+      await page.getByRole("button",{name:"SAT Exams",exact:true}).click();
     }
     async function openStudentSettings(page){
       const group=page.getByRole("button",{name:"TOOLS & ACCOUNT",exact:true});

@@ -219,7 +219,7 @@ test("tutor collects reviewed practice, mock-exam and bookmark snapshots without
     },
     findSavedTutorReview(data,"numeric-review"),
   );
-  assert.ok(JSON.stringify(numericPrompt).includes('"selectedAnswer":"8"'));
+  assert.ok(numericPrompt.some(message=>message.content.includes('"selectedAnswer":"8"')));
   assert.ok(!JSON.stringify(numericPrompt).includes('"numericAnswer"'));
   assert.equal(findSavedTutorReview(data, "unattempted-question"), undefined);
   assert.equal(savedTutorReviews(data, 1).length, 1);

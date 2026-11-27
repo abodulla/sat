@@ -65,6 +65,7 @@ export function StudentMessagesView({ openClassroom, onNavigate, onToast }: Prop
         if (!controller.signal.aborted) {
           setMessages(data.thread.messages ?? []);
           setViewerId(data.viewerId ?? "");
+          setConversations((current) => current.map((item) => item.room.id === selectedRoomId ? { ...item, unreadCount: 0 } : item));
         }
       })
       .catch((cause) => {

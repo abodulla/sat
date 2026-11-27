@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   FileCheck2,
   HeartHandshake,
+  MessageCircle,
 } from "lucide-react";
 import type { Data } from "@/lib/core";
 import type { Page } from "@/features/studio/model";
@@ -24,7 +25,7 @@ type Props = {
 
 type NotificationItem = {
   id: string;
-  type: "exam" | "assignment" | "announcement" | "mistake" | "task" | "parent";
+  type: "exam" | "assignment" | "announcement" | "mistake" | "task" | "parent" | "message";
   title: string;
   description: string;
   date: string;
@@ -109,8 +110,35 @@ export function StudentNotificationsView({
         setReadIds(new Set(notificationState.readIds ?? []));
 
         const studentRooms = (classroomResponse.classrooms ?? []).filter(
-          (room) => room.role === "student" && room.status !== "pending",
+          (room) => room.role === "student" && room.status === "approved",
         );
+        const messagePreviews = await Promise.all(
+          studentRooms.map(async (room) => {
+            try {
+              const response = await fetch(
+                `/api/classrooms/${encodeURIComponent(room.id)}/messages?preview=1`,
+                { cache: "no-store", signal: abort.signal },
+              );
+              const result = await response.json();
+              if (!response.ok) return null;
+              return { room, unreadCount: Number(result.unreadCount ?? 0), lastMessage: result.thread.messages.at(-1) ?? null };
+            } catch {
+              return null;
+            }
+          }),
+        );
+        for (const preview of messagePreviews) {
+          if (!preview || preview.unreadCount < 1) continue;
+          list.push({
+            id: `private-message-${preview.room.id}-${preview.unreadCount}-${preview.lastMessage?.id ?? "new"}`,
+            type: "message",
+            title: `${preview.unreadCount} unread private message${preview.unreadCount === 1 ? "" : "s"}`,
+            description: `${preview.room.teacherName} · ${preview.room.name}`,
+            date: preview.lastMessage?.createdAt ?? "New message",
+            actionLabel: "Open messages",
+            onAction: () => onNavigate("messages"),
+          });
+        }
         const roomDetails = await Promise.all(
           studentRooms.map(async (room) => {
             try {
@@ -237,6 +265,8 @@ export function StudentNotificationsView({
         return <Calendar size={18} style={{ color: "#f59e0b" }} />;
       case "parent":
         return <HeartHandshake size={18} style={{ color: "#8b5cf6" }} />;
+      case "message":
+        return <MessageCircle size={18} style={{ color: "var(--v2-accent)" }} />;
     }
   };
 
@@ -379,7 +409,7 @@ export function StudentNotificationsView({
 
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <span style={{ fontSize: "0.8rem", color: "var(--v2-muted)" }}>
-                    {item.date === "Current session" || item.date === "Ongoing learning" || item.date === "Study planner"
+                    {item.date === "Current session" || item.date === "Ongoing learning" || item.date === "Study planner" || item.date === "New message"
                       ? item.date
                       : new Date(item.date).toLocaleDateString()}
                   </span>

@@ -43,10 +43,8 @@ export async function markStudentNotificationsRead(
         if (current && readIds.length === current.readIds.length &&
           readIds.every((id, index) => id === current.readIds[index]))
           return { result: current };
-        return {
-          result: { readIds, updatedAt: new Date().toISOString() },
-          next: { readIds, updatedAt: new Date().toISOString() },
-        };
+        const next = { readIds, updatedAt: new Date().toISOString() };
+        return { result: next, next };
       },
       (previous, next) => previous === null
         ? kvSetNX(key(userId), next)

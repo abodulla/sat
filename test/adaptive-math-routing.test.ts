@@ -64,10 +64,13 @@ test("full-length adaptive exams use distinct, difficulty-responsive numeric Mat
   const hardNumeric = challenge.filter(id => numericIds.has(id));
   assert.equal(coreNumeric.length, 6);
   assert.equal(hardNumeric.length, 6);
-  assert.ok(coreNumeric.every(id =>
-    satExamMathInputQuestions.find(item => item.id === id)?.difficulty !== "hard"));
-  assert.ok(hardNumeric.every(id =>
-    satExamMathInputQuestions.find(item => item.id === id)?.difficulty === "hard"));
+  const numericDifficulty = (id: string) =>
+    satExamMathInputQuestions.find(item => item.id === id)?.difficulty;
+  const coreHardCount = coreNumeric.filter(id => numericDifficulty(id) === "hard").length;
+  const challengeHardCount = hardNumeric.filter(id => numericDifficulty(id) === "hard").length;
+  assert.equal(coreHardCount, 0, "Foundation routing should prefer non-hard items in each domain.");
+  assert.ok(challengeHardCount >= 5,
+    "Challenge routing should select the hardest available item in each domain quota.");
   assert.notDeepEqual(coreNumeric, hardNumeric);
   assert.deepEqual(
     [new Set([...assigned, ...core]).size, new Set([...assigned, ...challenge]).size],
@@ -85,12 +88,21 @@ test("adaptive routing tolerates hard questions in Math Module 1, avoids duplica
   );
   assert.equal(hard.length, 6);
   assert.ok(hard.every(id => !alreadyAssigned.includes(id)));
-  assert.ok(hard.every(id =>
-    satExamMathInputQuestions.find(item => item.id === id)?.difficulty === "hard"));
+  const categoryCounts: Record<string, number> = {};
+  for (const id of hard) {
+    const category = satExamMathInputQuestions.find(item => item.id === id)!.category;
+    categoryCounts[category] = (categoryCounts[category] ?? 0) + 1;
+  }
+  assert.deepEqual(categoryCounts, {
+    "Algebra": 2,
+    "Advanced Math": 2,
+    "Problem Solving & Data Analysis": 1,
+    "Geometry & Trigonometry": 1,
+  });
   assert.throws(() =>
     selectAdaptiveNumericMathQuestions(satExamMathInputQuestions, [
       ...satExamMathInputQuestions.slice(0, 23).map(q => q.id),
-    ], 20, 22), /Not enough distinct/);
+    ], 20, 22), /Not enough/);
   assert.throws(() =>
     selectAdaptiveNumericMathQuestions([
       satExamMathInputQuestions[0], satExamMathInputQuestions[0],

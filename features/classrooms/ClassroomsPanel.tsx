@@ -46,7 +46,11 @@ export function ClassroomsPanel(props: ClassroomsProps) {
         focusSection={classroomFocus?.roomId===room.id?classroomFocus.section:undefined} />
       {room.role === "teacher" && (
         <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 16px 28px" }}>
-          <ClassroomMessagesPanel roomId={room.id} onToast={props.onToast} />
+          <ClassroomMessagesPanel
+            roomId={room.id}
+            approvedStudents={room.members.map((member) => ({ id: member.id, name: member.name }))}
+            onToast={props.onToast}
+          />
         </div>
       )}
     </>

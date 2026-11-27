@@ -362,6 +362,22 @@ try {
     body: { action: "mark-read", id: "active-exam-fixture" },
   });
   assert.deepEqual(markedNotification.readIds, ["active-exam-fixture"]);
+  await Promise.all([
+    request("/api/student/notifications", {
+      method: "PUT", user: "student",
+      body: { action: "mark-read", id: "parallel-read-one" },
+    }),
+    request("/api/student/notifications", {
+      method: "PUT", user: "student",
+      body: { action: "mark-read", id: "parallel-read-two" },
+    }),
+  ]);
+  const afterParallelReads = await request("/api/student/notifications", {
+    user: "student",
+  });
+  assert.ok(afterParallelReads.readIds.includes("parallel-read-one"));
+  assert.ok(afterParallelReads.readIds.includes("parallel-read-two"),
+    "Concurrent read updates must not overwrite each other.");
   const allMarkedNotifications = await request("/api/student/notifications", {
     method: "PUT", user: "student",
     body: {

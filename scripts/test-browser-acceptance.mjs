@@ -1196,6 +1196,83 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("region",{name:"Scheduled exam break"}).waitFor({timeout:20000});
     await student.getByRole("heading",{name:"10-minute break before Math"}).waitFor();
 
+    // Discard this test-only full-length attempt, then exercise all four
+    // compact modules, Math utilities, the result screen and learning handoffs.
+    student.once("dialog",dialog=>{void dialog.accept();});
+    await student.getByRole("button",{name:"Discard this attempt",exact:true}).click();
+    const startCompact=student.getByRole("button",{name:"Start timed mock",exact:true});
+    await startCompact.waitFor();
+    await startCompact.click();
+    await student.getByRole("heading",{name:"Before you begin",exact:true}).waitFor();
+    const beginCompact=student.getByRole("button",{name:"Begin timed exam",exact:true});
+    await student.getByRole("checkbox",{
+      name:/I understand that the timer starts immediately/,
+    }).check();
+    await beginCompact.click();
+    await student.locator(".exam-active-header").waitFor();
+
+    const submitCompactModule=async(finalModule=false)=>{
+      await student.getByRole("button",{
+        name:finalModule?"Finish exam":"Submit module",exact:true,
+      }).click();
+      const checkpoint=student.getByRole("region",{name:"Review module before submission"});
+      await checkpoint.waitFor();
+      await checkpoint.getByRole("button",{
+        name:finalModule?"Confirm finish exam":"Confirm submit module",exact:true,
+      }).click();
+    };
+    await submitCompactModule();
+    await student.locator(".exam-session-statusline__module")
+      .filter({hasText:"Reading & Writing · Module 2"}).waitFor();
+    await submitCompactModule();
+    await student.locator(".exam-session-statusline__module")
+      .filter({hasText:"Math · Module 1"}).waitFor();
+
+    // Exercise the in-exam calculator, graph and reference sheet.
+    await student.getByRole("button",{name:"Calculator",exact:true}).click();
+    const mathTools=student.getByRole("dialog",{name:"SAT Studio Math tools"});
+    await mathTools.waitFor();
+    await mathTools.getByLabel("Calculate an expression").fill("2+2");
+    assert.match(await mathTools.locator(".exam-calculation-result").innerText(),/4/);
+    await mathTools.getByLabel("Graph y = f(x)").fill("x^2");
+    await mathTools.getByRole("img",{name:"Graph of y = x^2"}).waitFor();
+    await mathTools.getByRole("button",{name:"Reference",exact:true}).click();
+    await mathTools.getByRole("heading",{name:"Common Math formulas",exact:true}).waitFor();
+    await mathTools.getByRole("button",{name:"Close Math tools"}).click();
+
+    await submitCompactModule();
+    await student.locator(".exam-session-statusline__module")
+      .filter({hasText:"Math · Module 2"}).waitFor();
+    await submitCompactModule(true);
+    await student.getByRole("heading",{name:"Your practice performance",exact:true}).waitFor();
+    await student.getByRole("heading",{name:"Section performance",exact:true}).waitFor();
+    assert.match(await student.locator(".exam-results-section-breakdown").innerText(),/Reading & Writing/);
+    assert.match(await student.locator(".exam-results-section-breakdown").innerText(),/Math/);
+
+    // The result can return to the catalog without showing a stale empty session.
+    await student.getByRole("button",{name:"Back to exam catalog",exact:true}).click();
+    await student.getByRole("button",{name:"Start timed mock",exact:true}).waitFor();
+
+    const openLatestResult=async()=>{
+      await openDigitalSatExams(student);
+      await student.getByRole("button",{name:/Review results/}).first().click();
+      await student.getByRole("heading",{name:"Section performance",exact:true}).waitFor();
+    };
+    await openLatestResult();
+    const addStudyTask=student.getByRole("button",{name:"Add to study plan",exact:true}).first();
+    await addStudyTask.waitFor();
+    await addStudyTask.click();
+    await student.getByRole("heading",{name:"Your smarter study plan",exact:true}).waitFor();
+    await student.getByText(/Review .* after SAT exam/).waitFor();
+
+    await openLatestResult();
+    await student.getByRole("button",{name:"Practice this skill",exact:true}).first().click();
+    await student.getByRole("heading",{name:"Practice in progress",exact:true}).waitFor();
+
+    await openLatestResult();
+    await student.getByRole("button",{name:"Ask SAT Study Tutor",exact:true}).click();
+    await student.getByRole("heading",{name:"SAT Tutor",exact:true}).waitFor();
+
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
     console.log("PASS: Chromium classroom workflows, exam recovery, review checkpoint, and timed module transition.");
   } finally {

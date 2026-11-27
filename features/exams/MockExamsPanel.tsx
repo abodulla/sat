@@ -22,6 +22,8 @@ import { ExamJourney } from "./ExamJourney";
 import { ExamResultsOverview,type StudentNextPage } from "./ExamResultsOverview";
 import { ExamMathToolbox, type ExamToolTab } from "./ExamMathToolbox";
 import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
+import { ExamLaunchPanel } from "./ExamLaunchPanel";
+import type { ExamFormat } from "@/lib/domain/exam-types";
 import { MathResponsePanel } from "./MathResponsePanel";
 import { examFocusReport,filteredExamReview,type ExamReviewFilter } from "@/lib/domain/exam-insights";
 import { isAnsweredExamQuestion,unansweredExamQuestionIndexes,nextExamReviewIndex } from "@/lib/domain/exam-answer-progress";
@@ -46,6 +48,7 @@ export function MockExamsPanel(props: Props) {
   const [navigatorOpen,setNavigatorOpen]=useState(false);
   const [clockVisible,setClockVisible]=useState(true);
   const [mathTool,setMathTool]=useState<ExamToolTab|null>(null);
+  const [launchFormat,setLaunchFormat]=useState<ExamFormat|null>(null);
   const [showInstructions,setShowInstructions]=useState(false);
   const [submissionReviewKey,setSubmissionReviewKey]=useState<string|null>(null);
   const submissionHeading=useRef<HTMLHeadingElement>(null);
@@ -257,7 +260,7 @@ export function MockExamsPanel(props: Props) {
         })}
       </>
     );
-  if (data.activeExam)
+  if (data.activeExam || exam)
     return (
       <div className="exam-session-v3">
         <ExamSessionHeader
@@ -657,6 +660,22 @@ export function MockExamsPanel(props: Props) {
         )}
       </div>
     );
+  if (launchFormat)
+    return (
+      <>
+        <Head
+          title="Exam readiness"
+          description="Review the module schedule and exam rules before the timer starts."
+        />
+        {error && <div className="notice" role="alert">{error}</div>}
+        <ExamLaunchPanel
+          format={launchFormat}
+          busy={busy}
+          onCancel={() => setLaunchFormat(null)}
+          onStart={() => void controller.start(launchFormat)}
+        />
+      </>
+    );
   return (
     <>
       <Head
@@ -697,7 +716,7 @@ export function MockExamsPanel(props: Props) {
           SAT scoring. New attempts contain six numeric-entry Math questions per module. Both the multiple-choice and numeric-entry Math difficulty routes respond to Math Module 1 accuracy.
         </p>
         <button className="btn primary" disabled={busy}
-          onClick={() => void controller.start("sat-adaptive")}>
+          onClick={() => setLaunchFormat("sat-adaptive")}>
           <Play size={16} />
           {busy ? "Preparing adaptive exam…" : "Start 98-question adaptive practice"}
         </button>
@@ -725,7 +744,7 @@ export function MockExamsPanel(props: Props) {
         <button
           className="btn primary"
           disabled={busy}
-          onClick={() => void controller.start("sat-practice")}
+          onClick={() => setLaunchFormat("sat-practice")}
         >
           <Play size={16} />
           {busy ? "Preparing SAT-length practice…" : "Start 98-question practice"}
@@ -762,7 +781,7 @@ export function MockExamsPanel(props: Props) {
         <button
           className="btn primary"
           disabled={busy}
-          onClick={() => void controller.start()}
+          onClick={() => setLaunchFormat("compact")}
         >
           <Play size={16} />
           {busy ? "Preparing exam…" : "Start timed mock"}
@@ -786,7 +805,7 @@ export function MockExamsPanel(props: Props) {
           adaptive routing or score calibration.
         </p>
         <button className="btn secondary" disabled={busy}
-          onClick={() => void controller.start("adaptive-practice")}>
+          onClick={() => setLaunchFormat("adaptive-practice")}>
           <Play size={16} />
           {busy ? "Preparing adaptive practice…" : "Start adaptive practice"}
         </button>

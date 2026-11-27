@@ -60,46 +60,6 @@
 .role-layout.role-student:not([data-exam-session="active"]) .content{
   display:block;
 }
-.role-layout.role-student:not([data-exam-session="active"]) .student-page-context{
-  display:flex;align-items:center;justify-content:space-between;
-  gap:22px;flex-wrap:wrap;
-  margin-bottom:23px;padding:18px clamp(17px,2vw,23px);
-  border:1px solid var(--v2-border);
-  border-radius:14px;
-  background:linear-gradient(112deg,var(--v2-surface) 35%,var(--v2-selection));
-  color:var(--v2-foreground);
-}
-.student-page-context__copy{display:grid;gap:5px;min-width:0;flex:1 1 320px;}
-.student-page-context__copy>span{
-  display:flex;align-items:center;gap:7px;
-  color:var(--v2-accent);font-size:10px;
-  letter-spacing:1.2px;font-weight:850;
-}
-.student-page-context__copy>h1{
-  color:var(--v2-foreground);font-size:17px;
-  line-height:1.3;font-weight:820;letter-spacing:-.25px;
-}
-.student-page-context__copy>p{
-  color:var(--v2-muted);font-size:12px;line-height:1.6;
-  max-width:660px;
-}
-.student-page-context__links{
-  display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;
-}
-.student-page-context__links button{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  padding:9px 11px;min-height:37px;
-  border-radius:9px;font-size:11px;font-weight:760;
-  color:var(--v2-accent);background:var(--v2-surface);
-  border:1px solid var(--v2-border);white-space:nowrap;
-}
-.student-page-context__links button:hover{
-  color:var(--v2-foreground);border-color:var(--v2-accent);
-  background:var(--v2-selection);
-}
-.student-page-context__links button:focus-visible{
-  outline:3px solid var(--v2-accent);outline-offset:2px;
-}
 /* Rich educational surfaces should read as one coherent product. */
 .role-layout.role-student:not([data-exam-session="active"]) .content>.section-head{
   margin-bottom:22px;

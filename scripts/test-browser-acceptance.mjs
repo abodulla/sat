@@ -1267,7 +1267,7 @@ export async function runSatBrowserAcceptance({
 
     await openLatestResult();
     await student.getByRole("button",{name:"Practice this skill",exact:true}).first().click();
-    await student.getByRole("heading",{name:"Practice in progress",exact:true}).waitFor();
+    await student.getByRole("heading",{name:"Build your next breakthrough",exact:true}).waitFor();
 
     await openLatestResult();
     await student.getByRole("button",{name:"Ask SAT Study Tutor",exact:true}).click();

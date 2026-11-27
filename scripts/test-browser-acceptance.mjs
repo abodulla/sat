@@ -1493,8 +1493,8 @@ export async function runSatBrowserAcceptance({
     }
     // Verify the parent-consent destination remains a student-controlled
     // privacy screen and settings remains reachable after all route changes.
-    await student.locator(".role-operation-page").waitFor({ state: "visible" });
-    await student.getByRole("heading", { name: "Parent Connections", exact: true }).waitFor();
+    await student.locator(".role-operation-page .role-operation-header").waitFor({ state: "visible" });
+    await student.locator(".student-page-context h1").getByText("Parent Connections", { exact: true }).waitFor();
     await student.getByText(/parent/i).first().waitFor();
     const finalPersonalGroup = student.getByRole("button", { name: "PERSONAL", exact: true });
     if (await finalPersonalGroup.getAttribute("aria-expanded") === "false") await finalPersonalGroup.click();

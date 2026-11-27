@@ -275,6 +275,26 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("button", { name: "Refresh", exact: true }).click();
     await openRoom(student);
 
+    // Notifications combine instructor announcements with learner activity,
+    // and their read state must survive a browser reload.
+    const personalGroup = student.getByRole("button", { name: "PERSONAL", exact: true });
+    if (await personalGroup.getAttribute("aria-expanded") === "false")
+      await personalGroup.click();
+    await student.getByRole("button", { name: "Notifications", exact: true }).click();
+    await student.getByRole("heading", { name: "Notifications Center", exact: true }).waitFor();
+    await student.getByText("Reading check-in", { exact: true }).waitFor();
+    await student.getByRole("button", { name: "Mark all read" }).click();
+    await student.getByRole("button", { name: /Unread \(0\)/ }).waitFor();
+    await student.reload({ waitUntil: "domcontentloaded" });
+    const reopenedPersonalGroup = student.getByRole("button", { name: "PERSONAL", exact: true });
+    if (await reopenedPersonalGroup.getAttribute("aria-expanded") === "false")
+      await reopenedPersonalGroup.click();
+    await student.getByRole("button", { name: "Notifications", exact: true }).click();
+    await student.getByRole("heading", { name: "Notifications Center", exact: true }).waitFor();
+    await student.getByRole("button", { name: /Unread \(0\)/ }).waitFor();
+    await student.getByRole("button", { name: /Unread \(0\)/ }).click();
+    await student.getByRole("heading", { name: "You're all caught up!", exact: true }).waitFor();
+
     // Dashboard action must open the exact authorized classroom assignment.
     await studentNav.getByRole("button",{name:"Overview",exact:true}).click();
     await student.getByRole("heading",{name:"My classroom assignments"}).waitFor();

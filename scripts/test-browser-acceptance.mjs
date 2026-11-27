@@ -164,9 +164,9 @@ export async function runSatBrowserAcceptance({
       await page.getByRole("button",{name:"SAT Exams",exact:true}).click();
     }
     async function openStudentSettings(page){
-      const group=page.getByRole("button",{name:"TOOLS & ACCOUNT",exact:true});
+      const group=page.getByRole("button",{name:"PERSONAL",exact:true});
       if(await group.getAttribute("aria-expanded")==="false")await group.click();
-      await page.getByRole("button",{name:"Settings",exact:true}).click();
+      await page.getByRole("button",{name:"Profile & Settings",exact:true}).click();
     }
     const teacher = await openAccount(teacherCookie);
     const admin = await openAccount(adminCookie,"admin");

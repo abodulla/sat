@@ -197,7 +197,9 @@ export function StudentNotificationsView({
         error?: string;
       };
       if (!response.ok) throw new Error(result.error ?? "Could not save notification status.");
-      setReadIds(new Set(result.readIds ?? []));
+      setReadIds((previous) =>
+        new Set([...previous, ...(result.readIds ?? [])]),
+      );
     } catch (error) {
       setStateError(
         error instanceof Error ? error.message : "Could not save notification status.",

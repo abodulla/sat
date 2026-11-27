@@ -145,3 +145,36 @@
   .role-layout .role-operation-row,
   .role-layout .role-operation-assignment {transition:none;}
 }
+
+/* Student private classroom messages */
+.student-private-messages-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .72fr) minmax(0, 1.5fr);
+  gap: 16px;
+}
+.student-private-messages-list {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.student-private-messages-list > button {
+  min-width: 0;
+}
+.student-private-messages-thread {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .student-private-messages-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .student-private-messages-list {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .student-private-messages-list > button {
+    flex: 0 0 auto;
+    max-width: min(78vw, 260px);
+  }
+}

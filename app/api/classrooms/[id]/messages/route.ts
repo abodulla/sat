@@ -31,7 +31,8 @@ export async function GET(
     if (user.role === "instructor" && !studentId) {
       return json({ conversations: await listClassroomMessageThreads(id, user) });
     }
-    const result = await getClassroomMessageThread(id, user, studentId);
+    const preview = request.nextUrl.searchParams.get("preview") === "1";
+    const result = await getClassroomMessageThread(id, user, studentId, !preview);
     return json(result);
   } catch (error) {
     return errorResponse(error);

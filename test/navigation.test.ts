@@ -206,3 +206,28 @@ test("account roles cannot navigate to other roles' operation screens", () => {
   assert.equal(mayOpenPage("instructor", "student-assignments"), false);
   assert.equal(mayOpenPage("admin", "student-assignments"), false);
 });
+
+
+test("every student workspace destination is navigable only by students", () => {
+  const studentPages = navigationForRole("student").flatMap((group) =>
+    group.items.map((item) => item.id),
+  );
+
+  assert.ok(studentPages.length > 0);
+  for (const page of studentPages) {
+    assert.equal(mayOpenPage("student", page), true, `student cannot open ${page}`);
+    assert.equal(mayOpenPage("instructor", page), false, `instructor can open student page ${page}`);
+    assert.equal(mayOpenPage("parent", page), false, `parent can open student page ${page}`);
+    assert.equal(mayOpenPage("center", page), false, `center can open student page ${page}`);
+    assert.equal(mayOpenPage("admin", page), false, `admin can open student page ${page}`);
+  }
+});
+
+test("student-only utility destinations remain available without appearing in navigation", () => {
+  for (const page of ["add-test", "daily"] as const) {
+    assert.equal(mayOpenPage("student", page), true);
+    for (const role of ["instructor", "parent", "center", "admin"] as const) {
+      assert.equal(mayOpenPage(role, page), false);
+    }
+  }
+});

@@ -12,6 +12,14 @@ test("SAT is the only supported full-exam blueprint", () => {
   assert.equal(coverage.questionCountReady, false);
   assert.deepEqual(coverage.required, { rw: 54, math: 44 });
   assert.deepEqual(coverage.requiredMathTypes, { multipleChoice: 32, numeric: 12 });
+  assert.deepEqual(
+    sat.domainTargets?.map(section => section.domains.reduce((sum, domain) => sum + domain.questions, 0)),
+    [54, 44],
+  );
+  assert.deepEqual(
+    sat.domainTargets?.[1].domains.map(domain => domain.questions),
+    [16, 15, 7, 6],
+  );
 });
 
 test("SAT coverage checks multiple-choice and numeric Math banks independently", () => {

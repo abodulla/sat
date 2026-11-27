@@ -1,4 +1,5 @@
 import type { Section } from "./types.ts";
+import { SAT_FULL_EXAM_DOMAIN_TARGETS } from "./sat-domain-blueprint.ts";
 
 export type ExamName = "sat";
 
@@ -8,6 +9,7 @@ export interface ExamBlueprint {
   description: string;
   adaptive: boolean;
   sourceUrl: string;
+  domainTargets?: typeof SAT_FULL_EXAM_DOMAIN_TARGETS;
   modules: readonly {
     title: string;
     section: Section;
@@ -26,6 +28,7 @@ export const EXAM_BLUEPRINTS: readonly ExamBlueprint[] = [
     description:
       "The official SAT has adaptive second modules and includes Math student-produced responses. SAT Studio provides independently written SAT-style practice with adaptive-difficulty second modules and Math numeric responses. It does not reproduce College Board adaptive routing or offer calibrated official SAT scores.",
     sourceUrl: "https://satsuite.collegeboard.org/sat/whats-on-the-test/structure",
+    domainTargets: SAT_FULL_EXAM_DOMAIN_TARGETS,
     modules: [
       {
         title: "Reading & Writing 1",

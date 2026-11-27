@@ -62,6 +62,34 @@ export function ExamBlueprintPanel() {
                 )}
               </div>
             ))}
+            {plan.domainTargets && (
+              <section className="exam-blueprint-domains" aria-label="SAT content-domain targets">
+                <strong>Content-domain targets per full attempt</strong>
+                <div className="exam-blueprint-domain-grid">
+                  {plan.domainTargets.map((section) => (
+                    <div className="exam-blueprint-domain-card" key={section.section}>
+                      <div className="exam-blueprint-domain-heading">
+                        <h5>{section.title}</h5>
+                        <span>{section.domains.reduce((sum, domain) => sum + domain.questions, 0)} questions</span>
+                      </div>
+                      {section.domains.map((domain) => (
+                        <div className="exam-blueprint-domain-row" key={domain.category}>
+                          <span>{domain.category}</span>
+                          <strong>{domain.questions} · {domain.percentage}%</strong>
+                        </div>
+                      ))}
+                      <a href={section.sourceUrl} target="_blank" rel="noopener noreferrer">
+                        College Board domain specifications
+                      </a>
+                    </div>
+                  ))}
+                </div>
+                <p className="muted">
+                  Whole-question targets are rounded to fit the 98-question structure.
+                  SAT Studio uses these targets to balance each full-length attempt.
+                </p>
+              </section>
+            )}
             <div className="exam-blueprint-coverage" aria-label="Current original question coverage">
               <strong>Question coverage for one complete attempt</strong>
               <p>

@@ -1492,15 +1492,15 @@ export async function runSatBrowserAcceptance({
       assert.ok(routeWidth.document <= routeWidth.viewport + 2,
         destination + " must not create horizontal page overflow: " + JSON.stringify(routeWidth));
     }
-    // Verify the parent-consent destination remains a student-controlled
-    // privacy screen and settings remains reachable after all route changes.
+    // Re-open the consent screen after the route sweep so its privacy
+    // controls are checked while that screen is actually active.
+    const finalPersonalGroup = student.getByRole("button", { name: "PERSONAL", exact: true });
+    if (await finalPersonalGroup.getAttribute("aria-expanded") === "false") await finalPersonalGroup.click();
+    await studentNav.getByRole("button", { name: "Parent Connections", exact: true }).click();
     await student.locator(".role-operation-page .role-operation-header").waitFor({ state: "visible" });
     await student.getByRole("heading", { name: "Parent Connections", exact: true }).waitFor();
     await student.getByText(/parent/i).first().waitFor();
-    const finalPersonalGroup = student.getByRole("button", { name: "PERSONAL", exact: true });
-    if (await finalPersonalGroup.getAttribute("aria-expanded") === "false") await finalPersonalGroup.click();
-    await student.getByRole("button", { name: "Profile & Settings", exact: true }).waitFor();
-    await student.getByRole("button", { name: "Profile & Settings", exact: true }).click();
+    await studentNav.getByRole("button", { name: "Profile & Settings", exact: true }).click();
     await student.getByRole("heading", { name: "Your workspace settings", exact: true }).waitFor();
 
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");

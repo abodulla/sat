@@ -467,6 +467,11 @@ export function QuestionBankView({
                     </div>
                   </div>
 
+                  {q.passage && (
+                    <p className="passage" style={{ whiteSpace: "pre-wrap" }}>
+                      {q.passage}
+                    </p>
+                  )}
                   <div
                     style={{
                       fontSize: "0.96rem",

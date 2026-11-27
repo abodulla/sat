@@ -314,9 +314,7 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("button",{name:"Messages",exact:true}).click();
     await student.getByRole("article").getByText(teacherFollowup,{exact:true}).waitFor();
 
-    // Notifications combine instructor announcements with learner activity,
-    // and their read state must survive a browser reload.
-    const personalGroup = student.getByRole("button", { name: "PERSONAL", exact: true });
+    // Reopen notifications after verifying the private thread survives reload.
     if (await personalGroup.getAttribute("aria-expanded") === "false")
       await personalGroup.click();
     await student.getByRole("button", { name: "Notifications", exact: true }).click();

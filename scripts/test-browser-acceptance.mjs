@@ -1270,8 +1270,8 @@ export async function runSatBrowserAcceptance({
     await submitFullLengthModule(true);
     await student.getByRole("heading",{name:"Your practice performance",exact:true}).waitFor();
     await student.getByRole("heading",{name:"Section performance",exact:true}).waitFor();
-    assert.match(await student.locator(".exam-results-metric").first().innerText(),/\\/98/);
-    await student.getByText(/Student-produced Math responses:\\s*\\d+\\/12 correct/).waitFor();
+    assert.match(await student.locator(".exam-results-metric").first().innerText(),/\/98/);
+    await student.getByText(/Student-produced Math responses:\s*\d+\/12 correct/).waitFor();
 
     // Continue with a compact exam to cover the shorter flow, Math tools,
     // results navigation and learning handoffs.

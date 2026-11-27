@@ -29,11 +29,11 @@ export async function GET(
     if (!/^[a-f\d-]{36}$/i.test(id)) return fail("Invalid classroom.", 400);
     const studentId = request.nextUrl.searchParams.get("studentId") ?? undefined;
     if (user.role === "instructor" && !studentId) {
-      return json({ conversations: await listClassroomMessageThreads(id, user) });
+      return json({ conversations: await listClassroomMessageThreads(id, user), viewerId: user.id });
     }
     const preview = request.nextUrl.searchParams.get("preview") === "1";
     const result = await getClassroomMessageThread(id, user, studentId, !preview);
-    return json(result);
+    return json({ ...result, viewerId: user.id });
   } catch (error) {
     return errorResponse(error);
   }

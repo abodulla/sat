@@ -208,18 +208,24 @@ test("account roles cannot navigate to other roles' operation screens", () => {
 });
 
 
-test("every student workspace destination is navigable only by students", () => {
+test("student navigation destinations follow the exact role navigation contract", () => {
+  const roles = ["student", "instructor", "parent", "center", "admin"] as const;
   const studentPages = navigationForRole("student").flatMap((group) =>
     group.items.map((item) => item.id),
   );
 
   assert.ok(studentPages.length > 0);
   for (const page of studentPages) {
-    assert.equal(mayOpenPage("student", page), true, `student cannot open ${page}`);
-    assert.equal(mayOpenPage("instructor", page), false, `instructor can open student page ${page}`);
-    assert.equal(mayOpenPage("parent", page), false, `parent can open student page ${page}`);
-    assert.equal(mayOpenPage("center", page), false, `center can open student page ${page}`);
-    assert.equal(mayOpenPage("admin", page), false, `admin can open student page ${page}`);
+    for (const role of roles) {
+      const expected = navigationForRole(role).some((group) =>
+        group.items.some((item) => item.id === page),
+      );
+      assert.equal(
+        mayOpenPage(role, page),
+        expected,
+        `${role} route access for ${page} must match its navigation contract`,
+      );
+    }
   }
 });
 

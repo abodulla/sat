@@ -1002,6 +1002,29 @@ export async function runSatBrowserAcceptance({
     assert.match(await restorePage.getByLabel("Give the agent a goal").inputValue(),
       /completed-practice-miss-1/,
       "Agent should investigate the exact reviewed mistake, not an unrelated score.");
+    await restoreNav.getByRole("button",{name:"Question Bank",exact:true}).click();
+    await restorePage.getByRole("heading",{name:"Question Bank Explorer",exact:true}).waitFor();
+    await restorePage.getByRole("button",{name:"Load more questions",exact:true}).waitFor();
+    const loadedQuestionMetric=restorePage.locator(".role-operation-metrics .card").first().locator("strong");
+    await restorePage.waitForFunction(()=>{
+      const count=document.querySelector(".role-operation-metrics .card strong")?.textContent;
+      return Number(count)===27;
+    },null,{timeout:15000,polling:150});
+    const firstQuestionIds=await restorePage.locator(".role-operation-page article.card").evaluateAll(articles=>
+      articles.map(article=>article.textContent?.match(/ID:\s*([A-Za-z0-9_-]+)/)?.[1]??""));
+    assert.equal(firstQuestionIds.length,27);
+    await restorePage.getByRole("button",{name:"Load more questions",exact:true}).click();
+    await restorePage.waitForFunction(()=>{
+      const count=document.querySelector(".role-operation-metrics .card strong")?.textContent;
+      return Number(count)===54;
+    },null,{timeout:20000,polling:150});
+    const allLoadedQuestionIds=await restorePage.locator(".role-operation-page article.card").evaluateAll(articles=>
+      articles.map(article=>article.textContent?.match(/ID:\s*([A-Za-z0-9_-]+)/)?.[1]??""));
+    assert.equal(allLoadedQuestionIds.length,54);
+    assert.equal(new Set(allLoadedQuestionIds).size,54,
+      "Loading another question-bank page must not repeat questions.");
+    assert.ok(firstQuestionIds.every(id=>allLoadedQuestionIds.includes(id)));
+    assert.equal(await loadedQuestionMetric.innerText(),"54");
     await openStudentSettings(restorePage);
 
     // The direct cloud recovery UI must preview the actual verified daily

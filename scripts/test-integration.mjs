@@ -1895,6 +1895,15 @@ try {
   assert.ok(allTopic.questions.length >= 5);
   assert.ok(allTopic.questions.every(question =>
     !("correct" in question) && !("explanation" in question)));
+  const bankPageOne = await request("/api/questions?section=all&category=all&count=27");
+  assert.equal(bankPageOne.questions.length,27);
+  const bankPageOneIds=bankPageOne.questions.map(question=>question.id);
+  const bankPageTwo = await request("/api/questions?section=all&category=all&count=27&freshOnly=1&exclude="+
+    bankPageOneIds.join(","));
+  assert.equal(bankPageTwo.questions.length,27,
+    "The public question API must accept a complete first-page exclusion list.");
+  assert.ok(bankPageTwo.questions.every(question=>!bankPageOneIds.includes(question.id)),
+    "Paged question-bank results must not repeat previously loaded questions.");
   const excludedSome = allTopic.questions.slice(0,2).map(q=>q.id);
   const freshOnly = await request(practiceQuery + "&freshOnly=1&exclude=" +
     excludedSome.join(","));

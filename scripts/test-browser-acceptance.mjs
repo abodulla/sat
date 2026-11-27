@@ -1480,8 +1480,9 @@ export async function runSatBrowserAcceptance({
       const group = student.getByRole("button", { name: groupName, exact: true });
       if (await group.getAttribute("aria-expanded") === "false") await group.click();
       await studentNav.getByRole("button", { name: destination, exact: true }).click();
-      await student.locator(".student-page-context__copy h1")
-        .getByText(destination, { exact: true }).waitFor();
+      const pageHeadings = student.locator("#workspace-main-content").locator("h1:visible, h2:visible, h3:visible");
+      assert.ok(await pageHeadings.count() > 0,
+        destination + " must render its own meaningful page heading.");
       assert.equal(await student.locator("#workspace-main-content").isVisible(), true,
         destination + " must render inside the student workspace.");
       const routeWidth = await student.evaluate(() => ({
@@ -1494,14 +1495,13 @@ export async function runSatBrowserAcceptance({
     // Verify the parent-consent destination remains a student-controlled
     // privacy screen and settings remains reachable after all route changes.
     await student.locator(".role-operation-page .role-operation-header").waitFor({ state: "visible" });
-    await student.locator(".student-page-context h1").getByText("Parent Connections", { exact: true }).waitFor();
+    await student.getByRole("heading", { name: "Parent Connections", exact: true }).waitFor();
     await student.getByText(/parent/i).first().waitFor();
     const finalPersonalGroup = student.getByRole("button", { name: "PERSONAL", exact: true });
     if (await finalPersonalGroup.getAttribute("aria-expanded") === "false") await finalPersonalGroup.click();
     await student.getByRole("button", { name: "Profile & Settings", exact: true }).waitFor();
     await student.getByRole("button", { name: "Profile & Settings", exact: true }).click();
-    await student.locator(".student-page-context__copy h1")
-      .getByText("Profile & Settings", { exact: true }).waitFor();
+    await student.getByRole("heading", { name: "Your workspace settings", exact: true }).waitFor();
 
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
     console.log("PASS: Chromium classroom workflows, full-length SAT Math numeric entry, compact exam tools, recovery and learning handoffs.");

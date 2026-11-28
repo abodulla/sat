@@ -208,6 +208,29 @@ test("account roles cannot navigate to other roles' operation screens", () => {
 });
 
 
+test("every instructor-only destination is exclusive to instructor accounts", () => {
+  const roles = ["student", "instructor", "parent", "center", "admin"] as const;
+  const instructorOnlyPages = navigationForRole("instructor")
+    .flatMap((group) => group.items.map((item) => item.id))
+    .filter((page) => page.startsWith("instructor-"));
+
+  assert.equal(instructorOnlyPages.length, 10);
+  for (const page of instructorOnlyPages) {
+    assert.equal(mayOpenPage("instructor", page), true, `Instructor must access ${page}`);
+    for (const role of roles) {
+      if (role === "instructor") continue;
+      assert.equal(mayOpenPage(role, page), false, `${role} must not access ${page}`);
+      assert.equal(
+        navigationForRole(role).some((group) =>
+          group.items.some((item) => item.id === page),
+        ),
+        false,
+        `${page} must not appear in the ${role} navigation`,
+      );
+    }
+  }
+});
+
 test("student navigation destinations follow the exact role navigation contract", () => {
   const roles = ["student", "instructor", "parent", "center", "admin"] as const;
   const studentPages = navigationForRole("student").flatMap((group) =>

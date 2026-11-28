@@ -190,6 +190,35 @@ export async function runSatBrowserAcceptance({
     await teacher.locator(".role-operation-header h2").getByText("My Students").waitFor();
     await teacherNav.getByRole("button",{name:"Question Bank Builder",exact:true}).click();
     await teacher.getByRole("region",{name:"Teacher reusable question bank"}).waitFor();
+
+    // Route-smoke every remaining instructor destination. These checks ensure
+    // each sidebar item opens its own screen rather than a blank/fallback view.
+    const instructorRouteChecks = [
+      {label:"My Classrooms", heading:"My Classrooms"},
+      {label:"Assignments & Quizzes", heading:"Assignments & Quizzes"},
+      {label:"Lessons & Courses", heading:"Lessons & Courses"},
+      {label:"Gradebook", heading:"Gradebook"},
+      {label:"Feedback", heading:"Feedback & Rubrics"},
+      {label:"Class Analytics", heading:"Class Analytics"},
+      {label:"Sessions & Calendar", heading:"Sessions & Calendar"},
+      {label:"Messages", heading:"Classroom Messages"},
+      {label:"Center Invitations", heading:"Center Invitations"},
+    ];
+    for (const route of instructorRouteChecks) {
+      await teacherNav.getByRole("button",{name:route.label,exact:true}).click();
+      await teacher.locator("#workspace-main-content").getByRole("heading",{
+        name:route.heading,exact:true,
+      }).waitFor({timeout:15000});
+    }
+    await teacher.setViewportSize({width:390,height:844});
+    const instructorMobileWidths = await teacher.evaluate(()=>({
+      viewport:window.innerWidth,
+      document:document.documentElement.scrollWidth,
+    }));
+    assert.ok(instructorMobileWidths.document<=instructorMobileWidths.viewport+2,
+      "Instructor workspace should not overflow horizontally at 390px: "+
+      JSON.stringify(instructorMobileWidths));
+    await teacher.setViewportSize({width:1440,height:900});
     await teacherNav.getByRole("button",{name:"Overview",exact:true}).click();
     await adminNav.getByRole("button",{name:"Security Center",exact:true}).click();
     await admin.locator(".role-operation-header h2").getByText("Security Center").waitFor();

@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import { join, relative } from "node:path";
+
+const root = process.cwd();
+const adminApiRoot = join(root, "app", "api", "admin");
+
+async function collectRoutes(directory: string): Promise<string[]> {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const nested = await Promise.all(entries.map(async (entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return collectRoutes(path);
+    return entry.isFile() && entry.name === "route.ts" ? [path] : [];
+  }));
+  return nested.flat();
+}
+
+test("every admin API handler authenticates and enforces the admin role", async () => {
+  const routes = (await collectRoutes(adminApiRoot)).sort();
+  assert.equal(routes.length, 12, "Review this test when admin API routes are added or removed.");
+
+  for (const path of routes) {
+    const source = await readFile(path, "utf8");
+    const handlers = [...source.matchAll(
+      /export\\s+async\\s+function\\s+(GET|POST|PUT|PATCH|DELETE)\\s*\\(/g,
+    )];
+
+    assert.ok(handlers.length > 0, `${relative(root, path)} must export a supported route handler.`);
+
+    for (let index = 0; index < handlers.length; index += 1) {
+      const start = handlers[index].index ?? 0;
+      const end = handlers[index + 1]?.index ?? source.length;
+      const handler = source.slice(start, end);
+      const name = `${relative(root, path)} ${handlers[index][1]}`;
+
+      assert.match(handler, /await\\s+loggedInAccount\\s*\\(/, `${name} must resolve the authenticated account.`);
+      assert.match(handler, /\\.role\\s*!==?\\s*["']admin["']/, `${name} must reject non-admin roles.`);
+    }
+  }
+});
+
+test("admin privilege-management endpoints retain primary-admin checks", async () => {
+  for (const path of [
+    join(adminApiRoot, "access-requests", "route.ts"),
+    join(adminApiRoot, "users", "route.ts"),
+  ]) {
+    const source = await readFile(path, "utf8");
+    assert.match(source, /isPrimaryAdminId/, `${relative(root, path)} must preserve primary-admin authorization.`);
+  }
+});

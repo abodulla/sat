@@ -163,13 +163,13 @@ export function ParentWorkspace({
                 <span>
                   <ShieldCheck size={15} /> Sharing
                 </span>
-                <strong>Permission-based</strong>
+                <strong>Shared with permission</strong>
               </div>
             </div>
             {connected.length > 0 && (
               <div className="card role-operation-select">
                 <label className="field" htmlFor="family-child-selection">
-                  <span>Choose a connected child</span>
+                  <span>Choose a connected learner</span>
                   <select
                     id="family-child-selection"
                     value={child?.id ?? ""}
@@ -194,7 +194,7 @@ export function ParentWorkspace({
             {!connected.length && (
               <section className="card role-operation-empty">
                 <Users size={26} />
-                <h3>No approved child connections yet</h3>
+                <h3>No approved learner connections yet</h3>
                 <p>
                   After a student approves your connection, their study summary
                   will appear here. Their answers and private notes stay hidden.
@@ -214,7 +214,7 @@ export function ParentWorkspace({
                     <h3>
                       {child?.name ?? "Connected learner"} · Learning snapshot
                     </h3>
-                    <p>Actual saved SAT activity, updated on refresh.</p>
+                    <p>Based on the learner's saved SAT activity and refreshed when this page loads.</p>
                   </div>
                   <button
                     className="btn secondary"
@@ -270,14 +270,14 @@ export function ParentWorkspace({
               <>
                 <div className="family-stat-grid">
                   <div className="card">
-                    <small>Latest recorded SAT score</small>
+                    <small>Latest recorded result</small>
                     <strong>{progress.latestScore?.score ?? "—"}</strong>
                     <span>
                       {progress.latestScore?.date ?? "No test scores yet"}
                     </span>
                   </div>
                   <div className="card">
-                    <small>Practice accuracy</small>
+                    <small>Observed practice accuracy</small>
                     <strong>
                       {progress.practiceAccuracy === null
                         ? "—"
@@ -498,7 +498,7 @@ export function ParentWorkspace({
         <>
           <section className="card family-link-form">
             <div>
-              <h3>Connect another learner</h3>
+              <h3>Connect another student</h3>
               <p>
                 The student receives an in-app request, with an email
                 notification attempted when available. They must approve it;
@@ -507,7 +507,7 @@ export function ParentWorkspace({
             </div>
             <form onSubmit={invite}>
               <label className="field" htmlFor="family-invite-email">
-                <span>Student's registered email</span>
+                <span>Student's SAT Studio email</span>
                 <input
                   id="family-invite-email"
                   type="email"

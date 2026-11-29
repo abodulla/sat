@@ -54,7 +54,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
     eyebrow: "THE EXAMINATION EXPERIENCE",
     title: "Understand the Digital SAT. Practice with a purpose.",
     lead:
-      "Learn the actual test structure, train under timed conditions, and turn completed practice into specific next steps. SAT Studio supplies original practice, not official College Board testing.",
+      "Learn the actual test structure, train under timed conditions, and turn completed practice into specific next steps. SAT Studio provides SAT-style practice, not official College Board testing.",
     summaryTitle: "Two sections. Four modules. A focused way to prepare.",
     summary:
       "The official Digital SAT has 54 Reading and Writing questions across two 32-minute modules and 44 Math questions across two 35-minute modules, with a 10-minute break between sections. The official exam is multistage adaptive. SAT Studio uses its own educational practice routes; it does not reproduce Bluebook or calculate College Board scores.",
@@ -128,7 +128,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           {
             title: "Module and question review",
             body:
-              "Review recorded answers, independently written explanations, missed items and time spent. The practice score is clearly labeled as accuracy—not a promised SAT prediction.",
+              "Review recorded answers, available explanations, missed items and time spent. The practice score is clearly labeled as accuracy—not a promised SAT prediction.",
             status: "In development",
           },
           {
@@ -174,7 +174,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       {
         question: "Is SAT Studio the official Digital SAT or Bluebook?",
         answer:
-          "No. SAT Studio is an independent SAT-preparation project with original practice material. Official Digital SAT exams and official practice tests are provided by College Board through Bluebook.",
+          "No. SAT Studio is an independent SAT-preparation project with SAT-style practice material. Official Digital SAT exams and official practice tests are provided by College Board through Bluebook.",
       },
       {
         question: "Will my SAT Studio accuracy become an official 400–1600 score?",
@@ -250,7 +250,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           {
             title: "Choose today's next action",
             body:
-              "Start an original practice set, resume a saved exam or open a planned task. Keep the choice small enough to complete and review.",
+              "Start an SAT-style practice set, resume a saved exam or open a planned task. Keep the choice small enough to complete and review.",
             status: "In development",
           },
         ],
@@ -265,7 +265,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           {
             title: "Targeted question practice",
             body:
-              "Choose SAT subject, category, difficulty and question count. Practice independently written questions and review the explanation after finishing.",
+              "Choose SAT subject, category, difficulty and question count. Practice SAT-style questions and review the explanation after finishing.",
             status: "In development",
           },
           {
@@ -588,7 +588,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           { title: "Clarity", body: "Separate exams, practice, planning and feedback into clear workflows rather than a crowded dashboard of unrelated buttons." },
           { title: "Evidence", body: "Use actual recorded answers, activity and results. Empty states remain empty until the learner has completed meaningful work." },
-          { title: "Independence", body: "Use independently written SAT-style material and clearly distinguish official testing from third-party preparation." },
+          { title: "Independence", body: "Use SAT-style practice material only when its authorship or usage permission is verified, and clearly distinguish official testing from third-party preparation." },
         ],
       },
       {
@@ -628,7 +628,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
     questions: [
       { question: "Is SAT Studio affiliated with College Board?", answer: "No. SAT Studio is an independent educational project, not affiliated with or endorsed by College Board." },
       { question: "Is SAT Studio already a fully launched commercial platform?", answer: "No. The Hybrid V2 experience is under development and validation. Public material distinguishes working development features from planned features." },
-      { question: "Why does SAT Studio emphasize original questions?", answer: "Original material supports independent practice without claiming to distribute official assessment content." },
+      { question: "Why does SAT Studio use SAT-style questions?", answer: "SAT-style questions support focused preparation. Their authorship or usage permission must be verified before public release." },
       { question: "What makes the product different?", answer: "The intended value is a coherent practice-to-feedback-to-plan workflow, connected across appropriately permissioned learner and teaching workspaces." },
     ],
     note:

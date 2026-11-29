@@ -260,6 +260,13 @@ async function request(
     status,
     `${method} ${path}: ${JSON.stringify(result)}`,
   );
+  if (path.startsWith("/api/admin/")) {
+    assert.match(
+      response.headers.get("cache-control") ?? "",
+      /no-store/i,
+      `${method} ${path} must not cache privileged administrative data.`,
+    );
+  }
   return result;
 }
 async function fileRequest(

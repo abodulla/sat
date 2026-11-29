@@ -108,7 +108,7 @@ export async function sendVerificationEmail(account: Account, ip: string) {
 
 export async function resendEmailVerification(emailInput: unknown, ip: string) {
   const email=String(emailInput??"").trim().toLowerCase();
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>180)
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>180)
     throw new ApplicationError("Enter a valid email address.",400);
   const provider=providerConfig();
   if(await rateLimited("verify-resend-ip:"+hashToken(ip),8,3600)||

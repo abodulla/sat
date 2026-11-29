@@ -1392,6 +1392,12 @@ try {
   await request("/api/dashboard/instructor-review",{user:"guest",status:401});
   assert.equal(pendingList.classrooms[0].pendingRequests,0);
   await request(`/api/classrooms/${room.id}`, { user: "student", status: 403 });
+  // Parent, center, and admin roles cannot bypass classroom membership through a direct room URL.
+  await request(`/api/classrooms/${room.id}`, { user: "parent", status: 403 });
+  await request(`/api/classrooms/${room.id}`, { user: "center", status: 403 });
+  await request(`/api/classrooms/${room.id}`, { user: "admin", status: 403 });
+  await request("/api/classrooms", { user: "parent", status: 403 });
+  await request("/api/classrooms", { user: "center", status: 403 });
   await request(`/api/classrooms/${room.id}`, {
     user: "teacher2",
     status: 403,
@@ -1423,6 +1429,12 @@ try {
     user: "pending-student",
     body: { action: "join", code: room.code },
   });
+  const approvedStudentRoom = (await request(`/api/classrooms/${room.id}`, { user: "student" })).room;
+  assert.equal(approvedStudentRoom.code, null, "Students must not receive classroom join codes.");
+  assert.deepEqual(approvedStudentRoom.members, [], "Students must not receive the full classroom roster.");
+  assert.deepEqual(approvedStudentRoom.pendingMembers, [], "Students must not receive pending enrollment identities.");
+  assert.ok(approvedStudentRoom.assignments.every(item => !("correct" in item) && !("explanation" in item)),
+    "Classroom assignment listings must not disclose answer keys or explanations.");
   // Private one-to-one messaging: membership, role isolation, persistence,
   // unread/read state, and protection against cross-student thread access.
   const messagesUrl = `/api/classrooms/${room.id}/messages`;

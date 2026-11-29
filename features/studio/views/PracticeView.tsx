@@ -177,18 +177,18 @@ export function PracticeView({
   ) : (
     <>
       <SectionHeading
-        title="Build your next breakthrough"
+        title="Choose your next practice set"
         description="Choose a focus, set your question count, and practice with SAT-style questions."
       />
       {practice.freshOnly && (
         <div className="notice" role="status">
-          <strong>Fresh-question recovery setup:</strong> This five-question session
-          excludes your recently reviewed questions. Nothing has started yet.
+          <strong>New-question review:</strong> This five-question set
+          excludes questions you have reviewed recently. Nothing has started yet.
           If fewer than five unseen questions are available, the
           session will not begin with repeats.
           <button type="button" className="btn ghost small"
             onClick={() => setPractice(p=>({...p,freshOnly:false}))}>
-            Switch to regular practice
+            Use all eligible questions
           </button>
         </div>
       )}

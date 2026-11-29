@@ -4,6 +4,7 @@ import { getWorkspaceVersioned, saveWorkspaceVersioned } from "@/lib/server/work
 import { ApplicationError } from "@/lib/server/errors";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 import { parseImport } from "@/lib/core";
+import { recordPlatformActivity } from "@/lib/server/platform-activity";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET() {

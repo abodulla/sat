@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { kvGet, kvSet, kvSetNX, kvDel, type Account } from "./cloud";
 import { kvCompareAndSet } from "./server/storage";
 import { AtomicConflictError, retryAtomicUpdate } from "./domain/atomic-update";
+import { accountBucket, ACCOUNT_INDEX_BUCKETS } from "./domain/account-directory";
 import { questions, publicQuestion } from "./questions";
 import { gradePractice } from "./scoring";
 import {
@@ -38,6 +39,8 @@ import {
 } from "./domain/classroom-attempt-timing";
 
 const indexKey = (uid: string) => `academy-index:${uid}`;
+const adminClassroomIndexKey = (bucket: string) => `academy-admin-directory:v1:${bucket}`;
+type AdminClassroomRef = { id: string; teacherId: string; createdAt: string };
 const roomKey = (id: string) => `academy-room:${id}`;
 const attemptKey = (room: string, assignment: string, uid: string) =>
   `academy-attempt:${room}:${assignment}:${uid}`;
@@ -70,11 +73,73 @@ export async function editClassroom<T>(
     throw error;
   }
 }
+async function indexClassroomForAdmin(room: Classroom) {
+  const key = adminClassroomIndexKey(accountBucket(room.id));
+  const entry: AdminClassroomRef = {
+    id: room.id,
+    teacherId: room.teacherId,
+    createdAt: room.createdAt,
+  };
+  await retryAtomicUpdate<AdminClassroomRef[], null>(
+    () => kvGet<AdminClassroomRef[]>(key),
+    (current) => current?.some((item) => item.id === room.id)
+      ? { result: null }
+      : { next: [...(current ?? []), entry].slice(-500), result: null },
+    (previous, next) => previous === null
+      ? kvSetNX(key, next)
+      : kvCompareAndSet(key, previous, next),
+  );
+}
+
+/** Admin overview only: classroom metadata and aggregate counts, never student records. */
+export async function listAdminClassrooms(page: number, limit = 10) {
+  const shards = await Promise.all(
+    ACCOUNT_INDEX_BUCKETS.map((bucket) =>
+      kvGet<AdminClassroomRef[]>(adminClassroomIndexKey(bucket)),
+    ),
+  );
+  const refs = shards.flatMap((shard) => shard ?? [])
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+  const selected = refs.slice(page * limit, (page + 1) * limit);
+  const rows = await Promise.all(selected.map(async (ref) => {
+    const [room, teacher] = await Promise.all([
+      kvGet<Classroom>(roomKey(ref.id)),
+      kvGet<Account>("user:" + ref.teacherId),
+    ]);
+    if (!room) return null;
+    return {
+      id: room.id,
+      name: room.name,
+      instructorName: room.teacherName,
+      instructorEmail: teacher?.email ?? null,
+      createdAt: room.createdAt,
+      approvedStudents: room.members.length,
+      pendingEnrollments: room.pendingMembers?.length ?? 0,
+      activities: room.assignments.length,
+      submissions: room.submissions.length,
+    };
+  }));
+  return {
+    classrooms: rows.filter((row) => row !== null),
+    page,
+    limit,
+    hasMore: refs.length > (page + 1) * limit,
+    totalIndexed: refs.length,
+    note: "Only indexed classrooms are shown. Existing classrooms are added when their instructor next opens the classroom workspace. Student identities, grades, answers, files, and private messages are excluded.",
+  };
+}
+
 export async function userClassrooms(user: Account) {
   const ids = (await kvGet<string[]>(indexKey(user.id))) ?? [];
   const rooms = await Promise.all(
     ids.slice(0, 40).map((id) => kvGet<Classroom>(roomKey(id))),
   );
+  if (user.role === "instructor") {
+    await Promise.all(rooms.filter((room): room is Classroom => !!room && room.teacherId === user.id)
+      .map((room) => indexClassroomForAdmin(room).catch((error) => {
+        console.warn("Admin classroom indexing skipped:", error);
+      })));
+  }
   return rooms.flatMap((room) => {
     if (!room) return [];
     const status = classroomMembershipStatus(room, user);
@@ -158,6 +223,7 @@ export async function createClassroom(
   };
   await kvSet(roomKey(id), room);
   await addIndex(user.id, id);
+  await indexClassroomForAdmin(room);
   return room;
 }
 /** Only the owning instructor can annotate a submitted attempt. */

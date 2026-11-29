@@ -12,6 +12,7 @@ import { getWorkspaceVersioned } from "../workspaces";
 import { requestedRole, parseExamTrack } from "../../roles";
 import { indexAccountForAdmin } from "../account-directory";
 import { reject } from "../errors";
+import { recordPlatformActivity } from "../platform-activity";
 
 export async function authenticate(
   action: "login" | "register",

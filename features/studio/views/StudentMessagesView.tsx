@@ -104,8 +104,8 @@ export function StudentMessagesView({ openClassroom, onNavigate, onToast }: Prop
       <header className="role-operation-header">
         <div>
           <span className="role-operation-eyebrow">MY CLASSROOM / COMMUNICATIONS</span>
-          <h2>Private Messages</h2>
-          <p>Message your instructors privately inside classrooms where your enrollment is approved.</p>
+          <h2>Instructor messages</h2>
+          <p>Send private messages to instructors of classrooms you have been approved to join.</p>
         </div>
         <button type="button" className="btn secondary" onClick={() => void loadConversations()} disabled={loading}><RefreshCw size={15} /> Refresh</button>
       </header>
@@ -113,8 +113,8 @@ export function StudentMessagesView({ openClassroom, onNavigate, onToast }: Prop
       {loading ? <p className="card role-operation-status" role="status">Loading your conversations…</p> : conversations.length === 0 ? (
         <div className="card role-operation-empty" style={{ textAlign: "center", padding: 44 }}>
           <MessageCircle size={34} style={{ color: "var(--muted)", margin: "0 auto 12px" }} />
-          <h3>No active classroom conversations</h3>
-          <p>Join a classroom and wait for instructor approval to start a private conversation.</p>
+          <h3>No instructor conversations yet</h3>
+          <p>Request to join a classroom. Once your instructor approves, you can start a private conversation.</p>
           <button type="button" className="btn primary" onClick={() => onNavigate("classrooms")}>View classrooms</button>
         </div>
       ) : (
@@ -137,7 +137,7 @@ export function StudentMessagesView({ openClassroom, onNavigate, onToast }: Prop
                 <button type="button" className="btn ghost small" style={{ marginLeft: "auto" }} onClick={() => selected && openClassroom(selected.room.id)}>Open classroom</button>
               </header>
               <div aria-live="polite" style={{ minHeight: 280, maxHeight: 440, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: 14, border: "1px solid var(--v2-border)", borderRadius: 12, background: "var(--v2-subtle)" }}>
-                {messages.length === 0 ? <p style={{ color: "var(--v2-muted)", margin: "auto", textAlign: "center" }}>Send your instructor a private message to start this conversation.</p> : messages.map((message) => (
+                {messages.length === 0 ? <p style={{ color: "var(--v2-muted)", margin: "auto", textAlign: "center" }}>Write a private message to start the conversation.</p> : messages.map((message) => (
                   <article key={message.id} style={{ alignSelf: message.senderId === viewerId ? "flex-end" : "flex-start", maxWidth: "88%", background: "var(--card)", border: "1px solid var(--v2-border)", borderRadius: 12, padding: "9px 12px" }}>
                     <strong style={{ display: "block", fontSize: ".78rem", marginBottom: 4 }}>{message.senderName}</strong>
                     <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{message.body}</p>

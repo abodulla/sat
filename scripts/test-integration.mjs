@@ -180,6 +180,29 @@ const modelFixture = createServer(async (req,res)=>{
 modelFixture.listen(0,"127.0.0.1");
 await once(modelFixture,"listening");
 
+const emailMessages = [];
+const emailFixture = createServer(async(req,res)=>{
+  try {
+    assert.equal(req.url,"/emails");
+    assert.equal(req.method,"POST");
+    assert.equal(req.headers.authorization,"Bearer isolated-email-fixture-only");
+    let raw="";
+    for await(const chunk of req)raw+=chunk;
+    const message=JSON.parse(raw);
+    assert.ok(Array.isArray(message.to)&&message.to.length===1);
+    assert.ok(typeof message.text==="string"&&message.text.includes("entry=verify"));
+    assert.ok(!raw.includes("student-test-password"));
+    emailMessages.push(message);
+    res.writeHead(200,{"content-type":"application/json"});
+    res.end(JSON.stringify({id:"email-fixture-"+emailMessages.length}));
+  } catch {
+    res.writeHead(400,{"content-type":"application/json"});
+    res.end(JSON.stringify({error:"Invalid isolated email fixture request"}));
+  }
+});
+emailFixture.listen(0,"127.0.0.1");
+await once(emailFixture,"listening");
+
 const reservation = createServer();
 reservation.listen(0, "127.0.0.1");
 await once(reservation, "listening");
@@ -206,6 +229,11 @@ const app = spawn(
       SAT_AGENT_TEST_MODE: "isolated-http-fixture",
       SAT_AGENT_FIXTURE_URL:
         "http://127.0.0.1:"+modelFixture.address().port+"/v1/chat/completions",
+      RESEND_API_KEY: "isolated-email-fixture-only",
+      SAT_RESET_EMAIL_FROM: "SAT Studio <no-reply@example.test>",
+      SAT_PUBLIC_BASE_URL: base,
+      SAT_EMAIL_TEST_MODE: "isolated-http-fixture",
+      SAT_EMAIL_FIXTURE_URL: "http://127.0.0.1:"+emailFixture.address().port+"/emails",
       AI_GATEWAY_API_KEY: "",
       BLOB_READ_WRITE_TOKEN: "",
       BLOB_STORE_ID: "",
@@ -274,6 +302,35 @@ async function request(
   }
   return result;
 }
+let registrationIpCounter=100;
+async function registerAccount(user,account,{ip}={}) {
+  const registrationIp=ip??\`198.51.100.\${registrationIpCounter++}\`;
+  const created=await request("/api/auth/register",{
+    method:"POST",user,status:202,ip:registrationIp,body:account,
+  });
+  assert.equal(created.verificationRequired,true);
+  assert.equal(created.email,account.email);
+  assert.equal(created.emailSent,true);
+  assert.equal(cookieJars.has(user),false,
+    "Registration must not issue a session before email ownership is verified.");
+  const message=[...emailMessages].reverse().find(item=>item.to?.includes(account.email));
+  assert.ok(message,"A verification email must be delivered through the configured provider.");
+  const linkText=message.text.match(/https?:\/\/[^\s]+/)?.[0];
+  assert.ok(linkText,"The verification email must contain a one-time link.");
+  const token=new URLSearchParams(new URL(linkText).hash.replace(/^#/,"")).get("token");
+  assert.ok(token,"The verification link must keep its token in the URL fragment.");
+  await request("/api/auth/verify-email",{
+    method:"POST",user,status:200,ip:registrationIp,body:{token},
+  });
+  await request("/api/auth/verify-email",{
+    method:"POST",user,status:400,ip:registrationIp,body:{token},
+  });
+  return request("/api/auth/login",{
+    method:"POST",user,status:200,ip:registrationIp,
+    body:{email:account.email,password:account.password},
+  });
+}
+
 async function fileRequest(
   path,
   { method = "GET", user = "guest", body, status = 200 } = {},
@@ -344,17 +401,38 @@ try {
   assert.match(protectedResponse.headers.get("strict-transport-security")??"",
     /max-age=31536000/);
   assert.equal(health.storageConnected, true);
-  const student = await request("/api/auth/register", {
-    method: "POST",
-    user: "student",
-    status: 201,
-    body: {
-      name: "Test Student",
-      email: "student@example.test",
-      password: "student-test-password",
-      role: "student",
-      preferredExam: "sat",
-    },
+  const pendingEmail="pending-verification@example.test";
+  const pendingPassword="pending-verification-password";
+  const pendingIp="198.51.100.90";
+  const pendingRegistration=await request("/api/auth/register",{
+    method:"POST",user:"pending-email",status:202,ip:pendingIp,
+    body:{name:"Pending Verification",email:pendingEmail,password:pendingPassword,
+      role:"student",preferredExam:"sat"},
+  });
+  assert.equal(pendingRegistration.emailSent,true);
+  assert.equal(cookieJars.has("pending-email"),false);
+  await request("/api/auth/login",{
+    method:"POST",user:"pending-email",status:403,ip:pendingIp,
+    body:{email:pendingEmail,password:pendingPassword},
+  });
+  const resent=await request("/api/auth/resend-verification",{
+    method:"POST",user:"pending-email",ip:"198.51.100.91",
+    body:{email:pendingEmail},
+  });
+  assert.equal(resent.ok,true);
+  const pendingMessage=[...emailMessages].reverse().find(item=>item.to?.includes(pendingEmail));
+  const pendingLink=pendingMessage.text.match(/https?:\/\/[^\s]+/)?.[0];
+  const pendingToken=new URLSearchParams(new URL(pendingLink).hash.replace(/^#/,"")).get("token");
+  await request("/api/auth/verify-email",{
+    method:"POST",user:"pending-email",status:200,ip:pendingIp,body:{token:pendingToken},
+  });
+  await request("/api/auth/login",{
+    method:"POST",user:"pending-email",status:200,ip:pendingIp,
+    body:{email:pendingEmail,password:pendingPassword},
+  });
+  const student = await registerAccount("student",{
+    name:"Test Student",email:"student@example.test",
+    password:"student-test-password",role:"student",preferredExam:"sat",
   });
   assert.equal(student.user.role, "student");
   assert.equal(student.user.preferredExam, "sat");
@@ -469,10 +547,9 @@ try {
     },
   });
   // Shared instructor codes never confer roles, even when guessed correctly.
-  await request("/api/auth/register",{
-    method:"POST",user:"invite-probe",status:201,
-    body:{name:"Invite Security Probe",email:"invite-probe@example.test",
-      password:"security-probe-password",role:"student",preferredExam:"sat"},
+  await registerAccount("invite-probe",{
+    name:"Invite Security Probe",email:"invite-probe@example.test",
+    password:"security-probe-password",role:"student",preferredExam:"sat",
   });
   const blocked=await request("/api/auth/activate-instructor",{
     method:"POST",user:"invite-probe",status:403,
@@ -491,11 +568,12 @@ try {
     method:"POST",user:"admin",status:200,
     body:{email:adminEmail,password:adminPassword},
   });
-  await request("/api/auth/register",{
-    method:"POST",user:"teacher",status:201,
-    body:{name:"Test Teacher",email:"teacher@example.test",
-      password:"teacher-test-password",role:"student",preferredExam:"sat"},
+  const teacherRegistration=await registerAccount("teacher",{
+    name:"Test Teacher",email:"teacher@example.test",
+    password:"teacher-test-password",role:"student",preferredExam:"sat",
+    requestedRole:"instructor",
   });
+  assert.equal(teacherRegistration.staffRequestSubmitted,true);
   assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"student");
   const staffRequested=await request("/api/access-requests",{
     user:"teacher",method:"POST",body:{role:"instructor"},
@@ -610,10 +688,9 @@ try {
     ["teacher2","instructor"],
     ["pending-student","student"],
   ]) {
-    await request("/api/auth/register", {
-      method:"POST",user,status:201,
-      body:{name:`Test ${user}`,email:`${user}@example.test`,
-        password:"another-test-password",role:"student",preferredExam:"sat"},
+    await registerAccount(user,{
+      name:`Test ${user}`,email:`${user}@example.test`,
+      password:"another-test-password",role:"student",preferredExam:"sat",
     });
     if(role==="instructor")await request("/api/admin/users",{
       method:"POST",user:"admin",body:{email:`${user}@example.test`,role},
@@ -1166,16 +1243,14 @@ try {
   });
   // Parent + center accounts have independent sessions and private workspaces.
   // Neither role receives access merely by knowing a learner/teacher email.
-  const parent=await request("/api/auth/register",{
-    method:"POST",user:"parent",status:201,ip:"198.51.100.81",
-    body:{name:"Test Parent",email:"parent@example.test",
-      password:"parent-fixture-password",role:"parent",preferredExam:"sat"},
-  });
-  const center=await request("/api/auth/register",{
-    method:"POST",user:"center",status:201,ip:"198.51.100.82",
-    body:{name:"Test Learning Center",email:"center@example.test",
-      password:"center-fixture-password",role:"center",preferredExam:"sat"},
-  });
+  const parent=await registerAccount("parent",{
+    name:"Test Parent",email:"parent@example.test",
+    password:"parent-fixture-password",role:"parent",preferredExam:"sat",
+  },{ip:"198.51.100.81"});
+  const center=await registerAccount("center",{
+    name:"Test Learning Center",email:"center@example.test",
+    password:"center-fixture-password",role:"center",preferredExam:"sat",
+  },{ip:"198.51.100.82"});
   assert.equal(parent.user.role,"parent");
   assert.equal(center.user.role,"center");
   assert.equal((await request("/api/auth/me",{user:"parent"})).user.role,"parent");
@@ -2762,12 +2837,10 @@ try {
     // It never touches the active mock exam or classroom fixture.
     const restoreStudentEmail="restore-browser@example.test";
     const restoreStudentPassword="restore-browser-password";
-    const restoreAccount=await request("/api/auth/register",{
-      method:"POST",user:"backup-restore-student",status:201,ip:"198.51.100.210",
-      body:{name:"Restore Fixture Learner",
-        email:restoreStudentEmail,password:restoreStudentPassword,
-        role:"student",preferredExam:"sat"},
-    });
+    const restoreAccount=await registerAccount("backup-restore-student",{
+      name:"Restore Fixture Learner",email:restoreStudentEmail,
+      password:restoreStudentPassword,role:"student",preferredExam:"sat",
+    },{ip:"198.51.100.210"});
     const restoreSeed={
       ...restoreAccount.data,
       name:"Recovered SAT Learner",
@@ -2818,13 +2891,10 @@ try {
       "A first successful save must create a historical recovery snapshot.");
     const browserStudentName = "Browser SAT Learner";
     const browserQuizTitle = "Browser SAT acceptance quiz";
-    const browserStudent=await request("/api/auth/register", {
-      method: "POST", user: "browser-student", status: 201, ip: "198.51.100.211",
-      body: {
-        name: browserStudentName, email: "browser-learner@example.test",
-        password: "browser-fixture-test-password", role: "student", preferredExam: "sat",
-      },
-    });
+    const browserStudent=await registerAccount("browser-student",{
+      name:browserStudentName,email:"browser-learner@example.test",
+      password:"browser-fixture-test-password",role:"student",preferredExam:"sat",
+    },{ip:"198.51.100.211"});
     await request(`/api/classrooms/${room.id}/assignments`, {
       method: "POST", user: "teacher", status: 201,
       body: {

@@ -1113,6 +1113,23 @@ try {
   await request("/api/admin/centers?page=0",{user:"student",status:403});
   await request("/api/admin/centers?page=0",{user:"guest",status:401});
   await request("/api/admin/centers?page=-1",{user:"admin",status:400});
+  const adminClassrooms = await request("/api/admin/classrooms?page=0", { user: "admin" });
+  const indexedRoom = adminClassrooms.classrooms.find(item => item.id === room.id);
+  assert.ok(indexedRoom, "Newly created classrooms must appear in the admin directory.");
+  assert.equal(indexedRoom.name, "Integration SAT Classroom");
+  assert.equal(indexedRoom.instructorName, "Test Instructor");
+  assert.equal(indexedRoom.approvedStudents, 0);
+  assert.equal(indexedRoom.pendingEnrollments, 0);
+  assert.equal(indexedRoom.activities, 0);
+  for (const forbidden of ["code", "members", "pendingMembers", "submissions", "assignments", "files", "attendance"])
+    assert.ok(!(forbidden in indexedRoom), "Admin classroom summary must not expose " + forbidden);
+  assert.ok(!JSON.stringify(indexedRoom).includes(student.user.id),
+    "Admin classroom directory must not expose learner identifiers.");
+  await request("/api/admin/classrooms?page=0", { user: "teacher", status: 403 });
+  await request("/api/admin/classrooms?page=0", { user: "student", status: 403 });
+  await request("/api/admin/classrooms?page=0", { user: "center", status: 403 });
+  await request("/api/admin/classrooms?page=0", { user: "guest", status: 401 });
+  await request("/api/admin/classrooms?page=-1", { user: "admin", status: 400 });
   await request("/api/consent-links?kind=parent",{user:"guest",status:401});
   await request("/api/consent-links?kind=parent",{user:"center",status:403});
   await request("/api/consent-links?kind=center",{user:"student",status:403});

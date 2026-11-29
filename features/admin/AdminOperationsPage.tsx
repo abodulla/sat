@@ -24,6 +24,7 @@ import { AdminCentersDirectoryPanel } from "./AdminCentersDirectoryPanel";
 import { AdminClassroomsDirectoryPanel } from "./AdminClassroomsDirectoryPanel";
 import { AdminContentGovernancePanel } from "./AdminContentGovernancePanel";
 import { AdminBackupRecoveryPanel } from "./AdminBackupRecoveryPanel";
+import { AdminPlatformAnalyticsPanel } from "./AdminPlatformAnalyticsPanel";
 
 export type AdminScreen =
   | "approvals"
@@ -646,52 +647,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
       {screen === "backups" && <AdminBackupRecoveryPanel />}
 
       {/* Platform Analytics */}
-      {screen === "analytics" && (
-        <section className="card" style={{ padding: 22 }}>
-          <h3
-            style={{
-              marginBottom: 6,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <BarChart3 size={19} style={{ color: "var(--v2-accent)" }} />
-            Platform Scope Overview
-          </h3>
-          <p
-            style={{
-              color: "var(--v2-muted)",
-              fontSize: "0.9rem",
-              marginBottom: 16,
-            }}
-          >
-            This panel summarizes product scope. It does not currently display live usage or operational analytics.
-          </p>
-          <div className="family-stat-grid">
-            <div className="card">
-              <small>Defined workspaces</small>
-              <strong>5 roles</strong>
-              <span>Student, Instructor, Parent, Center, Admin</span>
-            </div>
-            <div className="card">
-              <small>Target exam format</small>
-              <strong>98 questions</strong>
-              <span>54 RW + 44 Math</span>
-            </div>
-            <div className="card">
-              <small>Exam routing design</small>
-              <strong>2-stage</strong>
-              <span>Module 1 & 2 Routing</span>
-            </div>
-            <div className="card">
-              <small>Live usage metrics</small>
-              <strong>Not connected</strong>
-              <span>Immutable actor reference</span>
-            </div>
-          </div>
-        </section>
-      )}
+      {screen === "analytics" && <AdminPlatformAnalyticsPanel />}
 
       {/* Integrations */}
       {screen === "integrations" && security && (

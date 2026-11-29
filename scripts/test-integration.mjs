@@ -304,7 +304,7 @@ async function request(
 }
 let registrationIpCounter=100;
 async function registerAccount(user,account,{ip}={}) {
-  const registrationIp=ip??\`198.51.100.\${registrationIpCounter++}\`;
+  const registrationIp=ip??("198.51.100."+(registrationIpCounter++));
   const created=await request("/api/auth/register",{
     method:"POST",user,status:202,ip:registrationIp,body:account,
   });

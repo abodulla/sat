@@ -83,8 +83,8 @@ export function AdminContentGovernancePanel() {
             </div>
 
             <div className="role-operation-metrics" style={{ marginTop: 12 }}>
-              <div><span>Rights declarations recorded</span><strong>{summary.rights.documented}</strong></div>
-              <div><span>Rights review required</span><strong>{summary.rights.reviewRequired}</strong></div>
+              <div><span>Questions with source declarations</span><strong>{summary.rights.documented}</strong></div>
+              <div><span>Questions awaiting rights review</span><strong>{summary.rights.reviewRequired}</strong></div>
             </div>
 
             <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
@@ -102,7 +102,7 @@ export function AdminContentGovernancePanel() {
               <p className="muted" role="status">
                 {summary.status === "healthy"
                   ? <><CheckCircle2 size={16} /> Automated structure and metadata checks passed.</>
-                  : <><ShieldAlert size={16} /> Human review is required before treating this bank as fully verified.</>}
+                  : <><ShieldAlert size={16} /> A reviewer must confirm question authorship or permission before this bank can be marked verified.</>}
               </p>
               {summary.checks.map((check) => <p className="muted" key={check}>{check}</p>)}
             </div>

@@ -223,7 +223,13 @@ export async function createClassroom(
   };
   await kvSet(roomKey(id), room);
   await addIndex(user.id, id);
-  await indexClassroomForAdmin(room);
+  try {
+    await indexClassroomForAdmin(room);
+  } catch (error) {
+    // Directory indexing is best-effort; it must never make a committed
+    // classroom creation appear to have failed. The next owner read retries it.
+    console.warn("Admin classroom indexing skipped:", error);
+  }
   return room;
 }
 /** Only the owning instructor can annotate a submitted attempt. */

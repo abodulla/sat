@@ -14,7 +14,7 @@ export function TeacherQuestionBankPage({onToast}:{
     <header className="role-operation-header">
       <div><span className="role-operation-eyebrow">INSTRUCTOR / DIGITAL SAT</span>
         <h2>Question Bank Builder</h2>
-        <p>Create, revise and publish original SAT questions. Changes use real account storage and conflict checks.</p></div>
+        <p>Create, edit, organize, and publish original SAT questions for your classrooms.</p></div>
       <LibraryBig size={30} aria-hidden="true"/>
     </header>
     <TeacherQuestionBank selectedIds={selectedIds} onToggle={onToggle} onToast={onToast}/>

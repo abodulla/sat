@@ -1117,7 +1117,7 @@ try {
   const indexedRoom = adminClassrooms.classrooms.find(item => item.id === room.id);
   assert.ok(indexedRoom, "Newly created classrooms must appear in the admin directory.");
   assert.equal(indexedRoom.name, "Integration SAT Classroom");
-  assert.equal(indexedRoom.instructorName, "Test Instructor");
+  assert.equal(indexedRoom.instructorName, "Test Teacher");
   assert.equal(indexedRoom.approvedStudents, 0);
   assert.equal(indexedRoom.pendingEnrollments, 0);
   assert.equal(indexedRoom.activities, 0);

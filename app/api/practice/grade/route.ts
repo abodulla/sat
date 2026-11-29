@@ -8,12 +8,17 @@ export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return fail("Request verification failed.", 403);
   try {
     const input = await body(req);
-    return json(
-      gradePractice(
-        questions,
-        input.answers as Parameters<typeof gradePractice>[1],
-      ),
+    const result = gradePractice(
+      questions,
+      input.answers as Parameters<typeof gradePractice>[1],
     );
+    const user = await loggedInAccount();
+    if (user?.role === "student") {
+      await recordPlatformActivity("practice-grade").catch(() => {
+        console.warn("Platform activity counter unavailable for practice grading.");
+      });
+    }
+    return json(result);
   } catch (e) {
     return fail(e instanceof Error ? e.message : "Invalid submission.");
   }

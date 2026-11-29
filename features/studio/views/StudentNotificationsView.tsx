@@ -62,8 +62,8 @@ export function StudentNotificationsView({
         list.push({
           id: "active-exam-" + data.activeExam.id,
           type: "exam",
-          title: "Active SAT Exam Attempt in Progress",
-          description: `You have an unfinished attempt in Module ${(data.activeExam.moduleIndex ?? 0) + 1}. Your saved answers are ready when you return.`,
+          title: "SAT exam in progress",
+          description: `Your exam is saved at Module ${(data.activeExam.moduleIndex ?? 0) + 1}. Your saved answers are ready when you return.`,
           date: "Current session",
           actionLabel: "Resume exam",
           onAction: () => onNavigate("exams"),
@@ -79,10 +79,10 @@ export function StudentNotificationsView({
         list.push({
           id: "mistake-review-" + missedCount,
           type: "mistake",
-          title: `${missedCount} Missed Questions in Notebook`,
+          title: `${missedCount} Missed questions to review`,
           description:
-            "Revisit your incorrect answers to master the underlying concepts and improve readiness.",
-          date: "Ongoing learning",
+            "Review incorrect answers, revisit the concepts, and choose a focused follow-up set.",
+          date: "Mistake review",
           actionLabel: "Open Mistake-to-Mastery",
           onAction: () => onNavigate("mistakes"),
         });
@@ -93,8 +93,8 @@ export function StudentNotificationsView({
         list.push({
           id: `open-tasks-${openTasks.length}-${openTasks[0].id}`,
           type: "task",
-          title: `${openTasks.length} Planned Study Tasks`,
-          description: `Next task: "${openTasks[0].title}". Stay on track with your personalized daily goals.`,
+          title: `${openTasks.length} Open study tasks`,
+          description: `Next task: "${openTasks[0].title}". Continue with the next task in your study plan.`,
           date: "Study planner",
           actionLabel: "View planner",
           onAction: () => onNavigate("plan"),

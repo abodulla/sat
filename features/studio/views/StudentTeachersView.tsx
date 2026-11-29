@@ -223,7 +223,7 @@ export function StudentTeachersView({
             size={32}
             style={{ color: "var(--muted)", margin: "0 auto 12px" }}
           />
-          <h3>No enrolled teachers yet</h3>
+          <h3>No classroom instructors yet</h3>
           <p>
             You haven't joined any classrooms. Use a class code from your
             teacher to enroll above.

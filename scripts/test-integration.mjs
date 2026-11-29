@@ -1130,7 +1130,21 @@ try {
   await request("/api/admin/classrooms?page=0", { user: "student", status: 403 });
   await request("/api/admin/classrooms?page=0", { user: "center", status: 403 });
   await request("/api/admin/classrooms?page=0", { user: "guest", status: 401 });
-  await request("/api/admin/classrooms?page=-1", { user: "admin", status: 400 });
+  await request("/api/admin/classrooms?page=-1", { user: "admin", status: 400 });\n  const governance = await request("/api/admin/content-governance", { user: "admin" });
+  assert.equal(governance.source, "platform-sat-practice-bank");
+  assert.ok(governance.summary.totalQuestions > 0);
+  assert.ok(governance.summary.sections.readingWriting > 0);
+  assert.ok(governance.summary.sections.math > 0);
+  assert.equal(typeof governance.summary.integrity.invalidAnswerKeys, "number");
+  assert.equal(typeof governance.summary.rights.reviewRequired, "number");
+  const governanceJson = JSON.stringify(governance);
+  for (const forbidden of ["correct", "explanation", "prompt", "options", "passage"])
+    assert.ok(!governanceJson.includes("\\\""+forbidden+"\\\""),
+      "Governance report must not expose question-level field " + forbidden);
+  await request("/api/admin/content-governance", { user: "teacher", status: 403 });
+  await request("/api/admin/content-governance", { user: "student", status: 403 });
+  await request("/api/admin/content-governance", { user: "center", status: 403 });
+  await request("/api/admin/content-governance", { user: "guest", status: 401 });
   await request("/api/consent-links?kind=parent",{user:"guest",status:401});
   await request("/api/consent-links?kind=parent",{user:"center",status:403});
   await request("/api/consent-links?kind=center",{user:"student",status:403});

@@ -5,7 +5,7 @@ export function HybridBrand() {
       <span className="hybrid-brand__mark" aria-hidden="true">S</span>
       <span className="hybrid-brand__wordmark">
         <strong>SAT Studio</strong>
-        <small>HYBRID INTELLIGENCE</small>
+        <small>DIGITAL SAT PREPARATION</small>
       </span>
     </div>
   );

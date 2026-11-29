@@ -1398,7 +1398,7 @@ try {
   assert.deepEqual(Object.keys(parentInviteResult),["message"],
     "Consent API responses must not disclose whether an email address has an account.");
   assert.equal(emailMessages.length,beforeParentInvite+1);
-  assert.deepEqual(emailMessages.at(-1).to,email:["student@example.test"]);
+  assert.deepEqual(emailMessages.at(-1).to,["student@example.test"]);
   assert.match(emailMessages.at(-1).subject,/parent requested SAT progress access/i);
   assert.match(emailMessages.at(-1).text,/No progress access is granted until you approve/);
   let parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});

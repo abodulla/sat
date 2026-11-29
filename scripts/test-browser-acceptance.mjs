@@ -232,9 +232,9 @@ export async function runSatBrowserAcceptance({
       {label:"Security Center", heading:"Security Center"},
       {label:"Permission Activity", heading:"Permission Activity"},
       {label:"Database Reliability", heading:"Database Reliability"},
-      {label:"Backup & Recovery", heading:"Backup and Recovery"},
-      {label:"Platform Analytics", heading:"Platform Analytics"},
-      {label:"Integrations", heading:"System Integrations"},
+      {label:"Backup & Recovery", heading:"Backup and Recovery", panelHeading:"Workspace recovery readiness"},
+      {label:"Platform Analytics", heading:"Platform Analytics", panelHeading:"Platform overview"},
+      {label:"Integrations", heading:"System Integrations", panelHeading:"External service configuration"},
       {label:"User Management", heading:"Registered accounts"},
     ];
     for (const route of adminRouteChecks) {
@@ -242,6 +242,11 @@ export async function runSatBrowserAcceptance({
       await admin.locator("#workspace-main-content").getByRole("heading",{
         name:route.heading,exact:true,
       }).waitFor({timeout:15000});
+      if (route.panelHeading) {
+        await admin.locator("#workspace-main-content").getByRole("heading",{
+          name:route.panelHeading,exact:true,
+        }).waitFor({timeout:15000});
+      }
     }
     await admin.setViewportSize({width:390,height:844});
     const adminMobileWidths = await admin.evaluate(()=>({

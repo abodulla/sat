@@ -2809,6 +2809,8 @@ try {
       studentPassword: "browser-fixture-test-password",
       teacherCookie: cookieJars.get("teacher"),
       adminCookie: cookieJars.get("admin"),
+      parentCookie: cookieJars.get("parent"),
+      centerCookie: cookieJars.get("center"),
       studentName: browserStudentName,
       roomName: "Integration SAT Classroom",
       joinCode: room.code,

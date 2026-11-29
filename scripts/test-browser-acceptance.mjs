@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 
 export async function runSatBrowserAcceptance({
   base, studentEmail, studentPassword, restoreStudentEmail, restoreStudentPassword,
-  teacherCookie, adminCookie, studentName, roomName, joinCode, quizTitle,
+  teacherCookie, adminCookie, parentCookie, centerCookie, studentName, roomName, joinCode, quizTitle,
   timedQuizTitle,expireClassroomAttempt,expireCurrentSatModule,expireCurrentSatBreak,
 }) {
   const browser = await chromium.launch({ headless: true });
@@ -25,7 +25,10 @@ export async function runSatBrowserAcceptance({
     const page = await context.newPage();
     page.on("pageerror", error => issues.push(error.message));
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: role==="admin" ? "User Management" : "My Classrooms", exact: true }).first().waitFor();
+    const landingDestination = role==="admin" ? "User Management"
+      : role==="parent" ? "My Children"
+      : role==="center" ? "Instructors" : "My Classrooms";
+    await page.getByRole("button", { name: landingDestination, exact: true }).first().waitFor();
     return page;
   };
   const openStudentViaLogin = async (email=studentEmail,password=studentPassword) => {
@@ -170,6 +173,8 @@ export async function runSatBrowserAcceptance({
     }
     const teacher = await openAccount(teacherCookie);
     const admin = await openAccount(adminCookie,"admin");
+    const parent = await openAccount(parentCookie,"parent");
+    const center = await openAccount(centerCookie,"center");
     await student.getByRole("heading",{name:/Welcome back,/}).waitFor();
     await teacher.getByText("INSTRUCTOR / SAT STUDIO",{exact:true}).waitFor();
     await admin.getByRole("heading",{name:"Platform control center"}).waitFor();
@@ -178,6 +183,30 @@ export async function runSatBrowserAcceptance({
       "The redundant numbered student workflow card should stay removed.");
     await teacher.getByRole("heading",{name:"Teaching control center"}).waitFor();
     await admin.getByRole("heading",{name:"Administration workflow"}).waitFor();
+    const parentNav = parent.getByRole("navigation",{name:"Main navigation"});
+    const centerNav = center.getByRole("navigation",{name:"Main navigation"});
+    await parent.getByRole("heading",{name:/Parent workspace/}).waitFor();
+    await center.getByRole("heading",{name:/Learning center workspace/}).waitFor();
+    await parentNav.getByRole("button",{name:"My Children",exact:true}).waitFor();
+    await parentNav.getByRole("button",{name:"Child Progress",exact:true}).waitFor();
+    assert.equal(await parentNav.getByRole("button",{name:"My Classrooms",exact:true}).count(),0,
+      "Parent navigation must not expose classroom management.");
+    assert.equal(await parentNav.getByRole("button",{name:"User Management",exact:true}).count(),0,
+      "Parent navigation must not expose administrator tools.");
+    await parentNav.getByRole("button",{name:"Child Progress",exact:true}).click();
+    await parent.locator(".role-operation-header h2").getByText("Child Progress",{exact:true}).waitFor();
+    await centerNav.getByRole("button",{name:"Instructors",exact:true}).waitFor();
+    await centerNav.getByRole("button",{name:"Center Performance",exact:true}).waitFor();
+    assert.equal(await centerNav.getByRole("button",{name:"My Classrooms",exact:true}).count(),0,
+      "Center navigation must not expose instructor-owned classroom management.");
+    assert.equal(await centerNav.getByRole("button",{name:"User Management",exact:true}).count(),0,
+      "Center navigation must not expose administrator tools.");
+    await centerNav.getByRole("button",{name:"Center Performance",exact:true}).click();
+    await center.locator(".role-operation-header h2").getByText("Center Performance",{exact:true}).waitFor();
+    await parent.setViewportSize({width:390,height:844});
+    await center.setViewportSize({width:390,height:844});
+    await parent.getByRole("navigation",{name:"Main navigation"}).waitFor();
+    await center.getByRole("navigation",{name:"Main navigation"}).waitFor();
     const studentNav=student.getByRole("navigation",{name:"Main navigation"});
     // The approved prototype uses direct working pages, not a numbered stepper.
     await studentNav.getByRole("button",{name:"Assignments",exact:true}).click();

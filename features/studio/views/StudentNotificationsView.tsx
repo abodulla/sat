@@ -109,8 +109,11 @@ export function StudentNotificationsView({
         if (!live) return;
         setReadIds(new Set(notificationState.readIds ?? []));
 
+        // The preview endpoint enforces approved membership server-side.
+        // Do not gate actionable alerts on a potentially stale client summary
+        // status; a pending member receives 403 from the protected preview API.
         const studentRooms = (classroomResponse.classrooms ?? []).filter(
-          (room) => room.role === "student" && room.status === "approved",
+          (room) => room.role === "student",
         );
         const messagePreviews = await Promise.all(
           studentRooms.map(async (room) => {

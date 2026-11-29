@@ -223,7 +223,7 @@ export async function runSatBrowserAcceptance({
       ["Study Calendar","Study Calendar"],
       ["Assignment Overview","Assignment Overview"],
       ["Notifications","Family Notifications"],
-      ["Messages and Requests","Messages and Requests"],
+      ["Messages and Requests","Connection Requests"],
     ];
     for (const [label,heading] of parentRoutes) {
       await parentNav.getByRole("button",{name:label,exact:true}).click();

@@ -116,7 +116,7 @@ export async function listAdminClassrooms(page: number, limit = 10) {
       approvedStudents: room.members.length,
       pendingEnrollments: room.pendingMembers?.length ?? 0,
       activities: room.assignments.length,
-      submissions: room.submissions.length,
+      submissionCount: room.submissions.length,
     };
   }));
   return {

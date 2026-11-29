@@ -58,7 +58,7 @@ export function ExamLaunchPanel({ format, busy, onStart, onCancel }: Props) {
       <div className="exam-launch-facts" aria-label="Exam timing summary">
         <div><strong>{questionCount}</strong><span>Questions</span></div>
         <div><strong>{modules.length}</strong><span>Modules</span></div>
-        <div><strong>{answerMinutes}</strong><span>Answer minutes</span></div>
+        <div><strong>{answerMinutes}</strong><span>Timed minutes</span></div>
         {fullLength && <div><strong>10 min</strong><span>Scheduled break</span></div>}
       </div>
 

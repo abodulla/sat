@@ -57,7 +57,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       "Learn the actual test structure, train under timed conditions, and turn completed practice into specific next steps. SAT Studio supplies original practice, not official College Board testing.",
     summaryTitle: "Two sections. Four modules. A focused way to prepare.",
     summary:
-      "The official Digital SAT has 54 Reading and Writing questions across two 32-minute modules and 44 Math questions across two 35-minute modules. There is a 10-minute break between sections. The official exam is multistage adaptive; SAT Studio's independent practice routes are educational models, not an official score or a replica of Bluebook.",
+      "The official Digital SAT has 54 Reading and Writing questions across two 32-minute modules and 44 Math questions across two 35-minute modules, with a 10-minute break between sections. The official exam is multistage adaptive. SAT Studio uses its own educational practice routes; it does not reproduce Bluebook or calculate College Board scores.",
     facts: [
       { label: "Reading & Writing", value: "54 questions · 64 min" },
       { label: "Math", value: "44 questions · 70 min" },
@@ -96,7 +96,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         eyebrow: "02 / DEDICATED EXAM WORKSPACE",
         title: "Stay inside the exam—not inside a dashboard.",
         description:
-          "Our approved Hybrid design separates the focused SAT examination view from everyday navigation and study tools.",
+          "The exam view keeps attention on the current module, remaining time, and answers instead of everyday study navigation.",
         cards: [
           {
             title: "Timed, distraction-reduced modules",
@@ -339,8 +339,8 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
     ],
     questions: [
       { question: "Do I need an SAT score before signing up?", answer: "No. A new student workspace can begin without a recorded score. You can add results after taking legitimate practice tests." },
-      { question: "Does the AI tutor change my progress automatically?", answer: "The planned product experience emphasizes student control: proposed tasks and interventions should require appropriate approval and verified data." },
-      { question: "Can my teacher see everything in my private workspace?", answer: "No. Classroom data is intended to be scoped to approved membership and relevant assignments. Personal study records must not become a public class directory." },
+      { question: "Does the AI tutor change my progress automatically?", answer: "No. The AI Study Agent can suggest study tasks, but you review and approve proposed changes before they are saved." },
+      { question: "Can my teacher see everything in my private workspace?", answer: "No. Instructors can access records for approved classrooms and relevant assignments. Personal notes and private study history are not part of classroom access." },
       { question: "Does SAT Studio replace official SAT practice?", answer: "No. Use Bluebook for official full-length practice. SAT Studio's original questions and study workflows are supplementary." },
     ],
     note:
@@ -473,7 +473,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           { title: "Authorized read APIs", body: "Parent and center reads require authenticated roles and approved relationships. Role-boundary and revocation tests are part of release verification.", status: "In development" },
           { title: "Center ownership and seat billing", body: "Center-created classrooms, staff hierarchy, purchases, gifts and seat billing require separate authorization and payment designs.", status: "Planned" },
-          { title: "Delivery and compliance", body: "End-to-end hosted security review, email ownership verification and production data handling checks are needed before public launch.", status: "Planned" },
+          { title: "Delivery and compliance", body: "Live email delivery, end-to-end hosted security review, and production data-handling checks are required before public launch.", status: "Planned" },
         ],
       },
     ],
@@ -484,7 +484,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       { question: "How is sharing ended?", answer: "A student or instructor can revoke approval from their own workspace. The requester can also withdraw a link. Further reports are denied without current approval." },
     ],
     note:
-      "These parent and center workflows are implemented for internal review, not public production. Invitations are in-app; email ownership verification, complete center administration and release validation remain separate work.",
+      "These parent and center workflows are available for internal review, not public production. Invitations are handled in-app; live email delivery, complete center administration, and hosted release validation remain outstanding.",
     related: ["teachers", "students", "about"],
   },
   resources: {
@@ -573,7 +573,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       "SAT Studio is an independent educational software project designed to connect SAT practice, teaching and progress into a focused, understandable learning experience.",
     summaryTitle: "The idea is simple: study with evidence, not noise.",
     summary:
-      "Students deserve a place where completed work informs the next useful lesson. Teachers need tools that connect assignments with meaningful feedback. Families and centers should only see the information they have a legitimate reason and permission to access.",
+      "Students deserve a place where completed work informs the next useful lesson. Teachers need tools that connect assignments with meaningful feedback. Parents and learning centers should see only the information explicitly shared with them through an approved connection.",
     facts: [
       { label: "Subject focus", value: "Digital SAT preparation" },
       { label: "Design direction", value: "Hybrid · Midnight Navy" },
@@ -598,7 +598,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         description: "A reliable platform should be straightforward for developers to maintain and extend.",
         cards: [
           { title: "Reusable, accessible components", body: "Shared design primitives, meaningful names, semantic controls, mobile layouts and keyboard access are part of the engineering standard." },
-          { title: "Clear role boundaries", body: "Student, instructor and administrator permissions are verified on the server. Parent and center roles are not enabled before their security model is ready." },
+          { title: "Clear role boundaries", body: "Student, instructor, parent, center, and administrator permissions are enforced on the server. Parent and center access remains consent-gated and is limited to the internal review build until hosted release checks are complete." },
           { title: "Incremental delivery", body: "Features move from design through implementation, automated tests, hosted verification and review before any production release." },
         ],
       },
@@ -610,7 +610,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           { title: "Students", body: "Personal SAT practice, exams, mistakes, planner and an honest picture of progress.", status: "In development" },
           { title: "Instructors", body: "Private classrooms, question authoring, assignments, feedback and learning analytics.", status: "In development" },
-          { title: "Families and centers", body: "Consent-aware progress and organization workflows, built only after the underlying identity and permission checks.", status: "Planned" },
+          { title: "Families and centers", body: "Consent-based parent progress summaries and learning-center classroom reports, with hosted release checks still pending.", status: "Planned" },
         ],
       },
       {

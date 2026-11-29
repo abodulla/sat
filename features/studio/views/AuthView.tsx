@@ -16,7 +16,7 @@ type AuthProps = Pick<StudioViewProps,
   "cloudEnabled" | "storageProvider" | "toastMessage"
 > & {onBackToHome?:()=>void};
 
-type RecoveryFlow = "standard" | "forgot" | "sent" | "reset" | "success";
+type RecoveryFlow = "standard" | "forgot" | "sent" | "reset" | "success" | "verification-sent" | "verified";
 type RoleOption = "student" | "instructor" | "parent" | "center";
 
 const ROLE_OPTIONS:readonly {
@@ -61,15 +61,50 @@ export function AuthView({
       setFlow("reset");
       // One-time tokens should not linger in browser history or referrers.
       window.history.replaceState(null,"","/");
+    } else if(params.get("entry")==="verify") {
+      const fragment = new URLSearchParams(window.location.hash.replace(/^#/,""));
+      const token=fragment.get("token")||params.get("token")||"";
+      window.history.replaceState(null,"","/");
+      setFlow("verification-sent");
+      setBusy(true);
+      if(!token) {
+        setError("The verification link is missing. Request a new link from sign in.");
+        setBusy(false);
+        return;
+      }
+      void request<{ok:boolean;message:string}>("/api/auth/verify-email","POST",{token})
+        .then(result=>{
+          setSuccessDetail(result.message);
+          setFlow("verified");
+        })
+        .catch(e=>{
+          setError(e instanceof Error?e.message:"Email verification failed. Request a new link.");
+        })
+        .finally(()=>setBusy(false));
     }
   },[]);
 
   function changeMode(next:"login"|"register"){
     setAuthMode(next);setFlow("standard");setSignupStep(0);setError("");setShowPassword(false);
+    setSuccessDetail("");
   }
   function backToLogin(){
     setFlow("standard");setAuthMode("login");setError("");
-    setNewPassword("");setConfirmPassword("");setResetToken("");
+    setNewPassword("");setConfirmPassword("");setResetToken("");setSuccessDetail("");
+  }
+  async function resendVerification(){
+    if(!emailForReset.trim()){
+      setError("Enter the email address you used to create your account.");
+      return;
+    }
+    setError("");setBusy(true);
+    try {
+      const result=await request<{ok:boolean;message:string}>(
+        "/api/auth/resend-verification","POST",{email:emailForReset},
+      );
+      setSuccessDetail(result.message);
+    }catch(e){setError(e instanceof Error?e.message:"Verification email is unavailable.");}
+    finally{setBusy(false);}
   }
   async function requestReset(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setError("");setBusy(true);
@@ -100,13 +135,20 @@ export function AuthView({
     }catch(e){setError(e instanceof Error?e.message:"Password reset failed.");}
     finally{setBusy(false);}
   }
-  function submitRegistration(event:FormEvent<HTMLFormElement>){
+  async function submitRegistration(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setError("");
     if(signupStep<2){setSignupStep(step=>step+1);return;}
     if(authInput.password!==confirmPassword){
       setError("Your passwords do not match.");return;
     }
-    void signin(event);
+    const result=await signin(event);
+    if(result?.verificationRequired){
+      setEmailForReset(result.email);
+      setSuccessDetail(result.emailSent
+        ?"We sent a one-time verification link. Open it to activate your account."
+        :"Your account is pending email verification, but the message was not delivered. You can try resending the link.");
+      setFlow("verification-sent");
+    }
   }
   const isSignup=authMode==="register"&&flow==="standard";
   const recovery=flow!=="standard";
@@ -143,6 +185,37 @@ export function AuthView({
             <ArrowLeft size={15} aria-hidden="true"/> Back to homepage
           </button>}
 
+          {flow==="verification-sent"&&<>
+            <div className="hybrid-auth-icon"><Mail size={21}/></div>
+            <h2>Verify your email</h2>
+            <p role="status">{successDetail||"A one-time verification link is required before you can sign in."}</p>
+            {!emailForReset&&<div className="field">
+              <label htmlFor="verification-email">Email address</label>
+              <input id="verification-email" type="email" autoComplete="email" required
+                maxLength={180} placeholder="you@example.com" value={emailForReset}
+                onChange={e=>setEmailForReset(e.target.value)}/>
+            </div>}
+            <div className="hybrid-auth-info">
+              Verification links expire after 24 hours and can be used only once.
+              If you did not create this account, you can ignore the message.
+            </div>
+            {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
+            <button type="button" className="btn primary wide" onClick={()=>void resendVerification()}
+              disabled={busy||!cloudEnabled}>
+              {busy?"Sending…":"Resend verification link"} <ArrowRight size={16}/>
+            </button>
+            <button type="button" className="hybrid-auth-text-link" onClick={backToLogin}>
+              <ArrowLeft size={15}/> Back to sign in
+            </button>
+          </>}
+          {flow==="verified"&&<>
+            <div className="hybrid-auth-icon is-success"><CheckCircle2 size={22}/></div>
+            <h2>Email verified</h2>
+            <p role="status">{successDetail||"Your email address is verified. You can now sign in."}</p>
+            <button type="button" className="btn primary wide" onClick={backToLogin}>
+              Continue to sign in <ArrowRight size={16}/>
+            </button>
+          </>}
           {flow==="forgot"&&<>
             <div className="hybrid-auth-icon"><Mail size={21}/></div>
             <h2>Reset your password</h2>

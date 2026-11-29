@@ -26,7 +26,8 @@ function providerConfig() {
   try {
     const url = new URL(base);
     if (url.protocol !== "https:" &&
-        !(process.env.NODE_ENV === "development" && url.protocol === "http:" &&
+        !((process.env.NODE_ENV === "development" ||
+          (process.env.SAT_EMAIL_TEST_MODE === "isolated-http-fixture" && !process.env.VERCEL)) && url.protocol === "http:" &&
           ["localhost","127.0.0.1"].includes(url.hostname)))
       throw Error("Invalid public origin.");
     if (url.username || url.password || url.search || url.hash)

@@ -231,7 +231,7 @@ export async function runSatBrowserAcceptance({
       {label:"Content Governance", heading:"Content Governance"},
       {label:"Security Center", heading:"Security Center"},
       {label:"Permission Activity", heading:"Permission Activity"},
-      {label:"Database Reliability", heading:"Database Reliability"},
+      {label:"Database Reliability", heading:"Database Reliability", panelHeading:"Storage reliability checks"},
       {label:"Backup & Recovery", heading:"Backup and Recovery", panelHeading:"Workspace recovery readiness"},
       {label:"Platform Analytics", heading:"Platform Analytics", panelHeading:"Platform overview"},
       {label:"Integrations", heading:"System Integrations", panelHeading:"External service configuration"},

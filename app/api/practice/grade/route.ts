@@ -12,11 +12,14 @@ export async function POST(req: NextRequest) {
       questions,
       input.answers as Parameters<typeof gradePractice>[1],
     );
-    const user = await loggedInAccount();
-    if (user?.role === "student") {
-      await recordPlatformActivity("practice-grade").catch(() => {
-        console.warn("Platform activity counter unavailable for practice grading.");
-      });
+    try {
+      const user = await loggedInAccount();
+      if (user?.role === "student") {
+        await recordPlatformActivity("practice-grade");
+      }
+    } catch {
+      // Optional telemetry must never make a valid practice result unavailable.
+      console.warn("Platform activity counter unavailable for practice grading.");
     }
     return json(result);
   } catch (e) {

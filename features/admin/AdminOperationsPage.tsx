@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 import { AdminStaffRequestsPanel } from "./AdminStaffRequestsPanel";
+import { AdminCentersDirectoryPanel } from "./AdminCentersDirectoryPanel";
 
 export type AdminScreen =
   | "approvals"
@@ -527,48 +528,18 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
 
       {/* Learning Centers */}
       {screen === "centers" && (
-        <section className="card" style={{ padding: 22 }}>
-          <h3
-            style={{
-              marginBottom: 6,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <Building2 size={19} style={{ color: "var(--v2-accent)" }} />
-            Learning Centers Governance
-          </h3>
-          <p
-            style={{
-              color: "var(--v2-muted)",
-              fontSize: "0.9rem",
-              marginBottom: 16,
-            }}
-          >
-            Oversee registered learning centers, organization status, and
-            instructor affiliations across the platform.
-          </p>
-          <div className="role-operation-metrics">
-            <div className="card">
-              <span>Center directory</span>
-              <strong>Not connected</strong>
-            </div>
-            <div className="card">
-              <span>Instructor consent links</span>
-              <strong>Protected</strong>
-            </div>
-            <div className="card">
-              <span>Student records</span>
-              <strong>Not shared</strong>
-            </div>
-          </div>
-          <p className="muted" style={{ marginTop: 14 }}>
-            Centers only receive aggregate classroom summaries from instructors
-            who have approved a center invitation. Private student results are
-            never shared.
-          </p>
-        </section>
+        <>
+          <AdminCentersDirectoryPanel />
+          <section className="card" style={{ marginTop: 16 }}>
+            <h3>Consent and privacy boundaries</h3>
+            <p className="muted">
+              A center receives only aggregate classroom summaries after an
+              instructor explicitly approves its invitation. The administrator
+              directory does not expose student identities, grades, answers,
+              classroom files, or private messages.
+            </p>
+          </section>
+        </>
       )}
 
       {/* Classroom Directory */}

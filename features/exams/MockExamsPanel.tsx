@@ -150,7 +150,7 @@ export function MockExamsPanel(props: Props) {
         </div>
         <section className="card" aria-labelledby="exam-focus-title">
           <div className="card-title">
-            <h3 id="exam-focus-title">Your exam focus report</h3>
+            <h3 id="exam-focus-title">Exam results and review</h3>
             <span className="tag lime">OBSERVED PRACTICE</span>
           </div>
           <p className="muted">
@@ -703,7 +703,7 @@ export function MockExamsPanel(props: Props) {
         <div className="exam-catalog-facts" aria-label="Full practice structure">
           <div><strong>98</strong><small>Questions</small></div>
           <div><strong>4</strong><small>Modules</small></div>
-          <div><strong>134</strong><small>Answer minutes</small></div>
+          <div><strong>134</strong><small>Timed minutes</small></div>
         </div>
       </section>
       <div className="exam-catalog-options">
@@ -732,7 +732,7 @@ export function MockExamsPanel(props: Props) {
         </div>
         <p className="muted">
           Practice with 54 Reading &amp; Writing and 44 Math questions across
-          four timed modules. This is a <strong>nonadaptive</strong> SAT-length exercise.
+          four timed modules. This is a <strong>Fixed difficulty</strong> SAT-length exercise.
           New attempts contain six student-produced Math responses per Math module.
           It does not include College Board scaled scoring. For authentic adaptive practice, use Bluebook below.
         </p>

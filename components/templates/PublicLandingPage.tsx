@@ -213,7 +213,7 @@ export function PublicLandingPage({
             <h2 id="public-about-title">A clearer route from effort to improvement</h2>
             <p>
               SAT Studio is an independent educational software project that
-              connects original SAT-style questions, useful feedback, and study
+              connects SAT-style practice questions, useful feedback, and study
               planning. It is being built for students and educators who value
               clear information over crowded screens.
             </p>

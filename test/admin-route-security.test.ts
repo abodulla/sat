@@ -23,7 +23,7 @@ test("every admin API handler authenticates and enforces the admin role", async 
   for (const path of routes) {
     const source = await readFile(path, "utf8");
     const handlers = [...source.matchAll(
-      /export\\s+async\\s+function\\s+(GET|POST|PUT|PATCH|DELETE)\\s*\\(/g,
+      /export\s+async\s+function\s+(GET|POST|PUT|PATCH|DELETE)\s*\(/g,
     )];
 
     assert.ok(handlers.length > 0, `${relative(root, path)} must export a supported route handler.`);
@@ -34,8 +34,8 @@ test("every admin API handler authenticates and enforces the admin role", async 
       const handler = source.slice(start, end);
       const name = `${relative(root, path)} ${handlers[index][1]}`;
 
-      assert.match(handler, /await\\s+loggedInAccount\\s*\\(/, `${name} must resolve the authenticated account.`);
-      assert.match(handler, /\\.role\\s*!==?\\s*["']admin["']/, `${name} must reject non-admin roles.`);
+      assert.match(handler, /await\s+loggedInAccount\s*\(/, `${name} must resolve the authenticated account.`);
+      assert.match(handler, /\.role\s*!==?\s*["']admin["']/, `${name} must reject non-admin roles.`);
     }
   }
 });

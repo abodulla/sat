@@ -2917,8 +2917,26 @@ try {
       },
     });
     const { runSatBrowserAcceptance } = await import("./test-browser-acceptance.mjs");
+    const browserVerificationEmail="browser-verification@example.test";
+    const browserVerificationPassword="browser-verification-password";
+    const browserVerification=await request("/api/auth/register",{
+      method:"POST",user:"browser-verification",status:202,ip:"198.51.100.212",
+      body:{name:"Browser Verification Learner",email:browserVerificationEmail,
+        password:browserVerificationPassword,role:"student",preferredExam:"sat"},
+    });
+    assert.equal(browserVerification.emailSent,true);
+    const browserVerificationMessage=[...emailMessages].reverse()
+      .find(item=>item.to?.includes(browserVerificationEmail));
+    const browserVerificationLink=browserVerificationMessage.text.match(/https?:\/\/[^\s]+/)?.[0];
+    const browserVerificationToken=new URLSearchParams(
+      new URL(browserVerificationLink).hash.replace(/^#/,""),
+    ).get("token");
+    assert.ok(browserVerificationToken);
     await runSatBrowserAcceptance({
       base,
+      verificationEmail:browserVerificationEmail,
+      verificationPassword:browserVerificationPassword,
+      verificationToken:browserVerificationToken,
       restoreStudentEmail,
       restoreStudentPassword,
       studentEmail: "browser-learner@example.test",

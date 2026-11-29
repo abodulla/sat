@@ -10,10 +10,26 @@ export async function runSatBrowserAcceptance({
   base, studentEmail, studentPassword, restoreStudentEmail, restoreStudentPassword,
   teacherCookie, adminCookie, parentCookie, centerCookie, studentName, roomName, joinCode, quizTitle,
   timedQuizTitle,expireClassroomAttempt,expireCurrentSatModule,expireCurrentSatBreak,
+  verificationEmail,verificationPassword,verificationToken,
 }) {
   const browser = await chromium.launch({ headless: true });
   const contexts = [];
   const issues = [];
+  assert.ok(verificationEmail&&verificationPassword&&verificationToken);
+  const verificationContext=await browser.newContext({
+    baseURL:base,viewport:{width:1440,height:900},
+  });
+  contexts.push(verificationContext);
+  const verificationPage=await verificationContext.newPage();
+  verificationPage.on("pageerror",error=>issues.push(error.message));
+  await verificationPage.goto(`/?entry=verify#token=${encodeURIComponent(verificationToken)}`,
+    {waitUntil:"domcontentloaded"});
+  await verificationPage.getByRole("heading",{name:"Email verified"}).waitFor({timeout:15000});
+  await verificationPage.getByRole("button",{name:"Continue to sign in"}).click();
+  await verificationPage.getByLabel("Email address").fill(verificationEmail);
+  await verificationPage.getByLabel("Password").fill(verificationPassword);
+  await verificationPage.getByRole("button",{name:"Sign in to your workspace"}).click();
+  await verificationPage.getByRole("button",{name:"My Classrooms",exact:true}).waitFor();
   const openAccount = async (cookie, role="student") => {
     assert.match(cookie ?? "", /^sat_session_next=/);
     const [name, value] = cookie.split(";")[0].split("=");

@@ -395,6 +395,11 @@ export function AuthView({
                 <button type="button" onClick={()=>{
                   setFlow("forgot");setEmailForReset(authInput.email);setError("");
                 }}>Forgot password?</button>
+                <button type="button" onClick={()=>{
+                  setFlow("verification-sent");setEmailForReset(authInput.email);
+                  setSuccessDetail("Request a new one-time verification link for your account.");
+                  setError("");
+                }}>Resend verification email</button>
               </div>
               <button type="submit" className="btn primary wide" disabled={authBusy||!cloudEnabled}>
                 {authBusy?"Signing in…":"Sign in to your workspace"} <ArrowRight size={17}/>

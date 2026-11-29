@@ -96,13 +96,13 @@ export function AdminIntegrationsPanel() {
               </div>
             </article>
             <article className="role-operation-row">
-              <span><Mail size={18} /> Password recovery email ({report.services.passwordRecoveryEmail.provider})</span>
+              <span><Mail size={18} /> Password recovery &amp; verification email ({report.services.passwordRecoveryEmail.provider})</span>
               <div style={{ display: "grid", justifyItems: "end", gap: 4 }}>
                 <State
                   configured={report.services.passwordRecoveryEmail.configured}
                   label={report.services.passwordRecoveryEmail.configured ? "Configured · not tested" : "Not configured"}
                 />
-                <small className="muted">No test email was sent</small>
+                <small className="muted">Used for password recovery and account verification; no test email was sent</small>
               </div>
             </article>
           </div>

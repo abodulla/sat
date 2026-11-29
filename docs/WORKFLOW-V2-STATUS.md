@@ -139,8 +139,8 @@ of completed live-browser or hosted-environment verification.
 
 ## Still pending before public deployment
 
-- Production-hosted permission checks, email ownership verification, consent
-  retention/audit policy review and provider-level disaster-recovery drills.
+- Production-hosted permission checks, live email-provider delivery verification,
+  consent retention/audit policy review and provider-level disaster-recovery drills.
 - True center-owned classrooms, center sub-admin hierarchies and seat billing.
 - External invitation emails, parent/center conversations, push/background
   notifications, gifts and subscriptions remain unimplemented.
@@ -301,3 +301,22 @@ explicit project approval.
   commit `029a54b13fddeca5f8f7a7e5c5b4de043369c740`.
 - No merge, deployment, production configuration change or live-data migration
   was performed.
+
+
+## Email ownership verification — November 29
+
+- New cloud registrations are stored as pending and receive no authenticated
+  session until their email address is verified.
+- Verification links use random 256-bit tokens, hashed token storage, a 24-hour
+  expiry, one-time compare-and-set consumption and IP/address rate limits.
+- Resend responses are generic for pending, verified and unknown addresses.
+- Existing accounts remain sign-in compatible; pending instructor requests are
+  submitted only after email verification and the first successful login.
+- Registration, pre-verification login blocking, resend, one-time token reuse
+  rejection and post-verification login are covered by the isolated email
+  provider integration fixture.
+- Chromium acceptance opens a verification link, verifies the email through
+  the UI, and signs in to the new account.
+- The admin integration panel reports provider configuration without sending a
+  test email. Real Resend delivery still requires authorized production
+  credentials and a controlled hosted verification.

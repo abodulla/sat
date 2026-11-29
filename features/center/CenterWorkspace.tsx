@@ -28,7 +28,7 @@ type CenterScreen =
 const LABELS: Record<CenterScreen, string> = {
   overview: "Learning center overview",
   instructors: "Instructors",
-  students: "Students & Authorized Relationships",
+  students: "Enrollment and access",
   classrooms: "Shared Classrooms",
   performance: "Center Performance",
   calendar: "Center Calendar",
@@ -143,7 +143,7 @@ export function CenterWorkspace({
       </header>
       {screen === "overview" && (
         <section className="center-welcome card">
-          <span className="role-operation-eyebrow">CENTER MANAGEMENT</span>
+          <span className="role-operation-eyebrow">LEARNING CENTER</span>
           <h3>{name || "Your learning center"}</h3>
           <p>
             Your instructors control their own SAT classrooms. Once they approve
@@ -199,8 +199,8 @@ export function CenterWorkspace({
                   onClick={() => navigate("center-instructors")}
                 >
                   <Users size={21} />
-                  <strong>Build your instructor team</strong>
-                  <p>Send invitations and track who accepted.</p>
+                  <strong>Manage your teaching team</strong>
+                  <p>Invite instructors and track their responses.</p>
                   <span>
                     Open instructors <ArrowRight size={15} />
                   </span>
@@ -211,8 +211,8 @@ export function CenterWorkspace({
                   onClick={() => navigate("center-classrooms")}
                 >
                   <BookOpen size={21} />
-                  <strong>Review shared classes</strong>
-                  <p>See actual SAT classes and assigned activity counts.</p>
+                  <strong>View approved classrooms</strong>
+                  <p>Review classroom names, enrollment totals, assignments, and submissions shared by approved instructors.</p>
                   <span>
                     Open classrooms <ArrowRight size={15} />
                   </span>
@@ -223,7 +223,7 @@ export function CenterWorkspace({
                   onClick={() => navigate("center-performance")}
                 >
                   <ChartColumnIncreasing size={21} />
-                  <strong>Teaching performance</strong>
+                  <strong>Teaching activity</strong>
                   <p>
                     See combined activity counts without identifying learners.
                   </p>
@@ -238,7 +238,7 @@ export function CenterWorkspace({
                 >
                   <CalendarDays size={21} />
                   <strong>Center calendar</strong>
-                  <p>View scheduled events from shared classrooms.</p>
+                  <p>See scheduled events from classrooms shared by approved instructors.</p>
                   <span>
                     Open calendar <ArrowRight size={15} />
                   </span>
@@ -277,7 +277,7 @@ export function CenterWorkspace({
               </section>
               <div className="role-operation-section-head">
                 <div>
-                  <h3>Team invitations</h3>
+                  <h3>Instructor invitations</h3>
                   <p>
                     {linked.length} accepted ·{" "}
                     {links.filter((item) => item.status === "pending").length}{" "}
@@ -532,14 +532,14 @@ export function CenterWorkspace({
               </div>
               <div className="family-stat-grid">
                 <div className="card">
-                  <small>Total enrolled seats</small>
+                  <small>Total enrolled students</small>
                   <strong>{students}</strong>
-                  <span>Across all shared rooms</span>
+                  <span>Across approved classrooms</span>
                 </div>
                 <div className="card">
-                  <small>Active classrooms</small>
+                  <small>Approved classrooms</small>
                   <strong>{classrooms.length}</strong>
-                  <span>With approved teachers</span>
+                  <span>Owned by approved instructors</span>
                 </div>
                 <div className="card">
                   <small>Teaching team</small>
@@ -591,7 +591,7 @@ export function CenterWorkspace({
             <>
               <div className="role-operation-section-head">
                 <div>
-                  <h3>Center Compliance & Activity Reports</h3>
+                  <h3>Access and activity reports</h3>
                   <p>
                     Exportable summary of teaching operations, activity volume,
                     and session counts.

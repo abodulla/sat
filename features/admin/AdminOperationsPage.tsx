@@ -26,6 +26,7 @@ import { AdminContentGovernancePanel } from "./AdminContentGovernancePanel";
 import { AdminBackupRecoveryPanel } from "./AdminBackupRecoveryPanel";
 import { AdminPlatformAnalyticsPanel } from "./AdminPlatformAnalyticsPanel";
 import { AdminIntegrationsPanel } from "./AdminIntegrationsPanel";
+import { AdminDatabaseReliabilityPanel } from "./AdminDatabaseReliabilityPanel";
 
 export type AdminScreen =
   | "approvals"
@@ -567,82 +568,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
       {screen === "content" && <AdminContentGovernancePanel />}
 
       {/* Database Reliability */}
-      {screen === "database" && security && (
-        <section className="card" style={{ padding: 22 }}>
-          <h3
-            style={{
-              marginBottom: 6,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <Database size={19} style={{ color: "var(--v2-accent)" }} />
-            Database Reliability & Storage Health
-          </h3>
-          <p
-            style={{
-              color: "var(--v2-muted)",
-              fontSize: "0.9rem",
-              marginBottom: 16,
-            }}
-          >
-            Storage engine integrity and compare-and-set concurrency safeguards.
-          </p>
-          <dl style={{ display: "grid", gap: 10, margin: "0 0 16px" }}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                borderBottom: "1px solid var(--v2-border)",
-                paddingBottom: 6,
-              }}
-            >
-              <dt>Active Provider</dt>
-              <dd>
-                <strong>{security.services.storageProvider}</strong>
-              </dd>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                borderBottom: "1px solid var(--v2-border)",
-                paddingBottom: 6,
-              }}
-            >
-              <dt>Connection Status</dt>
-              <dd>
-                <strong>
-                  {security.services.storageConnected
-                    ? "Online & Connected"
-                    : "Unavailable"}
-                </strong>
-              </dd>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                borderBottom: "1px solid var(--v2-border)",
-                paddingBottom: 6,
-              }}
-            >
-              <dt>Concurrency Control</dt>
-              <dd>
-                <strong>
-                  Atomic Compare-and-Set (CAS) with ETag / Version
-                </strong>
-              </dd>
-            </div>
-          </dl>
-          <p className="muted">
-            Versioned updates use atomic compare-and-set checks where supported.
-            This status panel does not certify every write path or provider-level
-            durability; remaining paths still require release testing.
-          </p>
-        </section>
-      )}
+      {screen === "database" && <AdminDatabaseReliabilityPanel />}
 
       {/* Backup & Recovery */}
       {screen === "backups" && <AdminBackupRecoveryPanel />}

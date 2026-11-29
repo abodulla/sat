@@ -23,26 +23,26 @@ test("every admin API handler authenticates and enforces the admin role", async 
   for (const path of routes) {
     const source = await readFile(path, "utf8");
     const handlers = [...source.matchAll(
-      /export\\s+async\\s+function\\s+(GET|POST|PUT|PATCH|DELETE)\\s*\\(/g,
+      /export\s+async\s+function\s+(GET|POST|PUT|PATCH|DELETE)\s*\(/g,
     )];
 
-    assert.ok(handlers.length > 0, `${relative(root, path)} must export a supported route handler.`);
+    assert.ok(handlers.length > 0, relative(root, path) + " must export a supported route handler.");
 
     for (let index = 0; index < handlers.length; index += 1) {
       const start = handlers[index].index ?? 0;
       const end = handlers[index + 1]?.index ?? source.length;
       const handler = source.slice(start, end);
       const method = handlers[index][1];
-      const name = `${relative(root, path)} ${method}`;
+      const name = relative(root, path) + " " + method;
 
-      assert.match(handler, /await\\s+loggedInAccount\\s*\\(/, `${name} must resolve the authenticated account.`);
-      assert.match(handler, /\\.role\\s*!==?\\s*["']admin["']/, `${name} must reject non-admin roles.`);
+      assert.match(handler, /await\s+loggedInAccount\s*\(/, name + " must resolve the authenticated account.");
+      assert.match(handler, /\.role\s*!==?\s*["']admin["']/, name + " must reject non-admin roles.");
 
       if (method !== "GET") {
         assert.match(
           handler,
-          /if\\s*\\(\\s*!sameOrigin\\s*\\(\\s*req\\s*\\)\\s*\\)/,
-          `${name} must reject cross-origin state-changing requests before processing the body.`,
+          /if\s*\(\s*!sameOrigin\s*\(\s*req\s*\)\s*\)/,
+          name + " must reject cross-origin state-changing requests before processing the body.",
         );
       }
     }
@@ -55,6 +55,6 @@ test("admin privilege-management endpoints retain primary-admin checks", async (
     join(adminApiRoot, "users", "route.ts"),
   ]) {
     const source = await readFile(path, "utf8");
-    assert.match(source, /isPrimaryAdminId/, `${relative(root, path)} must preserve primary-admin authorization.`);
+    assert.match(source, /isPrimaryAdminId/, relative(root, path) + " must preserve primary-admin authorization.");
   }
 });

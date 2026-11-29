@@ -277,7 +277,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           {
             title: "Lessons and guided support",
             body:
-              "Use concept lessons and the study tutor to revisit a weak topic. The AI Study Agent can propose targeted work, with student approval before actions are applied.",
+              "Use concept lessons and the SAT Study Tutor to revisit a topic that needs more work. The AI Study Agent can propose targeted work, with student approval before actions are applied.",
             status: "In development",
           },
         ],
@@ -296,7 +296,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
             status: "In development",
           },
           {
-            title: "Mistake Notebook",
+            title: "Mistake-to-Mastery",
             body:
               "Tag why a question went wrong—concept, evidence, calculation, timing or careless reading—and select a targeted follow-up exercise.",
             status: "In development",
@@ -339,7 +339,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
     ],
     questions: [
       { question: "Do I need an SAT score before signing up?", answer: "No. A new student workspace can begin without a recorded score. You can add results after taking legitimate practice tests." },
-      { question: "Does the AI tutor change my progress automatically?", answer: "No. The AI Study Agent can suggest study tasks, but you review and approve proposed changes before they are saved." },
+      { question: "Can the AI Study Agent change my progress automatically?", answer: "No. The AI Study Agent can suggest study tasks, but you review and approve proposed changes before they are saved." },
       { question: "Can my teacher see everything in my private workspace?", answer: "No. Instructors can access records for approved classrooms and relevant assignments. Personal notes and private study history are not part of classroom access." },
       { question: "Does SAT Studio replace official SAT practice?", answer: "No. Use Bluebook for official full-length practice. SAT Studio's SAT-style practice and study workflows are supplementary." },
     ],
@@ -425,7 +425,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       "SAT Studio now includes separate Parent and Learning Center review workflows. Sharing starts only when a student or instructor accepts an in-app request. Each account keeps its own private space.",
     summaryTitle: "Practical support without unrestricted access.",
     summary:
-      "Parents can request links to multiple children, and learners decide whether to grant or revoke an aggregate-progress view. Centers can invite instructors and see consented classroom counts, assignments, submissions and sessions, without gaining access to individual student grades or private class controls. These workflows remain in a draft review build until production verification is finished.",
+      "Parents can request connections to multiple students, and each student decides whether to grant or revoke access to an aggregate progress summary. Centers can invite instructors and see consented classroom counts, assignments, submissions and sessions, without gaining access to individual student grades or private class controls. These workflows remain in a draft review build until production verification is finished.",
     facts: [
       { label: "Parent workspace", value: "Implemented in review branch" },
       { label: "Center workspace", value: "Implemented in review branch" },
@@ -435,7 +435,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       {
         id: "parent-linking",
         eyebrow: "01 / PARENT CONNECTIONS",
-        title: "A child must approve a family connection.",
+        title: "A student must approve a parent connection.",
         description: "Parents can request access using the student's SAT Studio email. A request alone does not grant access.",
         cards: [
           { title: "Request and approve", body: "A parent sends an invitation; the student reviews it in Parent Connections and approves or declines. Self-approval is blocked on the server.", status: "In development" },

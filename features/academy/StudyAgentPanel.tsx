@@ -240,7 +240,7 @@ export function StudyAgentPanel({
       <section className="card study-agent-panel">
         <div className="card-title">
           <h3><BrainCircuit size={21} /> Your AI Study Agent</h3>
-          <span className="tag lime">CONNECTED TO YOUR STUDY DATA</span>
+          <span className="tag lime">YOUR DATA, YOUR APPROVAL</span>
         </div>
         <div className="study-agent-status">
           <ShieldCheck size={19} aria-hidden="true"/>

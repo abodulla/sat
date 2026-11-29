@@ -1168,6 +1168,11 @@ try {
   assert.equal(center.user.role,"center");
   assert.equal((await request("/api/auth/me",{user:"parent"})).user.role,"parent");
   assert.equal((await request("/api/auth/me",{user:"center"})).user.role,"center");
+  // Cover every non-admin workspace role against the full admin GET surface.
+  for (const user of ["teacher", "parent", "center"]) {
+    for (const route of adminGetRoutes)
+      await request(route, { user, status: 403 });
+  }
   const adminCenters=await request("/api/admin/centers?page=0",{user:"admin"});
   assert.ok(adminCenters.users.some(item=>
     item.email==="center@example.test"&&item.role==="center"));

@@ -25,6 +25,7 @@ import { AdminClassroomsDirectoryPanel } from "./AdminClassroomsDirectoryPanel";
 import { AdminContentGovernancePanel } from "./AdminContentGovernancePanel";
 import { AdminBackupRecoveryPanel } from "./AdminBackupRecoveryPanel";
 import { AdminPlatformAnalyticsPanel } from "./AdminPlatformAnalyticsPanel";
+import { AdminIntegrationsPanel } from "./AdminIntegrationsPanel";
 
 export type AdminScreen =
   | "approvals"
@@ -650,96 +651,8 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
       {screen === "analytics" && <AdminPlatformAnalyticsPanel />}
 
       {/* Integrations */}
-      {screen === "integrations" && security && (
-        <section className="card" style={{ padding: 22 }}>
-          <h3
-            style={{
-              marginBottom: 6,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <Layers size={19} style={{ color: "var(--v2-accent)" }} />
-            System Integrations & External Services
-          </h3>
-          <p
-            style={{
-              color: "var(--v2-muted)",
-              fontSize: "0.9rem",
-              marginBottom: 16,
-            }}
-          >
-            Live status of external infrastructure and provider connections.
-          </p>
-          <dl style={{ display: "grid", gap: 10, margin: "0 0 16px" }}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                borderBottom: "1px solid var(--v2-border)",
-                paddingBottom: 6,
-              }}
-            >
-              <dt>Database / Storage</dt>
-              <dd>
-                <strong>
-                  {security.services.storageProvider} (
-                  {security.services.storageConnected
-                    ? "Connected"
-                    : "Disconnected"}
-                  )
-                </strong>
-              </dd>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                borderBottom: "1px solid var(--v2-border)",
-                paddingBottom: 6,
-              }}
-            >
-              <dt>AI Study Agent</dt>
-              <dd>
-                <strong>
-                  {security.services.aiAgentConfigured
-                    ? "Enabled"
-                    : "Fallback mode (bounded heuristics)"}
-                </strong>
-              </dd>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                borderBottom: "1px solid var(--v2-border)",
-                paddingBottom: 6,
-              }}
-            >
-              <dt>Email Service (Resend)</dt>
-              <dd>
-                <strong>
-                  Credentials required; delivery not verified
-                </strong>
-              </dd>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                borderBottom: "1px solid var(--v2-border)",
-                paddingBottom: 6,
-              }}
-            >
-              <dt>Framework</dt>
-              <dd>
-                <strong>Next.js 15 / React 19 / TypeScript</strong>
-              </dd>
-            </div>
-          </dl>
-        </section>
-      )}
+      {screen === "integrations" && <AdminIntegrationsPanel />}
+
     </div>
   );
 }

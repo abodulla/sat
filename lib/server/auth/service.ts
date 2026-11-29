@@ -86,6 +86,9 @@ export async function authenticate(
   try { await indexAccountForAdmin(upgraded); }
   catch { console.warn("Administrative directory indexing unavailable during login."); }
   await establishSession(upgraded.id, upgraded.sessionVersion ?? 0);
+  await recordPlatformActivity("sign-in").catch(() => {
+    console.warn("Platform activity counter unavailable for sign-in.");
+  });
   return {
     user: publicAccount(upgraded, await resolvedAccountRole(upgraded)),
     ...(await getWorkspaceVersioned(upgraded.id)),

@@ -13,7 +13,7 @@ type AnalyticsReport = {
     byRole: Record<"student" | "instructor" | "parent" | "center" | "admin", number>;
   };
   classrooms: { indexedTotal: number };
-  activity: { status: "not-tracked"; note: string };
+  activity: {\n    status: "event-counts";\n    windowDays: number;\n    daily: Array<{ date: string; events: { "sign-in": number; "workspace-save": number; "practice-grade": number } }>;\n    totals: { signIns: number; workspaceSaves: number; practiceGrades: number };\n    note: string;\n  };
   privacy: string;
 };
 

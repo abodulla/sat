@@ -139,6 +139,15 @@ export function StudentNotificationsView({
             onAction: () => onNavigate("student-messages"),
           });
         }
+
+        // Message alerts are actionable on their own. Render them as soon as
+        // their lightweight previews arrive instead of waiting for every
+        // classroom detail request (announcements and assignment summaries).
+        if (live) {
+          setItems([...list]);
+          setLoading(false);
+        }
+
         const roomDetails = await Promise.all(
           studentRooms.map(async (room) => {
             try {

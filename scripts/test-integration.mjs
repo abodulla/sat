@@ -131,23 +131,21 @@ const modelFixture = createServer(async (req,res)=>{
     assert.ok(raw.length<35_000);
     const payload=JSON.parse(raw);
     assert.equal(payload.model,"sat-fixture-agent");
-    // The exam tutor uses a tightly scoped lesson/review prompt, not agent tools.
-    // The student account and answer evidence are checked by the app server.
+    // The SAT AI coach uses a scoped lesson/feedback prompt without agent tools.
+    // Reject old EST/ACT prompt shapes so the SAT-only product cannot regress.
     if(!Array.isArray(payload.tools)){
-      const request=JSON.parse(payload.messages?.[1]?.content??"{}");
-      assert.ok(["est-i","act"].includes(request.exam));
-      assert.ok(typeof request.skill==="string"&&request.skill.length>1);
-      assert.ok(typeof request.lessonRule==="string");
-      assert.ok(request.mode==="lesson"||request.mode==="review");
+      const systemPrompt=payload.messages?.[0]?.content??"";
+      const userPrompt=payload.messages?.[1]?.content??"";
+      assert.match(systemPrompt,/SAT Studio's teaching assistant/);
+      assert.match(userPrompt,/SAT-style practice topic|A student has JUST submitted/);
+      assert.doesNotMatch(systemPrompt+"\n"+userPrompt,/\b(?:est-i|act)\b/i);
       assert.ok(!raw.includes("student-test-password"));
       assert.ok(!raw.includes("integration-instructor-invitation"));
       assert.ok(!raw.includes("forged-browser-answer-key"));
-      modelRequests.push({toolChoice:"tutor",exam:request.exam,
-        section:request.section,mode:request.mode,question:request.learnerQuestion,
-        reviewed:request.completedAttempt??null});
+      modelRequests.push({toolChoice:"coach-narration",prompt:userPrompt.slice(0,1200)});
       res.writeHead(200,{"content-type":"application/json"});
       res.end(JSON.stringify({choices:[{message:{content:
-        "This original skill uses a clear rule and a worked example. Check the relationship first, then practice a similar new question."}}]}));
+        "This SAT skill uses a clear rule and a worked example. Check the relationship first, then apply the same strategy to a new question."}}]}));
       return;
     }
     assert.ok(payload.tools.length>=5);
@@ -2238,6 +2236,53 @@ try {
       body:{action:"start",category:"Algebra"},
     });
     assert.match(coachOffline.error,/connected AI model/i);
+  }
+  if (agentStatus.modelConnected) {
+    const workspaceBeforeCoach=(await request("/api/workspace",{user:"student"})).data;
+    const lesson=await request("/api/agent/lesson",{
+      method:"POST",user:"student",status:201,
+      body:{action:"start",category:"Algebra"},
+    });
+    assert.equal(lesson.step,1);
+    assert.equal(lesson.total,3);
+    assert.ok(lesson.opening.length>20);
+    assert.ok(lesson.question.id);
+    assert.ok(!("correct" in lesson.question));
+    assert.ok(!("explanation" in lesson.question));
+    let question=lesson.question;
+    for(let step=0;step<3;step++){
+      const answer=await request("/api/agent/lesson",{
+        method:"POST",user:"student",
+        body:{action:"answer",sessionId:lesson.sessionId,
+          questionId:question.id,answerIndex:0},
+      });
+      assert.equal(typeof answer.feedback.isCorrect,"boolean");
+      assert.ok(answer.tutorMessage.length>20);
+      if(step===0){
+        await request("/api/agent/lesson",{
+          method:"POST",user:"student",status:409,
+          body:{action:"answer",sessionId:lesson.sessionId,
+            questionId:question.id,answerIndex:0},
+        });
+      }
+      if(step<2){
+        assert.equal(answer.completed,false);
+        assert.ok(answer.nextQuestion);
+        assert.ok(!("correct" in answer.nextQuestion));
+        assert.ok(!("explanation" in answer.nextQuestion));
+        question=answer.nextQuestion;
+      }else{
+        assert.equal(answer.completed,true);
+        assert.equal(answer.answered,3);
+        assert.equal(answer.followupRecorded,true);
+      }
+    }
+    const coachFollowup=await request("/api/agent/lesson/followup",{user:"student"});
+    assert.equal(coachFollowup.report.category,"Algebra");
+    assert.equal(coachFollowup.report.lessonTotal,3);
+    assert.deepEqual((await request("/api/workspace",{user:"student"})).data,
+      workspaceBeforeCoach,
+      "AI coaching must not change independently graded SAT workspace results.");
   }
   const beforeAgent = (await request("/api/workspace", { user: "student" })).data;
   if (!agentStatus.modelConnected) {

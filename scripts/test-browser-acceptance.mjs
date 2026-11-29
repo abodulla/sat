@@ -236,6 +236,32 @@ export async function runSatBrowserAcceptance({
     assert.equal(await center.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,
       "Learning-center screens must not introduce horizontal overflow at 390px.");
     const studentNav=student.getByRole("navigation",{name:"Main navigation"});
+    const studentRouteGroups = [
+      {group:"LEARNING",labels:["Overview","SAT Exams","Practice","Question Bank","Lessons & Masterclasses","Vocabulary","SAT Resources"]},
+      {group:"MY PROGRESS",labels:["Mistake-to-Mastery","Analytics","Score Progress","Study Planner","Calendar","Saved Questions"]},
+      {group:"MY CLASSROOM",labels:["My Classrooms","Assignments","My Teachers","Messages"]},
+      {group:"PERSONAL",labels:["AI Study Tutor","AI Study Agent","Notifications","Math Graphing Lab","Parent Connections","Profile & Settings"]},
+    ];
+    for (const section of studentRouteGroups) {
+      const groupButton=studentNav.getByRole("button",{name:section.group,exact:true});
+      if(await groupButton.getAttribute("aria-expanded")==="false") await groupButton.click();
+      for (const label of section.labels) {
+        await studentNav.getByRole("button",{name:label,exact:true}).click();
+        const main=student.locator("#workspace-main-content");
+        await main.locator("h1,h2,h3").first().waitFor({timeout:15000});
+        assert.ok((await main.innerText()).trim().length>20,
+          "Student destination must render its own useful screen: "+label);
+      }
+    }
+    const learningGroup=studentNav.getByRole("button",{name:"LEARNING",exact:true});
+    if(await learningGroup.getAttribute("aria-expanded")==="false") await learningGroup.click();
+    await studentNav.getByRole("button",{name:"Overview",exact:true}).click();
+    await student.setViewportSize({width:390,height:844});
+    assert.ok(await student.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),
+      "Student workspace navigation screens must not cause horizontal overflow at 390px.");
+    await student.setViewportSize({width:1440,height:900});
+    const classroomGroup=studentNav.getByRole("button",{name:"MY CLASSROOM",exact:true});
+    if(await classroomGroup.getAttribute("aria-expanded")==="false") await classroomGroup.click();
     // The approved prototype uses direct working pages, not a numbered stepper.
     await studentNav.getByRole("button",{name:"Assignments",exact:true}).click();
     await student.locator(".role-operation-header h2").getByText("My Assignments",{exact:true}).waitFor();

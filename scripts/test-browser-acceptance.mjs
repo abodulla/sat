@@ -380,7 +380,7 @@ export async function runSatBrowserAcceptance({
       await personalGroup.click();
     await student.getByRole("button", { name: "Notifications", exact: true }).click();
     await student.getByRole("heading", { name: "Notifications Center", exact: true }).waitFor();
-    await student.getByText(/\\d+ unread private message/).waitFor({ timeout: 20000 });
+    await student.getByText(/\d+ unread private message/).waitFor({ timeout: 20000 });
     await student.getByRole("button",{name:"Open messages"}).click();
     await student.getByRole("heading",{name:"Private Messages",exact:true}).waitFor();
     await student.getByRole("article").getByText(teacherFollowup,{exact:true}).waitFor();

@@ -260,8 +260,8 @@ export async function runSatBrowserAcceptance({
     assert.ok(await student.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),
       "Student workspace navigation screens must not cause horizontal overflow at 390px.");
     await student.setViewportSize({width:1440,height:900});
-    const classroomGroup=studentNav.getByRole("button",{name:"MY CLASSROOM",exact:true});
-    if(await classroomGroup.getAttribute("aria-expanded")==="false") await classroomGroup.click();
+    const classroomGroupForRouteSmoke=studentNav.getByRole("button",{name:"MY CLASSROOM",exact:true});
+    if(await classroomGroupForRouteSmoke.getAttribute("aria-expanded")==="false") await classroomGroupForRouteSmoke.click();
     // The approved prototype uses direct working pages, not a numbered stepper.
     await studentNav.getByRole("button",{name:"Assignments",exact:true}).click();
     await student.locator(".role-operation-header h2").getByText("My Assignments",{exact:true}).waitFor();

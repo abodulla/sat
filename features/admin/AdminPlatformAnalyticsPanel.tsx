@@ -13,7 +13,16 @@ type AnalyticsReport = {
     byRole: Record<"student" | "instructor" | "parent" | "center" | "admin", number>;
   };
   classrooms: { indexedTotal: number };
-  activity: {\n    status: "event-counts";\n    windowDays: number;\n    daily: Array<{ date: string; events: { "sign-in": number; "workspace-save": number; "practice-grade": number } }>;\n    totals: { signIns: number; workspaceSaves: number; practiceGrades: number };\n    note: string;\n  };
+  activity: {
+    status: "event-counts";
+    windowDays: number;
+    daily: Array<{
+      date: string;
+      events: { "sign-in": number; "workspace-save": number; "practice-grade": number };
+    }>;
+    totals: { signIns: number; workspaceSaves: number; practiceGrades: number };
+    note: string;
+  };
   privacy: string;
 };
 
@@ -79,9 +88,23 @@ export function AdminPlatformAnalyticsPanel() {
               ))}
             </div>
             <div style={{ marginTop: 18 }}>
-              <h4><Activity size={16} /> Usage activity</h4>
-              <p className="notice">Live active-user, session, and study-time analytics are not currently tracked.</p>
+              <h4><Activity size={16} /> Usage events · last {report.activity.windowDays} days</h4>
+              <div className="role-operation-metrics">
+                <div><span>Successful sign-ins</span><strong>{report.activity.totals.signIns}</strong></div>
+                <div><span>Workspace saves</span><strong>{report.activity.totals.workspaceSaves}</strong></div>
+                <div><span>Practice grading</span><strong>{report.activity.totals.practiceGrades}</strong></div>
+              </div>
               <p className="muted">{report.activity.note}</p>
+              <div style={{ display: "grid", gap: 6, marginTop: 12 }}>
+                <h4>Daily activity · last 7 days</h4>
+                {report.activity.daily.slice(-7).map((day) => (
+                  <div className="role-operation-row" key={day.date}>
+                    <span>{new Date(day.date + "T00:00:00").toLocaleDateString()}</span>
+                    <strong>{day.events["sign-in"] + day.events["workspace-save"] + day.events["practice-grade"]} events</strong>
+                  </div>
+                ))}
+              </div>
+              <p className="notice">These are event counts, not unique active users or time spent studying.</p>
             </div>
             <small className="muted">Generated {new Date(report.generatedAt).toLocaleString()}</small>
           </>

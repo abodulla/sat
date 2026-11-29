@@ -61,8 +61,8 @@ export function StudentDashboard({
       <div className="hybrid-student-hero__copy">
         <h3>Your next focus</h3>
         <p>{weakest
-          ? `${weakest} — review the skill, then check your progress with fresh practice.`
-          : "Complete a practice session to identify the skills to focus on next."}</p>
+          ? `${weakest} — revisit the concept, then check your understanding with new questions.`
+          : "Complete a practice set to see which skills may need more attention."}</p>
         <div className="hybrid-student-hero__actions">
           <button className="btn hybrid-white-btn" type="button" onClick={() => navigate("practice")}>
             Continue practice <ArrowRight size={16}/>
@@ -82,22 +82,22 @@ export function StudentDashboard({
     <div className="dash-stats hybrid-metric-row">
       <DashboardStat tone="blue" icon={<TrendingUp size={20}/>}
         label="Active days" value={activeDays}
-        detail="Studied in the last 7 days"/>
+        detail="Days with recorded study activity"/>
       <DashboardStat tone="lime" icon={<BookOpen size={20}/>}
         label="Correct answers" value={correctAnswers}
         detail="Across saved practice sessions"/>
       <DashboardStat tone="violet" icon={<Target size={20}/>}
         label="Practice accuracy" value={practiceAccuracy === null ? "—" : `${practiceAccuracy}%`}
-        detail={practiceAccuracy === null ? "Complete practice to begin" : "From your recorded attempts"}/>
+        detail={practiceAccuracy === null ? "Complete a set to see your accuracy" : "Based on recorded attempts"}/>
       <DashboardStat tone="amber" icon={<CalendarDays size={20}/>}
-        label="Study tasks" value={pendingTasks}
-        detail="Not yet completed"/>
+        label="Open study tasks" value={pendingTasks}
+        detail="Tasks not yet completed"/>
     </div>
 
     <div className="dash-grid hybrid-student-top-panels">
-      <DashboardPanel title="Your learning focus"
+      <DashboardPanel title="Skill performance"
         action={<button className="btn ghost small" type="button" onClick={() => navigate("insights")}>
-          View analytics
+          View all insights
         </button>}>
         {focusAreas.length ? <div className="hybrid-focus-bars">
           {focusAreas.map(({category,percent,seen}) => (
@@ -108,20 +108,20 @@ export function StudentDashboard({
           ))}
         </div> : <div className="hybrid-dashboard-empty">
           <Target size={22} aria-hidden="true"/>
-          <strong>Your skill map starts with practice.</strong>
-          <p>Complete questions to reveal accuracy by topic, without estimated or invented percentages.</p>
+          <strong>Your skill profile starts here.</strong>
+          <p>Complete questions to see topic-level accuracy based on your own answers.</p>
           <button type="button" className="btn ghost small" onClick={() => navigate("practice")}>
-            Start practice <ArrowRight size={14}/>
+            Start a practice set <ArrowRight size={14}/>
           </button>
         </div>}
         <div className="hybrid-focus-suggestion">
           <Sparkles size={16} aria-hidden="true"/>
-          <p>{recommendation?.detail || "Your next practice result will help refine this recommendation."}</p>
+          <p>{recommendation?.detail || "Your next completed set will help refine this recommendation."}</p>
         </div>
       </DashboardPanel>
       <DashboardPanel title="Today's study plan"
         action={<button type="button" className="btn ghost small" onClick={() => navigate("plan")}>
-          <ClipboardList size={15}/> Add task
+          <ClipboardList size={15}/> Add a task
         </button>}>
         <div className="hybrid-task-list">
           {tasks.length ? tasks.map(task => (
@@ -131,31 +131,31 @@ export function StudentDashboard({
               <span><strong>{task.title}</strong>
                 <small>{task.category}{task.scheduledFor ? ` · ${task.scheduledFor}` : ""}</small>
               </span>
-              <em>{task.done ? "Done" : "Planned"}</em>
+              <em>{task.done ? "Complete" : "Upcoming"}</em>
             </label>
           )) : <div className="hybrid-dashboard-empty">
             <CalendarDays size={22} aria-hidden="true"/>
-            <strong>Nothing on the planner yet.</strong>
-            <p>Add your next learning task to organize a real study session.</p>
+            <strong>No study tasks yet.</strong>
+            <p>Add a task to organize your next study session.</p>
           </div>}
         </div>
         <div className="hybrid-task-footer">
-          <span>{data.tasks.filter(task => task.done).length}/{data.tasks.length} activities complete</span>
+          <span>{data.tasks.filter(task => task.done).length}/{data.tasks.length} tasks completed</span>
           <button className="btn ghost small" type="button" onClick={() => navigate("plan")}>
-            Open planner <ArrowRight size={14}/>
+            Open study planner <ArrowRight size={14}/>
           </button>
         </div>
       </DashboardPanel>
     </div>
 
     <div className="dash-grid dash-grid--wide">
-      <DashboardPanel title="Score progression" detail="Results from saved practice tests"
+      <DashboardPanel title="Recorded test results" detail="Results from saved practice tests"
         action={<button type="button" className="btn ghost small" onClick={() => navigate("history")}>
-          History <ArrowRight size={14}/>
+          View history <ArrowRight size={14}/>
         </button>}>
         <ScoreChart tests={tests} onAdd={() => navigate("add-test")}/>
       </DashboardPanel>
-      <DashboardPanel title="This week" detail="Recorded study minutes—not a prediction">
+      <DashboardPanel title="Study activity this week" detail="Recorded study minutes—not a prediction">
         <div className="dash-week" role="img" aria-label={snapshot.week.map(day=>`${day.day}: ${day.minutes} minutes`).join("; ")}>
           {snapshot.week.map(day => <div className="dash-week__day" key={day.day}>
             <div className="dash-week__column">
@@ -169,7 +169,7 @@ export function StudentDashboard({
           <span>{activeDays} active days · {snapshot.goalMinutes} min daily goal</span>
         </div>
         <button type="button" className="btn ghost small" onClick={() => navigate("calendar")}>
-          <CalendarDays size={15}/> Open calendar
+          <CalendarDays size={15}/> Open study calendar
         </button>
       </DashboardPanel>
     </div>
@@ -179,11 +179,11 @@ export function StudentDashboard({
 
     <div className="dash-grid">
       <DashboardPanel title="Recent SAT results"
-        action={<button type="button" className="btn ghost small" onClick={() => navigate("add-test")}>Log test <ArrowRight size={14}/></button>}>
+        action={<button type="button" className="btn ghost small" onClick={() => navigate("add-test")}>Record a test <ArrowRight size={14}/></button>}>
         <TestsTable tests={[...tests].reverse().slice(0,4)} compact/>
       </DashboardPanel>
       <DashboardPanel title="Reading & Writing insights"
-        detail="Observed mistakes from your own work">
+        detail="Mistakes recorded in your completed work">
         <MistakeChart totals={totals ?? {}}/>
       </DashboardPanel>
     </div>

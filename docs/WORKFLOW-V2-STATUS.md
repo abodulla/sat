@@ -139,14 +139,17 @@ of completed live-browser or hosted-environment verification.
 
 ## Still pending before public deployment
 
-- Production hosted permission tests, identity/email ownership verification,
-  consent retention/audit policies and complete recovery drills.
+- Production-hosted permission checks, email ownership verification, consent
+  retention/audit policy review and provider-level disaster-recovery drills.
 - True center-owned classrooms, center sub-admin hierarchies and seat billing.
-- External invitation emails, in-app notifications, gifts/subscriptions and
-  messaging are not implied by the in-app request flow.
-- Parent/center workflows have not been deployed. Real AI and external
-  integrations require separate configuration and verification.
-- This is a functional review build, NOT full completion of all 202
+- External invitation emails, parent/center conversations, push/background
+  notifications, gifts and subscriptions remain unimplemented.
+- Private instructor-student messaging is implemented and tested; it is not a
+  substitute for parent/center messaging or push delivery.
+- Parent/center role workspaces and consent APIs are implemented on this
+  branch but have not been deployed. Live AI and email-provider delivery still
+  require authorized credentials and real-service verification.
+- This remains a functional review build, NOT full completion of all 202
   proposed platform requirements.
 
 Do not merge, deploy, migrate live data, or claim production readiness without
@@ -277,3 +280,24 @@ explicit project approval.
   TypeScript, source audit, unit tests, production build, exam-bank client
   verification and API/browser integration tests all passed.
 - No merge, production deployment, or live-data migration was performed.
+
+
+## Extended workspace and AI acceptance — November 29
+
+- Added browser route acceptance for all 23 visible student destinations,
+  including role navigation and a 390px horizontal-overflow check. Existing
+  instructor and administrator route sweeps remain in place.
+- Added browser acceptance for every parent and learning-center destination,
+  verified role-exclusive navigation, and checked both workspaces at 390px.
+- Added parent/center consent integration checks for cross-origin request,
+  approval and revocation attempts. Rejected requests leave stored consent
+  unchanged, and consent responses must carry `Cache-Control: no-store`.
+- Replaced an obsolete EST/ACT tutor fixture branch with a SAT-only AI coach
+  fixture. The integration journey now starts a three-question lesson, verifies
+  answer-key redaction before submission, checks server-side grading and
+  follow-up narration, rejects answer replay, verifies the persisted coaching
+  report, and confirms coaching does not alter independent SAT workspace data.
+- GitHub Actions run #1131 passed both standard and Chromium browser jobs on
+  commit `029a54b13fddeca5f8f7a7e5c5b4de043369c740`.
+- No merge, deployment, production configuration change or live-data migration
+  was performed.

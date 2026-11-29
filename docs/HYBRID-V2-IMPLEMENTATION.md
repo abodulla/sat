@@ -9,9 +9,13 @@ that a prototype's local-only interactions are production-ready.
 - SAT-only product. Preserve historical EST and ACT records; do not restore
   those features to the UI or delete their data.
 - Preserve the authenticated workspace and its existing backend permissions.
-- Student, instructor and administrator remain the currently implemented roles.
-  Parent and learning-center roles require separate server-side role, consent,
-  tenancy and data-access design before any interface can use real data.
+- Student, instructor, administrator, parent and learning-center roles have
+  distinct server-side authorization and workspace navigation.
+- Parent connections require student approval; learning-center access requires
+  instructor approval and is rechecked on protected reads. Parent data is
+  aggregate-only and center summaries exclude student identities and grades.
+- Center-owned classrooms, center sub-admin hierarchies and seat billing remain
+  separate future tenancy and commercial milestones.
 - Never show fabricated account activity, SAT scores or class membership.
 - Preserve existing exam autosave, owner-scoped attempts, adaptive practice,
   grading, cloud revision control and backup safety contracts.
@@ -38,7 +42,7 @@ that a prototype's local-only interactions are production-ready.
 | 3. Student learning | Approved prototype student overview with data-derived metrics and working page actions; remaining screens use original content with refreshed shell | In development |
 | 4. Dedicated SAT exam | Focused full-width exam shell, safe exit without discarding attempts; deeper runner UI next | In development |
 | 5. Teacher workflow | Classroom setup, assignments, grading, analytics and session calendar | Pending |
-| 6. Parent / center | Server-enforced role ownership and consent before real workspaces | Pending |
+| 6. Parent / center | Role-specific workspaces, server-enforced consent, scoped reads and revocation | Implemented on branch; hosted validation pending |
 | 7. Release validation | Typecheck, tests, CI, hosted backend security and recovery audits | Pending |
 
 ## First V2 implementation slice

@@ -41,7 +41,11 @@ Account roles and classroom ownership remain server verified.
 - Verify layout at common mobile/tablet/desktop sizes and in both themes.
 - Complete automated browser regression for authenticated student, instructor
   and admin, including interruptions and error states.
-- Parent and center backends remain planned; mock previews never receive access.
+- Parent and learning-center workspaces now use real server-side roles,
+  consent requests, approval and revocation. Parent progress is aggregate-only;
+  centers receive instructor-approved class summaries without student records.
+  Center-owned classrooms, center sub-admin roles and billing remain planned.
+  Mock previews never receive access.
 
 ## Release gate
 

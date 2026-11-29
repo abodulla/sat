@@ -1159,6 +1159,18 @@ try {
   await request("/api/admin/backups", { user: "student", status: 403 });
   await request("/api/admin/backups", { user: "center", status: 403 });
   await request("/api/admin/backups", { user: "guest", status: 401 });
+  const analytics = await request("/api/admin/analytics", { user: "admin" });
+  assert.ok(analytics.accounts.indexedTotal > 0);
+  assert.ok(analytics.classrooms.indexedTotal > 0);
+  for (const role of ["student", "instructor", "parent", "center", "admin"])
+    assert.equal(typeof analytics.accounts.byRole[role], "number");
+  assert.equal(analytics.activity.status, "not-tracked");
+  assert.ok(!JSON.stringify(analytics).includes(student.user.id));
+  assert.ok(!JSON.stringify(analytics).includes(student.user.email));
+  await request("/api/admin/analytics", { user: "teacher", status: 403 });
+  await request("/api/admin/analytics", { user: "student", status: 403 });
+  await request("/api/admin/analytics", { user: "center", status: 403 });
+  await request("/api/admin/analytics", { user: "guest", status: 401 });
   await request("/api/consent-links?kind=parent",{user:"guest",status:401});
   await request("/api/consent-links?kind=parent",{user:"center",status:403});
   await request("/api/consent-links?kind=center",{user:"student",status:403});

@@ -29,7 +29,7 @@ const learnerFeatures = [
     icon: FileCheck2,
     title: "Timed SAT exam practice",
     description:
-      "Work through original SAT-style modules, manage your time, and return to saved attempts.",
+      "Work through SAT-style practice modules, manage your time, and return to saved attempts.",
   },
   {
     icon: BrainCircuit,
@@ -77,7 +77,7 @@ export function PublicLandingPage({
               Practice with purpose.<br /> Learn from every attempt.<br /> <span>Know what comes next.</span>
             </h1>
             <p>
-              Prepare for Reading & Writing and Math with original questions,
+              Prepare for Reading & Writing and Math with SAT-style questions,
               focused exam sessions, and clear follow-up steps. Keep personal
               study and classroom work in their proper places.
             </p>
@@ -91,7 +91,7 @@ export function PublicLandingPage({
             </div>
             <div className="public-hero__trust">
               <CheckCircle2 size={16} aria-hidden="true" />
-              Private student records · Original SAT-style questions · No fabricated scores
+              Private student records · SAT-style practice questions · No fabricated scores
             </div>
           </div>
           <div className="public-journey" aria-label="SAT Studio study cycle preview">
@@ -141,7 +141,7 @@ export function PublicLandingPage({
             ))}
           </div>
           <p className="public-disclaimer">
-            SAT Studio uses independently written questions. It is not Bluebook,
+            SAT Studio uses SAT-style practice questions. It is not Bluebook,
             does not provide official SAT scores, and is not affiliated with College Board.
           </p>
         </section>

@@ -34,7 +34,7 @@ export function ExamResultsOverview({result,onBack,onOpenStudentPage}:Props){
   return <div className="exam-results-overview">
     <header className="exam-results-heading">
       <span><CheckCircle2 size={15}/> ASSESSMENT COMPLETE</span>
-      <h2>Your practice performance</h2>
+      <h2>Your exam results</h2>
       <p>{examLabel(result.format)} · {new Date(result.completedAt).toLocaleDateString()}.
         This result measures accuracy on SAT Studio practice questions,
         not an official or predicted SAT scaled score.</p>
@@ -79,16 +79,16 @@ export function ExamResultsOverview({result,onBack,onOpenStudentPage}:Props){
     </section>
     <section className="exam-results-next" aria-label="Continue learning from your results">
       <div>
-        <span>YOUR NEXT STEP</span>
-        <h3>Review the questions that need attention.</h3>
-        <p>Filter the answer review below to focus on unanswered or missed items.
-          Follow with a short, targeted study session rather than estimating a score.</p>
+        <span>WHAT TO DO NEXT</span>
+        <h3>Start with the questions you missed.</h3>
+        <p>Use the review below to find unanswered or incorrect responses.
+          Then revisit the relevant skill with a short, focused study session.</p>
       </div>
       <div className="exam-results-next-actions">
         {onOpenStudentPage&&<>
           <button type="button" className="btn secondary"
             onClick={()=>onOpenStudentPage("mistakes")}>
-            <Target size={15}/> Open mistake notebook
+            <Target size={15}/> Open Mistake-to-Mastery
           </button>
           <button type="button" className="btn secondary"
             onClick={()=>onOpenStudentPage("plan")}>

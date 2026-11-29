@@ -1180,6 +1180,7 @@ try {
   for (const secretName of ["RESEND_API_KEY", "UPSTASH_REDIS_REST_TOKEN", "BLOB_READ_WRITE_TOKEN"])
     assert.ok(!integrationsJson.includes(secretName));
   assert.ok(!integrationsJson.includes("integration-fixture-only"));
+  assert.ok(!integrationsJson.includes("isolated-fixture-only"));
   await request("/api/admin/integrations", { user: "teacher", status: 403 });
   await request("/api/admin/integrations", { user: "student", status: 403 });
   await request("/api/admin/integrations", { user: "center", status: 403 });

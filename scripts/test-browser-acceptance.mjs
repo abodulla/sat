@@ -185,8 +185,8 @@ export async function runSatBrowserAcceptance({
     await admin.getByRole("heading",{name:"Administration workflow"}).waitFor();
     const parentNav = parent.getByRole("navigation",{name:"Main navigation"});
     const centerNav = center.getByRole("navigation",{name:"Main navigation"});
-    await parent.getByRole("heading",{name:/Parent workspace/}).waitFor();
-    await center.getByRole("heading",{name:/Learning center workspace/}).waitFor();
+    await parent.getByText("Parent workspace",{exact:true}).waitFor();
+    await center.getByText("Learning center workspace",{exact:true}).waitFor();
     await parentNav.getByRole("button",{name:"My Children",exact:true}).waitFor();
     await parentNav.getByRole("button",{name:"Child Progress",exact:true}).waitFor();
     assert.equal(await parentNav.getByRole("button",{name:"My Classrooms",exact:true}).count(),0,

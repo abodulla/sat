@@ -2998,4 +2998,5 @@ try {
   }
   await new Promise((resolve) => fixture.close(resolve));
   await new Promise((resolve) => modelFixture.close(resolve));
+  await new Promise((resolve) => emailFixture.close(resolve));
 }

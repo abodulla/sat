@@ -21,6 +21,7 @@ import {
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 import { AdminStaffRequestsPanel } from "./AdminStaffRequestsPanel";
 import { AdminCentersDirectoryPanel } from "./AdminCentersDirectoryPanel";
+import { AdminClassroomsDirectoryPanel } from "./AdminClassroomsDirectoryPanel";
 
 export type AdminScreen =
   | "approvals"
@@ -146,7 +147,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
                     : screen === "roles"
                       ? "Inspect server-enforced role boundaries, capability matrices, and privileges."
                       : screen === "centers"
-                        ? "Oversee registered learning centers, organization status, and instructor affiliations."
+                        ? "Review registered learning center accounts and their verified role status."
                         : screen === "classrooms"
                           ? "Audit platform classrooms, enrollment volumes, and course activity."
                           : screen === "content"
@@ -544,43 +545,18 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
 
       {/* Classroom Directory */}
       {screen === "classrooms" && (
-        <section className="card" style={{ padding: 22 }}>
-          <h3
-            style={{
-              marginBottom: 6,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <School size={19} style={{ color: "var(--v2-accent)" }} />
-            Platform Classroom Directory Audit
-          </h3>
-          <p
-            style={{
-              color: "var(--v2-muted)",
-              fontSize: "0.9rem",
-              marginBottom: 16,
-            }}
-          >
-            Inspect active classrooms across the system. Classrooms remain owned
-            by their respective instructors.
-          </p>
-          <div className="role-operation-metrics">
-            <div className="card">
-              <span>Global directory</span>
-              <strong>Not connected</strong>
-            </div>
-            <div className="card">
-              <span>Owner-only access</span>
-              <strong>Enforced</strong>
-            </div>
-            <div className="card">
-              <span>Enrollment access</span>
-              <strong>Server checked</strong>
-            </div>
-          </div>
-        </section>
+        <>
+          <AdminClassroomsDirectoryPanel />
+          <section className="card" style={{ marginTop: 16 }}>
+            <h3>Classroom ownership and privacy</h3>
+            <p className="muted">
+              Instructors retain ownership and control of their classrooms.
+              This administrative directory shows aggregate counts only; it
+              does not expose student identities, individual grades, answers,
+              classroom files, or private messages.
+            </p>
+          </section>
+        </>
       )}
 
       {/* Content Governance */}

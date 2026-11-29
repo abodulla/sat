@@ -1396,8 +1396,10 @@ try {
   await request(`/api/classrooms/${room.id}`, { user: "parent", status: 403 });
   await request(`/api/classrooms/${room.id}`, { user: "center", status: 403 });
   await request(`/api/classrooms/${room.id}`, { user: "admin", status: 403 });
-  await request("/api/classrooms", { user: "parent", status: 403 });
-  await request("/api/classrooms", { user: "center", status: 403 });
+  const parentClassrooms = await request("/api/classrooms", { user: "parent" });
+  const centerClassrooms = await request("/api/classrooms", { user: "center" });
+  assert.deepEqual(parentClassrooms.classrooms, [], "Parents must not receive classroom records from the instructor classroom index.");
+  assert.deepEqual(centerClassrooms.classrooms, [], "Centers must not receive classroom records from the instructor classroom index.");
   await request(`/api/classrooms/${room.id}`, {
     user: "teacher2",
     status: 403,

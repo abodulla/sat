@@ -160,7 +160,7 @@ export function AuthView({
         <div className="hybrid-auth-visual">
           <span className="hybrid-auth-eyebrow"><Sparkles size={14}/> DIGITAL SAT PREPARATION, IN ONE PLACE</span>
           <h1>Prepare for the SAT.<br/>Understand your results.<br/><em>Choose your next step.</em></h1>
-          <p>Work through original SAT-style questions, review your results, and plan
+          <p>Work through SAT-style practice questions, review your results, and plan
             what to study next. Personal learning records stay separate from
             classroom activity.</p>
           <div className="hybrid-auth-steps" aria-label="SAT Studio learning approach">

@@ -201,12 +201,40 @@ export async function runSatBrowserAcceptance({
       "Center navigation must not expose instructor-owned classroom management.");
     assert.equal(await centerNav.getByRole("button",{name:"User Management",exact:true}).count(),0,
       "Center navigation must not expose administrator tools.");
-    await centerNav.getByRole("button",{name:"Center Performance",exact:true}).click();
-    await center.locator(".role-operation-header h2").getByText("Center Performance",{exact:true}).waitFor();
+    const parentRoutes = [
+      ["My Children","My Children"],
+      ["Child Progress","Child Progress"],
+      ["Study Calendar","Study Calendar"],
+      ["Assignment Overview","Assignment Overview"],
+      ["Notifications","Family Notifications"],
+      ["Messages and Requests","Messages and Requests"],
+    ];
+    for (const [label,heading] of parentRoutes) {
+      await parentNav.getByRole("button",{name:label,exact:true}).click();
+      await parent.locator(".role-operation-header h2").getByText(heading,{exact:true}).waitFor();
+    }
+    const centerRoutes = [
+      ["Instructors","Instructors"],
+      ["Students & Relationships","Students & Authorized Relationships"],
+      ["Classrooms","Center Classrooms"],
+      ["Center Performance","Center Performance"],
+      ["Calendar","Center Calendar"],
+      ["Sessions","Teaching Sessions"],
+      ["Reports","Center Reports"],
+      ["Notifications","Notifications"],
+    ];
+    for (const [label,heading] of centerRoutes) {
+      await centerNav.getByRole("button",{name:label,exact:true}).click();
+      await center.locator(".role-operation-header h2").getByText(heading,{exact:true}).waitFor();
+    }
     await parent.setViewportSize({width:390,height:844});
     await center.setViewportSize({width:390,height:844});
     await parent.getByRole("navigation",{name:"Main navigation"}).waitFor();
     await center.getByRole("navigation",{name:"Main navigation"}).waitFor();
+    assert.equal(await parent.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,
+      "Parent workspace screens must not introduce horizontal overflow at 390px.");
+    assert.equal(await center.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,
+      "Learning-center screens must not introduce horizontal overflow at 390px.");
     const studentNav=student.getByRole("navigation",{name:"Main navigation"});
     // The approved prototype uses direct working pages, not a numbered stepper.
     await studentNav.getByRole("button",{name:"Assignments",exact:true}).click();

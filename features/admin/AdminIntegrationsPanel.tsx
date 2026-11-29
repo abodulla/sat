@@ -19,10 +19,10 @@ type IntegrationReport = {
   limitations: string[];
 };
 
-function State({ configured, detail }: { configured: boolean; detail?: string }) {
+function State({ label, configured }: { label: string; configured: boolean }) {
   return (
-    <span className="tag" aria-label={configured ? "Configured" : "Not configured"}>
-      {configured ? "Configured" : "Not configured"}{detail ? " · " + detail : ""}
+    <span className="tag" aria-label={label} data-state={configured ? "configured" : "unconfigured"}>
+      {label}
     </span>
   );
 }
@@ -72,23 +72,37 @@ export function AdminIntegrationsPanel() {
             <article className="role-operation-row">
               <span><Server size={18} /> Account storage</span>
               <div style={{ display: "grid", justifyItems: "end", gap: 4 }}>
-                <State configured={report.services.accountStorage.configured}
-                  detail={report.services.accountStorage.reachable ? "Reachable" : "Not reachable"} />
+                <State
+                  configured={report.services.accountStorage.configured}
+                  label={
+                    !report.services.accountStorage.configured
+                      ? "Not configured"
+                      : report.services.accountStorage.reachable
+                        ? "Reachable"
+                        : "Configured · unreachable"
+                  }
+                />
                 <small className="muted">{report.services.accountStorage.provider}</small>
               </div>
             </article>
             <article className="role-operation-row">
               <span><BrainCircuit size={18} /> AI Study Agent</span>
               <div style={{ display: "grid", justifyItems: "end", gap: 4 }}>
-                <State configured={report.services.aiStudyAgent.configured} />
-                <small className="muted">Runtime availability not probed</small>
+                <State
+                  configured={report.services.aiStudyAgent.configured}
+                  label={report.services.aiStudyAgent.configured ? "Configured · not tested" : "Not configured"}
+                />
+                <small className="muted">No model request was sent</small>
               </div>
             </article>
             <article className="role-operation-row">
               <span><Mail size={18} /> Password recovery email ({report.services.passwordRecoveryEmail.provider})</span>
               <div style={{ display: "grid", justifyItems: "end", gap: 4 }}>
-                <State configured={report.services.passwordRecoveryEmail.configured} />
-                <small className="muted">Delivery not probed</small>
+                <State
+                  configured={report.services.passwordRecoveryEmail.configured}
+                  label={report.services.passwordRecoveryEmail.configured ? "Configured · not tested" : "Not configured"}
+                />
+                <small className="muted">No test email was sent</small>
               </div>
             </article>
           </div>

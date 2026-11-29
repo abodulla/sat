@@ -538,7 +538,23 @@ try {
   assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"student",
     "Rejected cross-origin role changes must leave the account unchanged.");
   const adminInbox=await request("/api/admin/access-requests",{user:"admin"});
-  assert.ok(adminInbox.requests.some(req=>req.email==="teacher@example.test"&&req.requestedRole==="instructor"));
+  const teacherPendingRequest=adminInbox.requests.find(req=>
+    req.email==="teacher@example.test"&&req.requestedRole==="instructor");
+  assert.ok(teacherPendingRequest,"Expected the teacher's pending instructor request.");
+  await request("/api/admin/access-requests",{
+    method:"POST",user:"admin",status:403,
+    requestOrigin:"https://attacker.example",
+    body:{
+      action:"decline",id:teacherPendingRequest.id,
+      expectedRole:teacherPendingRequest.requestedRole,
+      expectedRequestedAt:teacherPendingRequest.requestedAt,
+      expectedRequestId:teacherPendingRequest.requestId,
+    },
+  });
+  const stillPending=await request("/api/admin/access-requests",{user:"admin"});
+  assert.ok(stillPending.requests.some(req=>
+    req.id===teacherPendingRequest.id&&req.requestId===teacherPendingRequest.requestId),
+    "A cross-origin staff-request review must not change the pending request.");
   const teacherRole=await request("/api/admin/users",{
     method:"POST",user:"admin",
     body:{email:"teacher@example.test",role:"instructor"},

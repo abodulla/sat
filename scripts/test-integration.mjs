@@ -1139,7 +1139,7 @@ try {
   assert.equal(typeof governance.summary.rights.reviewRequired, "number");
   const governanceJson = JSON.stringify(governance);
   for (const forbidden of ["correct", "explanation", "prompt", "options", "passage"])
-    assert.ok(!governanceJson.includes("\\\""+forbidden+"\\\""),
+    assert.ok(!governanceJson.includes("\""+forbidden+"\""),
       "Governance report must not expose question-level field " + forbidden);
   await request("/api/admin/content-governance", { user: "teacher", status: 403 });
   await request("/api/admin/content-governance", { user: "student", status: 403 });

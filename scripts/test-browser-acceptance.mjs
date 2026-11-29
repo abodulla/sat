@@ -220,8 +220,38 @@ export async function runSatBrowserAcceptance({
       JSON.stringify(instructorMobileWidths));
     await teacher.setViewportSize({width:1440,height:900});
     await teacherNav.getByRole("button",{name:"Overview",exact:true}).click();
-    await adminNav.getByRole("button",{name:"Security Center",exact:true}).click();
-    await admin.locator(".role-operation-header h2").getByText("Security Center").waitFor();
+    // Route-smoke every administrator destination. Informational pages must
+    // state their real integration status rather than implying live operations.
+    const adminRouteChecks = [
+      {label:"Role Management", heading:"Role Management"},
+      {label:"Instructor Approvals", heading:"Instructor Approvals"},
+      {label:"Admin Approvals", heading:"Admin Approvals (Primary Admin Only)"},
+      {label:"Learning Centers", heading:"Learning Center Management"},
+      {label:"Classroom Directory", heading:"Classroom Directory"},
+      {label:"Content Governance", heading:"Content Governance"},
+      {label:"Security Center", heading:"Security Center"},
+      {label:"Permission Activity", heading:"Permission Activity"},
+      {label:"Database Reliability", heading:"Database Reliability"},
+      {label:"Backup & Recovery", heading:"Backup and Recovery"},
+      {label:"Platform Analytics", heading:"Platform Analytics"},
+      {label:"Integrations", heading:"System Integrations"},
+      {label:"User Management", heading:"Registered accounts"},
+    ];
+    for (const route of adminRouteChecks) {
+      await adminNav.getByRole("button",{name:route.label,exact:true}).click();
+      await admin.locator("#workspace-main-content").getByRole("heading",{
+        name:route.heading,exact:true,
+      }).waitFor({timeout:15000});
+    }
+    await admin.setViewportSize({width:390,height:844});
+    const adminMobileWidths = await admin.evaluate(()=>({
+      viewport:window.innerWidth,
+      document:document.documentElement.scrollWidth,
+    }));
+    assert.ok(adminMobileWidths.document<=adminMobileWidths.viewport+2,
+      "Admin workspace should not overflow horizontally at 390px: "+
+      JSON.stringify(adminMobileWidths));
+    await admin.setViewportSize({width:1440,height:900});
     await adminNav.getByRole("button",{name:"Overview",exact:true}).click();
     assert.equal(await studentNav.getByRole("button",{name:"User Management"}).count(),0);
     assert.equal(await teacherNav.getByRole("button",{name:"User Management"}).count(),0);

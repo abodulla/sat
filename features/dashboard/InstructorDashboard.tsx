@@ -110,8 +110,8 @@ export function InstructorDashboard({navigate,openClassroom}: InstructorDashboar
     <DashboardHeader
       tone="instructor"
       eyebrow="INSTRUCTOR / SAT STUDIO"
-      title="Your teaching command center."
-      description="Plan your next lesson, respond to your students and follow real classroom progress. Everything you need to teach the Digital SAT, together."
+      title="Your classroom overview."
+      description="Manage your classes, review student work, and follow classroom activity from one place."
       actions={<>
         <button type="button" className="btn primary" onClick={()=>navigate("classrooms")}>
           <GraduationCap size={17}/> Manage classrooms <ArrowRight size={16}/>
@@ -194,7 +194,7 @@ export function InstructorDashboard({navigate,openClassroom}: InstructorDashboar
         </p>}
       </DashboardPanel>
 
-      <DashboardPanel className="instructor-toolkit-panel" title="Teaching control center"
+      <DashboardPanel className="instructor-toolkit-panel" title="Teaching overview"
         detail="One-click access to your primary teaching workflows">
         <div className="instructor-toolkit-grid">
           {TEACHING_TOOLS.map(item=>{
@@ -248,7 +248,7 @@ export function InstructorDashboard({navigate,openClassroom}: InstructorDashboar
         </div>:<div className="instructor-priorities-empty">
           <GraduationCap size={25} aria-hidden="true"/>
           <div><strong>Create your first SAT classroom.</strong>
-            <p>Once you create a group, share its private code and approve students to get started.</p></div>
+            <p>Create a classroom, share its private enrollment code, and review student requests.</p></div>
           <button type="button" className="btn primary" onClick={()=>navigate("classrooms")}>Create classroom</button>
         </div>}
     </DashboardPanel>
@@ -275,7 +275,7 @@ export function InstructorDashboard({navigate,openClassroom}: InstructorDashboar
             ?"No submissions currently need teacher feedback."
             :"There are no student submissions yet. Results will appear after students complete assignments."}</span>
         </div>}
-      <p className="instructor-feedback-disclaimer">SAT Studio's objective grades appear automatically. Instructor feedback is separate and private to each classroom.</p>
+      <p className="instructor-feedback-disclaimer">SAT Studio grades eligible questions automatically. Your comments and rubric feedback remain private to the classroom.</p>
     </DashboardPanel>
   </div>;
 }

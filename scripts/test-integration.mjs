@@ -1173,6 +1173,12 @@ try {
     for (const route of adminGetRoutes)
       await request(route, { user, status: 403 });
   }
+  // Capture the target's role and audit history before attempting unauthorized
+  // mutations. A 403 alone is insufficient if the handler changed data first.
+  const teacherBeforeUnauthorizedMutations = await request(
+    "/api/admin/users?email=teacher@example.test", { user: "admin" },
+  );
+  assert.equal(teacherBeforeUnauthorizedMutations.user.role, "instructor");
   // Mutating admin endpoints must reject every non-admin role before
   // validating payloads or changing account/staff-request state.
   const adminMutationRoutes = [
@@ -1184,6 +1190,14 @@ try {
     for (const user of ["student", "teacher", "parent", "center"])
       await request(route, { method: "POST", user, status: 403, body });
   }
+  const teacherAfterUnauthorizedMutations = await request(
+    "/api/admin/users?email=teacher@example.test", { user: "admin" },
+  );
+  assert.equal(teacherAfterUnauthorizedMutations.user.role, "instructor",
+    "Non-admin role-change attempts must not change the target's role.");
+  assert.deepEqual(teacherAfterUnauthorizedMutations.audit,
+    teacherBeforeUnauthorizedMutations.audit,
+    "Rejected role-change attempts must not append administrative audit entries.");
   const adminCenters=await request("/api/admin/centers?page=0",{user:"admin"});
   assert.ok(adminCenters.users.some(item=>
     item.email==="center@example.test"&&item.role==="center"));

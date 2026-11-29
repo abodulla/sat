@@ -23,6 +23,7 @@ import { AdminStaffRequestsPanel } from "./AdminStaffRequestsPanel";
 import { AdminCentersDirectoryPanel } from "./AdminCentersDirectoryPanel";
 import { AdminClassroomsDirectoryPanel } from "./AdminClassroomsDirectoryPanel";
 import { AdminContentGovernancePanel } from "./AdminContentGovernancePanel";
+import { AdminBackupRecoveryPanel } from "./AdminBackupRecoveryPanel";
 
 export type AdminScreen =
   | "approvals"
@@ -642,47 +643,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
       )}
 
       {/* Backup & Recovery */}
-      {screen === "backups" && (
-        <section className="card" style={{ padding: 22 }}>
-          <h3
-            style={{
-              marginBottom: 6,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <ShieldCheck size={19} style={{ color: "var(--v2-accent)" }} />
-            Backup & Disaster Recovery
-          </h3>
-          <p
-            style={{
-              color: "var(--v2-muted)",
-              fontSize: "0.9rem",
-              marginBottom: 16,
-            }}
-          >
-            Backup and restore operations are not yet verified by this workspace. Treat the status below as an explicit release gate, not proof of recoverability.
-          </p>
-          <div className="role-operation-metrics">
-            <div className="card">
-              <span>Snapshot schedule</span>
-              <strong>Not verified</strong>
-            </div>
-            <div className="card">
-              <span>Restore integrity test</span>
-              <strong>Not verified</strong>
-            </div>
-            <div className="card">
-              <span>Recovery drill</span>
-              <strong>Not completed</strong>
-            </div>
-          </div>
-          <p className="muted" style={{ marginTop: 14 }}>
-            A successful backup restore and an exam-recovery safety test must be completed before production release.
-          </p>
-        </section>
-      )}
+      {screen === "backups" && <AdminBackupRecoveryPanel />}
 
       {/* Platform Analytics */}
       {screen === "analytics" && (

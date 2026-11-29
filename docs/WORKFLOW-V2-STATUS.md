@@ -142,8 +142,9 @@ of completed live-browser or hosted-environment verification.
 - Production-hosted permission checks, live email-provider delivery verification,
   consent retention/audit policy review and provider-level disaster-recovery drills.
 - True center-owned classrooms, center sub-admin hierarchies and seat billing.
-- External invitation emails, parent/center conversations, push/background
-  notifications, gifts and subscriptions remain unimplemented.
+- Parent/center consent invitation emails are implemented as best-effort
+  notifications that never grant access; parent/center conversations,
+  push/background notifications, gifts and subscriptions remain unimplemented.
 - Private instructor-student messaging is implemented and tested; it is not a
   substitute for parent/center messaging or push delivery.
 - Parent/center role workspaces and consent APIs are implemented on this
@@ -320,3 +321,21 @@ explicit project approval.
 - The admin integration panel reports provider configuration without sending a
   test email. Real Resend delivery still requires authorized production
   credentials and a controlled hosted verification.
+
+
+## Consent invitation delivery — November 29
+
+- A newly created parent-to-student request can send the student a SAT Studio
+  sign-in notification. A newly created learning-center-to-instructor request
+  can notify the instructor in the same way.
+- The email explains that no progress or classroom access is granted until the
+  recipient approves inside SAT Studio. It contains no answer, grade, roster or
+  private classroom content.
+- The API response remains generic and does not include an email-delivery flag.
+  Email delivery is best-effort; provider failure never changes consent state.
+- Duplicate, declined, revoked or withdrawn requests do not generate duplicate
+  invitation messages.
+- The isolated email fixture verifies recipient, subject, approval wording and
+  that both invitation types use the existing configured email provider.
+- GitHub Actions run #1146 passed both standard and Chromium browser jobs on
+  commit `ea9b75c76b92d7bfa7125ccaef0520c2461bb153`.

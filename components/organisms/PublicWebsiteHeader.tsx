@@ -47,7 +47,7 @@ export function PublicWebsiteHeader({
           )}
           {onRegister ? (
             <button type="button" className="public-button public-button--primary" onClick={onRegister}>
-              Get started <ArrowRight size={15} aria-hidden="true" />
+              Create account <ArrowRight size={15} aria-hidden="true" />
             </button>
           ) : (
             <a className="public-button public-button--primary" href="/?entry=register">

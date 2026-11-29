@@ -22,6 +22,7 @@ import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 import { AdminStaffRequestsPanel } from "./AdminStaffRequestsPanel";
 import { AdminCentersDirectoryPanel } from "./AdminCentersDirectoryPanel";
 import { AdminClassroomsDirectoryPanel } from "./AdminClassroomsDirectoryPanel";
+import { AdminContentGovernancePanel } from "./AdminContentGovernancePanel";
 
 export type AdminScreen =
   | "approvals"
@@ -560,68 +561,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
       )}
 
       {/* Content Governance */}
-      {screen === "content" && (
-        <section className="card" style={{ padding: 22 }}>
-          <h3
-            style={{
-              marginBottom: 6,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <Layers size={19} style={{ color: "var(--v2-accent)" }} />
-            Content Governance & Licensing Compliance
-          </h3>
-          <p
-            style={{
-              color: "var(--v2-muted)",
-              fontSize: "0.9rem",
-              marginBottom: 16,
-            }}
-          >
-            Standards and validation rules applied to all SAT questions, answer
-            keys, and explanations.
-          </p>
-          <div style={{ display: "grid", gap: 10 }}>
-            <div
-              style={{
-                padding: "10px 14px",
-                borderRadius: 8,
-                background: "var(--v2-subtle)",
-                border: "1px solid var(--v2-border)",
-              }}
-            >
-              <strong>Original Question Authoring:</strong> Question records include a rights declaration such as original or licensed.
-              A declaration is metadata, not proof of permission. Verify the
-              source and applicable license before publishing.
-            </div>
-            <div
-              style={{
-                padding: "10px 14px",
-                borderRadius: 8,
-                background: "var(--v2-subtle)",
-                border: "1px solid var(--v2-border)",
-              }}
-            >
-              <strong>Answer Key Protection:</strong> Solution keys and
-              explanations are withheld on the server until grading is
-              confirmed.
-            </div>
-            <div
-              style={{
-                padding: "10px 14px",
-                borderRadius: 8,
-                background: "var(--v2-subtle)",
-                border: "1px solid var(--v2-border)",
-              }}
-            >
-              <strong>College Board Disclaimer:</strong> SAT Studio is not
-              affiliated with, licensed by, or endorsed by College Board.
-            </div>
-          </div>
-        </section>
-      )}
+      {screen === "content" && <AdminContentGovernancePanel />}
 
       {/* Database Reliability */}
       {screen === "database" && security && (

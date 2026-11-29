@@ -1177,7 +1177,16 @@ try {
   assert.ok(analytics.classrooms.indexedTotal > 0);
   for (const role of ["student", "instructor", "parent", "center", "admin"])
     assert.equal(typeof analytics.accounts.byRole[role], "number");
-  assert.equal(analytics.activity.status, "event-counts");\n  assert.equal(analytics.activity.windowDays, 30);\n  assert.ok(analytics.activity.totals.signIns > 0);\n  assert.ok(analytics.activity.totals.workspaceSaves > 0);\n  assert.equal(analytics.activity.daily.length, 30);\n  assert.ok(analytics.activity.daily.every(day =>\n    Number.isSafeInteger(day.events["sign-in"]) &&\n    Number.isSafeInteger(day.events["workspace-save"]) &&\n    Number.isSafeInteger(day.events["practice-grade"])));\n  assert.match(analytics.activity.note, /not unique active users/);
+  assert.equal(analytics.activity.status, "event-counts");
+  assert.equal(analytics.activity.windowDays, 30);
+  assert.ok(analytics.activity.totals.signIns > 0);
+  assert.ok(analytics.activity.totals.workspaceSaves > 0);
+  assert.equal(analytics.activity.daily.length, 30);
+  assert.ok(analytics.activity.daily.every(day =>
+    Number.isSafeInteger(day.events["sign-in"]) &&
+    Number.isSafeInteger(day.events["workspace-save"]) &&
+    Number.isSafeInteger(day.events["practice-grade"])));
+  assert.match(analytics.activity.note, /not unique active users/);
   assert.ok(!JSON.stringify(analytics).includes(student.user.id));
   assert.ok(!JSON.stringify(analytics).includes(student.user.email));
   await request("/api/admin/analytics", { user: "teacher", status: 403 });

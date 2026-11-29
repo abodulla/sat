@@ -508,6 +508,26 @@ try {
     method:"POST",user:"admin",status:200,
     body:{email:adminEmail,password:adminPassword},
   });
+  // Exercise every admin GET route with unauthenticated and ordinary student
+  // sessions. The shared request helper also enforces Cache-Control: no-store.
+  const adminGetRoutes = [
+    "/api/admin/access-requests",
+    "/api/admin/activity",
+    "/api/admin/analytics",
+    "/api/admin/backups",
+    "/api/admin/centers",
+    "/api/admin/classrooms",
+    "/api/admin/content-governance",
+    "/api/admin/database",
+    "/api/admin/directory",
+    "/api/admin/integrations",
+    "/api/admin/overview",
+    "/api/admin/users",
+  ];
+  for (const route of adminGetRoutes) {
+    await request(route, { user: "guest", status: 401 });
+    await request(route, { user: "student", status: 403 });
+  }
   // A logged-in administrator must not be able to mutate roles from a
   // cross-origin browser request, even when the caller supplies the marker header.
   await request("/api/admin/users",{

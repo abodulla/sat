@@ -1121,6 +1121,7 @@ try {
   assert.equal(indexedRoom.approvedStudents, 0);
   assert.equal(indexedRoom.pendingEnrollments, 0);
   assert.equal(indexedRoom.activities, 0);
+  assert.equal(indexedRoom.submissionCount, 0);
   for (const forbidden of ["code", "members", "pendingMembers", "submissions", "assignments", "files", "attendance"])
     assert.ok(!(forbidden in indexedRoom), "Admin classroom summary must not expose " + forbidden);
   assert.ok(!JSON.stringify(indexedRoom).includes(student.user.id),

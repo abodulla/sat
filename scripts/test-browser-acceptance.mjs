@@ -27,7 +27,7 @@ export async function runSatBrowserAcceptance({
   await verificationPage.getByRole("heading",{name:"Email verified"}).waitFor({timeout:15000});
   await verificationPage.getByRole("button",{name:"Continue to sign in"}).click();
   await verificationPage.getByLabel("Email address").fill(verificationEmail);
-  await verificationPage.getByLabel("Password").fill(verificationPassword);
+  await verificationPage.locator("#auth-password").fill(verificationPassword);
   await verificationPage.getByRole("button",{name:"Sign in to your workspace"}).click();
   await verificationPage.getByRole("button",{name:"My Classrooms",exact:true}).waitFor();
   const openAccount = async (cookie, role="student") => {

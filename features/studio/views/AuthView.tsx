@@ -158,22 +158,23 @@ export function AuthView({
       <section className="auth-showcase" aria-label="About SAT Studio">
         <a className="hybrid-auth-logo" href="/" aria-label="SAT Studio homepage"><HybridBrand/></a>
         <div className="hybrid-auth-visual">
-          <span className="hybrid-auth-eyebrow"><Sparkles size={14}/> SMART SAT PREPARATION, CONNECTED</span>
-          <h1>Your learning space,<br/>built around <em>what matters.</em></h1>
-          <p>Practice confidently. Understand mistakes. Keep your study plan,
-            classrooms and SAT progress connected in one focused workspace.</p>
+          <span className="hybrid-auth-eyebrow"><Sparkles size={14}/> DIGITAL SAT PREPARATION, IN ONE PLACE</span>
+          <h1>A clearer way to prepare<br/>for the Digital SAT <em>from real work.</em></h1>
+          <p>Work through original SAT-style questions, review your results, and plan
+            what to study next. Personal learning records stay separate from
+            classroom activity.</p>
           <div className="hybrid-auth-steps" aria-label="SAT Studio learning approach">
             <div><span>01</span><strong>Practice</strong></div>
             <div><span>02</span><strong>Understand</strong></div>
             <div><span>03</span><strong>Improve</strong></div>
           </div>
           <div className="hybrid-auth-benefits">
-            <AuthFeature icon={<GraduationCap size={18}/>} title="Personal student workspace"
-              description="Keep SAT practice and study progress private."/>
-            <AuthFeature icon={<BookOpen size={18}/>} title="Instructor-led learning"
-              description="Approved teachers manage classes and assignments."/>
-            <AuthFeature icon={<ShieldCheck size={18}/>} title="Responsible access"
-              description="Account roles and permissions are checked by the server."/>
+            <AuthFeature icon={<GraduationCap size={18}/>} title="Private student records"
+              description="Your exam attempts, saved questions, and study history stay personal."/>
+            <AuthFeature icon={<BookOpen size={18}/>} title="Instructor tools"
+              description="Approved instructors manage their own classrooms and student work."/>
+            <AuthFeature icon={<ShieldCheck size={18}/>} title="Role-based access"
+              description="Server-side checks protect account roles and workspace permissions."/>
           </div>
         </div>
         <p className="hybrid-auth-visual-footer">SAT Studio · Independent Digital SAT preparation</p>
@@ -287,8 +288,8 @@ export function AuthView({
             <div className="hybrid-auth-icon">{isSignup?<GraduationCap size={21}/>:<LockKeyhole size={21}/>}</div>
             <h2>{isSignup?"Create your SAT Studio profile":"Welcome back"}</h2>
             <p>{isSignup
-              ?"Choose how you'll use the platform, then create a secure account."
-              :"Sign in to continue your personal SAT Studio journey."}</p>
+              ?"Select your account type, add your details, and set a password."
+              :"Open your private SAT Studio workspace."}</p>
             <div className="auth-mode" role="group" aria-label="Account access">
               <button type="button" className={`muted-button ${authMode==="login"?"selected":""}`}
                 aria-pressed={authMode==="login"} onClick={()=>changeMode("login")}>Sign in</button>

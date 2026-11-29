@@ -32,7 +32,7 @@ import "@/features/dashboard/instructor-professional.css";
 export const metadata: Metadata = {
   title: "SAT Studio | Digital SAT Practice and Study Planning",
   description:
-    "Prepare for the Digital SAT with original Reading & Writing and Math practice, focused exam sessions, mistake review, and evidence-based study planning.",
+    "Prepare for the Digital SAT with Reading & Writing and Math practice, focused exam sessions, mistake review, and evidence-based study planning.",
   applicationName: "SAT Studio",
 };
 

@@ -260,3 +260,27 @@ test("student-only utility destinations remain available without appearing in na
     }
   }
 });
+
+
+test("every administrator-only destination is exclusive to administrator accounts", () => {
+  const roles = ["student", "instructor", "parent", "center", "admin"] as const;
+  const adminOnlyPages = navigationForRole("admin")
+    .flatMap((group) => group.items.map((item) => item.id))
+    .filter((page) => page.startsWith("admin-"));
+
+  assert.equal(adminOnlyPages.length, 13);
+  for (const page of adminOnlyPages) {
+    assert.equal(mayOpenPage("admin", page), true, `Administrator must access ${page}`);
+    for (const role of roles) {
+      if (role === "admin") continue;
+      assert.equal(mayOpenPage(role, page), false, `${role} must not access ${page}`);
+      assert.equal(
+        navigationForRole(role).some((group) =>
+          group.items.some((item) => item.id === page),
+        ),
+        false,
+        `${page} must not appear in the ${role} navigation`,
+      );
+    }
+  }
+});

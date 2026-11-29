@@ -190,7 +190,8 @@ const emailFixture = createServer(async(req,res)=>{
     for await(const chunk of req)raw+=chunk;
     const message=JSON.parse(raw);
     assert.ok(Array.isArray(message.to)&&message.to.length===1);
-    assert.ok(typeof message.text==="string"&&message.text.includes("entry=verify"));
+    assert.ok(typeof message.text==="string"&&
+      (message.text.includes("entry=verify")||message.text.includes("entry=login")));
     assert.ok(!raw.includes("student-test-password"));
     emailMessages.push(message);
     res.writeHead(200,{"content-type":"application/json"});
@@ -1390,9 +1391,16 @@ try {
   });
   assert.deepEqual((await request("/api/consent-links?kind=parent",{user:"parent"})).links,[],
     "Cross-origin parent requests must not create consent records.");
-  await request("/api/consent-links",{
+  const beforeParentInvite=emailMessages.length;
+  const parentInviteResult=await request("/api/consent-links",{
     method:"POST",user:"parent",body:{kind:"parent",action:"request",email:"student@example.test"},
   });
+  assert.deepEqual(Object.keys(parentInviteResult),["message"],
+    "Consent API responses must not disclose whether an email address has an account.");
+  assert.equal(emailMessages.length,beforeParentInvite+1);
+  assert.deepEqual(emailMessages.at(-1).to,email:["student@example.test"]);
+  assert.match(emailMessages.at(-1).subject,/parent requested SAT progress access/i);
+  assert.match(emailMessages.at(-1).text,/No progress access is granted until you approve/);
   let parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});
   assert.equal(parentLinks.links[0].status,"pending");
   assert.equal(parentLinks.links[0].progress,undefined);
@@ -1440,9 +1448,15 @@ try {
   });
   assert.deepEqual((await request("/api/consent-links?kind=center",{user:"center"})).links,[],
     "Cross-origin center invitations must not create consent records.");
-  await request("/api/consent-links",{
+  const beforeCenterInvite=emailMessages.length;
+  const centerInviteResult=await request("/api/consent-links",{
     method:"POST",user:"center",body:{kind:"center",action:"request",email:"teacher@example.test"},
   });
+  assert.deepEqual(Object.keys(centerInviteResult),["message"]);
+  assert.equal(emailMessages.length,beforeCenterInvite+1);
+  assert.deepEqual(emailMessages.at(-1).to,["teacher@example.test"]);
+  assert.match(emailMessages.at(-1).subject,/learning center requested access/i);
+  assert.match(emailMessages.at(-1).text,/No classroom access is granted until you approve/);
   let centerLinks=await request("/api/consent-links?kind=center",{user:"center"});
   assert.equal(centerLinks.links[0].status,"pending");
   assert.equal(centerLinks.links[0].classrooms,undefined);

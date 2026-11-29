@@ -154,3 +154,38 @@ export async function confirmEmailVerification(tokenInput: unknown, ip: string) 
   }
   return {ok:true,message:"Your email address has been verified. You can now sign in."};
 }
+
+
+/** Deliver a transactional message using the same configured provider. */
+export function platformLoginUrl() {
+  const provider=providerConfig();
+  const link=new URL("/",provider.origin);
+  link.searchParams.set("entry","login");
+  return link.toString();
+}
+
+export async function sendPlatformEmail(input:{
+  to:unknown;subject:string;text:string;html:string;
+},ip:string) {
+  const to=String(input.to??"").trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)||to.length>180)
+    throw new ApplicationError("Invalid email recipient.",400);
+  const provider=providerConfig();
+  if(await rateLimited("platform-mail-ip:"+hashToken(ip),30,3600)||
+     await rateLimited("platform-mail-address:"+hashToken(to),5,3600))
+    throw new ApplicationError("Email delivery is rate limited.",429);
+  const response=await fetch(provider.endpoint,{
+    method:"POST",
+    headers:{
+      Authorization:"Bearer "+provider.apiKey,
+      "Content-Type":"application/json",
+    },
+    body:JSON.stringify({
+      from:provider.from,to:[to],subject:input.subject,
+      text:input.text,html:input.html,
+    }),
+    cache:"no-store",
+    signal:AbortSignal.timeout(8000),
+  });
+  if(!response.ok)throw new ApplicationError("Email delivery failed.",503);
+}

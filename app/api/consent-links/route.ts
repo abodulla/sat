@@ -30,8 +30,11 @@ export async function POST(req:NextRequest){
     const input=await body(req,2048);
     const kind=selectedKind(input.kind);
     if(!kind)return fail("Choose a valid connection type.",400);
-    if(input.action==="request")
-      return json(await requestConsent(kind,account,input.email));
+    if(input.action==="request"){
+      const ip=req.headers.get("x-real-ip")||
+        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";
+      return json(await requestConsent(kind,account,input.email,ip));
+    }
     if(input.action==="forget-unavailable")
       return json({removed:await forgetUnavailableConsent(kind,account,input.email)});
     if(input.action==="approve"||input.action==="decline"||

@@ -9,6 +9,7 @@ import {
   type ConsentIndexEntry,type ConsentKind,type ConsentRecord,
 } from "../domain/consent-links";
 import type {Account} from "./auth/accounts";
+import {platformLoginUrl,sendPlatformEmail} from "./auth/email-verification";
 import {getWorkspace} from "./workspaces";
 import {getRoomForUser,userClassrooms} from "../classrooms";
 
@@ -43,7 +44,7 @@ async function approvedLink(kind:ConsentKind,targetId:string,actorId:string){
 /** Requester can only address a registered account by email, not by guessed id.
  * On an unknown email we give the same neutral response and keep no target id.
  */
-export async function requestConsent(kind:ConsentKind,actor:Account,rawEmail:unknown){
+export async function requestConsent(kind:ConsentKind,actor:Account,rawEmail:unknown,ip="unknown"){
   if(!isRequester(kind,actor.role??""))throw new ApplicationError("This account cannot send that invitation.",403);
   const email=normalizeEmail(rawEmail);
   if(!validEmail(email))throw new ApplicationError("Enter a valid email address.",400);
@@ -70,15 +71,36 @@ export async function requestConsent(kind:ConsentKind,actor:Account,rawEmail:unk
     return {next:[...old,{requestedEmail:email,requestedAt:at,
       ...(active?{targetId:target!.id}:{})}],result:null};
   });
+  let created=false;
   if(active){
-    await updateList<ConsentRecord,null>(key(kind,target!.id),old=>{
+    created=await updateList<ConsentRecord,boolean>(key(kind,target!.id),old=>{
       const prior=old.find(item=>item.actorId===actor.id);
       // A target's refusal is authoritative; sending another request does not
       // undo their decline, revocation or withdrawal.
-      if(prior)return {result:null};
+      if(prior)return {result:false};
       if(old.length>=50)throw new ApplicationError("This account is not accepting new invitations.",400);
-      return {next:[...old,{actorId:actor.id,status:"pending",requestedAt:at,updatedAt:at}],result:null};
+      return {next:[...old,{actorId:actor.id,status:"pending",requestedAt:at,updatedAt:at}],result:true};
     });
+  }
+  if(active&&created){
+    try{
+      const link=platformLoginUrl();
+      const isCenter=kind==="center";
+      const subject=isCenter
+        ?"A learning center requested access on SAT Studio"
+        :"A parent requested SAT progress access";
+      const text=isCenter
+        ?`A learning center requested permission to view aggregate classroom summaries. Sign in to review or decline this request: ${link} No classroom access is granted until you approve it.`
+        :`A parent requested permission to view your SAT progress summary. Sign in to review or decline this request: ${link} No progress access is granted until you approve it.`;
+      const html=isCenter
+        ?`<p>A learning center requested permission to view aggregate classroom summaries.</p><p><a href="${link}">Sign in to review or decline</a></p><p>No classroom access is granted until you approve it.</p>`
+        :`<p>A parent requested permission to view your SAT progress summary.</p><p><a href="${link}">Sign in to review or decline</a></p><p>No progress access is granted until you approve it.</p>`;
+      await sendPlatformEmail({to:target!.email,subject,text,html},ip);
+    }catch{
+      // Delivery is best-effort. The request remains visible in the target
+      // workspace and an email failure must never alter consent state.
+      console.warn("Consent invitation email was not delivered.");
+    }
   }
   return {message:"If that account can receive requests, the invitation will appear in its workspace."};
 }

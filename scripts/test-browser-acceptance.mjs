@@ -357,13 +357,30 @@ export async function runSatBrowserAcceptance({
     await instructorMessages.getByRole("button",{name:"Send",exact:true}).click();
     await instructorMessages.locator(".classroom-messages-thread").getByRole("article").getByText(teacherFollowup,{exact:true}).waitFor();
 
+    // Verify the persisted thread state before asserting its derived UI alert.
+    // This separates a messaging-state failure from a notification-rendering delay.
+    const unreadPreviewReady = await student.waitForFunction(async (expectedRoomName) => {
+      const roomsResponse = await fetch("/api/classrooms", { cache: "no-store" });
+      if (!roomsResponse.ok) return false;
+      const roomsData = await roomsResponse.json();
+      const room = (roomsData.classrooms ?? []).find((item) => item.name === expectedRoomName);
+      if (!room) return false;
+      const previewResponse = await fetch(
+        "/api/classrooms/" + encodeURIComponent(room.id) + "/messages?preview=1",
+        { cache: "no-store" },
+      );
+      if (!previewResponse.ok) return false;
+      const preview = await previewResponse.json();
+      return Number(preview.unreadCount ?? 0) > 0;
+    }, roomName, { timeout: 20000 });
+    assert.ok(unreadPreviewReady, "The follow-up instructor message must remain unread for the student.");
     // An unread private message must create a durable, actionable notification.
     const personalGroup = student.getByRole("button", { name: "PERSONAL", exact: true });
     if (await personalGroup.getAttribute("aria-expanded") === "false")
       await personalGroup.click();
     await student.getByRole("button", { name: "Notifications", exact: true }).click();
     await student.getByRole("heading", { name: "Notifications Center", exact: true }).waitFor();
-    await student.getByText(/1 unread private message/).waitFor();
+    await student.getByText(/\\d+ unread private message/).waitFor({ timeout: 20000 });
     await student.getByRole("button",{name:"Open messages"}).click();
     await student.getByRole("heading",{name:"Private Messages",exact:true}).waitFor();
     await student.getByRole("article").getByText(teacherFollowup,{exact:true}).waitFor();

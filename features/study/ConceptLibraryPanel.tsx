@@ -151,8 +151,8 @@ export function ConceptLibraryPanel({ data, onChange, onToast, onFocus, initialF
   return (
     <div className="concept-library">
       <SectionHeading
-        title="Grammar & Math Concept Library"
-        description="Learn SAT concepts in short lessons, test your understanding, and practice the same skill with questions."
+        title="SAT Concept Library"
+        description="Study Reading & Writing and Math concepts in short lessons, check your understanding, and apply each skill to practice questions."
         action={<span className="tag lime">{completed.size}/{CONCEPT_LESSONS.length} COMPLETED</span>}
       />
       <div className="concept-summary-grid" aria-label="Lesson progress">
@@ -257,7 +257,7 @@ export function ConceptLibraryPanel({ data, onChange, onToast, onFocus, initialF
               <div className="concept-deeper-practice">
                 <div>
                   <strong>Want more practice?</strong>
-                  <p className="muted">Open SAT Studio's question bank with this lesson's skill selected.</p>
+                  <p className="muted">Open the question bank with this lesson's skill selected.</p>
                 </div>
                 <button type="button" className="btn primary" onClick={() => onFocus(active.category)}>
                   <Target size={16} /> Practice this skill

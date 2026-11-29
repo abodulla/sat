@@ -29,7 +29,7 @@ const LABELS: Record<CenterScreen, string> = {
   overview: "Learning center overview",
   instructors: "Instructors",
   students: "Students & Authorized Relationships",
-  classrooms: "Center Classrooms",
+  classrooms: "Shared Classrooms",
   performance: "Center Performance",
   calendar: "Center Calendar",
   sessions: "Teaching Sessions",
@@ -252,8 +252,9 @@ export function CenterWorkspace({
                 <div>
                   <h3>Invite an instructor</h3>
                   <p>
-                    An existing SAT Studio instructor must accept the request
-                    before any class information is shown.
+                    An existing SAT Studio instructor receives an in-app request,
+                    with an email notification attempted when available. They
+                    must approve before any class information is shown.
                   </p>
                 </div>
                 <form onSubmit={invite}>
@@ -666,7 +667,8 @@ export function CenterWorkspace({
               <section className="card family-insight">
                 <h3>Center Activity & Invitation Alerts</h3>
                 <p className="muted">
-                  Status updates on teacher invitations and center agreements.
+                  Status updates on instructor invitations and center agreements.
+                  Email delivery is best-effort; the in-app approval status is authoritative.
                 </p>
                 <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
                   {links.map((link, i) => (

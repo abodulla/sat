@@ -30,7 +30,7 @@ const TITLE: Record<ParentScreen, string> = {
   calendar: "Study Calendar",
   assignments: "Assignment Overview",
   notifications: "Family Notifications",
-  requests: "Messages and Requests",
+  requests: "Connection Requests",
 };
 export function ParentWorkspace({
   screen,
@@ -100,7 +100,7 @@ export function ParentWorkspace({
               notifications:
                 "Stay informed about connection requests, approvals and family workspace updates.",
               requests:
-                "Review connection requests and manage communication about family access.",
+                "Review pending connection requests, withdraw invitations and remove approved access.",
             } satisfies Record<ParentScreen, string>)[screen]}
           </p>
         </div>
@@ -443,7 +443,8 @@ export function ParentWorkspace({
             </h3>
             <p>
               Consent-based sharing is active. You only receive aggregated
-              progress summaries that your student explicitly approved.
+              progress summaries that your student explicitly approved. Email
+              delivery is best-effort; the in-app approval status is authoritative.
             </p>
             <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
               {connected.map((c) => (
@@ -499,8 +500,9 @@ export function ParentWorkspace({
             <div>
               <h3>Connect another learner</h3>
               <p>
-                The student will receive an in-app request and must approve it.
-                The system does not automatically share their data.
+                The student receives an in-app request, with an email
+                notification attempted when available. They must approve it;
+                no progress data is shared automatically.
               </p>
             </div>
             <form onSubmit={invite}>

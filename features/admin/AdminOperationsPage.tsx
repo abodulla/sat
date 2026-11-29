@@ -186,7 +186,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
             className="card role-operation-notice"
             style={{ marginBottom: 16 }}
           >
-            <strong>Primary Administrator Exclusive Authority</strong>
+            <strong>Primary administrator controls</strong>
             <p style={{ margin: "4px 0 0", fontSize: "0.88rem" }}>
               Only the server-configured primary administrator
               (SAT_PRIMARY_ADMIN_ACCOUNT_ID) can approve new administrators.
@@ -213,15 +213,15 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
         <>
           <div className="role-operation-metrics">
             <div className="card">
-              <span>Accounts inspected</span>
+              <span>Accounts reviewed</span>
               <strong>{activity.accountsInspected}</strong>
             </div>
             <div className="card">
-              <span>Changes scanned</span>
+              <span>Permission changes checked</span>
               <strong>{activity.scannedChangeCount}</strong>
             </div>
             <div className="card">
-              <span>Visible events</span>
+              <span>Recent events</span>
               <strong>{activity.events.length}</strong>
             </div>
           </div>
@@ -302,7 +302,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
             </div>
           </div>
           <section className="card role-operation-security">
-            <h3>Verified service configuration</h3>
+            <h3>Service configuration</h3>
             <dl>
               <div>
                 <dt>Storage provider</dt>
@@ -331,7 +331,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
             </p>
           </section>
           <section className="card role-operation-security">
-            <h3>Private role boundaries</h3>
+            <h3>Role permissions</h3>
             <dl>
               <div>
                 <dt>Administrator</dt>
@@ -537,7 +537,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
         <>
           <AdminCentersDirectoryPanel />
           <section className="card" style={{ marginTop: 16 }}>
-            <h3>Consent and privacy boundaries</h3>
+            <h3>Consent and data access</h3>
             <p className="muted">
               A center receives only aggregate classroom summaries after an
               instructor explicitly approves its invitation. The administrator
@@ -553,7 +553,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
         <>
           <AdminClassroomsDirectoryPanel />
           <section className="card" style={{ marginTop: 16 }}>
-            <h3>Classroom ownership and privacy</h3>
+            <h3>Classroom access rules</h3>
             <p className="muted">
               Instructors retain ownership and control of their classrooms.
               This administrative directory shows aggregate counts only; it

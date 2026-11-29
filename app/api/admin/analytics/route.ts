@@ -3,6 +3,7 @@ import { fail, json } from "@/lib/http";
 import { listAdminAccountsByRole } from "@/lib/server/account-directory";
 import { listAdminClassrooms } from "@/lib/classrooms";
 import type { AccountRole } from "@/lib/roles";
+import { readPlatformActivity } from "@/lib/server/platform-activity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export async function GET() {
       })),
       listAdminClassrooms(0, 1),
     ]);
-    const accountsByRole = Object.fromEntries(roleDirectories) as Record<AccountRole, number>;
+    const [roleCounts, _classrooms, dailyActivity] = [roleDirectories, classrooms, await readPlatformActivity(30)];\n    const accountsByRole = Object.fromEntries(roleCounts) as Record<AccountRole, number>;
     const indexedAccounts = Object.values(accountsByRole).reduce((sum, count) => sum + count, 0);
 
     return json({

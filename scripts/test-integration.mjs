@@ -1171,6 +1171,19 @@ try {
   await request("/api/admin/analytics", { user: "student", status: 403 });
   await request("/api/admin/analytics", { user: "center", status: 403 });
   await request("/api/admin/analytics", { user: "guest", status: 401 });
+  const integrations = await request("/api/admin/integrations", { user: "admin" });
+  assert.equal(integrations.services.accountStorage.configured, true);
+  assert.equal(integrations.services.accountStorage.reachable, true);
+  assert.equal(integrations.services.aiStudyAgent.configured, false);
+  assert.equal(integrations.services.passwordRecoveryEmail.configured, false);
+  const integrationsJson = JSON.stringify(integrations);
+  for (const secretName of ["RESEND_API_KEY", "UPSTASH_REDIS_REST_TOKEN", "BLOB_READ_WRITE_TOKEN"])
+    assert.ok(!integrationsJson.includes(secretName));
+  assert.ok(!integrationsJson.includes("integration-fixture-only"));
+  await request("/api/admin/integrations", { user: "teacher", status: 403 });
+  await request("/api/admin/integrations", { user: "student", status: 403 });
+  await request("/api/admin/integrations", { user: "center", status: 403 });
+  await request("/api/admin/integrations", { user: "guest", status: 401 });
   await request("/api/consent-links?kind=parent",{user:"guest",status:401});
   await request("/api/consent-links?kind=parent",{user:"center",status:403});
   await request("/api/consent-links?kind=center",{user:"student",status:403});

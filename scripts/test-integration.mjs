@@ -1173,6 +1173,17 @@ try {
     for (const route of adminGetRoutes)
       await request(route, { user, status: 403 });
   }
+  // Mutating admin endpoints must reject every non-admin role before
+  // validating payloads or changing account/staff-request state.
+  const adminMutationRoutes = [
+    ["/api/admin/access-requests", { action: "decline" }],
+    ["/api/admin/users", { email: "teacher@example.test", role: "student" }],
+  ];
+  for (const [route, body] of adminMutationRoutes) {
+    await request(route, { method: "POST", user: "guest", status: 401, body });
+    for (const user of ["student", "teacher", "parent", "center"])
+      await request(route, { method: "POST", user, status: 403, body });
+  }
   const adminCenters=await request("/api/admin/centers?page=0",{user:"admin"});
   assert.ok(adminCenters.users.some(item=>
     item.email==="center@example.test"&&item.role==="center"));

@@ -1103,6 +1103,16 @@ try {
   assert.equal(center.user.role,"center");
   assert.equal((await request("/api/auth/me",{user:"parent"})).user.role,"parent");
   assert.equal((await request("/api/auth/me",{user:"center"})).user.role,"center");
+  const adminCenters=await request("/api/admin/centers?page=0",{user:"admin"});
+  assert.ok(adminCenters.users.some(item=>
+    item.email==="center@example.test"&&item.role==="center"));
+  assert.ok(adminCenters.users.every(item=>item.role==="center"));
+  assert.ok(adminCenters.users.every(item=>
+    !("passwordHash" in item)&&!("adminAudit" in item)));
+  await request("/api/admin/centers?page=0",{user:"center",status:403});
+  await request("/api/admin/centers?page=0",{user:"student",status:403});
+  await request("/api/admin/centers?page=0",{user:"guest",status:401});
+  await request("/api/admin/centers?page=-1",{user:"admin",status:400});
   await request("/api/consent-links?kind=parent",{user:"guest",status:401});
   await request("/api/consent-links?kind=parent",{user:"center",status:403});
   await request("/api/consent-links?kind=center",{user:"student",status:403});

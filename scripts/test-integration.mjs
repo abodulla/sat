@@ -590,6 +590,13 @@ try {
   assert.ok(listed.users.some(u=>u.email==="teacher@example.test"&&u.role==="instructor"));
   assert.ok(listed.users.every(u=>!("passwordHash" in u)&&!("adminAudit" in u)));
   assert.match(listed.note,/Older accounts/);
+  // Directory pagination must accept valid numeric pages for every directory.
+  await request("/api/admin/centers?page=0",{user:"admin"});
+  await request("/api/admin/centers?page=1",{user:"admin"});
+  await request("/api/admin/classrooms?page=0",{user:"admin"});
+  await request("/api/admin/classrooms?page=1",{user:"admin"});
+  await request("/api/admin/centers?page=-1",{user:"admin",status:400});
+  await request("/api/admin/classrooms?page=-1",{user:"admin",status:400});
   await request("/api/admin/directory?page=0",{user:"teacher",status:403});
   await request("/api/admin/directory?page=0",{user:"student",status:403});
   await request("/api/admin/directory?page=0",{user:"guest",status:401});

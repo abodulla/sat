@@ -267,6 +267,13 @@ async function request(
       `${method} ${path} must not cache privileged administrative data.`,
     );
   }
+  if (path.startsWith("/api/consent-links")) {
+    assert.match(
+      response.headers.get("cache-control") ?? "",
+      /no-store/i,
+      "Parent and center consent responses must not be cached.",
+    );
+  }
   return result;
 }
 async function fileRequest(
@@ -1304,6 +1311,12 @@ try {
   await request("/api/classrooms",{method:"POST",user:"center",status:403,
     body:{action:"create",name:"Wrong role class",description:"Not allowed"}});
   await request("/api/consent-links",{
+    method:"POST",user:"parent",requestOrigin:"https://attacker.example",status:403,
+    body:{kind:"parent",action:"request",email:"student@example.test"},
+  });
+  assert.deepEqual((await request("/api/consent-links?kind=parent",{user:"parent"})).links,[],
+    "Cross-origin parent requests must not create consent records.");
+  await request("/api/consent-links",{
     method:"POST",user:"parent",body:{kind:"parent",action:"request",email:"student@example.test"},
   });
   let parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});
@@ -1317,6 +1330,12 @@ try {
     body:{kind:"parent",action:"approve",requesterId:parent.user.id},
   });
   await request("/api/consent-links",{
+    method:"POST",user:"student",requestOrigin:"https://attacker.example",status:403,
+    body:{kind:"parent",action:"approve",requesterId:parent.user.id},
+  });
+  assert.equal((await request("/api/consent-links?kind=parent",{user:"parent"})).links[0].status,"pending",
+    "Cross-origin approval must leave the parent request pending.");
+  await request("/api/consent-links",{
     method:"POST",user:"student",
     body:{kind:"parent",action:"approve",requesterId:parent.user.id},
   });
@@ -1328,6 +1347,12 @@ try {
   assert.ok(!("practices" in parentLinks.links[0].progress),
     "Parent receives summaries only; no individual answer records.");
   await request("/api/consent-links",{
+    method:"POST",user:"student",requestOrigin:"https://attacker.example",status:403,
+    body:{kind:"parent",action:"revoke",requesterId:parent.user.id},
+  });
+  assert.equal((await request("/api/consent-links?kind=parent",{user:"parent"})).links[0].status,"approved",
+    "Cross-origin revocation must not change an approved parent link.");
+  await request("/api/consent-links",{
     method:"POST",user:"student",
     body:{kind:"parent",action:"revoke",requesterId:parent.user.id},
   });
@@ -1335,6 +1360,12 @@ try {
   assert.equal(parentLinks.links[0].status,"revoked");
   assert.equal(parentLinks.links[0].progress,undefined);
 
+  await request("/api/consent-links",{
+    method:"POST",user:"center",requestOrigin:"https://attacker.example",status:403,
+    body:{kind:"center",action:"request",email:"teacher@example.test"},
+  });
+  assert.deepEqual((await request("/api/consent-links?kind=center",{user:"center"})).links,[],
+    "Cross-origin center invitations must not create consent records.");
   await request("/api/consent-links",{
     method:"POST",user:"center",body:{kind:"center",action:"request",email:"teacher@example.test"},
   });
@@ -1345,6 +1376,12 @@ try {
     method:"POST",user:"center",status:403,
     body:{kind:"center",action:"approve",requesterId:center.user.id},
   });
+  await request("/api/consent-links",{
+    method:"POST",user:"teacher",requestOrigin:"https://attacker.example",status:403,
+    body:{kind:"center",action:"approve",requesterId:center.user.id},
+  });
+  assert.equal((await request("/api/consent-links?kind=center",{user:"center"})).links[0].status,"pending",
+    "Cross-origin instructor approval must leave the center request pending.");
   await request("/api/consent-links",{
     method:"POST",user:"teacher",
     body:{kind:"center",action:"approve",requesterId:center.user.id},
@@ -1359,6 +1396,12 @@ try {
     "Centers must not receive student rosters.");
   assert.ok(!("grades" in centerLinks.links[0].classrooms[0]),
     "Centers must not receive private student grades.");
+  await request("/api/consent-links",{
+    method:"POST",user:"teacher",requestOrigin:"https://attacker.example",status:403,
+    body:{kind:"center",action:"revoke",requesterId:center.user.id},
+  });
+  assert.equal((await request("/api/consent-links?kind=center",{user:"center"})).links[0].status,"approved",
+    "Cross-origin instructor revocation must not change an approved center link.");
   await request("/api/consent-links",{
     method:"POST",user:"teacher",
     body:{kind:"center",action:"revoke",requesterId:center.user.id},

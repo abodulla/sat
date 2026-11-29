@@ -1366,7 +1366,8 @@ try {
   assert.equal(integrations.services.accountStorage.configured, true);
   assert.equal(integrations.services.accountStorage.reachable, true);
   assert.equal(integrations.services.aiStudyAgent.configured, true);
-  assert.equal(integrations.services.passwordRecoveryEmail.configured, false);
+  assert.equal(integrations.services.passwordRecoveryEmail.configured, true);
+  assert.equal(integrations.services.passwordRecoveryEmail.deliveryStatus, "not-probed");
   const integrationsJson = JSON.stringify(integrations);
   for (const secretName of ["RESEND_API_KEY", "UPSTASH_REDIS_REST_TOKEN", "BLOB_READ_WRITE_TOKEN"])
     assert.ok(!integrationsJson.includes(secretName));

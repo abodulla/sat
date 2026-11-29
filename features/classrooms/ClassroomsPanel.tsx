@@ -24,7 +24,7 @@ export function ClassroomsPanel(props: ClassroomsProps) {
       <>
         <Head
           title="Classrooms"
-          description="Teachers and students can work together in shared courses."
+          description="Join an instructor's SAT classroom to receive assignments, feedback, and shared learning materials."
         />
         <section className="card">
           <Note>

@@ -732,7 +732,7 @@ export function ClassroomWorkspacePage({
             <>
               <div className="role-operation-section-head">
                 <div>
-                  <h3>Observed learning performance</h3>
+                  <h3>Recorded learning performance</h3>
                   <p>
                     Based on submitted classroom activities, not predicted
                     official SAT scores.
@@ -774,7 +774,7 @@ export function ClassroomWorkspacePage({
             <>
               <div className="role-operation-section-head">
                 <div>
-                  <h3>Submission Feedback & Rubrics</h3>
+                  <h3>Submission feedback and rubrics</h3>
                   <p>
                     Review student submissions, deliver written feedback, and
                     evaluate performance.

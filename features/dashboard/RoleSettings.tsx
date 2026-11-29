@@ -15,7 +15,7 @@ export function RoleSettings({accountRole,accountName,onLogout}:{
     <DashboardHeader tone={admin?"admin":"instructor"}
       eyebrow={accountRole.toUpperCase()+" / ACCOUNT"}
       title="Your workspace settings"
-      description="Your workspace is private. Parent and center data are shared only with explicit student or instructor approval."
+      description="Your workspace is private. Parent access requires student approval; learning-center access requires instructor approval."
       aside={<div className="dash-feature-kpi">
         <span>ACCOUNT TYPE</span>
         <strong>{admin?<ShieldCheck size={36}/>:<GraduationCap size={36}/>}</strong>
@@ -32,7 +32,7 @@ export function RoleSettings({accountRole,accountName,onLogout}:{
             <span className="dash-tag">{accountRole}</span>
           </div>
         </div>
-        <p className="dash-subtext">Permissions are server verified. Student, parent, and center accounts cannot access one another's private workspace without an approved connection.</p>
+        <p className="dash-subtext">The server enforces separate permissions for each role. Parents need student approval, and learning centers need instructor approval, before they can view permitted summaries.</p>
       </DashboardPanel>
       <DashboardPanel title="Security & session" detail="Protect this account when using shared computers">
         <p className="muted">Your dashboard is private to your authenticated account. Logging out ends the current session; it does not delete your data.</p>

@@ -209,7 +209,7 @@ export function ClassroomDetail({
       <section className="instructor-classroom-hero" aria-label="Instructor classroom overview">
         <div>
           <span>INSTRUCTOR WORKSPACE / PRIVATE SAT CLASSROOM</span>
-          <h2>Teach, review and keep everyone on track.</h2>
+          <h2>Manage assignments, submissions, feedback, and resources for this class.</h2>
           <p>{room.description || "Manage enrollment, share SAT activities and review student learning in one organized workspace."}</p>
         </div>
         <div className="instructor-classroom-hero__status">
@@ -483,7 +483,7 @@ export function ClassroomDetail({
         <div className="classroom-resource-heading">
           <span>CLASSROOM RESOURCES</span>
           <h3>Materials, calendar & class updates</h3>
-          <p>Everything shared with this classroom, grouped in one place.</p>
+          <p>Class materials, events, and updates shared with enrolled students.</p>
         </div>
       <ClassroomRubrics key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
       <div id="classroom-calendar"><ClassroomCalendar key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast}/></div>

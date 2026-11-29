@@ -143,7 +143,7 @@ export function AuthView({
     }
     const result=await signin(event);
     if(result?.verificationRequired){
-      setEmailForReset(result.email);
+      setEmailForReset(result.email??authInput.email);
       setSuccessDetail(result.emailSent
         ?"We sent a one-time verification link. Open it to activate your account."
         :"Your account is pending email verification, but the message was not delivered. You can try resending the link.");

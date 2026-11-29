@@ -14,7 +14,7 @@ type ClassroomSummary = {
   approvedStudents: number;
   pendingEnrollments: number;
   activities: number;
-  submissions: number;
+  submissionCount: number;
 };
 
 type DirectoryResponse = {
@@ -94,7 +94,7 @@ export function AdminClassroomsDirectoryPanel() {
                   <div><span><Users size={13} /> Approved students</span><strong>{room.approvedStudents}</strong></div>
                   <div><span>Pending enrollments</span><strong>{room.pendingEnrollments}</strong></div>
                   <div><span>Assignments & quizzes</span><strong>{room.activities}</strong></div>
-                  <div><span>Submissions</span><strong>{room.submissions}</strong></div>
+                  <div><span>Submissions</span><strong>{room.submissionCount}</strong></div>
                 </div>
               </div>
               <span className="tag">Classroom</span>

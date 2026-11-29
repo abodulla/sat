@@ -2279,7 +2279,7 @@ try {
     }
     const coachFollowup=await request("/api/agent/lesson/followup",{user:"student"});
     assert.equal(coachFollowup.report.category,"Algebra");
-    assert.equal(coachFollowup.report.lessonTotal,3);
+    assert.equal(coachFollowup.report.coaching.total,3);
     assert.deepEqual((await request("/api/workspace",{user:"student"})).data,
       workspaceBeforeCoach,
       "AI coaching must not change independently graded SAT workspace results.");

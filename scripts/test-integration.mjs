@@ -228,7 +228,7 @@ const cookieJars = new Map();
 async function request(
   path,
   { method = "GET", body, user = "guest", status = 200, ip,
-    skipWorkspaceRevision = false } = {},
+    requestOrigin = base, skipWorkspaceRevision = false } = {},
 ) {
   // Existing fixtures previously used unversioned workspace writes. Mirror
   // the current production browser adapter by reading a fresh revision first,
@@ -245,7 +245,7 @@ async function request(
     headers: {
       "content-type": "application/json",
       "x-sat-request": "1",
-      origin: base,
+      origin: requestOrigin,
       cookie: cookieJars.get(user) ?? "",
       ...(ip ? { "x-real-ip": ip } : {}),
     },
@@ -501,6 +501,15 @@ try {
     method:"POST",user:"admin",status:200,
     body:{email:adminEmail,password:adminPassword},
   });
+  // A logged-in administrator must not be able to mutate roles from a
+  // cross-origin browser request, even when the caller supplies the marker header.
+  await request("/api/admin/users",{
+    method:"POST",user:"admin",status:403,
+    requestOrigin:"https://attacker.example",
+    body:{email:"teacher@example.test",role:"instructor"},
+  });
+  assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"student",
+    "Rejected cross-origin role changes must leave the account unchanged.");
   const adminInbox=await request("/api/admin/access-requests",{user:"admin"});
   assert.ok(adminInbox.requests.some(req=>req.email==="teacher@example.test"&&req.requestedRole==="instructor"));
   const teacherRole=await request("/api/admin/users",{

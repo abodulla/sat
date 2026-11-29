@@ -44,6 +44,12 @@ test("every admin API handler authenticates and enforces the admin role", async 
           /if\s*\(\s*!sameOrigin\s*\(\s*req\s*\)\s*\)/,
           name + " must reject cross-origin state-changing requests before processing the body.",
         );
+        const originCheck = handler.indexOf("sameOrigin(req)");
+        const authentication = handler.indexOf("await loggedInAccount()");
+        assert.ok(
+          originCheck >= 0 && (authentication < 0 || originCheck < authentication),
+          name + " must validate request origin before processing the mutation.",
+        );
       }
     }
   }

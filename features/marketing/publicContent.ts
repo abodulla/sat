@@ -341,7 +341,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       { question: "Do I need an SAT score before signing up?", answer: "No. A new student workspace can begin without a recorded score. You can add results after taking legitimate practice tests." },
       { question: "Does the AI tutor change my progress automatically?", answer: "No. The AI Study Agent can suggest study tasks, but you review and approve proposed changes before they are saved." },
       { question: "Can my teacher see everything in my private workspace?", answer: "No. Instructors can access records for approved classrooms and relevant assignments. Personal notes and private study history are not part of classroom access." },
-      { question: "Does SAT Studio replace official SAT practice?", answer: "No. Use Bluebook for official full-length practice. SAT Studio's original questions and study workflows are supplementary." },
+      { question: "Does SAT Studio replace official SAT practice?", answer: "No. Use Bluebook for official full-length practice. SAT Studio's SAT-style practice and study workflows are supplementary." },
     ],
     note:
       "Learning insights are based on recorded practice activity. SAT Studio does not guarantee a score improvement or fabricate progress when no activity exists.",

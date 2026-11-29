@@ -213,14 +213,25 @@ export function useWorkspace({
     setAuthBusy(true);
     try {
       const result = await req<{
-        user: { id: string; name: string; role: AccountRole };
-        data: Data;
+        verificationRequired?:boolean;email?:string;emailSent?:boolean;
+        staffRequestSubmitted?:boolean;
+        user?: { id: string; name: string; role: AccountRole };
+        data?: Data;
         revision?: string;
       }>(`/api/auth/${authMode}`, "POST",
         authMode === "register"
-          ? {...authInput,role:onboardingRole==="instructor"?"student":onboardingRole}
+          ? {...authInput,role:onboardingRole==="instructor"?"student":onboardingRole,
+              requestedRole:onboardingRole==="instructor"?"instructor":undefined}
           : authInput);
-      let successMessage = authMode === "register"
+      if(result.verificationRequired) {
+        setAuthInput({name:"",email:result.email??authInput.email,password:""});
+        return {verificationRequired:true,email:result.email??authInput.email,emailSent:Boolean(result.emailSent)};
+      }
+      if(!result.user||!result.data)
+        throw new Error("Your account response was incomplete. Please try signing in again.");
+      let successMessage = result.staffRequestSubmitted
+        ? "Welcome back. Your instructor access request is pending administrator approval."
+        : authMode === "register"
         ? (onboardingRole==="parent"?"Parent account created.":
             onboardingRole==="center"?"Learning center account created.":"Account created.")
         : "Welcome back!";
@@ -241,8 +252,10 @@ export function useWorkspace({
       localStorage.removeItem("sat-studio-mode-v2");
       setAuthInput({name:"",email:"",password:""});
       showToast(successMessage,staffRequestError);
+      return {verificationRequired:false};
     } catch (e) {
       showToast((e as Error).message, true);
+      return {verificationRequired:false};
     } finally {
       setAuthBusy(false);
     }

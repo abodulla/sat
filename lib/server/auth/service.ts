@@ -1,5 +1,5 @@
 import "server-only";
-import { kvGet, kvSet, kvSetNX, rateLimited } from "../storage";
+import { kvGet, kvSet, kvSetNX, kvCompareAndSet, rateLimited } from "../storage";
 import {
   makePasswordHash,
   checkPassword,
@@ -13,6 +13,8 @@ import { requestedRole, parseExamTrack } from "../../roles";
 import { indexAccountForAdmin } from "../account-directory";
 import { reject } from "../errors";
 import { recordPlatformActivity } from "../platform-activity";
+import { assertEmailVerificationConfigured, sendVerificationEmail } from "./email-verification";
+import { submitStaffRequest } from "../staff-requests";
 
 export async function authenticate(
   action: "login" | "register",
@@ -44,6 +46,13 @@ export async function authenticate(
       return reject("Public registration is available for students, parents and learning centers. Instructors require administrator approval.", 403);
     const preferredExam = parseExamTrack(input.preferredExam ?? "sat");
     if (!preferredExam) return reject("Only SAT registration is currently available.");
+    const requestedAccessRole = input.requestedRole === "instructor" ? "instructor" : undefined;
+    if (input.requestedRole !== undefined && input.requestedRole !== "instructor")
+      return reject("Invalid requested access role.");
+    if (requestedAccessRole && role !== "student")
+      return reject("Instructor access requests must start from a student account.",403);
+    // Never create an account that cannot complete the required ownership check.
+    assertEmailVerificationConfigured();
     const id = randomId();
     const account: Account = {
       id,
@@ -53,6 +62,8 @@ export async function authenticate(
       passwordHash: makePasswordHash(password),
       role,
       preferredExam,
+      emailVerificationRequired:true,
+      ...(requestedAccessRole ? {requestedAccessRole} : {}),
     };
     if (!(await kvSetNX(`email:${hashToken(email)}`, id)))
       return reject(
@@ -60,15 +71,18 @@ export async function authenticate(
         409,
       );
     await kvSet(`user:${id}`, account);
-    // Registration remains usable if the independent administrative index is unavailable.
+    // Keep the account pending until the registered email address is proven.
+    // The admin index is best-effort and does not grant any workspace access.
     try { await indexAccountForAdmin(account); }
     catch { console.warn("Administrative directory indexing unavailable during registration."); }
-    await establishSession(id);
-    return {
-      user: publicAccount(account),
-      ...(await getWorkspaceVersioned(id)),
-      status: 201,
-    };
+    try {
+      await sendVerificationEmail(account,ip);
+      return {verificationRequired:true,email,emailSent:true,status:202};
+    } catch (error) {
+      // The account remains pending; the user can retry through the resend flow.
+      console.warn("Registration verification email was not delivered.");
+      return {verificationRequired:true,email,emailSent:false,status:202};
+    }
   }
   const id = await kvGet<string>(`email:${hashToken(email)}`);
   const account = id ? await kvGet<Account>(`user:${id}`) : null;
@@ -81,7 +95,22 @@ export async function authenticate(
       return reject("Too many failed sign-in attempts for this account. Try again later.", 429);
     return reject("Email or password is incorrect.", 401);
   }
-  const upgraded = await ensureAccountRole(account);
+  if (account.emailVerificationRequired && !account.emailVerifiedAt)
+    return reject("Verify your email address before signing in. You can request a new verification link.",403);
+  let upgraded = await ensureAccountRole(account);
+  let staffRequestSubmitted = false;
+  if (upgraded.requestedAccessRole === "instructor") {
+    try {
+      await submitStaffRequest(upgraded.id,"instructor");
+      const next = {...upgraded};
+      delete next.requestedAccessRole;
+      if (await kvCompareAndSet("user:"+upgraded.id,upgraded,next)) upgraded=next;
+      else upgraded=(await kvGet<typeof upgraded>("user:"+upgraded.id))??upgraded;
+      staffRequestSubmitted = true;
+    } catch {
+      console.warn("Deferred instructor access request could not be submitted.");
+    }
+  }
   // Gradually include existing accounts without enumerating private storage.
   try { await indexAccountForAdmin(upgraded); }
   catch { console.warn("Administrative directory indexing unavailable during login."); }
@@ -92,6 +121,7 @@ export async function authenticate(
   return {
     user: publicAccount(upgraded, await resolvedAccountRole(upgraded)),
     ...(await getWorkspaceVersioned(upgraded.id)),
+    staffRequestSubmitted,
     status: 200,
   };
 }

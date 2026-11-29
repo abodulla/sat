@@ -18,14 +18,21 @@ export type Account = {
   adminGrantNonce?: string;
   /** Incremented on password reset to invalidate previously issued sessions. */
   sessionVersion?: number;
+  /** New public registrations cannot sign in until their email is verified. */
+  emailVerificationRequired?: boolean;
+  emailVerifiedAt?: string;
+  /** Deferred until email verification so unverified users cannot enter the staff queue. */
+  requestedAccessRole?: "instructor";
 };
-export type PublicAccount = Omit<Account, "passwordHash" | "role" | "preferredExam" | "adminAudit" | "adminGrantNonce"> & {
+export type PublicAccount = Omit<Account, "passwordHash" | "role" | "preferredExam" | "adminAudit" | "adminGrantNonce" | "sessionVersion" | "emailVerificationRequired" | "emailVerifiedAt" | "requestedAccessRole"> & {
   role: AccountRole;
   preferredExam: ExamTrack | null;
 };
 export function publicAccount(account: Account, verifiedRole?: AccountRole): PublicAccount {
   const { passwordHash: _hash, role: _role, preferredExam: _exam, adminAudit: _audit,
-    adminGrantNonce: _grantNonce, sessionVersion: _sessionVersion, ...safe } = account;
+    adminGrantNonce: _grantNonce, sessionVersion: _sessionVersion,
+    emailVerificationRequired: _verificationRequired, emailVerifiedAt: _verifiedAt,
+    requestedAccessRole: _requestedAccessRole, ...safe } = account;
   return {
     ...safe,
     role: verifiedRole ?? effectiveAccountRole(account.id, account.role, process.env.SAT_ADMIN_ACCOUNT_IDS),

@@ -732,7 +732,7 @@ export function MockExamsPanel(props: Props) {
         </div>
         <p className="muted">
           Practice with 54 Reading &amp; Writing and 44 Math questions across
-          four timed modules. This is a <strong>Fixed difficulty</strong> SAT-length exercise.
+          four timed modules. This is a <strong>fixed-difficulty</strong> SAT-length exercise.
           New attempts contain six student-produced Math responses per Math module.
           It does not include College Board scaled scoring. For authentic adaptive practice, use Bluebook below.
         </p>
@@ -766,7 +766,7 @@ export function MockExamsPanel(props: Props) {
         </div>
         <p className="muted">
           Two Reading & Writing modules and two Math modules. This is a compact,
-          nonadaptive practice format with 44 minutes of answer time, not an
+          fixed-difficulty practice format with 44 minutes of timed work, not an
           official full-length SAT or score prediction.
         </p>
         <div className="exam-module-grid">

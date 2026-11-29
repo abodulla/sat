@@ -562,6 +562,19 @@ try {
   assert.equal(adminHealth.accountRole,"admin");
   assert.equal(adminHealth.canManageAdmins,true);
   assert.equal(typeof adminHealth.services.storageConnected,"boolean");
+  const databaseHealth = await request("/api/admin/database", { user: "admin" });
+  assert.equal(databaseHealth.provider, "redis");
+  assert.equal(databaseHealth.configured, true);
+  assert.equal(databaseHealth.reachable, true);
+  assert.equal(databaseHealth.probe.status, "passed");
+  for (const check of [
+    "initialWrite", "readBack", "compareAndSet", "staleWriteRejected",
+    "finalValueVerified", "cleanupSucceeded",
+  ]) assert.equal(databaseHealth.probe[check], true, "Database probe failed: " + check);
+  assert.ok(!JSON.stringify(databaseHealth).includes("health:admin-cas:"));
+  await request("/api/admin/database", { user: "teacher", status: 403 });
+  await request("/api/admin/database", { user: "student", status: 403 });
+  await request("/api/admin/database", { user: "guest", status: 401 });
   const lookedUp=await request("/api/admin/users?email=teacher@example.test",{user:"admin"});
   assert.equal(lookedUp.user.role,"instructor");
   assert.ok(!("passwordHash" in lookedUp.user));

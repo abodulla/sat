@@ -63,7 +63,7 @@ export function StudentNotificationsView({
           id: "active-exam-" + data.activeExam.id,
           type: "exam",
           title: "SAT exam in progress",
-          description: `Your exam is saved at Module ${(data.activeExam.moduleIndex ?? 0) + 1}. Your saved answers are ready when you return.`,
+          description: `Your current attempt is at Module ${(data.activeExam.moduleIndex ?? 0) + 1}. Your answers are saved and ready when you return.`,
           date: "Current session",
           actionLabel: "Resume exam",
           onAction: () => onNavigate("exams"),

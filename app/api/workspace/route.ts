@@ -31,6 +31,9 @@ export async function PUT(req: NextRequest) {
       return fail("Invalid workspace revision.", 400);
     const data = parseImport(input.data);
     const revision = await saveWorkspaceVersioned(user.id, data, input.expectedRevision);
+    await recordPlatformActivity("workspace-save").catch(() => {
+      console.warn("Platform activity counter unavailable for workspace save.");
+    });
     return json({ok:true,revision});
   } catch (error) {
     return fail(error instanceof ApplicationError ? error.message :

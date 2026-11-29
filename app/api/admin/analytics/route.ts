@@ -17,15 +17,21 @@ export async function GET() {
     if (!actor) return fail("Sign in to access administration.", 401);
     if (actor.role !== "admin") return fail("Administrator access required.", 403);
 
-    const [roleDirectories, classrooms] = await Promise.all([
+    const [roleDirectories, classrooms, dailyActivity] = await Promise.all([
       Promise.all(ROLES.map(async (role) => {
         const result = await listAdminAccountsByRole(role, 0, 1);
         return [role, result.totalIndexed] as const;
       })),
       listAdminClassrooms(0, 1),
+      readPlatformActivity(30),
     ]);
-    const [roleCounts, _classrooms, dailyActivity] = [roleDirectories, classrooms, await readPlatformActivity(30)];\n    const accountsByRole = Object.fromEntries(roleCounts) as Record<AccountRole, number>;
+    const accountsByRole = Object.fromEntries(roleDirectories) as Record<AccountRole, number>;
     const indexedAccounts = Object.values(accountsByRole).reduce((sum, count) => sum + count, 0);
+    const activityTotals = dailyActivity.reduce((totals, day) => ({
+      signIns: totals.signIns + day.events["sign-in"],
+      workspaceSaves: totals.workspaceSaves + day.events["workspace-save"],
+      practiceGrades: totals.practiceGrades + day.events["practice-grade"],
+    }), { signIns: 0, workspaceSaves: 0, practiceGrades: 0 });
 
     return json({
       generatedAt: new Date().toISOString(),
@@ -38,8 +44,11 @@ export async function GET() {
         indexedTotal: classrooms.totalIndexed,
       },
       activity: {
-        status: "not-tracked",
-        note: "The platform does not currently maintain a reliable, privacy-reviewed active-user or session analytics counter. No activity volume is inferred from account totals.",
+        status: "event-counts",
+        windowDays: 30,
+        daily: dailyActivity,
+        totals: activityTotals,
+        note: "Counts successful sign-ins, cloud workspace saves, and authenticated practice grading events. These are event totals, not unique active users, sessions, or study-time measurements.",
       },
       privacy: "Only aggregate counts are returned. Names, emails, identifiers, class rosters, grades, answers, and private messages are excluded.",
     });

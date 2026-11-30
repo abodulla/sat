@@ -1228,7 +1228,7 @@ export async function runSatBrowserAcceptance({
     }).click();
     await restorePage.getByRole("heading",{name:"Words in context",exact:true}).waitFor();
     assert.equal(await restorePage.getByRole("heading",{
-      name:"Grammar & Math Concept Library",
+      name:"SAT Concept Library",
     }).isVisible(),true);
     await restorePage.getByRole("button",{name:"Mistake-to-Mastery",exact:true}).click();
     await reviewedMistake.getByRole("button",{

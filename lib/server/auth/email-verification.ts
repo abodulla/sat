@@ -75,6 +75,8 @@ async function deliverVerification(
   const link = new URL("/",provider.origin);
   link.searchParams.set("entry","verify");
   link.hash = new URLSearchParams({token}).toString();
+  let failureStatus: number | undefined;
+  let failureType = "unknown";
   try {
     const response = await fetch(provider.endpoint,{
       method:"POST",
@@ -95,8 +97,24 @@ This one-time link expires in 24 hours. If you did not create this account, igno
       cache:"no-store",
       signal:AbortSignal.timeout(8000),
     });
-    if (!response.ok) throw Error("Email delivery failed.");
-  } catch {
+    if (!response.ok) {
+      failureStatus = response.status;
+      try {
+        const details = await response.json() as { name?: unknown };
+        if (typeof details.name === "string") failureType = details.name.slice(0,80);
+      } catch {
+        failureType = "unreadable_provider_response";
+      }
+      throw Error("Email provider rejected the request.");
+    }
+  } catch (error) {
+    if (error instanceof Error && error.name !== "Error") {
+      failureType = error.name.slice(0,80);
+    }
+    console.warn("Verification email delivery failed.", {
+      providerStatus: failureStatus ?? null,
+      providerErrorType: failureType,
+    });
     await kvDel(key);
     throw new ApplicationError("Your account was created, but we couldn't deliver the verification email. Try resending the link.",503);
   }

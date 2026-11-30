@@ -1197,7 +1197,7 @@ export async function runSatBrowserAcceptance({
     const restoreNav=restorePage.getByRole("navigation",{name:"Main navigation"});
     // Hybrid V2 exposes learning tools directly in grouped navigation.
     await restoreNav.getByRole("button",{name:"Mistake-to-Mastery",exact:true}).click();
-    await restorePage.getByRole("heading",{name:"Mistake Notebook",level:2}).waitFor();
+    await restorePage.getByRole("heading",{name:"Mistake-to-Mastery",level:2}).waitFor();
     const notebook=restorePage.getByRole("region",{name:"Completed mistake review"});
     // Filters must not leak completed Practice Lab results into the SAT-exam view.
     const notebookSource=notebook.getByRole("combobox",{name:"Source"});

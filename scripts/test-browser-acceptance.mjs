@@ -449,7 +449,7 @@ export async function runSatBrowserAcceptance({
     const classroomGroup=student.getByRole("button",{name:"MY CLASSROOM",exact:true});
     if(await classroomGroup.getAttribute("aria-expanded")==="false") await classroomGroup.click();
     await student.getByRole("button",{name:"Messages",exact:true}).click();
-    await student.getByRole("heading",{name:"Private Messages",exact:true}).waitFor();
+    await student.getByRole("heading",{name:"Instructor messages",exact:true}).waitFor();
     await student.getByRole("article").getByText(teacherMessage,{exact:true}).waitFor();
     const studentReply="Thanks. I will begin with the assigned SAT practice.";
     await student.getByLabel("Write a private message").fill(studentReply);

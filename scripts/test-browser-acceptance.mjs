@@ -232,7 +232,7 @@ export async function runSatBrowserAcceptance({
     const centerRoutes = [
       ["Instructors","Instructors"],
       ["Students & Relationships","Enrollment and access"],
-      ["Classrooms","Center Classrooms"],
+      ["Classrooms","Shared Classrooms"],
       ["Center Performance","Center Performance"],
       ["Calendar","Center Calendar"],
       ["Sessions","Teaching Sessions"],

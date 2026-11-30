@@ -1244,7 +1244,7 @@ export async function runSatBrowserAcceptance({
       return field instanceof HTMLTextAreaElement &&
         field.value.includes("completed-practice-miss-1");
     },null,{timeout:15000,polling:150});
-    assert.match(await restorePage.getByLabel("Give the agent a goal").inputValue(),
+    assert.match(await restorePage.getByLabel("What would you like the agent to do?").inputValue(),
       /completed-practice-miss-1/,
       "Agent should investigate the exact reviewed mistake, not an unrelated score.");
     await restoreNav.getByRole("button",{name:"Question Bank",exact:true}).click();

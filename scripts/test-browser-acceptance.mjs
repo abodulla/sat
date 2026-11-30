@@ -194,7 +194,7 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("heading",{name:/Welcome back,/}).waitFor();
     await teacher.getByText("INSTRUCTOR / SAT STUDIO",{exact:true}).waitFor();
     await admin.getByRole("heading",{name:"Platform control center"}).waitFor();
-    await student.getByRole("heading",{name:"Your learning focus"}).waitFor();
+    await student.getByRole("heading",{name:"Your next focus"}).waitFor();
     assert.equal(await student.getByRole("heading",{name:"Your SAT workflow"}).count(),0,
       "The redundant numbered student workflow card should stay removed.");
     await teacher.getByRole("heading",{name:"Teaching control center"}).waitFor();

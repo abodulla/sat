@@ -140,7 +140,33 @@ test("tutor collects reviewed practice, mock-exam and bookmark snapshots without
     target: 1500,
     tests: [],
     tasks: [],
-    practices: [],
+    practices: [{
+      id: "numeric-practice",
+      date: "2026-10-24T10:30:00Z",
+      section: "math" as const,
+      category: "all",
+      correct: 0,
+      total: 1,
+      seconds: 30,
+      categoryStats: {},
+      answers: {},
+      questionIds: ["numeric-review"],
+      review: [{
+        id: "numeric-review",
+        section: "math" as const,
+        category: "Algebra",
+        passage: "",
+        prompt: "Solve for x: 3x + 7 = 34.",
+        options: [],
+        selected: -1,
+        correct: -1,
+        explanation: "Subtract 7, then divide by 3.",
+        isCorrect: false,
+        answerType: "numeric" as const,
+        numericResponse: "8",
+        numericAnswer: "9",
+      }],
+    }],
     mockExams: [
       {
         id: "exam",
@@ -174,12 +200,27 @@ test("tutor collects reviewed practice, mock-exam and bookmark snapshots without
   };
   assert.deepEqual(
     savedTutorReviews(data).map((item) => item.id),
-    ["exam-review", "bookmarked-review"],
+    ["numeric-review", "exam-review", "bookmarked-review"],
   );
   assert.equal(
     findSavedTutorReview(data, "bookmarked-review")?.explanation,
     "Visible feedback.",
   );
+  assert.equal(
+    findSavedTutorReview(data, "numeric-review")?.answerType,
+    "numeric",
+    "Saved numeric-entry reviews should be available to the tutor.",
+  );
+  const numericPrompt = tutorMessages(
+    normalizeTutorInput({message:"Help me understand my numeric response",questionId:"numeric-review"}),
+    {
+      id:"numeric-review",category:"Algebra",passage:"",
+      prompt:"Solve for x: 3x + 7 = 34.",options:[],
+    },
+    findSavedTutorReview(data,"numeric-review"),
+  );
+  assert.ok(numericPrompt.some(message=>message.content.includes('"selectedAnswer":"8"')));
+  assert.ok(!JSON.stringify(numericPrompt).includes('"numericAnswer"'));
   assert.equal(findSavedTutorReview(data, "unattempted-question"), undefined);
   assert.equal(savedTutorReviews(data, 1).length, 1);
 });

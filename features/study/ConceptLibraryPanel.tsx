@@ -44,7 +44,7 @@ function LessonCheck({
     <section className="concept-checks" aria-label="Learning checks">
       <div className="concept-checks-head">
         <h3>Check your understanding</h3>
-        <span className="tag">2 ORIGINAL QUESTIONS</span>
+        <span className="tag">2 PRACTICE QUESTIONS</span>
       </div>
       <p className="muted">
         Answer both questions to check this rule. Get both correct to mark this lesson as completed.
@@ -151,8 +151,8 @@ export function ConceptLibraryPanel({ data, onChange, onToast, onFocus, initialF
   return (
     <div className="concept-library">
       <SectionHeading
-        title="Grammar & Math Concept Library"
-        description="Learn SAT concepts in short lessons, test your understanding, and practice the same skill with original questions."
+        title="SAT Concept Library"
+        description="Study Reading & Writing and Math concepts in short lessons, check your understanding, and apply each skill to practice questions."
         action={<span className="tag lime">{completed.size}/{CONCEPT_LESSONS.length} COMPLETED</span>}
       />
       <div className="concept-summary-grid" aria-label="Lesson progress">
@@ -257,7 +257,7 @@ export function ConceptLibraryPanel({ data, onChange, onToast, onFocus, initialF
               <div className="concept-deeper-practice">
                 <div>
                   <strong>Want more practice?</strong>
-                  <p className="muted">Open SAT Studio's question bank with this lesson's skill selected.</p>
+                  <p className="muted">Open the question bank with this lesson's skill selected.</p>
                 </div>
                 <button type="button" className="btn primary" onClick={() => onFocus(active.category)}>
                   <Target size={16} /> Practice this skill
@@ -270,7 +270,7 @@ export function ConceptLibraryPanel({ data, onChange, onToast, onFocus, initialF
         </div>
       </div>
       <p className="muted concept-footnote">
-        These are original study lessons, not official College Board material. Completion means answering two formative checks correctly, not a calibrated SAT mastery score.
+        These are SAT Studio study lessons, not official College Board material. Completion means answering two formative checks correctly, not a calibrated SAT mastery score.
       </p>
     </div>
   );

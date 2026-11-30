@@ -13,7 +13,8 @@ export const maxDuration = 60;
 /** Status never discloses credentials or private workspace content. */
 export async function GET() {
   const user = await loggedInAccount();
-  if (user?.role === "admin") return fail("Student or instructor workspace required.", 403);
+  if (user && user.role !== "student" && user.role !== "instructor")
+    return fail("Student or instructor workspace required.", 403);
   return json({
     signedIn: Boolean(user),
     modelConnected: Boolean(studyAgentProvider()),
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
     if (!user) return fail(
       "Sign in to your cloud account before using the AI study agent.", 401,
     );
-    if (user.role === "admin")
+    if (user.role !== "student" && user.role !== "instructor")
       return fail("Student or instructor workspace required.", 403);
     if (!studyAgentProvider()) return fail(
       "AI agent has no model connection. Configure Vercel AI Gateway or a provider API key.", 503,

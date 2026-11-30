@@ -1,5 +1,5 @@
 /** Account permissions are persistent, independent of per-classroom membership. */
-export type AccountRole = "student" | "instructor" | "admin";
+export type AccountRole = "student" | "instructor" | "parent" | "center" | "admin";
 export const isInstructor = (role: AccountRole | null | undefined): boolean =>
   role === "instructor";
 export const canCreateClassroom = isInstructor;
@@ -9,6 +9,8 @@ export const canJoinClassroom = (
 export function requestedRole(input: unknown): AccountRole | null {
   if (input === undefined || input === "student") return "student";
   if (input === "instructor") return "instructor";
+  if (input === "parent") return "parent";
+  if (input === "center") return "center";
   return null;
 }
 /** Legacy account migration: only existing owners are grandfathered as instructors. */

@@ -1,0 +1,445 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Bell,
+  BookMarked,
+  Calendar,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardCheck,
+  FileCheck2,
+  HeartHandshake,
+  MessageCircle,
+} from "lucide-react";
+import type { Data } from "@/lib/core";
+import type { Page } from "@/features/studio/model";
+import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
+import type { RoomSummary, RoomDetail } from "@/features/classrooms/types";
+
+type Props = {
+  data: Data;
+  onNavigate: (page: Page) => void;
+  openClassroom: (id: string, assignmentId?: string) => void;
+};
+
+type NotificationItem = {
+  id: string;
+  type: "exam" | "assignment" | "announcement" | "mistake" | "task" | "parent" | "message";
+  title: string;
+  description: string;
+  date: string;
+  actionLabel: string;
+  onAction: () => void;
+};
+
+type NotificationStateResponse = {
+  readIds: string[];
+};
+
+export function StudentNotificationsView({
+  data,
+  onNavigate,
+  openClassroom,
+}: Props) {
+  const [items, setItems] = useState<NotificationItem[]>([]);
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(true);
+  const [savingReadState, setSavingReadState] = useState(false);
+  const [stateError, setStateError] = useState("");
+
+  useEffect(() => {
+    const abort = new AbortController();
+    let live = true;
+
+    async function load() {
+      setLoading(true);
+      setStateError("");
+      const list: NotificationItem[] = [];
+
+      if (data.activeExam) {
+        list.push({
+          id: "active-exam-" + data.activeExam.id,
+          type: "exam",
+          title: "SAT exam in progress",
+          description: `Your current attempt is at Module ${(data.activeExam.moduleIndex ?? 0) + 1}. Your answers are saved and ready when you return.`,
+          date: "Current session",
+          actionLabel: "Resume exam",
+          onAction: () => onNavigate("exams"),
+        });
+      }
+
+      const missedCount = data.practices.reduce(
+        (sum, practice) =>
+          sum + (practice.review?.filter((review) => !review.isCorrect).length ?? 0),
+        0,
+      );
+      if (missedCount > 0) {
+        list.push({
+          id: "mistake-review-" + missedCount,
+          type: "mistake",
+          title: `${missedCount} Missed questions to review`,
+          description:
+            "Review incorrect answers, revisit the concepts, and choose a focused follow-up set.",
+          date: "Mistake review",
+          actionLabel: "Open Mistake-to-Mastery",
+          onAction: () => onNavigate("mistakes"),
+        });
+      }
+
+      const openTasks = data.tasks.filter((task) => !task.done);
+      if (openTasks.length > 0) {
+        list.push({
+          id: `open-tasks-${openTasks.length}-${openTasks[0].id}`,
+          type: "task",
+          title: `${openTasks.length} Open study tasks`,
+          description: `Next task: "${openTasks[0].title}". Continue with the next task in your study plan.`,
+          date: "Study planner",
+          actionLabel: "View planner",
+          onAction: () => onNavigate("plan"),
+        });
+      }
+
+      try {
+        const [classroomResponse, notificationState] = await Promise.all([
+          dashboardJson<{ classrooms: RoomSummary[] }>("/api/classrooms", abort.signal),
+          dashboardJson<NotificationStateResponse>("/api/student/notifications", abort.signal),
+        ]);
+        if (!live) return;
+        setReadIds(new Set(notificationState.readIds ?? []));
+
+        // The preview endpoint enforces approved membership server-side.
+        // Do not gate actionable alerts on a potentially stale client summary
+        // status; a pending member receives 403 from the protected preview API.
+        const studentRooms = (classroomResponse.classrooms ?? []).filter(
+          (room) => room.role === "student",
+        );
+        const messagePreviews = await Promise.all(
+          studentRooms.map(async (room) => {
+            try {
+              const response = await fetch(
+                `/api/classrooms/${encodeURIComponent(room.id)}/messages?preview=1`,
+                { cache: "no-store", signal: abort.signal },
+              );
+              const result = await response.json();
+              if (!response.ok) return null;
+              return { room, unreadCount: Number(result.unreadCount ?? 0), lastMessage: result.thread.messages.at(-1) ?? null };
+            } catch {
+              return null;
+            }
+          }),
+        );
+        for (const preview of messagePreviews) {
+          if (!preview || preview.unreadCount < 1) continue;
+          list.push({
+            id: `private-message-${preview.room.id}-${preview.unreadCount}-${preview.lastMessage?.id ?? "new"}`,
+            type: "message",
+            title: `${preview.unreadCount} unread private message${preview.unreadCount === 1 ? "" : "s"}`,
+            description: `${preview.room.teacherName} · ${preview.room.name}`,
+            date: preview.lastMessage?.createdAt ?? "New message",
+            actionLabel: "Open messages",
+            onAction: () => onNavigate("student-messages"),
+          });
+        }
+
+        // Message alerts are actionable on their own. Render them as soon as
+        // their lightweight previews arrive instead of waiting for every
+        // classroom detail request (announcements and assignment summaries).
+        if (live) {
+          setItems([...list]);
+          setLoading(false);
+        }
+
+        const roomDetails = await Promise.all(
+          studentRooms.map(async (room) => {
+            try {
+              const response = await dashboardJson<{ room: RoomDetail }>(
+                `/api/classrooms/${encodeURIComponent(room.id)}`,
+                abort.signal,
+              );
+              return { room, detail: response.room };
+            } catch {
+              return null;
+            }
+          }),
+        );
+
+        for (const result of roomDetails) {
+          if (!result?.detail) continue;
+          const { room, detail } = result;
+          for (const announcement of detail.announcements ?? []) {
+            list.push({
+              id: `announcement-${room.id}-${announcement.id}`,
+              type: "announcement",
+              title: announcement.title,
+              description: `${room.name} · ${announcement.body}`,
+              date: announcement.createdAt,
+              actionLabel: "Open classroom",
+              onAction: () => openClassroom(room.id),
+            });
+          }
+
+          const submittedIds = new Set(
+            detail.submissions.map((submission) => submission.assignmentId),
+          );
+          for (const assignment of detail.assignments ?? []) {
+            if (submittedIds.has(assignment.id)) continue;
+            list.push({
+              id: "assignment-" + assignment.id,
+              type: "assignment",
+              title: `Assignment: ${assignment.title}`,
+              description: `${room.name} · ${assignment.dueAt ? `Due ${new Date(assignment.dueAt).toLocaleDateString()}` : "No deadline set"}`,
+              date: assignment.dueAt || assignment.createdAt,
+              actionLabel: "Start assignment",
+              onAction: () => openClassroom(room.id, assignment.id),
+            });
+          }
+        }
+      } catch (error) {
+        if (!live || abort.signal.aborted) return;
+        setStateError(
+          error instanceof Error
+            ? error.message
+            : "Some classroom or notification updates could not be loaded.",
+        );
+      } finally {
+        if (live) {
+          setItems(list);
+          setLoading(false);
+        }
+      }
+    }
+
+    void load();
+    return () => {
+      live = false;
+      abort.abort();
+    };
+  // The controller supplies navigation callbacks as fresh functions on each
+  // render. Reload only when the underlying workspace snapshot changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
+
+  const persistRead = async (ids: string[], action: "mark-read" | "mark-all-read") => {
+    setSavingReadState(true);
+    setStateError("");
+    try {
+      const response = await fetch("/api/student/notifications", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "X-SAT-Request": "1",
+        },
+        body: JSON.stringify(
+          action === "mark-read"
+            ? { action, id: ids[0] }
+            : { action, ids },
+        ),
+      });
+      const result = (await response.json()) as {
+        readIds?: string[];
+        error?: string;
+      };
+      if (!response.ok) throw new Error(result.error ?? "Could not save notification status.");
+      setReadIds((previous) =>
+        new Set([...previous, ...(result.readIds ?? [])]),
+      );
+    } catch (error) {
+      setStateError(
+        error instanceof Error ? error.message : "Could not save notification status.",
+      );
+    } finally {
+      setSavingReadState(false);
+    }
+  };
+
+  const markAllRead = () => {
+    void persistRead(items.map((item) => item.id), "mark-all-read");
+  };
+
+  const visibleItems = items.filter(
+    (item) => filter !== "unread" || !readIds.has(item.id),
+  );
+
+  const getIcon = (type: NotificationItem["type"]) => {
+    switch (type) {
+      case "exam":
+        return <FileCheck2 size={18} style={{ color: "var(--v2-accent)" }} />;
+      case "assignment":
+        return <ClipboardCheck size={18} style={{ color: "#10b981" }} />;
+      case "announcement":
+        return <Bell size={18} style={{ color: "#6366f1" }} />;
+      case "mistake":
+        return <BookMarked size={18} style={{ color: "#ef4444" }} />;
+      case "task":
+        return <Calendar size={18} style={{ color: "#f59e0b" }} />;
+      case "parent":
+        return <HeartHandshake size={18} style={{ color: "#8b5cf6" }} />;
+      case "message":
+        return <MessageCircle size={18} style={{ color: "var(--v2-accent)" }} />;
+    }
+  };
+
+  return (
+    <div
+      className="dash-page role-operation-page"
+      style={{ maxWidth: 960, margin: "0 auto" }}
+    >
+      <header className="role-operation-header">
+        <div>
+          <span className="role-operation-eyebrow">
+            PERSONAL / ACTIVITY ALERTS
+          </span>
+          <h2>Notifications Center</h2>
+          <p>
+            Updates from your SAT activity, study plan, classroom assignments,
+            and instructor announcements.
+          </p>
+        </div>
+
+        <div style={{ display: "flex", gap: 8 }}>
+          {items.some((item) => !readIds.has(item.id)) && (
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={markAllRead}
+              disabled={savingReadState}
+            >
+              <CheckCircle2 size={15} />
+              {savingReadState ? "Saving..." : "Mark all read"}
+            </button>
+          )}
+        </div>
+      </header>
+
+      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+        <button
+          type="button"
+          className={`btn small ${filter === "all" ? "primary" : "secondary"}`}
+          onClick={() => setFilter("all")}
+        >
+          All alerts ({items.length})
+        </button>
+        <button
+          type="button"
+          className={`btn small ${filter === "unread" ? "primary" : "secondary"}`}
+          onClick={() => setFilter("unread")}
+        >
+          Unread ({items.filter((item) => !readIds.has(item.id)).length})
+        </button>
+      </div>
+
+      {stateError && (
+        <p className="card role-operation-status" role="alert">
+          {stateError} Your current alerts are still available, but read status may not be synchronized.
+        </p>
+      )}
+
+      {loading && (
+        <p className="card role-operation-status" role="status">
+          Checking your latest activity...
+        </p>
+      )}
+
+      {!loading && visibleItems.length === 0 && (
+        <div
+          className="card role-operation-empty"
+          style={{ textAlign: "center", padding: 44 }}
+        >
+          <Bell
+            size={34}
+            style={{ color: "var(--muted)", margin: "0 auto 12px" }}
+          />
+          <h3>{filter === "unread" ? "You're all caught up!" : "All caught up!"}</h3>
+          <p>
+            {filter === "unread"
+              ? "You have no unread notifications."
+              : "There are no current study or classroom alerts."}
+          </p>
+        </div>
+      )}
+
+      {!loading && visibleItems.length > 0 && (
+        <div style={{ display: "grid", gap: 12 }}>
+          {visibleItems.map((item) => {
+            const isRead = readIds.has(item.id);
+            return (
+              <article
+                key={item.id}
+                className="card"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 16,
+                  padding: "16px 20px",
+                  background: isRead ? "var(--v2-surface)" : "var(--v2-subtle)",
+                  opacity: isRead ? 0.75 : 1,
+                  borderLeft: `4px solid ${isRead ? "var(--v2-border)" : "var(--v2-accent)"}`,
+                  flexWrap: "wrap",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 14,
+                    minWidth: 260,
+                    flex: 1,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 10,
+                      background: "rgba(38, 59, 101, 0.08)",
+                      display: "grid",
+                      placeItems: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {getIcon(item.type)}
+                  </div>
+                  <div>
+                    <strong style={{ display: "block", fontSize: "0.96rem" }}>
+                      {item.title}
+                    </strong>
+                    <p
+                      style={{
+                        margin: "2px 0 0",
+                        color: "var(--v2-muted)",
+                        fontSize: "0.88rem",
+                      }}
+                    >
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span style={{ fontSize: "0.8rem", color: "var(--v2-muted)" }}>
+                    {item.date === "Current session" || item.date === "Ongoing learning" || item.date === "Study planner" || item.date === "New message"
+                      ? item.date
+                      : new Date(item.date).toLocaleDateString()}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn primary small"
+                    onClick={() => {
+                      void persistRead([item.id], "mark-read").finally(item.onAction);
+                    }}
+                  >
+                    {item.actionLabel} <ChevronRight size={14} />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

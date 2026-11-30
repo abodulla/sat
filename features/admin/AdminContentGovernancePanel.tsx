@@ -1,0 +1,128 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { CheckCircle2, FileCheck2, RefreshCcw, ShieldAlert } from "lucide-react";
+import { Alert } from "@/components/atoms/Alert";
+import { request } from "@/lib/client/api";
+
+type GovernanceReport = {
+  source: string;
+  generatedAt: string;
+  summary: {
+    totalQuestions: number;
+    sections: { readingWriting: number; math: number };
+    integrity: {
+      duplicateIds: number;
+      missingPrompts: number;
+      invalidOptionSets: number;
+      invalidAnswerKeys: number;
+      missingExplanations: number;
+    };
+    rights: { documented: number; reviewRequired: number };
+    status: "healthy" | "review-required";
+    checks: string[];
+  };
+  limitations: string[];
+};
+
+/** Aggregate-only governance dashboard for the platform's built-in SAT bank. */
+export function AdminContentGovernancePanel() {
+  const [report, setReport] = useState<GovernanceReport | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    void request<GovernanceReport>("/api/admin/content-governance")
+      .then((result) => {
+        if (active) setReport(result);
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : "Could not load the governance report.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [revision]);
+
+  const summary = report?.summary;
+  const integrityIssues = summary
+    ? Object.values(summary.integrity).reduce((total, value) => total + value, 0)
+    : 0;
+
+  return (
+    <div style={{ display: "grid", gap: 16 }}>
+      <section className="card" aria-label="SAT content governance audit">
+        <div className="card-title">
+          <div>
+            <h3><FileCheck2 size={19} /> Platform SAT question bank audit</h3>
+            <p className="muted">
+              Live structural checks and rights-metadata coverage for the built-in practice bank.
+            </p>
+          </div>
+          <button className="btn secondary small" type="button" disabled={loading}
+            onClick={() => setRevision((value) => value + 1)}>
+            <RefreshCcw size={15} /> Refresh
+          </button>
+        </div>
+
+        {error && <Alert>{error}</Alert>}
+        {loading ? <p className="muted" role="status">Running content checks…</p> : summary ? (
+          <>
+            <div className="role-operation-metrics">
+              <div><span>Total SAT questions</span><strong>{summary.totalQuestions}</strong></div>
+              <div><span>Reading & Writing</span><strong>{summary.sections.readingWriting}</strong></div>
+              <div><span>Math</span><strong>{summary.sections.math}</strong></div>
+              <div><span>Structural issues</span><strong>{integrityIssues}</strong></div>
+            </div>
+
+            <div className="role-operation-metrics" style={{ marginTop: 12 }}>
+              <div><span>Questions with source declarations</span><strong>{summary.rights.documented}</strong></div>
+              <div><span>Questions awaiting rights review</span><strong>{summary.rights.reviewRequired}</strong></div>
+            </div>
+
+            <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
+              <h4>Automated checks</h4>
+              {Object.entries(summary.integrity).map(([key, value]) => (
+                <div className="role-operation-row" key={key}>
+                  <span>{key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase())}</span>
+                  <strong>{value}</strong>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ marginTop: 16 }}>
+              <h4>Governance status</h4>
+              <p className="muted" role="status">
+                {summary.status === "healthy"
+                  ? <><CheckCircle2 size={16} /> Automated structure and metadata checks passed.</>
+                  : <><ShieldAlert size={16} /> A reviewer must confirm question authorship or permission before this bank can be marked verified.</>}
+              </p>
+              {summary.checks.map((check) => <p className="muted" key={check}>{check}</p>)}
+            </div>
+            <small className="muted">
+              Last checked {new Date(report.generatedAt).toLocaleString()}
+            </small>
+          </>
+        ) : null}
+      </section>
+
+      {report && (
+        <section className="card">
+          <h3>Scope and limitations</h3>
+          {report.limitations.map((item) => <p className="muted" key={item}>{item}</p>)}
+          <p className="muted">
+            This read-only report does not modify, publish, archive, or delete questions.
+            It does not inspect private instructor banks or expose question content.
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}

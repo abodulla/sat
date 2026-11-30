@@ -389,3 +389,36 @@
  .classroom-quick-nav a{flex:1 1 auto;min-height:38px}
  .classroom-flow-section,.classroom-resource-group,#classroom-gradebook{scroll-margin-top:90px}
 }
+
+/* Private instructor/student messaging */
+.classroom-messages-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.5fr);
+  gap: 16px;
+}
+.classroom-messages-list {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.classroom-messages-list > button {
+  min-width: 0;
+}
+.classroom-messages-thread {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .classroom-messages-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .classroom-messages-list {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .classroom-messages-list > button {
+    flex: 0 0 auto;
+    max-width: min(78vw, 260px);
+  }
+}

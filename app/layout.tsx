@@ -5,17 +5,37 @@ import "@/features/study/study.css";
 import "@/features/study/concepts.css";
 import "@/features/exams/exams.css";
 import "@/features/classrooms/classrooms.css";
+import "@/features/classrooms/hybrid-classroom-workspaces.css";
 import "@/features/academy/tutor.css";
 import "@/features/academy/study-agent.css";
 import "@/features/studio/mission-control.css";
 import "@/features/studio/cloud-recovery.css";
 import "@/features/dashboard/dashboard.css";
+import "@/features/dashboard/hybrid-v2.css";
+import "@/features/dashboard/hybrid-layout.css";
+import "@/features/dashboard/hybrid-student.css";
+import "@/features/dashboard/hybrid-content.css";
+import "@/features/exams/hybrid-exam.css";
+import "@/features/studio/public-landing.css";
+import "@/features/marketing/public-pages.css";
+import "@/features/marketing/public-approved-layout.css";
+import "@/features/studio/hybrid-auth.css";
+import "@/features/workflows/hybrid-screens.css";
+import "@/features/workflows/hybrid-deep-states.css";
+import "@/features/workflows/role-operation-screens.css";
+import "@/features/workflows/family-center.css";
+import "@/features/exams/exam-session-v3.css";
+import "@/features/dashboard/student-layout-v3.css";
+import "@/features/exams/exam-catalog-v3.css";
+import "@/features/dashboard/instructor-professional.css";
+
 export const metadata: Metadata = {
-  title: "SAT Studio | Intelligent SAT Preparation",
+  title: "SAT Studio | Digital SAT Practice and Study Planning",
   description:
-    "Your SAT command center: practice questions, progress analytics, mistakes, and a personalized study plan.",
+    "Prepare for the Digital SAT with Reading & Writing and Math practice, focused exam sessions, mistake review, and evidence-based study planning.",
   applicationName: "SAT Studio",
 };
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {

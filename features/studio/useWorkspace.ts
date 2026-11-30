@@ -6,6 +6,7 @@ import { createWriteQueue } from "@/lib/client/write-queue";
 import type { Data } from "@/lib/core";
 import { parseImport, validTarget } from "@/lib/core";
 import { mergeRestoredWorkspaceKeepingActiveExam } from "@/lib/domain/workspace-backups";
+import { reconcileVerifiedExam } from "@/lib/domain/exam-workspace-recovery";
 import type { AccountRole } from "@/lib/roles";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -27,6 +28,9 @@ export function useWorkspace({
   const [accountName, setAccountName] = useState("");
   const [data, setData] = useState<Data | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  // Public signup is student-only; an instructor choice creates a student
+  // account and submits a separate admin-reviewed access request.
+  const [onboardingRole, setOnboardingRole] = useState<"student"|"instructor"|"parent"|"center">("student");
   const [authInput, setAuthInput] = useState<{
     name: string;
     email: string;
@@ -209,18 +213,49 @@ export function useWorkspace({
     setAuthBusy(true);
     try {
       const result = await req<{
-        user: { id: string; name: string; role: AccountRole };
-        data: Data;
+        verificationRequired?:boolean;email?:string;emailSent?:boolean;
+        staffRequestSubmitted?:boolean;
+        user?: { id: string; name: string; role: AccountRole };
+        data?: Data;
         revision?: string;
-      }>(`/api/auth/${authMode}`, "POST", authInput);
+      }>(`/api/auth/${authMode}`, "POST",
+        authMode === "register"
+          ? {...authInput,role:onboardingRole==="instructor"?"student":onboardingRole,
+              requestedRole:onboardingRole==="instructor"?"instructor":undefined}
+          : authInput);
+      if(result.verificationRequired) {
+        setAuthInput({name:"",email:result.email??authInput.email,password:""});
+        return {verificationRequired:true,email:result.email??authInput.email,emailSent:Boolean(result.emailSent)};
+      }
+      if(!result.user||!result.data)
+        throw new Error("Your account response was incomplete. Please try signing in again.");
+      let successMessage = result.staffRequestSubmitted
+        ? "Welcome back. Your instructor access request is pending administrator approval."
+        : authMode === "register"
+        ? (onboardingRole==="parent"?"Parent account created.":
+            onboardingRole==="center"?"Learning center account created.":"Account created.")
+        : "Welcome back!";
+      let staffRequestError = false;
+      if (authMode === "register" && onboardingRole === "instructor") {
+        try {
+          await req("/api/access-requests", "POST", {role:"instructor"});
+          successMessage = "Account created. Your instructor request is pending administrator approval.";
+        } catch {
+          staffRequestError = true;
+          successMessage = "Account created as a student. The instructor request could not be submitted; request instructor access from your workspace.";
+        }
+      }
       setAccountRole(result.user.role);
       setAccountName(result.user.name);
       hydrateCloudAccount(result.user.id, result.data, result.revision);
       onDashboard(result.user.role);
       localStorage.removeItem("sat-studio-mode-v2");
-      showToast(authMode === "register" ? "Account created!" : "Welcome back!");
+      setAuthInput({name:"",email:"",password:""});
+      showToast(successMessage,staffRequestError);
+      return {verificationRequired:false};
     } catch (e) {
       showToast((e as Error).message, true);
+      return {verificationRequired:false};
     } finally {
       setAuthBusy(false);
     }
@@ -251,6 +286,7 @@ export function useWorkspace({
     setAccountRole(null);
     setAccountName("");
     setAuthMode("login");
+    setOnboardingRole("student");
     setAuthInput({
       name: "",
       email: "",
@@ -271,41 +307,35 @@ export function useWorkspace({
         throw new Error("The latest cloud workspace could not be verified.");
       let restored = result.data;
       let confirmedRevision = result.revision;
-      // A cloud conflict can involve an unfinished exam capability that
-      // exists only in the protected browser copy. Unlike a stale score or
-      // plan, an active server session is independently verifiable.
-      const localExam = data?.activeExam;
-      if (localExam && !restored.activeExam &&
-          /^[a-zA-Z0-9-]{10,100}$/.test(localExam.id)) {
-        const response = await fetch("/api/exams/"+encodeURIComponent(localExam.id),{
+      // Exam answers live on a separate, independently verified service.
+      // A cloud workspace can be behind it even when it already contains the
+      // active-exam pointer. Verify BOTH the recovered browser pointer and
+      // the pointer present in the latest cloud workspace.
+      const checkpoint = restored.activeExam ?? data?.activeExam;
+      if (checkpoint && /^[a-zA-Z0-9-]{10,100}$/.test(checkpoint.id)) {
+        const response = await fetch("/api/exams/"+encodeURIComponent(checkpoint.id),{
           headers:{
             "X-SAT-Request":"1",
-            "X-Exam-Token":localExam.accessToken,
+            "X-Exam-Token":checkpoint.accessToken,
           },
           cache:"no-store",
           signal:AbortSignal.timeout(8000),
         });
         if (response.ok) {
-          const verified = await response.json() as {
-            id:string;moduleIndex:number;result?:unknown;
-            module?:{answers:Record<string,number|string>}|null;
-          };
-          if(verified.id===localExam.id && !verified.result){
-            // Restore only the verified session pointer and server-confirmed
-            // answers. All other progress comes from the latest cloud copy.
-            restored={...restored,activeExam:{
-              ...localExam,
-              moduleIndex:verified.moduleIndex,
-              answers:verified.module?.answers??{},
-            }};
+          const verified = await response.json() as Pick<
+            import("@/lib/domain/exam-types").MockExamView,
+            "id"|"moduleIndex"|"module"|"result"
+          >;
+          const reconciled = reconcileVerifiedExam(restored,data?.activeExam,verified);
+          if(reconciled!==restored){
             const saved=await req<{revision:string}>("/api/workspace","PUT",{
-              data:restored,expectedRevision:result.revision,
+              data:reconciled,expectedRevision:result.revision,
             });
+            restored=reconciled;
             confirmedRevision=saved.revision;
           }
         }else if(response.status>=500){
-          // Do not discard a recoverable browser exam if verification is
-          // temporarily unavailable; keep the conflict and offer retry.
+          // Do not discard a recoverable exam on a temporary service error.
           throw Error("Could not verify your active SAT exam. Retry cloud recovery after the exam service responds.");
         }
       }
@@ -456,6 +486,8 @@ export function useWorkspace({
     setData,
     authMode,
     setAuthMode,
+    onboardingRole,
+    setOnboardingRole,
     authInput,
     setAuthInput,
     authBusy,

@@ -26,7 +26,7 @@ const learningSteps = [
   {
     title: "Build pacing gradually",
     detail:
-      "Use the timed mock to practice moving between modules. These compact mocks use original Studio questions; official Bluebook tests are the place to practice the complete digital SAT experience.",
+      "Use the timed mock to practice moving between modules. These compact mocks use Studio practice questions; official Bluebook tests are the place to practice the complete digital SAT experience.",
   },
 ];
 export function MethodologyPanel({
@@ -37,8 +37,8 @@ export function MethodologyPanel({
   return (
     <>
       <Head
-        title="Study Methodology"
-        description="A practical learning routine, with help when a concept or a Studio feature is unclear."
+        title="SAT Study Guide"
+        description="A practical routine for setting a baseline, practicing skills, reviewing mistakes, and building confidence with timing."
       />
       <div className="academy-two">
         <section className="card">
@@ -62,7 +62,7 @@ export function MethodologyPanel({
             className="btn primary"
             onClick={() => onAskTutor("methodology")}
           >
-            <MessageCircle size={17} /> Ask about study methodology
+            <MessageCircle size={17} /> Ask about your study routine
           </button>
         </section>
         <div className="academy-stack">
@@ -91,7 +91,7 @@ export function MethodologyPanel({
             </div>
             <p className="muted">
               Use College Board’s official resources for real SAT practice
-              tests. Studio’s included question bank is independently written.
+              tests. SAT Studio also provides SAT-style practice questions.
             </p>
             <div className="academy-stack">
               <a
@@ -113,13 +113,13 @@ export function MethodologyPanel({
             </div>
           </section>
           <section className="card">
-            <h3>Need help using Studio?</h3>
+            <h3>Need help with SAT Studio?</h3>
             <p className="muted">
               Ask how to save questions, plan study time, request classroom
               access, or review your results.
             </p>
             <button className="btn ghost" onClick={() => onAskTutor("studio")}>
-              <MessageCircle size={16} /> Ask about Studio
+              <MessageCircle size={16} /> Ask about SAT Studio
             </button>
           </section>
         </div>

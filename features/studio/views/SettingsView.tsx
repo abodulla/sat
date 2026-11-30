@@ -52,7 +52,8 @@ export function SettingsView({
   | "accountName"
   | "logout"
 >) {
-  if(mode==="cloud"&&(accountRole==="admin"||accountRole==="instructor"))
+  if(mode==="cloud"&&(accountRole==="admin"||accountRole==="instructor"||
+      accountRole==="parent"||accountRole==="center"))
     return <RoleSettings accountRole={accountRole} accountName={accountName} onLogout={logout}/>;
   return (
     <>

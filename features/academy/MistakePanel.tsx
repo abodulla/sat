@@ -79,8 +79,8 @@ export function MistakePanel({
   return (
     <>
       <Head
-        title="Mistake Notebook"
-        description="Review completed SAT exam and Practice Lab mistakes, study the explanation, and retry the skill."
+        title="Mistake-to-Mastery"
+        description="Review missed SAT questions, understand why an answer was incorrect, and choose a focused way to revisit the skill."
       />
       <div className="academy-metrics">
         <div className="card">
@@ -88,7 +88,7 @@ export function MistakePanel({
           <strong>{summary.totalQuestions}</strong>
         </div>
         <div className="card">
-          <span className="muted">Weakest topic</span>
+          <span className="muted">Most missed topic</span>
           <strong style={{ fontSize: 18 }}>{topics[0] || "Not yet"}</strong>
         </div>
         <div className="card">
@@ -126,7 +126,7 @@ export function MistakePanel({
             }}>
               <option value="all">All completed work</option>
               <option value="sat-exam">Completed SAT exams</option>
-              <option value="practice">Practice Lab</option>
+              <option value="practice">Practice sessions</option>
             </select>
           </label>
           <label className="field">
@@ -164,14 +164,15 @@ export function MistakePanel({
               disabled={!suggestedTopic}
               onClick={() => { if (suggestedTopic) onFocus(suggestedTopic); }}
             >
-              Practice weak topic <ArrowRight size={15} />
+              Practice a missed topic <ArrowRight size={15} />
             </button>
           </div>
         </div>
         {wrong.length === 0 ? (
           <Note>
-            Your notebook fills after graded Practice Lab sessions or completed
-            SAT-style exams. Finish a practice session to get your first review.
+            Missed answers appear here after a graded Practice Lab session, numeric-entry
+            exercise, or completed SAT-style exam. Complete a session to create
+            your first review.
           </Note>
         ) : filtered.length === 0 ? (
           <Note>No mistakes match these filters. Change the filters or clear them to review your completed work.</Note>
@@ -187,7 +188,7 @@ export function MistakePanel({
                     <div className="academy-row">
                       <span className="tag">{r.category}</span>
                       <small className="muted">
-                        {session.source === "sat-exam" ? "Completed SAT exam" : "Practice Lab"}
+                        {session.source === "sat-exam" ? "Completed SAT exam" : r.answerType === "numeric" ? "Numeric-entry practice" : "Practice Lab"}
                         {" · "}{r.section === "math" ? "Math" : "Reading & Writing"}
                         {" · "}{fmtDate(session.date)}
                       </small>
@@ -258,7 +259,7 @@ export function MistakePanel({
                         </button>
                       )}
                       <button type="button" className="btn ghost small" onClick={() => onTutor(r.id)}>
-                        Discuss with tutor
+                        Ask the SAT Study Tutor
                       </button>
                     </div>
                     {expanded === itemKey && (

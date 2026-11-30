@@ -4,6 +4,7 @@ import { getWorkspaceVersioned, saveWorkspaceVersioned } from "@/lib/server/work
 import { ApplicationError } from "@/lib/server/errors";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 import { parseImport } from "@/lib/core";
+import { recordPlatformActivity } from "@/lib/server/platform-activity";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET() {
@@ -30,6 +31,9 @@ export async function PUT(req: NextRequest) {
       return fail("Invalid workspace revision.", 400);
     const data = parseImport(input.data);
     const revision = await saveWorkspaceVersioned(user.id, data, input.expectedRevision);
+    await recordPlatformActivity("workspace-save").catch(() => {
+      console.warn("Platform activity counter unavailable for workspace save.");
+    });
     return json({ok:true,revision});
   } catch (error) {
     return fail(error instanceof ApplicationError ? error.message :

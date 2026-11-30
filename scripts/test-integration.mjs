@@ -131,23 +131,21 @@ const modelFixture = createServer(async (req,res)=>{
     assert.ok(raw.length<35_000);
     const payload=JSON.parse(raw);
     assert.equal(payload.model,"sat-fixture-agent");
-    // The exam tutor uses a tightly scoped lesson/review prompt, not agent tools.
-    // The student account and answer evidence are checked by the app server.
+    // The SAT AI coach uses a scoped lesson/feedback prompt without agent tools.
+    // Reject old EST/ACT prompt shapes so the SAT-only product cannot regress.
     if(!Array.isArray(payload.tools)){
-      const request=JSON.parse(payload.messages?.[1]?.content??"{}");
-      assert.ok(["est-i","act"].includes(request.exam));
-      assert.ok(typeof request.skill==="string"&&request.skill.length>1);
-      assert.ok(typeof request.lessonRule==="string");
-      assert.ok(request.mode==="lesson"||request.mode==="review");
+      const systemPrompt=payload.messages?.[0]?.content??"";
+      const userPrompt=payload.messages?.[1]?.content??"";
+      assert.match(systemPrompt,/SAT Studio's teaching assistant/);
+      assert.match(userPrompt,/SAT-style practice topic|A student has JUST submitted/);
+      assert.doesNotMatch(systemPrompt+"\n"+userPrompt,/\b(?:est-i|act)\b/i);
       assert.ok(!raw.includes("student-test-password"));
       assert.ok(!raw.includes("integration-instructor-invitation"));
       assert.ok(!raw.includes("forged-browser-answer-key"));
-      modelRequests.push({toolChoice:"tutor",exam:request.exam,
-        section:request.section,mode:request.mode,question:request.learnerQuestion,
-        reviewed:request.completedAttempt??null});
+      modelRequests.push({toolChoice:"coach-narration",prompt:userPrompt.slice(0,1200)});
       res.writeHead(200,{"content-type":"application/json"});
       res.end(JSON.stringify({choices:[{message:{content:
-        "This original skill uses a clear rule and a worked example. Check the relationship first, then practice a similar new question."}}]}));
+        "This SAT skill uses a clear rule and a worked example. Check the relationship first, then apply the same strategy to a new question."}}]}));
       return;
     }
     assert.ok(payload.tools.length>=5);
@@ -182,6 +180,30 @@ const modelFixture = createServer(async (req,res)=>{
 modelFixture.listen(0,"127.0.0.1");
 await once(modelFixture,"listening");
 
+const emailMessages = [];
+const emailFixture = createServer(async(req,res)=>{
+  try {
+    assert.equal(req.url,"/emails");
+    assert.equal(req.method,"POST");
+    assert.equal(req.headers.authorization,"Bearer isolated-email-fixture-only");
+    let raw="";
+    for await(const chunk of req)raw+=chunk;
+    const message=JSON.parse(raw);
+    assert.ok(Array.isArray(message.to)&&message.to.length===1);
+    assert.ok(typeof message.text==="string"&&
+      (message.text.includes("entry=verify")||message.text.includes("entry=login")));
+    assert.ok(!raw.includes("student-test-password"));
+    emailMessages.push(message);
+    res.writeHead(200,{"content-type":"application/json"});
+    res.end(JSON.stringify({id:"email-fixture-"+emailMessages.length}));
+  } catch {
+    res.writeHead(400,{"content-type":"application/json"});
+    res.end(JSON.stringify({error:"Invalid isolated email fixture request"}));
+  }
+});
+emailFixture.listen(0,"127.0.0.1");
+await once(emailFixture,"listening");
+
 const reservation = createServer();
 reservation.listen(0, "127.0.0.1");
 await once(reservation, "listening");
@@ -208,6 +230,11 @@ const app = spawn(
       SAT_AGENT_TEST_MODE: "isolated-http-fixture",
       SAT_AGENT_FIXTURE_URL:
         "http://127.0.0.1:"+modelFixture.address().port+"/v1/chat/completions",
+      RESEND_API_KEY: "isolated-email-fixture-only",
+      SAT_RESET_EMAIL_FROM: "SAT Studio <no-reply@example.test>",
+      SAT_PUBLIC_BASE_URL: base,
+      SAT_EMAIL_TEST_MODE: "isolated-http-fixture",
+      SAT_EMAIL_FIXTURE_URL: "http://127.0.0.1:"+emailFixture.address().port+"/emails",
       AI_GATEWAY_API_KEY: "",
       BLOB_READ_WRITE_TOKEN: "",
       BLOB_STORE_ID: "",
@@ -228,7 +255,7 @@ const cookieJars = new Map();
 async function request(
   path,
   { method = "GET", body, user = "guest", status = 200, ip,
-    skipWorkspaceRevision = false } = {},
+    requestOrigin = base, skipWorkspaceRevision = false } = {},
 ) {
   // Existing fixtures previously used unversioned workspace writes. Mirror
   // the current production browser adapter by reading a fresh revision first,
@@ -245,7 +272,7 @@ async function request(
     headers: {
       "content-type": "application/json",
       "x-sat-request": "1",
-      origin: base,
+      origin: requestOrigin,
       cookie: cookieJars.get(user) ?? "",
       ...(ip ? { "x-real-ip": ip } : {}),
     },
@@ -260,8 +287,51 @@ async function request(
     status,
     `${method} ${path}: ${JSON.stringify(result)}`,
   );
+  if (path.startsWith("/api/admin/")) {
+    assert.match(
+      response.headers.get("cache-control") ?? "",
+      /no-store/i,
+      `${method} ${path} must not cache privileged administrative data.`,
+    );
+  }
+  if (path.startsWith("/api/consent-links")) {
+    assert.match(
+      response.headers.get("cache-control") ?? "",
+      /no-store/i,
+      "Parent and center consent responses must not be cached.",
+    );
+  }
   return result;
 }
+let registrationIpCounter=100;
+async function registerAccount(user,account,{ip}={}) {
+  const registrationIp=ip??("198.51.100."+(registrationIpCounter++));
+  const created=await request("/api/auth/register",{
+    method:"POST",user,status:202,ip:registrationIp,body:account,
+  });
+  assert.equal(created.verificationRequired,true);
+  assert.equal(created.email,account.email);
+  assert.equal(created.emailSent,true);
+  assert.equal(cookieJars.has(user),false,
+    "Registration must not issue a session before email ownership is verified.");
+  const message=[...emailMessages].reverse().find(item=>item.to?.includes(account.email));
+  assert.ok(message,"A verification email must be delivered through the configured provider.");
+  const linkText=message.text.match(/https?:\/\/[^\s]+/)?.[0];
+  assert.ok(linkText,"The verification email must contain a one-time link.");
+  const token=new URLSearchParams(new URL(linkText).hash.replace(/^#/,"")).get("token");
+  assert.ok(token,"The verification link must keep its token in the URL fragment.");
+  await request("/api/auth/verify-email",{
+    method:"POST",user,status:200,ip:registrationIp,body:{token},
+  });
+  await request("/api/auth/verify-email",{
+    method:"POST",user,status:400,ip:registrationIp,body:{token},
+  });
+  return request("/api/auth/login",{
+    method:"POST",user,status:200,ip:registrationIp,
+    body:{email:account.email,password:account.password},
+  });
+}
+
 async function fileRequest(
   path,
   { method = "GET", user = "guest", body, status = 200 } = {},
@@ -296,6 +366,26 @@ try {
     await delay(200);
   }
   assert.ok(ready, "Application startup timed out; run npm run build first.");
+  // Public marketing routes must render real, accessible content, not a
+  // placeholder or a dashboard-only client shell.
+  const publicPages = [
+    ["/digital-sat", "Understand the Digital SAT. Practice with a purpose."],
+    ["/students", "One clear study path"],
+    ["/teachers", "Spend less time finding work"],
+    ["/families", "Support learning with clear permission and useful insight."],
+    ["/resources", "Learn the test. Build the skills."],
+    ["/about", "Built to make the next step in SAT preparation clearer."],
+  ];
+  for (const [route, headline] of publicPages) {
+    const response = await fetch(base + route);
+    assert.equal(response.status, 200, "Public route unavailable: " + route);
+    assert.match(response.headers.get("content-type") ?? "", /text\/html/);
+    const html = await response.text();
+    assert.ok(html.includes(headline), "Missing headline on " + route);
+    assert.ok(html.includes('href="/digital-sat"'), "Missing Digital SAT navigation on " + route);
+    assert.ok(html.includes('href="/about"'), "Missing About navigation on " + route);
+    assert.ok(html.includes("Frequently asked questions"), "Missing FAQ on " + route);
+  }
   const health = await request("/api/health");
   assert.equal(health.storageProvider, "redis");
   // Release headers must protect browser accounts, exam access and grading UI.
@@ -312,20 +402,93 @@ try {
   assert.match(protectedResponse.headers.get("strict-transport-security")??"",
     /max-age=31536000/);
   assert.equal(health.storageConnected, true);
-  const student = await request("/api/auth/register", {
-    method: "POST",
-    user: "student",
-    status: 201,
-    body: {
-      name: "Test Student",
-      email: "student@example.test",
-      password: "student-test-password",
-      role: "student",
-      preferredExam: "sat",
-    },
+  const pendingEmail="pending-verification@example.test";
+  const pendingPassword="pending-verification-password";
+  const pendingIp="198.51.100.90";
+  const pendingRegistration=await request("/api/auth/register",{
+    method:"POST",user:"pending-email",status:202,ip:pendingIp,
+    body:{name:"Pending Verification",email:pendingEmail,password:pendingPassword,
+      role:"student",preferredExam:"sat"},
+  });
+  assert.equal(pendingRegistration.emailSent,true);
+  assert.equal(cookieJars.has("pending-email"),false);
+  await request("/api/auth/login",{
+    method:"POST",user:"pending-email",status:403,ip:pendingIp,
+    body:{email:pendingEmail,password:pendingPassword},
+  });
+  const resent=await request("/api/auth/resend-verification",{
+    method:"POST",user:"pending-email",ip:"198.51.100.91",
+    body:{email:pendingEmail},
+  });
+  assert.equal(resent.ok,true);
+  const pendingMessage=[...emailMessages].reverse().find(item=>item.to?.includes(pendingEmail));
+  const pendingLink=pendingMessage.text.match(/https?:\/\/[^\s]+/)?.[0];
+  const pendingToken=new URLSearchParams(new URL(pendingLink).hash.replace(/^#/,"")).get("token");
+  await request("/api/auth/verify-email",{
+    method:"POST",user:"pending-email",status:200,ip:pendingIp,body:{token:pendingToken},
+  });
+  await request("/api/auth/login",{
+    method:"POST",user:"pending-email",status:200,ip:pendingIp,
+    body:{email:pendingEmail,password:pendingPassword},
+  });
+  const student = await registerAccount("student",{
+    name:"Test Student",email:"student@example.test",
+    password:"student-test-password",role:"student",preferredExam:"sat",
   });
   assert.equal(student.user.role, "student");
   assert.equal(student.user.preferredExam, "sat");
+
+  // Student notification read state is durable, account-scoped, and role-gated.
+  const emptyNotificationState = await request("/api/student/notifications", {
+    user: "student",
+  });
+  assert.deepEqual(emptyNotificationState.readIds, []);
+  await request("/api/student/notifications", { user: "guest", status: 401 });
+  await request("/api/student/notifications", {
+    method: "PUT", user: "guest", status: 401,
+    body: { action: "mark-read", id: "active-exam-fixture" },
+  });
+  const markedNotification = await request("/api/student/notifications", {
+    method: "PUT", user: "student",
+    body: { action: "mark-read", id: "active-exam-fixture" },
+  });
+  assert.deepEqual(markedNotification.readIds, ["active-exam-fixture"]);
+  await Promise.all([
+    request("/api/student/notifications", {
+      method: "PUT", user: "student",
+      body: { action: "mark-read", id: "parallel-read-one" },
+    }),
+    request("/api/student/notifications", {
+      method: "PUT", user: "student",
+      body: { action: "mark-read", id: "parallel-read-two" },
+    }),
+  ]);
+  const afterParallelReads = await request("/api/student/notifications", {
+    user: "student",
+  });
+  assert.ok(afterParallelReads.readIds.includes("parallel-read-one"));
+  assert.ok(afterParallelReads.readIds.includes("parallel-read-two"),
+    "Concurrent read updates must not overwrite each other.");
+  const allMarkedNotifications = await request("/api/student/notifications", {
+    method: "PUT", user: "student",
+    body: {
+      action: "mark-all-read",
+      ids: ["active-exam-fixture", "assignment-fixture"],
+    },
+  });
+  assert.ok(allMarkedNotifications.readIds.includes("active-exam-fixture"));
+  assert.ok(allMarkedNotifications.readIds.includes("assignment-fixture"));
+  assert.ok(allMarkedNotifications.readIds.includes("parallel-read-one"));
+  assert.ok(allMarkedNotifications.readIds.includes("parallel-read-two"));
+  assert.deepEqual(
+    (await request("/api/student/notifications", { user: "student" })).readIds,
+    allMarkedNotifications.readIds,
+    "Read state must survive a separate authenticated request.",
+  );
+  await request("/api/student/notifications", {
+    method: "PUT", user: "student", status: 400,
+    body: { action: "mark-read", id: "!" },
+  });
   const initialStudentTodos=await request("/api/dashboard/student-todos",{user:"student"});
   assert.deepEqual(initialStudentTodos.todos,[]);
   const initialResults=await request("/api/dashboard/student-results",{user:"student"});
@@ -385,10 +548,9 @@ try {
     },
   });
   // Shared instructor codes never confer roles, even when guessed correctly.
-  await request("/api/auth/register",{
-    method:"POST",user:"invite-probe",status:201,
-    body:{name:"Invite Security Probe",email:"invite-probe@example.test",
-      password:"security-probe-password",role:"student",preferredExam:"sat"},
+  await registerAccount("invite-probe",{
+    name:"Invite Security Probe",email:"invite-probe@example.test",
+    password:"security-probe-password",role:"student",preferredExam:"sat",
   });
   const blocked=await request("/api/auth/activate-instructor",{
     method:"POST",user:"invite-probe",status:403,
@@ -407,11 +569,12 @@ try {
     method:"POST",user:"admin",status:200,
     body:{email:adminEmail,password:adminPassword},
   });
-  await request("/api/auth/register",{
-    method:"POST",user:"teacher",status:201,
-    body:{name:"Test Teacher",email:"teacher@example.test",
-      password:"teacher-test-password",role:"student",preferredExam:"sat"},
+  const teacherRegistration=await registerAccount("teacher",{
+    name:"Test Teacher",email:"teacher@example.test",
+    password:"teacher-test-password",role:"student",preferredExam:"sat",
+    requestedRole:"instructor",
   });
+  assert.equal(teacherRegistration.staffRequestSubmitted,true);
   assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"student");
   const staffRequested=await request("/api/access-requests",{
     user:"teacher",method:"POST",body:{role:"instructor"},
@@ -429,14 +592,65 @@ try {
     method:"POST",user:"admin",status:200,
     body:{email:adminEmail,password:adminPassword},
   });
+  // Exercise every admin GET route with unauthenticated and ordinary student
+  // sessions. The shared request helper also enforces Cache-Control: no-store.
+  const adminGetRoutes = [
+    "/api/admin/access-requests",
+    "/api/admin/activity",
+    "/api/admin/analytics",
+    "/api/admin/backups",
+    "/api/admin/centers",
+    "/api/admin/classrooms",
+    "/api/admin/content-governance",
+    "/api/admin/database",
+    "/api/admin/directory",
+    "/api/admin/integrations",
+    "/api/admin/overview",
+    "/api/admin/users",
+  ];
+  for (const route of adminGetRoutes) {
+    await request(route, { user: "guest", status: 401 });
+    await request(route, { user: "student", status: 403 });
+  }
+  // A logged-in administrator must not be able to mutate roles from a
+  // cross-origin browser request, even when the caller supplies the marker header.
+  await request("/api/admin/users",{
+    method:"POST",user:"admin",status:403,
+    requestOrigin:"https://attacker.example",
+    body:{email:"teacher@example.test",role:"instructor"},
+  });
+  assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"student",
+    "Rejected cross-origin role changes must leave the account unchanged.");
   const adminInbox=await request("/api/admin/access-requests",{user:"admin"});
-  assert.ok(adminInbox.requests.some(req=>req.email==="teacher@example.test"&&req.requestedRole==="instructor"));
+  const teacherPendingRequest=adminInbox.requests.find(req=>
+    req.email==="teacher@example.test"&&req.requestedRole==="instructor");
+  assert.ok(teacherPendingRequest,"Expected the teacher's pending instructor request.");
+  await request("/api/admin/access-requests",{
+    method:"POST",user:"admin",status:403,
+    requestOrigin:"https://attacker.example",
+    body:{
+      action:"decline",id:teacherPendingRequest.id,
+      expectedRole:teacherPendingRequest.requestedRole,
+      expectedRequestedAt:teacherPendingRequest.requestedAt,
+      expectedRequestId:teacherPendingRequest.requestId,
+    },
+  });
+  const stillPending=await request("/api/admin/access-requests",{user:"admin"});
+  assert.ok(stillPending.requests.some(req=>
+    req.id===teacherPendingRequest.id&&req.requestId===teacherPendingRequest.requestId),
+    "A cross-origin staff-request review must not change the pending request.");
   const teacherRole=await request("/api/admin/users",{
     method:"POST",user:"admin",
     body:{email:"teacher@example.test",role:"instructor"},
   });
   assert.equal(teacherRole.user.role,"instructor");
   assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"instructor");
+  await request("/api/student/notifications", { user: "teacher", status: 403 });
+  await request("/api/student/notifications", { user: "admin", status: 403 });
+  await request("/api/student/notifications", {
+    method: "PUT", user: "teacher", status: 403,
+    body: { action: "mark-read", id: "active-exam-fixture" },
+  });
   await request("/api/dashboard/student-results",{user:"teacher",status:403});
   await request("/api/dashboard/student-results",{user:"admin",status:403});
   assert.equal((await request("/api/access-requests",{user:"teacher"})).request.status,"approved");
@@ -460,6 +674,13 @@ try {
   assert.ok(listed.users.some(u=>u.email==="teacher@example.test"&&u.role==="instructor"));
   assert.ok(listed.users.every(u=>!("passwordHash" in u)&&!("adminAudit" in u)));
   assert.match(listed.note,/Older accounts/);
+  // Directory pagination must accept valid numeric pages for every directory.
+  await request("/api/admin/centers?page=0",{user:"admin"});
+  await request("/api/admin/centers?page=1",{user:"admin"});
+  await request("/api/admin/classrooms?page=0",{user:"admin"});
+  await request("/api/admin/classrooms?page=1",{user:"admin"});
+  await request("/api/admin/centers?page=-1",{user:"admin",status:400});
+  await request("/api/admin/classrooms?page=-1",{user:"admin",status:400});
   await request("/api/admin/directory?page=0",{user:"teacher",status:403});
   await request("/api/admin/directory?page=0",{user:"student",status:403});
   await request("/api/admin/directory?page=0",{user:"guest",status:401});
@@ -468,10 +689,9 @@ try {
     ["teacher2","instructor"],
     ["pending-student","student"],
   ]) {
-    await request("/api/auth/register", {
-      method:"POST",user,status:201,
-      body:{name:`Test ${user}`,email:`${user}@example.test`,
-        password:"another-test-password",role:"student",preferredExam:"sat"},
+    await registerAccount(user,{
+      name:`Test ${user}`,email:`${user}@example.test`,
+      password:"another-test-password",role:"student",preferredExam:"sat",
     });
     if(role==="instructor")await request("/api/admin/users",{
       method:"POST",user:"admin",body:{email:`${user}@example.test`,role},
@@ -484,6 +704,19 @@ try {
   assert.equal(adminHealth.accountRole,"admin");
   assert.equal(adminHealth.canManageAdmins,true);
   assert.equal(typeof adminHealth.services.storageConnected,"boolean");
+  const databaseHealth = await request("/api/admin/database", { user: "admin" });
+  assert.equal(databaseHealth.provider, "redis");
+  assert.equal(databaseHealth.configured, true);
+  assert.equal(databaseHealth.reachable, true);
+  assert.equal(databaseHealth.probe.status, "passed");
+  for (const check of [
+    "initialWrite", "readBack", "compareAndSet", "staleWriteRejected",
+    "finalValueVerified", "cleanupSucceeded",
+  ]) assert.equal(databaseHealth.probe[check], true, "Database probe failed: " + check);
+  assert.ok(!JSON.stringify(databaseHealth).includes("health:admin-cas:"));
+  await request("/api/admin/database", { user: "teacher", status: 403 });
+  await request("/api/admin/database", { user: "student", status: 403 });
+  await request("/api/admin/database", { user: "guest", status: 401 });
   const lookedUp=await request("/api/admin/users?email=teacher@example.test",{user:"admin"});
   assert.equal(lookedUp.user.role,"instructor");
   assert.ok(!("passwordHash" in lookedUp.user));
@@ -1009,6 +1242,262 @@ try {
       description: "Test fixture",
     },
   });
+  // Parent + center accounts have independent sessions and private workspaces.
+  // Neither role receives access merely by knowing a learner/teacher email.
+  const parent=await registerAccount("parent",{
+    name:"Test Parent",email:"parent@example.test",
+    password:"parent-fixture-password",role:"parent",preferredExam:"sat",
+  },{ip:"198.51.100.81"});
+  const center=await registerAccount("center",{
+    name:"Test Learning Center",email:"center@example.test",
+    password:"center-fixture-password",role:"center",preferredExam:"sat",
+  },{ip:"198.51.100.82"});
+  assert.equal(parent.user.role,"parent");
+  assert.equal(center.user.role,"center");
+  assert.equal((await request("/api/auth/me",{user:"parent"})).user.role,"parent");
+  assert.equal((await request("/api/auth/me",{user:"center"})).user.role,"center");
+  // Cover every non-admin workspace role against the full admin GET surface.
+  for (const user of ["teacher", "parent", "center"]) {
+    for (const route of adminGetRoutes)
+      await request(route, { user, status: 403 });
+  }
+  // Capture the target's role and audit history before attempting unauthorized
+  // mutations. A 403 alone is insufficient if the handler changed data first.
+  const teacherBeforeUnauthorizedMutations = await request(
+    "/api/admin/users?email=teacher@example.test", { user: "admin" },
+  );
+  assert.equal(teacherBeforeUnauthorizedMutations.user.role, "instructor");
+  // Mutating admin endpoints must reject every non-admin role before
+  // validating payloads or changing account/staff-request state.
+  const adminMutationRoutes = [
+    ["/api/admin/access-requests", { action: "decline" }],
+    ["/api/admin/users", { email: "teacher@example.test", role: "student" }],
+  ];
+  for (const [route, body] of adminMutationRoutes) {
+    await request(route, { method: "POST", user: "guest", status: 401, body });
+    for (const user of ["student", "teacher", "parent", "center"])
+      await request(route, { method: "POST", user, status: 403, body });
+  }
+  const teacherAfterUnauthorizedMutations = await request(
+    "/api/admin/users?email=teacher@example.test", { user: "admin" },
+  );
+  assert.equal(teacherAfterUnauthorizedMutations.user.role, "instructor",
+    "Non-admin role-change attempts must not change the target's role.");
+  assert.deepEqual(teacherAfterUnauthorizedMutations.audit,
+    teacherBeforeUnauthorizedMutations.audit,
+    "Rejected role-change attempts must not append administrative audit entries.");
+  const adminCenters=await request("/api/admin/centers?page=0",{user:"admin"});
+  assert.ok(adminCenters.users.some(item=>
+    item.email==="center@example.test"&&item.role==="center"));
+  assert.ok(adminCenters.users.every(item=>item.role==="center"));
+  assert.ok(adminCenters.users.every(item=>
+    !("passwordHash" in item)&&!("adminAudit" in item)));
+  await request("/api/admin/centers?page=0",{user:"center",status:403});
+  await request("/api/admin/centers?page=0",{user:"student",status:403});
+  await request("/api/admin/centers?page=0",{user:"guest",status:401});
+  await request("/api/admin/centers?page=-1",{user:"admin",status:400});
+  const adminClassrooms = await request("/api/admin/classrooms?page=0", { user: "admin" });
+  const indexedRoom = adminClassrooms.classrooms.find(item => item.id === room.id);
+  assert.ok(indexedRoom, "Newly created classrooms must appear in the admin directory.");
+  assert.equal(indexedRoom.name, "Integration SAT Classroom");
+  assert.equal(indexedRoom.instructorName, "Test Teacher");
+  assert.equal(indexedRoom.approvedStudents, 0);
+  assert.equal(indexedRoom.pendingEnrollments, 0);
+  assert.equal(indexedRoom.activities, 0);
+  assert.equal(indexedRoom.submissionCount, 0);
+  for (const forbidden of ["code", "members", "pendingMembers", "submissions", "assignments", "files", "attendance"])
+    assert.ok(!(forbidden in indexedRoom), "Admin classroom summary must not expose " + forbidden);
+  assert.ok(!JSON.stringify(indexedRoom).includes(student.user.id),
+    "Admin classroom directory must not expose learner identifiers.");
+  await request("/api/admin/classrooms?page=0", { user: "teacher", status: 403 });
+  await request("/api/admin/classrooms?page=0", { user: "student", status: 403 });
+  await request("/api/admin/classrooms?page=0", { user: "center", status: 403 });
+  await request("/api/admin/classrooms?page=0", { user: "guest", status: 401 });
+  await request("/api/admin/classrooms?page=-1", { user: "admin", status: 400 });
+  const governance = await request("/api/admin/content-governance", { user: "admin" });
+  assert.equal(governance.source, "platform-sat-practice-bank");
+  assert.ok(governance.summary.totalQuestions > 0);
+  assert.ok(governance.summary.sections.readingWriting > 0);
+  assert.ok(governance.summary.sections.math > 0);
+  assert.equal(typeof governance.summary.integrity.invalidAnswerKeys, "number");
+  assert.equal(typeof governance.summary.rights.reviewRequired, "number");
+  const governanceJson = JSON.stringify(governance);
+  for (const forbidden of ["correct", "explanation", "prompt", "options", "passage"])
+    assert.ok(!governanceJson.includes("\""+forbidden+"\""),
+      "Governance report must not expose question-level field " + forbidden);
+  await request("/api/admin/content-governance", { user: "teacher", status: 403 });
+  await request("/api/admin/content-governance", { user: "student", status: 403 });
+  await request("/api/admin/content-governance", { user: "center", status: 403 });
+  await request("/api/admin/content-governance", { user: "guest", status: 401 });
+  const backupStatus = await request("/api/admin/backups", { user: "admin" });
+  assert.equal(backupStatus.storage.configured, true);
+  assert.equal(backupStatus.storage.reachable, true);
+  assert.equal(backupStatus.workspaceRecovery.enabled, true);
+  assert.equal(backupStatus.workspaceRecovery.retentionDays, 14);
+  assert.equal(backupStatus.workspaceRecovery.storageTtlDays, 15);
+  assert.equal(backupStatus.infrastructureRecovery.status, "not-verified");
+  assert.ok(!JSON.stringify(backupStatus).includes("workspace-daily-backup:"));
+  assert.ok(!JSON.stringify(backupStatus).includes(student.user.id));
+  await request("/api/admin/backups", { user: "teacher", status: 403 });
+  await request("/api/admin/backups", { user: "student", status: 403 });
+  await request("/api/admin/backups", { user: "center", status: 403 });
+  await request("/api/admin/backups", { user: "guest", status: 401 });
+  const analytics = await request("/api/admin/analytics", { user: "admin" });
+  assert.ok(analytics.accounts.indexedTotal > 0);
+  assert.ok(analytics.classrooms.indexedTotal > 0);
+  for (const role of ["student", "instructor", "parent", "center", "admin"])
+    assert.equal(typeof analytics.accounts.byRole[role], "number");
+  assert.equal(analytics.activity.status, "event-counts");
+  assert.equal(analytics.activity.windowDays, 30);
+  assert.ok(analytics.activity.totals.signIns > 0);
+  assert.ok(analytics.activity.totals.workspaceSaves > 0);
+  assert.equal(analytics.activity.daily.length, 30);
+  assert.ok(analytics.activity.daily.every(day =>
+    Number.isSafeInteger(day.events["sign-in"]) &&
+    Number.isSafeInteger(day.events["workspace-save"]) &&
+    Number.isSafeInteger(day.events["practice-grade"])));
+  assert.match(analytics.activity.note, /not unique active users/);
+  assert.ok(!JSON.stringify(analytics).includes(student.user.id));
+  assert.ok(!JSON.stringify(analytics).includes(student.user.email));
+  await request("/api/admin/analytics", { user: "teacher", status: 403 });
+  await request("/api/admin/analytics", { user: "student", status: 403 });
+  await request("/api/admin/analytics", { user: "center", status: 403 });
+  await request("/api/admin/analytics", { user: "guest", status: 401 });
+  const integrations = await request("/api/admin/integrations", { user: "admin" });
+  assert.equal(integrations.services.accountStorage.configured, true);
+  assert.equal(integrations.services.accountStorage.reachable, true);
+  assert.equal(integrations.services.aiStudyAgent.configured, true);
+  assert.equal(integrations.services.passwordRecoveryEmail.configured, true);
+  assert.equal(integrations.services.passwordRecoveryEmail.deliveryStatus, "not-probed");
+  const integrationsJson = JSON.stringify(integrations);
+  for (const secretName of ["RESEND_API_KEY", "UPSTASH_REDIS_REST_TOKEN", "BLOB_READ_WRITE_TOKEN"])
+    assert.ok(!integrationsJson.includes(secretName));
+  assert.ok(!integrationsJson.includes("integration-fixture-only"));
+  assert.ok(!integrationsJson.includes("isolated-fixture-only"));
+  await request("/api/admin/integrations", { user: "teacher", status: 403 });
+  await request("/api/admin/integrations", { user: "student", status: 403 });
+  await request("/api/admin/integrations", { user: "center", status: 403 });
+  await request("/api/admin/integrations", { user: "guest", status: 401 });
+  await request("/api/consent-links?kind=parent",{user:"guest",status:401});
+  await request("/api/consent-links?kind=parent",{user:"center",status:403});
+  await request("/api/consent-links?kind=center",{user:"student",status:403});
+  await request("/api/classrooms",{method:"POST",user:"parent",status:403,
+    body:{action:"create",name:"Wrong role class",description:"Not allowed"}});
+  await request("/api/classrooms",{method:"POST",user:"center",status:403,
+    body:{action:"create",name:"Wrong role class",description:"Not allowed"}});
+  await request("/api/consent-links",{
+    method:"POST",user:"parent",requestOrigin:"https://attacker.example",status:403,
+    body:{kind:"parent",action:"request",email:"student@example.test"},
+  });
+  assert.deepEqual((await request("/api/consent-links?kind=parent",{user:"parent"})).links,[],
+    "Cross-origin parent requests must not create consent records.");
+  const beforeParentInvite=emailMessages.length;
+  const parentInviteResult=await request("/api/consent-links",{
+    method:"POST",user:"parent",body:{kind:"parent",action:"request",email:"student@example.test"},
+  });
+  assert.deepEqual(Object.keys(parentInviteResult),["message"],
+    "Consent API responses must not disclose whether an email address has an account.");
+  assert.equal(emailMessages.length,beforeParentInvite+1);
+  assert.deepEqual(emailMessages.at(-1).to,["student@example.test"]);
+  assert.match(emailMessages.at(-1).subject,/parent requested SAT progress access/i);
+  assert.match(emailMessages.at(-1).text,/No progress access is granted until you approve/);
+  let parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});
+  assert.equal(parentLinks.links[0].status,"pending");
+  assert.equal(parentLinks.links[0].progress,undefined);
+  let incoming=await request("/api/consent-links?kind=parent",{user:"student"});
+  assert.equal(incoming.links[0].status,"pending");
+  assert.equal(incoming.links[0].id,parent.user.id);
+  await request("/api/consent-links",{
+    method:"POST",user:"parent",status:403,
+    body:{kind:"parent",action:"approve",requesterId:parent.user.id},
+  });
+  await request("/api/consent-links",{
+    method:"POST",user:"student",requestOrigin:"https://attacker.example",status:403,
+    body:{kind:"parent",action:"approve",requesterId:parent.user.id},
+  });
+  assert.equal((await request("/api/consent-links?kind=parent",{user:"parent"})).links[0].status,"pending",
+    "Cross-origin approval must leave the parent request pending.");
+  await request("/api/consent-links",{
+    method:"POST",user:"student",
+    body:{kind:"parent",action:"approve",requesterId:parent.user.id},
+  });
+  parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});
+  assert.equal(parentLinks.links[0].status,"approved");
+  assert.ok(parentLinks.links[0].progress);
+  assert.equal(parentLinks.links[0].progress.target,
+    (await request("/api/workspace",{user:"student"})).data.target);
+  assert.ok(!("practices" in parentLinks.links[0].progress),
+    "Parent receives summaries only; no individual answer records.");
+  await request("/api/consent-links",{
+    method:"POST",user:"student",requestOrigin:"https://attacker.example",status:403,
+    body:{kind:"parent",action:"revoke",requesterId:parent.user.id},
+  });
+  assert.equal((await request("/api/consent-links?kind=parent",{user:"parent"})).links[0].status,"approved",
+    "Cross-origin revocation must not change an approved parent link.");
+  await request("/api/consent-links",{
+    method:"POST",user:"student",
+    body:{kind:"parent",action:"revoke",requesterId:parent.user.id},
+  });
+  parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});
+  assert.equal(parentLinks.links[0].status,"revoked");
+  assert.equal(parentLinks.links[0].progress,undefined);
+
+  await request("/api/consent-links",{
+    method:"POST",user:"center",requestOrigin:"https://attacker.example",status:403,
+    body:{kind:"center",action:"request",email:"teacher@example.test"},
+  });
+  assert.deepEqual((await request("/api/consent-links?kind=center",{user:"center"})).links,[],
+    "Cross-origin center invitations must not create consent records.");
+  const beforeCenterInvite=emailMessages.length;
+  const centerInviteResult=await request("/api/consent-links",{
+    method:"POST",user:"center",body:{kind:"center",action:"request",email:"teacher@example.test"},
+  });
+  assert.deepEqual(Object.keys(centerInviteResult),["message"]);
+  assert.equal(emailMessages.length,beforeCenterInvite+1);
+  assert.deepEqual(emailMessages.at(-1).to,["teacher@example.test"]);
+  assert.match(emailMessages.at(-1).subject,/learning center requested access/i);
+  assert.match(emailMessages.at(-1).text,/No classroom access is granted until you approve/);
+  let centerLinks=await request("/api/consent-links?kind=center",{user:"center"});
+  assert.equal(centerLinks.links[0].status,"pending");
+  assert.equal(centerLinks.links[0].classrooms,undefined);
+  await request("/api/consent-links",{
+    method:"POST",user:"center",status:403,
+    body:{kind:"center",action:"approve",requesterId:center.user.id},
+  });
+  await request("/api/consent-links",{
+    method:"POST",user:"teacher",requestOrigin:"https://attacker.example",status:403,
+    body:{kind:"center",action:"approve",requesterId:center.user.id},
+  });
+  assert.equal((await request("/api/consent-links?kind=center",{user:"center"})).links[0].status,"pending",
+    "Cross-origin instructor approval must leave the center request pending.");
+  await request("/api/consent-links",{
+    method:"POST",user:"teacher",
+    body:{kind:"center",action:"approve",requesterId:center.user.id},
+  });
+  centerLinks=await request("/api/consent-links?kind=center",{user:"center"});
+  assert.equal(centerLinks.links[0].status,"approved");
+  assert.equal(centerLinks.links[0].classrooms.length,1);
+  assert.equal(centerLinks.links[0].classrooms[0].id,room.id);
+  assert.ok(!("instructorId" in centerLinks.links[0].classrooms[0]),
+    "Center summaries must not expose unnecessary internal instructor identifiers.");
+  assert.ok(!("members" in centerLinks.links[0].classrooms[0]),
+    "Centers must not receive student rosters.");
+  assert.ok(!("grades" in centerLinks.links[0].classrooms[0]),
+    "Centers must not receive private student grades.");
+  await request("/api/consent-links",{
+    method:"POST",user:"teacher",requestOrigin:"https://attacker.example",status:403,
+    body:{kind:"center",action:"revoke",requesterId:center.user.id},
+  });
+  assert.equal((await request("/api/consent-links?kind=center",{user:"center"})).links[0].status,"approved",
+    "Cross-origin instructor revocation must not change an approved center link.");
+  await request("/api/consent-links",{
+    method:"POST",user:"teacher",
+    body:{kind:"center",action:"revoke",requesterId:center.user.id},
+  });
+  centerLinks=await request("/api/consent-links?kind=center",{user:"center"});
+  assert.equal(centerLinks.links[0].status,"revoked");
+  assert.equal(centerLinks.links[0].classrooms,undefined);
+
   // Distinct learners can join simultaneously without losing pending enrollment.
   await Promise.all(["student", "pending-student"].map(user =>
     request("/api/classrooms", {
@@ -1034,6 +1523,14 @@ try {
   await request("/api/dashboard/instructor-review",{user:"guest",status:401});
   assert.equal(pendingList.classrooms[0].pendingRequests,0);
   await request(`/api/classrooms/${room.id}`, { user: "student", status: 403 });
+  // Parent, center, and admin roles cannot bypass classroom membership through a direct room URL.
+  await request(`/api/classrooms/${room.id}`, { user: "parent", status: 403 });
+  await request(`/api/classrooms/${room.id}`, { user: "center", status: 403 });
+  await request(`/api/classrooms/${room.id}`, { user: "admin", status: 403 });
+  const parentClassrooms = await request("/api/classrooms", { user: "parent" });
+  const centerClassrooms = await request("/api/classrooms", { user: "center" });
+  assert.deepEqual(parentClassrooms.classrooms, [], "Parents must not receive classroom records from the instructor classroom index.");
+  assert.deepEqual(centerClassrooms.classrooms, [], "Centers must not receive classroom records from the instructor classroom index.");
   await request(`/api/classrooms/${room.id}`, {
     user: "teacher2",
     status: 403,
@@ -1064,6 +1561,67 @@ try {
     method: "POST",
     user: "pending-student",
     body: { action: "join", code: room.code },
+  });
+  const approvedStudentRoom = (await request(`/api/classrooms/${room.id}`, { user: "student" })).room;
+  assert.equal(approvedStudentRoom.code, null, "Students must not receive classroom join codes.");
+  assert.deepEqual(approvedStudentRoom.members, [], "Students must not receive the full classroom roster.");
+  assert.deepEqual(approvedStudentRoom.pendingMembers, [], "Students must not receive pending enrollment identities.");
+  assert.ok(approvedStudentRoom.assignments.every(item => !("correct" in item) && !("explanation" in item)),
+    "Classroom assignment listings must not disclose answer keys or explanations.");
+  // Private one-to-one messaging: membership, role isolation, persistence,
+  // unread/read state, and protection against cross-student thread access.
+  const messagesUrl = `/api/classrooms/${room.id}/messages`;
+  await request(messagesUrl,{user:"guest",status:401});
+  await request(messagesUrl,{user:"admin",status:403});
+  await request(messagesUrl,{user:"teacher2",status:403});
+  await request(messagesUrl,{user:"pending-student",status:403});
+  const emptyStudentThread=await request(messagesUrl,{user:"student"});
+  assert.deepEqual(emptyStudentThread.thread.messages,[]);
+  const teacherWelcome=await request(messagesUrl,{
+    method:"POST",user:"teacher",status:201,
+    body:{studentId:student.user.id,body:"Welcome to our private SAT classroom conversation."},
+  });
+  assert.equal(teacherWelcome.message.body,
+    "Welcome to our private SAT classroom conversation.");
+  const unreadPreview=await request(messagesUrl+"?preview=1",{user:"student"});
+  assert.equal(unreadPreview.unreadCount,1,
+    "A student must see an unread instructor message in the preview.");
+  assert.equal((await request(messagesUrl+"?preview=1",{user:"student"})).unreadCount,1,
+    "Previewing must not silently mark a message as read.");
+  const studentThread=await request(messagesUrl,{user:"student"});
+  assert.equal(studentThread.thread.messages.length,1);
+  assert.equal(studentThread.unreadCount,0,
+    "Opening a conversation marks incoming messages as read.");
+  const studentReply=await request(messagesUrl,{
+    method:"POST",user:"student",status:201,
+    body:{body:"Thank you. I will start with the practice plan."},
+  });
+  assert.equal(studentReply.message.senderId,student.user.id);
+  const instructorInbox=await request(messagesUrl,{user:"teacher"});
+  assert.equal(instructorInbox.conversations.length,1);
+  assert.equal(instructorInbox.conversations[0].studentId,student.user.id);
+  assert.equal(instructorInbox.conversations[0].unreadCount,1,
+    "Instructor inbox must count a new student reply.");
+  const instructorThread=await request(messagesUrl+`?studentId=${student.user.id}`,{user:"teacher"});
+  assert.equal(instructorThread.thread.messages.length,2,
+    "Conversation history must persist across authenticated requests.");
+  assert.equal(instructorThread.unreadCount,0);
+  await request(messagesUrl+`?studentId=${student.user.id}`,{user:"teacher2",status:403});
+  await request(messagesUrl,{
+    method:"POST",user:"student",status:201,
+    body:{studentId:"00000000-0000-4000-8000-000000000099",body:"This stays in my own thread."},
+  });
+  assert.equal((await request(messagesUrl,{user:"student"})).thread.messages.length,3,
+    "A student-supplied studentId must never switch the message destination.");
+  await request(messagesUrl,{
+    method:"POST",user:"teacher",status:403,
+    body:{studentId:"00000000-0000-4000-8000-000000000099",body:"Unauthorized target."},
+  });
+  await request(messagesUrl,{
+    method:"POST",user:"student",status:400,body:{body:"   "},
+  });
+  await request(messagesUrl,{
+    method:"POST",user:"student",status:400,body:{body:"x".repeat(2001)},
   });
   // Instructor announcement updates: pending students and other instructors are excluded.
   const announcementsUrl = `/api/classrooms/${room.id}/announcements`;
@@ -1769,6 +2327,53 @@ try {
     });
     assert.match(coachOffline.error,/connected AI model/i);
   }
+  if (agentStatus.modelConnected) {
+    const workspaceBeforeCoach=(await request("/api/workspace",{user:"student"})).data;
+    const lesson=await request("/api/agent/lesson",{
+      method:"POST",user:"student",status:201,
+      body:{action:"start",category:"Algebra"},
+    });
+    assert.equal(lesson.step,1);
+    assert.equal(lesson.total,3);
+    assert.ok(lesson.opening.length>20);
+    assert.ok(lesson.question.id);
+    assert.ok(!("correct" in lesson.question));
+    assert.ok(!("explanation" in lesson.question));
+    let question=lesson.question;
+    for(let step=0;step<3;step++){
+      const answer=await request("/api/agent/lesson",{
+        method:"POST",user:"student",
+        body:{action:"answer",sessionId:lesson.sessionId,
+          questionId:question.id,answerIndex:0},
+      });
+      assert.equal(typeof answer.feedback.isCorrect,"boolean");
+      assert.ok(answer.tutorMessage.length>20);
+      if(step===0){
+        await request("/api/agent/lesson",{
+          method:"POST",user:"student",status:409,
+          body:{action:"answer",sessionId:lesson.sessionId,
+            questionId:question.id,answerIndex:0},
+        });
+      }
+      if(step<2){
+        assert.equal(answer.completed,false);
+        assert.ok(answer.nextQuestion);
+        assert.ok(!("correct" in answer.nextQuestion));
+        assert.ok(!("explanation" in answer.nextQuestion));
+        question=answer.nextQuestion;
+      }else{
+        assert.equal(answer.completed,true);
+        assert.equal(answer.answered,3);
+        assert.equal(answer.followupRecorded,true);
+      }
+    }
+    const coachFollowup=await request("/api/agent/lesson/followup",{user:"student"});
+    assert.equal(coachFollowup.report.category,"Algebra");
+    assert.equal(coachFollowup.report.coaching.total,3);
+    assert.deepEqual((await request("/api/workspace",{user:"student"})).data,
+      workspaceBeforeCoach,
+      "AI coaching must not change independently graded SAT workspace results.");
+  }
   const beforeAgent = (await request("/api/workspace", { user: "student" })).data;
   if (!agentStatus.modelConnected) {
     const disconnected = await request("/api/agent", {
@@ -1788,6 +2393,15 @@ try {
   assert.ok(allTopic.questions.length >= 5);
   assert.ok(allTopic.questions.every(question =>
     !("correct" in question) && !("explanation" in question)));
+  const bankPageOne = await request("/api/questions?section=all&category=all&count=27");
+  assert.equal(bankPageOne.questions.length,27);
+  const bankPageOneIds=bankPageOne.questions.map(question=>question.id);
+  const bankPageTwo = await request("/api/questions?section=all&category=all&count=27&freshOnly=1&exclude="+
+    bankPageOneIds.join(","));
+  assert.equal(bankPageTwo.questions.length,27,
+    "The public question API must accept a complete first-page exclusion list.");
+  assert.ok(bankPageTwo.questions.every(question=>!bankPageOneIds.includes(question.id)),
+    "Paged question-bank results must not repeat previously loaded questions.");
   const excludedSome = allTopic.questions.slice(0,2).map(q=>q.id);
   const freshOnly = await request(practiceQuery + "&freshOnly=1&exclude=" +
     excludedSome.join(","));
@@ -2238,12 +2852,10 @@ try {
     // It never touches the active mock exam or classroom fixture.
     const restoreStudentEmail="restore-browser@example.test";
     const restoreStudentPassword="restore-browser-password";
-    const restoreAccount=await request("/api/auth/register",{
-      method:"POST",user:"backup-restore-student",status:201,ip:"198.51.100.210",
-      body:{name:"Restore Fixture Learner",
-        email:restoreStudentEmail,password:restoreStudentPassword,
-        role:"student",preferredExam:"sat"},
-    });
+    const restoreAccount=await registerAccount("backup-restore-student",{
+      name:"Restore Fixture Learner",email:restoreStudentEmail,
+      password:restoreStudentPassword,role:"student",preferredExam:"sat",
+    },{ip:"198.51.100.210"});
     const restoreSeed={
       ...restoreAccount.data,
       name:"Recovered SAT Learner",
@@ -2294,13 +2906,10 @@ try {
       "A first successful save must create a historical recovery snapshot.");
     const browserStudentName = "Browser SAT Learner";
     const browserQuizTitle = "Browser SAT acceptance quiz";
-    const browserStudent=await request("/api/auth/register", {
-      method: "POST", user: "browser-student", status: 201, ip: "198.51.100.211",
-      body: {
-        name: browserStudentName, email: "browser-learner@example.test",
-        password: "browser-fixture-test-password", role: "student", preferredExam: "sat",
-      },
-    });
+    const browserStudent=await registerAccount("browser-student",{
+      name:browserStudentName,email:"browser-learner@example.test",
+      password:"browser-fixture-test-password",role:"student",preferredExam:"sat",
+    },{ip:"198.51.100.211"});
     await request(`/api/classrooms/${room.id}/assignments`, {
       method: "POST", user: "teacher", status: 201,
       body: {
@@ -2322,14 +2931,34 @@ try {
       },
     });
     const { runSatBrowserAcceptance } = await import("./test-browser-acceptance.mjs");
+    const browserVerificationEmail="browser-verification@example.test";
+    const browserVerificationPassword="browser-verification-password";
+    const browserVerification=await request("/api/auth/register",{
+      method:"POST",user:"browser-verification",status:202,ip:"198.51.100.212",
+      body:{name:"Browser Verification Learner",email:browserVerificationEmail,
+        password:browserVerificationPassword,role:"student",preferredExam:"sat"},
+    });
+    assert.equal(browserVerification.emailSent,true);
+    const browserVerificationMessage=[...emailMessages].reverse()
+      .find(item=>item.to?.includes(browserVerificationEmail));
+    const browserVerificationLink=browserVerificationMessage.text.match(/https?:\/\/[^\s]+/)?.[0];
+    const browserVerificationToken=new URLSearchParams(
+      new URL(browserVerificationLink).hash.replace(/^#/,""),
+    ).get("token");
+    assert.ok(browserVerificationToken);
     await runSatBrowserAcceptance({
       base,
+      verificationEmail:browserVerificationEmail,
+      verificationPassword:browserVerificationPassword,
+      verificationToken:browserVerificationToken,
       restoreStudentEmail,
       restoreStudentPassword,
       studentEmail: "browser-learner@example.test",
       studentPassword: "browser-fixture-test-password",
       teacherCookie: cookieJars.get("teacher"),
       adminCookie: cookieJars.get("admin"),
+      parentCookie: cookieJars.get("parent"),
+      centerCookie: cookieJars.get("center"),
       studentName: browserStudentName,
       roomName: "Integration SAT Classroom",
       joinCode: room.code,
@@ -2349,6 +2978,15 @@ try {
         // Advance only the isolated server fixture's clock; no actual
         // student's exam or external data is modified.
         session.moduleStartedAt=new Date(Date.now()-40*60*1000).toISOString();
+        values.set(key,JSON.stringify(session));
+      },
+      expireCurrentSatBreak: async (id) => {
+        const key=storagePrefix+"mock-exam:"+id;
+        const session=JSON.parse(values.get(key)??"null");
+        assert.ok(session && session.moduleIndex===2 && session.breakUntil,
+          "The SAT Math fixture must be paused at the scheduled break.");
+        // Move only the isolated test fixture's break clock forward.
+        session.breakUntil=new Date(Date.now()-1000).toISOString();
         values.set(key,JSON.stringify(session));
       },
     });
@@ -2393,4 +3031,5 @@ try {
   }
   await new Promise((resolve) => fixture.close(resolve));
   await new Promise((resolve) => modelFixture.close(resolve));
+  await new Promise((resolve) => emailFixture.close(resolve));
 }

@@ -10,7 +10,7 @@ export function GET(req: NextRequest) {
   const excluded = req.nextUrl.searchParams.get("exclude") || "";
   const freshOnly = req.nextUrl.searchParams.get("freshOnly") || "0";
   if (!["0", "1"].includes(freshOnly)) return fail("Invalid practice mode.");
-  if (excluded.length > 1000 || (excluded && excluded.split(",").length > 25))
+  if (excluded.length > 6000 || (excluded && excluded.split(",").length > 300))
     return fail("Too many excluded questions.");
   if (!["rw", "math", "all"].includes(section)) return fail("Invalid section.");
   if (

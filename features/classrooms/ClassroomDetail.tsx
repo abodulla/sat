@@ -8,12 +8,14 @@ import { ClassroomFiles } from "./ClassroomFiles";
 import { ClassroomAnnouncements } from "./ClassroomAnnouncements";
 import { ClassroomCalendar } from "./ClassroomCalendar";
 import { ClassroomAttendance } from "./ClassroomAttendance";
+import { StudentClassroomDetail } from "./StudentClassroomDetail";
 import { ClassroomRubrics } from "./ClassroomRubrics";
 import { TeacherIntelligencePanel } from "./TeacherIntelligencePanel";
 import { TeacherGradebookPanel } from "./TeacherGradebookPanel";
 import { TeacherQuestionBank } from "./TeacherQuestionBank";
 import { TeacherFeedbackPanel } from "./TeacherFeedbackPanel";
 import type { ClassroomsViewProps } from "./useClassroomsController";
+import type { ClassroomSection } from "./types";
 export function ClassroomDetail({
   membershipBusyId,
   bankQuestionIds,
@@ -70,6 +72,7 @@ export function ClassroomDetail({
   setAlias,
   focusAssignmentId,
   focusGradebook,
+  focusSection,
 }: Pick<
   ClassroomsViewProps,
   | "membershipBusyId"
@@ -126,11 +129,18 @@ export function ClassroomDetail({
   | "alias"
   | "setAlias"
 > & { room: NonNullable<ClassroomsViewProps["room"]>;
-  focusAssignmentId?:string;focusGradebook?:boolean; }) {
+  focusAssignmentId?:string;focusGradebook?:boolean;focusSection?:ClassroomSection; }) {
   const [feedbackTarget,setFeedbackTarget]=useState<{id:string;version:number}|null>(null);
   useEffect(()=>{
+    const sectionIds:Record<ClassroomSection,string>={
+      enrollment:"classroom-enrollment", "question-bank":"classroom-bank",
+      activities:"classroom-activities", gradebook:"classroom-gradebook",
+      feedback:"classroom-feedback-section",resources:"classroom-resources",
+      analytics:"classroom-analytics",calendar:"classroom-calendar",
+    };
     const focusId=focusGradebook?"classroom-gradebook":
-      focusAssignmentId?"classroom-assignment-"+focusAssignmentId:null;
+      focusAssignmentId?"classroom-assignment-"+focusAssignmentId:
+      focusSection?sectionIds[focusSection]:null;
     if(!focusId)return;
     if(focusAssignmentId&&room.role==="student"){
       const previous=room.submissions.find(item=>item.assignmentId===focusAssignmentId);
@@ -140,7 +150,7 @@ export function ClassroomDetail({
       document.getElementById(focusId)?.scrollIntoView({behavior:"smooth",block:"center"});
     });
     return()=>cancelAnimationFrame(raf);
-  },[room.id,focusAssignmentId,focusGradebook]);
+  },[room.id,focusAssignmentId,focusGradebook,focusSection]);
   useEffect(()=>{
     if(room.role!=="student"||!review)return;
     const handle=requestAnimationFrame(()=>{
@@ -149,6 +159,23 @@ export function ClassroomDetail({
     });
     return()=>cancelAnimationFrame(handle);
   },[room.id,room.role,review?.id]);
+  if(room.role==="student")return <StudentClassroomDetail
+    key={room.id}
+    room={room}
+    busy={busy}
+    onBack={()=>{setRoom(null);setReview(null);}}
+    onRefresh={refreshRoom}
+    onToast={onToast}
+    onStart={start}
+    review={review}
+    onReview={setReview}
+    leaderboardOptIn={leaderboardOptIn}
+    setLeaderboardOptIn={setLeaderboardOptIn}
+    alias={alias}
+    setAlias={setAlias}
+    focusAssignmentId={focusAssignmentId}
+    focusSection={focusSection}
+  />;
   return (
     <>
       <Head
@@ -179,7 +206,19 @@ export function ClassroomDetail({
           </button>
         </div>
       </Head>
-      <div className="academy-metrics">
+      <section className="instructor-classroom-hero" aria-label="Instructor classroom overview">
+        <div>
+          <span>INSTRUCTOR WORKSPACE / PRIVATE SAT CLASSROOM</span>
+          <h2>Manage assignments, submissions, feedback, and resources for this class.</h2>
+          <p>{room.description || "Manage enrollment, share SAT activities and review student learning in one organized workspace."}</p>
+        </div>
+        <div className="instructor-classroom-hero__status">
+          <strong>{(room.pendingMembers??[]).length}</strong>
+          <span>Enrollment request{(room.pendingMembers??[]).length===1?"":"s"} awaiting review</span>
+          <a href="#classroom-enrollment">Review requests</a>
+        </div>
+      </section>
+      <div className="academy-metrics instructor-classroom-metrics">
         <div className="card">
           <span className="muted">Published activities</span>
           <strong>{room.assignments.length}</strong>
@@ -192,21 +231,22 @@ export function ClassroomDetail({
           <span className="muted">Submissions</span>
           <strong>{room.submissions.length}</strong>
         </div>
+        <div className="card">
+          <span className="muted">Awaiting feedback</span>
+          <strong>{room.submissions.filter(item=>!item.teacherFeedback&&!item.teacherRubric).length}</strong>
+        </div>
       </div>
-      {room.description && (
-        <p className="muted" style={{ margin: "18px 0" }}>
-          {room.description}
-        </p>
-      )}
 
-      <nav className="classroom-quick-nav" aria-label="Classroom sections">
+      <nav className="classroom-quick-nav instructor-classroom-quick-nav" aria-label="Classroom sections">
         <span className="classroom-quick-nav__label">Go to section</span>
-        {room.role==="teacher"&&<a href="#classroom-enrollment">Enrollment</a>}
-        {room.role==="teacher"&&<a href="#classroom-bank">Question bank</a>}
-        <a href="#classroom-activities">Activities</a>
-        {room.role==="teacher"&&<a href="#classroom-gradebook">Gradebook</a>}
-        {room.role==="teacher"&&room.submissions.length>0&&<a href="#classroom-feedback-section">Feedback</a>}
+        <a href="#classroom-enrollment">Enrollment {(room.pendingMembers??[]).length>0?`(${(room.pendingMembers??[]).length})`:""}</a>
+        <a href="#classroom-bank">Question bank</a>
+        <a href="#classroom-activities">Assignments</a>
+        <a href="#classroom-gradebook">Gradebook</a>
+        <a href="#classroom-analytics">Analytics</a>
+        <a href="#classroom-calendar">Calendar</a>
         <a href="#classroom-resources">Resources</a>
+        {room.submissions.length>0&&<a href="#classroom-feedback-section">Feedback</a>}
         <a href="#classroom-leaderboard">Leaderboard</a>
       </nav>
       {room.role==="teacher"&&<div id="classroom-enrollment" className="classroom-flow-section">
@@ -432,7 +472,7 @@ export function ClassroomDetail({
         </div>
       )}
       </div>
-      {room.role === "teacher" && <TeacherIntelligencePanel room={room} />}
+      {room.role === "teacher" && <div id="classroom-analytics"><TeacherIntelligencePanel room={room}/></div>}
       {room.role === "teacher" && <div id="classroom-gradebook"><TeacherGradebookPanel key={room.id} room={room}
     initialFeedbackStatus={focusGradebook?"missing":""}
     onWriteFeedback={id=>setFeedbackTarget({id,version:Date.now()})}/></div>}
@@ -443,10 +483,10 @@ export function ClassroomDetail({
         <div className="classroom-resource-heading">
           <span>CLASSROOM RESOURCES</span>
           <h3>Materials, calendar & class updates</h3>
-          <p>Everything shared with this classroom, grouped in one place.</p>
+          <p>Class materials, events, and updates shared with enrolled students.</p>
         </div>
       <ClassroomRubrics key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
-      <ClassroomCalendar key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
+      <div id="classroom-calendar"><ClassroomCalendar key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast}/></div>
       <ClassroomAttendance key={room.id} room={room} onRefresh={refreshRoom} onToast={onToast} />
       <ClassroomAnnouncements
         key={room.id}

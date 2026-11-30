@@ -51,7 +51,7 @@ export function VocabularyPanel({ data, onChange, onToast }: Props) {
       setView("due");
       setActiveId(null);
       setFlipped(false);
-      onToast("Original SAT vocabulary starter cards added to your workspace.");
+      onToast("SAT starter vocabulary cards added.");
     } catch (error) {
       onToast((error as Error).message, true);
     }
@@ -83,7 +83,7 @@ export function VocabularyPanel({ data, onChange, onToast }: Props) {
       setView("due");
       setActiveId(card.id);
       setFlipped(false);
-      onToast("Your new card was saved.");
+      onToast("Vocabulary card saved.");
     } catch (error) {
       onToast((error as Error).message, true);
     }
@@ -98,7 +98,7 @@ export function VocabularyPanel({ data, onChange, onToast }: Props) {
     }));
     setFlipped(false);
     setActiveId(null);
-    onToast(rating === "again" ? "Card kept in today's review." : "Review scheduled.");
+    onToast(rating === "again" ? "Card kept in today's review." : "Next review scheduled.");
   }
 
   function removeCard(card: VocabularyCard) {
@@ -116,8 +116,8 @@ export function VocabularyPanel({ data, onChange, onToast }: Props) {
   return (
     <>
       <SectionHeading
-        title="Vocabulary Lab"
-        description="Build your word knowledge using self-tested flashcards and scheduled reviews. Your progress saves with your workspace."
+        title="SAT Vocabulary"
+        description="Build SAT vocabulary with flashcards and spaced reviews. Your cards and review history stay in your workspace."
         action={<span className="tag lime">{due.length} DUE TODAY</span>}
       />
       <div className="vocab-metrics" aria-label="Vocabulary statistics">
@@ -176,7 +176,7 @@ export function VocabularyPanel({ data, onChange, onToast }: Props) {
             title={cards.length === 0 ? "Start your vocabulary collection" :
               due.length === 0 && view === "due" ? "All caught up for today" : "No matching cards"}
             detail={cards.length === 0
-              ? "Add the original starter deck or create a word card of your own."
+              ? "Add the starter deck or create a word card of your own."
               : due.length === 0 && view === "due"
                 ? "Your next review date is saved on each card. Select All cards to practice more."
                 : "Try another search or review filter."}

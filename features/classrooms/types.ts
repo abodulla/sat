@@ -4,6 +4,10 @@ import type { ClassroomEvent } from "@/lib/domain/classroom-events";
 import type { AttendanceMark } from "@/lib/domain/classroom-attendance";
 import type { RubricAssessment } from "@/lib/domain/teacher-rubric";
 import type { ReviewItem } from "@/lib/core";
+/** Sections of the existing private classroom detail, not new endpoints. */
+export type ClassroomSection =
+  | "enrollment" | "question-bank" | "activities" | "gradebook"
+  | "feedback" | "resources" | "analytics" | "calendar";
 export interface RoomSummary {
   id: string;
   name: string;

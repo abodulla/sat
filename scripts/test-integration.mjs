@@ -3135,6 +3135,14 @@ try {
     "PASS: per-instructor workspaces, owner-only classrooms, pending approval/rejection, private files and size/type limits, assignments/grading, study data round-trip, tutor contexts, resumable mock modules, duplicate rejection, sessions and admin-approved instructor access (isolated Redis fixture).",
   );
 } catch (error) {
+  if (process.env.GITHUB_ACTIONS === "true" && error instanceof Error) {
+    const location = error.stack?.match(/\/scripts\/(test-[a-z0-9-]+\.mjs):(\d+):\d+/);
+    if (location) {
+      // Surface the failing check without publishing fixture request contents.
+      const [, file, line] = location;
+      console.error(`::error file=scripts/${file},line=${line}::Isolated integration assertion failed here.`);
+    }
+  }
   console.error(output);
   throw error;
 } finally {

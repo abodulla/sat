@@ -727,10 +727,7 @@ export async function runStudentCompletionBrowser({
     assert.equal(allHistory.total, 26);
     const reviewed = allHistory.records[0].modules
       .flatMap((module) => module.review)
-      .find(
-        (item) =>
-          item.section === "rw" && !item.isCorrect && item.passage?.trim(),
-      );
+      .find((item) => item.prompt === "Archived reading fixture question 25");
     assert.ok(
       reviewed,
       "The archived fixture should contain a completed Reading & Writing mistake with its passage.",
@@ -748,10 +745,10 @@ export async function runStudentCompletionBrowser({
     await notebook
       .getByLabel("Search question", { exact: true })
       .fill(reviewed.prompt);
-    const firstResult = notebook.getByRole("article").first();
-    // The question list updates after the search input event is processed.
-    await firstResult.getByRole("heading", { name: reviewed.prompt, exact: true }).waitFor();
-    const passage = firstResult.locator('[aria-label="Question passage"]');
+    await notebook.getByRole("status").filter({ hasText: "Showing 1–1 of 1 mistakes" }).waitFor();
+    const result = notebook.getByRole("article");
+    await result.getByRole("heading", { name: reviewed.prompt, exact: true }).waitFor();
+    const passage = result.locator('[aria-label="Question passage"]');
     assert.equal((await passage.textContent()).trim(), reviewed.passage.trim());
     assert.equal(
       await passage.evaluate((element) => getComputedStyle(element).whiteSpace),

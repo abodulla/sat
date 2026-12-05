@@ -38,6 +38,11 @@ export async function testCompletionIntegration({
       Date.UTC(2026, 10, index + 1, 11),
     ).toISOString();
     record.modules[0].review[0].passage = `Archive fixture passage ${index}\nSecond paragraph.`;
+    const archivedMistake = record.modules
+      .flatMap((module) => module.review)
+      .find((item) => item.section === "rw" && !item.isCorrect && item.passage?.trim());
+    assert.ok(archivedMistake, "The fixture needs a missed passage question.");
+    archivedMistake.prompt = `Archived reading fixture question ${index}`;
     return record;
   });
   await request("/api/exams/history", {

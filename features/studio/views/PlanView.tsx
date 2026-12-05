@@ -5,6 +5,11 @@ import { MATH_CATEGORIES, RW_CATEGORIES } from "@/lib/core";
 import { spacedReviewSchedule } from "@/lib/domain/revision";
 import { ScorePlannerPanel } from "@/features/study/ScorePlannerPanel";
 import { ReadinessMapPanel } from "@/features/study/ReadinessMapPanel";
+import { AdaptiveStudyPlanPanel } from "@/features/study/AdaptiveStudyPlanPanel";
+import { CourseworkList } from "@/features/study/CourseworkList";
+import { useStudyCommitments } from "@/features/study/useStudyCommitments";
+import { commitmentDate, commitmentOccursOnDate } from "@/lib/domain/study-commitments";
+import { localDateKey } from "@/lib/domain/study";
 import { ArrowRight, Plus, Trash2 } from "lucide-react";
 
 import type { StudioViewProps } from "../useStudioController";
@@ -22,6 +27,13 @@ export function PlanView({
   setTaskCategory,
   toggleTask,
   deleteTask,
+  changeData,
+  showToast,
+  mode,
+  cloudConflict,
+  openClassroom,
+  examHistoryLoading,
+  examHistoryError,
 }: Pick<
   StudioViewProps,
   | "weakest"
@@ -37,7 +49,20 @@ export function PlanView({
   | "setTaskCategory"
   | "toggleTask"
   | "deleteTask"
+  | "changeData"
+  | "showToast"
+  | "mode"
+  | "cloudConflict"
+  | "openClassroom"
+  | "examHistoryLoading"
+  | "examHistoryError"
 >) {
+  const coursework = useStudyCommitments(mode === "cloud");
+  const today = localDateKey();
+  const upcoming = coursework.items.filter(item => {
+    const day = commitmentDate(item);
+    return (day === null && item.status === "open") || (day !== null && day >= today) || commitmentOccursOnDate(item, today);
+  });
   const dueReviews = spacedReviewSchedule(data).filter(r => r.status === "due").slice(0, 4);
   return (
     <>
@@ -45,6 +70,17 @@ export function PlanView({
         title="Your smarter study plan"
         description="Turn weak areas into focused sessions. Every completed task is progress."
       />
+      <AdaptiveStudyPlanPanel data={data} coursework={coursework} cloudConflict={cloudConflict}
+        evidenceLoading={examHistoryLoading} evidenceError={examHistoryError}
+        onChange={changeData} onToast={showToast} onOpenClassroom={openClassroom} />
+      <section className="card" style={{ marginBottom: 18 }} aria-label="Upcoming classroom commitments">
+        <div className="card-title"><h3>Classroom deadlines & sessions</h3>
+          <button type="button" className="btn ghost small" disabled={coursework.loading} onClick={coursework.refresh}>Refresh coursework</button></div>
+        {mode !== "cloud" ? <p className="muted">Sign in to include your approved classrooms. Your personal study plan remains available.</p>
+          : coursework.loading ? <p role="status">Loading coursework…</p>
+          : <CourseworkList items={upcoming} onOpenClassroom={openClassroom} emptyText={coursework.error ? "Some coursework is unavailable. Refresh to try again." : "No upcoming classroom sessions or assignments."} />}
+        <button type="button" className="btn secondary small" style={{ marginTop: 12 }} onClick={() => navigate("calendar")}>Open study calendar</button>
+      </section>
       <ScorePlannerPanel
         key={`${data.target}-${data.tests.length}-${data.tests[data.tests.length - 1]?.id ?? "none"}`}
         data={data}
@@ -68,8 +104,8 @@ export function PlanView({
       <div className="grid study-grid">
         <section className="card">
           <div className="card-title">
-            <h3>Recommended next sessions</h3>
-            <span className="tag lime">PERSONALIZED</span>
+            <h3>Quick study actions</h3>
+            <span className="tag lime">PRACTICE & REVIEW</span>
           </div>
           <div className="cards-spaced">
             {[
@@ -202,7 +238,8 @@ export function PlanView({
                   />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <span>{task.title}</span>
-                    <small style={{ display: "block" }}>{task.category}</small>
+                    <small style={{ display: "block" }}>{task.category}{task.scheduledFor ? ` · ${task.scheduledFor}` : " · Unscheduled"}{task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : ""}</small>
+                    {task.generatedPlan?.kind === "assignment" && task.generatedPlan.roomId && <button type="button" className="text-btn" onClick={() => openClassroom(task.generatedPlan!.roomId!, task.done ? undefined : task.generatedPlan?.assignmentId, "activities")}>Open classroom activity</button>}
                   </div>
                   <button
                     className="text-btn"

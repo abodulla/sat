@@ -193,6 +193,11 @@ export function MistakePanel({
                         {" · "}{fmtDate(session.date)}
                       </small>
                     </div>
+                    {r.passage?.trim() && (
+                      <div className="passage" aria-label="Question passage" style={{ whiteSpace: "pre-wrap" }}>
+                        {r.passage}
+                      </div>
+                    )}
                     <h3>{r.prompt}</h3>
                     <div className="academy-answer wrong">
                       Your answer:{" "}

@@ -1,0 +1,386 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+
+export async function testCenterIntegration({
+  request,
+  registerAccount,
+  legacyRoomId,
+}) {
+  const center = await registerAccount("managed-center", {
+    name: "Managed Fixture Center",
+    email: "managed-center@example.test",
+    password: "managed-center-password",
+    role: "center",
+    preferredExam: "sat",
+  });
+  await registerAccount("managed-teacher", {
+    name: "Managed Fixture Instructor",
+    email: "managed-teacher@example.test",
+    password: "managed-teacher-password",
+    role: "student",
+    preferredExam: "sat",
+  });
+  await request("/api/admin/users", {
+    method: "POST",
+    user: "admin",
+    body: { email: "managed-teacher@example.test", role: "instructor" },
+  });
+  const teacher = await request("/api/auth/me", { user: "managed-teacher" });
+  const learner = await registerAccount("managed-student", {
+    name: "Managed Fixture Learner",
+    email: "managed-student@example.test",
+    password: "managed-student-password",
+    role: "student",
+    preferredExam: "sat",
+  });
+  const centerUser = "managed-center",
+    teacherUser = "managed-teacher",
+    studentUser = "managed-student";
+  const proposal = {
+    action: "propose",
+    idempotencyKey: randomUUID(),
+    instructorId: teacher.user.id,
+    name: "Managed fixture classroom",
+    description: "Consent and administrative scope fixture",
+  };
+  await request("/api/center/classrooms", { user: "guest", status: 401 });
+  await request("/api/center/classrooms", { user: "student", status: 403 });
+  await request("/api/center/instructor-proposals", {
+    user: centerUser,
+    status: 403,
+  });
+  await request("/api/center/classrooms", {
+    method: "POST",
+    user: centerUser,
+    body: proposal,
+    status: 403,
+  });
+  await request("/api/consent-links", {
+    method: "POST",
+    user: centerUser,
+    body: {
+      kind: "center",
+      action: "request",
+      email: "managed-teacher@example.test",
+    },
+  });
+  await request("/api/center/classrooms", {
+    method: "POST",
+    user: centerUser,
+    body: proposal,
+    status: 403,
+  });
+  await request("/api/consent-links", {
+    method: "POST",
+    user: teacherUser,
+    body: { kind: "center", action: "approve", requesterId: center.user.id },
+  });
+  await request(`/api/center/classrooms/${legacyRoomId}`, {
+    user: centerUser,
+    status: 403,
+  });
+  await request("/api/center/classrooms", {
+    method: "POST",
+    user: centerUser,
+    requestOrigin: "https://attacker.example",
+    body: proposal,
+    status: 403,
+  });
+  const pending = await request("/api/center/classrooms", {
+    method: "POST",
+    user: centerUser,
+    body: proposal,
+    status: 201,
+  });
+  assert.equal(pending.proposal.status, "pending");
+  await request("/api/center/classrooms", {
+    method: "POST",
+    user: centerUser,
+    body: proposal,
+    status: 201,
+  });
+  assert.equal(
+    (await request("/api/center/classrooms", { user: centerUser })).proposals
+      .length,
+    1,
+  );
+  await request(`/api/center/classrooms/${pending.proposal.id}`, {
+    user: centerUser,
+    status: 403,
+  });
+  await request("/api/center/instructor-proposals", {
+    method: "POST",
+    user: "teacher",
+    body: { action: "approve", proposalId: pending.proposal.id },
+    status: 404,
+  });
+  await request("/api/center/instructor-proposals", {
+    method: "POST",
+    user: teacherUser,
+    requestOrigin: "https://attacker.example",
+    body: { action: "approve", proposalId: pending.proposal.id },
+    status: 403,
+  });
+  await request("/api/center/instructor-proposals", {
+    method: "POST",
+    user: teacherUser,
+    body: { action: "approve", proposalId: pending.proposal.id },
+  });
+  await request("/api/center/instructor-proposals", {
+    method: "POST",
+    user: teacherUser,
+    body: { action: "approve", proposalId: pending.proposal.id },
+  });
+  const rooms = await request("/api/classrooms", { user: teacherUser });
+  assert.equal(
+    rooms.classrooms.length,
+    1,
+    "Retrying proposal approval creates exactly one class.",
+  );
+  const roomId = pending.proposal.id;
+  let classroom = (
+    await request(`/api/center/classrooms/${roomId}`, { user: centerUser })
+  ).classroom;
+  assert.deepEqual(classroom.members, []);
+  await request(`/api/classrooms/${roomId}`, { user: centerUser, status: 403 });
+  const preview = await request("/api/classrooms", {
+    method: "POST",
+    user: studentUser,
+    body: { action: "join-preview", code: classroom.code },
+  });
+  assert.equal(preview.preview.center.id, center.user.id);
+  assert.equal(preview.preview.center.disclosureVersion, 1);
+  await request("/api/classrooms", {
+    method: "POST",
+    user: studentUser,
+    status: 428,
+    body: { action: "join", code: classroom.code },
+  });
+  assert.equal(
+    (await request(`/api/center/classrooms/${roomId}`, { user: centerUser }))
+      .classroom.pendingMembers.length,
+    0,
+  );
+  await request("/api/classrooms", {
+    method: "POST",
+    user: studentUser,
+    status: 428,
+    body: {
+      action: "join",
+      code: classroom.code,
+      centerConsent: { centerId: teacher.user.id, version: 1 },
+    },
+  });
+  await request("/api/classrooms", {
+    method: "POST",
+    user: studentUser,
+    body: {
+      action: "join",
+      code: classroom.code,
+      centerConsent: { centerId: center.user.id, version: 1 },
+    },
+  });
+  const oldRevision = classroom.revision;
+  classroom = (
+    await request(`/api/center/classrooms/${roomId}`, { user: centerUser })
+  ).classroom;
+  assert.equal(classroom.pendingMembers.length, 1);
+  assert.equal(classroom.pendingMembers[0].id, learner.user.id);
+  assert.ok(classroom.pendingMembers[0].acknowledgedAt);
+  await request(`/api/center/classrooms/${roomId}`, {
+    method: "POST",
+    user: centerUser,
+    body: {
+      action: "enrollment",
+      studentId: learner.user.id,
+      decision: "approve",
+    },
+    status: 428,
+  });
+  await request(`/api/center/classrooms/${roomId}`, {
+    method: "POST",
+    user: centerUser,
+    body: {
+      action: "enrollment",
+      studentId: learner.user.id,
+      decision: "approve",
+      expectedRevision: oldRevision,
+    },
+    status: 409,
+  });
+  await request(`/api/center/classrooms/${roomId}`, {
+    method: "POST",
+    user: centerUser,
+    body: {
+      action: "enrollment",
+      studentId: randomUUID(),
+      decision: "approve",
+      expectedRevision: classroom.revision,
+    },
+    status: 409,
+  });
+  classroom = (
+    await request(`/api/center/classrooms/${roomId}`, {
+      method: "POST",
+      user: centerUser,
+      body: {
+        action: "enrollment",
+        studentId: learner.user.id,
+        decision: "approve",
+        expectedRevision: classroom.revision,
+      },
+    })
+  ).classroom;
+  assert.equal(classroom.members.length, 1);
+  assert.equal(classroom.pendingMembers.length, 0);
+  const startsAt = new Date(Date.now() + 3600000).toISOString();
+  const endsAt = new Date(Date.now() + 7200000).toISOString();
+  const event = {
+    action: "event",
+    eventAction: "create",
+    title: "Managed SAT workshop",
+    description: "Center schedule fixture",
+    kind: "lesson",
+    startsAt,
+    endsAt,
+  };
+  classroom = (
+    await request(`/api/center/classrooms/${roomId}`, {
+      method: "POST",
+      user: centerUser,
+      body: { ...event, expectedRevision: classroom.revision },
+    })
+  ).classroom;
+  assert.equal(classroom.events.length, 1);
+  const studentRoom = (
+    await request(`/api/classrooms/${roomId}`, { user: studentUser })
+  ).room;
+  assert.ok(studentRoom.events.some((item) => item.title === event.title));
+  const date = new Date().toISOString().slice(0, 10);
+  await request(`/api/classrooms/${roomId}/attendance`, {
+    method: "POST",
+    user: teacherUser,
+    body: {
+      studentId: learner.user.id,
+      date,
+      status: "absent",
+      note: "Private instructor attendance note",
+    },
+  });
+  classroom = (
+    await request(`/api/center/classrooms/${roomId}`, { user: centerUser })
+  ).classroom;
+  assert.doesNotMatch(
+    JSON.stringify(classroom),
+    /Private instructor attendance note/,
+  );
+  assert.equal("submissions" in classroom, false);
+  assert.equal("messages" in classroom, false);
+  assert.equal("assignments" in classroom, false);
+  assert.equal("email" in classroom.members[0], false);
+  await request(`/api/center/classrooms/${roomId}`, {
+    method: "POST",
+    user: centerUser,
+    body: {
+      action: "attendance",
+      studentId: learner.user.id,
+      date,
+      status: "clear",
+      expectedRevision: classroom.revision,
+    },
+    status: 409,
+  });
+  classroom = (
+    await request(`/api/center/classrooms/${roomId}`, {
+      method: "POST",
+      user: centerUser,
+      body: {
+        action: "attendance",
+        studentId: learner.user.id,
+        date,
+        status: "present",
+        expectedRevision: classroom.revision,
+      },
+    })
+  ).classroom;
+  assert.equal(classroom.attendance[0].status, "present");
+  const teacherRoom = (
+    await request(`/api/classrooms/${roomId}`, { user: teacherUser })
+  ).room;
+  assert.equal(
+    teacherRoom.attendance[0].note,
+    "Private instructor attendance note",
+    "Center attendance edits preserve the instructor's private note.",
+  );
+  const approvedProposal = (
+    await request("/api/center/instructor-proposals", { user: teacherUser })
+  ).proposals.find((item) => item.id === roomId);
+  const revoked = await request("/api/center/instructor-proposals", {
+    method: "POST",
+    user: teacherUser,
+    body: {
+      action: "set-management",
+      roomId,
+      enabled: false,
+      expectedRevision: approvedProposal.management.revision,
+    },
+  });
+  assert.equal(revoked.status, "revoked");
+  await request(`/api/center/classrooms/${roomId}`, {
+    user: centerUser,
+    status: 403,
+  });
+  await request(`/api/center/classrooms/${roomId}`, {
+    method: "POST",
+    user: centerUser,
+    body: { ...event, expectedRevision: classroom.revision },
+    status: 403,
+  });
+  assert.equal(
+    (await request(`/api/classrooms/${roomId}`, { user: teacherUser })).room
+      .events.length,
+    1,
+  );
+  assert.equal(
+    (await request(`/api/classrooms/${roomId}`, { user: studentUser })).room
+      .events.length,
+    1,
+  );
+  await request("/api/center/instructor-proposals", {
+    method: "POST",
+    user: teacherUser,
+    body: {
+      action: "set-management",
+      roomId,
+      enabled: true,
+      expectedRevision: approvedProposal.management.revision,
+    },
+    status: 409,
+  });
+  await request("/api/center/instructor-proposals", {
+    method: "POST",
+    user: teacherUser,
+    body: {
+      action: "set-management",
+      roomId,
+      enabled: true,
+      expectedRevision: revoked.revision,
+    },
+  });
+  assert.equal(
+    (await request(`/api/center/classrooms/${roomId}`, { user: centerUser }))
+      .classroom.members.length,
+    1,
+  );
+  console.log(
+    "PASS: instructor-approved center classrooms, disclosed enrollment, scoped roster/schedule/attendance, revision conflicts and reversible management revocation.",
+  );
+  return {
+    center,
+    teacher,
+    learner,
+    roomId,
+    roomName: proposal.name,
+    joinCode: classroom.code,
+  };
+}

@@ -469,7 +469,7 @@ export function completeExam(
 
 export const MAX_MOCK_HISTORY_COUNT = 20;
 export const MAX_MOCK_HISTORY_BYTES = 800_000;
-/** Most recent reviews first, with a serialized budget to keep workspace saves bounded. */
+/** Recent workspace cache only. Callers must archive every omitted result first. */
 export function pruneMockExamHistory(
   records: MockExamResult[],
   maxBytes = MAX_MOCK_HISTORY_BYTES,
@@ -554,7 +554,7 @@ function normalizeReview(value: unknown): ReviewItem | null {
   };
 }
 
-/** Accept old workspaces while bounding imported histories and rejecting forged structure. */
+/** Validate imported history without silently removing valid completed attempts. */
 export function normalizeExamData(input: Record<string, unknown>): {
   mockExams?: MockExamResult[];
   activeExam?: ActiveMockExam;
@@ -564,8 +564,7 @@ export function normalizeExamData(input: Record<string, unknown>): {
     activeExam?: ActiveMockExam;
   } = {};
   if (Array.isArray(input.mockExams))
-    normalized.mockExams = pruneMockExamHistory(
-      input.mockExams.slice(0, 100).flatMap((value) => {
+    normalized.mockExams = input.mockExams.flatMap((value) => {
         const record = object(value);
         if (
           !record ||
@@ -614,8 +613,7 @@ export function normalizeExamData(input: Record<string, unknown>): {
             format,
           ),
         ];
-      }),
-    );
+      }).filter((record, index, records) => records.findIndex(item => item.id === record.id) === index);
   const active = object(input.activeExam);
   if (
     active &&

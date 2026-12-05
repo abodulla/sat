@@ -73,6 +73,19 @@ export interface StudyTask {
   scheduledFor?: string;
   estimatedMinutes?: number;
   completedAt?: string;
+  generatedPlan?: {
+    key: string;
+    sourceRevision: string;
+    kind: "practice" | "assignment";
+    userScheduled?: true;
+    roomId?: string;
+    assignmentId?: string;
+  };
+}
+export interface StudyPreferences {
+  /** Sunday through Saturday; zero leaves the day free of generated study. */
+  weekdayMinutes: number[];
+  targetDate?: string;
 }
 export interface Bookmark {
   id: string;
@@ -88,6 +101,7 @@ export interface Data {
   practices: PracticeRecord[];
   tasks: StudyTask[];
   studyGoalMinutes?: number;
+  studyPreferences?: StudyPreferences;
   bookmarks?: Bookmark[];
   vocabulary?: VocabularyCard[];
   conceptProgress?: ConceptProgress[];

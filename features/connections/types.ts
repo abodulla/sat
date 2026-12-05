@@ -1,19 +1,26 @@
-import type {ConsentKind} from "@/lib/domain/consent-links";
-export type ConsentLink={
-  id:string;email:string;name?:string;status:string;requestedAt:string;
-  progress?:{
-    target:number;latestScore:{score:number;date:string}|null;recordedTests:number;
-    practiceSessions:number;questionsAttempted:number;practiceAccuracy:number|null;
-    minutesPracticed:number;weakestTopic:{category:string;accuracy:number;attempted:number}|null;
-    tasksOpen:number;tasksCompleted:number;
-    calendar:{day:string;scheduled:number;completed:number}[];
-  };
-  classrooms?:{
-    id:string;name:string;instructorName:string;
-    students:number;assignments:number;submissions:number;
-    events:{id:string;title:string;startsAt:string;kind:string}[];
-  }[];
+import type {
+  ConsentKind,
+  parentProgressSummary,
+} from "@/lib/domain/consent-links";
+import type {
+  CenterRoomSummary,
+  ParentAssignmentSummary,
+} from "@/lib/domain/consent-summaries";
+export type ConsentLink = {
+  id: string;
+  email: string;
+  name?: string;
+  status: string;
+  requestedAt: string;
+  updatedAt?: string;
+  resendAvailableAt?: string | null;
+  shareAssignments?: boolean;
+  assignments?: ParentAssignmentSummary[];
+  progress?: ReturnType<typeof parentProgressSummary>;
+  classrooms?: CenterRoomSummary[];
 };
-export type ConsentResponse={
-  kind:ConsentKind;view:"incoming"|"outgoing";links:ConsentLink[];
+export type ConsentResponse = {
+  kind: ConsentKind;
+  view: "incoming" | "outgoing";
+  links: ConsentLink[];
 };

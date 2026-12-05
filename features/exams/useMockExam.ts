@@ -77,16 +77,6 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     setError("");
     if (response.result) {
       setSelectedResult(response.result);
-      const candidates = [
-        response.result,
-        ...(current.current.data.mockExams ?? []).filter(
-          (result) => result.id !== response.id,
-        ),
-      ];
-      if (pruneMockExamHistory(candidates).length < candidates.length)
-        current.current.onToast(
-          "To keep backups small, older or oversized mock exam reviews were removed.",
-        );
       current.current.onChange((d) =>
         d.activeExam?.id !== response.id
           ? d

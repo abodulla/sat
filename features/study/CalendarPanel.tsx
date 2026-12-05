@@ -16,8 +16,13 @@ import {
   practiceMinutesOnDate,
   shiftMonth,
   studyGoal,
+  studyPreferences,
 } from "@/lib/domain/study";
 import { useStudyCalendar, type StudyPanelProps } from "./useStudyCalendar";
+import type { Mode } from "@/features/studio/model";
+import { useStudyCommitments } from "./useStudyCommitments";
+import { CourseworkList, type OpenStudyClassroom } from "./CourseworkList";
+import { commitmentOccursOnDate } from "@/lib/domain/study-commitments";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const formatDay = (date: string) =>
@@ -28,10 +33,19 @@ const formatDay = (date: string) =>
     year: "numeric",
   });
 
-export function CalendarPanel(props: StudyPanelProps) {
-  const { data, onFocus } = props;
+type CalendarProps = StudyPanelProps & {
+  mode: Mode;
+  onOpenClassroom: OpenStudyClassroom;
+  onOpenPlanner: () => void;
+};
+
+export function CalendarPanel(props: CalendarProps) {
+  const { data, onFocus, mode, onOpenClassroom, onOpenPlanner } = props;
   const calendar = useStudyCalendar(props);
+  const coursework = useStudyCommitments(mode === "cloud");
   const { today, selectedDate, month } = calendar;
+  const selectedCommitments = coursework.items.filter(item => commitmentOccursOnDate(item, selectedDate));
+  const availableMinutes = studyPreferences(data).weekdayMinutes[new Date(selectedDate + "T12:00:00Z").getUTCDay()];
   const selectedTasks = data.tasks.filter(
     (task) => task.scheduledFor === selectedDate,
   );
@@ -53,13 +67,14 @@ export function CalendarPanel(props: StudyPanelProps) {
     <>
       <SectionHeading
         title="Your study calendar"
-        description="Give each study session a date and work toward a daily practice goal."
+        description="Plan personal study alongside real classroom deadlines and sessions."
         action={
           <button className="btn ghost" onClick={calendar.goToToday}>
             Today
           </button>
         }
       />
+      {coursework.error && <p className="notice" role="alert">{coursework.error}</p>}
       <div className="study-overview">
         <section className="card study-goal-card">
           <div className="card-title">
@@ -120,6 +135,8 @@ export function CalendarPanel(props: StudyPanelProps) {
           </strong>
           <p className="muted">scheduled tasks completed</p>
           <span className="tag">{scheduledMinutes} min planned remaining</span>
+          <p className="muted">{selectedCommitments.length} classroom commitment{selectedCommitments.length === 1 ? "" : "s"} · {availableMinutes} min study availability</p>
+          <button type="button" className="btn secondary small" onClick={onOpenPlanner}>Edit availability & preview plan</button>
         </section>
       </div>
       <div className="study-calendar-layout">
@@ -165,12 +182,13 @@ export function CalendarPanel(props: StudyPanelProps) {
                 (task) => task.scheduledFor === date,
               );
               const practiced = practiceMinutesOnDate(data, date);
+              const commitments = coursework.items.filter(item => commitmentOccursOnDate(item, date));
               return (
                 <button
                   key={date}
                   className={`study-day ${date === selectedDate ? "selected" : ""} ${date === today ? "today" : ""}`}
                   aria-pressed={date === selectedDate}
-                  aria-label={`${formatDay(date)}, ${tasks.length} scheduled tasks, ${practiced} practice minutes`}
+                  aria-label={`${formatDay(date)}, ${tasks.length} scheduled tasks, ${commitments.length} classroom commitments, ${practiced} practice minutes`}
                   onClick={() => calendar.setSelectedDate(date)}
                 >
                   <span className="study-day-number">
@@ -188,6 +206,7 @@ export function CalendarPanel(props: StudyPanelProps) {
                       {practiced}m
                     </span>
                   )}
+                  {commitments.length > 0 && <span className="study-day-tasks">{commitments.length} class item{commitments.length === 1 ? "" : "s"}</span>}
                 </button>
               );
             })}
@@ -209,6 +228,11 @@ export function CalendarPanel(props: StudyPanelProps) {
               {practiceMinutesOnDate(data, selectedDate)} min practiced
             </span>
           </div>
+          <div className="card-title"><h4>Classroom commitments</h4><button type="button" className="btn ghost small" disabled={coursework.loading} onClick={coursework.refresh}>Refresh coursework</button></div>
+          {mode !== "cloud" ? <p className="muted">Sign in to include your approved classrooms.</p>
+            : coursework.loading ? <p role="status">Loading coursework…</p>
+            : <CourseworkList items={selectedCommitments} onOpenClassroom={onOpenClassroom} emptyText={coursework.error ? "Classroom data is incomplete. Refresh to try again." : undefined} />}
+          <h4 style={{ marginTop: 20 }}>Personal study tasks</h4>
           <form
             className="study-task-form"
             onSubmit={(event) => {
@@ -310,9 +334,11 @@ export function CalendarPanel(props: StudyPanelProps) {
                     </label>
                     <button
                       className="btn ghost small"
-                      onClick={() => onFocus(task.category)}
+                      onClick={() => task.generatedPlan?.kind === "assignment" && task.generatedPlan.roomId
+                        ? onOpenClassroom(task.generatedPlan.roomId, task.done ? undefined : task.generatedPlan.assignmentId, "activities")
+                        : onFocus(task.category)}
                     >
-                      Practice topic
+                      {task.generatedPlan?.kind === "assignment" ? "Open classroom activity" : "Practice topic"}
                     </button>
                   </div>
                 </article>
@@ -348,6 +374,10 @@ export function CalendarPanel(props: StudyPanelProps) {
           </div>
         </section>
       )}
+      {coursework.items.some(item => item.source === "assignment" && !item.startsAt && item.status === "open") && <section className="card" style={{ marginTop: 18 }}>
+        <h3>Classroom work without a deadline</h3>
+        <CourseworkList items={coursework.items.filter(item => item.source === "assignment" && !item.startsAt && item.status === "open")} onOpenClassroom={onOpenClassroom} />
+      </section>}
     </>
   );
 }

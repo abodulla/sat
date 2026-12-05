@@ -4,7 +4,8 @@
  */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdir } from "node:fs/promises";
+import { join } from "node:path";
 
 export async function runSatBrowserAcceptance({
   base, studentEmail, studentPassword, restoreStudentEmail, restoreStudentPassword,
@@ -223,7 +224,7 @@ export async function runSatBrowserAcceptance({
       ["Study Calendar","Study Calendar"],
       ["Assignment Overview","Assignment Overview"],
       ["Notifications","Family Notifications"],
-      ["Messages and Requests","Connection Requests"],
+      ["Connection Requests","Connection Requests"],
     ];
     for (const [label,heading] of parentRoutes) {
       await parentNav.getByRole("button",{name:label,exact:true}).click();
@@ -256,7 +257,7 @@ export async function runSatBrowserAcceptance({
       {group:"LEARNING",labels:["Overview","SAT Exams","Practice","Question Bank","Lessons & Masterclasses","Vocabulary","SAT Resources"]},
       {group:"MY PROGRESS",labels:["Mistake-to-Mastery","Analytics","Score Progress","Study Planner","Calendar","Saved Questions"]},
       {group:"MY CLASSROOM",labels:["My Classrooms","Assignments","My Teachers","Messages"]},
-      {group:"PERSONAL",labels:["AI Study Tutor","AI Study Agent","Notifications","Math Graphing Lab","Parent Connections","Profile & Settings"]},
+      {group:"PERSONAL",labels:["AI Study Tutor","AI Study Agent","Notifications","Math Graphing Lab","Parent Connections","Plans & Billing","Profile & Settings"]},
     ];
     for (const section of studentRouteGroups) {
       const groupButton=studentNav.getByRole("button",{name:section.group,exact:true});
@@ -456,6 +457,10 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("button",{name:"Send",exact:true}).click();
     await student.getByRole("article").getByText(studentReply,{exact:true}).waitFor();
     await instructorMessages.locator(".classroom-messages-thread").getByRole("article").getByText(studentReply,{exact:true}).waitFor({timeout:20000});
+    // Leave the conversation before the next message arrives. An open thread
+    // correctly marks polled messages read; that is not an unread-alert test.
+    await student.getByRole("button", { name: "My Classrooms", exact: true }).click();
+    await student.locator(".hybrid-classroom-directory").waitFor();
     const teacherFollowup="I have added a follow-up note to your SAT study plan.";
     await instructorMessages.getByLabel("Write a private message").fill(teacherFollowup);
     await instructorMessages.getByRole("button",{name:"Send",exact:true}).click();
@@ -1477,6 +1482,9 @@ export async function runSatBrowserAcceptance({
     await expireCurrentSatBreak(fullLengthExamId);
     await student.reload({waitUntil:"domcontentloaded"});
     await openDigitalSatExams(student);
+    // This deliberate reload can interrupt the separate workspace autosave.
+    // Resolve its protected copy before testing later persisted study actions.
+    await resolveProtectedCloudCopy(student);
     await student.getByRole("region",{name:"Scheduled exam break"}).waitFor();
     await student.getByRole("button",{name:"Continue to Math",exact:true}).click();
 
@@ -1556,10 +1564,11 @@ export async function runSatBrowserAcceptance({
     assert.equal(secondFullMath.questions.filter(question=>question.answerType==="numeric").length,6);
     await answerOneNumericQuestion("3/4");
     await submitFullLengthModule(true);
-    await student.getByRole("heading",{name:"Your practice performance",exact:true}).waitFor();
+    await student.getByRole("heading",{name:"Your exam results",exact:true}).waitFor();
     await student.getByRole("heading",{name:"Section performance",exact:true}).waitFor();
     assert.match(await student.locator(".exam-results-metric").first().innerText(),/\/98/);
     await student.getByText(/Student-produced Math responses:\s*\d+\/12 correct/).waitFor();
+    console.log("PASS: Chromium full-length 98-question SAT journey, break recovery, numeric Math and completed results.");
 
     // Continue with a compact exam to cover the shorter flow, Math tools,
     // results navigation and learning handoffs.
@@ -1607,10 +1616,11 @@ export async function runSatBrowserAcceptance({
     await submitCompactModule();
     await student.getByRole("button",{name:"Finish exam",exact:true}).waitFor();
     await submitCompactModule(true);
-    await student.getByRole("heading",{name:"Your practice performance",exact:true}).waitFor();
+    await student.getByRole("heading",{name:"Your exam results",exact:true}).waitFor();
     await student.getByRole("heading",{name:"Section performance",exact:true}).waitFor();
     assert.match(await student.locator(".exam-results-section-breakdown").innerText(),/Reading & Writing/);
     assert.match(await student.locator(".exam-results-section-breakdown").innerText(),/Math/);
+    console.log("PASS: Chromium compact SAT journey, calculator, graphing, formula reference and completed results.");
 
     // The result can return to the catalog without showing a stale empty session.
     await student.getByRole("button",{name:"Back to exam catalog",exact:true}).click();
@@ -1630,7 +1640,7 @@ export async function runSatBrowserAcceptance({
 
     await openLatestResult();
     await student.getByRole("button",{name:"Practice this skill",exact:true}).first().click();
-    await student.getByRole("heading",{name:"Build your next breakthrough",exact:true}).waitFor();
+    await student.getByRole("heading",{name:"Choose your next practice set",exact:true}).waitFor();
 
     await openLatestResult();
     await student.getByRole("button",{name:"Ask SAT Study Tutor",exact:true}).click();
@@ -1654,6 +1664,7 @@ export async function runSatBrowserAcceptance({
       ["PERSONAL", "AI Study Agent"],
       ["PERSONAL", "Math Graphing Lab"],
       ["PERSONAL", "Parent Connections"],
+      ["PERSONAL", "Plans & Billing"],
       ["PERSONAL", "Profile & Settings"],
     ];
     for (const [groupName, destination] of studentRouteSmoke) {
@@ -1685,6 +1696,18 @@ export async function runSatBrowserAcceptance({
 
     assert.deepEqual(issues, [], "Browser console must not contain uncaught JS errors");
     console.log("PASS: Chromium classroom workflows, full-length SAT Math numeric entry, compact exam tools, recovery and learning handoffs.");
+  } catch (error) {
+    const directory = process.env.SAT_TEST_ARTIFACT_DIR;
+    if (directory) await mkdir(directory, { recursive: true });
+    for (const [index, context] of contexts.entries()) {
+      const page = context.pages().at(-1);
+      if (!page || page.isClosed()) continue;
+      const path = new URL(page.url()).pathname;
+      const headings = await page.locator("h1:visible,h2:visible,h3:visible,[role=alert]").allTextContents().catch(() => []);
+      console.error("Browser failure context", index, path, JSON.stringify(headings.slice(0, 14)));
+      if (directory) await page.screenshot({ path: join(directory, `baseline-failure-${index}.png`), fullPage: true }).catch(() => {});
+    }
+    throw error;
   } finally {
     for (const context of contexts) await context.close().catch(() => {});
     await browser.close();

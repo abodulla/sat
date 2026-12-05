@@ -34,6 +34,8 @@ import type {
   MockExamResult,
   MockExamView,
 } from "../domain/exam-types";
+import { examCompletions } from "./exam-completions";
+import { ExamCompletionUnavailableError } from "./exam-completion-store";
 
 interface ExamSession {
   /** New attempts belong to the authenticated student; 24h legacy attempts
@@ -61,6 +63,8 @@ const SESSION_SECONDS = 60 * 60 * 24;
 const runtime = globalThis as typeof globalThis & {
   __satStudioExamStartLimiter?: ReturnType<typeof createExamStartLimiter>;
   __satStudioExamRequestLimiter?: ReturnType<typeof createExamStartLimiter>;
+  __satStudioExamStartIpLimiter?: ReturnType<typeof createExamStartLimiter>;
+  __satStudioExamRequestIpLimiter?: ReturnType<typeof createExamStartLimiter>;
   __satStudioMockExams?: {
     memory: Map<string, ExamSession>;
     pending: Map<string, Promise<unknown>>;
@@ -76,19 +80,25 @@ const digest = (value: string) =>
 const storageKey = (id: string) => "mock-exam:" + id;
 const limitStart = (runtime.__satStudioExamStartLimiter ??=
   createExamStartLimiter());
-export async function isMockExamStartLimited(address: string) {
-  const key = digest(address);
+const limitStartIp = (runtime.__satStudioExamStartIpLimiter ??=
+  createExamStartLimiter(1000));
+export async function isMockExamStartLimited(address: string, userId: string) {
+  const account = digest(userId), ip = digest(address);
   return cloudEnabled
-    ? rateLimited("exam-start:" + key, 10, 3600)
-    : limitStart(key);
+    ? await rateLimited("exam-start-user:" + account, 10, 3600) ||
+      await rateLimited("exam-start-ip:" + ip, 1000, 3600)
+    : limitStart(account) || limitStartIp(ip);
 }
 const limitRequest = (runtime.__satStudioExamRequestLimiter ??=
-  createExamStartLimiter(300, 3_600_000, 1000));
-export async function isMockExamRequestLimited(address: string) {
-  const key = digest(address);
+  createExamStartLimiter(3000, 3_600_000, 10000));
+const limitRequestIp = (runtime.__satStudioExamRequestIpLimiter ??=
+  createExamStartLimiter(60000, 3_600_000, 10000));
+export async function isMockExamRequestLimited(address: string, userId: string) {
+  const account = digest(userId), ip = digest(address);
   return cloudEnabled
-    ? rateLimited("exam-request:" + key, 300, 3600)
-    : limitRequest(key);
+    ? await rateLimited("exam-request-user:" + account, 3000, 3600) ||
+      await rateLimited("exam-request-ip:" + ip, 60000, 3600)
+    : limitRequest(account) || limitRequestIp(ip);
 }
 export class MockExamOverloadError extends Error {}
 /** A missing, expired, incorrectly signed or foreign-owned exam is equally unavailable. */
@@ -110,7 +120,8 @@ async function load(id: string, token: string, authenticatedUserId: string) {
   const session = cloudEnabled
     ? await kvGet<ExamSession>(storageKey(id))
     : memory.get(id);
-  if (!session || session.expiresAt < Date.now())
+  if (!session || (session.expiresAt < Date.now() &&
+      !(session.result && session.ownerId === authenticatedUserId)))
     throw new MockExamUnavailableError(
       "This exam session expired. Local sessions also expire when the server restarts; please start another mock.",
     );
@@ -212,7 +223,16 @@ export async function startMockExam(format: ExamFormat, ownerId: string) {
   return { accessToken, exam: view(session) };
 }
 export async function getMockExam(id: string, token: string, authenticatedUserId: string) {
-  return view(await load(id, token, authenticatedUserId));
+  const session = await load(id, token, authenticatedUserId);
+  if (session.result && cloudEnabled) {
+    try {
+      // Also upgrades a still-existing legacy completion to durable ownership.
+      if (!await examCompletions.commit(authenticatedUserId, session, session))
+        throw new ExamCompletionUnavailableError();
+      await examCompletions.recoverOne(authenticatedUserId, session.id);
+    } catch { throw new ExamCompletionUnavailableError(); }
+  }
+  return view(session);
 }
 export async function updateMockExam(
   id: string,
@@ -221,7 +241,7 @@ export async function updateMockExam(
   authenticatedUserId: string,
 ) {
   assertCapabilityFormat(id, token);
-  return locked(id, () =>
+  const updated = await locked(id, () =>
     mutateExamSnapshot(
       () => load(id, token, authenticatedUserId),
       (session) => {
@@ -346,6 +366,10 @@ export async function updateMockExam(
         return { replacement: session, value: view(session) };
       },
       async (expected, replacement) => {
+        if (cloudEnabled && replacement.result) {
+          try { return await examCompletions.commit(authenticatedUserId, expected, replacement); }
+          catch { throw new ExamCompletionUnavailableError(); }
+        }
         if (cloudEnabled)
           return kvCompareAndSet(
             storageKey(id),
@@ -358,4 +382,9 @@ export async function updateMockExam(
       },
     ),
   );
+  if (updated.result && cloudEnabled) {
+    try { await examCompletions.recoverOne(authenticatedUserId, id); }
+    catch { throw new ExamCompletionUnavailableError(); }
+  }
+  return updated;
 }

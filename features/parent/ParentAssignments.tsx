@@ -1,0 +1,174 @@
+"use client";
+import { useState } from "react";
+import { BookOpen, ShieldCheck } from "lucide-react";
+import type { ConsentLink } from "@/features/connections/types";
+
+function timestamp(value: string | null) {
+  if (!value) return "No deadline";
+  return new Date(value).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export function ParentAssignments({ child }: { child: ConsentLink }) {
+  const [status, setStatus] = useState("all");
+  const [query, setQuery] = useState("");
+  if (!child.shareAssignments)
+    return (
+      <section className="card role-operation-empty">
+        <ShieldCheck size={26} />
+        <h3>Assignment sharing is off</h3>
+        <p>
+          {child.name ?? "Your learner"} currently shares aggregate progress
+          only. They can enable assignment summaries in Parent Connections from
+          their student workspace.
+        </p>
+        <p className="muted">
+          This separate permission covers titles, due dates, submission status
+          and numeric results. Private answers and teacher notes remain with the
+          learner.
+        </p>
+      </section>
+    );
+  const assignments = child.assignments ?? [];
+  const filtered = assignments.filter(
+    (item) =>
+      (status === "all" || item.status === status) &&
+      (item.title + " " + item.roomName)
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  return (
+    <>
+      <div className="family-stat-grid">
+        <div className="card">
+          <small>Classroom assignments</small>
+          <strong>{assignments.length}</strong>
+          <span>Published in enrolled classes</span>
+        </div>
+        <div className="card">
+          <small>Submitted</small>
+          <strong>
+            {assignments.filter((item) => item.status === "submitted").length}
+          </strong>
+          <span>Saved classroom submissions</span>
+        </div>
+        <div className="card">
+          <small>Pending</small>
+          <strong>
+            {assignments.filter((item) => item.status === "pending").length}
+          </strong>
+          <span>Not yet submitted</span>
+        </div>
+        <div className="card">
+          <small>Overdue</small>
+          <strong>
+            {assignments.filter((item) => item.status === "overdue").length}
+          </strong>
+          <span>Deadline passed without submission</span>
+        </div>
+      </div>
+      <section className="card family-insight">
+        <h3>
+          <BookOpen size={19} /> {child.name ?? "Your learner"}'s classroom work
+        </h3>
+        <p>
+          These are instructor assignments and saved submission results.
+          Personal study tasks are counted in Progress.
+        </p>
+        <div className="role-operation-section-head">
+          <label className="field">
+            <span>Find an assignment</span>
+            <input
+              type="search"
+              value={query}
+              placeholder="Assignment or classroom"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>Submission status</span>
+            <select
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              <option value="all">All assignments</option>
+              <option value="pending">Pending</option>
+              <option value="overdue">Overdue</option>
+              <option value="submitted">Submitted</option>
+            </select>
+          </label>
+        </div>
+        <div className="role-operation-cards">
+          {filtered.map((item) => (
+            <article
+              className="card consent-link-card"
+              key={item.roomId + ":" + item.assignmentId}
+            >
+              <div className="role-operation-section-head">
+                <div>
+                  <h4>{item.title}</h4>
+                  <p>
+                    {item.roomName} · {item.kind}
+                  </p>
+                </div>
+                <span
+                  className={
+                    "tag " +
+                    (item.status === "submitted"
+                      ? "lime"
+                      : item.status === "overdue"
+                        ? "amber"
+                        : "")
+                  }
+                >
+                  {item.status === "submitted"
+                    ? "Submitted"
+                    : item.status === "overdue"
+                      ? "Overdue"
+                      : "Pending"}
+                </span>
+              </div>
+              <p>
+                Due:{" "}
+                <time dateTime={item.dueAt ?? undefined}>
+                  {timestamp(item.dueAt)}
+                </time>
+              </p>
+              {item.submittedAt && (
+                <p>
+                  Submitted:{" "}
+                  <time dateTime={item.submittedAt}>
+                    {timestamp(item.submittedAt)}
+                  </time>
+                </p>
+              )}
+              {item.accuracy !== null && (
+                <p>
+                  <strong>
+                    {item.correct} / {item.total} correct ({item.accuracy}%)
+                  </strong>
+                </p>
+              )}
+            </article>
+          ))}
+          {!filtered.length && (
+            <p className="role-operation-status">
+              {assignments.length
+                ? "No assignments match these filters."
+                : "No assignments in the learner's approved classrooms yet."}
+            </p>
+          )}
+        </div>
+        <p className="muted">
+          The learner controls this permission. Question content, answers,
+          private notes and teacher comments are not shared.
+        </p>
+      </section>
+    </>
+  );
+}

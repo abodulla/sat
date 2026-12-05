@@ -84,7 +84,9 @@ export function useStudyCalendar({ data, onChange, onToast }: StudyPanelProps) {
       tasks: previous.tasks.map((task) => {
         if (task.id !== id) return task;
         const { scheduledFor: _previousDate, ...rest } = task;
-        return date ? { ...rest, scheduledFor: date } : rest;
+        const moved = { ...rest, ...(task.generatedPlan
+          ? { generatedPlan: { ...task.generatedPlan, userScheduled: true as const } } : {}) };
+        return date ? { ...moved, scheduledFor: date } : moved;
       }),
     }));
   }

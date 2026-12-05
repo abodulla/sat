@@ -16,6 +16,8 @@ export type Page =
   | "admin-backups"
   | "admin-analytics"
   | "admin-integrations"
+  | "admin-billing"
+  | "billing"
   | "instructor-students"
   | "instructor-assignments"
   | "instructor-question-bank"

@@ -16,6 +16,7 @@ import type { Data } from "@/lib/core";
 import type { Page } from "@/features/studio/model";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 import type { RoomSummary, RoomDetail } from "@/features/classrooms/types";
+import { completedMistakes } from "@/lib/domain/completed-mistakes";
 
 type Props = {
   data: Data;
@@ -63,26 +64,24 @@ export function StudentNotificationsView({
           id: "active-exam-" + data.activeExam.id,
           type: "exam",
           title: "SAT exam in progress",
-          description: `Your current attempt is at Module ${(data.activeExam.moduleIndex ?? 0) + 1}. Your answers are saved and ready when you return.`,
+          description: "Resume this attempt to check its current timer and saved-answer status.",
           date: "Current session",
           actionLabel: "Resume exam",
           onAction: () => onNavigate("exams"),
         });
       }
 
-      const missedCount = data.practices.reduce(
-        (sum, practice) =>
-          sum + (practice.review?.filter((review) => !review.isCorrect).length ?? 0),
-        0,
-      );
+      const missedQuestions = completedMistakes(data);
+      const missedCount = missedQuestions.length;
       if (missedCount > 0) {
+        const latest = missedQuestions[0];
         list.push({
-          id: "mistake-review-" + missedCount,
+          id: `mistake-review-${missedCount}-${latest.session.source}-${Date.parse(latest.session.date)}`,
           type: "mistake",
-          title: `${missedCount} Missed questions to review`,
+          title: `${missedCount} missed question${missedCount === 1 ? "" : "s"} to review`,
           description:
-            "Review incorrect answers, revisit the concepts, and choose a focused follow-up set.",
-          date: "Mistake review",
+            "Review incorrect answers from completed practice and SAT exams, then choose a focused follow-up set.",
+          date: latest.session.date,
           actionLabel: "Open Mistake-to-Mastery",
           onAction: () => onNavigate("mistakes"),
         });
@@ -421,9 +420,9 @@ export function StudentNotificationsView({
 
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <span style={{ fontSize: "0.8rem", color: "var(--v2-muted)" }}>
-                    {item.date === "Current session" || item.date === "Ongoing learning" || item.date === "Study planner" || item.date === "New message"
-                      ? item.date
-                      : new Date(item.date).toLocaleDateString()}
+                    {Number.isFinite(Date.parse(item.date))
+                      ? new Date(item.date).toLocaleDateString()
+                      : item.date}
                   </span>
                   <button
                     type="button"

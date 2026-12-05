@@ -6,14 +6,21 @@ import type { RubricAssessment } from "@/lib/domain/teacher-rubric";
 import type { ReviewItem } from "@/lib/core";
 /** Sections of the existing private classroom detail, not new endpoints. */
 export type ClassroomSection =
-  | "enrollment" | "question-bank" | "activities" | "gradebook"
-  | "feedback" | "resources" | "analytics" | "calendar";
+  | "enrollment"
+  | "question-bank"
+  | "activities"
+  | "gradebook"
+  | "feedback"
+  | "resources"
+  | "analytics"
+  | "calendar";
 export interface RoomSummary {
   id: string;
   name: string;
   description: string;
   code: string | null;
   teacherName: string;
+  center?: { id: string; name: string } | null;
   role: "teacher" | "student";
   students: number;
   assignments: number;
@@ -68,6 +75,7 @@ export interface RoomDetail {
   name: string;
   description: string;
   teacherName: string;
+  center?: { id: string; name: string } | null;
   role: "teacher" | "student";
   code: string | null;
   members: ClassroomMember[];

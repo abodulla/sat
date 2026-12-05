@@ -22,6 +22,10 @@ export function SettingsView({
   setProfileName,
   profileTarget,
   setProfileTarget,
+  profileBusy,
+  profileError,
+  profileConflict,
+  refreshProfile,
   data,
   mode,
   loadBackup,
@@ -30,6 +34,8 @@ export function SettingsView({
   saving,
   cloudConflict,
   cloudSaveError,
+  examHistoryLoading,
+  examHistoryError,
   accountRole,
   accountName,
   logout,
@@ -40,6 +46,10 @@ export function SettingsView({
   | "setProfileName"
   | "profileTarget"
   | "setProfileTarget"
+  | "profileBusy"
+  | "profileError"
+  | "profileConflict"
+  | "refreshProfile"
   | "data"
   | "mode"
   | "loadBackup"
@@ -48,13 +58,18 @@ export function SettingsView({
   | "saving"
   | "cloudConflict"
   | "cloudSaveError"
+  | "examHistoryLoading"
+  | "examHistoryError"
   | "accountRole"
   | "accountName"
   | "logout"
 >) {
   if(mode==="cloud"&&(accountRole==="admin"||accountRole==="instructor"||
       accountRole==="parent"||accountRole==="center"))
-    return <RoleSettings accountRole={accountRole} accountName={accountName} onLogout={logout}/>;
+    return <RoleSettings accountRole={accountRole} accountName={accountName} onLogout={logout}
+      profileName={profileName} onProfileName={setProfileName} onSaveProfile={updateProfile}
+      profileBusy={profileBusy} profileError={profileError} profileConflict={profileConflict}
+      onRefreshProfile={refreshProfile}/>;
   return (
     <>
       <SectionHeading
@@ -76,6 +91,9 @@ export function SettingsView({
                 onChange={(e) => setProfileName(e.target.value)}
                 minLength={2}
                 maxLength={60}
+                required
+                autoComplete="name"
+                disabled={profileBusy}
               />
             </div>
             <div className="field" style={{ marginTop: 16 }}>
@@ -88,16 +106,24 @@ export function SettingsView({
                 step={10}
                 value={profileTarget}
                 onChange={(e) => setProfileTarget(e.target.value)}
+                disabled={profileBusy}
+                required
               />
               <p className="hint">Current target: {data.target} out of 1600.</p>
             </div>
+            {profileError && <p className="notice" role="alert">{profileError}</p>}
+            {profileConflict && <p className="muted">Load your current account name before saving again. Your target score draft is preserved.</p>}
             <button
               className="btn primary"
               style={{ marginTop: 18 }}
               type="submit"
+              disabled={profileBusy || profileConflict || restoreBusy || Boolean(cloudConflict) || Boolean(cloudSaveError)}
             >
-              <Save size={16} /> Save profile
+              <Save size={16} /> {profileBusy ? "Saving profile…" : "Save profile"}
             </button>
+            {mode === "cloud" && <button type="button" className="btn ghost" style={{marginTop:18,marginLeft:8}}
+              disabled={profileBusy} onClick={()=>void refreshProfile()}>Load current name</button>}
+            {mode === "cloud" && <p className="hint">Your account name is saved to your authenticated profile. Your SAT goal and study data use the workspace sync status above.</p>}
           </form>
           <div className="hr" />
           <div className="settings-row">
@@ -128,6 +154,7 @@ export function SettingsView({
           <div className="cards-spaced" style={{ marginTop: 20 }}>
             <button
               className="btn secondary"
+              disabled={examHistoryLoading || Boolean(examHistoryError)}
               onClick={() =>
                 fileDownload(
                   "sat-studio-backup.json",
@@ -137,6 +164,7 @@ export function SettingsView({
             >
               <Download size={16} /> Export JSON backup
             </button>
+            {(examHistoryLoading || examHistoryError) && <p className="muted" role="status">Your complete JSON backup will be available after saved exam history has loaded. Use the history retry control above if loading failed.</p>}
             <button
               className="btn secondary"
               onClick={() =>
@@ -155,6 +183,7 @@ export function SettingsView({
                 type="file"
                 accept=".json,application/json"
                 hidden
+                disabled={profileBusy}
                 onChange={(e) => {
                   void loadBackup(e.target.files?.[0]);
                   e.target.value = "";
@@ -175,7 +204,7 @@ export function SettingsView({
           data={data}
           onRestore={restoreDailyBackup}
           restoring={restoreBusy}
-          restoreBlocked={saving || Boolean(cloudConflict) || Boolean(cloudSaveError)}
+          restoreBlocked={profileBusy || saving || Boolean(cloudConflict) || Boolean(cloudSaveError)}
         />
       )}
       {mode === "cloud" && accountRole === "student" && <RequestAccessPanel />}
@@ -205,7 +234,7 @@ export function SettingsView({
                 : "Your saved browser data stays available when you return."}
             </p>
           </div>
-          <button className="btn ghost" onClick={logout}>
+          <button className="btn ghost" disabled={profileBusy} onClick={logout}>
             <LogOut size={16} /> Sign out
           </button>
         </div>

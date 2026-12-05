@@ -39,6 +39,8 @@ import {
   FileSpreadsheet,
   Layers,
   ShieldAlert,
+  CreditCard,
+  Gift,
   type LucideIcon,
 } from "lucide-react";
 import type { Page } from "./model";
@@ -210,6 +212,12 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         keywords: "privacy student consent approval revoke parents",
       },
       {
+        id: "billing",
+        label: "Plans & Billing",
+        icon: CreditCard,
+        keywords: "payment plans pass subscription egypt egp paymob",
+      },
+      {
         id: "settings",
         label: "Profile & Settings",
         icon: Settings,
@@ -250,6 +258,7 @@ export const PAGE_LABELS: Record<Page, string> = {
   "add-test": "Record SAT Score",
   daily: "Today's Study Plan",
   settings: "Profile & Settings",
+  billing: "Plans & Billing",
 
   // Instructor
   "instructor-students": "My Students",
@@ -269,7 +278,7 @@ export const PAGE_LABELS: Record<Page, string> = {
   "parent-calendar": "Study Calendar",
   "parent-assignments": "Assignment Overview",
   "parent-notifications": "Notifications",
-  "parent-requests": "Messages and Requests",
+  "parent-requests": "Connection Requests",
 
   // Center
   "center-instructors": "Instructors",
@@ -295,6 +304,7 @@ export const PAGE_LABELS: Record<Page, string> = {
   "admin-backups": "Backup & Recovery",
   "admin-analytics": "Platform Analytics",
   "admin-integrations": "Integrations",
+  "admin-billing": "Billing & Plans",
 };
 
 /** Presentation labels do not grant access: authorization remains server-side. */
@@ -391,6 +401,12 @@ export function navigationForRole(
             label: "Integrations",
             icon: Layers,
             keywords: "integrations vercel resend blob redis ai",
+          },
+          {
+            id: "admin-billing",
+            label: "Billing & Plans",
+            icon: CreditCard,
+            keywords: "payments plans prices paymob egypt egp refunds",
           },
         ],
       },
@@ -555,9 +571,15 @@ export function navigationForRole(
           },
           {
             id: "parent-requests",
-            label: "Messages and Requests",
+            label: "Connection Requests",
             icon: MessageSquare,
             keywords: "inquiries approval status requests",
+          },
+          {
+            id: "billing",
+            label: "Plans & Gifts",
+            icon: Gift,
+            keywords: "parent gifts payment plans children paymob egp",
           },
         ],
       },

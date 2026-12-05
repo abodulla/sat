@@ -15,6 +15,9 @@
 .role-layout[data-workspace-theme] .content .empty-state strong {
   color:var(--v2-foreground);
 }
+.role-layout[data-workspace-theme] .content .field label {
+  color:var(--v2-foreground);
+}
 .role-layout[data-workspace-theme] .content .card .muted,
 .role-layout[data-workspace-theme] .content .card p.muted {
   color:var(--v2-muted);

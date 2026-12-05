@@ -1,5 +1,5 @@
 import "server-only";
-import { kvGet, kvSet, kvSetNX, kvCompareAndSet, rateLimited } from "../storage";
+import { storage, kvGet, kvCompareAndSet, rateLimited } from "../storage";
 import {
   makePasswordHash,
   checkPassword,
@@ -15,6 +15,7 @@ import { reject } from "../errors";
 import { recordPlatformActivity } from "../platform-activity";
 import { assertEmailVerificationConfigured, sendVerificationEmail } from "./email-verification";
 import { submitStaffRequest } from "../staff-requests";
+import { persistRegistration } from "./registration";
 
 export async function authenticate(
   action: "login" | "register",
@@ -65,12 +66,11 @@ export async function authenticate(
       emailVerificationRequired:true,
       ...(requestedAccessRole ? {requestedAccessRole} : {}),
     };
-    if (!(await kvSetNX(`email:${hashToken(email)}`, id)))
+    if (!(await persistRegistration(storage, `email:${hashToken(email)}`, account)))
       return reject(
         "This email already has an account. Please sign in.",
         409,
       );
-    await kvSet(`user:${id}`, account);
     // Keep the account pending until the registered email address is proven.
     // The admin index is best-effort and does not grant any workspace access.
     try { await indexAccountForAdmin(account); }

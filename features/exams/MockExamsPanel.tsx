@@ -837,8 +837,8 @@ export function MockExamsPanel(props: Props) {
           </div>
         ) : (
           <p className="muted">
-            Completed mock exams and their reviews appear here. Up to 20 recent
-            results are retained within the workspace storage limit.
+            Completed mock exams and their reviews appear here. Your account
+            keeps older attempts in saved exam history.
           </p>
         )}
       </section>

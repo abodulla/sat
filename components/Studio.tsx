@@ -87,7 +87,7 @@ export default function Studio() {
           />
           <WorkspacePageContent controller={controller} data={data} />
           <footer className="footer-small" style={{ padding: "0 30px 24px" }}>
-            SAT Studio is an independent educational portfolio project, not
+            SAT Studio is an independent SAT preparation platform, not
             affiliated with or endorsed by College Board.
           </footer>
         </div>

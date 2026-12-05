@@ -14,6 +14,9 @@ import {
 import { useConsentLinks } from "@/features/connections/useConsentLinks";
 import type { ConsentLink } from "@/features/connections/types";
 import type { Page } from "@/features/studio/model";
+import { CenterReports } from "./CenterReports";
+import { CenterSchedule } from "./CenterSchedule";
+import { CenterManagedClassrooms } from "./CenterManagedClassrooms";
 
 type CenterScreen =
   | "overview"
@@ -46,9 +49,7 @@ function day(value: string) {
       })
     : "No scheduled date";
 }
-/** Center receives aggregate classroom counts from consenting instructors.
- * It cannot edit the instructors' classes, see student names, or see grades.
- */
+/** Summary sharing and explicitly approved institutional management have separate scopes. */
 export function CenterWorkspace({
   screen,
   name,
@@ -78,15 +79,16 @@ export function CenterWorkspace({
   const students = classrooms.reduce((n, item) => n + item.students, 0);
   const assignments = classrooms.reduce((n, item) => n + item.assignments, 0);
   const submissions = classrooms.reduce((n, item) => n + item.submissions, 0);
-  const sessions = classrooms
-    .flatMap((item) =>
-      item.events.map((event) => ({
-        ...event,
-        roomName: item.name,
-        instructorName: item.instructorName,
-      })),
-    )
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const attendance = classrooms.reduce(
+    (total, room) => ({
+      recorded: total.recorded + room.attendance.recorded,
+      present: total.present + room.attendance.present,
+      late: total.late + room.attendance.late,
+      absent: total.absent + room.attendance.absent,
+      excused: total.excused + room.attendance.excused,
+    }),
+    { recorded: 0, present: 0, late: 0, absent: 0, excused: 0 },
+  );
   async function invite(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (await mutate("request", { email })) setEmail("");
@@ -95,7 +97,7 @@ export function CenterWorkspace({
     if (
       !link.id ||
       !window.confirm(
-        "Withdraw this center invitation and end access to that instructor's class summaries?",
+        "End this instructor connection? Classroom summary access and center management will stop. Existing teaching records and student enrollments will be preserved.",
       )
     )
       return;
@@ -110,26 +112,30 @@ export function CenterWorkspace({
           </span>
           <h2>{LABELS[screen]}</h2>
           <p>
-            {({
-              overview:
-                "Manage your SAT teaching team from one connected workspace.",
-              instructors:
-                "Invite instructors and manage who has agreed to join your center.",
-              students:
-                "Review authorized student relationships and the aggregate enrollment information shared with your center.",
-              classrooms:
-                "Review SAT classes shared by instructors who accepted your invitation.",
-              performance:
-                "See observed teaching activity without exposing student identities or private grades.",
-              calendar:
-                "Review scheduled teaching dates and events from classrooms shared with your center.",
-              sessions:
-                "Track upcoming teaching sessions shared by your approved instructors.",
-              reports:
-                "Review center activity and compliance summaries based on approved shared data.",
-              notifications:
-                "Stay informed about instructor invitations, approvals and center updates.",
-            } satisfies Record<CenterScreen, string>)[screen]}
+            {
+              (
+                {
+                  overview:
+                    "Manage your SAT teaching team from one connected workspace.",
+                  instructors:
+                    "Invite instructors and manage permission to view their classroom summaries.",
+                  students:
+                    "Review authorized student relationships and the aggregate enrollment information shared with your center.",
+                  classrooms:
+                    "Review SAT classes shared by instructors who accepted your invitation.",
+                  performance:
+                    "See observed teaching activity without exposing student identities or private grades.",
+                  calendar:
+                    "Review scheduled teaching dates and events from classrooms shared with your center.",
+                  sessions:
+                    "Track upcoming teaching sessions shared by your approved instructors.",
+                  reports:
+                    "Review and export classroom activity and attendance totals shared with your center.",
+                  notifications:
+                    "Stay informed about instructor invitations, approvals and center updates.",
+                } satisfies Record<CenterScreen, string>
+              )[screen]
+            }
           </p>
         </div>
         <button
@@ -212,7 +218,10 @@ export function CenterWorkspace({
                 >
                   <BookOpen size={21} />
                   <strong>View approved classrooms</strong>
-                  <p>Review classroom names, enrollment totals, assignments, and submissions shared by approved instructors.</p>
+                  <p>
+                    Review classroom names, enrollment totals, assignments, and
+                    submissions shared by approved instructors.
+                  </p>
                   <span>
                     Open classrooms <ArrowRight size={15} />
                   </span>
@@ -238,7 +247,10 @@ export function CenterWorkspace({
                 >
                   <CalendarDays size={21} />
                   <strong>Center calendar</strong>
-                  <p>See scheduled events from classrooms shared by approved instructors.</p>
+                  <p>
+                    See scheduled events from classrooms shared by approved
+                    instructors.
+                  </p>
                   <span>
                     Open calendar <ArrowRight size={15} />
                   </span>
@@ -252,9 +264,10 @@ export function CenterWorkspace({
                 <div>
                   <h3>Invite an instructor</h3>
                   <p>
-                    An existing SAT Studio instructor receives an in-app request,
-                    with an email notification attempted when available. They
-                    must approve before any class information is shown.
+                    An existing SAT Studio instructor receives an in-app
+                    request, with an email notification attempted when
+                    available. They must approve before any class information is
+                    shown.
                   </p>
                 </div>
                 <form onSubmit={invite}>
@@ -307,10 +320,57 @@ export function CenterWorkspace({
                       </div>
                       <span className={"consent-status " + item.status}>
                         {item.status === "unavailable"
-                          ? "Awaiting account"
+                          ? "Not connected"
                           : item.status}
                       </span>
                     </div>
+                    {item.id && item.status === "pending" && (
+                      <div className="consent-link-actions">
+                        <button
+                          type="button"
+                          className="btn secondary small"
+                          disabled={
+                            busy ||
+                            loading ||
+                            Boolean(
+                              item.resendAvailableAt &&
+                              Date.parse(item.resendAvailableAt) > Date.now(),
+                            )
+                          }
+                          onClick={() =>
+                            void mutate("resend", { targetId: item.id })
+                          }
+                        >
+                          Resend invitation
+                        </button>
+                        {item.resendAvailableAt &&
+                          Date.parse(item.resendAvailableAt) > Date.now() && (
+                            <small className="muted">
+                              Available after{" "}
+                              {new Date(
+                                item.resendAvailableAt,
+                              ).toLocaleTimeString()}
+                            </small>
+                          )}
+                      </div>
+                    )}
+                    {item.id &&
+                      ["declined", "revoked", "withdrawn"].includes(
+                        item.status,
+                      ) && (
+                        <button
+                          type="button"
+                          className="btn ghost small"
+                          disabled={busy}
+                          onClick={() =>
+                            void mutate("forget-inactive", {
+                              targetId: item.id,
+                            })
+                          }
+                        >
+                          Remove from list
+                        </button>
+                      )}
                     {item.status === "approved" && (
                       <p className="muted">
                         {(item.classrooms ?? []).length} shared classrooms ·
@@ -331,7 +391,9 @@ export function CenterWorkspace({
                           disabled={busy}
                           onClick={() => remove(item)}
                         >
-                          Remove invitation
+                          {item.status === "pending"
+                            ? "Withdraw invitation"
+                            : "Remove connection"}
                         </button>
                       )}
                     {!item.id && item.status === "unavailable" && (
@@ -367,12 +429,14 @@ export function CenterWorkspace({
           )}
           {screen === "classrooms" && (
             <>
+              <CenterManagedClassrooms instructors={linked} onToast={onToast} />
               <div className="role-operation-section-head">
                 <div>
                   <h3>Shared SAT classrooms</h3>
                   <p>
-                    Private student rosters, individual grades and question
-                    contents are not shown to a center.
+                    These shared summaries exclude student rosters, individual
+                    grades and question contents. Managed classroom enrollment
+                    is available above after separate instructor approval.
                   </p>
                 </div>
                 <input
@@ -403,6 +467,10 @@ export function CenterWorkspace({
                       <div>
                         <dt>Submissions</dt>
                         <dd>{room.submissions}</dd>
+                      </div>
+                      <div>
+                        <dt>Attendance marks</dt>
+                        <dd>{room.attendance.recorded}</dd>
                       </div>
                     </dl>
                     <p className="muted">
@@ -446,7 +514,7 @@ export function CenterWorkspace({
                 </div>
               </div>
               <section className="card role-operation-security">
-                <h3>Performance by instructor</h3>
+                <h3>Activity by instructor</h3>
                 <p className="muted">
                   Activity totals reflect recorded submissions, not official SAT
                   performance.
@@ -475,6 +543,32 @@ export function CenterWorkspace({
                   </p>
                 )}
               </section>
+              <section className="card family-insight">
+                <h3>Recorded attendance</h3>
+                {attendance.recorded ? (
+                  <p>
+                    {attendance.present} present · {attendance.late} late ·{" "}
+                    {attendance.absent} absent · {attendance.excused} excused
+                  </p>
+                ) : (
+                  <p>
+                    No attendance marks have been recorded in the shared
+                    classrooms.
+                  </p>
+                )}
+                <p className="muted">
+                  These totals count recorded student/date attendance marks.
+                  Missing marks are not absences. They do not identify
+                  individual learners.
+                </p>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => navigate("center-reports")}
+                >
+                  View and export report
+                </button>
+              </section>
               <p className="role-operation-footnote">
                 <ShieldCheck size={15} />
                 Individual student results are never included in center reports.
@@ -482,57 +576,36 @@ export function CenterWorkspace({
             </>
           )}
           {(screen === "calendar" || screen === "sessions") && (
-            <>
-              <section className="card role-operation-security">
-                <h3>
-                  <CalendarDays size={19} /> Upcoming and recorded sessions
-                </h3>
-                <p className="muted">
-                  Only events that an approved instructor entered into a shared
-                  classroom are listed.
-                </p>
-                {sessions.length ? (
-                  <div className="family-agenda">
-                    {sessions.map((event) => (
-                      <article
-                        className="center-calendar-row"
-                        key={event.roomName + ":" + event.id}
-                      >
-                        <time dateTime={event.startsAt}>
-                          {day(event.startsAt)}
-                        </time>
-                        <div>
-                          <strong>{event.title}</strong>
-                          <small>
-                            {event.roomName} · {event.instructorName}
-                          </small>
-                        </div>
-                        <span className="tag">{event.kind}</span>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="role-operation-status">
-                    No sessions from connected classrooms yet.
-                  </p>
-                )}
-              </section>
-            </>
+            <CenterSchedule
+              key={screen}
+              rooms={classrooms}
+              sessionsOnly={screen === "sessions"}
+              onToast={onToast}
+            />
           )}
           {screen === "students" && (
             <>
               <div className="role-operation-section-head">
                 <div>
-                  <h3>Students & Authorized Relationships</h3>
+                  <h3>Classroom enrollment</h3>
                   <p>
-                    Aggregated student seat counts across consented classrooms.
-                    Individual private records remain protected.
+                    Enrollment seats across shared classrooms. A learner in more
+                    than one class is counted once in each class. Manage
+                    enrollment requests for separately approved institutional
+                    classrooms from the Classrooms page.
                   </p>
                 </div>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => navigate("center-classrooms")}
+                >
+                  Manage institutional enrollment
+                </button>
               </div>
               <div className="family-stat-grid">
                 <div className="card">
-                  <small>Total enrolled students</small>
+                  <small>Total enrollment seats</small>
                   <strong>{students}</strong>
                   <span>Across approved classrooms</span>
                 </div>
@@ -588,87 +661,16 @@ export function CenterWorkspace({
             </>
           )}
           {screen === "reports" && (
-            <>
-              <div className="role-operation-section-head">
-                <div>
-                  <h3>Access and activity reports</h3>
-                  <p>
-                    Exportable summary of teaching operations, activity volume,
-                    and session counts.
-                  </p>
-                </div>
-              </div>
-              <section className="card" style={{ padding: 20 }}>
-                <table
-                  style={{
-                    width: "100%",
-                    borderCollapse: "collapse",
-                    fontSize: "0.9rem",
-                  }}
-                >
-                  <thead>
-                    <tr
-                      style={{
-                        borderBottom: "2px solid var(--v2-border)",
-                        textAlign: "left",
-                      }}
-                    >
-                      <th style={{ padding: "10px 8px" }}>Instructor</th>
-                      <th style={{ padding: "10px 8px" }}>Classrooms</th>
-                      <th style={{ padding: "10px 8px" }}>Total Seats</th>
-                      <th style={{ padding: "10px 8px" }}>Assignments</th>
-                      <th style={{ padding: "10px 8px" }}>Submissions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {linked.map((item) => (
-                      <tr
-                        key={item.id}
-                        style={{ borderBottom: "1px solid var(--v2-border)" }}
-                      >
-                        <td style={{ padding: "10px 8px" }}>
-                          <strong>{item.name || item.email}</strong>
-                        </td>
-                        <td style={{ padding: "10px 8px" }}>
-                          {(item.classrooms ?? []).length}
-                        </td>
-                        <td style={{ padding: "10px 8px" }}>
-                          {(item.classrooms ?? []).reduce(
-                            (n, r) => n + r.students,
-                            0,
-                          )}
-                        </td>
-                        <td style={{ padding: "10px 8px" }}>
-                          {(item.classrooms ?? []).reduce(
-                            (n, r) => n + r.assignments,
-                            0,
-                          )}
-                        </td>
-                        <td style={{ padding: "10px 8px" }}>
-                          {(item.classrooms ?? []).reduce(
-                            (n, r) => n + r.submissions,
-                            0,
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {!linked.length && (
-                  <p className="muted" style={{ marginTop: 12 }}>
-                    No reports available until instructors are approved.
-                  </p>
-                )}
-              </section>
-            </>
+            <CenterReports links={links} onToast={onToast} />
           )}
           {screen === "notifications" && (
             <>
               <section className="card family-insight">
-                <h3>Center Activity & Invitation Alerts</h3>
+                <h3>Instructor connection notices</h3>
                 <p className="muted">
-                  Status updates on instructor invitations and center agreements.
-                  Email delivery is best-effort; the in-app approval status is authoritative.
+                  Current invitation and sharing decisions. A connection grants
+                  access to classroom summaries and can be revoked by the
+                  instructor.
                 </p>
                 <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
                   {links.map((link, i) => (
@@ -691,7 +693,9 @@ export function CenterWorkspace({
                       <span
                         className={`tag ${link.status === "approved" ? "lime" : link.status === "pending" ? "amber" : ""}`}
                       >
-                        {link.status}
+                        {link.status === "unavailable"
+                          ? "Not connected"
+                          : link.status}
                       </span>
                     </div>
                   ))}
@@ -699,6 +703,13 @@ export function CenterWorkspace({
                     <p className="muted">No recent notifications.</p>
                   )}
                 </div>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => navigate("center-instructors")}
+                >
+                  Manage instructor connections
+                </button>
               </section>
             </>
           )}

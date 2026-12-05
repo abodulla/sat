@@ -180,7 +180,7 @@ export function ClassroomDetail({
     <>
       <Head
         title={room.name}
-        description={`${room.teacherName} · ${room.role === "teacher" ? "Teacher dashboard" : "Student classroom"}`}
+        description={`${room.teacherName} · ${room.role === "teacher" ? "Teacher dashboard" : "Student classroom"}${room.center ? " · Center: " + room.center.name : ""}`}
       >
         <div className="classroom-heading-actions">
           <button

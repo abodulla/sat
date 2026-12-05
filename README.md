@@ -337,6 +337,8 @@ The repository contains existing implementation and project documentation. Inspe
 - [Dashboard boundaries](docs/DASHBOARD-WORKSPACES.md)
 - [Local development](docs/LOCAL-DEVELOPMENT.md)
 - [Release checklist](docs/RELEASE-CHECKLIST-2026-11-13.md)
+- [Workspace implementation and release report](docs/COMPLETION-ROADMAP.md)
+- [Paymob Egypt prepaid-pass setup and operations](docs/PAYMENTS-SETUP.md)
 
 For local setup, install Node.js 22+, run npm ci, configure local environment variables as documented, and use the repository's actual scripts. Never commit .env.local or production credentials.
 

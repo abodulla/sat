@@ -14,6 +14,7 @@ import {
 import { useConsentLinks } from "@/features/connections/useConsentLinks";
 import type { ConsentLink } from "@/features/connections/types";
 import type { Page } from "@/features/studio/model";
+import { ParentAssignments } from "./ParentAssignments";
 
 type ParentScreen =
   | "overview"
@@ -86,22 +87,26 @@ export function ParentWorkspace({
           </span>
           <h2>{TITLE[screen]}</h2>
           <p>
-            {({
-              overview:
-                "Help learners stay organized while respecting their independent SAT study workspace.",
-              children:
-                "Request a student connection, manage approved links and review invitation status.",
-              progress:
-                "View only the aggregate practice and score information your learner agreed to share.",
-              calendar:
-                "See the study dates and task schedule your learner has agreed to share.",
-              assignments:
-                "Review shared assignment status and completion without accessing private student work.",
-              notifications:
-                "Stay informed about connection requests, approvals and family workspace updates.",
-              requests:
-                "Review pending connection requests, withdraw invitations and remove approved access.",
-            } satisfies Record<ParentScreen, string>)[screen]}
+            {
+              (
+                {
+                  overview:
+                    "Help learners stay organized while respecting their independent SAT study workspace.",
+                  children:
+                    "Request a student connection, manage approved links and review invitation status.",
+                  progress:
+                    "View only the aggregate practice and score information your learner agreed to share.",
+                  calendar:
+                    "See the study dates and task schedule your learner has agreed to share.",
+                  assignments:
+                    "Review shared assignment status and completion without accessing private student work.",
+                  notifications:
+                    "Stay informed about connection requests, approvals and family workspace updates.",
+                  requests:
+                    "Review and resend pending connection requests, withdraw invitations and remove approved access.",
+                } satisfies Record<ParentScreen, string>
+              )[screen]
+            }
           </p>
         </div>
         <button
@@ -214,7 +219,10 @@ export function ParentWorkspace({
                     <h3>
                       {child?.name ?? "Connected learner"} · Learning snapshot
                     </h3>
-                    <p>Based on the learner's saved SAT activity and refreshed when this page loads.</p>
+                    <p>
+                      Based on the learner's saved SAT activity and refreshed
+                      when this page loads.
+                    </p>
                   </div>
                   <button
                     className="btn secondary"
@@ -242,6 +250,15 @@ export function ParentWorkspace({
                     <small>Open study tasks</small>
                     <strong>{progress.tasksOpen}</strong>
                     <span>{progress.tasksCompleted} completed</span>
+                  </div>
+                  <div className="card">
+                    <small>Completed SAT exams</small>
+                    <strong>{progress.completedExams}</strong>
+                    <span>
+                      {progress.examAccuracy === null
+                        ? "No completed exam yet"
+                        : progress.examAccuracy + "% overall answer accuracy"}
+                    </span>
                   </div>
                 </div>
                 <div className="family-shortcuts">
@@ -301,12 +318,35 @@ export function ParentWorkspace({
                   </div>
                 </div>
                 <section className="card family-insight">
+                  <h3>Completed examination practice</h3>
+                  {progress.latestExam ? (
+                    <p>
+                      {progress.completedExams} completed exams ·{" "}
+                      {progress.examQuestionsAttempted} graded questions ·{" "}
+                      {progress.examAccuracy}% overall accuracy. Latest result:{" "}
+                      {progress.latestExam.correct} /{" "}
+                      {progress.latestExam.total} correct on{" "}
+                      {new Date(
+                        progress.latestExam.completedAt,
+                      ).toLocaleDateString()}
+                      .
+                    </p>
+                  ) : (
+                    <p>No completed examination results have been saved yet.</p>
+                  )}
+                  <p className="muted">
+                    These percentages summarize practice answers. They are
+                    separate from recorded SAT scores and do not expose
+                    examination questions.
+                  </p>
+                </section>
+                <section className="card family-insight">
                   <h3>
                     <GraduationCap size={19} /> What to focus on next
                   </h3>
                   {progress.weakestTopic ? (
                     <p>
-                      The lowest observed accuracy is in
+                      The lowest observed practice accuracy is in
                       <strong> {progress.weakestTopic.category}</strong>:
                       {" " + progress.weakestTopic.accuracy + "%"}
                       {" across " +
@@ -349,11 +389,12 @@ export function ParentWorkspace({
                 <section className="card family-insight">
                   <h3>
                     <CalendarDays size={19} /> {child?.name ?? "Learner"}'s
-                    scheduled activity
+                    planned study dates
                   </h3>
                   <p>
-                    The calendar shows only scheduled/completed task counts, not
-                    private notes or task titles.
+                    Tasks are grouped by their planned date. Completion counts
+                    reflect tasks the learner marked done; they are not
+                    attendance records.
                   </p>
                   {progress.calendar.length > 0 ? (
                     <div className="family-agenda">
@@ -370,7 +411,7 @@ export function ParentWorkspace({
                             )}
                           </time>
                           <span>{day.scheduled} scheduled</span>
-                          <strong>{day.completed} done</strong>
+                          <strong>{day.completed} marked done</strong>
                         </div>
                       ))}
                     </div>
@@ -380,58 +421,8 @@ export function ParentWorkspace({
                 </section>
               </>
             )}
-            {progress && screen === "assignments" && (
-              <>
-                <div className="family-stat-grid">
-                  <div className="card">
-                    <small>Open study activities</small>
-                    <strong>{progress.tasksOpen}</strong>
-                    <span>Currently scheduled</span>
-                  </div>
-                  <div className="card">
-                    <small>Completed study tasks</small>
-                    <strong>{progress.tasksCompleted}</strong>
-                    <span>Verified completed</span>
-                  </div>
-                  <div className="card">
-                    <small>Practice questions</small>
-                    <strong>{progress.questionsAttempted}</strong>
-                    <span>Across {progress.practiceSessions} sessions</span>
-                  </div>
-                  <div className="card">
-                    <small>Practice accuracy</small>
-                    <strong>
-                      {progress.practiceAccuracy === null
-                        ? "—"
-                        : progress.practiceAccuracy + "%"}
-                    </strong>
-                    <span>Overall observed</span>
-                  </div>
-                </div>
-                <section className="card family-insight">
-                  <h3>
-                    <CheckCircle2 size={19} /> Assignment & task completion rate
-                  </h3>
-                  <p>
-                    {child?.name ?? "Your learner"} has completed{" "}
-                    {progress.tasksCompleted} out of{" "}
-                    {progress.tasksCompleted + progress.tasksOpen} total planned
-                    activities (
-                    {progress.tasksCompleted + progress.tasksOpen > 0
-                      ? Math.round(
-                          (progress.tasksCompleted /
-                            (progress.tasksCompleted + progress.tasksOpen)) *
-                            100,
-                        )
-                      : 0}
-                    %).
-                  </p>
-                  <p className="muted">
-                    Private answer keys, notes, and teacher feedback remain
-                    confidential to the learner.
-                  </p>
-                </section>
-              </>
+            {child && screen === "assignments" && (
+              <ParentAssignments key={child.id} child={child} />
             )}
           </>
         )}
@@ -442,9 +433,9 @@ export function ParentWorkspace({
               <ShieldCheck size={19} /> Family privacy & connection notices
             </h3>
             <p>
-              Consent-based sharing is active. You only receive aggregated
-              progress summaries that your student explicitly approved. Email
-              delivery is best-effort; the in-app approval status is authoritative.
+              Students control progress access and can separately allow
+              assignment summaries. These notices show the current connection
+              state, including revoked or declined access.
             </p>
             <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
               {connected.map((c) => (
@@ -467,7 +458,7 @@ export function ParentWorkspace({
                 </div>
               ))}
               {links
-                .filter((l) => l.status === "pending")
+                .filter((l) => l.status !== "approved")
                 .map((l) => (
                   <div
                     key={l.id || l.email}
@@ -482,15 +473,28 @@ export function ParentWorkspace({
                     }}
                   >
                     <span>
-                      Connection request sent to <strong>{l.email}</strong>
+                      Connection request for <strong>{l.email}</strong>
                     </span>
-                    <span className="tag amber">Awaiting student approval</span>
+                    <span className="tag amber">
+                      {l.status === "pending"
+                        ? "Awaiting student approval"
+                        : l.status === "unavailable"
+                          ? "Not connected"
+                          : l.status}
+                    </span>
                   </div>
                 ))}
               {!links.length && (
                 <p className="muted">No connection notifications.</p>
               )}
             </div>
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => navigate("parent-requests")}
+            >
+              Manage connection requests
+            </button>
           </section>
         </>
       )}
@@ -501,8 +505,8 @@ export function ParentWorkspace({
               <h3>Connect another student</h3>
               <p>
                 The student receives an in-app request, with an email
-                notification attempted when available. They must approve it;
-                no progress data is shared automatically.
+                notification attempted when available. They must approve it; no
+                progress data is shared automatically.
               </p>
             </div>
             <form onSubmit={invite}>
@@ -557,10 +561,62 @@ export function ParentWorkspace({
                   </div>
                   <span className={"consent-status " + item.status}>
                     {item.status === "unavailable"
-                      ? "Awaiting account"
+                      ? "Not connected"
                       : item.status}
                   </span>
                 </div>
+                {item.id && item.status === "pending" && (
+                  <div className="consent-link-actions">
+                    <button
+                      className="btn secondary small"
+                      type="button"
+                      disabled={
+                        busy ||
+                        loading ||
+                        Boolean(
+                          item.resendAvailableAt &&
+                          Date.parse(item.resendAvailableAt) > Date.now(),
+                        )
+                      }
+                      onClick={() =>
+                        void mutate("resend", { targetId: item.id })
+                      }
+                    >
+                      Resend invitation
+                    </button>
+                    {item.resendAvailableAt &&
+                      Date.parse(item.resendAvailableAt) > Date.now() && (
+                        <small className="muted">
+                          Available after{" "}
+                          {new Date(
+                            item.resendAvailableAt,
+                          ).toLocaleTimeString()}
+                        </small>
+                      )}
+                  </div>
+                )}
+                {item.status === "approved" && (
+                  <p className="muted">
+                    {item.shareAssignments
+                      ? "Progress and assignment summaries shared by the learner."
+                      : "Progress shared. Assignment summaries need the learner's separate permission."}
+                  </p>
+                )}
+                {item.id &&
+                  ["declined", "revoked", "withdrawn"].includes(
+                    item.status,
+                  ) && (
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      disabled={busy}
+                      onClick={() =>
+                        void mutate("forget-inactive", { targetId: item.id })
+                      }
+                    >
+                      Remove from list
+                    </button>
+                  )}
                 {item.id &&
                   (item.status === "pending" || item.status === "approved") && (
                     <button
@@ -569,7 +625,9 @@ export function ParentWorkspace({
                       disabled={busy}
                       onClick={() => withdraw(item)}
                     >
-                      Remove connection
+                      {item.status === "pending"
+                        ? "Withdraw invitation"
+                        : "Remove connection"}
                     </button>
                   )}
                 {!item.id && item.status === "unavailable" && (

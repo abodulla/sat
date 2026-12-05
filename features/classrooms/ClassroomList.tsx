@@ -123,7 +123,7 @@ export function ClassroomList({
               {icon:<BookOpen size={17}/>,title:"Assign & review",text:"Publish SAT work and respond to submissions."},
             ] : [
               {icon:<LockKeyhole size={17}/>,title:"Request access",text:"Use the 10-character code from your teacher."},
-              {icon:<ShieldCheck size={17}/>,title:"Wait for approval",text:"A request does not grant access until your teacher accepts."},
+              {icon:<ShieldCheck size={17}/>,title:"Wait for approval",text:"A request does not grant access until it is approved."},
               {icon:<CheckCircle2 size={17}/>,title:"Study & review",text:"Complete coursework and read your private feedback."},
             ]).map(item=><div className="hybrid-classroom-guide-step" key={item.title}>
               <span aria-hidden="true">{item.icon}</span>
@@ -182,15 +182,16 @@ export function ClassroomList({
                     {waiting?"Awaiting approval":isInstructor?"Owner":"Enrolled"}</span>
                 </div>
                 <h4>{classroom.name}</h4>
+                {classroom.center && <p>Managed by {classroom.center.name}</p>}
                 <p>{classroom.description || (waiting
-                  ? "Your request has been sent to the instructor."
+                  ? "Your enrollment request is awaiting review."
                   : "Your SAT classroom learning space.")}</p>
                 <div className="hybrid-classroom-card__meta">
                   <span><Users size={14}/> {isInstructor?`${classroom.students} students`:classroom.teacherName}</span>
                   {!waiting && <span><BookOpen size={14}/> {classroom.assignments} activities</span>}
                 </div>
                 {waiting ? <div className="hybrid-classroom-card__pending">
-                  <Clock3 size={15}/> Your teacher must approve this request.
+                  <Clock3 size={15}/> Classroom approval is required.
                 </div> : <button className="btn secondary" type="button"
                   disabled={busy} onClick={()=>void openRoom(classroom.id)}>
                   {isInstructor?"Manage classroom":"Open classroom"} <ArrowRight size={16}/>

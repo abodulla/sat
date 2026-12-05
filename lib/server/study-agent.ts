@@ -5,6 +5,7 @@ import { kvGet } from "./storage";
 import { proposeAgentPractice } from "../domain/agent-practice.ts";
 import { buildAdaptiveLearningPath } from "../domain/agent-learning-path.ts";
 import { getUserCoachFollowup } from "./agent-followup";
+import { studentStudyCommitmentsEvidence } from "./study-commitments";
 import { createAgentModelCall, type StudyAgentProvider } from "../domain/agent-provider.ts";
 import { agentReviewedMistake, agentMasteryRecovery, agentMistakeReflectionPatterns } from "../domain/agent-mastery.ts";
 import {
@@ -110,10 +111,18 @@ const TOOLS = [
     type: "function",
     function: {
       name: "inspect_study_plan",
-      description: "Read open study tasks and their scheduled dates, to avoid recommending duplicate work.",
+      description: "Read open study tasks, scheduled dates, saved weekly availability and target date to avoid duplicate work and overbooking.",
       parameters: {
         type: "object", properties: {}, required: [], additionalProperties: false,
       },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_classroom_commitments",
+      description: "Read the signed-in student's authorized classroom deadlines, session times and own submission status for the next 21 days, plus undated open work. Metadata only; never reads questions, answers, materials, messages or other learners' records. An unavailable response means the schedule is unknown, not empty.",
+      parameters: { type: "object", properties: {}, required: [], additionalProperties: false },
     },
   },
   {
@@ -174,9 +183,9 @@ const TOOLS = [
 
 const AGENT_SYSTEM_INSTRUCTION = [
   "You are SAT Studio's REAL study agent: an LLM with authorized, functional tools, not a scripted advice chatbot.",
-  "Your tools read ONLY the signed-in learner's bounded workspace. Use tools to gather facts and act on the learner's explicit goal.",
+  "Your tools read ONLY the signed-in learner's workspace and authorized student classroom schedule metadata. Use tools to gather facts and act on the learner's explicit goal.",
   "ALWAYS call a relevant tool first. Decide the next tool from the actual results. Use as few tools as necessary.",
-  "If the learner asks for a study schedule or study tasks: read progress and existing tasks, then call propose_study_plan.",
+  "If the learner asks for a study schedule or study tasks: read progress, inspect_study_plan and get_classroom_commitments, then call propose_study_plan. Respect saved availability, target date, existing work and real coursework. Classroom metadata may be truncated; never treat incomplete or unavailable evidence as an empty schedule. If a student's coursework is unavailable, ask them to refresh the Study Calendar before proposing dated tasks around it. Instructor accounts have no student-coursework context.",
   "If the learner wants a real short practice session or recovery check, read progress/recovery first, then call recommend_fresh_practice. This only prepares a practice setup, and the learner explicitly opens it.",
   "For multi-skill study routes or what to focus on next, call get_personalized_learning_path before suggesting a sequence. Its evidence is observed and learner-editable, not a calibrated prediction.",
   "propose_study_plan only drafts tasks. State clearly that nothing is saved until the learner clicks Approve.",
@@ -285,6 +294,14 @@ function toolsForUser(workspace: Data, userId: string): AgentToolExecutor {
           summary: "Checked your existing study calendar and unfinished tasks",
           value: agentOpenTasks(workspace),
         };
+      case "get_classroom_commitments": {
+        const evidence = await studentStudyCommitmentsEvidence(userId);
+        return {
+          summary: evidence.available ? "Checked your approved classroom deadlines and session times"
+            : "Classroom schedule evidence is unavailable; no availability was assumed",
+          value: evidence,
+        };
+      }
       case "list_practice_skills": {
         const availability = AGENT_CATEGORIES.filter(name => name !== "General")
           .map(category => ({

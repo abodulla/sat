@@ -11,6 +11,7 @@ import { StudentClassroomActions } from "./StudentClassroomActions";
 import { StudentResultsPanel } from "./StudentResultsPanel";
 import { ScoreChart, TestsTable, MistakeChart } from "@/features/studio/Charts";
 import { buildDashboardSnapshot } from "@/lib/domain/dashboard-snapshot";
+import { todaysStudyTasks } from "@/lib/domain/dashboard-tasks";
 import { localDateKey } from "@/lib/domain/study";
 import { accuracy } from "@/lib/core";
 import type { StudioViewProps } from "@/features/studio/useStudioController";
@@ -42,10 +43,7 @@ export function StudentDashboard({
     }))
     .sort((a,b) => b.seen - a.seen || a.category.localeCompare(b.category))
     .slice(0,4);
-  const tasks = [...data.tasks]
-    .sort((a,b) => Number(a.done) - Number(b.done)
-      || (a.scheduledFor || "9999").localeCompare(b.scheduledFor || "9999"))
-    .slice(0,4);
+  const tasks = todaysStudyTasks(data.tasks, localDateKey());
 
   return <div className="dash-page dash-page--student hybrid-student-dashboard">
     <header className="hybrid-student-welcome">
@@ -124,23 +122,23 @@ export function StudentDashboard({
           <ClipboardList size={15}/> Add a task
         </button>}>
         <div className="hybrid-task-list">
-          {tasks.length ? tasks.map(task => (
+          {tasks.length ? tasks.map(({task, status}) => (
             <label key={task.id} className={`hybrid-task-row ${task.done ? "is-done" : ""}`}>
               <input type="checkbox" checked={task.done}
                 onChange={event => toggleTask(task.id, event.target.checked)}/>
               <span><strong>{task.title}</strong>
                 <small>{task.category}{task.scheduledFor ? ` · ${task.scheduledFor}` : ""}</small>
               </span>
-              <em>{task.done ? "Complete" : "Upcoming"}</em>
+              <em>{status}</em>
             </label>
           )) : <div className="hybrid-dashboard-empty">
             <CalendarDays size={22} aria-hidden="true"/>
-            <strong>No study tasks yet.</strong>
-            <p>Add a task to organize your next study session.</p>
+            <strong>No tasks due today.</strong>
+            <p>Use your study calendar to schedule your next session.</p>
           </div>}
         </div>
         <div className="hybrid-task-footer">
-          <span>{data.tasks.filter(task => task.done).length}/{data.tasks.length} tasks completed</span>
+          <span>{data.tasks.filter(task => task.done).length}/{data.tasks.length} total study tasks completed</span>
           <button className="btn ghost small" type="button" onClick={() => navigate("plan")}>
             Open study planner <ArrowRight size={14}/>
           </button>

@@ -5,6 +5,8 @@ import {
 } from "./types.ts";
 import { completedMistakes } from "./completed-mistakes.ts";
 import type { AgentPracticeProposal } from "./agent-practice.ts";
+import { studyGoal, studyPreferences } from "./study.ts";
+import type { StudyCommitment } from "./study-commitments.ts";
 
 export const AGENT_CATEGORIES = [
   ...RW_CATEGORIES, ...MATH_CATEGORIES, "General",
@@ -216,8 +218,13 @@ export function agentMistakeReviews(data: Data, args: Record<string, unknown>) {
 }
 
 export function agentOpenTasks(data: Data) {
+  const preferences = studyPreferences(data);
   return {
-    dailyGoalMinutes: data.studyGoalMinutes ?? 30,
+    dailyGoalMinutes: studyGoal(data),
+    weeklyAvailabilityMinutes: preferences.weekdayMinutes,
+    availabilitySaved: Boolean(data.studyPreferences),
+    targetDate: preferences.targetDate ?? null,
+    availabilityNote: "Weekly availability is Sunday through Saturday in the learner's local calendar. Confirm their timezone before time-specific scheduling. Zero means no additional study that day.",
     openTaskCount: data.tasks.filter(task => !task.done).length,
     tasks: data.tasks.filter(task => !task.done).slice(0, 20)
       .map(task => ({
@@ -225,7 +232,39 @@ export function agentOpenTasks(data: Data) {
         category: task.category.slice(0, 90),
         scheduledFor: task.scheduledFor ?? null,
         estimatedMinutes: task.estimatedMinutes ?? null,
+        source: task.generatedPlan?.kind === "assignment" ? "classroom-assignment" : "personal-study",
+        ...(task.generatedPlan?.kind === "assignment" ? {
+          roomId: task.generatedPlan.roomId,
+          assignmentId: task.generatedPlan.assignmentId,
+        } : {}),
       })),
+  };
+}
+
+/** Bounded, explicit metadata whitelist for authorized classroom context. */
+export function agentClassroomCommitments(items: readonly StudyCommitment[], asOf: string) {
+  const now = Date.parse(asOf);
+  if (!Number.isFinite(now)) throw Error("Classroom schedule time is unavailable.");
+  const through = now + 21 * 86_400_000;
+  const upcoming = items.filter(item => {
+    if (!item.startsAt) return item.source === "assignment" && item.status === "open";
+    const start = Date.parse(item.startsAt);
+    if (!Number.isFinite(start) || start > through) return false;
+    if (item.source === "assignment") return start >= now;
+    return start >= now || Boolean(item.endsAt && Date.parse(item.endsAt) > now);
+  }).sort((a, b) => (a.startsAt ?? "9999").localeCompare(b.startsAt ?? "9999") || a.id.localeCompare(b.id));
+  return {
+    available: true as const,
+    asOf: new Date(now).toISOString(),
+    horizonDays: 21,
+    totalUpcoming: upcoming.length,
+    truncated: upcoming.length > 12,
+    commitments: upcoming.slice(0, 12).map(item => ({
+      id: item.id, roomId: item.roomId, roomName: item.roomName.slice(0, 80), title: item.title.slice(0, 120),
+      source: item.source, kind: item.kind, startsAt: item.startsAt, endsAt: item.endsAt,
+      durationMinutes: item.durationMinutes, status: item.status,
+    })),
+    note: "Only approved student classrooms and this learner's submission status are included. Deadlines and session times are absolute timestamps. No questions, answers, materials, messages, grades, or other students' data are included. Nothing has been scheduled or submitted. Open the Study Calendar for the full list if truncated.",
   };
 }
 

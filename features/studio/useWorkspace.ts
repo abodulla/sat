@@ -7,6 +7,8 @@ import type { Data } from "@/lib/core";
 import { parseImport, validTarget } from "@/lib/core";
 import { mergeRestoredWorkspaceKeepingActiveExam } from "@/lib/domain/workspace-backups";
 import { reconcileVerifiedExam } from "@/lib/domain/exam-workspace-recovery";
+import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
+import { validAccountName } from "@/lib/domain/account-profile";
 import type { AccountRole } from "@/lib/roles";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -49,6 +51,11 @@ export function useWorkspace({
   const restoreLock=useRef(false);
   const [profileName, setProfileName] = useState("");
   const [profileTarget, setProfileTarget] = useState("1500");
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileConflict, setProfileConflict] = useState(false);
+  const profileLock = useRef(false);
+  const [historyRevision, setHistoryRevision] = useState(0);
   const cloudSkip = useRef(true);
   const revisionRef = useRef<string | null>(null);
   const cloudAccountId = useRef<string | null>(null);
@@ -84,7 +91,7 @@ export function useWorkspace({
     });
   }
 
-  function hydrateCloudAccount(userId: string, serverData: Data, revision: string | undefined) {
+  function hydrateCloudAccount(userId: string, serverData: Data, revision: string | undefined, verifiedName: string) {
     cloudAccountId.current = userId;
     revisionRef.current = revision ?? null;
     cloudSkip.current = true;
@@ -112,8 +119,10 @@ export function useWorkspace({
     const selected = candidate ?? serverData;
     setData(selected);
     setMode("cloud");
-    setProfileName(selected.name);
+    setProfileName(verifiedName);
     setProfileTarget(String(selected.target));
+    setProfileError(null);
+    setProfileConflict(false);
   }
 
   useEffect(() => {
@@ -132,7 +141,7 @@ export function useWorkspace({
           setCloudEnabled(true);
           setAccountRole(result.user.role);
           setAccountName(result.user.name);
-          hydrateCloudAccount(result.user.id, result.data, result.revision);
+          hydrateCloudAccount(result.user.id, result.data, result.revision, result.user.name);
           onDashboard(result.user.role);
           return;
         }
@@ -247,7 +256,7 @@ export function useWorkspace({
       }
       setAccountRole(result.user.role);
       setAccountName(result.user.name);
-      hydrateCloudAccount(result.user.id, result.data, result.revision);
+      hydrateCloudAccount(result.user.id, result.data, result.revision, result.user.name);
       onDashboard(result.user.role);
       localStorage.removeItem("sat-studio-mode-v2");
       setAuthInput({name:"",email:"",password:""});
@@ -261,6 +270,10 @@ export function useWorkspace({
     }
   };
   const logout = async () => {
+    if (profileLock.current) {
+      showToast("Wait for your profile update to finish before signing out.", true);
+      return;
+    }
     if (mode === "cloud") {
       if (cloudBlocked.current) {
         showToast("Cloud changes need attention. Download your local copy, then load the cloud version before signing out.", true);
@@ -285,6 +298,8 @@ export function useWorkspace({
     setData(null);
     setAccountRole(null);
     setAccountName("");
+    setProfileError(null);
+    setProfileConflict(false);
     setAuthMode("login");
     setOnboardingRole("student");
     setAuthInput({
@@ -296,7 +311,7 @@ export function useWorkspace({
     showToast("You have signed out.");
   };
   const recoverLatestCloud = async () => {
-    if (!cloudConflict || cloudRecoveryBusy || mode !== "cloud") return;
+    if (!cloudConflict || cloudRecoveryBusy || mode !== "cloud" || profileLock.current) return;
     if (!confirm("This will replace the on-screen unsaved version with the latest cloud data. Download a JSON backup first if you need those edits. Continue?")) return;
     setCloudRecoveryBusy(true);
     try {
@@ -346,7 +361,7 @@ export function useWorkspace({
       revisionRef.current = confirmedRevision;
       cloudBlocked.current = false;
       setData(restored);
-      setProfileName(restored.name);
+      setProfileName(accountName || restored.name);
       setProfileTarget(String(restored.target));
       setCloudConflict(null);
       setCloudSaveError(null);
@@ -383,27 +398,92 @@ export function useWorkspace({
       showToast(`Cloud retry failed: ${(e as Error).message}`,true);
     }
   };
-  const updateProfile = (e: FormEvent<HTMLFormElement>) => {
+  const refreshProfile = async () => {
+    if (mode !== "cloud" || profileLock.current || !cloudAccountId.current) return;
+    const accountId = cloudAccountId.current;
+    profileLock.current = true;
+    setProfileBusy(true);
+    setProfileError(null);
+    try {
+      const result = await req<{ user: { id: string; name: string; role: AccountRole } }>(
+        "/api/account/profile", "GET", undefined, { timeoutMs: 15000 },
+      );
+      if (cloudAccountId.current !== accountId || result.user?.id !== accountId)
+        throw new Error("Your account changed. Sign in again to edit this profile.");
+      setAccountName(result.user.name);
+      setAccountRole(result.user.role);
+      setProfileName(result.user.name);
+      setProfileConflict(false);
+      showToast("Current account name loaded. Review it before saving another change.");
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : "Could not load your current profile.");
+    } finally {
+      profileLock.current = false;
+      setProfileBusy(false);
+    }
+  };
+  const updateProfile = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (profileLock.current) return;
+    setProfileError(null);
     const name = profileName.trim(),
       target = Number(profileTarget);
-    if (name.length < 2 || name.length > 60) {
-      showToast("Your name must have 2–60 characters.", true);
+    const studentWorkspace = mode !== "cloud" || accountRole === "student";
+    if (!validAccountName(profileName)) {
+      setProfileError("Your name must contain 2–60 characters without line breaks.");
       return;
     }
-    if (!validTarget(target)) {
-      showToast("Target must be 400–1600 in 10-point increments.", true);
+    if (studentWorkspace && !validTarget(target)) {
+      setProfileError("Target must be 400–1600 in 10-point increments.");
       return;
     }
-    changeData((d) => ({ ...d, name, target }));
-    showToast(mode === "cloud"
-      ? "Profile updated locally. Cloud sync will confirm when saving finishes."
-      : "Profile and target saved.");
+    if (mode !== "cloud") {
+      changeData((d) => ({ ...d, name, target }));
+      setProfileName(name);
+      showToast("Profile and target saved.");
+      return;
+    }
+    if (studentWorkspace && (cloudBlocked.current || cloudRecoveryBusy || restoreLock.current || cloudSaveError)) {
+      setProfileError("Finish syncing or resolving your workspace changes before saving this profile.");
+      return;
+    }
+    const accountId = cloudAccountId.current;
+    if (!accountId) {
+      setProfileError("Sign in again before changing your account profile.");
+      return;
+    }
+    profileLock.current = true;
+    setProfileBusy(true);
+    setProfileConflict(false);
+    try {
+      const result = await req<{ user: { id: string; name: string; role: AccountRole } }>(
+        "/api/account/profile", "PUT", { name, expectedName: accountName }, { timeoutMs: 15000 },
+      );
+      if (cloudAccountId.current !== accountId || result.user?.id !== accountId)
+        throw new Error("Your account changed. Sign in again to edit this profile.");
+      setAccountName(result.user.name);
+      setAccountRole(result.user.role);
+      setProfileName(result.user.name);
+      if (studentWorkspace && result.user.role === "student") {
+        // The account update and workspace revision are independent. Preserve
+        // all current study data and let the existing serialized queue sync it.
+        changeData((previous) => ({ ...previous, name: result.user.name, target }));
+        showToast(cloudBlocked.current
+          ? "Account name saved. Your workspace profile still needs sync recovery."
+          : "Account name saved. Your SAT goal and workspace profile are syncing.");
+      } else showToast("Account name saved.");
+    } catch (error) {
+      setProfileConflict(error instanceof ApiError && error.status === 409);
+      setProfileError(error instanceof Error ? error.message : "Could not save your profile.");
+    } finally {
+      profileLock.current = false;
+      setProfileBusy(false);
+    }
   };
   const restoreDailyBackup=async(date:string,expectedBackupRevision:string):Promise<void>=>{
     if(mode!=="cloud" || accountRole!=="student")
       throw Error("Sign in to your private SAT student workspace before restoring.");
-    if(restoreLock.current || saving || cloudRecoveryBusy ||
+    if(profileLock.current || restoreLock.current || saving || cloudRecoveryBusy ||
        cloudBlocked.current || cloudSaveError)
       throw Error("Finish syncing or resolving your cloud changes before restoring. Export any unsaved work first.");
     if(data?.activeExam)
@@ -415,6 +495,7 @@ export function useWorkspace({
     const startingData=data;
     restoreLock.current=true;
     setRestoreBusy(true);
+    let restoreAttempted=false;
     try {
       // Drain any previously queued writes; never race recovery with this
       // browser's own pending autosave pipeline.
@@ -422,6 +503,7 @@ export function useWorkspace({
       if(cloudBlocked.current || latestCloudData.current!==startingData ||
          revisionRef.current!==expectedRevision)
         throw Error("Your workspace changed during recovery. Review the newest data before trying again.");
+      restoreAttempted=true;
       const result=await req<{data:Data;revision:string;restoredDate:string}>(
         "/api/workspace/backups","POST",{date,expectedRevision,expectedBackupRevision},
       );
@@ -430,7 +512,7 @@ export function useWorkspace({
       revisionRef.current=result.revision;
       cloudSkip.current=true; // The server has already committed this exact snapshot.
       setData(result.data);
-      setProfileName(result.data.name);
+      setProfileName(accountName || result.data.name);
       setProfileTarget(String(result.data.target));
       setCloudSaveError(null);
       setCloudConflict(null);
@@ -446,34 +528,64 @@ export function useWorkspace({
       }
       throw e;
     }finally{
+      // A response can be lost after archive writes succeeded. Re-read the
+      // authoritative history even when the overall restore did not confirm.
+      if(restoreAttempted)setHistoryRevision(value=>value+1);
       restoreLock.current=false;
       setRestoreBusy(false);
     }
   };
   const loadBackup = async (file: File | undefined) => {
     if (!file) return;
+    let archiveAttempted=false;
     try {
+      if(profileLock.current)
+        throw Error("Finish your account profile update before importing a backup.");
       if(restoreLock.current)
         throw Error("Finish restoring your daily snapshot before importing another backup.");
       if (mode === "cloud" && cloudBlocked.current)
         throw Error("Resolve your cloud sync conflict before importing another backup. Export your unsaved copy first.");
-      if (file.size > 2 * 1024 * 1024)
-        throw Error("Backup is too large (max 2 MiB).");
+      if (file.size > 20 * 1024 * 1024)
+        throw Error("Backup is too large (max 20 MiB).");
       const imported = parseImport(JSON.parse(await file.text()));
       if (!confirm(
         "Replace your saved progress with this backup? This keeps any current unfinished SAT exam, but may replace newer scores and study tasks. Download your current JSON backup first if needed.",
       )) return;
+      if (mode === "cloud" && accountRole === "student" && imported.mockExams?.length) {
+        // Confirm permanent storage before shrinking the recent workspace cache.
+        let batch: NonNullable<Data["mockExams"]> = [];
+        let bytes = 20;
+        for (const result of imported.mockExams) {
+          const size = new TextEncoder().encode(JSON.stringify(result)).length + 1;
+          if (size > 1_900_000) throw Error("An exam result exceeds the safe import size. Keep your original backup.");
+          if (batch.length && (bytes + size > 1_900_000 || batch.length >= 20)) {
+            archiveAttempted=true;
+            await req("/api/exams/history", "POST", { records: batch });
+            batch = []; bytes = 20;
+          }
+          batch.push(result); bytes += size;
+        }
+        if (batch.length) {
+          archiveAttempted=true;
+          await req("/api/exams/history", "POST", { records: batch });
+        }
+        imported.mockExams = pruneMockExamHistory(imported.mockExams);
+      }
       const restored = mode === "cloud"
         ? mergeRestoredWorkspaceKeepingActiveExam(imported,data)
         : imported;
       setData(restored);
-      setProfileName(restored.name);
+      setProfileName(mode === "cloud" ? accountName || restored.name : restored.name);
       setProfileTarget(String(restored.target));
       showToast(mode === "cloud"
         ? "Backup loaded in this browser. Cloud sync is pending—wait for Cloud synced before leaving."
         : "Backup restored successfully.");
     } catch (e) {
       showToast((e as Error).message, true);
+    } finally {
+      // Older imports can leave the same recent-cache IDs. Partial batch
+      // failures can still add durable records, so refresh after any attempt.
+      if(archiveAttempted)setHistoryRevision(value=>value+1);
     }
   };
   return {
@@ -481,6 +593,7 @@ export function useWorkspace({
     cloudEnabled,
     storageProvider,
     accountRole,
+    accountId: cloudAccountId.current,
     accountName,
     data,
     setData,
@@ -503,6 +616,11 @@ export function useWorkspace({
     setProfileName,
     profileTarget,
     setProfileTarget,
+    profileBusy,
+    profileError,
+    profileConflict,
+    refreshProfile,
+    historyRevision,
     changeData,
     signin,
     logout,

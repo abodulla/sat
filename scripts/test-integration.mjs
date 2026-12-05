@@ -4,6 +4,11 @@ import { createServer } from "node:http";
 import { createHash, scryptSync } from "node:crypto";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
+import { startPaymobFixture } from "./fixtures/paymob.mjs";
+import { testBillingIntegration } from "./test-billing-integration.mjs";
+import { testCompletionIntegration } from "./test-completion-integration.mjs";
+import { testCenterIntegration } from "./test-center-integration.mjs";
+import { testProfileIntegration } from "./test-profile-integration.mjs";
 
 // Isolated Redis REST fixture. No production accounts or external services are used.
 const values = new Map();
@@ -27,12 +32,21 @@ const expirations = new Map();
 const staleReads = new Map();
 let failNextWorkspaceWrite = false;
 let failNextExamWrite = false;
+let failNextExamHistoryWrite = false;
 const fixture = createServer(async (req, res) => {
   try {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const commandArgs = JSON.parse(raw);
     const [command, key, value, ...options] = commandArgs;
+    const writeKey = command === "EVAL" ? commandArgs[3] : key;
+    if (failNextExamHistoryWrite && (command === "SET" || command === "EVAL") &&
+        typeof writeKey === "string" && writeKey.includes(":exam-history-result:")) {
+      failNextExamHistoryWrite = false;
+      res.writeHead(503);
+      res.end(JSON.stringify({ error: "Simulated interrupted exam archive" }));
+      return;
+    }
     if (failNextExamWrite && command === "EVAL" &&
       typeof commandArgs[3] === "string" &&
       commandArgs[3].includes(":mock-exam:")) {
@@ -56,6 +70,19 @@ const fixture = createServer(async (req, res) => {
     let result = null;
     switch (command) {
       case "EVAL": {
+        if (commandArgs.length === 5 && String(commandArgs[1]).includes("redis.call('INCR'")) {
+          const [, , numberOfKeys, atomicKey, windowSeconds] = commandArgs;
+          assert.equal(numberOfKeys, 1);
+          if (expirations.has(atomicKey) && expirations.get(atomicKey) <= Date.now()) {
+            values.delete(atomicKey); expirations.delete(atomicKey);
+          }
+          const count = Number(values.get(atomicKey) ?? 0) + 1;
+          values.set(atomicKey, String(count));
+          if (count === 1 || !expirations.has(atomicKey))
+            expirations.set(atomicKey, Date.now() + Number(windowSeconds) * 1000);
+          result = count;
+          break;
+        }
         // Storage compare-and-set Lua contract: script,1,key,expected,next,ttl.
         const [, , numberOfKeys, atomicKey, expectedValue, nextValue, ttl] =
           commandArgs;
@@ -159,10 +186,14 @@ const modelFixture = createServer(async (req,res)=>{
       tools:toolMessages.length,
       progressSnapshot:toolMessages.find(message=>
         message.content?.includes("targetScore"))?.content??null,
+      courseworkSnapshot:toolMessages.find(message=>message.tool_call_id==="read_coursework")?.content??null,
+      studyPlanSnapshot:toolMessages.find(message=>message.tool_call_id==="read_study_plan")?.content??null,
     });
     const message=payload.tool_choice==="required" ?
       {content:null,tool_calls:[{type:"function",id:"read_saved_sat",
-        function:{name:"get_progress_snapshot",arguments:"{}"}}]}:
+        function:{name:"get_progress_snapshot",arguments:"{}"}},
+        {type:"function",id:"read_study_plan",function:{name:"inspect_study_plan",arguments:"{}"}},
+        {type:"function",id:"read_coursework",function:{name:"get_classroom_commitments",arguments:"{}"}}]}:
       payload.tool_choice==="auto" ?
       {content:null,tool_calls:[{type:"function",id:"propose_safe_plan",
         function:{name:"propose_study_plan",arguments:JSON.stringify({tasks:[{
@@ -203,6 +234,7 @@ const emailFixture = createServer(async(req,res)=>{
 });
 emailFixture.listen(0,"127.0.0.1");
 await once(emailFixture,"listening");
+const paymobFixture = await startPaymobFixture();
 
 const reservation = createServer();
 reservation.listen(0, "127.0.0.1");
@@ -235,6 +267,15 @@ const app = spawn(
       SAT_PUBLIC_BASE_URL: base,
       SAT_EMAIL_TEST_MODE: "isolated-http-fixture",
       SAT_EMAIL_FIXTURE_URL: "http://127.0.0.1:"+emailFixture.address().port+"/emails",
+      PAYMOB_ENABLED: "1",
+      PAYMOB_MODE: "test",
+      PAYMOB_INTEGRATION_IDS: "9001",
+      PAYMOB_SECRET_KEY: "",
+      PAYMOB_PUBLIC_KEY: "",
+      PAYMOB_API_KEY: "",
+      PAYMOB_HMAC_SECRET: "",
+      SAT_PAYMOB_TEST_MODE: "isolated-http-fixture",
+      SAT_PAYMOB_FIXTURE_URL: paymobFixture.origin,
       AI_GATEWAY_API_KEY: "",
       BLOB_READ_WRITE_TOKEN: "",
       BLOB_STORE_ID: "",
@@ -950,7 +991,7 @@ try {
     },
   });
   assert.deepEqual(studentAgent.steps.map(item=>item.tool),[
-    "get_progress_snapshot","propose_study_plan",
+    "get_progress_snapshot","inspect_study_plan","get_classroom_commitments","propose_study_plan",
   ]);
   assert.equal(studentAgent.proposedTasks.length,1);
   assert.match(studentAgent.message,/Approve the drafted task/);
@@ -960,6 +1001,9 @@ try {
     modelRequests[studentAgentCallsBefore+1].progressSnapshot);
   assert.equal(studentToolResult.targetScore,1450,
     "Agent tool reads the signed-in learner's saved target, not forged browser data.");
+  const initialCoursework = JSON.parse(modelRequests[studentAgentCallsBefore+1].courseworkSnapshot);
+  assert.equal(initialCoursework.available, true);
+  assert.deepEqual(initialCoursework.commitments, []);
   assert.ok(!JSON.stringify(modelRequests.slice(studentAgentCallsBefore))
     .includes("Forged learner"));
   assert.deepEqual(await request("/api/workspace",{user:"student"}),agentBefore,
@@ -972,6 +1016,7 @@ try {
     modelRequests[teacherAgentCallsBefore+1].progressSnapshot);
   assert.equal(teacherToolResult.targetScore,1400,
     "Separate accounts must expose only their own progress to the model.");
+  assert.equal(JSON.parse(modelRequests[teacherAgentCallsBefore+1].courseworkSnapshot).available, false);
   assert.equal((await request("/api/workspace",{user:"teacher"})).data.name,
     "Teacher One Private");
 
@@ -1400,7 +1445,8 @@ try {
   assert.equal(emailMessages.length,beforeParentInvite+1);
   assert.deepEqual(emailMessages.at(-1).to,["student@example.test"]);
   assert.match(emailMessages.at(-1).subject,/parent requested SAT progress access/i);
-  assert.match(emailMessages.at(-1).text,/No progress access is granted until you approve/);
+  assert.match(emailMessages.at(-1).text,/No access is granted until you approve/);
+  assert.match(emailMessages.at(-1).text,/Assignment details are shared only if you separately allow them/);
   let parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});
   assert.equal(parentLinks.links[0].status,"pending");
   assert.equal(parentLinks.links[0].progress,undefined);
@@ -1456,7 +1502,8 @@ try {
   assert.equal(emailMessages.length,beforeCenterInvite+1);
   assert.deepEqual(emailMessages.at(-1).to,["teacher@example.test"]);
   assert.match(emailMessages.at(-1).subject,/learning center requested access/i);
-  assert.match(emailMessages.at(-1).text,/No classroom access is granted until you approve/);
+  assert.match(emailMessages.at(-1).text,/No access is granted until you approve/);
+  assert.match(emailMessages.at(-1).text,/aggregate classroom summaries/);
   let centerLinks=await request("/api/consent-links?kind=center",{user:"center"});
   assert.equal(centerLinks.links[0].status,"pending");
   assert.equal(centerLinks.links[0].classrooms,undefined);
@@ -2591,11 +2638,22 @@ try {
       failNextExamWrite=true;
       await examCall("POST",{
         action:"submit",moduleIndex,answers:submittedAnswers,
-      },400);
+      },503);
       const afterOutage=await examCall("GET");
       assert.equal(afterOutage.moduleIndex,moduleIndex,
         "Failed storage must not advance or falsely finalize an exam.");
       assert.equal(afterOutage.module.answers[lateQuestion],0);
+      failNextExamHistoryWrite = true;
+      await examCall("POST", { action: "submit", moduleIndex, answers: submittedAnswers }, 503);
+      const terminal = JSON.parse(values.get(key));
+      assert.ok(terminal.result, "The terminal session remains durable after its archive write fails.");
+      assert.equal(expirations.has(key), false, "A completed session cannot expire before archive recovery.");
+      assert.deepEqual(JSON.parse(values.get(storagePrefix + "exam-completion-pending:" + student.user.id)), [examId]);
+      terminal.expiresAt = Date.now() - 2 * 86400000;
+      values.set(key, JSON.stringify(terminal));
+      const recoveredHistory = await request("/api/exams/history", { user: "student" });
+      assert.ok(recoveredHistory.records.some(result => result.id === examId), "Account history recovers a completed exam after the active-session deadline without a browser token.");
+      assert.equal((await examCall("GET")).result.id, examId, "The owned completed exam can still be opened after its active deadline.");
     }
     exam = await examCall("POST", {
       action: "submit",
@@ -2845,7 +2903,29 @@ try {
     .room.submissions.filter(item=>item.assignmentId===timedId).length,1,
     "Teacher sees only one committed grade after retries.");
 
+  const completionFixtures = await testCompletionIntegration({
+    request, registerAccount, values, expirations, storagePrefix, emailMessages,
+    student, room, examResult: exam.result,
+  });
+  const billingFixtures = await testBillingIntegration({ request, registerAccount, paymob: paymobFixture, base });
+  const centerFixtures = await testCenterIntegration({ request, registerAccount, legacyRoomId: room.id });
+  await testProfileIntegration({ request, values, storagePrefix });
+  const courseworkCallsBefore = modelRequests.length;
+  await request("/api/agent", { method: "POST", user: "managed-student", body: { goal: "Plan study around my classroom sessions" } });
+  const sharedCoursework = JSON.parse(modelRequests[courseworkCallsBefore+1].courseworkSnapshot);
+  assert.equal(sharedCoursework.available, true);
+  assert.ok(sharedCoursework.commitments.some(item => item.roomId === centerFixtures.roomId && item.title === "Managed SAT workshop"));
+  assert.doesNotMatch(JSON.stringify(sharedCoursework), /Private instructor attendance note|explanation|correctAnswer|passwordHash/);
+
   if (process.env.SAT_BROWSER_TESTS === "1") {
+    const { runCenterCompletionBrowser } = await import("./test-center-completion-browser.mjs");
+    await runCenterCompletionBrowser({ base, centerCookie: cookieJars.get("managed-center"), instructorCookie: cookieJars.get("managed-teacher"), studentCookie: cookieJars.get("managed-student"), roomName: centerFixtures.roomName, joinCode: centerFixtures.joinCode });
+    const { runStudentCompletionBrowser } = await import("./test-student-completion-browser.mjs");
+    await runStudentCompletionBrowser({ base, studentCookie: cookieJars.get("managed-student"), instructorCookie: cookieJars.get("managed-teacher"), historyCookie: cookieJars.get("history-student"), studentId: centerFixtures.learner.user.id });
+    const giftBrowserParentName = "Gift Browser Parent";
+    await registerAccount("billing-browser-parent", { name: giftBrowserParentName, email: "billing-browser-parent@example.test", password: "billing-browser-parent-password", role: "parent", preferredExam: "sat" });
+    const { runBillingBrowser } = await import("./test-billing-browser.mjs");
+    await runBillingBrowser({ base, studentCookie: cookieJars.get("billing-student"), parentCookie: cookieJars.get("billing-browser-parent"), adminCookie: cookieJars.get("admin"), paymob: paymobFixture, studentEmail: "billing-student@example.test", parentName: giftBrowserParentName });
     // An isolated learner takes the whole enrollment -> quiz -> feedback
     // journey in Chromium. Production and real students are never accessed.
     // A separate private account performs a true historical restore drill.
@@ -3032,4 +3112,5 @@ try {
   await new Promise((resolve) => fixture.close(resolve));
   await new Promise((resolve) => modelFixture.close(resolve));
   await new Promise((resolve) => emailFixture.close(resolve));
+  await paymobFixture.close();
 }

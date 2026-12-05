@@ -5,6 +5,7 @@ import { kvCompareAndSet, kvDel, kvGet, kvSet, rateLimited } from "../storage";
 import { hashToken, makePasswordHash } from "./credentials";
 import type { Account } from "./accounts";
 import { ApplicationError } from "../errors";
+import { deliverEmail } from "./email-delivery";
 
 /**
  * A reset token is never stored in clear text, logged, or returned via HTTP.
@@ -45,33 +46,27 @@ function emailProvider() {
   return {apiKey, from, origin: url.origin};
 }
 
-async function sendRecoveryMail(email: string, url: string, provider: ReturnType<typeof emailProvider>) {
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${provider.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: provider.from,
-      to: [email],
+async function sendRecoveryMail(
+  email: string,
+  url: string,
+  provider: ReturnType<typeof emailProvider>,
+) {
+  await deliverEmail(
+    { ...provider, endpoint: "https://api.resend.com/emails" },
+    {
+      to: email,
       subject: "Reset your SAT Studio password",
       html: `<p>A password reset was requested for your SAT Studio account.</p>
-        <p><a href="${url.replaceAll("&","&amp;")}">Reset your password</a></p>
+        <p><a href="${url.replaceAll("&", "&amp;")}">Reset your password</a></p>
         <p>This link expires in 15 minutes and can only be used once.</p>
         <p>If you did not request this, you can ignore this message.</p>`,
       text: `A password reset was requested for your SAT Studio account.
 Reset your password: ${url}
 This link expires in 15 minutes and can only be used once.
 If you did not request this, ignore this message.`,
-    }),
-    cache: "no-store",
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) {
-    // Never log response bodies: providers may echo account addresses.
-    throw new ApplicationError("We couldn't deliver the recovery email. Try again later.", 503);
-  }
+    },
+    "password-reset",
+  );
 }
 
 export async function requestPasswordReset(emailInput: unknown, ip: string) {

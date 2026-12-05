@@ -13,7 +13,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return fail("Request verification failed.", 403);
   const address = req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (await isMockExamRequestLimited(address)) return fail("Too many requests. Try again later.",429);
+  if (await isMockExamRequestLimited(address, "numeric-public:" + address)) return fail("Too many requests. Try again later.",429);
   try {
     const data = await body(req);
     if (!Array.isArray(data.responses) || data.responses.length !== mathInputQuestions.length)

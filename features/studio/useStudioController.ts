@@ -1,4 +1,6 @@
 "use client";
+import { useExamHistory } from "@/features/exams/useExamHistory";
+import { isBillingOrderId } from "@/lib/domain/billing";
 import { isRW, startSetup, type Page } from "@/features/studio/model";
 import { dateToday } from "@/lib/client/format";
 import { toggleBookmark, setTaskCompletion } from "@/lib/domain/study";
@@ -69,8 +71,9 @@ export function useStudioController() {
     cloudEnabled,
     storageProvider,
     accountRole,
+    accountId,
     accountName,
-    data,
+    data: workspaceData,
     setData,
     authMode,
     setAuthMode,
@@ -89,6 +92,11 @@ export function useStudioController() {
     setProfileName,
     profileTarget,
     setProfileTarget,
+    profileBusy,
+    profileError,
+    profileConflict,
+    refreshProfile,
+    historyRevision,
     changeData,
     signin,
     logout,
@@ -116,6 +124,20 @@ export function useStudioController() {
       setClassroomFocus(null);
     },
   });
+  const history = useExamHistory(accountId, mode === "cloud" && accountRole === "student", workspaceData?.mockExams, historyRevision);
+  const handledBillingReturn = useRef("");
+  useEffect(() => {
+    if (mode !== "cloud" || !accountId || (accountRole !== "student" && accountRole !== "parent")) return;
+    const orderId = new URL(window.location.href).searchParams.get("billingOrder");
+    if (!isBillingOrderId(orderId) || handledBillingReturn.current === `${accountId}:${orderId}`) return;
+    handledBillingReturn.current = `${accountId}:${orderId}`;
+    setPage("billing");
+    setMobileOpen(false);
+    // Only our persisted order is read. Provider redirect flags never grant access.
+  }, [accountId, accountRole, mode]);
+  const data = useMemo(() => workspaceData && history.records.length
+    ? { ...workspaceData, mockExams: history.records } : workspaceData,
+  [workspaceData, history.records]);
   const {
     practice,
     setPractice,
@@ -320,8 +342,9 @@ export function useStudioController() {
       (bookmark) => bookmark.question.id === question.id,
     );
     try {
-      const next = toggleBookmark(data, question);
-      changeData(() => next);
+      // Work on the bounded workspace; archived review data is read-only.
+      toggleBookmark(data, question); // Validate before scheduling the updater.
+      changeData(previous => toggleBookmark(previous, question));
       showToast(
         alreadySaved
           ? "Question removed from saved questions."
@@ -346,6 +369,9 @@ export function useStudioController() {
     tagMistake,
     mode,
     data,
+    examHistoryLoading: history.loading,
+    examHistoryError: history.error,
+    retryExamHistory: history.retry,
     authMode,
     setAuthMode,
     onboardingRole,
@@ -366,6 +392,7 @@ export function useStudioController() {
     total,
     gap,
     accountRole,
+    accountId,
     accountName,
     logout,
     saving,
@@ -409,6 +436,10 @@ export function useStudioController() {
     setTutorQuestion,
     tutorQuestion,
     updateProfile,
+    profileBusy,
+    profileError,
+    profileConflict,
+    refreshProfile,
     profileName,
     setProfileName,
     profileTarget,

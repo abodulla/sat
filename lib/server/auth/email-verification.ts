@@ -4,6 +4,7 @@ import { kvCompareAndSet, kvDel, kvGet, kvSet, rateLimited } from "../storage";
 import { hashToken } from "./credentials";
 import type { Account } from "./accounts";
 import { ApplicationError } from "../errors";
+import { deliverEmail } from "./email-delivery";
 
 const VERIFY_TTL_SECONDS = 60 * 60 * 24;
 type VerificationRecord = {
@@ -75,46 +76,21 @@ async function deliverVerification(
   const link = new URL("/",provider.origin);
   link.searchParams.set("entry","verify");
   link.hash = new URLSearchParams({token}).toString();
-  let failureStatus: number | undefined;
-  let failureType = "unknown";
   try {
-    const response = await fetch(provider.endpoint,{
-      method:"POST",
-      headers:{
-        Authorization:"Bearer "+provider.apiKey,
-        "Content-Type":"application/json",
-      },
-      body:JSON.stringify({
-        from:provider.from,
-        to:[account.email],
-        subject:"Verify your SAT Studio email",
-        html:`<p>Confirm that this email belongs to your SAT Studio account.</p>
-          <p><a href="${link.toString().replaceAll("&","&amp;")}">Verify email address</a></p>
+    await deliverEmail(
+      provider,
+      {
+        to: account.email,
+        subject: "Verify your SAT Studio email",
+        html: `<p>Confirm that this email belongs to your SAT Studio account.</p>
+          <p><a href="${link.toString().replaceAll("&", "&amp;")}">Verify email address</a></p>
           <p>This one-time link expires in 24 hours. If you did not create this account, ignore this message.</p>`,
-        text:`Confirm your SAT Studio email address: ${link.toString()}
+        text: `Confirm your SAT Studio email address: ${link.toString()}
 This one-time link expires in 24 hours. If you did not create this account, ignore this message.`,
-      }),
-      cache:"no-store",
-      signal:AbortSignal.timeout(8000),
-    });
-    if (!response.ok) {
-      failureStatus = response.status;
-      try {
-        const details = await response.json() as { name?: unknown };
-        if (typeof details.name === "string") failureType = details.name.slice(0,80);
-      } catch {
-        failureType = "unreadable_provider_response";
-      }
-      throw Error("Email provider rejected the request.");
-    }
-  } catch (error) {
-    if (error instanceof Error && error.name !== "Error") {
-      failureType = error.name.slice(0,80);
-    }
-    console.warn("Verification email delivery failed.", {
-      providerStatus: failureStatus ?? null,
-      providerErrorType: failureType,
-    });
+      },
+      "verification",
+    );
+  } catch {
     await kvDel(key);
     throw new ApplicationError("Your account was created, but we couldn't deliver the verification email. Try resending the link.",503);
   }
@@ -192,18 +168,18 @@ export async function sendPlatformEmail(input:{
   if(await rateLimited("platform-mail-ip:"+hashToken(ip),30,3600)||
      await rateLimited("platform-mail-address:"+hashToken(to),5,3600))
     throw new ApplicationError("Email delivery is rate limited.",429);
-  const response=await fetch(provider.endpoint,{
-    method:"POST",
-    headers:{
-      Authorization:"Bearer "+provider.apiKey,
-      "Content-Type":"application/json",
-    },
-    body:JSON.stringify({
-      from:provider.from,to:[to],subject:input.subject,
-      text:input.text,html:input.html,
-    }),
-    cache:"no-store",
-    signal:AbortSignal.timeout(8000),
-  });
-  if(!response.ok)throw new ApplicationError("Email delivery failed.",503);
+  try {
+    await deliverEmail(
+      provider,
+      {
+        to,
+        subject: input.subject,
+        text: input.text,
+        html: input.html,
+      },
+      "invitation",
+    );
+  } catch {
+    throw new ApplicationError("Email delivery failed.", 503);
+  }
 }

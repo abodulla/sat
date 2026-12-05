@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
 import { body, fail, json, sameOrigin } from "@/lib/http";
+import { ExamCompletionUnavailableError } from "@/lib/server/exam-completion-store";
 import {
   getMockExam,
   updateMockExam,
@@ -20,14 +21,14 @@ export async function GET(req: NextRequest, { params }: Context) {
       req.headers.get("x-real-ip") ||
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       "unknown";
-    if (await isMockExamRequestLimited(address))
+    if (await isMockExamRequestLimited(address, user.id))
       return fail("Too many exam requests. Please try again later.", 429);
     const { id } = await params;
     return json(await getMockExam(id, req.headers.get("x-exam-token") ?? "", user.id));
   } catch (error) {
     return fail(
       error instanceof Error ? error.message : "Mock exam is unavailable.",
-      error instanceof MockExamOverloadError ? 429 : 404,
+      error instanceof ExamCompletionUnavailableError ? 503 : error instanceof MockExamOverloadError ? 429 : 404,
     );
   }
 }
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest, { params }: Context) {
       req.headers.get("x-real-ip") ||
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       "unknown";
-    if (await isMockExamRequestLimited(address))
+    if (await isMockExamRequestLimited(address, user.id))
       return fail("Too many exam requests. Please try again later.", 429);
     const { id } = await params;
     return json(
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest, { params }: Context) {
   } catch (error) {
     return fail(
       error instanceof Error ? error.message : "Unable to save exam.",
-      error instanceof MockExamOverloadError ? 429 :
+      error instanceof ExamCompletionUnavailableError ? 503 : error instanceof MockExamOverloadError ? 429 :
       error instanceof MockExamUnavailableError ? 404 : 400,
     );
   }

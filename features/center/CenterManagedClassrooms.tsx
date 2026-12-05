@@ -1,0 +1,364 @@
+"use client";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ApiError, request } from "@/lib/client/api";
+import type { ConsentLink } from "@/features/connections/types";
+import type {
+  CenterProposalView,
+  ManagedClassroomView,
+} from "@/lib/domain/center-management";
+import { ManagedClassroomDetails } from "./ManagedClassroomDetails";
+
+export function CenterManagedClassrooms({
+  instructors,
+  onToast,
+}: {
+  instructors: ConsentLink[];
+  onToast: (message: string, error?: boolean) => void;
+}) {
+  const [proposals, setProposals] = useState<CenterProposalView[]>([]);
+  const [version, setVersion] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [roomError, setRoomError] = useState("");
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [instructorId, setInstructorId] = useState("");
+  const [selectedId, setSelectedId] = useState("");
+  const [room, setRoom] = useState<ManagedClassroomView | null>(null);
+  const [stale, setStale] = useState(false);
+  const requestId = useRef<string | null>(null);
+  const actionInFlight = useRef(false);
+  const availableInstructorId = instructors.some(
+    (item) => item.id === instructorId,
+  )
+    ? instructorId
+    : (instructors[0]?.id ?? "");
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (!stale && document.visibilityState === "visible")
+        setVersion((value) => value + 1);
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [stale]);
+  useEffect(() => {
+    if (busy) return;
+    let active = true;
+    setLoading(true);
+    void request<{ proposals: CenterProposalView[] }>("/api/center/classrooms")
+      .then((result) => {
+        if (active) {
+          setProposals(result.proposals);
+          setError("");
+        }
+      })
+      .catch((reason) => {
+        if (active) {
+          setProposals([]);
+          setError(
+            reason instanceof Error
+              ? reason.message
+              : "Managed classrooms are unavailable.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [version, busy]);
+  useEffect(() => {
+    if (busy) return;
+    let active = true;
+    setRoom((previous) => (previous?.id === selectedId ? previous : null));
+    setRoomError("");
+    if (selectedId)
+      void request<{ classroom: ManagedClassroomView }>(
+        "/api/center/classrooms/" + selectedId,
+      )
+        .then((result) => {
+          if (active) {
+            setRoom(result.classroom);
+            setRoomError("");
+          }
+        })
+        .catch((reason) => {
+          if (active) {
+            setRoom(null);
+            setRoomError(
+              reason instanceof Error
+                ? reason.message
+                : "Classroom access is unavailable.",
+            );
+          }
+        });
+    return () => {
+      active = false;
+    };
+  }, [selectedId, version, busy]);
+  const refresh = () => {
+    setStale(false);
+    setVersion((value) => value + 1);
+  };
+  async function propose(event: FormEvent) {
+    event.preventDefault();
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
+    setBusy(true);
+    try {
+      requestId.current ??= crypto.randomUUID();
+      await request("/api/center/classrooms", "POST", {
+        action: "propose",
+        idempotencyKey: requestId.current,
+        instructorId: availableInstructorId,
+        name,
+        description,
+      });
+      onToast(
+        "Classroom proposed. The instructor must approve management before it is created.",
+      );
+      requestId.current = null;
+      setName("");
+      setDescription("");
+      refresh();
+    } catch (reason) {
+      onToast(
+        reason instanceof Error
+          ? reason.message
+          : "Could not propose the classroom.",
+        true,
+      );
+    } finally {
+      actionInFlight.current = false;
+      setBusy(false);
+    }
+  }
+  async function withdraw(item: CenterProposalView) {
+    if (
+      actionInFlight.current ||
+      !window.confirm("Withdraw this pending classroom proposal?")
+    )
+      return;
+    actionInFlight.current = true;
+    setBusy(true);
+    try {
+      await request("/api/center/classrooms", "POST", {
+        action: "withdraw",
+        proposalId: item.id,
+      });
+      onToast("Classroom proposal withdrawn.");
+      refresh();
+    } catch (reason) {
+      onToast(
+        reason instanceof Error
+          ? reason.message
+          : "Could not withdraw the proposal.",
+        true,
+      );
+    } finally {
+      actionInFlight.current = false;
+      setBusy(false);
+    }
+  }
+  async function save(
+    payload: Record<string, unknown>,
+    expectedRevision?: string,
+  ) {
+    if (actionInFlight.current || stale || !room) return false;
+    actionInFlight.current = true;
+    setBusy(true);
+    try {
+      const result = await request<{ classroom: ManagedClassroomView }>(
+        "/api/center/classrooms/" + room.id,
+        "POST",
+        { ...payload, expectedRevision: expectedRevision ?? room.revision },
+      );
+      setRoom(result.classroom);
+      onToast("Classroom records saved.");
+      return true;
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 403) {
+        setRoom(null);
+        setRoomError(reason.message);
+      } else if (!(reason instanceof ApiError) || reason.status !== 400)
+        setStale(true);
+      onToast(
+        reason instanceof Error
+          ? reason.message
+          : "Could not save the classroom records.",
+        true,
+      );
+      return false;
+    } finally {
+      actionInFlight.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <section className="card family-insight">
+        <div className="role-operation-section-head">
+          <div>
+            <h3>Center-managed classrooms</h3>
+            <p>
+              Propose a new class for a connected instructor. Each class needs
+              separate instructor approval for enrollment, scheduling and
+              attendance management.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn secondary"
+            disabled={busy || loading}
+            onClick={refresh}
+          >
+            Refresh managed classes
+          </button>
+        </div>
+        {error && (
+          <p className="dash-warning" role="alert">
+            {error}
+          </p>
+        )}
+        <form onSubmit={propose} className="role-operation-cards">
+          <label className="field">
+            <span>Responsible instructor</span>
+            <select
+              required
+              disabled={busy || !instructors.length}
+              value={availableInstructorId}
+              onChange={(event) => {
+                setInstructorId(event.target.value);
+                requestId.current = null;
+              }}
+            >
+              {!instructors.length && (
+                <option value="">Connect an instructor first</option>
+              )}
+              {instructors.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name ?? item.email}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>New classroom name</span>
+            <input
+              required
+              minLength={3}
+              maxLength={85}
+              disabled={busy}
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                requestId.current = null;
+              }}
+            />
+          </label>
+          <label className="field">
+            <span>Classroom description</span>
+            <textarea
+              maxLength={500}
+              disabled={busy}
+              value={description}
+              onChange={(event) => {
+                setDescription(event.target.value);
+                requestId.current = null;
+              }}
+            />
+          </label>
+          <button
+            type="submit"
+            className="btn primary"
+            disabled={busy || !instructors.length}
+          >
+            Propose managed classroom
+          </button>
+        </form>
+        {loading && <p role="status">Loading institutional classrooms…</p>}
+        <div className="role-operation-cards">
+          {!loading &&
+            proposals.map((item) => (
+              <article className="card consent-link-card" key={item.id}>
+                <h4>{item.name}</h4>
+                <p>
+                  {item.instructorName} · {item.status}
+                  {item.management
+                    ? " · Management " + item.management.status
+                    : ""}
+                </p>
+                {item.status === "pending" && (
+                  <button
+                    type="button"
+                    className="btn secondary small"
+                    disabled={busy}
+                    onClick={() => void withdraw(item)}
+                  >
+                    Withdraw classroom proposal
+                  </button>
+                )}
+                {item.status === "approved" &&
+                  item.management?.status === "active" &&
+                  item.connectionApproved && (
+                    <button
+                      type="button"
+                      className="btn primary small"
+                      disabled={busy}
+                      onClick={() => {
+                        setSelectedId(item.id);
+                        setStale(false);
+                        setVersion((value) => value + 1);
+                      }}
+                    >
+                      Manage classroom
+                    </button>
+                  )}
+                {!item.connectionApproved && (
+                  <p className="muted">
+                    The instructor connection is inactive. Classroom management
+                    is unavailable.
+                  </p>
+                )}
+                {item.status === "approved" && !item.management && (
+                  <p className="muted">
+                    The instructor can finish interrupted classroom setup from
+                    Center Invitations.
+                  </p>
+                )}
+                {item.management?.status === "revoked" && (
+                  <p className="muted">
+                    Management access has been revoked. The instructor retains
+                    the classroom and student records.
+                  </p>
+                )}
+              </article>
+            ))}
+        </div>
+        {!loading && !proposals.length && (
+          <p className="muted">
+            No managed classrooms proposed yet. Existing shared classrooms
+            remain unchanged.
+          </p>
+        )}
+      </section>
+      {roomError && (
+        <p className="dash-warning" role="alert">
+          {roomError}
+        </p>
+      )}
+      {room && (
+        <ManagedClassroomDetails
+          key={room.id}
+          room={room}
+          busy={busy}
+          stale={stale}
+          onSave={save}
+          onRefresh={refresh}
+        />
+      )}
+    </>
+  );
+}

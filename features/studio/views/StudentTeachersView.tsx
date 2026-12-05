@@ -15,6 +15,7 @@ import {
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 import type { RoomSummary } from "@/features/classrooms/types";
 import type { Page } from "@/features/studio/model";
+import { requestClassroomEnrollment } from "@/lib/client/classroom-join";
 
 type Props = {
   openClassroom: (id: string) => void;
@@ -68,14 +69,16 @@ export function StudentTeachersView({
     if (!joinCode.trim()) return;
     setJoining(true);
     try {
-      const res = await fetch("/api/classrooms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "join", code: joinCode.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Join request failed.");
-      onToast("Joined classroom successfully!");
+      const result = await requestClassroomEnrollment(
+        joinCode.trim().replace(/[\s-]/g, "").toUpperCase(),
+        (message) => window.confirm(message),
+      );
+      if (!result) return;
+      onToast(
+        result.status === "approved"
+          ? "This classroom is already approved for your account."
+          : "Enrollment requested. Awaiting classroom approval.",
+      );
       setJoinCode("");
       loadData();
     } catch (err) {
@@ -154,8 +157,7 @@ export function StudentTeachersView({
             marginBottom: 14,
           }}
         >
-          Enter the 6-character classroom code provided by your instructor to
-          enroll.
+          Enter your instructor's 10-character classroom code to request enrollment.
         </p>
         <form
           onSubmit={handleJoin}
@@ -163,7 +165,8 @@ export function StudentTeachersView({
         >
           <input
             type="text"
-            placeholder="e.g. SAT101"
+            placeholder="e.g. A1B2C3D4E5"
+            aria-label="10-character classroom join code"
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
             maxLength={12}

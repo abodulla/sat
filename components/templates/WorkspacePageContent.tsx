@@ -10,6 +10,8 @@ import { InstructorDashboard } from "@/features/dashboard/InstructorDashboard";
 import { StudentDashboard } from "@/features/dashboard/StudentDashboard";
 import { AdminUsersPanel } from "@/features/admin/AdminUsersPanel";
 import { AdminOperationsPage } from "@/features/admin/AdminOperationsPage";
+import { AdminBillingPanel } from "@/features/admin/AdminBillingPanel";
+import { BillingWorkspace } from "@/features/billing/BillingWorkspace";
 import { ClassroomWorkspacePage } from "@/features/classrooms/ClassroomWorkspacePage";
 import { TeacherQuestionBankPage } from "@/features/classrooms/TeacherQuestionBankPage";
 import { IncomingConnections } from "@/features/connections/IncomingConnections";
@@ -59,6 +61,16 @@ export function WorkspacePageContent({
 
   return (
     <main id="workspace-main-content" className="content" tabIndex={-1}>
+      {accountRole === "student" && controller.examHistoryError && (
+        <section className="card" role="alert" aria-label="Saved exam history needs attention">
+          <strong>Some saved exam history could not be loaded</strong>
+          <p className="muted">{controller.examHistoryError} Recent workspace results are still available.</p>
+          <button className="btn secondary" type="button" onClick={controller.retryExamHistory}>Retry exam history</button>
+        </section>
+      )}
+      {accountRole === "student" && controller.examHistoryLoading && (
+        <p className="muted" role="status">Loading saved exam history and learning progress…</p>
+      )}
       {mode === "cloud" && cloudSaveError && !cloudConflict && (
         <section
           className="card"
@@ -158,6 +170,16 @@ export function WorkspacePageContent({
       )}
       {accountRole === "admin" && page === "admin-integrations" && (
         <AdminOperationsPage screen="integrations" />
+      )}
+      {accountRole === "admin" && page === "admin-billing" && <AdminBillingPanel />}
+      {page === "billing" && (accountRole === "student" || accountRole === "parent") && (
+        mode === "cloud" ? <BillingWorkspace
+          key={controller.accountId ?? accountRole}
+          accountId={controller.accountId ?? ""}
+          role={accountRole}
+          accountName={controller.accountName}
+          onOpenConnections={() => navigate(accountRole === "parent" ? "parent-children" : "student-parent-access")}
+        /> : <section className="card"><h2>Plans & billing</h2><p className="muted">Sign in to your SAT Studio account to view available plans and payment history.</p></section>
       )}
 
       {/* INSTRUCTOR WORKSPACE */}
@@ -434,6 +456,9 @@ export function WorkspacePageContent({
       {page === "calendar" && (
         <CalendarPanel
           data={data}
+          mode={mode}
+          onOpenClassroom={controller.openClassroom}
+          onOpenPlanner={() => navigate("plan")}
           onChange={controller.changeData}
           onToast={controller.showToast}
           onFocus={controller.focusPractice}

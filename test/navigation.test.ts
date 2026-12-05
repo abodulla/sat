@@ -73,6 +73,7 @@ test("independent role dashboards use SAT-only menus", () => {
     "admin-backups",
     "admin-analytics",
     "admin-integrations",
+    "admin-billing",
     "settings",
   ]);
 
@@ -133,6 +134,7 @@ test("parent and center navigation remains isolated and useful", () => {
     "parent-assignments",
     "parent-notifications",
     "parent-requests",
+    "billing",
     "settings",
   ]);
   assert.deepEqual(pages("center"), [
@@ -268,7 +270,7 @@ test("every administrator-only destination is exclusive to administrator account
     .flatMap((group) => group.items.map((item) => item.id))
     .filter((page) => page.startsWith("admin-"));
 
-  assert.equal(adminOnlyPages.length, 13);
+  assert.equal(adminOnlyPages.length, 14);
   for (const page of adminOnlyPages) {
     assert.equal(mayOpenPage("admin", page), true, `Administrator must access ${page}`);
     for (const role of roles) {

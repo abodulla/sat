@@ -215,6 +215,15 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
               .waitFor();
             await main.locator("h2:visible, h3:visible").first().waitFor();
             await checkWidth(page, `${role} ${label} ${device} ${theme}`);
+            if (
+              role === "student" &&
+              label === "Mistake-to-Mastery" &&
+              device === "mobile"
+            ) {
+              await page.setViewportSize({ ...sizes.mobile, width: 320 });
+              await checkWidth(page, `${role} ${label} at 320px ${theme}`);
+              await page.setViewportSize(sizes.mobile);
+            }
           }
           await openDrawer(page);
           await sidebar

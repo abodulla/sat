@@ -358,6 +358,19 @@
   color:#63718c;
   margin-top:20px;
 }
+.hybrid-auth .hybrid-auth-local-mail p {
+  margin:8px 0;
+  color:inherit;
+  font-size:inherit;
+}
+.hybrid-auth .hybrid-auth-local-mail > code {
+  display:block;
+  padding:9px 10px;
+  border-radius:6px;
+  background:#fff;
+  overflow-wrap:anywhere;
+  white-space:normal;
+}
 .hybrid-auth .auth-footnote {
   font-size:10px;
   line-height:1.65;

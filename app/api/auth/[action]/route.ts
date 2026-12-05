@@ -10,8 +10,13 @@ import {
 import { getWorkspaceVersioned } from "@/lib/server/workspaces";
 import { authenticate } from "@/lib/server/auth/service";
 import { ApplicationError } from "@/lib/server/errors";
-import { confirmEmailVerification, resendEmailVerification } from "@/lib/server/auth/email-verification";
+import {
+  confirmEmailVerification,
+  resendEmailVerification,
+} from "@/lib/server/auth/email-verification";
 import { body, fail, json, sameOrigin } from "@/lib/http";
+import { emailRequestContext } from "@/lib/server/auth/email-policy";
+import { emailDeliveryForRequest } from "@/lib/server/auth/email-provider";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET(
@@ -22,12 +27,21 @@ export async function GET(
   if (action !== "me") return fail("Not found.", 404);
   try {
     const account = await loggedInAccount();
+    const emailDelivery = emailDeliveryForRequest(emailRequestContext(req));
     return account
       ? json({
           user: publicAccount(account, account.role),
+          emailDelivery,
+          cloudEnabled,
+          storageProvider: cloudProvider,
           ...(await getWorkspaceVersioned(account.id)),
         })
-      : json({ user: null, cloudEnabled, storageProvider:cloudProvider });
+      : json({
+          user: null,
+          cloudEnabled,
+          storageProvider: cloudProvider,
+          emailDelivery,
+        });
   } catch {
     return fail("Could not connect to your cloud workspace.", 503);
   }
@@ -60,19 +74,26 @@ export async function POST(
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       "unknown";
     if (action === "verify-email") {
-      const input=await body(req,1024);
-      return json(await confirmEmailVerification(input.token,ip));
+      const input = await body(req, 1024);
+      return json(await confirmEmailVerification(input.token, ip));
     }
     if (action === "resend-verification") {
-      const input=await body(req,1024);
-      return json(await resendEmailVerification(input.email,ip));
+      const input = await body(req, 1024);
+      return json(
+        await resendEmailVerification(
+          input.email,
+          ip,
+          emailRequestContext(req),
+        ),
+      );
     }
     if (action !== "login" && action !== "register")
-      return fail("Not found.",404);
+      return fail("Not found.", 404);
     const { status, ...result } = await authenticate(
       action,
       await body(req),
       ip,
+      emailRequestContext(req),
     );
     return json(result, status);
   } catch (error) {

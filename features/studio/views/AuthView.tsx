@@ -8,12 +8,13 @@ import {
 import { Toast } from "@/components/ui/StudioUI";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { request } from "@/lib/client/api";
+import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { StudioViewProps } from "../useStudioController";
 
 type AuthProps = Pick<StudioViewProps,
   "authMode" | "setAuthMode" | "onboardingRole" | "setOnboardingRole" |
   "signin" | "authInput" | "setAuthInput" | "authBusy" |
-  "cloudEnabled" | "storageProvider" | "toastMessage"
+  "cloudEnabled" | "storageProvider" | "emailDelivery" | "toastMessage"
 > & {onBackToHome?:()=>void};
 
 type RecoveryFlow = "standard" | "forgot" | "sent" | "reset" | "success" | "verification-sent" | "verified";
@@ -37,9 +38,19 @@ function AuthFeature({icon,title,description}:{
   </div>;
 }
 
+function LocalMailInstructions() {
+  return <div className="hybrid-auth-info hybrid-auth-local-mail">
+    <strong>Open your local development message</strong>
+    <p>In a second terminal in this project, run:</p>
+    <code>npm run mail:local -- --email=you@example.com</code>
+    <p>Replace <code>you@example.com</code> with your account email, then open the
+      link shown in the terminal. This mailbox is private to your development computer.</p>
+  </div>;
+}
+
 export function AuthView({
   authMode,setAuthMode,onboardingRole,setOnboardingRole,signin,
-  authInput,setAuthInput,authBusy,cloudEnabled,storageProvider,toastMessage,
+  authInput,setAuthInput,authBusy,cloudEnabled,storageProvider,emailDelivery,toastMessage,
   onBackToHome,
 }:AuthProps) {
   const [flow,setFlow]=useState<RecoveryFlow>("standard");
@@ -52,6 +63,9 @@ export function AuthView({
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [successDetail,setSuccessDetail]=useState("");
+  const [messageDelivery,setMessageDelivery]=useState<EmailDeliveryMode|null>(null);
+  const localDelivery=(messageDelivery??emailDelivery)==="local-outbox";
+  const mailUnavailable=emailDelivery==="unavailable";
 
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
@@ -87,10 +101,12 @@ export function AuthView({
   function changeMode(next:"login"|"register"){
     setAuthMode(next);setFlow("standard");setSignupStep(0);setError("");setShowPassword(false);
     setSuccessDetail("");
+    setMessageDelivery(null);
   }
   function backToLogin(){
     setFlow("standard");setAuthMode("login");setError("");
     setNewPassword("");setConfirmPassword("");setResetToken("");setSuccessDetail("");
+    setMessageDelivery(null);
   }
   async function resendVerification(){
     if(!emailForReset.trim()){
@@ -99,20 +115,22 @@ export function AuthView({
     }
     setError("");setBusy(true);
     try {
-      const result=await request<{ok:boolean;message:string}>(
+      const result=await request<{ok:boolean;message:string;emailDelivery?:EmailDeliveryMode}>(
         "/api/auth/resend-verification","POST",{email:emailForReset},
       );
       setSuccessDetail(result.message);
+      setMessageDelivery(result.emailDelivery??emailDelivery);
     }catch(e){setError(e instanceof Error?e.message:"Verification email is unavailable.");}
     finally{setBusy(false);}
   }
   async function requestReset(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setError("");setBusy(true);
     try {
-      const result=await request<{ok:boolean;message:string}>(
+      const result=await request<{ok:boolean;message:string;emailDelivery?:EmailDeliveryMode}>(
         "/api/auth/reset-request","POST",{email:emailForReset},
       );
       setSuccessDetail(result.message);
+      setMessageDelivery(result.emailDelivery??emailDelivery);
       setFlow("sent");
     }catch(e){setError(e instanceof Error?e.message:"Recovery email is unavailable.");}
     finally{setBusy(false);}
@@ -141,12 +159,19 @@ export function AuthView({
     if(authInput.password!==confirmPassword){
       setError("Your passwords do not match.");return;
     }
+    if(mailUnavailable){
+      setError("Account creation is unavailable until verification delivery is configured.");return;
+    }
     const result=await signin(event);
     if(result?.verificationRequired){
       setEmailForReset(result.email??authInput.email);
-      setSuccessDetail(result.emailSent
+      setMessageDelivery(result.emailDelivery??emailDelivery);
+      setConfirmPassword("");setShowPassword(false);
+      setSuccessDetail(result.emailDelivery==="local-outbox"&&result.emailSavedLocally
+        ?"Your verification message was saved to the local development mailbox. Open its one-time link to activate your local account. No email was sent."
+        :result.emailSent
         ?"We sent a one-time verification link. Open it to activate your account."
-        :"Your account is pending email verification, but the message was not delivered. You can try resending the link.");
+        :"Your account is pending verification, but the verification message could not be delivered. You can try requesting the link again.");
       setFlow("verification-sent");
     }
   }
@@ -188,7 +213,7 @@ export function AuthView({
 
           {flow==="verification-sent"&&<>
             <div className="hybrid-auth-icon"><Mail size={21}/></div>
-            <h2>Verify your email</h2>
+            <h2>{localDelivery?"Verify your local account":"Verify your email"}</h2>
             <p role="status">{successDetail||"A one-time verification link is required before you can sign in."}</p>
             {!emailForReset&&<div className="field">
               <label htmlFor="verification-email">Email address</label>
@@ -200,10 +225,11 @@ export function AuthView({
               Verification links expire after 24 hours and can be used only once.
               If you did not create this account, you can ignore the message.
             </div>
+            {localDelivery&&<LocalMailInstructions/>}
             {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
             <button type="button" className="btn primary wide" onClick={()=>void resendVerification()}
-              disabled={busy||!cloudEnabled}>
-              {busy?"Sending…":"Resend verification link"} <ArrowRight size={16}/>
+              disabled={busy||!cloudEnabled||mailUnavailable}>
+              {busy?(localDelivery?"Saving…":"Sending…"):"Resend verification link"} <ArrowRight size={16}/>
             </button>
             <button type="button" className="hybrid-auth-text-link" onClick={backToLogin}>
               <ArrowLeft size={15}/> Back to sign in
@@ -220,7 +246,9 @@ export function AuthView({
           {flow==="forgot"&&<>
             <div className="hybrid-auth-icon"><Mail size={21}/></div>
             <h2>Reset your password</h2>
-            <p>Enter the email connected to your SAT Studio account. We'll send a secure, single-use recovery link.</p>
+            <p>{localDelivery
+              ?"Enter the email connected to your local SAT Studio account. A single-use recovery link will be saved to the local development mailbox."
+              :"Enter the email connected to your SAT Studio account. We'll send a secure, single-use recovery link."}</p>
             <form onSubmit={requestReset}>
               <div className="field">
                 <label htmlFor="recovery-email">Email address</label>
@@ -229,8 +257,8 @@ export function AuthView({
                   value={emailForReset} onChange={e=>setEmailForReset(e.target.value)}/>
               </div>
               {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
-              <button className="btn primary wide" disabled={busy||!cloudEnabled}>
-                {busy?"Sending…":"Send recovery link"} <ArrowRight size={16}/>
+              <button className="btn primary wide" disabled={busy||!cloudEnabled||mailUnavailable}>
+                {busy?"Preparing…":localDelivery?"Create recovery link":"Send recovery link"} <ArrowRight size={16}/>
               </button>
             </form>
             <button type="button" className="hybrid-auth-text-link" onClick={backToLogin}>
@@ -240,12 +268,13 @@ export function AuthView({
 
           {flow==="sent"&&<>
             <div className="hybrid-auth-icon is-success"><Mail size={21}/></div>
-            <h2>Check your email</h2>
+            <h2>{localDelivery?"Check your local development mailbox":"Check your email"}</h2>
             <p role="status">{successDetail}</p>
             <div className="hybrid-auth-info">
               Recovery links expire after 15 minutes and can be used only once.
-              Check your spam folder if the message isn't visible.
+              {!localDelivery&&" Check your spam folder if the message isn't visible."}
             </div>
+            {localDelivery&&<LocalMailInstructions/>}
             <button type="button" className="btn primary wide" onClick={backToLogin}>
               Return to sign in <ArrowRight size={16}/>
             </button>
@@ -317,7 +346,7 @@ export function AuthView({
                 </div>
                 {onboardingRole==="instructor"&&<p className="hybrid-auth-info">
                   Your initial account will be a student account. An instructor access request
-                  will be sent to an administrator after registration. Teaching permissions
+                  will be sent to an administrator after you verify your account and sign in. Teaching permissions
                   are not activated until approval.
                 </p>}
               </>}
@@ -371,7 +400,7 @@ export function AuthView({
                   onClick={()=>{setSignupStep(s=>s-1);setError("");}}>
                   <ArrowLeft size={15}/> Previous
                 </button>}
-                <button type="submit" className="btn primary" disabled={authBusy||!cloudEnabled}>
+                <button type="submit" className="btn primary" disabled={authBusy||!cloudEnabled||(signupStep===2&&mailUnavailable)}>
                   {authBusy?"Creating…":signupStep===2?"Create account":"Continue"}
                   <ArrowRight size={16}/>
                 </button>
@@ -414,9 +443,17 @@ export function AuthView({
             </p>
           </>}
 
-          {storageProvider==="local-file-dev"&&flow==="standard"&&
+          {cloudEnabled&&mailUnavailable&&(isSignup||flow==="forgot"||flow==="verification-sent")&&
+            <p className="hybrid-auth-error" role="status">
+              {storageProvider==="local-file-dev"
+                ?"Email delivery is unavailable for this development server. Check the local email settings in docs/LOCAL-DEVELOPMENT.md, then restart the server."
+                :"Verification and recovery email is temporarily unavailable. Please contact the platform administrator."}
+            </p>}
+          {storageProvider==="local-file-dev"&&
             <p className="hybrid-auth-notice" role="status">
-              Local development accounts are enabled. Data is stored on this computer, not in a cloud account.
+              Local accounts and learning records are saved on this computer.
+              {emailDelivery==="local-outbox"&&" Verification and recovery messages stay in the local development mailbox. No email is sent."}
+              {emailDelivery==="resend"&&" Verification and recovery messages use your configured email provider."}
             </p>}
           {!cloudEnabled&&<p className="hybrid-auth-error" role="status">
             Private accounts are unavailable until secure storage is configured.

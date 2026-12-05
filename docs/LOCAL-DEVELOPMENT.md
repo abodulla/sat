@@ -1,4 +1,4 @@
-# Working sign-in when running SAT Studio in VS Code
+# Local accounts, verification and recovery in VS Code
 
 `npm run dev` enables a **real, persistent local development database**
 automatically when no external Redis or private Blob credentials are present.
@@ -9,13 +9,96 @@ The directory is excluded from Git by `.gitignore`.
 ## Test a local SAT student
 
 ```bash
-git checkout dev-dashboard
+git switch dev-v2-dashboard
+git pull --ff-only origin dev-v2-dashboard
 npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Choose **Sign up** and create a **new test account**.
-Then sign out and sign in again. Your records persist across app restarts.
+Open the loopback URL printed by Next.js, normally http://127.0.0.1:3000.
+The development command binds to this computer's loopback interface by default.
+Choose **Sign up** and create a **new test account**. Local accounts still require
+verification before sign-in; registration does not create a session or grant
+instructor or administrator access.
+
+When the app is running in development with its local file database and no
+Resend credentials, verification messages are saved to a **private local mail
+outbox**. No message is sent to an external inbox. The signup screen says that
+the message was saved locally and shows the command to read it.
+
+In a second terminal in the same project, run this with the account address you
+registered:
+
+```bash
+npm run mail:local -- --email=you@example.com
+```
+
+Open the verification link shown in that terminal, wait for **Email verified**,
+and sign in with the password you chose. Then sign out and sign in again to
+check persistence. Accounts, passwords and learning records remain in the same
+local database across app restarts.
+
+The CLI reads development messages from `.sat-studio-local/mail/`. This folder
+is private and ignored by Git. Authentication tokens remain one-time and expire;
+the delivered message copy contains the link needed to exercise that flow.
+Messages and links are never returned by an HTTP mailbox endpoint or written to
+ordinary server diagnostics. Keep terminal output and local mail files private.
+
+### Resend a link or reset a local password
+
+- On **Sign in**, choose **Resend verification email** for a pending account.
+  Request the link, then read the latest verification message with `mail:local`.
+- Choose **Forgot password?**, enter the local account address, and select
+  **Create recovery link**. Read the locally saved recovery message using the
+  same command, open its link, and choose a new password.
+- Verification links expire after 24 hours; recovery links expire after
+  15 minutes. Each link can be used once. A successful password reset invalidates
+  previous sign-in sessions.
+
+Resend and recovery responses do not reveal whether an account exists. The CLI
+will only show messages actually saved for the selected local account.
+
+### Which delivery mode is active?
+
+`GET /api/auth/me` reports `emailDelivery` as `local-outbox`, `resend`, or
+`unavailable`, without exposing keys, recipients, or message links. Storage
+readiness and email readiness are separate checks.
+
+Local delivery requires all of the following:
+
+- A development runtime with the actual `local-file-dev` storage backend.
+- No hosted-environment markers or cloud database credentials.
+- A loopback application origin and matching request metadata. Local delivery
+  is not available through a public tunnel, LAN address, or mismatched forwarded
+  host.
+- No configured Resend API key or sender. Partial provider configuration is an
+  explicit error.
+
+Use the origin and port printed by the dev server. If you set
+`SAT_PUBLIC_BASE_URL` for local development, it must match the loopback origin
+you open in the browser. Never use a public site URL for the local mailbox.
+
+If signup says **Email verification is not configured**, inspect the local
+configuration instead of retrying repeatedly. Check for a partial Resend setup,
+cloud database credentials, a non-loopback URL, or a hosted runtime. Restart
+the dev server after correcting environment settings. Existing accounts are
+preserved when configuration is unavailable.
+
+### Use real email delivery
+
+To send real verification, recovery and invitation messages, configure all three
+server-only values in your local environment or hosting provider:
+
+```text
+RESEND_API_KEY=<your Resend API key>
+SAT_RESET_EMAIL_FROM=<an approved sender in your Resend account>
+SAT_PUBLIC_BASE_URL=<the exact application origin>
+```
+
+Use a verified sender and an HTTPS origin for a hosted deployment. Local Resend
+development can use the supported loopback HTTP origin. Never commit populated
+credentials or send them in chat. Provider rejection, timeout or incomplete
+configuration does not silently switch delivery to the local mailbox.
 
 Existing accounts created on a deployed site are **not** automatically present
 in this local database. To authenticate against the same real accounts as the
@@ -23,17 +106,20 @@ deployment, add the deployment's Upstash Redis REST URL + token or private
 Vercel Blob token to `.env.local` (never commit or send secrets in chat), then
 restart the dev server. Provider-backed storage is always preferred over local.
 
-Check http://localhost:3000/api/health. You should see
+Check http://127.0.0.1:3000/api/health. You should see
 `accountsEnabled: true`, `storageConnected: true`, and
 `storageProvider: "local-file-dev"` when running without external credentials.
 
 ## Access the first Admin dashboard
 
-You can't select Admin/Instructor during public signup: all new users start
-as students. The first trusted administrator is provisioned **locally by the
-machine owner**, not through the browser.
+Public signup offers Student, Parent, Learning center and an Instructor request.
+An Instructor request starts with student access; it is submitted for review
+after verification and the first successful sign-in. Administrator access is
+never granted by public signup. The first trusted administrator is provisioned
+**locally by the machine owner**, not through the browser.
 
-1. Sign up for a new local SAT student account (or use one you already created).
+1. Sign up for a new local SAT student account and complete verification (or use
+   an existing verified local student account).
 2. In your VS Code terminal run this with the **same registered email**:
 
 ```powershell
@@ -61,6 +147,9 @@ cannot promote further admins.
 ## Production and safety
 
 - The file backend is **never enabled** by a production server.
+- The local mail outbox is also unavailable to production, hosted and
+  cloud-backed account environments. Cloud account verification still requires
+  the configured email provider.
 - Local accounts exist on this machine only; they are **not synced** to the
   hosted production environment, and this is **not** a hosted database.
 - `SAT_DEV_LOCAL_STORAGE=0` disables the dev fallback when testing failure modes.
@@ -69,3 +158,20 @@ cannot promote further admins.
 - Don't delete the directory without backing up any local progress you need.
 - Do not deploy with an unconfigured backend. Use Redis or private Blob in
   production and verify backup, retention and permissions separately.
+
+## Regression check
+
+```bash
+npm run test:local-auth
+```
+
+This runner uses a disposable development project, private fixture accounts and
+its own local mailbox. It exercises registration, verification, resend, sign-in,
+and password reset without sending real email or modifying your existing local
+account store. Use Node.js 22 as configured in CI, or a compatible newer runtime.
+When Playwright and Chromium are available, it also checks the local signup and
+recovery screens. CI requires that browser coverage with:
+
+```bash
+npm run test:local-auth -- --require-browser
+```

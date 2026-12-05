@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
@@ -15,7 +15,9 @@
     "verify:exam-bank-client": "node scripts/verify-exam-bank-client.mjs",
     "verify:agent-live": "node scripts/verify-live-agent.mjs",
     "audit:source": "node scripts/audit-source-usage.mjs",
-    "setup:local-admin": "node scripts/setup-local-admin.mjs"
+    "setup:local-admin": "node scripts/setup-local-admin.mjs",
+    "mail:local": "node scripts/local-mail.mjs",
+    "test:local-auth": "node --experimental-strip-types scripts/test-local-auth.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.3.0",

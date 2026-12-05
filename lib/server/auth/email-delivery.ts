@@ -1,6 +1,11 @@
 export type EmailPurpose = "verification" | "password-reset" | "invitation";
 type EmailProvider = { apiKey: string; from: string; endpoint: string };
-type EmailMessage = { to: string; subject: string; text: string; html: string };
+export type EmailMessage = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+};
 type EmailDiagnostic = {
   purpose: EmailPurpose;
   providerStatus: number | null;

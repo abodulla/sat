@@ -6,21 +6,31 @@ import {
   randomId,
   hashToken,
 } from "./credentials";
-import { publicAccount, ensureAccountRole, resolvedAccountRole, type Account } from "./accounts";
+import {
+  publicAccount,
+  ensureAccountRole,
+  resolvedAccountRole,
+  type Account,
+} from "./accounts";
 import { establishSession } from "./sessions";
 import { getWorkspaceVersioned } from "../workspaces";
 import { requestedRole, parseExamTrack } from "../../roles";
 import { indexAccountForAdmin } from "../account-directory";
 import { reject } from "../errors";
 import { recordPlatformActivity } from "../platform-activity";
-import { assertEmailVerificationConfigured, sendVerificationEmail } from "./email-verification";
+import {
+  assertEmailVerificationConfigured,
+  sendVerificationEmail,
+} from "./email-verification";
 import { submitStaffRequest } from "../staff-requests";
 import { persistRegistration } from "./registration";
+import type { EmailRequestContext } from "./email-policy";
 
 export async function authenticate(
   action: "login" | "register",
   input: Record<string, unknown>,
   ip: string,
+  context?: EmailRequestContext,
 ) {
   const email = String(input.email ?? "")
     .trim()
@@ -44,16 +54,27 @@ export async function authenticate(
       return reject("Name must contain 2–60 characters.");
     const role = requestedRole(input.role);
     if (role !== "student" && role !== "parent" && role !== "center")
-      return reject("Public registration is available for students, parents and learning centers. Instructors require administrator approval.", 403);
+      return reject(
+        "Public registration is available for students, parents and learning centers. Instructors require administrator approval.",
+        403,
+      );
     const preferredExam = parseExamTrack(input.preferredExam ?? "sat");
-    if (!preferredExam) return reject("Only SAT registration is currently available.");
-    const requestedAccessRole = input.requestedRole === "instructor" ? "instructor" : undefined;
-    if (input.requestedRole !== undefined && input.requestedRole !== "instructor")
+    if (!preferredExam)
+      return reject("Only SAT registration is currently available.");
+    const requestedAccessRole =
+      input.requestedRole === "instructor" ? "instructor" : undefined;
+    if (
+      input.requestedRole !== undefined &&
+      input.requestedRole !== "instructor"
+    )
       return reject("Invalid requested access role.");
     if (requestedAccessRole && role !== "student")
-      return reject("Instructor access requests must start from a student account.",403);
+      return reject(
+        "Instructor access requests must start from a student account.",
+        403,
+      );
     // Never create an account that cannot complete the required ownership check.
-    assertEmailVerificationConfigured();
+    const emailDelivery = assertEmailVerificationConfigured(context);
     const id = randomId();
     const account: Account = {
       id,
@@ -63,25 +84,47 @@ export async function authenticate(
       passwordHash: makePasswordHash(password),
       role,
       preferredExam,
-      emailVerificationRequired:true,
-      ...(requestedAccessRole ? {requestedAccessRole} : {}),
+      emailVerificationRequired: true,
+      ...(requestedAccessRole ? { requestedAccessRole } : {}),
     };
-    if (!(await persistRegistration(storage, `email:${hashToken(email)}`, account)))
-      return reject(
-        "This email already has an account. Please sign in.",
-        409,
-      );
+    if (
+      !(await persistRegistration(
+        storage,
+        `email:${hashToken(email)}`,
+        account,
+      ))
+    )
+      return reject("This email already has an account. Please sign in.", 409);
     // Keep the account pending until the registered email address is proven.
     // The admin index is best-effort and does not grant any workspace access.
-    try { await indexAccountForAdmin(account); }
-    catch { console.warn("Administrative directory indexing unavailable during registration."); }
     try {
-      await sendVerificationEmail(account,ip);
-      return {verificationRequired:true,email,emailSent:true,status:202};
+      await indexAccountForAdmin(account);
+    } catch {
+      console.warn(
+        "Administrative directory indexing unavailable during registration.",
+      );
+    }
+    try {
+      await sendVerificationEmail(account, ip, context);
+      return {
+        verificationRequired: true,
+        email,
+        emailDelivery,
+        emailSent: emailDelivery === "resend",
+        emailSavedLocally: emailDelivery === "local-outbox",
+        status: 202,
+      };
     } catch (error) {
       // The account remains pending; the user can retry through the resend flow.
       console.warn("Registration verification email was not delivered.");
-      return {verificationRequired:true,email,emailSent:false,status:202};
+      return {
+        verificationRequired: true,
+        email,
+        emailDelivery,
+        emailSent: false,
+        emailSavedLocally: false,
+        status: 202,
+      };
     }
   }
   const id = await kvGet<string>(`email:${hashToken(email)}`);
@@ -92,28 +135,42 @@ export async function authenticate(
     // A legitimate student with the correct password is not locked out
     // merely because somebody else repeatedly guessed that address.
     if (await rateLimited(`auth-account:${hashToken(email)}`, 35, 900))
-      return reject("Too many failed sign-in attempts for this account. Try again later.", 429);
+      return reject(
+        "Too many failed sign-in attempts for this account. Try again later.",
+        429,
+      );
     return reject("Email or password is incorrect.", 401);
   }
   if (account.emailVerificationRequired && !account.emailVerifiedAt)
-    return reject("Verify your email address before signing in. You can request a new verification link.",403);
+    return reject(
+      "Verify your email address before signing in. You can request a new verification link.",
+      403,
+    );
   let upgraded = await ensureAccountRole(account);
   let staffRequestSubmitted = false;
   if (upgraded.requestedAccessRole === "instructor") {
     try {
-      await submitStaffRequest(upgraded.id,"instructor");
-      const next = {...upgraded};
+      await submitStaffRequest(upgraded.id, "instructor");
+      const next = { ...upgraded };
       delete next.requestedAccessRole;
-      if (await kvCompareAndSet("user:"+upgraded.id,upgraded,next)) upgraded=next;
-      else upgraded=(await kvGet<typeof upgraded>("user:"+upgraded.id))??upgraded;
+      if (await kvCompareAndSet("user:" + upgraded.id, upgraded, next))
+        upgraded = next;
+      else
+        upgraded =
+          (await kvGet<typeof upgraded>("user:" + upgraded.id)) ?? upgraded;
       staffRequestSubmitted = true;
     } catch {
-      console.warn("Deferred instructor access request could not be submitted.");
+      console.warn(
+        "Deferred instructor access request could not be submitted.",
+      );
     }
   }
   // Gradually include existing accounts without enumerating private storage.
-  try { await indexAccountForAdmin(upgraded); }
-  catch { console.warn("Administrative directory indexing unavailable during login."); }
+  try {
+    await indexAccountForAdmin(upgraded);
+  } catch {
+    console.warn("Administrative directory indexing unavailable during login.");
+  }
   await establishSession(upgraded.id, upgraded.sessionVersion ?? 0);
   await recordPlatformActivity("sign-in").catch(() => {
     console.warn("Platform activity counter unavailable for sign-in.");

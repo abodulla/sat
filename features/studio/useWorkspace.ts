@@ -9,6 +9,7 @@ import { mergeRestoredWorkspaceKeepingActiveExam } from "@/lib/domain/workspace-
 import { reconcileVerifiedExam } from "@/lib/domain/exam-workspace-recovery";
 import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
 import { validAccountName } from "@/lib/domain/account-profile";
+import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { AccountRole } from "@/lib/roles";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +27,7 @@ export function useWorkspace({
   const [mode, setMode] = useState<Mode>("loading");
   const [cloudEnabled, setCloudEnabled] = useState(false);
   const [storageProvider,setStorageProvider]=useState("");
+  const [emailDelivery,setEmailDelivery]=useState<EmailDeliveryMode>("unavailable");
   const [accountRole, setAccountRole] = useState<AccountRole | null>(null);
   const [accountName, setAccountName] = useState("");
   const [data, setData] = useState<Data | null>(null);
@@ -134,9 +136,12 @@ export function useWorkspace({
           data?: Data;
           cloudEnabled?: boolean;
           storageProvider?: string;
+          emailDelivery?: EmailDeliveryMode;
           revision?: string;
         }>("/api/auth/me");
         if (!live) return;
+        setStorageProvider(result.storageProvider??"");
+        setEmailDelivery(result.emailDelivery??"unavailable");
         if (result.user && result.data) {
           setCloudEnabled(true);
           setAccountRole(result.user.role);
@@ -146,7 +151,6 @@ export function useWorkspace({
           return;
         }
         setCloudEnabled(Boolean(result.cloudEnabled));
-        setStorageProvider(result.storageProvider??"");
       } catch {
         /* Authentication status may be temporarily unavailable. */
       }
@@ -223,6 +227,7 @@ export function useWorkspace({
     try {
       const result = await req<{
         verificationRequired?:boolean;email?:string;emailSent?:boolean;
+        emailDelivery?:EmailDeliveryMode;emailSavedLocally?:boolean;
         staffRequestSubmitted?:boolean;
         user?: { id: string; name: string; role: AccountRole };
         data?: Data;
@@ -234,7 +239,12 @@ export function useWorkspace({
           : authInput);
       if(result.verificationRequired) {
         setAuthInput({name:"",email:result.email??authInput.email,password:""});
-        return {verificationRequired:true,email:result.email??authInput.email,emailSent:Boolean(result.emailSent)};
+        if(result.emailDelivery)setEmailDelivery(result.emailDelivery);
+        return {
+          verificationRequired:true,email:result.email??authInput.email,
+          emailSent:Boolean(result.emailSent),emailDelivery:result.emailDelivery??emailDelivery,
+          emailSavedLocally:Boolean(result.emailSavedLocally),
+        };
       }
       if(!result.user||!result.data)
         throw new Error("Your account response was incomplete. Please try signing in again.");
@@ -592,6 +602,7 @@ export function useWorkspace({
     mode,
     cloudEnabled,
     storageProvider,
+    emailDelivery,
     accountRole,
     accountId: cloudAccountId.current,
     accountName,

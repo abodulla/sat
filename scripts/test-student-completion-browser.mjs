@@ -747,22 +747,14 @@ export async function runStudentCompletionBrowser({
       .selectOption("sat-exam");
     await notebook
       .getByLabel("Search question", { exact: true })
-      .fill(reviewed.prompt.slice(0, 80));
-    await notebook.locator('[aria-label="Question passage"]').first().waitFor();
+      .fill(reviewed.prompt);
+    const firstResult = notebook.getByRole("article").first();
+    // The question list updates after the search input event is processed.
+    await firstResult.getByRole("heading", { name: reviewed.prompt, exact: true }).waitFor();
+    const passage = firstResult.locator('[aria-label="Question passage"]');
+    assert.equal((await passage.textContent()).trim(), reviewed.passage.trim());
     assert.equal(
-      (
-        await notebook
-          .locator('[aria-label="Question passage"]')
-          .first()
-          .textContent()
-      ).trim(),
-      reviewed.passage.trim(),
-    );
-    assert.equal(
-      await notebook
-        .locator('[aria-label="Question passage"]')
-        .first()
-        .evaluate((element) => getComputedStyle(element).whiteSpace),
+      await passage.evaluate((element) => getComputedStyle(element).whiteSpace),
       "pre-wrap",
     );
     await screenshot(history, "student-mistake-passage");

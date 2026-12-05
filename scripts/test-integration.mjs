@@ -410,22 +410,24 @@ try {
   // Public marketing routes must render real, accessible content, not a
   // placeholder or a dashboard-only client shell.
   const publicPages = [
-    ["/digital-sat", "Understand the Digital SAT. Practice with a purpose."],
-    ["/students", "One clear study path"],
-    ["/teachers", "Spend less time finding work"],
-    ["/families", "Support learning with clear permission and useful insight."],
-    ["/resources", "Learn the test. Build the skills."],
-    ["/about", "Built to make the next step in SAT preparation clearer."],
+    ["/digital-sat", "Practice the Digital SAT format", "What you’ll practice"],
+    ["/students", "Build an SAT study routine", "Plan your study time"],
+    ["/teachers", "Teach SAT preparation in your own classroom", "Review enrollment"],
+    ["/families", "Support learners with their permission", "Learning center classrooms"],
+    ["/resources", "SAT study resources", "External resources"],
+    ["/about", "About SAT Studio", "Privacy and score reporting"],
+    ["/help", "Help &amp; guides", "Accounts and sign-in"],
   ];
-  for (const [route, headline] of publicPages) {
+  for (const [route, headline, section] of publicPages) {
     const response = await fetch(base + route);
     assert.equal(response.status, 200, "Public route unavailable: " + route);
     assert.match(response.headers.get("content-type") ?? "", /text\/html/);
     const html = await response.text();
     assert.ok(html.includes(headline), "Missing headline on " + route);
+    assert.ok(html.includes(section), "Missing section on " + route);
     assert.ok(html.includes('href="/digital-sat"'), "Missing Digital SAT navigation on " + route);
     assert.ok(html.includes('href="/about"'), "Missing About navigation on " + route);
-    assert.ok(html.includes("Frequently asked questions"), "Missing FAQ on " + route);
+    assert.ok(html.includes('href="/help"'), "Missing Help navigation on " + route);
   }
   const health = await request("/api/health");
   assert.equal(health.storageProvider, "redis");
@@ -731,7 +733,7 @@ try {
     ["pending-student","student"],
   ]) {
     await registerAccount(user,{
-      name:`Test ${user}`,email:`${user}@example.test`,
+      name: user === "teacher2" ? "Test Teacher" : `Test ${user}`, email:`${user}@example.test`,
       password:"another-test-password",role:"student",preferredExam:"sat",
     });
     if(role==="instructor")await request("/api/admin/users",{
@@ -1555,6 +1557,13 @@ try {
   ));
   const pendingList = await request("/api/classrooms", { user: "student" });
   assert.equal(pendingList.classrooms[0].status, "pending");
+  const studentInstructorGroup = pendingList.classrooms[0].instructorGroup;
+  assert.match(studentInstructorGroup, /^[0-9a-f]{64}$/);
+  assert.ok(!("teacherId" in pendingList.classrooms[0]), "Student summaries must keep instructor account IDs private.");
+  const secondLearnerRooms = await request("/api/classrooms", { user: "pending-student" });
+  assert.notEqual(secondLearnerRooms.classrooms[0].instructorGroup, studentInstructorGroup,
+    "Instructor group identifiers must be scoped to the viewer.");
+
   const pendingStudentTodos=await request("/api/dashboard/student-todos",{user:"student"});
   assert.equal(pendingStudentTodos.pendingEnrollmentCount,1);
   assert.equal(pendingStudentTodos.enrolledCount,0);
@@ -1599,11 +1608,9 @@ try {
     user: "teacher",
     body: { studentId: student.user.id, action: "approve" },
   });
-  assert.equal(
-    (await request("/api/classrooms", { user: "student" })).classrooms[0]
-      .status,
-    "approved",
-  );
+  const approvedRooms = await request("/api/classrooms", { user: "student" });
+  assert.equal(approvedRooms.classrooms[0].status, "approved");
+  assert.equal(approvedRooms.classrooms[0].instructorGroup, studentInstructorGroup);
   await request("/api/classrooms", {
     method: "POST",
     user: "pending-student",
@@ -2918,6 +2925,14 @@ try {
   assert.doesNotMatch(JSON.stringify(sharedCoursework), /Private instructor attendance note|explanation|correctAnswer|passwordHash/);
 
   if (process.env.SAT_BROWSER_TESTS === "1") {
+    const { runPlatformPagesBrowser } = await import("./test-platform-pages-browser.mjs");
+    await runPlatformPagesBrowser({
+      base,
+      cookies: Object.fromEntries(
+        [["student", "student"], ["instructor", "teacher"], ["parent", "parent"], ["center", "center"], ["admin", "admin"]]
+          .map(([role, fixture]) => [role, cookieJars.get(fixture)]),
+      ),
+    });
     const { runCenterCompletionBrowser } = await import("./test-center-completion-browser.mjs");
     await runCenterCompletionBrowser({ base, centerCookie: cookieJars.get("managed-center"), instructorCookie: cookieJars.get("managed-teacher"), studentCookie: cookieJars.get("managed-student"), roomName: centerFixtures.roomName, joinCode: centerFixtures.joinCode });
     const { runStudentCompletionBrowser } = await import("./test-student-completion-browser.mjs");
@@ -3071,6 +3086,25 @@ try {
       },
     });
   }
+
+  const secondRoomByTeacher = await request("/api/classrooms", {
+    method: "POST", user: "teacher", status: 201,
+    body: { action: "create", name: "Second group with the same teacher" },
+  });
+  const roomByNamesake = await request("/api/classrooms", {
+    method: "POST", user: "teacher2", status: 201,
+    body: { action: "create", name: "Classroom with another Test Teacher" },
+  });
+  for (const { code } of [secondRoomByTeacher, roomByNamesake]) {
+    await request("/api/classrooms", {
+      method: "POST", user: "student", body: { action: "join", code },
+    });
+  }
+  const teacherGrouping = new Map((await request("/api/classrooms", { user: "student" })).classrooms
+    .map((classroom) => [classroom.id, classroom]));
+  assert.equal(teacherGrouping.get(roomByNamesake.id).teacherName, teacherGrouping.get(room.id).teacherName);
+  assert.notEqual(teacherGrouping.get(roomByNamesake.id).instructorGroup, studentInstructorGroup);
+  assert.equal(teacherGrouping.get(secondRoomByTeacher.id).instructorGroup, studentInstructorGroup);
 
   await request("/api/auth/activate-instructor", {
     method: "POST", user: "student",status:403,

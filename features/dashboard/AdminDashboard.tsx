@@ -48,7 +48,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
   return <div className="dash-page dash-page--admin">
     <DashboardHeader tone="admin" eyebrow="ADMIN / SAT STUDIO"
       title="Platform control center"
-      description="Your secure operations workspace. Approve instructor accounts, manage access and monitor the services powering every learner's private SAT dashboard."
+      description="Review access requests, manage accounts and check service status."
       actions={<>
         <button type="button" className="btn primary" onClick={()=>navigate("admin-users")}><Users size={17}/> Manage accounts <ArrowRight size={16}/></button>
         <button type="button" className="btn ghost" disabled={loading} onClick={refresh}><RefreshCcw size={16}/> Refresh</button>

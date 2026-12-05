@@ -94,14 +94,13 @@ export function StudentTeachersView({
   // Group classrooms by teacher
   const teachersMap = new Map<
     string,
-    { teacherName: string; rooms: RoomSummary[] }
+    { key: string; teacherName: string; rooms: RoomSummary[] }
   >();
   for (const c of classrooms) {
-    const teacher = c.teacherName || "Instructor";
-    if (!teachersMap.has(teacher)) {
-      teachersMap.set(teacher, { teacherName: teacher, rooms: [] });
-    }
-    teachersMap.get(teacher)!.rooms.push(c);
+    const key = c.instructorGroup ?? c.id;
+    const teacher = teachersMap.get(key);
+    if (teacher) teacher.rooms.push(c);
+    else teachersMap.set(key, { key, teacherName: c.teacherName || "Instructor", rooms: [c] });
   }
 
   const teacherList = Array.from(teachersMap.values()).filter(
@@ -238,7 +237,7 @@ export function StudentTeachersView({
         <div style={{ display: "grid", gap: 16 }}>
           {teacherList.map((t) => (
             <article
-              key={t.teacherName}
+              key={t.key}
               className="card"
               style={{ padding: "18px 22px" }}
             >

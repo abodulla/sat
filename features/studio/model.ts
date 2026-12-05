@@ -3,6 +3,7 @@ import type { PublicQuestion } from "@/lib/questions";
 export type Mode = "loading" | "auth" | "local" | "demo" | "cloud";
 export type Page =
   | "dashboard"
+  | "help"
   | "admin-users"
   | "admin-roles"
   | "admin-approvals"

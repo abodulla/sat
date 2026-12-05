@@ -458,6 +458,7 @@ export function AuthView({
           {!cloudEnabled&&<p className="hybrid-auth-error" role="status">
             Private accounts are unavailable until secure storage is configured.
           </p>}
+          <p><a className="hybrid-auth-text-link" href="/help#accounts">Account help</a></p>
           <p className="auth-footnote">
             SAT Studio is independent SAT preparation software, not affiliated with or endorsed by College Board.
           </p>

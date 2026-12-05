@@ -168,9 +168,14 @@ test("command palette filters labels and aliases predictably", () => {
       false,
   );
   assert.equal(searchNavigation("something-never-matching").length, 0);
+  for (const role of ["student", "instructor", "parent", "center", "admin"] as const) {
+    assert.equal(mayOpenPage(role, "help"), true);
+    assert.deepEqual(searchNavigation("help & guides", role).map((item) => item.id), ["help"]);
+    assert.ok(searchNavigation("", role).every(({ id }) => mayOpenPage(role, id)));
+  }
   assert.equal(
     searchNavigation("").length,
-    navigationForRole("student", "sat").flatMap((g) => g.items).length,
+    navigationForRole("student", "sat").flatMap((g) => g.items).length + 1,
   );
 });
 

@@ -1,4 +1,5 @@
 "use client";
+import { HelpCenter } from "@/features/help/HelpCenter";
 import { CloudRecoveryBanner } from "@/features/studio/CloudRecoveryBanner";
 import { CalendarPanel } from "@/features/study/CalendarPanel";
 import { BookmarksPanel } from "@/features/study/BookmarksPanel";
@@ -85,7 +86,7 @@ export function WorkspacePageContent({
           }}
         >
           <div>
-            <strong>Cloud save needs attention</strong>
+            <strong>Saved work needs attention</strong>
             <p className="muted">{cloudSaveError}</p>
           </div>
           <button
@@ -107,6 +108,7 @@ export function WorkspacePageContent({
         />
       )}
       {/* DASHBOARDS */}
+      {page === "help" && <HelpCenter role={accountRole} onNavigate={navigate} />}
       {page === "dashboard" &&
         (accountRole === "admin" ? (
           <AdminDashboard navigate={navigate} />

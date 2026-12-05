@@ -685,7 +685,7 @@ export function MockExamsPanel(props: Props) {
     <>
       <Head
         title="SAT Exam Simulator"
-        description="Choose the timed SAT practice format you need. Your answers are saved on the exam server and every attempt ends with a detailed answer review."
+        description="Choose a full-length or compact timed exam. Review answers and explanations after you finish."
       />
       {error && (
         <div className="notice" role="alert">
@@ -756,7 +756,7 @@ export function MockExamsPanel(props: Props) {
           Questions do not repeat within one attempt. New SAT-length attempts
           include a server-enforced 10-minute break after Reading & Writing;
           the Math timer starts only after you resume. Your result reports
-          accuracy, not a predicted SAT score. Saved attempts expire after 24 hours.
+          accuracy. You can recover unfinished attempts for 24 hours. Completed account results stay in exam history.
         </Note>
       </section>
       <section className="card exam-catalog-card">

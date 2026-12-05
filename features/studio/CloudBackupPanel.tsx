@@ -46,7 +46,7 @@ export function CloudBackupPanel({
         cache:"no-store",signal,headers:{"X-SAT-Request":"1"},
       });
       const result=await response.json() as {backups?:BackupSummary[];error?:string};
-      if(!response.ok)throw Error(result.error??"Cloud backups are unavailable.");
+      if(!response.ok)throw Error(result.error??"Account snapshots are unavailable.");
       if(!signal?.aborted)setItems(result.backups??[]);
     }catch(e){
       if(!signal?.aborted)setError(e instanceof Error?e.message:"Could not load backups.");
@@ -85,7 +85,7 @@ export function CloudBackupPanel({
     setError("");setNotice("");
     try{
       await onRestore(preview.date,preview.revision);
-      setNotice("Historical SAT progress restored and confirmed by the server.");
+      setNotice("SAT progress restored.");
       setPreview(null);
       setConfirmation("");
     }catch(e){
@@ -105,7 +105,7 @@ export function CloudBackupPanel({
     <div className="card-title">
       <div>
         <h3 id="daily-cloud-backups-title">
-          <ShieldCheck size={18}/> Private cloud recovery snapshots
+          <ShieldCheck size={18}/> Account recovery snapshots
         </h3>
         <p className="muted">Preview, download, or restore your saved SAT progress.</p>
       </div>
@@ -122,8 +122,8 @@ export function CloudBackupPanel({
     </p>
     {error&&<p className="notice" role="alert">{error}</p>}
     {notice&&<p className="muted" role="status">{notice}</p>}
-    {loading?<p role="status" className="muted">Checking available cloud backups…</p>:
-      items.length===0?<p className="muted">No historical cloud snapshots available yet. You can export your progress above.</p>:
+    {loading?<p role="status" className="muted">Loading account snapshots…</p>:
+      items.length===0?<p className="muted">No account snapshots yet. You can export your progress above.</p>:
       <div className="academy-stack">
         {items.map(item=><div className="settings-row cloud-backups__row" key={item.date}>
           <div>
@@ -179,7 +179,7 @@ export function CloudBackupPanel({
       </p>
       {blocked&&<p className="notice" role="status">
         {data.activeExam?"Finish your active SAT exam before restoring progress."
-          : "Wait for cloud syncing to finish and resolve any cloud recovery errors first."}
+          : "Wait for saving to finish and resolve any recovery messages first."}
       </p>}
       <div className="cloud-backups__confirm">
         <label htmlFor="confirm-daily-restore">

@@ -40,7 +40,7 @@ export function GraphPanel() {
   return (
     <>
       <Head
-        title="Math Graphing Lab"
+        title="Graphing Calculator"
         description="Explore linear, quadratic, and trigonometric functions on a coordinate grid."
       />
       <section className="card">

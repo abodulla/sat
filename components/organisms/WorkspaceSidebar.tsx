@@ -2,15 +2,13 @@
 import {
   ChevronDown,
   ChevronRight,
-  ClipboardCheck,
   FileCheck2,
   LogOut,
   PanelLeftClose,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
-import { fmt } from "@/lib/client/format";
-import { navigationForRole } from "@/features/studio/navigation";
+import { HELP_NAVIGATION, navigationForRole } from "@/features/studio/navigation";
 import type { useStudioController } from "@/features/studio/useStudioController";
 
 type Controller = ReturnType<typeof useStudioController>;
@@ -27,20 +25,29 @@ export function WorkspaceSidebar({
 }) {
   const {
     mode,
+    storageProvider,
     mobileOpen,
     setMobileOpen,
     page,
     navigate,
     activeTrack,
-    total,
-    gap,
     accountRole,
     accountName,
     logout,
   } = controller;
   const name = accountName || data.name;
+  const HelpIcon = HELP_NAVIGATION.icon;
   const navigationGroups = navigationForRole(accountRole, activeTrack);
   const [closedGroups, setClosedGroups] = useState<string[]>([]);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const opener = document.activeElement;
+    closeButton.current?.focus();
+    return () => {
+      if (opener instanceof HTMLElement) opener.focus();
+    };
+  }, [mobileOpen]);
   // A deep link never strands its active destination in a collapsed group.
   useEffect(() => {
     setClosedGroups((previous) =>
@@ -76,6 +83,9 @@ export function WorkspaceSidebar({
       id="workspace-navigation"
       className={`sidebar ${mobileOpen ? "open" : ""}`}
       aria-label="Workspace sidebar"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && mobileOpen) setMobileOpen(false);
+      }}
     >
       <div className="hybrid-sidebar-brand">
         <HybridBrand />
@@ -90,6 +100,7 @@ export function WorkspaceSidebar({
         </button>
         <button
           className="sidebar-close"
+          ref={closeButton}
           type="button"
           onClick={() => setMobileOpen(false)}
           aria-label="Close menu"
@@ -112,32 +123,12 @@ export function WorkspaceSidebar({
         </span>
         <ChevronRight size={16} aria-hidden="true" />
       </button>
-      {accountRole === "instructor" && (
+      {accountRole === "student" && data.activeExam && (
         <div className="hybrid-sidebar-primary-action">
-          <button
-            type="button"
-            className="instructor-sidebar-shortcut"
-            onClick={() => navigate("instructor-assignments")}
-          >
-            <ClipboardCheck size={17} aria-hidden="true" />
-            <span>Open assignment studio</span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
-        </div>
-      )}
-      {accountRole === "student" && (
-        <div className="hybrid-sidebar-primary-action">
-          <button
-            type="button"
-            className="student-sidebar-exam-shortcut"
-            onClick={() => navigate("exams")}
-          >
+          <button type="button" className="student-sidebar-exam-shortcut"
+            onClick={() => navigate("exams")}>
             <FileCheck2 size={17} aria-hidden="true" />
-            <span>
-              {data.activeExam
-                ? "Resume your SAT exam"
-                : "Open SAT Exam Simulator"}
-            </span>
+            <span>Resume your SAT exam</span>
             <ChevronRight size={16} aria-hidden="true" />
           </button>
         </div>
@@ -194,47 +185,19 @@ export function WorkspaceSidebar({
         })}
       </nav>
       <div className="sidebar-bottom">
-        <div className="hybrid-sidebar-support">
-          <small>SAT STUDIO</small>
-          <strong>
-            {accountRole === "student"
-              ? "Your next step, made clear."
-              : accountRole === "instructor"
-                ? "Your teaching space."
-                : accountRole === "parent"
-                  ? "Support with permission."
-                  : accountRole === "center"
-                    ? "Your center at a glance."
-                    : "Platform oversight."}
-          </strong>
-          <p>
-            {accountRole === "student"
-              ? "Keep practice, learning and your study plan connected."
-              : accountRole === "instructor"
-                ? "Classes, assignments and feedback together."
-                : accountRole === "parent"
-                  ? "See progress only when your student agrees."
-                  : accountRole === "center"
-                    ? "Invitations, instructors and class summaries."
-                    : "Privacy and permission controls."}
-          </p>
-        </div>
-        {accountRole === "student" && (
-          <div className="hybrid-sidebar-goal">
-            <div>
-              Target score <strong>{fmt(data.target)}</strong>
-            </div>
-            <small>
-              {total === null
-                ? "Log a test to track progress"
-                : `${fmt(total)} latest · ${gap} to go`}
-            </small>
-          </div>
-        )}
+        <button
+          type="button"
+          className={`nav-btn workspace-help-link ${page === "help" ? "active" : ""}`}
+          aria-current={page === "help" ? "page" : undefined}
+          onClick={() => navigate("help")}
+        >
+          <span className="icon"><HelpIcon size={17} aria-hidden="true" /></span>
+          <span>{HELP_NAVIGATION.label}</span>
+        </button>
         <div className="hybrid-sidebar-account">
           <span>
             {mode === "cloud"
-              ? "Private cloud workspace"
+              ? storageProvider === "local-file-dev" ? "Local account" : "Cloud account"
               : mode === "demo"
                 ? "Local demo workspace"
                 : "Local workspace"}

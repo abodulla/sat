@@ -9,4 +9,5 @@ export const PUBLIC_NAVIGATION = [
   { href: "/families", label: "Parents & centers" },
   { href: "/resources", label: "Resources" },
   { href: "/about", label: "About" },
+  { href: "/help", label: "Help" },
 ] as const;

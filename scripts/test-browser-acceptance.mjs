@@ -65,7 +65,7 @@ export async function runSatBrowserAcceptance({
     return page;
   };
   const resolveProtectedCloudCopy=async page=>{
-    const banner=page.getByRole("alert",{name:"Cloud save requires attention"});
+    const banner=page.getByRole("alert",{name:"Saved work needs attention"});
     if(!(await banner.isVisible()))return false;
     // The browser may have a newer local draft than the general cloud
     // workspace, even though the exam service has already saved its answer.
@@ -83,11 +83,11 @@ export async function runSatBrowserAcceptance({
     // Cancel must preserve the unsynced copy; only explicit acceptance may
     // replace it with the server's latest confirmed workspace.
     page.once("dialog",dialog=>{void dialog.dismiss();});
-    await banner.getByRole("button",{name:"Load latest cloud version"}).click();
+    await banner.getByRole("button",{name:"Load latest saved version"}).click();
     assert.ok(await banner.isVisible(),
       "Declining recovery must preserve the unsynced browser copy.");
     page.once("dialog",dialog=>{void dialog.accept();});
-    await banner.getByRole("button",{name:"Load latest cloud version"}).click();
+    await banner.getByRole("button",{name:"Load latest saved version"}).click();
     try {
       await banner.waitFor({state:"hidden",timeout:9000});
     } catch {
@@ -202,8 +202,8 @@ export async function runSatBrowserAcceptance({
     await admin.getByRole("heading",{name:"Administration workflow"}).waitFor();
     const parentNav = parent.getByRole("navigation",{name:"Main navigation"});
     const centerNav = center.getByRole("navigation",{name:"Main navigation"});
-    await parent.getByText("Parent workspace",{exact:true}).waitFor();
-    await center.getByText("Learning center workspace",{exact:true}).waitFor();
+    await parent.locator(".hybrid-workspace-card").getByText("Parent workspace",{exact:true}).waitFor();
+    await center.locator(".hybrid-workspace-card").getByText("Learning center workspace",{exact:true}).waitFor();
     await parentNav.getByRole("button",{name:"My Children",exact:true}).waitFor();
     await parentNav.getByRole("button",{name:"Child Progress",exact:true}).waitFor();
     assert.equal(await parentNav.getByRole("button",{name:"My Classrooms",exact:true}).count(),0,
@@ -233,7 +233,7 @@ export async function runSatBrowserAcceptance({
     const centerRoutes = [
       ["Instructors","Instructors"],
       ["Students & Relationships","Enrollment and access"],
-      ["Classrooms","Shared Classrooms"],
+      ["Center Classrooms","Center Classrooms"],
       ["Center Performance","Center Performance"],
       ["Calendar","Center Calendar"],
       ["Sessions","Teaching Sessions"],
@@ -246,18 +246,18 @@ export async function runSatBrowserAcceptance({
     }
     await parent.setViewportSize({width:390,height:844});
     await center.setViewportSize({width:390,height:844});
-    await parent.getByRole("navigation",{name:"Main navigation"}).waitFor();
-    await center.getByRole("navigation",{name:"Main navigation"}).waitFor();
+    await parent.getByRole("button",{name:"Open navigation"}).waitFor();
+    await center.getByRole("button",{name:"Open navigation"}).waitFor();
     assert.equal(await parent.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,
       "Parent workspace screens must not introduce horizontal overflow at 390px.");
     assert.equal(await center.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,
       "Learning-center screens must not introduce horizontal overflow at 390px.");
     const studentNav=student.getByRole("navigation",{name:"Main navigation"});
     const studentRouteGroups = [
-      {group:"LEARNING",labels:["Overview","SAT Exams","Practice","Question Bank","Lessons & Masterclasses","Vocabulary","SAT Resources"]},
+      {group:"LEARNING",labels:["Overview","SAT Exams","Practice","Question Bank","Lessons","Vocabulary","SAT Resources"]},
       {group:"MY PROGRESS",labels:["Mistake-to-Mastery","Analytics","Score Progress","Study Planner","Calendar","Saved Questions"]},
       {group:"MY CLASSROOM",labels:["My Classrooms","Assignments","My Teachers","Messages"]},
-      {group:"PERSONAL",labels:["AI Study Tutor","AI Study Agent","Notifications","Math Graphing Lab","Parent Connections","Plans & Billing","Profile & Settings"]},
+      {group:"PERSONAL",labels:["AI Study Tutor","AI Study Agent","Notifications","Graphing Calculator","Parent Connections","Plans & Billing","Profile & Settings"]},
     ];
     for (const section of studentRouteGroups) {
       const groupButton=studentNav.getByRole("button",{name:section.group,exact:true});
@@ -1140,7 +1140,7 @@ export async function runSatBrowserAcceptance({
       restoreStudentEmail,restoreStudentPassword);
     await openStudentSettings(restorePage);
     await restorePage.getByRole("heading",{
-      name:"Private cloud recovery snapshots",
+      name:"Account recovery snapshots",
     }).waitFor();
     const historicalDownload=restorePage.waitForEvent("download");
     await restorePage.getByRole("button",{name:"Download snapshot"}).first().click();
@@ -1635,7 +1635,7 @@ export async function runSatBrowserAcceptance({
     const addStudyTask=student.getByRole("button",{name:"Add to study plan",exact:true}).first();
     await addStudyTask.waitFor();
     await addStudyTask.click();
-    await student.getByRole("heading",{name:"Your smarter study plan",exact:true}).waitFor();
+    await student.getByRole("heading",{name:"Study Planner",level:2,exact:true}).waitFor();
     await student.getByText(/Review .* after SAT exam/).waitFor();
 
     await openLatestResult();
@@ -1651,7 +1651,7 @@ export async function runSatBrowserAcceptance({
     // render its contextual workspace header, not merely exist in the menu.
     const studentRouteSmoke = [
       ["LEARNING", "Question Bank"],
-      ["LEARNING", "Lessons & Masterclasses"],
+      ["LEARNING", "Lessons"],
       ["LEARNING", "Vocabulary"],
       ["LEARNING", "SAT Resources"],
       ["MY PROGRESS", "Mistake-to-Mastery"],
@@ -1662,7 +1662,7 @@ export async function runSatBrowserAcceptance({
       ["MY PROGRESS", "Saved Questions"],
       ["MY CLASSROOM", "My Teachers"],
       ["PERSONAL", "AI Study Agent"],
-      ["PERSONAL", "Math Graphing Lab"],
+      ["PERSONAL", "Graphing Calculator"],
       ["PERSONAL", "Parent Connections"],
       ["PERSONAL", "Plans & Billing"],
       ["PERSONAL", "Profile & Settings"],

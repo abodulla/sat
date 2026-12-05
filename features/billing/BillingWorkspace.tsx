@@ -513,14 +513,13 @@ export function BillingWorkspace({
         title={role === "parent" ? "Plans & gifts" : "Plans & billing"}
         description={
           role === "parent"
-            ? "Choose a learning pass for a child who has approved your connection."
-            : "Choose a learning pass and keep track of your payments."
+            ? "View prepaid passes and gift orders for connected students."
+            : "View prepaid passes and your payment history."
         }
       />
       <div className="section-head" style={{ marginBottom: 0 }}>
         <p className="muted">
-          <ShieldCheck size={16} aria-hidden="true" /> Payments in Egyptian
-          pounds · Hosted by Paymob
+          <ShieldCheck size={16} aria-hidden="true" /> One-time payments in Egyptian pounds (EGP) through Paymob
         </p>
         <button
           type="button"

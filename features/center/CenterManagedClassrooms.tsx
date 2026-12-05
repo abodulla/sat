@@ -222,7 +222,7 @@ export function CenterManagedClassrooms({
             {error}
           </p>
         )}
-        <form onSubmit={propose} className="role-operation-cards">
+        <form onSubmit={propose} className="center-classroom-proposal">
           <label className="field">
             <span>Responsible instructor</span>
             <select
@@ -278,7 +278,7 @@ export function CenterManagedClassrooms({
             Propose managed classroom
           </button>
         </form>
-        {loading && <p role="status">Loading institutional classrooms…</p>}
+        {loading && <p role="status">Loading center classrooms…</p>}
         <div className="role-operation-cards">
           {!loading &&
             proposals.map((item) => (

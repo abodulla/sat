@@ -82,9 +82,6 @@ export function ParentWorkspace({
     <div className="role-operation-page family-workspace">
       <header className="role-operation-header">
         <div>
-          <span className="role-operation-eyebrow">
-            SAT STUDIO / FAMILY WORKSPACE
-          </span>
           <h2>{TITLE[screen]}</h2>
           <p>
             {
@@ -95,11 +92,11 @@ export function ParentWorkspace({
                   children:
                     "Request a student connection, manage approved links and review invitation status.",
                   progress:
-                    "View only the aggregate practice and score information your learner agreed to share.",
+                    "Review saved practice, scores and exam activity shared by the selected learner.",
                   calendar:
                     "See the study dates and task schedule your learner has agreed to share.",
                   assignments:
-                    "Review shared assignment status and completion without accessing private student work.",
+                    "Review classroom assignments the selected learner has agreed to share separately.",
                   notifications:
                     "Stay informed about connection requests, approvals and family workspace updates.",
                   requests:
@@ -151,26 +148,18 @@ export function ParentWorkspace({
           screen === "calendar" ||
           screen === "assignments") && (
           <>
-            <div className="role-operation-metrics">
-              <div className="card">
-                <span>
-                  <Users size={15} /> Approved children
-                </span>
-                <strong>{connected.length}</strong>
+            {screen === "overview" && connected.length > 0 && (
+              <div className="role-operation-metrics family-overview-metrics">
+                <div className="card">
+                  <span><Users size={15} /> Approved learners</span>
+                  <strong>{connected.length}</strong>
+                </div>
+                <div className="card">
+                  <span><BookOpen size={15} /> Saved practice sessions</span>
+                  <strong>{tracked}</strong>
+                </div>
               </div>
-              <div className="card">
-                <span>
-                  <BookOpen size={15} /> Saved practice sessions
-                </span>
-                <strong>{tracked}</strong>
-              </div>
-              <div className="card">
-                <span>
-                  <ShieldCheck size={15} /> Sharing
-                </span>
-                <strong>Shared with permission</strong>
-              </div>
-            </div>
+            )}
             {connected.length > 0 && (
               <div className="card role-operation-select">
                 <label className="field" htmlFor="family-child-selection">

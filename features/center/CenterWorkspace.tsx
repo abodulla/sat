@@ -32,7 +32,7 @@ const LABELS: Record<CenterScreen, string> = {
   overview: "Learning center overview",
   instructors: "Instructors",
   students: "Enrollment and access",
-  classrooms: "Shared Classrooms",
+  classrooms: "Center Classrooms",
   performance: "Center Performance",
   calendar: "Center Calendar",
   sessions: "Teaching Sessions",
@@ -107,9 +107,6 @@ export function CenterWorkspace({
     <div className="role-operation-page center-workspace">
       <header className="role-operation-header">
         <div>
-          <span className="role-operation-eyebrow">
-            SAT STUDIO / LEARNING CENTER
-          </span>
           <h2>{LABELS[screen]}</h2>
           <p>
             {
@@ -122,7 +119,7 @@ export function CenterWorkspace({
                   students:
                     "Review authorized student relationships and the aggregate enrollment information shared with your center.",
                   classrooms:
-                    "Review SAT classes shared by instructors who accepted your invitation.",
+                    "View shared classrooms and manage classes with separate instructor approval.",
                   performance:
                     "See observed teaching activity without exposing student identities or private grades.",
                   calendar:

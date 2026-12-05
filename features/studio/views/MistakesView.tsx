@@ -14,21 +14,30 @@ export function MistakesView({
   tagMistake,
 }: Pick<
   StudioViewProps,
-  "data" | "focusPractice" | "openTutor" | "openAgentForMistake" | "openLessonForMistake" | "saveBookmark" | "tagMistake"
+  | "data"
+  | "focusPractice"
+  | "openTutor"
+  | "openAgentForMistake"
+  | "openLessonForMistake"
+  | "saveBookmark"
+  | "tagMistake"
 >) {
   return (
     <>
-    <MasteryPanel data={data} onFocus={focusPractice} />
-    <RecoveryPanel data={data} onFocus={focusPractice} />
-    <MistakePanel
-      data={data}
-      onFocus={focusPractice}
-      onTutor={(id) => openTutor("study", id)}
-      onAgent={openAgentForMistake}
-      onLesson={openLessonForMistake}
-      onBookmark={saveBookmark}
-      onTag={tagMistake}
-    />
+      <MistakePanel
+        data={data}
+        onFocus={focusPractice}
+        onTutor={(id) => openTutor("study", id)}
+        onAgent={openAgentForMistake}
+        onLesson={openLessonForMistake}
+        onBookmark={saveBookmark}
+        onTag={tagMistake}
+      />
+      <details className="card workspace-disclosure">
+        <summary>Skill progress and recovery suggestions</summary>
+        <MasteryPanel data={data} onFocus={focusPractice} />
+        <RecoveryPanel data={data} onFocus={focusPractice} />
+      </details>
     </>
   );
 }

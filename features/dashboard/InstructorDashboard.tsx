@@ -111,7 +111,7 @@ export function InstructorDashboard({navigate,openClassroom}: InstructorDashboar
       tone="instructor"
       eyebrow="INSTRUCTOR / SAT STUDIO"
       title="Your classroom overview."
-      description="Manage your classes, review student work, and follow classroom activity from one place."
+      description="Review enrollment requests, submissions and upcoming classroom work."
       actions={<>
         <button type="button" className="btn primary" onClick={()=>navigate("classrooms")}>
           <GraduationCap size={17}/> Manage classrooms <ArrowRight size={16}/>

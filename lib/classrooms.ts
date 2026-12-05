@@ -1,5 +1,5 @@
 import "server-only";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { kvGet, kvSet, kvSetNX, kvDel, type Account } from "./cloud";
 import { kvCompareAndSet } from "./server/storage";
 import { AtomicConflictError, retryAtomicUpdate } from "./domain/atomic-update";
@@ -165,6 +165,12 @@ export async function userClassrooms(user: Account) {
         description: room.description,
         code: owner ? room.code : null,
         teacherName: room.teacherName,
+        ...(user.role === "student" ? {
+          // Group a student's classrooms without disclosing the instructor's account ID.
+          instructorGroup: createHash("sha256")
+            .update(JSON.stringify([user.id, room.teacherId]))
+            .digest("hex"),
+        } : {}),
         center: room.centerManagement
           ? {
               id: room.centerManagement.centerId,

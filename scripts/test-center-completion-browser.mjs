@@ -161,7 +161,7 @@ export async function runCenterCompletionBrowser({
     const learnerProfile = (await get(student, "/api/auth/me")).user;
     const centerProfile = (await get(center, "/api/auth/me")).user;
 
-    await navigate(center, "Classrooms");
+    await navigate(center, "Center Classrooms");
     await center
       .getByRole("heading", { name: "Center-managed classrooms", exact: true })
       .waitFor();
@@ -352,7 +352,7 @@ export async function runCenterCompletionBrowser({
     );
 
     // New institutional classes need an independent instructor decision.
-    await navigate(center, "Classrooms");
+    await navigate(center, "Center Classrooms");
     const proposedName = "Browser managed disclosure classroom";
     await center
       .getByRole("combobox", { name: "Responsible instructor", exact: true })

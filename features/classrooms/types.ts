@@ -20,6 +20,7 @@ export interface RoomSummary {
   description: string;
   code: string | null;
   teacherName: string;
+  instructorGroup?: string;
   center?: { id: string; name: string } | null;
   role: "teacher" | "student";
   students: number;

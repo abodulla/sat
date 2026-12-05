@@ -1,7 +1,7 @@
 "use client";
 import { useExamHistory } from "@/features/exams/useExamHistory";
 import { isBillingOrderId } from "@/lib/domain/billing";
-import { isRW, startSetup, type Page } from "@/features/studio/model";
+import { isRW, startSetup, type Page, type PracticeSetup } from "@/features/studio/model";
 import { dateToday } from "@/lib/client/format";
 import { toggleBookmark, setTaskCompletion } from "@/lib/domain/study";
 import type { MistakeReason } from "@/lib/domain/mistakes";
@@ -169,7 +169,7 @@ export function useStudioController() {
       showToast("This screen is not available to your account role.",true);
       return;
     }
-    if(!["classrooms","settings","admin-users"].includes(to)){
+    if(!["classrooms","settings","admin-users","help"].includes(to)){
       setActiveTrack("sat");
     }
     setPage(to);
@@ -284,14 +284,17 @@ export function useStudioController() {
         true,
       );
   };
-  const focusPractice = (cat: string, count = 8, freshOnly = false) => {
+  const focusPractice = (
+    cat: string,
+    count = 8,
+    freshOnly = false,
+    filters?: Pick<PracticeSetup, "section" | "difficulty">,
+  ) => {
+    const section = isRW(cat) ? "rw" : MATH_CATEGORIES.some((c) => c === cat) ? "math" : "all";
     setPractice({
       ...startSetup(),
-      section: isRW(cat)
-        ? "rw"
-        : MATH_CATEGORIES.some((c) => c === cat)
-          ? "math"
-          : "all",
+      section: filters?.section ?? section,
+      difficulty: filters?.difficulty ?? "all",
       category: [...RW_CATEGORIES,...MATH_CATEGORIES].includes(cat as never) ? cat : "all",
       count: count === 5 ? 5 : 8,
       freshOnly,

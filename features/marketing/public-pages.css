@@ -433,3 +433,43 @@
   .public-landing,
   .public-landing * { scroll-behavior: auto; }
 }
+
+.public-information-page .public-detail-hero--editorial {
+  display: block;
+  min-height: auto;
+  padding: clamp(24px, 6vw, 72px);
+}
+.public-information-page .public-detail-hero--editorial .public-detail-hero__copy {
+  max-width: 48rem;
+}
+.public-information-page .public-detail-section,
+.public-information-page #public-official-links {
+  scroll-margin-top: 6rem;
+}
+.public-information-page .public-detail-card-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.public-related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block: 24px 42px;
+}
+
+.public-information-page .public-detail-card { min-height: 0; }
+.public-information-page .public-detail-section { padding-block: clamp(24px, 4vw, 52px); }
+@media (max-width: 430px) {
+  .public-header .public-header__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 10px;
+  }
+  .public-header .public-mobile-navigation {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .public-header .public-header__actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

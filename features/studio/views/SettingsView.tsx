@@ -28,6 +28,7 @@ export function SettingsView({
   refreshProfile,
   data,
   mode,
+  storageProvider,
   loadBackup,
   restoreDailyBackup,
   restoreBusy,
@@ -52,6 +53,7 @@ export function SettingsView({
   | "refreshProfile"
   | "data"
   | "mode"
+  | "storageProvider"
   | "loadBackup"
   | "restoreDailyBackup"
   | "restoreBusy"
@@ -74,13 +76,12 @@ export function SettingsView({
     <>
       <SectionHeading
         title="Your workspace settings"
-        description="Change your SAT target, manage saved results, and back up your work."
+        description="Edit your name and SAT goal, or manage backups."
       />
       <div className="grid two-col">
         <section className="card setting-panel">
           <div className="card-title">
             <h3>Profile & SAT goal</h3>
-            <span className="tag">YOUR WORKSPACE</span>
           </div>
           <form onSubmit={updateProfile}>
             <div className="field">
@@ -123,7 +124,7 @@ export function SettingsView({
             </button>
             {mode === "cloud" && <button type="button" className="btn ghost" style={{marginTop:18,marginLeft:8}}
               disabled={profileBusy} onClick={()=>void refreshProfile()}>Load current name</button>}
-            {mode === "cloud" && <p className="hint">Your account name is saved to your authenticated profile. Your SAT goal and study data use the workspace sync status above.</p>}
+            {mode === "cloud" && <p className="hint">Check the status in the header after saving your SAT goal.</p>}
           </form>
           <div className="hr" />
           <div className="settings-row">
@@ -131,13 +132,13 @@ export function SettingsView({
               <strong>Storage mode</strong>
               <p>
                 {mode === "cloud"
-                  ? "Cloud-synced using your account"
+                  ? storageProvider === "local-file-dev" ? "Account data on this server" : "Cloud account storage"
                   : mode === "demo"
                     ? "Fictional demonstration dataset"
                     : "Private to this device and browser"}
               </p>
             </div>
-            {mode === "cloud" ? (
+            {mode === "cloud" && storageProvider !== "local-file-dev" ? (
               <Cloud color="var(--lime)" />
             ) : (
               <HardDrive color="var(--lime)" />
@@ -149,7 +150,7 @@ export function SettingsView({
             <h3>Export & import</h3>
           </div>
           <p className="muted">
-            Download your completed SAT progress for safekeeping. Standard JSON exports exclude unfinished exam access tokens so sharing a backup cannot grant access to an active exam.
+            Keep backups private. JSON exports include completed progress and exclude active exam access tokens.
           </p>
           <div className="cards-spaced" style={{ marginTop: 20 }}>
             <button

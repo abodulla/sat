@@ -136,9 +136,6 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
     >
       <header className="role-operation-header">
         <div>
-          <span className="role-operation-eyebrow">
-            ADMINISTRATION / SAT STUDIO
-          </span>
           <h2>{TITLES[screen]}</h2>
           <p>
             {screen === "approvals"
@@ -150,7 +147,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
                   : screen === "security"
                     ? "Review live account security, storage configuration, and access controls."
                     : screen === "roles"
-                      ? "Inspect server-enforced role boundaries, capability matrices, and privileges."
+                      ? "See what each account role can access."
                       : screen === "centers"
                         ? "Review registered learning center accounts and their verified role status."
                         : screen === "classrooms"
@@ -158,12 +155,12 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
                           : screen === "content"
                             ? "Review question bank integrity, licensing compliance, and SAT format adherence."
                             : screen === "database"
-                              ? "Audit storage health, compare-and-set atomicity, and latency status."
+                              ? "Check storage availability and response times."
                               : screen === "backups"
                                 ? "Review automated backup snapshots, integrity proofs, and recovery procedures."
                                 : screen === "analytics"
                                   ? "System-wide operational metrics, user distributions, and study session volume."
-                                  : "Verify third-party services, cloud providers, and environment configuration."}
+                                  : "Check which services are configured."}
           </p>
         </div>
         {screen !== "approvals" && screen !== "admin-approvals" && (

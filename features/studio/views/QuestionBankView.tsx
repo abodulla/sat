@@ -18,12 +18,15 @@ import {
 import type { PublicQuestion } from "@/lib/questions";
 import { RW_CATEGORIES, MATH_CATEGORIES, type ReviewItem } from "@/lib/core";
 import { Badge } from "@/components/atoms/Badge";
-import type { Page } from "@/features/studio/model";
+import type { Page, PracticeSetup } from "@/features/studio/model";
 
 type Props = {
   savedQuestionIds?: string[];
   onBookmark?: (review: ReviewItem) => void;
-  onFocusPractice: (category: string, count?: number) => void;
+  onFocusPractice: (
+    category: string, count: number, freshOnly: boolean,
+    filters: Pick<PracticeSetup, "section" | "difficulty">,
+  ) => void;
   onNavigate: (page: Page) => void;
 };
 
@@ -33,13 +36,11 @@ export function QuestionBankView({
   onFocusPractice,
   onNavigate,
 }: Props) {
-  const [sectionFilter, setSectionFilter] = useState<"all" | "rw" | "math">(
+  const [sectionFilter, setSectionFilter] = useState<PracticeSetup["section"]>(
     "all",
   );
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [difficultyFilter, setDifficultyFilter] = useState<
-    "all" | "easy" | "medium" | "hard"
-  >("all");
+  const [difficultyFilter, setDifficultyFilter] = useState<PracticeSetup["difficulty"]>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -187,21 +188,17 @@ export function QuestionBankView({
 
   return (
     <div
-      className="dash-page role-operation-page"
+      className="dash-page role-operation-page question-bank-page"
       style={{ maxWidth: 1100, margin: "0 auto" }}
     >
       <header className="role-operation-header">
         <div>
-          <span className="role-operation-eyebrow">
-            LEARNING / SAT QUESTION BANK
-          </span>
           <h2>Question Bank Explorer</h2>
           <p>
-            Explore SAT-style questions by domain, skill, and
-            difficulty. Review explanations or launch focused practice.
+            Filter questions, search the loaded results or use the filters to set up a practice session.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="question-bank-actions">
           <button
             type="button"
             className="btn secondary"
@@ -214,14 +211,13 @@ export function QuestionBankView({
             type="button"
             className="btn primary"
             onClick={() =>
-              onFocusPractice(
-                categoryFilter !== "all" ? categoryFilter : "all",
-                8,
-              )
+              onFocusPractice(categoryFilter, 8, false, {
+                section: sectionFilter,
+                difficulty: difficultyFilter,
+              })
             }
           >
-            <Play size={15} /> Practice{" "}
-            {categoryFilter !== "all" ? categoryFilter : "now"}
+            <Play size={15} /> Practice with these filters
           </button>
         </div>
       </header>
@@ -249,7 +245,7 @@ export function QuestionBankView({
       </div>
 
       {/* Filters */}
-      <div className="card" style={{ marginBottom: 20, padding: 18 }}>
+      <div className="card question-bank-filters">
         <div
           style={{
             display: "flex",
@@ -271,8 +267,9 @@ export function QuestionBankView({
               }}
             />
             <input
-              type="text"
-              placeholder="Search question text or concepts..."
+              type="search"
+              aria-label="Search loaded questions"
+              placeholder="Search loaded questions"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ width: "100%", paddingLeft: 36 }}
@@ -357,7 +354,7 @@ export function QuestionBankView({
             <span style={{ color: "var(--muted)" }}>Difficulty:</span>
             <select
               value={difficultyFilter}
-              onChange={(e) => setDifficultyFilter(e.target.value as any)}
+              onChange={(e) => setDifficultyFilter(e.target.value as PracticeSetup["difficulty"])}
               style={{ padding: "5px 10px", borderRadius: 8 }}
             >
               <option value="all">All Difficulties</option>
@@ -500,7 +497,13 @@ export function QuestionBankView({
                       <button
                         type="button"
                         className="btn secondary small"
-                        onClick={() => onFocusPractice(q.category, 5)}
+                        onClick={() => {
+                          const level = q.difficulty.toLowerCase();
+                          onFocusPractice(q.category, 5, false, {
+                            section: q.section === "rw" ? "rw" : "math",
+                            difficulty: level === "easy" || level === "medium" || level === "hard" ? level : "all",
+                          });
+                        }}
                       >
                         Practice skill <Play size={13} />
                       </button>

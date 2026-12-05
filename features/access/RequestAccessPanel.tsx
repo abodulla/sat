@@ -37,8 +37,8 @@ export function RequestAccessPanel(){
     finally{setBusy(false);}
   }
   return <section className="card dash-staff-request" aria-label="Request staff access">
-    <div className="card-title"><h3><ShieldCheck size={19}/> Request staff access</h3><span className="tag">APPROVAL REQUIRED</span></div>
-    <p className="muted">New accounts start as SAT students. You can request Instructor access or ask the primary administrator for Admin access. Requesting a role never grants it automatically.</p>
+    <div className="card-title"><h3><ShieldCheck size={19}/> Request staff access</h3></div>
+    <p className="muted">An administrator can approve instructor access. Only the primary administrator can approve administrator access.</p>
     {error&&<p role="alert" className="dash-warning">{error}</p>}
     {notice&&<p role="status" className="notice">{notice}</p>}
     {loading?<p className="muted" role="status">Checking your access…</p>:

@@ -41,6 +41,7 @@ import {
   ShieldAlert,
   CreditCard,
   Gift,
+  CircleHelp,
   type LucideIcon,
 } from "lucide-react";
 import type { Page } from "./model";
@@ -90,7 +91,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
       },
       {
         id: "concepts",
-        label: "Lessons & Masterclasses",
+        label: "Lessons",
         icon: LibraryBig,
         keywords: "grammar math courses lesson library",
       },
@@ -201,7 +202,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
       },
       {
         id: "calculator",
-        label: "Math Graphing Lab",
+        label: "Graphing Calculator",
         icon: Calculator,
         keywords: "math graphing calculator desmos",
       },
@@ -233,11 +234,12 @@ export const NAVIGATION_ITEMS = NAVIGATION_GROUPS.flatMap(
 
 export const PAGE_LABELS: Record<Page, string> = {
   dashboard: "Overview",
+  help: "Help & guides",
   // Student
   "question-bank": "Question Bank",
   exams: "SAT Exams",
   practice: "Practice",
-  concepts: "Lessons & Masterclasses",
+  concepts: "Lessons",
   vocabulary: "Vocabulary",
   methodology: "SAT Resources",
   mistakes: "Mistake-to-Mastery",
@@ -254,7 +256,7 @@ export const PAGE_LABELS: Record<Page, string> = {
   agent: "AI Study Agent",
   "student-notifications": "Notifications",
   "student-parent-access": "Parent Connections",
-  calculator: "Math Graphing Lab",
+  calculator: "Graphing Calculator",
   "add-test": "Record SAT Score",
   daily: "Today's Study Plan",
   settings: "Profile & Settings",
@@ -283,7 +285,7 @@ export const PAGE_LABELS: Record<Page, string> = {
   // Center
   "center-instructors": "Instructors",
   "center-students": "Students & Relationships",
-  "center-classrooms": "Classrooms",
+  "center-classrooms": "Center Classrooms",
   "center-performance": "Center Performance",
   "center-calendar": "Calendar",
   "center-sessions": "Sessions",
@@ -620,7 +622,7 @@ export function navigationForRole(
           },
           {
             id: "center-classrooms",
-            label: "Classrooms",
+            label: "Center Classrooms",
             icon: School,
             keywords: "shared classrooms courses sections",
           },
@@ -671,14 +673,22 @@ export function navigationForRole(
   return NAVIGATION_GROUPS;
 }
 
+export const HELP_NAVIGATION: NavigationItem = {
+  id: "help",
+  label: PAGE_LABELS.help,
+  icon: CircleHelp,
+  keywords: "support guides verification recovery privacy permissions",
+};
+
 export function searchNavigation(
   query: string,
   role: AccountRole | null = null,
   workspace: ExamWorkspace | null = "sat",
 ): NavigationItem[] {
-  const entries = navigationForRole(role, workspace).flatMap(
-    (group) => group.items,
-  );
+  const entries = [
+    ...navigationForRole(role, workspace).flatMap((group) => group.items),
+    HELP_NAVIGATION,
+  ];
   const q = query.trim().toLocaleLowerCase();
   if (!q) return [...entries];
   return entries.filter((item) =>
@@ -690,6 +700,7 @@ export function searchNavigation(
 
 /** Role menus improve discovery. The API still enforces every permission. */
 export function mayOpenPage(role: AccountRole | null, page: Page): boolean {
+  if (page === "help") return true;
   if (role === "admin")
     return navigationForRole("admin").some((group) =>
       group.items.some((item) => item.id === page),

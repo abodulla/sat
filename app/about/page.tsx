@@ -3,7 +3,7 @@ import { PublicInformationPage } from "@/components/templates/PublicInformationP
 
 export const metadata: Metadata = {
   title: "About SAT Studio | SAT Studio",
-  description: "Our mission, product principles, accessible engineering standards and development transparency.",
+  description: "Learn how SAT Studio supports independent SAT preparation and permission-based classrooms.",
 };
 
 export default function Page() {

@@ -1,0 +1,292 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { chromium } from "playwright";
+
+const publicPaths = [
+  "/",
+  "/digital-sat",
+  "/students",
+  "/teachers",
+  "/families",
+  "/resources",
+  "/about",
+  "/help",
+];
+const sizes = {
+  desktop: { width: 1440, height: 900 },
+  tablet: { width: 820, height: 1024 },
+  mobile: { width: 360, height: 800 },
+};
+
+export async function runPlatformPagesBrowser({ base, cookies }) {
+  assert.ok(["127.0.0.1", "localhost"].includes(new URL(base).hostname));
+  const browser = await chromium.launch({ headless: true });
+  const issues = [];
+  const overflows = [];
+  const artifactDir = process.env.SAT_TEST_ARTIFACT_DIR;
+  if (artifactDir) await mkdir(artifactDir, { recursive: true });
+  const capture = async (page, name) => {
+    if (artifactDir)
+      await page.screenshot({
+        path: join(artifactDir, name + ".png"),
+        fullPage: true,
+      });
+  };
+  const checkWidth = async (page, label) => {
+    const dimensions = await page.evaluate(() => ({
+      page: document.documentElement.scrollWidth,
+      viewport: window.innerWidth,
+    }));
+    if (dimensions.page <= dimensions.viewport + 2) return;
+    const elements = await page.locator("body *").evaluateAll((nodes) =>
+      nodes
+        .filter(
+          (node) => node.getBoundingClientRect().right > window.innerWidth + 2,
+        )
+        .slice(0, 8)
+        .map((node) => `${node.tagName}.${node.className}`),
+    );
+    overflows.push({ label, ...dimensions, elements });
+  };
+  const open = async (viewport, cookie) => {
+    const context = await browser.newContext({ baseURL: base, viewport });
+    if (cookie) {
+      assert.match(cookie, /^sat_session_next=/);
+      const pair = cookie.split(";")[0];
+      await context.addCookies([
+        {
+          name: "sat_session_next",
+          value: pair.slice(pair.indexOf("=") + 1),
+          url: base,
+        },
+      ]);
+    }
+    const page = await context.newPage();
+    page.on("pageerror", (error) =>
+      issues.push(`${new URL(page.url()).pathname}: ${error.message}`),
+    );
+    return { context, page };
+  };
+  const openDrawer = async (page) => {
+    const toggle = page.locator(".mobile-menu");
+    if (
+      (await toggle.isVisible()) &&
+      (await toggle.getAttribute("aria-expanded")) === "false"
+    )
+      await toggle.click();
+  };
+  const testHelp = async (page) => {
+    const input = page.getByRole("searchbox", { name: "Search guides" });
+    await input.fill("password reset");
+    const article = page
+      .locator(".help-center summary")
+      .filter({ hasText: "password reset link" });
+    await article.click();
+    assert.equal(await article.locator("..").getAttribute("open"), "");
+    await input.fill("no-such-sat-guide");
+    await page.getByRole("button", { name: "clear your search" }).click();
+    assert.equal(await input.inputValue(), "");
+    await page
+      .getByRole("navigation", { name: "Help topics" })
+      .getByRole("link", { name: "Classrooms and permissions" })
+      .click();
+    assert.equal(new URL(page.url()).hash, "#classrooms");
+    // Clear the in-page fragment so subsequent actions exercise the actual workspace.
+    await page.evaluate(() =>
+      history.replaceState(null, "", location.pathname + location.search),
+    );
+  };
+
+  try {
+    const { context, page } = await open(sizes.desktop);
+    for (const [device, viewport] of Object.entries({
+      ...sizes,
+      narrow: { width: 320, height: 720 },
+    })) {
+      await page.setViewportSize(viewport);
+      for (const path of publicPaths) {
+        const response = await page.goto(path);
+        assert.equal(response?.status(), 200, path);
+        await page.locator("main h1").waitFor();
+        const links = await page
+          .locator("main a[href]")
+          .evaluateAll((anchors) =>
+            anchors.map((anchor) => ({
+              href: anchor.getAttribute("href"),
+              origin: new URL(anchor.href).origin,
+              path: new URL(anchor.href).pathname,
+              targetExists:
+                !anchor.hash ||
+                Boolean(document.getElementById(anchor.hash.slice(1))),
+            })),
+          );
+        for (const link of links) {
+          if (link.href.startsWith("#"))
+            assert.equal(link.targetExists, true, `${path} ${link.href}`);
+          if (link.origin === new URL(base).origin)
+            assert.ok(publicPaths.includes(link.path), link.href);
+        }
+        await checkWidth(page, `public ${path} ${device}`);
+        if (["/", "/families", "/help"].includes(path))
+          await capture(page, `public-${path.slice(1) || "home"}-${device}`);
+      }
+    }
+    await testHelp(page);
+    await page.goto("/?entry=login");
+    await page.getByRole("link", { name: "Account help" }).click();
+    await page.locator("#accounts").waitFor();
+    await context.close();
+
+    const helpDestinations = {
+      student: ["Open Practice", "Practice"],
+      instructor: ["Open My Classrooms", "My Classrooms"],
+      parent: ["View My Children", "My Children"],
+      center: ["Open Center Classrooms", "Center Classrooms"],
+      admin: ["Manage accounts", "User Management"],
+    };
+    for (const [role, cookie] of Object.entries(cookies)) {
+      const { context, page } = await open(sizes.desktop, cookie);
+      await page.goto("/");
+      const layout = page.locator(".role-layout");
+      const main = page.locator("#workspace-main-content");
+      const topbar = page.locator(".topbar");
+      const sidebar = page.locator("#workspace-navigation");
+      await layout.waitFor();
+      const nav = sidebar.getByRole("navigation", { name: "Main navigation" });
+      const entries = await nav.locator(".nav-btn").allTextContents();
+      const expected = {
+        student: 24,
+        instructor: 13,
+        parent: 9,
+        center: 10,
+        admin: 16,
+      };
+      assert.equal(entries.length, expected[role], role);
+      await topbar.getByRole("button", { name: "Collapse navigation" }).click();
+      await sidebar.waitFor({ state: "hidden" });
+      await topbar.getByRole("button", { name: "Open navigation" }).click();
+      await sidebar.waitFor({ state: "visible" });
+
+      for (const device of ["desktop", "mobile"]) {
+        await page.setViewportSize(sizes[device]);
+        for (const theme of ["light", "dark"]) {
+          if ((await layout.getAttribute("data-workspace-theme")) !== theme) {
+            await topbar
+              .getByRole("button", { name: `Switch to ${theme} mode` })
+              .click();
+          }
+          await page
+            .locator(`.role-layout[data-workspace-theme="${theme}"]`)
+            .waitFor();
+          if (device === "mobile" && theme === "light") {
+            await openDrawer(page);
+            const group = nav.locator(".nav-group").first();
+            const widths = await group.evaluate((element) => ({
+              group: element.clientWidth,
+              links: element.querySelector(".nav-group-items").clientWidth,
+            }));
+            assert.equal(
+              widths.links,
+              widths.group,
+              "Mobile navigation should use the full drawer width",
+            );
+            if (role === "student")
+              await capture(page, "student-mobile-navigation");
+            await sidebar
+              .getByRole("button", { name: "Close menu" })
+              .press("Escape");
+            await sidebar.waitFor({ state: "hidden" });
+          }
+          for (const entry of entries) {
+            const label = entry.trim();
+            await openDrawer(page);
+            const button = { name: label, exact: true };
+            const destination = nav.getByRole("button", button);
+            const group = nav.locator(".nav-group").filter({
+              has: page.getByRole("button", { ...button, includeHidden: true }),
+            });
+            const toggle = group.locator(".nav-group-toggle");
+            if ((await toggle.getAttribute("aria-expanded")) === "false")
+              await toggle.click();
+            await destination.click();
+            await topbar
+              .getByRole("heading", { level: 1, name: label, exact: true })
+              .waitFor();
+            await main.locator("h2:visible, h3:visible").first().waitFor();
+            await checkWidth(page, `${role} ${label} ${device} ${theme}`);
+          }
+          await openDrawer(page);
+          await sidebar
+            .getByRole("button", { name: "Help & guides", exact: true })
+            .click();
+          await main
+            .getByRole("heading", { name: "What do you need help with?" })
+            .waitFor();
+          await checkWidth(page, `${role} Help ${device} ${theme}`);
+          if (theme === "dark")
+            await capture(page, `${role}-help-${device}-dark`);
+        }
+      }
+
+      await page.setViewportSize(sizes.tablet);
+      await checkWidth(page, `${role} Help tablet`);
+      if (role === "student") await capture(page, "student-help-tablet-dark");
+      await page.setViewportSize({ width: 390, height: 844 });
+      const helpButton = topbar.getByRole("button", {
+        name: "Help & guides",
+        exact: true,
+      });
+      await helpButton.click();
+      await testHelp(page);
+      const [action, destination] = helpDestinations[role];
+      await main.getByRole("button", { name: action, exact: true }).click();
+      await topbar
+        .getByRole("heading", { level: 1, name: destination, exact: true })
+        .waitFor();
+      await page.keyboard.press("Control+k");
+      const search = page.getByRole("searchbox", {
+        name: "Search SAT Studio pages",
+      });
+      await search.fill("help & guides");
+      await search.press("Enter");
+      await main
+        .getByRole("heading", { name: "What do you need help with?" })
+        .waitFor();
+      assert.equal(await search.count(), 0);
+      await topbar.getByRole("button", { name: /Open settings for/ }).click();
+      await topbar
+        .getByRole("heading", { level: 1, name: /Settings/ })
+        .waitFor();
+
+      if (role === "student") {
+        await page.keyboard.press("Control+k");
+        await search.fill("question bank");
+        await search.press("Enter");
+        await main.getByRole("button", { name: "Math", exact: true }).click();
+        await main.getByLabel("Difficulty:").selectOption("hard");
+        await main
+          .getByRole("button", { name: "Practice with these filters" })
+          .click();
+        assert.ok(
+          await main
+            .getByRole("button", { name: "Math", exact: true })
+            .evaluate((button) => button.classList.contains("selected")),
+        );
+        assert.ok(
+          await main
+            .getByRole("button", { name: "Hard", exact: true })
+            .evaluate((button) => button.classList.contains("selected")),
+        );
+      }
+      await context.close();
+    }
+    assert.deepEqual(overflows, [], "Pages must fit all tested viewports");
+    assert.deepEqual(issues, [], "No uncaught browser exceptions");
+    console.log(
+      "PASS: Chromium public links, all five role menus in light and dark, Help, and Question Bank practice filters.",
+    );
+  } finally {
+    await browser.close();
+  }
+}

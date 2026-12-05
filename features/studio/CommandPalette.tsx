@@ -29,13 +29,12 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
     return()=>window.removeEventListener("keydown",handle);
   },[]);
   useEffect(()=>{
-    if(open) {
-      setQuery("");
-      input.current?.focus();
-      setSelected(0);
-    } else if(document.activeElement===input.current) {
-      trigger.current?.focus();
-    }
+    if (!open) return;
+    const returnFocus = trigger.current;
+    setQuery("");
+    input.current?.focus();
+    setSelected(0);
+    return () => returnFocus?.focus();
   },[open]);
   function choose(page:Page){
     setOpen(false);

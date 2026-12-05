@@ -6,7 +6,6 @@ import {
   BrainCircuit,
   CalendarDays,
   ChartNoAxesCombined,
-  CheckCircle2,
   ClipboardCheck,
   FileCheck2,
   GraduationCap,
@@ -47,7 +46,7 @@ const learnerFeatures = [
     icon: ChartNoAxesCombined,
     title: "Progress insights",
     description:
-      "Review recorded results and skill patterns—never estimated or invented performance.",
+      "Review saved results and see which skills need more practice.",
   },
 ] as const;
 
@@ -70,16 +69,11 @@ export function PublicLandingPage({
       <main id="public-main" className="public-main">
         <section className="public-hero" aria-labelledby="public-hero-title">
           <div className="public-hero__copy">
-            <div className="public-eyebrow">
-              <span aria-hidden="true" /> A MORE CONNECTED WAY TO PREPARE FOR THE DIGITAL SAT
-            </div>
             <h1 id="public-hero-title">
-              Practice with purpose.<br /> Learn from every attempt.<br /> <span>Know what comes next.</span>
+              Digital SAT practice, <span>review and planning</span>
             </h1>
             <p>
-              Prepare for Reading & Writing and Math with SAT-style questions,
-              focused exam sessions, and clear follow-up steps. Keep personal
-              study and classroom work in their proper places.
+              Practice Reading &amp; Writing and Math, take timed exams and build a study plan from your results.
             </p>
             <div className="public-hero__actions">
               <button type="button" className="public-button public-button--primary public-button--large" onClick={onRegister}>
@@ -89,20 +83,9 @@ export function PublicLandingPage({
                 Explore the Digital SAT
               </a>
             </div>
-            <div className="public-hero__trust">
-              <CheckCircle2 size={16} aria-hidden="true" />
-              Private student records · SAT-style practice questions · No fabricated scores
-            </div>
           </div>
           <div className="public-journey" aria-label="SAT Studio study cycle preview">
-            <div className="public-journey__bar">
-              <span>SAT STUDIO</span><span>YOUR STUDY CYCLE</span>
-            </div>
-            <div className="public-journey__intro">
-              <span className="public-journey__badge">A focused study cycle</span>
-              <h2>From practice to progress</h2>
-              <p>Each next step is informed by work you have completed.</p>
-            </div>
+            <div className="public-journey__intro"><h2>Your study cycle</h2></div>
             <ol className="public-journey__steps">
               <li><div className="public-journey__step-icon"><BookOpen size={20} /></div><div><strong>Work on a skill</strong><span>Choose Reading & Writing or Math</span></div></li>
               <li><div className="public-journey__step-icon"><ClipboardCheck size={20} /></div><div><strong>Review your answers</strong><span>Read explanations and identify gaps</span></div></li>
@@ -131,9 +114,8 @@ export function PublicLandingPage({
             </button>
           </div>
           <div className="public-exam-grid">
-            {formatModules.map((module, index) => (
+            {formatModules.map((module) => (
               <article className="public-exam-module" key={module.title}>
-                <span>{index === 2 ? "BREAK" : "MODULE " + (index > 2 ? index : index + 1)}</span>
                 <h3>{module.title}</h3>
                 <p>{module.questions}</p>
                 <strong>{module.time}</strong>
@@ -174,14 +156,11 @@ export function PublicLandingPage({
           </div>
           <div className="public-role-grid">
             <PublicFeatureCard icon={School} title="Classroom management"
-              description="Organize your classes, review enrollment requests, and keep teaching materials together."
-              label="Teaching tools" />
+              description="Organize your classes, review enrollment requests, and keep teaching materials together." />
             <PublicFeatureCard icon={GraduationCap} title="Assignments and grading"
-              description="Build original assessments, review submissions, and give students actionable feedback."
-              label="Assessment tools" />
+              description="Build original assessments, review submissions, and give students actionable feedback." />
             <PublicFeatureCard icon={Users} title="Student support"
-              description="Use authorized class results to identify topics that may need another explanation."
-              label="Class insights" />
+              description="Use authorized class results to identify topics that may need another explanation." />
           </div>
         </section>
 
@@ -191,47 +170,21 @@ export function PublicLandingPage({
               <span className="public-kicker">PARENT AND CENTER ACCESS</span>
               <h2 id="public-family-title">Stay informed without crossing privacy boundaries</h2>
               <p>
-                Separate parent and learning-center roles are available in the
-                internal review build. Access depends on student or instructor
-                approval, and hosted release checks are still pending.
+                Students approve parent connections. Instructors approve learning center access and any classroom management.
               </p>
             </div>
           </div>
           <div className="public-role-grid public-role-grid--two">
             <PublicFeatureCard icon={Users} title="Parent access"
-              description="Review approved learning summaries and task counts without seeing private answers or notes."
-              label="Internal review build" />
+              description="Review shared progress and study schedules. Classroom assignments require separate consent." />
             <PublicFeatureCard icon={School} title="Learning center access"
-              description="View instructor-approved class summaries, activity totals, and scheduled sessions."
-              label="Internal review build" />
-          </div>
-        </section>
-
-        <section className="public-about-spotlight" id="about-studio" aria-labelledby="public-about-title">
-          <div className="public-about-spotlight__copy">
-            <span className="public-kicker">ABOUT SAT STUDIO</span>
-            <h2 id="public-about-title">A clearer route from effort to improvement</h2>
-            <p>
-              SAT Studio is an independent educational software project that
-              connects SAT-style practice questions, useful feedback, and study
-              planning. It is being built for students and educators who value
-              clear information over crowded screens.
-            </p>
-            <a className="public-button public-button--outline" href="/about">
-              About the project <ArrowRight size={16} aria-hidden="true" />
-            </a>
-          </div>
-          <div className="public-about-spotlight__principles" aria-label="SAT Studio principles">
-            <div><strong>Use completed work</strong><span>No fabricated scores, progress, or classroom activity.</span></div>
-            <div><strong>Respect personal records</strong><span>Each role sees only information its permissions allow.</span></div>
-            <div><strong>Verify before release</strong><span>Accessible screens, tested workflows, and reviewed changes.</span></div>
+              description="Coordinate with approved instructors and manage enrollment, schedules and attendance in approved classrooms." />
           </div>
         </section>
 
         <section className="public-end" id="resources">
           <div>
-            <span className="public-kicker">READY TO BEGIN?</span>
-            <h2>Give your next study session a clear purpose.</h2>
+            <h2>Start preparing for the SAT</h2>
             <p>Create an account to choose your role, or sign in to return to your workspace.</p>
           </div>
           <div className="public-end__actions">

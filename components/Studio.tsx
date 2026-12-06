@@ -10,9 +10,9 @@ import { useWorkspaceTheme } from "@/features/dashboard/hooks/useWorkspaceTheme"
 import { useStudioController } from "@/features/studio/useStudioController";
 import { AuthView } from "@/features/studio/views/AuthView";
 export default function Studio() {
-  const controller = useStudioController();
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [authPageOpen, setAuthPageOpen] = useState(false);
+  const controller = useStudioController(() => setAuthPageOpen(true));
   const { theme, toggleTheme } = useWorkspaceTheme();
   const { mode, data, toastMessage, accountRole } = controller;
   const { setAuthMode } = controller;
@@ -64,7 +64,10 @@ export default function Studio() {
 
   return (
     <>
+      {controller.logoutBusy && <div className="boot" role="status">Signing out…</div>}
       <div
+        inert={controller.logoutBusy}
+        style={controller.logoutBusy ? { display: "none" } : undefined}
         className={`layout role-layout role-${accountRole ?? "student"} ${sidebarExpanded ? "navigation-expanded" : "navigation-collapsed"}`}
         data-workspace-theme={theme}
         data-exam-session={controller.page === "exams" && Boolean(data.activeExam) ? "active" : undefined}

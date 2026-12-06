@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import type { Page } from "./model";
 import type { AccountRole } from "@/lib/roles";
+import { isBillingOrderId } from "../../lib/domain/billing.ts";
 
 export type ExamWorkspace = "sat";
 export type NavigationItem = {
@@ -286,7 +287,6 @@ export const PAGE_LABELS: Record<Page, string> = {
   "center-classrooms": "Center Classrooms",
   "center-performance": "Center Performance",
   "center-calendar": "Calendar",
-  "center-sessions": "Sessions",
   "center-reports": "Reports",
   "center-notifications": "Notifications",
 
@@ -624,12 +624,6 @@ export function navigationForRole(
             keywords: "sessions lessons events timetable",
           },
           {
-            id: "center-sessions",
-            label: "Sessions",
-            icon: CalendarCheck,
-            keywords: "upcoming sessions classes coaching",
-          },
-          {
             id: "center-reports",
             label: "Reports",
             icon: FileSpreadsheet,
@@ -685,28 +679,25 @@ export function searchNavigation(
 
 /** Role menus improve discovery. The API still enforces every permission. */
 export function mayOpenPage(role: AccountRole | null, page: Page): boolean {
+  if (!role) return false;
   if (page === "help") return true;
-  if (role === "admin")
-    return navigationForRole("admin").some((group) =>
-      group.items.some((item) => item.id === page),
-    );
-  if (role === "instructor")
-    return navigationForRole("instructor").some((group) =>
-      group.items.some((item) => item.id === page),
-    );
-  if (role === "parent")
-    return navigationForRole("parent").some((group) =>
-      group.items.some((item) => item.id === page),
-    );
-  if (role === "center")
-    return navigationForRole("center").some((group) =>
-      group.items.some((item) => item.id === page),
-    );
-  return (
-    page === "add-test" ||
-    page === "daily" ||
-    navigationForRole("student").some((group) =>
-      group.items.some((item) => item.id === page),
-    )
+  if (page === "add-test" || page === "daily") return role === "student";
+  return navigationForRole(role).some((group) =>
+    group.items.some((item) => item.id === page),
   );
+}
+
+export function workspacePageFromUrl(
+  search: URLSearchParams,
+  role: AccountRole,
+): Page {
+  const view = search.get("view");
+  if (view !== null) {
+    const page = view as Page;
+    return mayOpenPage(role, page) ? page : "dashboard";
+  }
+  const orderId = search.get("billingOrder");
+  return mayOpenPage(role, "billing") && isBillingOrderId(orderId)
+    ? "billing"
+    : "dashboard";
 }

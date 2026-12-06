@@ -144,8 +144,8 @@ export function ConceptLibraryPanel({ data, onChange, onToast, onFocus, initialF
       conceptProgress: updateConceptProgress(previous.conceptProgress ?? [], lesson.id, score),
     }));
     onToast(score === 2
-      ? "Lesson completed! Your progress is saved."
-      : "Your result was saved. Review the explanations and retry.");
+      ? "Lesson completed. Cloud sync pending."
+      : "Result recorded. Cloud sync pending. Review the explanations and retry.");
   }
 
   return (

@@ -15,13 +15,13 @@ import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 type Dependencies = {
   showToast: (message: string, error?: boolean) => void;
-  onDashboard: (role: AccountRole | null) => void;
+  onAccountReady: (role: AccountRole) => void;
   onLogout: () => void;
 };
 /** Owns account lifecycle and local/cloud workspace persistence. */
 export function useWorkspace({
   showToast,
-  onDashboard,
+  onAccountReady,
   onLogout,
 }: Dependencies) {
   const [mode, setMode] = useState<Mode>("loading");
@@ -46,6 +46,7 @@ export function useWorkspace({
   });
   const [authBusy, setAuthBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
   const [cloudSaveError, setCloudSaveError] = useState<string | null>(null);
   const [cloudConflict, setCloudConflict] = useState<string | null>(null);
   const [cloudRecoveryBusy, setCloudRecoveryBusy] = useState(false);
@@ -58,7 +59,8 @@ export function useWorkspace({
   const [profileConflict, setProfileConflict] = useState(false);
   const profileLock = useRef(false);
   const [historyRevision, setHistoryRevision] = useState(0);
-  const cloudSkip = useRef(true);
+  const confirmedCloudData = useRef<Data | null>(null);
+  const signingOut = useRef(false);
   const revisionRef = useRef<string | null>(null);
   const cloudAccountId = useRef<string | null>(null);
   const cloudBlocked = useRef(false);
@@ -78,6 +80,7 @@ export function useWorkspace({
           data: snapshot, expectedRevision,
         });
         revisionRef.current = result.revision;
+        confirmedCloudData.current = snapshot;
         setCloudSaveError(null);
         if (latestCloudData.current === snapshot && cloudAccountId.current) {
           try { localStorage.removeItem(recoveryKey(cloudAccountId.current)); } catch {}
@@ -96,7 +99,6 @@ export function useWorkspace({
   function hydrateCloudAccount(userId: string, serverData: Data, revision: string | undefined, verifiedName: string) {
     cloudAccountId.current = userId;
     revisionRef.current = revision ?? null;
-    cloudSkip.current = true;
     cloudBlocked.current = false;
     setCloudConflict(null);
     setCloudSaveError(null);
@@ -119,6 +121,7 @@ export function useWorkspace({
       setCloudConflict("An unsaved workspace copy was recovered from this browser. Download it before loading the latest cloud version.");
     }
     const selected = candidate ?? serverData;
+    confirmedCloudData.current = serverData;
     setData(selected);
     setMode("cloud");
     setProfileName(verifiedName);
@@ -142,12 +145,13 @@ export function useWorkspace({
         if (!live) return;
         setStorageProvider(result.storageProvider??"");
         setEmailDelivery(result.emailDelivery??"unavailable");
-        if (result.user && result.data) {
+        const entry = new URLSearchParams(window.location.search).get("entry");
+        if (result.user && result.data && entry !== "reset" && entry !== "verify") {
           setCloudEnabled(true);
           setAccountRole(result.user.role);
           setAccountName(result.user.name);
+          onAccountReady(result.user.role);
           hydrateCloudAccount(result.user.id, result.data, result.revision, result.user.name);
-          onDashboard(result.user.role);
           return;
         }
         setCloudEnabled(Boolean(result.cloudEnabled));
@@ -162,19 +166,7 @@ export function useWorkspace({
     };
   }, []);
   useEffect(() => {
-    if (!data || !["local", "demo"].includes(mode)) return;
-    localStorage.setItem("sat-studio-mode-v2", mode);
-    localStorage.setItem(
-      mode === "demo" ? "sat-studio-demo-v2" : "sat-studio-local-v2",
-      JSON.stringify(data),
-    );
-  }, [mode, data]);
-  useEffect(() => {
-    if (mode !== "cloud" || !data) return;
-    if (cloudSkip.current) {
-      cloudSkip.current = false;
-      return;
-    }
+    if (mode !== "cloud" || !data || data === confirmedCloudData.current) return;
     if (cloudAccountId.current) {
       try {
         // Keep a recovery copy until the matching snapshot is confirmed by the server.
@@ -189,6 +181,7 @@ export function useWorkspace({
     }
     setSaving(true);
     const timer = setTimeout(() => {
+      if (signingOut.current) return; // Sign-out flushes the current snapshot.
       cloudWriteQueue.current!
         .enqueue(data)
         .then(() => {
@@ -219,6 +212,7 @@ export function useWorkspace({
     return () => window.removeEventListener("beforeunload", warnOnExit);
   }, [mode, saving, cloudConflict]);
   function changeData(update: (previous: Data) => Data) {
+    if (signingOut.current) return;
     setData((prev) => (prev ? update(prev) : prev));
   }
   const signin = async (e: FormEvent<HTMLFormElement>) => {
@@ -266,9 +260,8 @@ export function useWorkspace({
       }
       setAccountRole(result.user.role);
       setAccountName(result.user.name);
+      onAccountReady(result.user.role);
       hydrateCloudAccount(result.user.id, result.data, result.revision, result.user.name);
-      onDashboard(result.user.role);
-      localStorage.removeItem("sat-studio-mode-v2");
       setAuthInput({name:"",email:"",password:""});
       showToast(successMessage,staffRequestError);
       return {verificationRequired:false};
@@ -280,8 +273,9 @@ export function useWorkspace({
     }
   };
   const logout = async () => {
-    if (profileLock.current) {
-      showToast("Wait for your profile update to finish before signing out.", true);
+    if (signingOut.current) return;
+    if (profileLock.current || restoreLock.current || cloudRecoveryBusy) {
+      showToast("Wait for the workspace update to finish before signing out.", true);
       return;
     }
     if (mode === "cloud") {
@@ -289,18 +283,29 @@ export function useWorkspace({
         showToast("Cloud changes need attention. Download your local copy, then load the cloud version before signing out.", true);
         return;
       }
+      signingOut.current = true;
+      setLogoutBusy(true);
       try {
-        // Persist the latest state, even when the 650 ms debounce has not fired.
-        // The queue also waits for any older request to complete first.
-        if (data) await cloudWriteQueue.current!.enqueue(data);
+        await cloudWriteQueue.current!.idle();
+        const snapshot = latestCloudData.current;
+        if (snapshot && snapshot !== confirmedCloudData.current)
+          await cloudWriteQueue.current!.enqueue(snapshot);
         await req("/api/auth/logout", "POST", {});
       } catch (e) {
+        if (latestCloudData.current !== confirmedCloudData.current)
+          setCloudSaveError("Your latest changes still need to sync. Retry saving or export a backup.");
+        setSaving(false);
         showToast(`Could not safely sign out: ${(e as Error).message}`, true);
         return;
+      } finally {
+        signingOut.current = false;
+        setLogoutBusy(false);
       }
-    } else localStorage.removeItem("sat-studio-mode-v2");
+    }
     setMode("auth");
+    setSaving(false);
     revisionRef.current = null;
+    confirmedCloudData.current = null;
     cloudAccountId.current = null;
     cloudBlocked.current = false;
     setCloudConflict(null);
@@ -367,7 +372,7 @@ export function useWorkspace({
       if (cloudAccountId.current) {
         try { localStorage.removeItem(recoveryKey(cloudAccountId.current)); } catch {}
       }
-      cloudSkip.current = true;
+      confirmedCloudData.current = restored;
       revisionRef.current = confirmedRevision;
       cloudBlocked.current = false;
       setData(restored);
@@ -520,7 +525,7 @@ export function useWorkspace({
       if(!result.revision || !result.data)
         throw Error("The server did not confirm the restored workspace.");
       revisionRef.current=result.revision;
-      cloudSkip.current=true; // The server has already committed this exact snapshot.
+      confirmedCloudData.current=result.data;
       setData(result.data);
       setProfileName(accountName || result.data.name);
       setProfileTarget(String(result.data.target));
@@ -635,6 +640,7 @@ export function useWorkspace({
     changeData,
     signin,
     logout,
+    logoutBusy,
     updateProfile,
     loadBackup,
   };

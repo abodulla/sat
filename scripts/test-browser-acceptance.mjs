@@ -235,7 +235,6 @@ export async function runSatBrowserAcceptance({
       ["Center Classrooms","Center Classrooms"],
       ["Center Performance","Center Performance"],
       ["Calendar","Center Calendar"],
-      ["Sessions","Teaching Sessions"],
       ["Reports","Center Reports"],
       ["Notifications","Notifications"],
     ];
@@ -623,6 +622,8 @@ export async function runSatBrowserAcceptance({
       .getByRole("button",{name:"Edit feedback"}).waitFor();
 
     await student.reload({ waitUntil: "domcontentloaded" });
+    await student.getByRole("navigation", { name: "Main navigation" })
+      .getByRole("button", { name: "Overview", exact: true }).click();
     await student.getByRole("heading",{name:"My grades & teacher feedback"}).waitFor();
     const gradedRow=student.locator(".dash-list__row").filter({hasText:quizTitle});
     await gradedRow.getByText("Good effort on the original SAT quiz.",{exact:false}).waitFor();

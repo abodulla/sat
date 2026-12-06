@@ -7,6 +7,7 @@ import {
   navigationForRole,
   searchNavigation,
   mayOpenPage,
+  workspacePageFromUrl,
 } from "../features/studio/navigation.ts";
 
 test("navigation has unique routes, grouped labels and destination titles", () => {
@@ -142,7 +143,6 @@ test("parent and center navigation remains isolated and useful", () => {
     "center-classrooms",
     "center-performance",
     "center-calendar",
-    "center-sessions",
     "center-reports",
     "center-notifications",
     "settings",
@@ -288,4 +288,20 @@ test("every administrator-only destination is exclusive to administrator account
       );
     }
   }
+});
+
+
+test("workspace URLs respect account roles and explicit views override payment returns", () => {
+  const read = (query: string, role: Parameters<typeof workspacePageFromUrl>[1]) =>
+    workspacePageFromUrl(new URLSearchParams(query), role);
+  assert.equal(read("view=daily", "student"), "daily");
+  assert.equal(read("view=help", "center"), "help");
+  assert.equal(read("view=constructor", "admin"), "dashboard");
+  assert.equal(read("view=admin-users", "parent"), "dashboard");
+  assert.equal(mayOpenPage(null, "help"), false);
+  const order = "billingOrder=sat_" + "a".repeat(40);
+  assert.equal(read(order, "parent"), "billing");
+  assert.equal(read(order, "student"), "billing");
+  assert.equal(read(order, "instructor"), "dashboard");
+  assert.equal(read(order + "&view=dashboard", "student"), "dashboard");
 });

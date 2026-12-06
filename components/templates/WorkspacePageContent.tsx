@@ -352,14 +352,6 @@ export function WorkspacePageContent({
           onToast={controller.showToast}
         />
       )}
-      {accountRole === "center" && page === "center-sessions" && (
-        <CenterWorkspace
-          screen="sessions"
-          name={controller.accountName}
-          navigate={navigate}
-          onToast={controller.showToast}
-        />
-      )}
       {accountRole === "center" && page === "center-reports" && (
         <CenterWorkspace
           screen="reports"

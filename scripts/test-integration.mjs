@@ -31,6 +31,7 @@ values.set(storagePrefix+"user:"+adminId,JSON.stringify({
 const expirations = new Map();
 const staleReads = new Map();
 let failNextWorkspaceWrite = false;
+let failNextAccountWrite = false;
 let failNextExamWrite = false;
 let failNextExamHistoryWrite = false;
 const fixture = createServer(async (req, res) => {
@@ -53,6 +54,13 @@ const fixture = createServer(async (req, res) => {
       failNextExamWrite=false;
       res.writeHead(503);
       res.end(JSON.stringify({error:"Simulated temporary exam storage failure"}));
+      return;
+    }
+    if (failNextAccountWrite && command === "EVAL" &&
+        typeof writeKey === "string" && writeKey.startsWith(storagePrefix + "user:")) {
+      failNextAccountWrite = false;
+      res.writeHead(503);
+      res.end(JSON.stringify({ error: "Simulated interrupted account write" }));
       return;
     }
     if (failNextWorkspaceWrite && command === "EVAL" &&
@@ -222,7 +230,8 @@ const emailFixture = createServer(async(req,res)=>{
     const message=JSON.parse(raw);
     assert.ok(Array.isArray(message.to)&&message.to.length===1);
     assert.ok(typeof message.text==="string"&&
-      (message.text.includes("entry=verify")||message.text.includes("entry=login")));
+      ["/?entry=verify", "/?entry=login", "/?entry=reset"]
+        .some(entry => message.text.includes(entry)));
     assert.ok(!raw.includes("student-test-password"));
     emailMessages.push(message);
     res.writeHead(200,{"content-type":"application/json"});
@@ -323,11 +332,9 @@ async function request(
     if (cookie.startsWith("sat_session_next="))
       cookieJars.set(user, cookie.split(";")[0]);
   const result = await response.json();
-  assert.equal(
-    response.status,
-    status,
-    `${method} ${path}: ${JSON.stringify(result)}`,
-  );
+  const expectedStatuses = Array.isArray(status) ? status : [status];
+  assert.ok(expectedStatuses.includes(response.status),
+    `${method} ${path} returned ${response.status}, expected ${expectedStatuses.join(" or ")}: ${JSON.stringify(result)}`);
   if (path.startsWith("/api/admin/")) {
     assert.match(
       response.headers.get("cache-control") ?? "",
@@ -467,6 +474,11 @@ try {
   const pendingMessage=[...emailMessages].reverse().find(item=>item.to?.includes(pendingEmail));
   const pendingLink=pendingMessage.text.match(/https?:\/\/[^\s]+/)?.[0];
   const pendingToken=new URLSearchParams(new URL(pendingLink).hash.replace(/^#/,"")).get("token");
+  failNextAccountWrite = true;
+  await request("/api/auth/verify-email", {
+    method: "POST", user: "pending-email", status: 503, ip: pendingIp,
+    body: { token: pendingToken },
+  });
   await request("/api/auth/verify-email",{
     method:"POST",user:"pending-email",status:200,ip:pendingIp,body:{token:pendingToken},
   });
@@ -474,6 +486,49 @@ try {
     method:"POST",user:"pending-email",status:200,ip:pendingIp,
     body:{email:pendingEmail,password:pendingPassword},
   });
+  const recoveryIp = "198.51.100.106";
+  async function issueRecoveryLink() {
+    await request("/api/auth/reset-request", {
+      method: "POST", ip: recoveryIp, body: { email: pendingEmail },
+    });
+    const mail = emailMessages.at(-1);
+    assert.ok(mail.to.includes(pendingEmail));
+    return new URLSearchParams(new URL(mail.text.match(/https?:\/\/\S+/)[0]).hash.slice(1)).get("token");
+  }
+  const expiredReset = await issueRecoveryLink();
+  const expiredKey = storagePrefix + "auth-reset:" +
+    createHash("sha256").update(expiredReset).digest("hex");
+  assert.ok(expirations.get(expiredKey) > Date.now());
+  expirations.set(expiredKey, Date.now() - 1);
+  const recoveredPassword = "recovered-fixture-password";
+  const confirmRecovery = (token, status) => request("/api/auth/reset-confirm", {
+    method: "POST", ip: recoveryIp, status,
+    body: { token, password: recoveredPassword },
+  });
+  await confirmRecovery(expiredReset, 400);
+  await confirmRecovery("invalid", 400);
+  const firstReset = await issueRecoveryLink();
+  const secondReset = await issueRecoveryLink();
+  failNextAccountWrite = true;
+  await confirmRecovery(firstReset, 503);
+  assert.ok((await request("/api/auth/me", { user: "pending-email" })).user);
+  await Promise.all([
+    confirmRecovery(firstReset, [200, 400]),
+    confirmRecovery(firstReset, [200, 400]),
+  ]).then(results => assert.equal(results.filter(result => result.ok).length, 1));
+  await confirmRecovery(firstReset, 400);
+  await confirmRecovery(secondReset, 400);
+  assert.equal((await request("/api/auth/me", { user: "pending-email" })).user, null);
+  await request("/api/workspace", { user: "pending-email", status: 401 });
+  await request("/api/auth/login", {
+    method: "POST", user: "pending-email", status: 401, ip: recoveryIp,
+    body: { email: pendingEmail, password: pendingPassword },
+  });
+  await request("/api/auth/login", {
+    method: "POST", user: "pending-email", status: 200, ip: recoveryIp,
+    body: { email: pendingEmail, password: recoveredPassword },
+  });
+  console.log("PASS: expired and invalid reset links, retry after a failed password write, concurrent recovery and session invalidation.");
   const student = await registerAccount("student",{
     name:"Test Student",email:"student@example.test",
     password:"student-test-password",role:"student",preferredExam:"sat",
@@ -863,6 +918,54 @@ try {
     method:"POST",user:"invite-probe",status:403,
     body:{email:"admin-fixture@example.test",name:"Not permitted"},
   });
+  // Exercise both page boundaries with indexed records in the isolated store.
+  const queueShard = storagePrefix + "staff-requests-index:v1:f";
+  const originalShard = values.get(queueShard);
+  const fixtureKeys = [];
+  const queueRefs = Array.from({ length: 260 }, (_, i) => ({
+    id: "fa000000-0000-4000-8000-" + String(i).padStart(12, "0"),
+    createdAt: new Date(Date.UTC(2030, 0, 1) - i * 1000).toISOString(),
+  }));
+  const eligibleIds = new Set();
+  try {
+    values.set(queueShard, JSON.stringify([...JSON.parse(originalShard ?? "[]"), ...queueRefs]));
+    for (const [i, ref] of queueRefs.entries()) {
+      if (i >= 27 && i !== 259) continue;
+      const userKey = storagePrefix + "user:" + ref.id;
+      const requestKey = storagePrefix + "staff-request:" + ref.id;
+      const role = i === 0 ? "admin" : "instructor";
+      if (role === "instructor") eligibleIds.add(ref.id);
+      fixtureKeys.push(userKey, requestKey);
+      values.set(userKey, JSON.stringify({
+        ...ref, email: `queue-${i}@example.test`, name: "Queue fixture", role: "student",
+      }));
+      values.set(requestKey, JSON.stringify({
+        role, requestedAt: ref.createdAt, status: "pending",
+      }));
+    }
+    await request("/api/admin/access-requests?offset=-1", { user: "admin", status: 400 });
+    await request("/api/admin/access-requests?offset=25", { user: "student", status: 403 });
+    const seen = [];
+    let position = 0;
+    for (let page = 0; position !== null && page < 10; page++) {
+      const result = await request(`/api/admin/access-requests?offset=${position}`, { user: "invite-probe" });
+      assert.ok(result.requests.length <= 25);
+      assert.ok(result.requests.every(item => item.requestedRole === "instructor"));
+      assert.equal(result.hasMore, result.nextOffset !== null);
+      seen.push(...result.requests.filter(item => eligibleIds.has(item.id)).map(item => item.id));
+      position = result.nextOffset;
+    }
+    assert.equal(position, null);
+    assert.equal(seen.length, eligibleIds.size);
+    assert.deepEqual(new Set(seen), eligibleIds);
+    assert.ok(seen.includes(queueRefs.at(-1).id));
+  } finally {
+    for (const key of fixtureKeys) values.delete(key);
+    if (originalShard === undefined) values.delete(queueShard);
+    else values.set(queueShard, originalShard);
+  }
+  console.log("PASS: staff queue continuation finds older requests without exposing administrator requests to non-primary reviewers.");
+
   const revoked=await request("/api/admin/users",{
     method:"POST",user:"admin",
     body:{email:"invite-probe@example.test",role:"student"},

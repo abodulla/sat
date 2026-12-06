@@ -119,7 +119,7 @@ export function AdaptiveStudyPlanPanel({
       return setError("Choose today or a future target date.");
     onChange((previous) => ({ ...previous, studyPreferences: value }));
     onToast(
-      "Study availability saved. Preview a plan to review the suggested schedule.",
+      "Study availability updated. Cloud sync pending. Preview a plan to review the schedule.",
     );
   }
 

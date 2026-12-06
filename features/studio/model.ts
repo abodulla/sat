@@ -43,7 +43,6 @@ export type Page =
   | "center-classrooms"
   | "center-performance"
   | "center-calendar"
-  | "center-sessions"
   | "center-reports"
   | "center-notifications"
   | "question-bank"

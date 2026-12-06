@@ -840,6 +840,8 @@ async function run() {
         await latestMail(uiEmail, "password-reset"),
         "reset",
       );
+      // Open the recovery link in a browser that already has an active session.
+      await recoveryPage.context().addCookies([uiSession]);
       await recoveryPage.goto(uiReset.href, { waitUntil: "domcontentloaded" });
       await recoveryPage
         .getByRole("heading", { name: "Choose a new password", exact: true })
@@ -891,6 +893,60 @@ async function run() {
       await recoveryPage
         .getByRole("button", { name: "My Classrooms", exact: true })
         .waitFor();
+      // Reload while signed in so this mount did not display an auth form.
+      await recoveryPage.reload();
+      await recoveryPage
+        .getByRole("button", { name: "Overview", exact: true })
+        .waitFor();
+      // A second session has saved newer progress since this clean tab loaded.
+      // Sign-out must not issue a stale workspace write or destroy that state.
+      const secondSession = await http("/api/auth/login", {
+        method: "POST",
+        body: { email: uiEmail, password: newPassword },
+      });
+      const latestWorkspace = (
+        await http("/api/workspace", { cookie: secondSession.session })
+      ).result;
+      const taskTitle = "Study task saved in another session";
+      await http("/api/workspace", {
+        method: "PUT",
+        cookie: secondSession.session,
+        body: {
+          expectedRevision: latestWorkspace.revision,
+          data: {
+            ...latestWorkspace.data,
+            tasks: [
+              {
+                id: "session-persistence-fixture",
+                title: taskTitle,
+                category: "General",
+                done: false,
+                createdAt: new Date().toISOString(),
+              },
+            ],
+          },
+        },
+      });
+      const signOutResponse = recoveryPage.waitForResponse(
+        (response) => new URL(response.url()).pathname === "/api/auth/logout",
+      );
+      await recoveryPage
+        .getByRole("button", { name: "Sign out", exact: true })
+        .click();
+      assert.equal((await signOutResponse).status(), 200);
+      await recoveryPage
+        .getByRole("heading", { name: "Welcome back", exact: true })
+        .waitFor();
+      await recoveryPage.goto("/?view=admin-users");
+      await recoveryPage
+        .getByRole("button", { name: "Sign in", exact: true })
+        .first()
+        .waitFor();
+      assert.equal(await recoveryPage.locator(".role-layout").count(), 0);
+      const latest = (
+        await http("/api/workspace", { cookie: secondSession.session })
+      ).result;
+      assert.ok(latest.data.tasks.some((task) => task.title === taskTitle));
       await Promise.all(responseChecks);
       assert.equal(
         browserIssues.length,

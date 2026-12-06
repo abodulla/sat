@@ -167,7 +167,7 @@ export function BookmarksPanel({
         (bookmark) => bookmark.id !== id,
       ),
     }));
-    onToast("Question removed from saved reviews.");
+    onToast("Question removed from saved reviews. Cloud sync pending.");
   }
 
   function move(id: string, nextList: string) {
@@ -181,7 +181,7 @@ export function BookmarksPanel({
       ),
     }));
     if (list !== "all") setList(clean);
-    onToast(`Question moved to ${clean}.`);
+    onToast(`Question moved to ${clean}. Cloud sync pending.`);
   }
 
   return (

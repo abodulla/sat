@@ -154,12 +154,27 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
       const sidebar = page.locator("#workspace-navigation");
       await layout.waitFor();
       const nav = sidebar.getByRole("navigation", { name: "Main navigation" });
+      const heading = (name) => topbar.getByRole("heading", { level: 1, name, exact: true });
+      await nav.getByRole("button", { name: "Overview", exact: true }).click();
+      await topbar.getByRole("button", { name: /Open settings for/ }).click();
+      await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
+      assert.equal(new URL(page.url()).searchParams.get("view"), "settings");
+      await page.reload();
+      await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
+      await page.goBack();
+      await heading("Overview").waitFor();
+      await page.goForward();
+      await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
+      await page.goto(role === "admin" ? "/?view=practice" : "/?view=admin-users");
+      await heading("Overview").waitFor();
+      await page.waitForURL("/?view=dashboard");
+
       const entries = await nav.locator(".nav-btn").allTextContents();
       const expected = {
         student: 24,
         instructor: 13,
         parent: 8,
-        center: 10,
+        center: 9,
         admin: 15,
       };
       assert.equal(entries.length, expected[role], role);
@@ -294,6 +309,34 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
         await search.press("Enter");
       };
       if (role === "student") {
+        // A delayed question request from a departed view must not start a drill.
+        const questionRequest = "**/api/questions?**";
+        let releaseQuestions;
+        const release = new Promise(resolve => { releaseQuestions = resolve; });
+        await page.route(questionRequest, async (route) => {
+          await release;
+          await route.continue();
+        }, { times: 1 });
+        try {
+          const started = page.waitForRequest(request =>
+            new URL(request.url()).pathname === "/api/questions",
+          );
+          await main.getByRole("button", { name: "Start practice session" }).click();
+          await started;
+          await openFromSearch("Overview");
+          await heading("Overview").waitFor();
+          await page.goBack();
+          await heading("Practice").waitFor();
+          const received = page.waitForResponse(response =>
+            new URL(response.url()).pathname === "/api/questions",
+          );
+          releaseQuestions();
+          assert.equal((await received).status(), 200);
+          await main.getByRole("button", { name: "Start practice session" }).waitFor();
+        } finally {
+          releaseQuestions();
+          await page.unroute(questionRequest);
+        }
         await openFromSearch("Overview");
         await main.getByRole("button", { name: "View suggested session" }).click();
         await main.getByRole("heading", { name: "Your personalized 60-minute plan" }).waitFor();

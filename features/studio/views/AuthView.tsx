@@ -215,12 +215,12 @@ export function AuthView({
             <div className="hybrid-auth-icon"><Mail size={21}/></div>
             <h2>{localDelivery?"Verify your local account":"Verify your email"}</h2>
             <p role="status">{successDetail||"A one-time verification link is required before you can sign in."}</p>
-            {!emailForReset&&<div className="field">
+            <div className="field">
               <label htmlFor="verification-email">Email address</label>
               <input id="verification-email" type="email" autoComplete="email" required
                 maxLength={180} placeholder="you@example.com" value={emailForReset}
                 onChange={e=>setEmailForReset(e.target.value)}/>
-            </div>}
+            </div>
             <div className="hybrid-auth-info">
               Verification links expire after 24 hours and can be used only once.
               If you did not create this account, you can ignore the message.

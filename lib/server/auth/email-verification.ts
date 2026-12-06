@@ -138,46 +138,42 @@ export async function confirmEmailVerification(
       429,
     );
   const key = verificationKey(token);
-  const record = await kvGet<VerificationRecord>(key);
-  if (!record || record.consumed)
-    throw new ApplicationError(
+  const invalidLink = () =>
+    new ApplicationError(
       "This verification link is invalid or expired. Request another.",
       400,
     );
-  const account = await kvGet<Account>("user:" + record.userId);
-  if (!account || hashToken(account.email) !== record.emailHash)
-    throw new ApplicationError(
-      "This verification link is invalid or expired. Request another.",
-      400,
-    );
-  const claimed = await kvCompareAndSet(
-    key,
-    record,
-    { ...record, consumed: true },
-    VERIFY_TTL_SECONDS,
-  );
-  if (!claimed)
-    throw new ApplicationError(
-      "This verification link has already been used.",
-      409,
-    );
-  const next: Account = {
-    ...account,
-    emailVerificationRequired: false,
-    emailVerifiedAt: new Date().toISOString(),
-  };
-  if (!(await kvCompareAndSet("user:" + account.id, account, next))) {
-    const latest = await kvGet<Account>("user:" + account.id);
-    if (!latest?.emailVerifiedAt)
-      throw new ApplicationError(
-        "Your account changed during verification. Request a new link.",
-        409,
-      );
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const record = await kvGet<VerificationRecord>(key);
+    if (!record || record.consumed) throw invalidLink();
+    const accountKey = "user:" + record.userId;
+    const account = await kvGet<Account>(accountKey);
+    if (
+      !account?.emailVerificationRequired ||
+      account.emailVerifiedAt ||
+      hashToken(account.email) !== record.emailHash
+    )
+      throw invalidLink();
+
+    // Claim verification at the account write, so a failed write does not
+    // spend the link and concurrent links cannot both verify the account.
+    if (
+      await kvCompareAndSet(accountKey, account, {
+        ...account,
+        emailVerificationRequired: false,
+        emailVerifiedAt: new Date().toISOString(),
+      })
+    ) {
+      return {
+        ok: true,
+        message: "Your email address has been verified. You can now sign in.",
+      };
+    }
   }
-  return {
-    ok: true,
-    message: "Your email address has been verified. You can now sign in.",
-  };
+  throw new ApplicationError(
+    "The account changed during verification. Try again.",
+    409,
+  );
 }
 
 /** Deliver a transactional message using the same configured provider. */

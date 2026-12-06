@@ -18,7 +18,9 @@ export function effectiveAccountRole(
   if (isProvisionedAdminId(accountId, allowlist)) return "admin";
   if (isAuthorizedAdminGrant(grant) && adminGrantMatchesAccount(grant, accountGrantNonce))
     return "admin";
-  return persistedRole === "instructor" ? "instructor" : "student";
+  if (persistedRole === "instructor" || persistedRole === "parent" || persistedRole === "center")
+    return persistedRole;
+  return "student";
 }
 
 export function isProvisionedAdminId(id:unknown, configured:unknown):boolean {

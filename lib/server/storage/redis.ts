@@ -2,6 +2,8 @@ import type { KeyValueStore } from "./types.ts";
 const PREFIX = "sat-studio:next:v2:";
 export const REDIS_COMPARE_AND_SET_SCRIPT =
   "if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end if ARGV[3] ~= '' then redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3]) else redis.call('SET', KEYS[1], ARGV[2]) end return 1";
+export const REDIS_RATE_LIMIT_SCRIPT =
+  "local count = redis.call('INCR', KEYS[1]); if count == 1 or redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end; return count";
 /** Redis REST adapter. The fetch dependency can be replaced in isolated tests. */
 export class RedisStore implements KeyValueStore {
   private readonly url: string;
@@ -88,12 +90,26 @@ export class RedisStore implements KeyValueStore {
     );
   }
   async isRateLimited(key: string, max: number, windowSeconds: number) {
+    if (
+      !Number.isSafeInteger(max) ||
+      max < 1 ||
+      !Number.isSafeInteger(windowSeconds) ||
+      windowSeconds < 1 ||
+      windowSeconds > 365 * 86400
+    )
+      throw new TypeError("Invalid rate limit configuration.");
+    // Increment and expiry are a single operation. A lost HTTP response can
+    // over-count one request, but cannot leave a permanent lockout counter.
+    // Repair old counters without a TTL without extending an active window.
     const count = await this.command<number>(
-      "INCR",
+      "EVAL",
+      REDIS_RATE_LIMIT_SCRIPT,
+      1,
       PREFIX + "throttle:" + key,
+      windowSeconds,
     );
-    if (count === 1)
-      await this.command("EXPIRE", PREFIX + "throttle:" + key, windowSeconds);
+    if (!Number.isSafeInteger(count) || count < 1)
+      throw new Error("Cloud rate limit response is invalid.");
     return count > max;
   }
 }

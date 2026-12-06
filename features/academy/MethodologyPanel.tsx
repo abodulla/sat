@@ -6,12 +6,12 @@ const learningSteps = [
   {
     title: "Set a baseline",
     detail:
-      "Take an official practice test in Bluebook, then record the Reading & Writing and Math scores in Test History. Use the score report to choose one or two topics to work on.",
+      "Take an official practice test in Bluebook, then record the Reading & Writing and Math scores in Score Progress. Use the score report to choose one or two topics to work on.",
   },
   {
     title: "Practice with a purpose",
     detail:
-      "Choose a topic in Practice Lab. Explain why an answer works before checking the review. Accuracy and the quality of your reasoning matter more than finishing quickly.",
+      "Choose a domain and skill in Practice. Use Lessons for a worked example and two checks, then try a drill at an appropriate difficulty. Explain your reasoning before you look at each review.",
   },
   {
     title: "Turn errors into a review list",
@@ -21,12 +21,12 @@ const learningSteps = [
   {
     title: "Space your work",
     detail:
-      "Schedule small sessions in Study Calendar. Set a realistic daily goal, alternate topics, and compare the practice time you actually complete with your goal.",
+      "Schedule small sessions in Calendar. Set a realistic daily goal, alternate topics, and compare the practice time you actually complete with your goal.",
   },
   {
     title: "Build pacing gradually",
     detail:
-      "Use the timed mock to practice moving between modules. These compact mocks use original Studio questions; official Bluebook tests are the place to practice the complete digital SAT experience.",
+      "Use compact practice to rehearse module transitions. Take a full-length attempt to practice the four timed modules and the scheduled break. Choose adaptive-difficulty practice to try a second module selected from your first-module performance, or use Bluebook for official SAT practice tests.",
   },
 ];
 export function MethodologyPanel({
@@ -37,8 +37,8 @@ export function MethodologyPanel({
   return (
     <>
       <Head
-        title="Study Methodology"
-        description="A practical learning routine, with help when a concept or a Studio feature is unclear."
+        title="SAT Study Guide"
+        description="A practical routine for setting a baseline, practicing skills, reviewing mistakes, and building confidence with timing."
       />
       <div className="academy-two">
         <section className="card">
@@ -62,7 +62,7 @@ export function MethodologyPanel({
             className="btn primary"
             onClick={() => onAskTutor("methodology")}
           >
-            <MessageCircle size={17} /> Ask about study methodology
+            <MessageCircle size={17} /> Ask about your study routine
           </button>
         </section>
         <div className="academy-stack">
@@ -91,12 +91,12 @@ export function MethodologyPanel({
             </div>
             <p className="muted">
               Use College Board’s official resources for real SAT practice
-              tests. Studio’s included question bank is independently written.
+              tests. SAT Studio also provides SAT-style practice questions.
             </p>
             <div className="academy-stack">
               <a
                 className="btn secondary"
-                href="https://bluebook.collegeboard.org/students"
+                href="https://satsuite.collegeboard.org/practice/practice-tests/bluebook"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -110,16 +110,32 @@ export function MethodologyPanel({
               >
                 Official practice tests and paper resources
               </a>
+              <a
+                className="btn ghost"
+                href="https://satsuite.collegeboard.org/practice/student-question-bank"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                College Board Student Question Bank
+              </a>
+              <a
+                className="btn ghost"
+                href="https://www.khanacademy.org/test-prep/digital-sat"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Official SAT Prep on Khan Academy
+              </a>
             </div>
           </section>
           <section className="card">
-            <h3>Need help using Studio?</h3>
+            <h3>Need help with SAT Studio?</h3>
             <p className="muted">
               Ask how to save questions, plan study time, request classroom
               access, or review your results.
             </p>
             <button className="btn ghost" onClick={() => onAskTutor("studio")}>
-              <MessageCircle size={16} /> Ask about Studio
+              <MessageCircle size={16} /> Ask about SAT Studio
             </button>
           </section>
         </div>

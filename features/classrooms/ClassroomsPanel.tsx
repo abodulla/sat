@@ -3,6 +3,7 @@ import { Head, Note } from "@/features/academy/shared";
 import {useEffect,useRef} from "react";
 import { ClassroomAttempt } from "./ClassroomAttempt";
 import { ClassroomDetail } from "./ClassroomDetail";
+import { ClassroomMessagesPanel } from "./ClassroomMessagesPanel";
 import { ClassroomList } from "./ClassroomList";
 import {
   useClassroomsController,
@@ -23,7 +24,7 @@ export function ClassroomsPanel(props: ClassroomsProps) {
       <>
         <Head
           title="Classrooms"
-          description="Teachers and students can work together in shared courses."
+          description="Join an instructor's SAT classroom to receive assignments, feedback, and shared learning materials."
         />
         <section className="card">
           <Note>
@@ -37,8 +38,22 @@ export function ClassroomsPanel(props: ClassroomsProps) {
     );
   if (activity)
     return <ClassroomAttempt {...controller} {...props} activity={activity} />;
-  if (room) return <ClassroomDetail {...controller} {...props} room={room}
-    focusAssignmentId={classroomFocus?.roomId===room.id?classroomFocus.assignmentId:undefined}
-    focusGradebook={classroomFocus?.roomId===room.id&&classroomFocus.section==="gradebook"} />;
+  if (room) return (
+    <>
+      <ClassroomDetail {...controller} {...props} room={room}
+        focusAssignmentId={classroomFocus?.roomId===room.id?classroomFocus.assignmentId:undefined}
+        focusGradebook={classroomFocus?.roomId===room.id&&classroomFocus.section==="gradebook"}
+        focusSection={classroomFocus?.roomId===room.id?classroomFocus.section:undefined} />
+      {room.role === "teacher" && (
+        <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 16px 28px" }}>
+          <ClassroomMessagesPanel
+            roomId={room.id}
+            approvedStudents={room.members}
+            onToast={props.onToast}
+          />
+        </div>
+      )}
+    </>
+  );
   return <ClassroomList {...controller} {...props} />;
 }

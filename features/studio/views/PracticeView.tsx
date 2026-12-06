@@ -1,4 +1,5 @@
 "use client";
+import { satSkills } from "@/lib/domain/sat-skills";
 import { SectionHeading, buttonIcon } from "@/components/ui/StudioUI";
 import { startSetup, type SectionChoice } from "@/features/studio/model";
 import { ReviewPanel } from "@/features/studio/ReviewPanel";
@@ -177,25 +178,25 @@ export function PracticeView({
   ) : (
     <>
       <SectionHeading
-        title="Build your next breakthrough"
-        description="Choose a focus, set your question count, and practice with original SAT-style questions."
+        title="Choose your next practice set"
+        description="Choose a focus, set your question count, and practice with SAT-style questions."
       />
       {practice.freshOnly && (
         <div className="notice" role="status">
-          <strong>Fresh-question recovery setup:</strong> This five-question session
-          excludes your recently reviewed questions. Nothing has started yet.
-          If fewer than five unseen original questions are available, the
+          <strong>New-question review:</strong> This five-question set
+          excludes questions you have reviewed recently. Nothing has started yet.
+          If fewer than five unseen questions are available, the
           session will not begin with repeats.
           <button type="button" className="btn ghost small"
             onClick={() => setPractice(p=>({...p,freshOnly:false}))}>
-            Switch to regular practice
+            Use all eligible questions
           </button>
         </div>
       )}
       <section className="card practice-setup">
         <div className="card-title">
           <h3>1. Choose your practice section</h3>
-          <span className="tag lime">112 ORIGINAL QUESTIONS</span>
+          <span className="tag lime">SAT QUESTION BANK</span>
         </div>
         <div className="practice-options">
           {[
@@ -211,6 +212,7 @@ export function PracticeView({
                   ...p,
                   section: key as SectionChoice,
                   category: "all",
+                  skill: undefined,
                   freshOnly: false,
                 }))
               }
@@ -240,11 +242,21 @@ export function PracticeView({
             <button
               key={c}
               className={`filter-btn ${practice.category === c ? "selected" : ""}`}
-              onClick={() => setPractice((p) => ({ ...p, category: c, freshOnly: false }))}
+              onClick={() => setPractice((p) => ({ ...p, category: c, skill: undefined, freshOnly: false }))}
             >
               {c === "all" ? "All topics" : c}
             </button>
           ))}
+        </div>
+        <div className="field" style={{ maxWidth: 380 }}>
+          <label htmlFor="practice-skill">Skill</label>
+          <select id="practice-skill" value={practice.skill ?? "all"} onChange={event =>
+            setPractice(p => ({ ...p, skill: event.target.value, freshOnly: false }))}>
+            <option value="all">All skills</option>
+            {satSkills(practice.section, practice.category).map(skill =>
+              <option key={skill.id} value={skill.id}>{skill.label}</option>,
+            )}
+          </select>
         </div>
         <div className="hr" />
         <div className="card-title">
@@ -292,9 +304,8 @@ export function PracticeView({
           ))}
         </div>
         <div className="notice">
-          <strong>Practice scores ≠ official SAT scores.</strong> Questions are
-          independently written examples; this session grades question accuracy
-          but does not estimate a College Board scaled score.
+          <strong>Practice scores ≠ official SAT scores.</strong> This session grades
+          question accuracy but does not estimate a College Board scaled score.
         </div>
         <button
           className="btn primary wide"

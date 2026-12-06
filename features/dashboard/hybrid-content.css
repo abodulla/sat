@@ -1,0 +1,206 @@
+/*
+ * Hybrid V2 common learning surfaces.
+ * Existing tools, forms, tables and questions retain the same data model.
+ * These rules port the approved white-card/soft-border visual vocabulary
+ * throughout the REAL application, not the standalone prototype.
+ */
+.role-layout[data-workspace-theme] .content .muted,
+.role-layout[data-workspace-theme] .content .tiny {
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content .card h2,
+.role-layout[data-workspace-theme] .content .card h3,
+.role-layout[data-workspace-theme] .content .card h4,
+.role-layout[data-workspace-theme] .content .empty strong,
+.role-layout[data-workspace-theme] .content .empty-state strong {
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .field label {
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .card .muted,
+.role-layout[data-workspace-theme] .content .card p.muted {
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content .notice {
+  background:var(--v2-selection);
+  color:var(--v2-foreground);
+  border:1px solid var(--v2-border);
+  border-radius:12px;
+  padding:14px 16px;
+  line-height:1.6;
+}
+.role-layout[data-workspace-theme] .content .notice strong {
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .tag,
+.role-layout[data-workspace-theme] .content .pill {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  border-radius:7px;
+  background:var(--v2-selection);
+  color:var(--v2-accent);
+  letter-spacing:.2px;
+  font-size:10px;
+}
+.role-layout[data-workspace-theme] .content .tag.lime,
+.role-layout[data-workspace-theme] .content .pill.green {
+  background:#e4f7ef;
+  color:#168d67;
+}
+.role-layout[data-workspace-theme] .content .pill.orange {
+  background:#fff1df;
+  color:#b77b1b;
+}
+.role-layout[data-workspace-theme="dark"] .content .tag.lime,
+.role-layout[data-workspace-theme="dark"] .content .pill.green {
+  background:#164137;
+  color:#76ecc1;
+}
+.role-layout[data-workspace-theme="dark"] .content .pill.orange {
+  background:#48352e;
+  color:#ffca94;
+}
+.role-layout[data-workspace-theme] .content .data-table {
+  color:var(--v2-foreground);
+  width:100%;
+  border-collapse:collapse;
+}
+.role-layout[data-workspace-theme] .content .data-table th {
+  padding:12px 14px;
+  font-size:10px;
+  letter-spacing:.85px;
+  font-weight:800;
+  text-transform:uppercase;
+  color:var(--v2-muted);
+  background:var(--v2-subtle);
+  border-bottom:1px solid var(--v2-border);
+}
+.role-layout[data-workspace-theme] .content .data-table td {
+  padding:13px 14px;
+  font-size:12px;
+  line-height:1.6;
+  color:var(--v2-foreground);
+  border-bottom:1px solid var(--v2-border);
+}
+.role-layout[data-workspace-theme] .content .data-table td strong {
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .data-table tr:hover td {
+  background:var(--v2-subtle);
+}
+.role-layout[data-workspace-theme] .content .option {
+  background:var(--v2-surface);
+  color:var(--v2-foreground);
+  border:1px solid var(--v2-border);
+  border-radius:11px;
+}
+.role-layout[data-workspace-theme] .content .option:hover {
+  background:var(--v2-subtle);
+  border-color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .option.selected {
+  background:var(--v2-selection);
+  border-color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .option .option-letter {
+  background:var(--v2-subtle);
+  color:var(--v2-foreground);
+  border:1px solid var(--v2-border);
+}
+.role-layout[data-workspace-theme] .content .option.selected .option-letter {
+  background:var(--v2-accent);
+  color:#fff;
+  border-color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .review-option.correct {
+  background:#e5f8ed;
+  border-color:#5fcb99;
+  color:#19543f;
+}
+.role-layout[data-workspace-theme] .content .review-option.incorrect {
+  background:#fff0f2;
+  border-color:#e998a6;
+  color:#773744;
+}
+.role-layout[data-workspace-theme="dark"] .content .review-option.correct {
+  background:#164137;color:#bdf2d8;
+}
+.role-layout[data-workspace-theme="dark"] .content .review-option.incorrect {
+  background:#432b39;color:#ffcad2;
+}
+.role-layout[data-workspace-theme] .content .filter-btn,
+.role-layout[data-workspace-theme] .content .muted-button {
+  background:var(--v2-surface);
+  color:var(--v2-muted);
+  border:1px solid var(--v2-border);
+  border-radius:10px;
+}
+.role-layout[data-workspace-theme] .content .filter-btn:hover,
+.role-layout[data-workspace-theme] .content .muted-button:hover {
+  background:var(--v2-subtle);
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .filter-btn.selected,
+.role-layout[data-workspace-theme] .content .filter-btn[aria-pressed="true"] {
+  border-color:var(--v2-accent);
+  background:var(--v2-selection);
+  color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .progress-track,
+.role-layout[data-workspace-theme] .content .goalbar {
+  background:var(--v2-subtle);
+}
+.role-layout[data-workspace-theme] .content .progress-track>div,
+.role-layout[data-workspace-theme] .content .goalbar>span {
+  background:linear-gradient(90deg,#5872ff,#52c5b6);
+}
+.role-layout[data-workspace-theme] .content .workout,
+.role-layout[data-workspace-theme] .content .recommend {
+  background:var(--v2-subtle);
+  color:var(--v2-foreground);
+  border:1px solid var(--v2-border);
+  border-radius:12px;
+}
+.role-layout[data-workspace-theme] .content .workout small,
+.role-layout[data-workspace-theme] .content .recommend p {
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content .task {
+  border-bottom:1px solid var(--v2-border);
+}
+.role-layout[data-workspace-theme] .content .task input[type="checkbox"],
+.role-layout[data-workspace-theme] .content .workout input[type="checkbox"] {
+  width:17px;
+  height:17px;
+  padding:0;
+  accent-color:#536ef7;
+  flex:none;
+}
+.role-layout[data-workspace-theme] .content .empty-state,
+.role-layout[data-workspace-theme] .content .empty {
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content .chart-text {
+  fill:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content .session-tag {
+  background:var(--v2-selection);
+  border-color:var(--v2-border);
+  color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .page-section-title,
+.role-layout[data-workspace-theme] .content .card-title h3 {
+  color:var(--v2-foreground);
+}
+/* The user preference applies only to the signed-in workspace. */
+.role-layout[data-workspace-theme="dark"] .content .data-table th {
+  background:var(--v2-subtle);
+}
+@media(prefers-reduced-motion:reduce){
+  .role-layout[data-workspace-theme] .content .option,
+  .role-layout[data-workspace-theme] .content .filter-btn {
+    transition:none;
+  }
+}

@@ -1,7 +1,6 @@
 "use client";
 import { useRef,useState, type FormEvent } from "react";
 import { AdminDirectoryPanel } from "./AdminDirectoryPanel";
-import {AdminStaffRequestsPanel} from "./AdminStaffRequestsPanel";
 import { Alert } from "@/components/atoms/Alert";
 import { request } from "@/lib/client/api";
 import type { AccountRole } from "@/lib/roles";
@@ -16,7 +15,7 @@ type PendingRoleReview={
   id:string;email:string;name:string;
   previousRole:AccountRole;nextRole:AccountRole;
 };
-export function AdminUsersPanel(){
+export function AdminUsersPanel({onOpenApprovals}:{onOpenApprovals:()=>void}){
   const [email,setEmail]=useState("");
   const [user,setUser]=useState<AdminUser|null>(null);
   const [name,setName]=useState("");
@@ -92,13 +91,13 @@ export function AdminUsersPanel(){
     review?.previousRole==="admin"?"REVOKE":null;
   const protectedAdmin=Boolean(user?.role==="admin"&&!canManageAdmins);
   return <div className="role-dashboard">
-    <AdminStaffRequestsPanel revision={directoryRevision} onChanged={()=>setDirectoryRevision(r=>r+1)}/>
     <AdminDirectoryPanel revision={directoryRevision} onSelect={loadAccount}/>
     <section className="card" aria-label="Admin account management">
     <div className="card-title">
       <div><h3><ShieldCheck size={19}/> Manage accounts and staff roles</h3>
-        <p className="muted">Administrators manage students and instructors; only the primary administrator can approve new admins.</p>
+        <p className="muted">Find an account to edit its name or review a role change.</p>
       </div>
+      <button type="button" className="btn secondary small" onClick={onOpenApprovals}>Review staff requests</button>
     </div>
     <form onSubmit={find} className="field" style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}}>
       <div style={{flex:"1 1 240px"}}>
@@ -130,6 +129,8 @@ export function AdminUsersPanel(){
           <label htmlFor="admin-user-role">Account role</label>
           <select id="admin-user-role" value={role} disabled={protectedAdmin||busy||Boolean(review)}
             onChange={event=>setRole(event.target.value as AccountRole)}>
+            {user.role==="parent" && <option value="parent">Parent</option>}
+            {user.role==="center" && <option value="center">Learning center</option>}
             <option value="student">Student</option>
             <option value="instructor">Instructor — approved staff</option>
             {(canManageAdmins||user.role==="admin") && <option value="admin">Administrator — primary approval only</option>}

@@ -1,14 +1,15 @@
 import { RW_CATEGORIES, MATH_CATEGORIES, type Data } from "./types.ts";
+import { completedLearningSessions } from "./learning-evidence.ts";
 export function totalsByCategory(data: Data) {
   const totals: Record<string, { wrong: number; seen: number; right: number }> =
-    {};
+    Object.create(null);
   for (const c of [...RW_CATEGORIES, ...MATH_CATEGORIES])
     totals[c] = { wrong: 0, seen: 0, right: 0 };
   for (const t of data.tests)
     for (const c of RW_CATEGORIES)
       totals[c].wrong += Math.max(0, Number(t.mistakes?.[c]) || 0);
-  for (const p of data.practices)
-    for (const [cat, stat] of Object.entries(p.categoryStats || {})) {
+  for (const session of completedLearningSessions(data))
+    for (const [cat, stat] of Object.entries(session.categoryStats)) {
       if (!totals[cat]) totals[cat] = { wrong: 0, seen: 0, right: 0 };
       totals[cat].seen += stat.total;
       totals[cat].right += stat.correct;

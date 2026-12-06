@@ -1,9 +1,51 @@
 import { RW_CATEGORIES } from "@/lib/core";
 import type { PublicQuestion } from "@/lib/questions";
-export type Mode = "loading" | "auth" | "local" | "demo" | "cloud";
+export type Mode = "loading" | "unavailable" | "auth" | "cloud";
 export type Page =
   | "dashboard"
+  | "help"
   | "admin-users"
+  | "admin-roles"
+  | "admin-approvals"
+  | "admin-centers"
+  | "admin-classrooms"
+  | "admin-content"
+  | "admin-security"
+  | "admin-activity"
+  | "admin-database"
+  | "admin-backups"
+  | "admin-analytics"
+  | "admin-integrations"
+  | "admin-billing"
+  | "billing"
+  | "instructor-students"
+  | "instructor-assignments"
+  | "instructor-question-bank"
+  | "instructor-gradebook"
+  | "instructor-feedback"
+  | "instructor-analytics"
+  | "instructor-lessons"
+  | "instructor-calendar"
+  | "instructor-messages"
+  | "instructor-centers"
+  | "student-assignments"
+  | "student-teachers"
+  | "student-messages"
+  | "student-notifications"
+  | "student-parent-access"
+  | "parent-children"
+  | "parent-progress"
+  | "parent-calendar"
+  | "parent-assignments"
+  | "parent-notifications"
+  | "center-instructors"
+  | "center-students"
+  | "center-classrooms"
+  | "center-performance"
+  | "center-calendar"
+  | "center-reports"
+  | "center-notifications"
+  | "question-bank"
   | "practice"
   | "history"
   | "plan"
@@ -15,7 +57,6 @@ export type Page =
   | "daily"
   | "tutor"
   | "agent"
-  | "calculator"
   | "calendar"
   | "bookmarks"
   | "vocabulary"
@@ -26,6 +67,7 @@ export type SectionChoice = "rw" | "math" | "all";
 export type PracticeSetup = {
   section: SectionChoice;
   category: string;
+  skill?: string;
   difficulty: "all" | "easy" | "medium" | "hard";
   count: number;
   freshOnly?: boolean;

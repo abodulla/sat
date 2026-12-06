@@ -1,150 +1,236 @@
 "use client";
-import { useState } from "react";
-import { ChevronDown, ChevronRight, LogOut, PanelLeftClose } from "lucide-react";
-import { Brand } from "@/components/atoms/Brand";
-import { fmt } from "@/lib/client/format";
-import { navigationForRole } from "@/features/studio/navigation";
+import {
+  ChevronDown,
+  ChevronRight,
+  FileCheck2,
+  LogOut,
+  PanelLeftClose,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { HybridBrand } from "@/components/atoms/HybridBrand";
+import { HELP_NAVIGATION, navigationForRole } from "@/features/studio/navigation";
 import type { useStudioController } from "@/features/studio/useStudioController";
 
-type StudioController = ReturnType<typeof useStudioController>;
+type Controller = ReturnType<typeof useStudioController>;
 
+/** Real account shell styled to match the approved Hybrid prototype. */
 export function WorkspaceSidebar({
   controller,
   data,
   onCollapse,
 }: {
-  controller: StudioController;
-  data: NonNullable<StudioController["data"]>;
+  controller: Controller;
+  data: NonNullable<Controller["data"]>;
   onCollapse: () => void;
 }) {
-  const [moreToolsOpen, setMoreToolsOpen] = useState(false);
   const {
     mode,
+    storageProvider,
     mobileOpen,
     setMobileOpen,
     page,
     navigate,
     activeTrack,
-    total,
-    gap,
     accountRole,
     accountName,
     logout,
   } = controller;
+  const name = accountName || data.name;
+  const HelpIcon = HELP_NAVIGATION.icon;
+  const navigationGroups = navigationForRole(accountRole, activeTrack);
+  const [closedGroups, setClosedGroups] = useState<string[]>([]);
+  const sidebar = useRef<HTMLElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (mobileOpen) closeButton.current?.focus();
+  }, [mobileOpen]);
 
+  function closeDrawer() {
+    setMobileOpen(false);
+    requestAnimationFrame(() => document.getElementById("workspace-mobile-toggle")?.focus());
+  }
+
+  function openDestination(destination: Parameters<typeof navigate>[0]) {
+    navigate(destination);
+    requestAnimationFrame(() => document.getElementById("workspace-main-content")?.focus({ preventScroll: true }));
+  }
+  // A deep link never strands its active destination in a collapsed group.
+  useEffect(() => {
+    setClosedGroups((previous) =>
+      previous.filter(
+        (label) =>
+          !navigationGroups.some(
+            (group) =>
+              group.label === label &&
+              group.items.some((item) => item.id === page),
+          ),
+      ),
+    );
+  }, [page, accountRole]);
+  function toggleGroup(label: string) {
+    setClosedGroups((previous) =>
+      previous.includes(label)
+        ? previous.filter((value) => value !== label)
+        : [...previous, label],
+    );
+  }
+  const roleName =
+    accountRole === "admin"
+      ? "Administrator workspace"
+      : accountRole === "instructor"
+        ? "Instructor workspace"
+        : accountRole === "parent"
+          ? "Parent workspace"
+          : accountRole === "center"
+            ? "Learning center workspace"
+            : "Student workspace";
   return (
     <aside
-              id="workspace-navigation"
-              className={`sidebar ${mobileOpen ? "open" : ""}`}
-              aria-label="Workspace sidebar"
-            >
-              <div style={{ display: "flex", alignItems: "center" }}>
-                <Brand />
-                <button
-                  className="sidebar-desktop-close"
-                  onClick={onCollapse}
-                  aria-label="Hide sidebar"
-                  title="Hide sidebar"
-                >
-                  <PanelLeftClose size={18} />
-                </button>
-                <button
-                  className="sidebar-close"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label="Close menu"
-                >
-                  ×
-                </button>
-              </div>
-              <div className="role-sidebar-label">
-                <span className="role-status-dot" aria-hidden="true"/>
-                {accountRole==="admin"?"PLATFORM ADMINISTRATION":accountRole==="instructor"?"INSTRUCTOR CENTER":"DIGITAL SAT"}
-              </div>
-              <nav className="nav" aria-label="Main navigation">
-                {navigationForRole(accountRole,activeTrack).map((group) => (
-                  <div className="nav-group" key={group.label}>
-                    {group.label==="MORE TOOLS"
-                      ?<button type="button" className="nav-group-label"
-                        aria-expanded={moreToolsOpen}
-                        onClick={()=>setMoreToolsOpen(value=>!value)}
-                        style={{display:"flex",gap:8,alignItems:"center",width:"100%",cursor:"pointer",background:"transparent",border:0}}>
-                        {moreToolsOpen?<ChevronDown size={14}/>:<ChevronRight size={14}/>}
-                        MORE TOOLS
-                      </button>
-                      :<div className="nav-group-label">{group.label}</div>}
-                    {(group.label!=="MORE TOOLS"||moreToolsOpen)&&group.items.map(({ id, label, icon: Icon }) => (
-                      <button
-                        key={id}
-                        className={`nav-btn ${page === id ? "active" : ""}`}
-                        aria-current={page === id ? "page" : undefined}
-                        onClick={() => navigate(id)}
-                      >
-                        <span className="icon"><Icon size={19} /></span>
-                        <span>{label}</span>
-                      </button>
-                    ))}
-                  </div>
-                ))}
-              </nav>
-              <div className="sidebar-bottom">
-                {accountRole==="admin" ? <div className="mini-goal">
-                  <div className="small">ROLE</div>
-                  <strong>Administrator</strong>
-                  <div className="small">Accounts and platform operations</div>
-                </div> : accountRole==="instructor" ? <div className="mini-goal">
-                  <div className="small">ROLE</div>
-                  <strong>Instructor</strong>
-                  <div className="small">Classes, questions and assessments</div>
-                </div> : <div className="mini-goal">
-                  <div className="small">YOUR TARGET SCORE</div>
-                  <strong>
-                    {fmt(data.target)}{" "}
-                    <span style={{ color: "var(--lime)", fontSize: 17 }}>◎</span>
-                  </strong>
-                  <div className="goalbar">
-                    <span
-                      style={{
-                        width:
-                          total === null
-                            ? "0%"
-                            : `${Math.min(100, (100 * total) / data.target)}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="small">
-                    {total !== null
-                      ? `${fmt(total)} latest score · ${gap} to go`
-                      : "Log a test to begin"}
-                  </div>
-                </div>}
-                <div className="user-mini">
-                  <div className="avatar">
-                    {(accountName||data.name).slice(0, 1).toUpperCase()}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <strong>{accountName||data.name}</strong>
-                    <small>
-                      {mode === "demo"
-                        ? "Demo workspace"
-                        : mode === "cloud"
-                          ? accountRole === "admin"
-                            ? "Administrator account"
-                            : accountRole === "instructor"
-                              ? "Instructor account"
-                              : "Student account"
-                          : "Local workspace"}
-                    </small>
-                  </div>
+      ref={sidebar}
+      id="workspace-navigation"
+      className={`sidebar ${mobileOpen ? "open" : ""}`}
+      role={mobileOpen ? "dialog" : undefined}
+      aria-modal={mobileOpen || undefined}
+      aria-label={mobileOpen ? "Workspace navigation" : "Workspace sidebar"}
+      onKeyDown={(event) => {
+        if (!mobileOpen) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeDrawer();
+        }
+        if (event.key === "Tab") {
+          const buttons = Array.from(sidebar.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])") ?? [])
+            .filter((button) => button.getClientRects().length > 0);
+          const first = buttons.at(0);
+          const last = buttons.at(-1);
+          const atEdge = document.activeElement === (event.shiftKey ? first : last);
+          if (atEdge) {
+            event.preventDefault();
+            (event.shiftKey ? last : first)?.focus();
+          }
+        }
+      }}
+    >
+      <div className="hybrid-sidebar-brand">
+        <HybridBrand />
+        <button
+          className="sidebar-desktop-close"
+          type="button"
+          onClick={onCollapse}
+          title="Hide sidebar"
+          aria-label="Hide sidebar"
+        >
+          <PanelLeftClose size={18} />
+        </button>
+        <button
+          className="sidebar-close"
+          ref={closeButton}
+          type="button"
+          onClick={closeDrawer}
+          aria-label="Close menu"
+        >
+          ×
+        </button>
+      </div>
+      <button
+        type="button"
+        className="hybrid-workspace-card"
+        onClick={() => openDestination("settings")}
+        aria-label={`Open settings for ${name}`}
+      >
+        <span className="hybrid-workspace-card__avatar" aria-hidden="true">
+          {data.studentProfile?.photo ? (
+            <img className="student-avatar-photo" src={data.studentProfile.photo} alt="" />
+          ) : name.slice(0, 2).toUpperCase()}
+        </span>
+        <span className="hybrid-workspace-card__details">
+          <strong>{name}</strong>
+          <small>{roleName}</small>
+        </span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </button>
+      {accountRole === "student" && data.activeExam && (
+        <div className="hybrid-sidebar-primary-action">
+          <button type="button" className="student-sidebar-exam-shortcut"
+            onClick={() => openDestination("exams")}>
+            <FileCheck2 size={17} aria-hidden="true" />
+            <span>Resume your SAT exam</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      <nav className="nav" aria-label="Main navigation">
+        {navigationGroups.map((group) => {
+          const closed = closedGroups.includes(group.label);
+          const regionId =
+            "workspace-nav-" +
+            group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+          return (
+            <div className="nav-group" key={group.label}>
+              <button
+                type="button"
+                className="nav-group-label nav-group-toggle"
+                aria-expanded={!closed}
+                aria-controls={regionId}
+                onClick={() => toggleGroup(group.label)}
+              >
+                <span>{group.label}</span>
+                <ChevronDown
+                  size={14}
+                  aria-hidden="true"
+                  className={closed ? "is-closed" : ""}
+                />
+              </button>
+              <div className="nav-group-items" id={regionId} hidden={closed}>
+                {group.items.map(({ id, label, icon: Icon }) => (
                   <button
-                    className="text-btn"
-                    onClick={logout}
-                    aria-label="Sign out"
-                    title="Sign out"
+                    type="button"
+                    key={id}
+                    className={`nav-btn ${page === id ? "active" : ""}`}
+                    aria-current={page === id ? "page" : undefined}
+                    onClick={() => openDestination(id)}
                   >
-                    <LogOut size={18} />
+                    <span className="icon">
+                      <Icon size={17} aria-hidden="true" />
+                    </span>
+                    <span>{label}</span>
+                    {accountRole === "student" &&
+                    id === "exams" &&
+                    data.activeExam ? (
+                      <span
+                        className="sidebar-resume-dot"
+                        title="Exam in progress"
+                        aria-hidden="true"
+                      />
+                    ) : null}
                   </button>
-                </div>
+                ))}
               </div>
-            </aside>
+            </div>
+          );
+        })}
+      </nav>
+      <div className="sidebar-bottom">
+        <button
+          type="button"
+          className={`nav-btn workspace-help-link ${page === "help" ? "active" : ""}`}
+          aria-current={page === "help" ? "page" : undefined}
+          onClick={() => openDestination("help")}
+        >
+          <span className="icon"><HelpIcon size={17} aria-hidden="true" /></span>
+          <span>{HELP_NAVIGATION.label}</span>
+        </button>
+        <div className="hybrid-sidebar-account">
+          <span>
+            {mode === "cloud"
+              ? storageProvider === "local-file-dev" ? "Local account" : "Cloud account"
+              : "Workspace unavailable"}
+          </span>
+          <button type="button" onClick={logout} aria-label="Sign out">
+            <LogOut size={15} /> Sign out
+          </button>
+        </div>
+      </div>
+    </aside>
   );
 }

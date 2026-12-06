@@ -1,31 +1,307 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NAVIGATION_GROUPS, NAVIGATION_ITEMS, PAGE_LABELS, navigationForRole, searchNavigation } from "../features/studio/navigation.ts";
+import {
+  NAVIGATION_GROUPS,
+  NAVIGATION_ITEMS,
+  PAGE_LABELS,
+  navigationForRole,
+  searchNavigation,
+  mayOpenPage,
+  workspacePageFromUrl,
+} from "../features/studio/navigation.ts";
 
-test("navigation has unique routes, grouped labels and destination titles",()=>{
-  const ids=NAVIGATION_ITEMS.map(item=>item.id);
-  assert.equal(new Set(ids).size,ids.length);
-  assert.ok(NAVIGATION_GROUPS.every(group=>group.label&&group.items.length>0));
-  assert.ok(NAVIGATION_ITEMS.every(item=>PAGE_LABELS[item.id]&&item.label&&item.icon));
+test("navigation has unique routes, grouped labels and destination titles", () => {
+  const ids = NAVIGATION_ITEMS.map((item) => item.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(
+    NAVIGATION_GROUPS.every((group) => group.label && group.items.length > 0),
+  );
+  assert.ok(
+    NAVIGATION_ITEMS.every(
+      (item) => PAGE_LABELS[item.id] && item.label && item.icon,
+    ),
+  );
 });
 
-test("three independent role dashboards use SAT-only menus",()=>{
-  const ids=(role:"student"|"instructor"|"admin")=>navigationForRole(role,"sat").flatMap(g=>g.items.map(i=>i.id));
+test("independent role dashboards use SAT-only menus", () => {
+  const ids = (role: "student" | "instructor" | "admin") =>
+    navigationForRole(role, "sat").flatMap((g) => g.items.map((i) => i.id));
   assert.ok(ids("student").includes("practice"));
   assert.ok(ids("student").includes("exams"));
+  assert.ok(ids("student").includes("question-bank"));
   assert.ok(ids("student").includes("classrooms"));
   assert.ok(ids("student").includes("mistakes"));
-  assert.ok(!ids("student").some(id=>["choose-exam","est-i","act","admin-users"].includes(id)));
-  assert.deepEqual(ids("admin"),["dashboard","admin-users","settings"]);
-  assert.deepEqual(ids("instructor"),["dashboard","classrooms","settings"]);
+  assert.ok(ids("student").includes("student-assignments"));
+  assert.ok(ids("student").includes("student-teachers"));
+  assert.ok(ids("student").includes("student-messages"));
+  assert.ok(ids("student").includes("student-notifications"));
+  assert.ok(ids("student").includes("student-parent-access"));
+  assert.equal(new Set(ids("student")).size, ids("student").length);
+
+  assert.deepEqual(
+    navigationForRole("student").map((group) => group.label),
+    ["LEARNING", "MY PROGRESS", "MY CLASSROOM", "PERSONAL"],
+  );
+  const studentGroups = navigationForRole("student");
+  const groupFor = (id: string) =>
+    studentGroups.find((group) => group.items.some((item) => item.id === id))
+      ?.label;
+  assert.equal(groupFor("exams"), "LEARNING");
+  assert.equal(groupFor("practice"), "LEARNING");
+  assert.equal(groupFor("question-bank"), "LEARNING");
+  assert.equal(groupFor("mistakes"), "MY PROGRESS");
+  assert.equal(groupFor("student-assignments"), "MY CLASSROOM");
+  assert.equal(groupFor("insights"), "MY PROGRESS");
+  assert.ok(!ids("student").some((id: string) => id === "calculator"));
+  assert.ok(
+    !ids("student").some((id) =>
+      ["choose-exam", "est-i", "act", "admin-users"].includes(id),
+    ),
+  );
+
+  assert.deepEqual(ids("admin"), [
+    "dashboard",
+    "admin-users",
+    "admin-roles",
+    "admin-approvals",
+    "admin-centers",
+    "admin-classrooms",
+    "admin-content",
+    "admin-security",
+    "admin-activity",
+    "admin-database",
+    "admin-backups",
+    "admin-analytics",
+    "admin-integrations",
+    "admin-billing",
+    "settings",
+  ]);
+
+  assert.deepEqual(ids("instructor"), [
+    "dashboard",
+    "classrooms",
+    "instructor-students",
+    "instructor-assignments",
+    "instructor-question-bank",
+    "instructor-lessons",
+    "instructor-gradebook",
+    "instructor-feedback",
+    "instructor-analytics",
+    "instructor-calendar",
+    "instructor-messages",
+    "instructor-centers",
+    "settings",
+  ]);
+  assert.deepEqual(
+    navigationForRole("instructor").map((group) => group.label),
+    [
+      "WORKSPACE",
+      "TEACHING",
+      "INSIGHTS & GRADING",
+      "COMMUNICATION & SCHEDULE",
+      "ACCOUNT",
+    ],
+  );
+  const instructorGroupFor = (id: string) =>
+    navigationForRole("instructor").find((group) =>
+      group.items.some((item) => item.id === id),
+    )?.label;
+  assert.equal(instructorGroupFor("instructor-assignments"), "TEACHING");
+  assert.equal(
+    instructorGroupFor("instructor-gradebook"),
+    "INSIGHTS & GRADING",
+  );
+  assert.equal(instructorGroupFor("instructor-feedback"), "INSIGHTS & GRADING");
+  assert.equal(instructorGroupFor("instructor-lessons"), "TEACHING");
   assert.ok(!ids("instructor").includes("practice"));
-  assert.ok(!NAVIGATION_ITEMS.some(item=>item.label.includes("EST")||item.label.includes("ACT")));
+  assert.ok(
+    !NAVIGATION_ITEMS.some(
+      (item) => item.label.includes("EST") || item.label.includes("ACT"),
+    ),
+  );
 });
-test("command palette filters labels and aliases predictably",()=>{
-  assert.ok(searchNavigation("math").some(item=>item.id==="calculator"));
-  assert.ok(searchNavigation("grammar").some(item=>item.id==="concepts"));
-  assert.ok(searchNavigation("EXAMS").some(item=>item.id==="exams"));
-  assert.ok(searchNavigation("school").some(item=>item.id==="classrooms") === false);
-  assert.equal(searchNavigation("something-never-matching").length,0);
-  assert.equal(searchNavigation("").length,navigationForRole("student","sat").flatMap(g=>g.items).length);
+
+test("parent and center navigation remains isolated and useful", () => {
+  const pages = (role: "parent" | "center") =>
+    navigationForRole(role).flatMap((group) =>
+      group.items.map((item) => item.id),
+    );
+  assert.deepEqual(pages("parent"), [
+    "dashboard",
+    "parent-children",
+    "parent-progress",
+    "parent-calendar",
+    "parent-assignments",
+    "parent-notifications",
+    "billing",
+    "settings",
+  ]);
+  assert.deepEqual(pages("center"), [
+    "dashboard",
+    "center-instructors",
+    "center-students",
+    "center-classrooms",
+    "center-performance",
+    "center-calendar",
+    "center-reports",
+    "center-notifications",
+    "settings",
+  ]);
+  for (const role of ["parent", "center"] as const) {
+    assert.equal(mayOpenPage(role, "practice"), false);
+    assert.equal(mayOpenPage(role, "admin-users"), false);
+    assert.equal(mayOpenPage(role, "instructor-assignments"), false);
+    assert.equal(mayOpenPage(role, "settings"), true);
+  }
+  assert.equal(mayOpenPage("student", "student-parent-access"), true);
+  assert.equal(mayOpenPage("instructor", "instructor-centers"), true);
+});
+
+test("command palette filters labels and aliases predictably", () => {
+  assert.ok(!searchNavigation("math").map((item): string => item.id).includes("calculator"));
+  assert.ok(searchNavigation("grammar").some((item) => item.id === "concepts"));
+  assert.ok(searchNavigation("EXAMS").some((item) => item.id === "exams"));
+  assert.ok(
+    searchNavigation("school").some((item) => item.id === "classrooms") ===
+      false,
+  );
+  assert.equal(searchNavigation("something-never-matching").length, 0);
+  for (const role of ["student", "instructor", "parent", "center", "admin"] as const) {
+    assert.equal(mayOpenPage(role, "help"), true);
+    assert.deepEqual(searchNavigation("help & guides", role).map((item) => item.id), ["help"]);
+    assert.ok(searchNavigation("", role).every(({ id }) => mayOpenPage(role, id)));
+  }
+  assert.equal(
+    searchNavigation("").length,
+    navigationForRole("student", "sat").flatMap((g) => g.items).length + 1,
+  );
+});
+
+test("account roles cannot navigate to other roles' operation screens", () => {
+  const instructorPages = [
+    "instructor-students",
+    "instructor-assignments",
+    "instructor-question-bank",
+    "instructor-gradebook",
+    "instructor-analytics",
+    "instructor-calendar",
+    "instructor-feedback",
+    "instructor-lessons",
+  ] as const;
+  const adminPages = [
+    "admin-users",
+    "admin-roles",
+    "admin-approvals",
+    "admin-activity",
+    "admin-security",
+    "admin-content",
+    "admin-database",
+  ] as const;
+  for (const page of instructorPages) {
+    assert.equal(mayOpenPage("instructor", page), true);
+    assert.equal(mayOpenPage("admin", page), false);
+    assert.equal(mayOpenPage("student", page), false);
+  }
+  for (const page of adminPages) {
+    assert.equal(mayOpenPage("admin", page), true);
+    assert.equal(mayOpenPage("instructor", page), false);
+    assert.equal(mayOpenPage("student", page), false);
+  }
+  assert.equal(mayOpenPage("student", "student-assignments"), true);
+  assert.equal(mayOpenPage("instructor", "student-assignments"), false);
+  assert.equal(mayOpenPage("admin", "student-assignments"), false);
+});
+
+
+test("every instructor-only destination is exclusive to instructor accounts", () => {
+  const roles = ["student", "instructor", "parent", "center", "admin"] as const;
+  const instructorOnlyPages = navigationForRole("instructor")
+    .flatMap((group) => group.items.map((item) => item.id))
+    .filter((page) => page.startsWith("instructor-"));
+
+  assert.equal(instructorOnlyPages.length, 10);
+  for (const page of instructorOnlyPages) {
+    assert.equal(mayOpenPage("instructor", page), true, `Instructor must access ${page}`);
+    for (const role of roles) {
+      if (role === "instructor") continue;
+      assert.equal(mayOpenPage(role, page), false, `${role} must not access ${page}`);
+      assert.equal(
+        navigationForRole(role).some((group) =>
+          group.items.some((item) => item.id === page),
+        ),
+        false,
+        `${page} must not appear in the ${role} navigation`,
+      );
+    }
+  }
+});
+
+test("student navigation destinations follow the exact role navigation contract", () => {
+  const roles = ["student", "instructor", "parent", "center", "admin"] as const;
+  const studentPages = navigationForRole("student").flatMap((group) =>
+    group.items.map((item) => item.id),
+  );
+
+  assert.ok(studentPages.length > 0);
+  for (const page of studentPages) {
+    for (const role of roles) {
+      const expected = navigationForRole(role).some((group) =>
+        group.items.some((item) => item.id === page),
+      );
+      assert.equal(
+        mayOpenPage(role, page),
+        expected,
+        `${role} route access for ${page} must match its navigation contract`,
+      );
+    }
+  }
+});
+
+test("student-only utility destinations remain available without appearing in navigation", () => {
+  for (const page of ["add-test", "daily"] as const) {
+    assert.equal(mayOpenPage("student", page), true);
+    for (const role of ["instructor", "parent", "center", "admin"] as const) {
+      assert.equal(mayOpenPage(role, page), false);
+    }
+  }
+});
+
+
+test("every administrator-only destination is exclusive to administrator accounts", () => {
+  const roles = ["student", "instructor", "parent", "center", "admin"] as const;
+  const adminOnlyPages = navigationForRole("admin")
+    .flatMap((group) => group.items.map((item) => item.id))
+    .filter((page) => page.startsWith("admin-"));
+
+  assert.equal(adminOnlyPages.length, 13);
+  for (const page of adminOnlyPages) {
+    assert.equal(mayOpenPage("admin", page), true, `Administrator must access ${page}`);
+    for (const role of roles) {
+      if (role === "admin") continue;
+      assert.equal(mayOpenPage(role, page), false, `${role} must not access ${page}`);
+      assert.equal(
+        navigationForRole(role).some((group) =>
+          group.items.some((item) => item.id === page),
+        ),
+        false,
+        `${page} must not appear in the ${role} navigation`,
+      );
+    }
+  }
+});
+
+
+test("workspace URLs respect account roles and explicit views override payment returns", () => {
+  const read = (query: string, role: Parameters<typeof workspacePageFromUrl>[1]) =>
+    workspacePageFromUrl(new URLSearchParams(query), role);
+  assert.equal(read("view=daily", "student"), "daily");
+  assert.equal(read("view=help", "center"), "help");
+  assert.equal(read("view=constructor", "admin"), "dashboard");
+  assert.equal(read("view=admin-users", "parent"), "dashboard");
+  assert.equal(mayOpenPage(null, "help"), false);
+  const order = "billingOrder=sat_" + "a".repeat(40);
+  assert.equal(read(order, "parent"), "billing");
+  assert.equal(read(order, "student"), "billing");
+  assert.equal(read(order, "instructor"), "dashboard");
+  assert.equal(read(order + "&view=dashboard", "student"), "dashboard");
 });

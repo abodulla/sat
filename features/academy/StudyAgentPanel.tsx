@@ -40,7 +40,7 @@ const SUGGESTIONS = [
   {
     icon: Target,
     label: "Explain my adaptive learning path",
-    goal: "Use get_personalized_learning_path to explain my current prioritized multi-skill route from original saved practice. Explain why the first skill is recommended, how the route changes as I practice, and what needs independent verification. Do not invent SAT scores or weaknesses.",
+    goal: "Use get_personalized_learning_path to explain my current prioritized multi-skill route from saved practice. Explain why the first skill is recommended, how the route changes as I practice, and what needs independent verification. Do not invent SAT scores or weaknesses.",
   },
   {
     icon: BrainCircuit,
@@ -60,7 +60,7 @@ const SUGGESTIONS = [
   {
     icon: GraduationCap,
     label: "Verify my progress after mistakes",
-    goal: "Use get_mastery_recovery and inspect_mistake_reflections to check which recorded skills are still rebuilding after mistakes, and recommend fresh distinct original questions without declaring official mastery.",
+    goal: "Use get_mastery_recovery and inspect_mistake_reflections to check which recorded skills are still rebuilding after mistakes, and recommend fresh distinct questions without declaring official mastery.",
   },
   {
     icon: ClipboardList,
@@ -70,7 +70,7 @@ const SUGGESTIONS = [
   {
     icon: GraduationCap,
     label: "Prepare fresh targeted practice",
-    goal: "Inspect my verified mastery recovery and actual practice results, then call recommend_fresh_practice to prepare a real five-question session using recently unseen original SAT Studio questions. I want to review the setup before starting.",
+    goal: "Inspect my verified mastery recovery and actual practice results, then call recommend_fresh_practice to prepare a real five-question session using recently unseen SAT Studio questions. I want to review the setup before starting.",
   },
 ];
 
@@ -110,7 +110,7 @@ export function StudyAgentPanel({
       "then get_mastery_recovery for that skill. Explain what the correct " +
       "approach is, use my own reflection tag only if I provided one, " +
       "ask me one diagnostic question about my reasoning if the cause is " +
-      "unknown, and show how to verify progress using different original " +
+      "unknown, and show how to verify progress using different " +
       "practice questions. Do not reveal active exam answers.",
     );
   }, [initialMistake?.questionId, initialMistake?.version]);
@@ -239,13 +239,13 @@ export function StudyAgentPanel({
       />
       <section className="card study-agent-panel">
         <div className="card-title">
-          <h3><BrainCircuit size={21} /> Your SAT study agent</h3>
-          <span className="tag lime">MODEL + REAL TOOLS</span>
+          <h3><BrainCircuit size={21} /> Your AI Study Agent</h3>
+          <span className="tag lime">YOUR DATA, YOUR APPROVAL</span>
         </div>
         <div className="study-agent-status">
           <ShieldCheck size={19} aria-hidden="true"/>
           <div>
-            <strong>Personalized, permission-based</strong>
+            <strong>Based on your saved work</strong>
             <p className="muted">
               Reads only your signed-in workspace. Can inspect scores, finished mistakes,
               available practice and current tasks. It cannot change grades, inspect
@@ -257,7 +257,6 @@ export function StudyAgentPanel({
         {mode !== "cloud" ? (
           <p className="notice" role="status">
             Sign in to a cloud account to use the AI agent with your saved progress.
-            The existing SAT Tutor remains available in local/demo mode.
           </p>
         ) : statusError ? (
           <p className="notice" role="alert">{statusError}</p>
@@ -265,9 +264,9 @@ export function StudyAgentPanel({
           <p className="muted" role="status">Checking AI model connection…</p>
         ) : !status.modelConnected ? (
           <p className="notice" role="status">
-            The real AI model is not connected. An administrator must enable
-            Vercel AI Gateway credentials or configure a server-side model key.
-            This page does not substitute scripted chatbot answers.
+            The AI Study Agent is not available yet. An administrator must finish
+            the secure AI service setup. This screen will not replace it with
+            scripted responses.
           </p>
         ) : !status.signedIn ? (
           <p className="notice" role="status">
@@ -275,8 +274,8 @@ export function StudyAgentPanel({
           </p>
         ) : (
           <p className="study-agent-ready" role="status">
-            <Check size={15} /> Server-side model credentials detected.
-            Availability and credits are verified only during a real agent run.
+            <Check size={15} /> The AI service is configured. Availability and usage limits
+            are checked when you run a task.
           </p>
         )}
 
@@ -295,7 +294,7 @@ export function StudyAgentPanel({
                 onClick={() => void run(item.goal)}>
                 <Icon size={21} aria-hidden="true" />
                 <strong>{item.label}</strong>
-                <span>Run with my real SAT Studio data</span>
+                <span>Use my saved study data</span>
               </button>
             );
           })}
@@ -306,7 +305,7 @@ export function StudyAgentPanel({
           void run();
         }}>
           <label className="field" htmlFor="study-agent-goal">
-            <span>Give the agent a goal</span>
+            <span>What would you like the agent to do?</span>
           </label>
           <textarea
             id="study-agent-goal"
@@ -345,8 +344,8 @@ export function StudyAgentPanel({
 
         {result && <section className="study-agent-output" aria-label="AI agent result">
           <div className="study-agent-output-header">
-            <h3><Sparkles size={19} /> Agent findings</h3>
-            <span className="tag">TOOL-BACKED</span>
+            <h3><Sparkles size={19} /> What the agent found</h3>
+            <span className="tag">BASED ON VERIFIED DATA</span>
           </div>
           <p className="study-agent-answer">{result.message}</p>
           <details className="study-agent-trace">
@@ -364,7 +363,7 @@ export function StudyAgentPanel({
 
 
         {pendingPractice && <section className="study-agent-approval" aria-label="AI guided practice proposal">
-          <h3><GraduationCap size={19}/> Guided practice — review before opening</h3>
+          <h3><GraduationCap size={19}/> Practice proposal — review before starting</h3>
           <p className="muted">{pendingPractice.rationale}</p>
           <ul>
             <li>
@@ -417,7 +416,7 @@ export function StudyAgentPanel({
         )}
 
         {pending && <section className="study-agent-approval" aria-label="Proposed study plan">
-          <h3><ClipboardList size={19}/> Proposed changes — approval required</h3>
+          <h3><ClipboardList size={19}/> Study tasks — your approval required</h3>
           <p className="muted">
             The agent has drafted these tasks, but nothing has been saved.
             Review all items before adding them to your Study Calendar.

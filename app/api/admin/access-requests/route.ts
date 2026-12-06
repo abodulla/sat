@@ -8,12 +8,15 @@ import {body,fail,json,sameOrigin} from "@/lib/http";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const primary=(id:string)=>isPrimaryAdminId(id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID);
-export async function GET(){
+export async function GET(req: NextRequest){
   try{
     const actor=await loggedInAccount();
     if(!actor)return fail("Sign in required.",401);
     if(actor.role!=="admin")return fail("Administrator access required.",403);
-    return json(await listPendingStaffRequests(primary(actor.id)));
+    const offsetParam = req.nextUrl.searchParams.get("offset") ?? "0";
+    if (!/^\d{1,5}$/.test(offsetParam))
+      return fail("Invalid staff queue position.", 400);
+    return json(await listPendingStaffRequests(primary(actor.id), Number(offsetParam)));
   }catch{return fail("Staff requests temporarily unavailable.",503);}
 }
 export async function POST(req:NextRequest){

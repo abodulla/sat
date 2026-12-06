@@ -1,0 +1,111 @@
+"use client";
+
+import { useId, useState } from "react";
+import { Search } from "lucide-react";
+import type { Page } from "@/features/studio/model";
+import type { AccountRole } from "@/lib/roles";
+import { HELP_ACTIONS, HELP_TOPICS } from "./helpContent";
+
+export function HelpCenter({
+  role,
+  onNavigate,
+}: {
+  role?: AccountRole | null;
+  onNavigate?: (page: Page) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const searchId = useId();
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const topics = HELP_TOPICS.flatMap((topic) => {
+    const guides = topic.guides.filter(({ question, answer }) =>
+      terms.every((term) =>
+        `${topic.title} ${question} ${answer}`.toLowerCase().includes(term),
+      ),
+    );
+    return guides.length ? [{ ...topic, guides }] : [];
+  });
+  const resultCount = topics.reduce(
+    (sum, topic) => sum + topic.guides.length,
+    0,
+  );
+  const isWorkspace = Boolean(onNavigate);
+  const Title = isWorkspace ? "h2" : "h1";
+  const TopicTitle = isWorkspace ? "h3" : "h2";
+
+  return (
+    <div className="help-center">
+      <header className="help-center__header">
+        <Title>
+          {isWorkspace ? "What do you need help with?" : "Help & guides"}
+        </Title>
+        <p>
+          Find answers about accounts, SAT exams, classroom access and saved
+          work.
+        </p>
+        <label htmlFor={searchId}>Search guides</label>
+        <div className="help-center__search">
+          <Search size={18} aria-hidden="true" />
+          <input
+            type="search"
+            id={searchId}
+            value={query}
+            placeholder="Try verification or exam history"
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+        {terms.length > 0 && (
+          <p role="status">
+            {resultCount} {resultCount === 1 ? "guide" : "guides"} found
+          </p>
+        )}
+      </header>
+      {role && onNavigate && (
+        <nav className="help-center__actions" aria-label="Workspace shortcuts">
+          {HELP_ACTIONS[role].map(({ label, page }) => (
+            <button
+              key={page}
+              type="button"
+              className="btn secondary"
+              onClick={() => onNavigate(page)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+      {resultCount > 0 && (
+        <nav className="help-center__topics" aria-label="Help topics">
+          {topics.map(({ id, title }) => (
+            <a href={`#${id}`} key={id}>
+              {title}
+            </a>
+          ))}
+        </nav>
+      )}
+      {!resultCount && (
+        <p>
+          No guides match your search. Try a different term or{" "}
+          <button
+            type="button"
+            className="help-center__clear"
+            onClick={() => setQuery("")}
+          >
+            clear your search
+          </button>
+          .
+        </p>
+      )}
+      {topics.map(({ id, title, guides }) => (
+        <section id={id} key={id}>
+          <TopicTitle>{title}</TopicTitle>
+          {guides.map(({ question, answer }) => (
+            <details key={question}>
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}

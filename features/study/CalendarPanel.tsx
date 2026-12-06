@@ -2,22 +2,26 @@
 
 import {
   CalendarDays,
-  Check,
   ChevronLeft,
   ChevronRight,
   Plus,
   Target,
   Trash2,
 } from "lucide-react";
-import { Empty, SectionHeading } from "@/components/ui/StudioUI";
+import { SectionHeading } from "@/components/ui/StudioUI";
 import { MATH_CATEGORIES, RW_CATEGORIES } from "@/lib/core";
 import {
   calendarDays,
   practiceMinutesOnDate,
   shiftMonth,
   studyGoal,
+  studyPreferences,
 } from "@/lib/domain/study";
 import { useStudyCalendar, type StudyPanelProps } from "./useStudyCalendar";
+import type { Mode } from "@/features/studio/model";
+import { useStudyCommitments } from "./useStudyCommitments";
+import { CourseworkList, type OpenStudyClassroom } from "./CourseworkList";
+import { commitmentOccursOnDate } from "@/lib/domain/study-commitments";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const formatDay = (date: string) =>
@@ -28,10 +32,19 @@ const formatDay = (date: string) =>
     year: "numeric",
   });
 
-export function CalendarPanel(props: StudyPanelProps) {
-  const { data, onFocus } = props;
+type CalendarProps = StudyPanelProps & {
+  mode: Mode;
+  onOpenClassroom: OpenStudyClassroom;
+  onOpenPlanner: () => void;
+};
+
+export function CalendarPanel(props: CalendarProps) {
+  const { data, onFocus, mode, onOpenClassroom, onOpenPlanner } = props;
   const calendar = useStudyCalendar(props);
+  const coursework = useStudyCommitments(mode === "cloud");
   const { today, selectedDate, month } = calendar;
+  const selectedCommitments = coursework.items.filter(item => commitmentOccursOnDate(item, selectedDate));
+  const availableMinutes = studyPreferences(data).weekdayMinutes[new Date(selectedDate + "T12:00:00Z").getUTCDay()];
   const selectedTasks = data.tasks.filter(
     (task) => task.scheduledFor === selectedDate,
   );
@@ -50,78 +63,17 @@ export function CalendarPanel(props: StudyPanelProps) {
     .reduce((sum, task) => sum + (task.estimatedMinutes ?? 0), 0);
 
   return (
-    <>
+    <div className="student-calendar">
       <SectionHeading
         title="Your study calendar"
-        description="Give each study session a date and work toward a daily practice goal."
+        description="Schedule study time around your classroom deadlines."
         action={
-          <button className="btn ghost" onClick={calendar.goToToday}>
-            Today
+          <button className="btn secondary" onClick={calendar.goToToday}>
+            <CalendarDays size={16} /> Today
           </button>
         }
       />
-      <div className="study-overview">
-        <section className="card study-goal-card">
-          <div className="card-title">
-            <h3>
-              <Target size={18} /> Today's practice goal
-            </h3>
-            <span className="tag lime">
-              {percent === 100 ? "GOAL REACHED" : `${percent}% COMPLETE`}
-            </span>
-          </div>
-          <div className="study-goal-number">
-            {minutesToday}
-            <span> / {goal} min</span>
-          </div>
-          <div
-            className="goalbar"
-            role="progressbar"
-            aria-label="Daily practice goal"
-            aria-valuemin={0}
-            aria-valuemax={goal}
-            aria-valuenow={Math.min(goal, minutesToday)}
-          >
-            <span style={{ width: `${percent}%` }} />
-          </div>
-          <p className="muted">
-            Practice sessions and completed mock exams count toward this goal.
-            Scheduled task estimates help you plan your time.
-          </p>
-          <form
-            className="study-inline-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              calendar.saveGoal();
-            }}
-          >
-            <label className="field">
-              <span>Daily practice goal (minutes)</span>
-              <input
-                aria-label="Daily practice goal in minutes"
-                type="number"
-                min={5}
-                max={240}
-                value={calendar.goal}
-                onChange={(event) => calendar.setGoal(event.target.value)}
-              />
-            </label>
-            <button type="submit" className="btn secondary small">
-              Save goal
-            </button>
-          </form>
-        </section>
-        <section className="card study-summary-card">
-          <CalendarDays size={26} />
-          <h3>{formatDay(selectedDate)}</h3>
-          <strong>
-            {selectedTasks.filter((task) => task.done).length} /{" "}
-            {selectedTasks.length}
-          </strong>
-          <p className="muted">scheduled tasks completed</p>
-          <span className="tag">{scheduledMinutes} min planned remaining</span>
-        </section>
-      </div>
+      {coursework.error && <p className="notice" role="alert">{coursework.error}</p>}
       <div className="study-calendar-layout">
         <section
           className="card study-month-card"
@@ -165,50 +117,47 @@ export function CalendarPanel(props: StudyPanelProps) {
                 (task) => task.scheduledFor === date,
               );
               const practiced = practiceMinutesOnDate(data, date);
+              const commitments = coursework.items.filter(item => commitmentOccursOnDate(item, date));
               return (
                 <button
                   key={date}
                   className={`study-day ${date === selectedDate ? "selected" : ""} ${date === today ? "today" : ""}`}
+                  aria-current={date === today ? "date" : undefined}
                   aria-pressed={date === selectedDate}
-                  aria-label={`${formatDay(date)}, ${tasks.length} scheduled tasks, ${practiced} practice minutes`}
+                  aria-label={`${formatDay(date)}, ${tasks.length} scheduled tasks, ${commitments.length} classroom commitments, ${practiced} practice minutes`}
                   onClick={() => calendar.setSelectedDate(date)}
                 >
                   <span className="study-day-number">
                     {Number(date.slice(-2))}
                   </span>
-                  {tasks.length > 0 && (
-                    <span className="study-day-tasks">
-                      {tasks.filter((task) => task.done).length}/{tasks.length}
-                      <span className="study-day-task-label"> tasks</span>
-                    </span>
-                  )}
-                  {practiced > 0 && (
-                    <span className="study-day-practice">
-                      {practiced >= goal ? <Check size={12} /> : null}
-                      {practiced}m
-                    </span>
-                  )}
+                  <span className="study-day-markers" aria-hidden="true">
+                    {tasks.length > 0 && <i className="study-marker task-marker" />}
+                    {commitments.length > 0 && <i className="study-marker class-marker" />}
+                    {practiced > 0 && <i className="study-marker practice-marker" />}
+                  </span>
                 </button>
               );
             })}
           </div>
-          <p className="hint">
-            Select a date to schedule a task or review that day's plan.
-          </p>
+          <div className="student-calendar-legend" aria-hidden="true">
+            <span><i className="study-marker task-marker" /> Study tasks</span>
+            <span><i className="study-marker class-marker" /> Classroom</span>
+            <span><i className="study-marker practice-marker" /> Practice</span>
+          </div>
         </section>
         <section className="card study-date-detail">
-          <div className="card-title">
-            <h3>
-              Plan for{" "}
-              {new Date(`${selectedDate}T12:00:00`).toLocaleDateString(
-                undefined,
-                { month: "short", day: "numeric" },
-              )}
-            </h3>
-            <span className="tag">
-              {practiceMinutesOnDate(data, selectedDate)} min practiced
-            </span>
-          </div>
+          <header className="student-agenda-header">
+            <p>Daily agenda</p>
+            <h3 aria-live="polite">{formatDay(selectedDate)}</h3>
+            <p>{selectedTasks.filter((task) => task.done).length}/{selectedTasks.length} tasks done · {scheduledMinutes} min planned</p>
+            <p>{practiceMinutesOnDate(data, selectedDate)} min practiced · {availableMinutes} min available</p>
+            <button type="button" className="btn ghost small" onClick={onOpenPlanner}>Edit availability & preview plan</button>
+          </header>
+          <div className="card-title"><h4>Classroom commitments</h4><button type="button" className="btn ghost small" disabled={coursework.loading} onClick={coursework.refresh}>Refresh coursework</button></div>
+          {mode !== "cloud" ? <p className="muted">Sign in to include your approved classrooms.</p>
+            : coursework.loading ? <p role="status">Loading coursework…</p>
+            : <CourseworkList items={selectedCommitments} onOpenClassroom={onOpenClassroom} emptyText={coursework.error ? "Classroom data is incomplete. Refresh to try again." : undefined} />}
+          <h4 style={{ marginTop: 20 }}>Personal study tasks</h4>
           <form
             className="study-task-form"
             onSubmit={(event) => {
@@ -258,10 +207,7 @@ export function CalendarPanel(props: StudyPanelProps) {
           </form>
           <div className="study-task-list">
             {selectedTasks.length === 0 ? (
-              <Empty
-                title="Room to make progress"
-                detail="Add a focused study task for this date."
-              />
+              <p className="student-planner-empty">No study tasks scheduled for this date.</p>
             ) : (
               selectedTasks.map((task) => (
                 <article
@@ -310,15 +256,65 @@ export function CalendarPanel(props: StudyPanelProps) {
                     </label>
                     <button
                       className="btn ghost small"
-                      onClick={() => onFocus(task.category)}
+                      onClick={() => task.generatedPlan?.kind === "assignment" && task.generatedPlan.roomId
+                        ? onOpenClassroom(task.generatedPlan.roomId, task.done ? undefined : task.generatedPlan.assignmentId, "activities")
+                        : onFocus(task.category)}
                     >
-                      Practice topic
+                      {task.generatedPlan?.kind === "assignment" ? "Open classroom activity" : "Practice topic"}
                     </button>
                   </div>
                 </article>
               ))
             )}
           </div>
+        </section>
+      </div>
+      <div className="student-calendar-goal">
+        <section className="card study-goal-card">
+          <div className="card-title">
+            <h3>
+              <Target size={18} /> Today's practice goal
+            </h3>
+            <span className="tag lime">
+              {percent === 100 ? "GOAL REACHED" : `${percent}% COMPLETE`}
+            </span>
+          </div>
+          <div className="study-goal-number">
+            {minutesToday}
+            <span> / {goal} min</span>
+          </div>
+          <div
+            className="goalbar"
+            role="progressbar"
+            aria-label="Daily practice goal"
+            aria-valuemin={0}
+            aria-valuemax={goal}
+            aria-valuenow={Math.min(goal, minutesToday)}
+          >
+            <span style={{ width: `${percent}%` }} />
+          </div>
+          <form
+            className="study-inline-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              calendar.saveGoal();
+            }}
+          >
+            <label className="field">
+              <span>Daily practice goal (minutes)</span>
+              <input
+                aria-label="Daily practice goal in minutes"
+                type="number"
+                min={5}
+                max={240}
+                value={calendar.goal}
+                onChange={(event) => calendar.setGoal(event.target.value)}
+              />
+            </label>
+            <button type="submit" className="btn secondary small">
+              Save goal
+            </button>
+          </form>
         </section>
       </div>
       {unscheduled.length > 0 && (
@@ -348,6 +344,10 @@ export function CalendarPanel(props: StudyPanelProps) {
           </div>
         </section>
       )}
-    </>
+      {coursework.items.some(item => item.source === "assignment" && !item.startsAt && item.status === "open") && <section className="card" style={{ marginTop: 18 }}>
+        <h3>Classroom work without a deadline</h3>
+        <CourseworkList items={coursework.items.filter(item => item.source === "assignment" && !item.startsAt && item.status === "open")} onOpenClassroom={onOpenClassroom} />
+      </section>}
+    </div>
   );
 }

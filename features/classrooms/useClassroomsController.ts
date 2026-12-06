@@ -2,6 +2,7 @@
 import type { AssignmentKind, Difficulty } from "@/lib/academy";
 import { confirmedClassroomAnswerSave } from "@/lib/domain/classroom-answer-drafts";
 import { request as api } from "@/lib/client/api";
+import { requestClassroomEnrollment } from "@/lib/client/classroom-join";
 import {
   classroomSubmissionWindowClosed, classroomSubmitRetryDelay,
 } from "@/lib/domain/classroom-attempt-timing";
@@ -10,6 +11,7 @@ import type { AccountRole } from "@/lib/roles";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import type {
+  ClassroomSection,
   ActivitySummary,
   Attempt,
   RoomDetail,
@@ -18,7 +20,7 @@ import type {
 } from "./types";
 export type ClassroomsProps = {
   mode: string;
-  classroomFocus?:{roomId:string;assignmentId?:string;section?:"gradebook";version:number}|null;
+  classroomFocus?:{roomId:string;assignmentId?:string;section?:ClassroomSection;version:number}|null;
   accountRole: AccountRole | null;
   data: Data;
   onRecord: (record: {
@@ -235,14 +237,8 @@ export function useClassroomsController({
     }
     setBusy(true);
     try {
-      const res = await api<{ id: string; status?: "pending" | "approved" }>(
-        "/api/classrooms",
-        "POST",
-        {
-          action: "join",
-          code: joinCode,
-        },
-      );
+      const res = await requestClassroomEnrollment(joinCode, (message) => window.confirm(message));
+      if (!res) return;
       setCode("");
       await syncList();
       if (res.status === "approved") {
@@ -250,7 +246,7 @@ export function useClassroomsController({
         onToast("Welcome back to your classroom!");
       } else {
         onToast(
-          "Enrollment requested. Your instructor must approve it before you can enter.",
+          "Enrollment requested. Classroom approval is required before you can enter.",
         );
       }
     } catch (e) {

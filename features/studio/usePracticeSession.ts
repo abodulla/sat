@@ -2,19 +2,35 @@
 import { request as req } from "@/lib/client/api";
 import type { Data, PracticeRecord, ReviewItem } from "@/lib/core";
 import type { PublicQuestion } from "@/lib/questions";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { startSetup, type PracticeSetup } from "./model";
 import { recentPracticeExclusions } from "@/lib/domain/agent-practice";
 type Dependencies = {
   changeData: (update: (previous: Data) => Data) => void;
   showToast: (message: string, error?: boolean) => void;
   data: Data | null;
+  studentId: string | null;
 };
-export function usePracticeSession({ changeData, showToast, data }: Dependencies) {
+export function usePracticeSession({ changeData, showToast, data, studentId }: Dependencies) {
   const [practice, setPractice] = useState<PracticeSetup>(startSetup);
   const [elapsed, setElapsed] = useState(0);
   const [practiceBusy, setPracticeBusy] = useState(false);
   const [review, setReview] = useState<PracticeRecord | null>(null);
+  const account = useRef(studentId);
+  const viewRevision = useRef(0);
+  const accountGeneration = useRef(0);
+  account.current = studentId;
+  const resetPractice = useCallback(() => {
+    viewRevision.current++;
+    setPractice(startSetup());
+    setReview(null);
+  }, []);
+  function clearPracticeAccount() {
+    account.current = null;
+    accountGeneration.current++;
+    resetPractice();
+    setPracticeBusy(false);
+  }
   useEffect(() => {
     if (!practice.questions) return;
     const update = () =>
@@ -24,11 +40,17 @@ export function usePracticeSession({ changeData, showToast, data }: Dependencies
     return () => clearInterval(timer);
   }, [practice.questions, practice.start]);
   const beginPractice = async () => {
+    if (!studentId || practiceBusy) return;
+    const revision = viewRevision.current;
+    const generation = accountGeneration.current;
+    const isCurrentAccount = () =>
+      account.current === studentId && generation === accountGeneration.current;
     setPracticeBusy(true);
     try {
       const query = new URLSearchParams({
         section: practice.section,
         category: practice.category,
+        skill: practice.skill ?? "all",
         count: String(practice.count),
         difficulty: practice.difficulty,
         freshOnly: practice.freshOnly ? "1" : "0",
@@ -39,6 +61,7 @@ export function usePracticeSession({ changeData, showToast, data }: Dependencies
       const result = await req<{ questions: PublicQuestion[] }>(
         `/api/questions?${query}`,
       );
+      if (!isCurrentAccount() || revision !== viewRevision.current) return;
       if (!result.questions.length || (practice.freshOnly && result.questions.length < practice.count))
         throw new Error(practice.freshOnly
           ? "Not enough fresh questions remain for this skill. Choose another skill or regular practice."
@@ -53,13 +76,18 @@ export function usePracticeSession({ changeData, showToast, data }: Dependencies
       }));
       setElapsed(0);
     } catch (e) {
-      showToast((e as Error).message, true);
+      if (isCurrentAccount() && revision === viewRevision.current)
+        showToast((e as Error).message, true);
     } finally {
-      setPracticeBusy(false);
+      if (isCurrentAccount()) setPracticeBusy(false);
     }
   };
   const finishPractice = async () => {
-    if (!practice.questions) return;
+    if (!studentId || !practice.questions || practiceBusy) return;
+    const revision = viewRevision.current;
+    const generation = accountGeneration.current;
+    const isCurrentAccount = () =>
+      account.current === studentId && generation === accountGeneration.current;
     const unanswered =
       practice.questions.length - Object.keys(practice.answers).length;
     if (
@@ -80,6 +108,7 @@ export function usePracticeSession({ changeData, showToast, data }: Dependencies
           answer: practice.answers[q.id] ?? -1,
         })),
       });
+      if (!isCurrentAccount()) return;
       const categories = [
         ...new Set(practice.questions.map((q) => q.category)),
       ];
@@ -98,15 +127,17 @@ export function usePracticeSession({ changeData, showToast, data }: Dependencies
         review: response.review,
       };
       changeData((d) => ({ ...d, practices: [session, ...d.practices] }));
-      setReview(session);
-      setPractice(startSetup());
+      if (revision === viewRevision.current) {
+        setReview(session);
+        setPractice(startSetup());
+      }
       showToast(
-        `Session completed: ${response.correct} out of ${response.total} correct.`,
+        `${response.correct} out of ${response.total} correct. Cloud sync pending.`,
       );
     } catch (e) {
-      showToast((e as Error).message, true);
+      if (isCurrentAccount()) showToast((e as Error).message, true);
     } finally {
-      setPracticeBusy(false);
+      if (isCurrentAccount()) setPracticeBusy(false);
     }
   };
   return {
@@ -118,5 +149,7 @@ export function usePracticeSession({ changeData, showToast, data }: Dependencies
     setReview,
     beginPractice,
     finishPractice,
+    resetPractice,
+    clearPracticeAccount,
   };
 }

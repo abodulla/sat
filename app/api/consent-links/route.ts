@@ -1,0 +1,96 @@
+import { NextRequest } from "next/server";
+import { loggedInAccount } from "@/lib/cloud";
+import { body, fail, json, sameOrigin } from "@/lib/http";
+import {
+  listConsent,
+  requestConsent,
+  resendConsent,
+  setParentAssignmentSharing,
+  decideConsent,
+  forgetUnavailableConsent,
+  forgetInactiveConsent,
+} from "@/lib/server/consent-links";
+import type { ConsentKind } from "@/lib/domain/consent-links";
+import { ApplicationError } from "@/lib/server/errors";
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+function selectedKind(value: unknown): ConsentKind | null {
+  return value === "parent" || value === "center" ? value : null;
+}
+function errorReply(error: unknown) {
+  if (error instanceof ApplicationError)
+    return fail(error.message, error.status);
+  return fail("The connection service is temporarily unavailable.", 503);
+}
+export async function GET(req: NextRequest) {
+  const kind = selectedKind(req.nextUrl.searchParams.get("kind"));
+  if (!kind) return fail("Choose a valid connection type.", 400);
+  try {
+    const account = await loggedInAccount();
+    if (!account) return fail("Sign in required.", 401);
+    return json(await listConsent(kind, account));
+  } catch (error) {
+    return errorReply(error);
+  }
+}
+export async function POST(req: NextRequest) {
+  if (!sameOrigin(req)) return fail("Request verification failed.", 403);
+  try {
+    const account = await loggedInAccount();
+    if (!account) return fail("Sign in required.", 401);
+    const input = await body(req, 2048);
+    const kind = selectedKind(input.kind);
+    if (!kind) return fail("Choose a valid connection type.", 400);
+    if (input.action === "request" || input.action === "resend") {
+      const ip =
+        req.headers.get("x-real-ip") ||
+        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+        "unknown";
+      return json(
+        input.action === "request"
+          ? await requestConsent(kind, account, input.email, ip)
+          : await resendConsent(kind, account, input.targetId, ip),
+      );
+    }
+    if (input.action === "assignment-sharing") {
+      if (kind !== "parent")
+        return fail(
+          "Assignment sharing is available only for student-parent connections.",
+          400,
+        );
+      return json(
+        await setParentAssignmentSharing(
+          account,
+          input.requesterId,
+          input.shareAssignments,
+        ),
+      );
+    }
+    if (input.action === "forget-unavailable")
+      return json({
+        removed: await forgetUnavailableConsent(kind, account, input.email),
+      });
+    if (input.action === "forget-inactive")
+      return json({
+        removed: await forgetInactiveConsent(kind, account, input.targetId),
+      });
+    if (
+      input.action === "approve" ||
+      input.action === "decline" ||
+      input.action === "revoke" ||
+      input.action === "withdraw"
+    ) {
+      return json({
+        status: await decideConsent(kind, account, {
+          action: input.action,
+          requesterId: input.requesterId,
+          targetId: input.targetId,
+          shareAssignments: input.shareAssignments,
+        }),
+      });
+    }
+    return fail("Unsupported connection action.", 400);
+  } catch (error) {
+    return errorReply(error);
+  }
+}

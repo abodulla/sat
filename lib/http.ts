@@ -22,6 +22,16 @@ export function sameOrigin(req: NextRequest) {
   }
   return req.headers.get("x-sat-request") === "1";
 }
+/** A stale tab can share a new session cookie with the tab that signed in. */
+export function accountContextConflict(req: Request, accountId: string) {
+  const expectedAccountId = req.headers.get("x-sat-account");
+  return expectedAccountId !== null && expectedAccountId !== accountId
+    ? fail(
+        "The signed-in account changed. Reopen the workspace for the correct account.",
+        409,
+      )
+    : null;
+}
 export async function body(
   req: NextRequest,
   maxBytes = 250000,

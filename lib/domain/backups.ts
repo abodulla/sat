@@ -1,3 +1,4 @@
+import { normalizeStudentProfile } from "./account-profile.ts";
 import { normalizeStudyData, normalizeTaskSchedule } from "./study.ts";
 import { normalizeMistakeReasons } from "./mistakes.ts";
 import { normalizeVocabularyData } from "./vocabulary.ts";
@@ -114,6 +115,7 @@ export function parseImport(input: unknown): Data {
     tests,
     practices,
     tasks,
+    ...normalizeStudentProfile(x.studentProfile),
     ...normalizeStudyData(input as Record<string, unknown>),
     ...normalizeVocabularyData(input as Record<string, unknown>),
     ...normalizeConceptData(input as Record<string, unknown>),

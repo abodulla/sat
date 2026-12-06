@@ -1,0 +1,200 @@
+/*
+ * Hybrid V2: deep functional states for AI Tutor, AI Study Agent, classroom
+ * teaching and admin permissions. Replace legacy midnight-only cards with
+ * theme-aware surfaces. All data and permissions remain server-backed.
+ */
+.role-layout[data-workspace-theme] .content .tutor-chat {
+  max-width:1050px;margin-inline:auto;
+}
+.role-layout[data-workspace-theme] .content .tutor-suggestion {
+  background:var(--v2-subtle);
+  color:var(--v2-foreground);
+  border:1px solid var(--v2-border);
+  border-radius:12px;
+  padding:15px;
+}
+.role-layout[data-workspace-theme] .content .tutor-suggestion:hover {
+  border-color:var(--v2-accent);
+  background:var(--v2-selection);
+}
+.role-layout[data-workspace-theme] .content .tutor-selected-question {
+  background:var(--v2-subtle);
+  border-color:var(--v2-border);
+}
+.role-layout[data-workspace-theme] .content .tutor-selected-question summary {color:var(--v2-accent);}
+.role-layout[data-workspace-theme] .content .tutor-welcome>svg {color:var(--v2-accent);}
+.role-layout[data-workspace-theme] .content .tutor-welcome h4 {color:var(--v2-foreground);}
+.role-layout[data-workspace-theme] .content .tutor-message {
+  background:var(--v2-subtle);
+  border:1px solid var(--v2-border);
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .tutor-message.user {
+  background:var(--v2-selection);
+  border-color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .tutor-message-label {color:var(--v2-accent);}
+.role-layout[data-workspace-theme] .content .tutor-message.user .tutor-message-label {color:var(--v2-accent);}
+.role-layout[data-workspace-theme] .content .tutor-mode-note,
+.role-layout[data-workspace-theme] .content .tutor-thinking {color:var(--v2-muted);}
+.role-layout[data-workspace-theme] .content .tutor-composer {border-color:var(--v2-border);}
+.role-layout[data-workspace-theme] .content .study-agent-panel {
+  color:var(--v2-foreground);gap:18px;
+}
+.role-layout[data-workspace-theme] .content .study-agent-status,
+.role-layout[data-workspace-theme] .content .study-agent-output,
+.role-layout[data-workspace-theme] .content .study-agent-approval,
+.role-layout[data-workspace-theme] .content .study-agent-action {
+  background:var(--v2-surface);
+  border:1px solid var(--v2-border);
+  border-radius:14px;
+  color:var(--v2-foreground);
+  box-shadow:none;
+}
+.role-layout[data-workspace-theme] .content .study-agent-status {
+  background:var(--v2-selection);
+}
+.role-layout[data-workspace-theme] .content .study-agent-status>svg,
+.role-layout[data-workspace-theme] .content .study-agent-action>svg {color:var(--v2-accent);}
+.role-layout[data-workspace-theme] .content .study-agent-status strong,
+.role-layout[data-workspace-theme] .content .study-agent-action strong,
+.role-layout[data-workspace-theme] .content .study-agent-output-header h3,
+.role-layout[data-workspace-theme] .content .study-agent-approval h3 {
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .study-agent-status p,
+.role-layout[data-workspace-theme] .content .study-agent-action span,
+.role-layout[data-workspace-theme] .content .study-agent-ready,
+.role-layout[data-workspace-theme] .content .study-agent-loading {
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content .study-agent-action:hover:not(:disabled) {
+  background:var(--v2-selection);
+  border-color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .study-agent-form,
+.role-layout[data-workspace-theme] .content .study-agent-trace {border-color:var(--v2-border);}
+.role-layout[data-workspace-theme] .content .study-agent-trace summary {color:var(--v2-accent);}
+.role-layout[data-workspace-theme] .content .study-agent-answer,
+.role-layout[data-workspace-theme] .content .study-agent-trace li,
+.role-layout[data-workspace-theme] .content .study-agent-approval li strong {
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .study-agent-approval {
+  background:var(--v2-selection);
+}
+.role-layout[data-workspace-theme] .content .study-agent-approval li {
+  background:var(--v2-surface);
+  border:1px solid var(--v2-border);
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .study-agent-approval li span {color:var(--v2-muted);}
+.role-layout[data-workspace-theme] .content .interactive-agent-opening,
+.role-layout[data-workspace-theme] .content .interactive-agent-coaching,
+.role-layout[data-workspace-theme] .content .interactive-agent-feedback {
+  border:1px solid var(--v2-border);
+  background:var(--v2-selection);
+  color:var(--v2-foreground);
+  border-radius:12px;
+}
+.role-layout[data-workspace-theme] .content .interactive-agent-opening>strong,
+.role-layout[data-workspace-theme] .content .interactive-agent-coaching>strong,
+.role-layout[data-workspace-theme] .content .interactive-agent-feedback h4 {color:var(--v2-foreground);}
+.role-layout[data-workspace-theme] .content .interactive-agent-question {
+  background:var(--v2-surface);
+  border:1px solid var(--v2-border);
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .interactive-agent-question h4 {color:var(--v2-foreground);}
+.role-layout[data-workspace-theme] .content .interactive-agent-feedback h4 svg {color:var(--v2-accent);}
+.role-layout[data-workspace-theme] .content .interactive-agent-followup-stats>div {
+  background:var(--v2-subtle);
+  border:1px solid var(--v2-border);
+}
+.role-layout[data-workspace-theme] .content .interactive-agent-followup-stats strong {color:var(--v2-foreground);}
+.role-layout[data-workspace-theme] .content .interactive-agent-followup-stats small {color:var(--v2-muted);}
+.role-layout[data-workspace-theme] .content .interactive-agent-followup-note,
+.role-layout[data-workspace-theme] .content .adaptive-learning-disclaimer {border-color:var(--v2-border);}
+.role-layout[data-workspace-theme] .content .adaptive-learning-step {
+  background:var(--v2-surface);
+  border:1px solid var(--v2-border);
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .adaptive-learning-step-top strong {color:var(--v2-foreground);}
+.role-layout[data-workspace-theme] .content .adaptive-learning-rank {
+  background:var(--v2-selection);
+  color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .adaptive-learning-evidence span {
+  background:var(--v2-subtle);
+  border:1px solid var(--v2-border);
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .adaptive-learning-agent-note {
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content .adaptive-learning-agent-note svg {
+  color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .admin-role-review,
+.role-layout[data-workspace-theme] .content .role-list-item,
+.role-layout[data-workspace-theme] .content .dash-staff-request,
+.role-layout[data-workspace-theme] .content .dash-staff-pending {
+  background:var(--v2-surface);
+  color:var(--v2-foreground);
+  border-color:var(--v2-border);
+}
+.role-layout[data-workspace-theme] .content .admin-role-review__details strong,
+.role-layout[data-workspace-theme] .content .role-list-item strong {
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .admin-role-review__details p,
+.role-layout[data-workspace-theme] .content .role-list-item p,
+.role-layout[data-workspace-theme] .content .dash-staff-pending p {
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content .dash-warning {
+  color:#a83552;
+  background:#fff1f4;
+  border:1px solid #edc9d2;
+  border-radius:11px;
+}
+.role-layout[data-workspace-theme="dark"] .content .dash-warning {
+  color:#ffbdcb;
+  background:#422939;
+  border-color:#723f51;
+}
+.role-layout[data-workspace-theme] .command-dialog {
+  background:var(--v2-surface);
+  border:1px solid var(--v2-border);
+  box-shadow:var(--v2-shadow);
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .command-search {
+  border-color:var(--v2-border);
+}
+.role-layout[data-workspace-theme] .command-search input {color:var(--v2-foreground);}
+.role-layout[data-workspace-theme] .command-result {color:var(--v2-foreground);}
+.role-layout[data-workspace-theme] .command-result:hover,
+.role-layout[data-workspace-theme] .command-result[aria-selected="true"] {
+  background:var(--v2-selection);
+}
+.role-layout[data-workspace-theme] .command-foot {
+  border-color:var(--v2-border);
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content :is(button,input,select,textarea,a):focus-visible {
+  outline:3px solid var(--v2-accent);
+  outline-offset:2px;
+}
+@media(max-width:800px){
+  .role-layout[data-workspace-theme] .content .tutor-suggestions,
+  .role-layout[data-workspace-theme] .content .study-agent-actions {
+    grid-template-columns:1fr;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .role-layout[data-workspace-theme] .content .study-agent-action {
+    transition:none;
+  }
+}

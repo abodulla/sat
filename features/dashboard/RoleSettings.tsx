@@ -1,40 +1,52 @@
 "use client";
-import {LogOut,ShieldCheck,GraduationCap,UserRoundCog} from "lucide-react";
+import {LogOut,ShieldCheck,GraduationCap,Save} from "lucide-react";
+import type {FormEvent} from "react";
 import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardPanel} from "./components/DashboardPanel";
 import type {AccountRole} from "@/lib/roles";
 import {RequestAccessPanel} from "@/features/access/RequestAccessPanel";
-export function RoleSettings({accountRole,accountName,onLogout}:{
-  accountRole:Extract<AccountRole,"admin"|"instructor">;
+export function RoleSettings({accountRole,accountName,onLogout,profileName,onProfileName,onSaveProfile,profileBusy,profileError,profileConflict,onRefreshProfile}:{
+  accountRole:Extract<AccountRole,"admin"|"instructor"|"parent"|"center">;
   accountName:string;onLogout:()=>Promise<void>;
+  profileName:string;onProfileName:(name:string)=>void;
+  onSaveProfile:(event:FormEvent<HTMLFormElement>)=>Promise<void>;
+  profileBusy:boolean;profileError:string|null;profileConflict:boolean;
+  onRefreshProfile:()=>Promise<void>;
 }){
   const admin=accountRole==="admin";
+  const label=admin?"Administrator":accountRole==="instructor"?"Instructor":
+    accountRole==="parent"?"Parent":"Learning center";
   return <div className={`dash-page dash-page--${accountRole}`}>
     <DashboardHeader tone={admin?"admin":"instructor"}
-      eyebrow={admin?"ADMIN / ACCOUNT":"INSTRUCTOR / ACCOUNT"}
+      eyebrow={accountRole.toUpperCase()+" / ACCOUNT"}
       title="Your workspace settings"
-      description="This profile is isolated from student SAT scores. Only server-approved permissions control what you can access."
+      description="Edit the name on your account and manage your session."
       aside={<div className="dash-feature-kpi">
         <span>ACCOUNT TYPE</span>
         <strong>{admin?<ShieldCheck size={36}/>:<GraduationCap size={36}/>}</strong>
-        <p>{admin?"Administrator":"Instructor"}</p>
+        <p>{label}</p>
         <small>{accountName||"Your verified account"}</small>
       </div>}/>
-    {!admin&&<RequestAccessPanel/>}
+    {accountRole==="instructor"&&<RequestAccessPanel/>}
     <div className="dash-grid">
-      <DashboardPanel title="Account identity" detail="Permissions are verified on every authenticated request">
-        <div className="dash-list">
-          <div className="dash-list__row">
-            <div className="dash-list__avatar"><UserRoundCog size={20}/></div>
-            <div className="dash-list__main"><strong>{accountName||"Verified account"}</strong><p>{admin?"Platform administrator":"SAT instructor"}</p></div>
-            <span className="dash-tag">{accountRole}</span>
+      <DashboardPanel title="Account identity">
+        <form onSubmit={onSaveProfile} style={{marginTop:20}}>
+          <label className="field" htmlFor="account-profile-name"><span>Your display name</span>
+            <input id="account-profile-name" value={profileName} onChange={event=>onProfileName(event.target.value)}
+              minLength={2} maxLength={60} required autoComplete="name" disabled={profileBusy}/>
+          </label>
+          <p className="hint">This name appears on your account and newly created classroom or connection records. Earlier records may retain the name used when they were created.</p>
+          {profileError&&<p className="notice" role="alert">{profileError}</p>}
+          {profileConflict&&<p className="muted">Load the current name, review your changes, then save again.</p>}
+          <div className="academy-row" style={{gap:10,flexWrap:"wrap",marginTop:16}}>
+            <button type="submit" className="btn primary" disabled={profileBusy||profileConflict}><Save size={16}/>{profileBusy?"Saving profile…":"Save account name"}</button>
+            <button type="button" className="btn ghost" disabled={profileBusy} onClick={()=>void onRefreshProfile()}>Load current name</button>
           </div>
-        </div>
-        <p className="dash-subtext">For a role change, contact the primary administrator. Public signup only creates SAT student accounts.</p>
+        </form>
       </DashboardPanel>
       <DashboardPanel title="Security & session" detail="Protect this account when using shared computers">
         <p className="muted">Your dashboard is private to your authenticated account. Logging out ends the current session; it does not delete your data.</p>
-        <button type="button" className="btn secondary" onClick={()=>void onLogout()} style={{marginTop:20}}><LogOut size={16}/> Sign out</button>
+        <button type="button" className="btn secondary" disabled={profileBusy} onClick={()=>void onLogout()} style={{marginTop:20}}><LogOut size={16}/> Sign out</button>
       </DashboardPanel>
     </div>
   </div>;

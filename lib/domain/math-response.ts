@@ -1,8 +1,12 @@
 import type { Category } from "./types.ts";
+import type { SatSkill } from "./sat-skills.ts";
 
 export interface MathInputQuestion {
   id: string;
   category: Category;
+  skill?: SatSkill;
+  rights?: "original" | "authorized";
+  source?: string;
   prompt: string;
   answer: number;
   explanation: string;

@@ -1,0 +1,490 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { chromium } from "playwright";
+
+const publicPaths = [
+  "/",
+  "/digital-sat",
+  "/students",
+  "/teachers",
+  "/families",
+  "/resources",
+  "/about",
+  "/help",
+];
+const sizes = {
+  desktop: { width: 1440, height: 900 },
+  tablet: { width: 820, height: 1024 },
+  mobile: { width: 360, height: 800 },
+};
+
+export async function runPlatformPagesBrowser({ base, cookies }) {
+  assert.ok(["127.0.0.1", "localhost"].includes(new URL(base).hostname));
+  const browser = await chromium.launch({ headless: true });
+  const issues = [];
+  const overflows = [];
+  const artifactDir = process.env.SAT_TEST_ARTIFACT_DIR;
+  if (artifactDir) await mkdir(artifactDir, { recursive: true });
+  const capture = async (page, name) => {
+    if (artifactDir)
+      await page.screenshot({
+        path: join(artifactDir, name + ".png"),
+        fullPage: true,
+        animations: "disabled",
+      });
+  };
+  const checkWidth = async (page, label) => {
+    const dimensions = await page.evaluate(() => ({
+      page: document.documentElement.scrollWidth,
+      viewport: window.innerWidth,
+    }));
+    if (dimensions.page <= dimensions.viewport + 2) return;
+    const elements = await page.locator("body *").evaluateAll((nodes) =>
+      nodes
+        .filter(
+          (node) => node.getBoundingClientRect().right > window.innerWidth + 2,
+        )
+        .slice(0, 8)
+        .map((node) => `${node.tagName}.${node.className}`),
+    );
+    overflows.push({ label, ...dimensions, elements });
+  };
+  const open = async (viewport, cookie) => {
+    const context = await browser.newContext({ baseURL: base, viewport });
+    if (cookie) {
+      assert.match(cookie, /^sat_session_next=/);
+      const pair = cookie.split(";")[0];
+      await context.addCookies([
+        {
+          name: "sat_session_next",
+          value: pair.slice(pair.indexOf("=") + 1),
+          url: base,
+        },
+      ]);
+    }
+    const page = await context.newPage();
+    page.on("pageerror", (error) =>
+      issues.push(`${new URL(page.url()).pathname}: ${error.message}`),
+    );
+    return { context, page };
+  };
+  const openDrawer = async (page) => {
+    const toggle = page.locator(".mobile-menu");
+    if (
+      (await toggle.isVisible()) &&
+      (await toggle.getAttribute("aria-expanded")) === "false"
+    )
+      await toggle.click();
+  };
+  const testHelp = async (page) => {
+    const input = page.getByRole("searchbox", { name: "Search guides" });
+    await input.fill("password reset");
+    const article = page
+      .locator(".help-center summary")
+      .filter({ hasText: "password reset link" });
+    await article.click();
+    assert.equal(await article.locator("..").getAttribute("open"), "");
+    await input.fill("no-such-sat-guide");
+    await page.getByRole("button", { name: "clear your search" }).click();
+    assert.equal(await input.inputValue(), "");
+    await page
+      .getByRole("navigation", { name: "Help topics" })
+      .getByRole("link", { name: "Classrooms and permissions" })
+      .click();
+    assert.equal(new URL(page.url()).hash, "#classrooms");
+    // Clear the in-page fragment so subsequent actions exercise the actual workspace.
+    await page.evaluate(() =>
+      history.replaceState(null, "", location.pathname + location.search),
+    );
+  };
+
+  try {
+    const { context, page } = await open(sizes.desktop);
+    for (const [device, viewport] of Object.entries({
+      ...sizes,
+      narrow: { width: 320, height: 720 },
+    })) {
+      await page.setViewportSize(viewport);
+      for (const path of publicPaths) {
+        const response = await page.goto(path);
+        assert.equal(response?.status(), 200, path);
+        await page.locator("#public-main h1").waitFor();
+        const links = await page
+          .locator("a[href]")
+          .evaluateAll((anchors) =>
+            anchors.map((anchor) => ({
+              href: anchor.getAttribute("href"),
+              origin: new URL(anchor.href).origin,
+              path: new URL(anchor.href).pathname,
+              targetExists:
+                !anchor.hash ||
+                Boolean(document.getElementById(anchor.hash.slice(1))),
+            })),
+          );
+        for (const link of links) {
+          if (link.href.startsWith("#"))
+            assert.equal(link.targetExists, true, `${path} ${link.href}`);
+          if (link.origin === new URL(base).origin)
+            assert.ok(publicPaths.includes(link.path), link.href);
+        }
+        await checkWidth(page, `public ${path} ${device}`);
+        if (["/", "/families", "/help"].includes(path))
+          await capture(page, `public-${path.slice(1) || "home"}-${device}`);
+      }
+    }
+    await testHelp(page);
+    await page.goto("/");
+    await page.locator("#public-main h1").waitFor();
+    await page.keyboard.press("Tab");
+    await page.getByRole("link", { name: "Skip to main content" }).press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "public-main");
+    const menuTrigger = page.locator(".public-mobile-navigation summary");
+    assert.equal(await menuTrigger.innerText(), "Menu");
+    await menuTrigger.press("Enter");
+    const mobileWebsite = page.getByRole("navigation", { name: "Mobile website" });
+    await mobileWebsite.waitFor();
+    await checkWidth(page, "public mobile menu open at 320px");
+    await mobileWebsite.getByRole("link", { name: "Students" }).focus();
+    await page.keyboard.press("Escape");
+    await mobileWebsite.waitFor({ state: "hidden" });
+    assert.equal(await menuTrigger.evaluate(node => node === document.activeElement), true);
+    await menuTrigger.press("Enter");
+    await mobileWebsite.getByRole("button", { name: "Create account" }).click();
+    await page.getByRole("heading", { name: "Create your SAT Studio profile" }).waitFor();
+
+    await page.goto("/?entry=login");
+    await page.getByRole("link", { name: "Account help" }).click();
+    await page.locator("#accounts").waitFor();
+    await context.close();
+
+    const helpDestinations = {
+      student: ["Open Practice", "Practice"],
+      instructor: ["Open My Classrooms", "My Classrooms"],
+      parent: ["View My Children", "My Children"],
+      center: ["Open Center Classrooms", "Center Classrooms"],
+      admin: ["Manage accounts", "User Management"],
+    };
+    for (const [role, cookie] of Object.entries(cookies)) {
+      const { context, page } = await open(sizes.desktop, cookie);
+      await page.goto("/");
+      const layout = page.locator(".role-layout");
+      const main = page.locator("#workspace-main-content");
+      const topbar = page.locator(".topbar");
+      const sidebar = page.locator("#workspace-navigation");
+      await layout.waitFor();
+      const nav = sidebar.getByRole("navigation", { name: "Main navigation" });
+      const heading = (name) => topbar.getByRole("heading", { level: 1, name, exact: true });
+      await nav.getByRole("button", { name: "Overview", exact: true }).click();
+      await topbar.getByRole("button", { name: /Open settings for/ }).click();
+      await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
+      assert.equal(new URL(page.url()).searchParams.get("view"), "settings");
+      await page.reload();
+      await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
+      await page.goBack();
+      await heading("Overview").waitFor();
+      await page.goForward();
+      await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
+      await page.goto(role === "admin" ? "/?view=practice" : "/?view=admin-users");
+      await heading("Overview").waitFor();
+      await page.waitForURL("/?view=dashboard");
+
+      const overviewRequests = {
+        admin: {
+          url: "**/api/admin/overview",
+          loading: "Loading administration overview",
+          error: "Administration overview unavailable",
+          content: ".dash-stats",
+        },
+        instructor: {
+          url: "**/api/dashboard/instructor-review",
+          loading: "Loading classroom overview",
+          error: "Classroom overview unavailable",
+          content: ".dash-stats",
+        },
+        parent: {
+          url: "**/api/consent-links?kind=parent",
+          loading: "Loading family connections",
+          error: "Family connections unavailable",
+          content: ".family-overview-metrics",
+        },
+        center: {
+          url: "**/api/consent-links?kind=center",
+          loading: "Loading your center records",
+          error: "Learning center records unavailable",
+          content: ".role-operation-metrics",
+        },
+      };
+      if (overviewRequests[role]) {
+        const { url, loading, error, content } = overviewRequests[role];
+        let releaseFailure;
+        const failure = new Promise(resolve => { releaseFailure = resolve; });
+        await page.route(url, async route => {
+          await failure;
+          await route.fulfill({ status: 503, json: { error: "Temporarily unavailable" } });
+        }, { times: 1 });
+        try {
+          await page.reload();
+          const loadingStatus = main.getByRole("status").filter({ hasText: loading });
+          await loadingStatus.waitFor();
+          assert.equal(await main.locator(content).count(), 0);
+          releaseFailure();
+          const errorStatus = main.getByRole("alert").filter({ hasText: error });
+          await errorStatus.waitFor();
+          const received = page.waitForResponse(response =>
+            response.ok() && response.url().endsWith(url.slice(2)),
+          );
+          await main.getByRole("button", { name: "Retry", exact: true }).click();
+          await received;
+          await errorStatus.waitFor({ state: "hidden" });
+          await loadingStatus.waitFor({ state: "hidden" });
+          if (role !== "parent") await main.locator(content).first().waitFor();
+        } finally {
+          releaseFailure();
+          await page.unroute(url);
+        }
+      }
+
+      const entries = await nav.locator(".nav-btn").allTextContents();
+      const expected = {
+        student: 23,
+        instructor: 13,
+        parent: 8,
+        center: 9,
+        admin: 15,
+      };
+      assert.equal(entries.length, expected[role], role);
+      await topbar.getByRole("button", { name: "Collapse navigation" }).click();
+      await sidebar.waitFor({ state: "hidden" });
+      await topbar.getByRole("button", { name: "Open navigation" }).click();
+      await sidebar.waitFor({ state: "visible" });
+
+      for (const device of ["desktop", "mobile"]) {
+        await page.setViewportSize(sizes[device]);
+        for (const theme of ["light", "dark"]) {
+          if ((await layout.getAttribute("data-workspace-theme")) !== theme) {
+            await topbar
+              .getByRole("button", { name: `Switch to ${theme} mode` })
+              .click();
+          }
+          await page
+            .locator(`.role-layout[data-workspace-theme="${theme}"]`)
+            .waitFor();
+          if (device === "mobile" && theme === "light") {
+            await openDrawer(page);
+            assert.equal(await sidebar.getAttribute("aria-modal"), "true");
+            assert.equal(await page.locator(".role-layout .main").getAttribute("inert"), "");
+            const close = sidebar.getByRole("button", { name: "Close menu" });
+            await page.waitForFunction(() => document.activeElement?.classList.contains("sidebar-close"));
+            await close.press("Shift+Tab");
+            assert.equal(await sidebar.getByRole("button", { name: "Sign out" }).evaluate(node => node === document.activeElement), true);
+            await page.keyboard.press("Tab");
+            assert.equal(await close.evaluate(node => node === document.activeElement), true);
+            const group = nav.locator(".nav-group").first();
+            const widths = await group.evaluate((element) => ({
+              group: element.clientWidth,
+              links: element.querySelector(".nav-group-items").clientWidth,
+            }));
+            assert.equal(
+              widths.links,
+              widths.group,
+              "Mobile navigation should use the full drawer width",
+            );
+            if (role === "student")
+              await capture(page, "student-mobile-navigation");
+            await sidebar
+              .getByRole("button", { name: "Close menu" })
+              .press("Escape");
+            await sidebar.waitFor({ state: "hidden" });
+            await page.waitForFunction(() => document.activeElement.id === "workspace-mobile-toggle");
+          }
+          for (const entry of entries) {
+            const label = entry.trim();
+            await openDrawer(page);
+            const button = { name: label, exact: true };
+            const destination = nav.getByRole("button", button);
+            const group = nav.locator(".nav-group").filter({
+              has: page.getByRole("button", { ...button, includeHidden: true }),
+            });
+            const toggle = group.locator(".nav-group-toggle");
+            if ((await toggle.getAttribute("aria-expanded")) === "false")
+              await toggle.click();
+            await destination.click();
+            await topbar
+              .getByRole("heading", { level: 1, name: label, exact: true })
+              .waitFor();
+            await main.locator("h2:visible, h3:visible").first().waitFor();
+            await checkWidth(page, `${role} ${label} ${device} ${theme}`);
+            if (label === "Overview") await capture(page, `${role}-overview-${device}-${theme}`);
+            if (
+              role === "student" &&
+              label === "Mistake-to-Mastery" &&
+              device === "mobile"
+            ) {
+              await page.setViewportSize({ ...sizes.mobile, width: 320 });
+              await checkWidth(page, `${role} ${label} at 320px ${theme}`);
+              await page.setViewportSize(sizes.mobile);
+            }
+          }
+          await openDrawer(page);
+          await sidebar
+            .getByRole("button", { name: "Help & guides", exact: true })
+            .click();
+          await main
+            .getByRole("heading", { name: "What do you need help with?" })
+            .waitFor();
+          await checkWidth(page, `${role} Help ${device} ${theme}`);
+          if (theme === "dark")
+            await capture(page, `${role}-help-${device}-dark`);
+        }
+      }
+
+      await page.setViewportSize(sizes.tablet);
+      await checkWidth(page, `${role} Help tablet`);
+      if (role === "student") await capture(page, "student-help-tablet-dark");
+      await page.setViewportSize({ width: 390, height: 844 });
+      const helpButton = topbar.getByRole("button", {
+        name: "Help & guides",
+        exact: true,
+      });
+      await helpButton.click();
+      await testHelp(page);
+      const [action, destination] = helpDestinations[role];
+      await main.getByRole("button", { name: action, exact: true }).click();
+      await topbar
+        .getByRole("heading", { level: 1, name: destination, exact: true })
+        .waitFor();
+      await page.keyboard.press("Control+k");
+      const search = page.getByRole("searchbox", {
+        name: "Search SAT Studio pages",
+      });
+      await search.fill("help & guides");
+      await search.press("Enter");
+      await main
+        .getByRole("heading", { name: "What do you need help with?" })
+        .waitFor();
+      assert.equal(await search.count(), 0);
+      await topbar.getByRole("button", { name: /Open settings for/ }).click();
+      await topbar
+        .getByRole("heading", { level: 1, name: /Settings/ })
+        .waitFor();
+
+      if (role === "student") {
+        await page.keyboard.press("Control+k");
+        await search.fill("question bank");
+        await search.press("Enter");
+        await main.getByRole("button", { name: /^Math / }).click();
+        assert.equal(await main.locator("[data-question-id]").count(), 0);
+        await main.getByRole("button", { name: /^Problem Solving & Data Analysis / }).click();
+        await main.getByLabel("Difficulty").selectOption("hard");
+        await main.getByLabel("Skill", { exact: true }).selectOption("probability");
+        await main.getByRole("searchbox", { name: "Search question bank" }).fill("exactly one is square");
+        await main.getByText(/What is the probability exactly one is square/).waitFor();
+        await main.getByRole("button", { name: "Reveal answer & explanation" }).click();
+        await main.getByText(/Either tile can be square/).waitFor();
+        await main
+          .getByRole("button", { name: "Practice with these filters" })
+          .click();
+        assert.ok(
+          await main
+            .getByRole("button", { name: "Math", exact: true })
+            .evaluate((button) => button.classList.contains("selected")),
+        );
+        assert.ok(
+          await main
+            .getByRole("button", { name: "Hard", exact: true })
+            .evaluate((button) => button.classList.contains("selected")),
+        );
+        assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");
+      }
+      const openFromSearch = async (label) => {
+        await page.keyboard.press("Control+k");
+        await search.fill(label);
+        await search.press("Enter");
+      };
+      if (role === "student") {
+        // A delayed question request from a departed view must not start a drill.
+        const questionRequest = "**/api/questions?**";
+        let releaseQuestions;
+        const release = new Promise(resolve => { releaseQuestions = resolve; });
+        await page.route(questionRequest, async (route) => {
+          await release;
+          await route.continue();
+        }, { times: 1 });
+        try {
+          const started = page.waitForRequest(request =>
+            new URL(request.url()).pathname === "/api/questions",
+          );
+          await main.getByRole("button", { name: "Start practice session" }).click();
+          await started;
+          await openFromSearch("Overview");
+          await heading("Overview").waitFor();
+          await page.goBack();
+          await heading("Practice").waitFor();
+          const received = page.waitForResponse(response =>
+            new URL(response.url()).pathname === "/api/questions",
+          );
+          releaseQuestions();
+          assert.equal((await received).status(), 200);
+          await main.getByRole("button", { name: "Start practice session" }).waitFor();
+        } finally {
+          releaseQuestions();
+          await page.unroute(questionRequest);
+        }
+        await openFromSearch("Overview");
+        await main.getByRole("button", { name: "View suggested session" }).click();
+        await main.getByRole("heading", { name: "Your personalized 60-minute plan" }).waitFor();
+        await main.getByRole("button", { name: "Add to checklist" }).first().waitFor();
+        await openFromSearch("Score Progress");
+        await main.getByRole("button", { name: "Log a test", exact: true }).click();
+        await main.getByLabel("Reading & Writing (200–800)", { exact: true }).waitFor();
+      }
+      if (role === "student") {
+        await openFromSearch("Lessons");
+        await main.getByRole("searchbox", { name: "Search lessons" }).fill("Conditional probability");
+        await main.getByRole("button", { name: "Conditional probability", exact: true }).click();
+        await main.getByRole("heading", { name: "Conditional probability", exact: true }).waitFor();
+        await main.getByRole("button", { name: "Practice this skill" }).click();
+        assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");
+      }
+      if (role === "instructor") {
+        await openFromSearch("Lesson Materials");
+        await main.locator(".classroom-files").waitFor();
+        await openFromSearch("Messages");
+        await main.getByRole("heading", { name: "Private student messages" }).waitFor();
+      }
+      if (role === "parent") {
+        await openFromSearch("connection requests");
+        await main.getByLabel("Student's SAT Studio email").waitFor();
+      }
+      if (role === "admin") {
+        await openFromSearch("User Management");
+        for (const currentRole of ["parent", "center"]) {
+          await main.getByLabel("Registered email").fill(currentRole + "@example.test");
+          await main.getByRole("button", { name: "Find user" }).click();
+          await main.locator("#admin-user-role option:checked", { hasText: currentRole === "parent" ? "Parent" : "Learning center" }).waitFor({ state: "attached" });
+          assert.equal(await main.getByLabel("Account role").inputValue(), currentRole);
+        }
+        await main.getByRole("button", { name: "Review staff requests" }).click();
+        await main.getByRole("region", { name: "Pending staff approvals" }).waitFor();
+        await openFromSearch("Platform Analytics");
+        const refresh = main.getByRole("button", { name: "Refresh", exact: true });
+        await main.getByRole("heading", { name: "Platform overview" }).waitFor();
+        assert.equal(await refresh.count(), 1);
+        await Promise.all([
+          page.waitForResponse((response) =>
+            new URL(response.url()).pathname === "/api/admin/analytics" && response.ok()),
+          refresh.click(),
+        ]);
+      }
+      await context.close();
+    }
+    assert.deepEqual(overflows, [], "Pages must fit all tested viewports");
+    assert.deepEqual(issues, [], "No uncaught browser exceptions");
+    console.log(
+      "PASS: Chromium public links, all five role menus in light and dark, Help, and Question Bank practice filters.",
+    );
+  } finally {
+    await browser.close();
+  }
+}

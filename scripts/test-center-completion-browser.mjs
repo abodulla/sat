@@ -425,8 +425,9 @@ export async function runCenterCompletionBrowser({
 
     // Cancellation writes no pending enrollment. Acceptance includes the exact disclosed center.
     await navigate(student, "My Classrooms");
+    await student.locator(".teaching-banner").getByRole("button", {name: "Join classroom"}).click();
     await student
-      .getByLabel("10-character classroom join code", { exact: true })
+      .getByLabel("Classroom join code", { exact: true })
       .fill(newCode);
     const disclosurePromise = student.waitForEvent("dialog");
     const requestClick = student
@@ -557,7 +558,7 @@ export async function runCenterCompletionBrowser({
       .waitFor();
     await student
       .locator("#workspace-main-content")
-      .getByRole("button", { name: "Refresh", exact: true })
+      .getByRole("button", { name: "Refresh classrooms", exact: true })
       .click();
     const learnerRoom = student.locator(".hybrid-classroom-card").filter({
       has: student.getByRole("heading", { name: proposedName, exact: true }),

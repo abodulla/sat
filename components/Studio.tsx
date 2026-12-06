@@ -66,6 +66,7 @@ export default function Studio() {
     <>
       <div
         className={`layout role-layout role-${accountRole ?? "student"} ${sidebarExpanded ? "navigation-expanded" : "navigation-collapsed"}`}
+        data-page={controller.page}
         data-workspace-theme={theme}
         data-exam-session={controller.page === "exams" && Boolean(data.activeExam) ? "active" : undefined}
       >
@@ -85,7 +86,8 @@ export default function Studio() {
             theme={theme}
             onToggleTheme={toggleTheme}
           />
-          <WorkspacePageContent controller={controller} data={data} />
+          <WorkspacePageContent key={controller.accountId ?? accountRole} controller={controller} data={data}
+            onSignIn={() => { setAuthPageOpen(true); void controller.logout(); }} />
           <footer className="footer-small" style={{ padding: "0 30px 24px" }}>
             SAT Studio is an independent SAT preparation platform, not
             affiliated with or endorsed by College Board.

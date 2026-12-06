@@ -30,6 +30,7 @@ import "@/features/exams/exam-catalog-v3.css";
 import "@/features/dashboard/instructor-professional.css";
 import "@/features/studio/workspace-refinement.css";
 import "@/features/help/help.css";
+import "@/features/classrooms/teaching-workspace.css";
 
 export const metadata: Metadata = {
   title: "SAT Studio | Digital SAT Practice and Study Planning",

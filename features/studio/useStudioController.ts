@@ -33,6 +33,7 @@ export function useStudioController() {
   >("study");
 
   const [page, setPage] = useState<Page>("dashboard");
+  const [classroomsVisit, setClassroomsVisit] = useState(0);
   const [classroomFocus,setClassroomFocus]=useState<{
     roomId:string;assignmentId?:string;section?:ClassroomSection;version:number;
   }|null>(null);
@@ -173,7 +174,8 @@ export function useStudioController() {
       setActiveTrack("sat");
     }
     setPage(to);
-    if(to!=="classrooms")setClassroomFocus(null);
+    setClassroomFocus(null);
+    if(to === "classrooms") setClassroomsVisit(value => value + 1);
     setMobileOpen(false);
     if (to !== "practice") {
       setPractice(startSetup());
@@ -186,8 +188,8 @@ export function useStudioController() {
   const openClassroom=(roomId:string,assignmentId?:string,section?:ClassroomSection)=>{
     if(accountRole!=="student"&&accountRole!=="instructor")return;
     if(!/^[a-f0-9-]{36}$/i.test(roomId))return;
-    setClassroomFocus({roomId,assignmentId,section,version:Date.now()});
     navigate("classrooms");
+    setClassroomFocus({roomId,assignmentId,section,version:Date.now()});
   };
   const saveTest = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -392,6 +394,7 @@ export function useStudioController() {
     setMobileOpen,
     page,
     navigate,
+    classroomsVisit,
     classroomFocus,
     openClassroom,
     total,

@@ -1,0 +1,958 @@
+@font-face {
+  font-family: "Baskervville";
+  src: url("/fonts/baskervville-latin-400.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* Shared teaching surfaces and the student's classroom pages. */
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"]) {
+  --teaching-serif: "Baskervville", Georgia, serif;
+  --v2-background: #f6f6f2;
+  --v2-surface: #fff;
+  --v2-subtle: #f5f6f5;
+  --v2-foreground: #172737;
+  --v2-muted: #586671;
+  --v2-border: #dce1df;
+  --v2-selection: #eaf0f3;
+  --v2-accent: #284e68;
+  --v2-shadow: 0 2px 5px #24374705;
+  --teaching-orange: #b6461c;
+  --teaching-orange-soft: #fbeddf;
+  --teaching-green: #1d634f;
+  --teaching-green-soft: #e5f2ec;
+}
+.role-layout:is(
+    .role-instructor,
+    .role-student[data-page="classrooms"]
+  )[data-workspace-theme="dark"] {
+  --v2-background: #101a24;
+  --v2-surface: #192633;
+  --v2-subtle: #202f3d;
+  --v2-foreground: #f0f2f0;
+  --v2-muted: #b5c2cb;
+  --v2-border: #364552;
+  --v2-selection: #2b3e4f;
+  --v2-accent: #b9d6e9;
+  --teaching-orange: #ffb184;
+  --teaching-orange-soft: #493527;
+  --teaching-green: #b0e2cd;
+  --teaching-green-soft: #203e37;
+}
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .content {
+  width: 100%;
+  max-width: 1440px;
+  min-width: 0;
+}
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .content
+  .btn.primary {
+  background: #244662;
+  border-color: #244662;
+  color: white;
+  box-shadow: none;
+}
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .content
+  .btn.primary:hover {
+  background: #17364d;
+}
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .hybrid-brand__mark {
+  background: #172b40;
+  color: #ffb782;
+  box-shadow: none;
+  font:
+    italic bold 24px Georgia,
+    serif;
+  border-radius: 9px;
+}
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .hybrid-brand__wordmark
+  strong {
+  font-size: 19px;
+  letter-spacing: -0.8px;
+}
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .sidebar
+  .nav-btn.active {
+  background: var(--v2-selection);
+  color: var(--v2-foreground);
+  box-shadow: inset 3px 0 #de8853;
+}
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .hybrid-workspace-card__avatar,
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .topbar
+  .hybrid-topbar-avatar {
+  border-radius: 50%;
+  background: var(--teaching-orange-soft);
+  color: var(--teaching-orange);
+}
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .topbar
+  .hybrid-topbar-title
+  > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .hybrid-topbar-title
+  p {
+  order: -1;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .hybrid-topbar-title
+  p::after {
+  content: "/";
+  color: var(--v2-muted);
+  opacity: 0.7;
+}
+.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .content
+  :is(button, a, select, input, textarea):focus-visible {
+  outline: 3px solid var(--v2-accent);
+  outline-offset: 3px;
+}
+.class-directory,
+.teaching-room {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  color: var(--v2-foreground);
+}
+.teaching-banner,
+.room-masthead {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 17px;
+  background: #152639;
+  color: #fff;
+  padding: clamp(25px, 3vw, 45px);
+}
+.teaching-banner::before,
+.student-room-masthead::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 54%;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #152639 0%, transparent 28%),
+    url("/classroom-desk.webp") right 55% / cover no-repeat;
+}
+.teaching-banner-copy {
+  max-width: 54%;
+  position: relative;
+}
+.teaching-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 1.7px;
+  font-weight: 750;
+  line-height: 1.5;
+  color: #f2c5a2;
+}
+.teaching-banner h2,
+.room-masthead h2,
+.role-layout .student-room-masthead h2 {
+  margin: 12px 0 10px;
+  font: normal clamp(38px, 4.2vw, 65px)/1.05 var(--teaching-serif);
+  letter-spacing: -0.052em;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.teaching-banner-copy > p,
+.room-masthead > div > p,
+.role-layout .student-room-masthead > div > p {
+  color: #d4dfe4;
+  line-height: 1.6;
+  font-size: 14px;
+  max-width: 49ch;
+  margin: 0;
+}
+.teaching-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.teaching-banner-action,
+.teaching-banner-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 730;
+  min-height: 41px;
+  margin: 20px 0 0;
+  padding: 9px 16px;
+  color: #18283a;
+  background: #f7e5cf;
+  border: 1px solid #f7e5cf;
+  border-radius: 7px;
+}
+.teaching-banner-action:hover {
+  background: #fff2e1;
+}
+.teaching-banner-quiet {
+  color: white;
+  background: transparent;
+  border-color: #7a8896;
+}
+.teaching-banner-quiet:hover {
+  background: #ffffff1a;
+}
+.role-layout .teaching-banner button:focus-visible,
+.role-layout .room-masthead button:focus-visible {
+  outline-color: white;
+}
+.class-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-border);
+  border-radius: 13px;
+  padding: 19px 0;
+}
+.class-summary > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 clamp(13px, 2vw, 28px);
+  min-width: 0;
+}
+.class-summary > div + div {
+  border-left: 1px solid var(--v2-border);
+}
+.class-summary > div > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.class-summary > div > div > span {
+  font-size: 12px;
+  font-weight: 620;
+  color: var(--v2-muted);
+  line-height: 1.3;
+}
+.class-summary strong {
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: -1.2px;
+  font-variant-numeric: tabular-nums;
+}
+.class-stat-icon,
+.directory-room-icon,
+.directory-empty-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 43px;
+  height: 43px;
+  border-radius: 12px;
+  background: var(--v2-selection);
+  color: var(--v2-accent);
+}
+.class-summary > div:nth-child(2) .class-stat-icon {
+  background: var(--teaching-green-soft);
+  color: var(--teaching-green);
+}
+.class-summary > div:nth-child(3) .class-stat-icon {
+  background: var(--teaching-orange-soft);
+  color: var(--teaching-orange);
+}
+.class-directory .directory-panel {
+  padding: 0;
+  min-width: 0;
+}
+.directory-heading,
+.directory-heading > div,
+.class-entry-heading,
+.directory-toolbar,
+.room-backline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px;
+}
+.directory-heading > div {
+  justify-content: flex-start;
+}
+.directory-heading h3,
+.class-entry h3,
+.role-instructor .dash-panel__head h3 {
+  margin: 0;
+  line-height: 1.25;
+}
+.directory-heading h3,
+.class-entry h3,
+.role-instructor .dash-panel__head h3 {
+  font: normal clamp(24px, 2.3vw, 32px)/1.2 var(--teaching-serif);
+  letter-spacing: -0.04em;
+}
+.directory-rule {
+  height: 21px;
+  width: 4px;
+  border-radius: 4px;
+  background: #db8755;
+}
+.class-icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--v2-muted);
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-border);
+}
+.class-icon-button:hover,
+.directory-filters button:hover {
+  background: var(--v2-selection);
+}
+.directory-toolbar {
+  margin: 15px 0 0;
+  flex-wrap: wrap;
+}
+.directory-filters {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.directory-filters button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--v2-muted);
+  cursor: pointer;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 8px 11px;
+  min-height: 36px;
+}
+.directory-filters button[aria-pressed="true"] {
+  background: var(--v2-surface);
+  border-color: var(--v2-border);
+  color: var(--v2-foreground);
+}
+.directory-filters small {
+  padding: 2px 6px;
+  margin-left: 3px;
+  border-radius: 4px;
+  color: var(--v2-accent);
+  background: var(--v2-selection);
+}
+.directory-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  border-radius: 7px;
+  min-width: 0;
+  background: var(--v2-surface);
+  color: var(--v2-muted);
+  border: 1px solid var(--v2-border);
+}
+.directory-search input[type="search"] {
+  padding: 9px 0;
+  width: 170px;
+  max-width: 100%;
+  font: inherit;
+  font-size: 12px;
+  background: transparent;
+  color: var(--v2-foreground);
+  border: 0;
+}
+.directory-search:focus-within {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 2px;
+}
+.role-layout .directory-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.directory-grid {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 14px;
+}
+.class-directory .directory-room {
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--v2-border);
+  border-radius: 13px;
+  padding: 19px;
+  background: var(--v2-surface);
+  color: var(--v2-foreground);
+  box-shadow: none;
+}
+.directory-room-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.directory-room-icon {
+  border-radius: 9px;
+  width: 43px;
+  height: 43px;
+}
+.directory-room:nth-child(3n + 2) .directory-room-icon {
+  color: var(--teaching-orange);
+  background: var(--teaching-orange-soft);
+}
+.directory-room:nth-child(3n) .directory-room-icon {
+  color: var(--teaching-green);
+  background: var(--teaching-green-soft);
+}
+.directory-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--teaching-green);
+}
+.directory-status.needs-review {
+  color: var(--teaching-orange);
+}
+.class-directory .directory-room h4 {
+  margin: 0;
+  color: var(--v2-foreground);
+  font: normal 23px/1.2 var(--teaching-serif);
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.class-directory .directory-room > p {
+  margin: 7px 0 0;
+  color: var(--v2-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.directory-room > small {
+  margin-top: 7px;
+  color: var(--v2-muted);
+}
+.directory-room-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 15px;
+  color: var(--v2-muted);
+  font-size: 12px;
+  padding: 17px 0;
+  margin-top: auto;
+}
+.directory-room-meta span,
+.room-totals span,
+.room-back,
+.room-invite button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.directory-room-link,
+.directory-room-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: start;
+  padding: 13px 0 0;
+  min-height: 36px;
+  border: 0;
+  border-top: 1px solid var(--v2-border);
+  background: none;
+  color: var(--v2-accent);
+  font: inherit;
+  font-weight: 710;
+  font-size: 13px;
+}
+.directory-room-link:hover,
+.directory-empty-action:hover,
+.room-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.directory-room-footer {
+  font-weight: 500;
+  color: var(--v2-muted);
+  cursor: default;
+}
+.directory-empty,
+.class-entry {
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-border);
+  border-radius: 13px;
+}
+.directory-empty {
+  padding: clamp(24px, 4vw, 44px) 16px;
+  text-align: center;
+  margin-top: 16px;
+}
+.directory-empty-icon {
+  margin: auto;
+  width: 48px;
+  height: 48px;
+  background: var(--v2-subtle);
+}
+.directory-empty h4 {
+  margin: 12px 0 7px;
+  font: normal 24px/1.25 var(--teaching-serif);
+  letter-spacing: -0.035em;
+}
+.directory-empty p,
+.class-entry p {
+  color: var(--v2-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.directory-empty-action,
+.room-back {
+  border: 0;
+  background: transparent;
+  color: var(--v2-accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+.directory-empty-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 8px;
+}
+.class-entry {
+  padding: 22px;
+}
+.class-entry-heading {
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+.class-entry p {
+  margin: 5px 0 0;
+}
+.class-entry form {
+  display: grid;
+  gap: 12px;
+  max-width: 650px;
+}
+.class-entry .field {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.class-entry .btn {
+  justify-self: start;
+}
+.room-masthead,
+.room-totals,
+.room-nav,
+.bank-selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.room-masthead {
+  justify-content: space-between;
+  gap: 24px;
+}
+.room-masthead h2,
+.role-layout .student-room-masthead h2 {
+  font-size: clamp(32px, 3vw, 48px);
+}
+.room-totals {
+  margin-top: 16px;
+  flex-wrap: wrap;
+  color: #dee6eb;
+  font-size: 12px;
+}
+.room-invite {
+  flex: none;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  border-left: 1px solid #718296;
+  padding: 3px 0 3px 26px;
+}
+.room-invite > span {
+  font-size: 12px;
+  color: #d1d9df;
+}
+.room-invite strong {
+  font:
+    650 clamp(18px, 2vw, 26px)/1.3 ui-monospace,
+    monospace;
+  letter-spacing: 0.09em;
+}
+.room-invite button {
+  font: inherit;
+  font-size: 12px;
+  border: 0;
+  background: none;
+  color: #f3ceb1;
+  padding: 5px 0;
+  cursor: pointer;
+}
+.room-nav {
+  gap: 4px;
+  flex-wrap: wrap;
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-border);
+  border-radius: 12px;
+  padding: 6px;
+}
+.room-nav a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 10px;
+  color: var(--v2-muted);
+  border-radius: 7px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 650;
+}
+.room-nav a:hover,
+.room-nav a[aria-current="page"] {
+  background: var(--v2-selection);
+  color: var(--v2-accent);
+}
+.room-nav small {
+  color: var(--teaching-orange);
+  background: var(--teaching-orange-soft);
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+.room-section:not([hidden]) {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.room-section[hidden],
+.class-entry[hidden] {
+  display: none;
+}
+.room-section .card {
+  margin: 0;
+}
+.room-roster,
+.lesson-domains ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.room-roster li,
+.lesson-domains li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--v2-border);
+  font-size: 13px;
+}
+.room-roster li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.room-roster small {
+  color: var(--v2-muted);
+}
+.room-roster li:last-child,
+.lesson-domains li:last-child {
+  border: 0;
+}
+.role-layout .student-room-masthead {
+  min-height: 0;
+  background: #152639;
+  padding: clamp(24px, 3vw, 40px);
+  border: 0;
+  box-shadow: none;
+}
+.student-room-masthead > div {
+  max-width: 60%;
+}
+.student-room-masthead .student-classroom-hero__teacher {
+  flex-wrap: wrap;
+}
+.role-layout .student-classroom-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+}
+.role-layout .student-classroom-tabs button {
+  flex: 1 1 auto;
+  min-height: 38px;
+}
+.role-layout .student-classroom-detail {
+  gap: 17px;
+}
+.role-layout .student-classroom-review {
+  scroll-margin-top: 90px;
+}
+.role-instructor .bank-selection-bar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: var(--v2-selection);
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+.role-instructor .lesson-domains {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 15px;
+}
+.role-instructor .lesson-domains h3 {
+  margin-bottom: 8px;
+}
+.role-layout.role-instructor .role-operation-page .role-operation-header,
+.role-layout.role-instructor .dash-page > .role-operation-header {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-bottom: 1px solid var(--v2-border);
+  border-radius: 0;
+  padding: 3px 0 22px;
+  min-height: 0;
+}
+.role-layout.role-instructor .role-operation-header .role-operation-eyebrow {
+  text-transform: uppercase;
+  color: var(--teaching-orange);
+  letter-spacing: 1.6px;
+  font-size: 10px;
+}
+.role-layout.role-instructor .role-operation-page .role-operation-header h2,
+.role-layout.role-instructor .dash-page > .role-operation-header h2 {
+  color: var(--v2-foreground);
+  font: normal clamp(32px, 3.3vw, 48px)/1.12 var(--teaching-serif);
+  letter-spacing: -0.05em;
+  margin: 8px 0;
+}
+.role-layout.role-instructor .role-operation-page .role-operation-header p {
+  color: var(--v2-muted);
+  font-size: 14px;
+}
+.role-layout.role-instructor
+  .role-operation-page
+  .role-operation-header
+  > .btn.secondary {
+  color: var(--v2-foreground);
+  background: var(--v2-surface);
+  border-color: var(--v2-border);
+}
+.role-instructor .role-operation-select .field {
+  max-width: 480px;
+}
+.role-instructor .role-operation-select select {
+  max-width: 100%;
+}
+.role-layout.role-instructor .instructor-overview-work {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.role-layout.role-instructor .instructor-overview-stats .dash-stat {
+  min-height: 100px;
+  padding: 16px;
+}
+.role-layout.role-instructor .instructor-toolkit-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+}
+.role-layout.role-instructor .instructor-toolkit-action {
+  min-height: 90px;
+}
+.role-instructor .room-section,
+.role-instructor .role-operation-content,
+.role-instructor .role-operation-select {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+    .hybrid-topbar-title
+    p {
+    display: none;
+  }
+  .role-layout.role-instructor .instructor-overview-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .class-directory,
+  .teaching-room {
+    gap: 16px;
+  }
+  .teaching-banner {
+    padding: 24px 20px;
+  }
+  .teaching-banner-copy {
+    max-width: 100%;
+  }
+  .teaching-banner-copy > p {
+    max-width: 74%;
+  }
+  .teaching-banner::before,
+  .student-room-masthead::before {
+    width: 46%;
+    background-position: right 55%;
+    opacity: 0.72;
+  }
+  .teaching-banner::after,
+  .student-room-masthead::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      #152639 42%,
+      #152639cc 63%,
+      transparent 100%
+    );
+  }
+  .teaching-banner h2 {
+    font-size: 39px;
+  }
+  .teaching-banner-copy > p {
+    font-size: 13px;
+  }
+  .class-summary {
+    padding: 13px 0;
+  }
+  .class-summary > div {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .class-summary > div > div {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 5px;
+  }
+  .class-summary strong {
+    font-size: 23px;
+  }
+  .class-summary > div > div > span {
+    font-size: 11px;
+  }
+  .class-stat-icon {
+    width: 29px;
+    height: 29px;
+    border-radius: 8px;
+  }
+  .class-stat-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .directory-toolbar {
+    align-items: stretch;
+    gap: 9px;
+  }
+  .directory-search {
+    flex: 1 1 100%;
+  }
+  .directory-search input[type="search"] {
+    width: 100%;
+  }
+  .room-masthead {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .room-invite {
+    border-left: 0;
+    border-top: 1px solid #647786;
+    padding: 12px 0 0;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .room-invite > span {
+    grid-column: 1/-1;
+  }
+  .room-nav a {
+    min-height: 38px;
+  }
+  .student-room-masthead > div {
+    max-width: 80%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .role-layout:is(.role-instructor, .role-student[data-page="classrooms"]) * {
+    scroll-behavior: auto;
+  }
+}
+
+.message-recipient {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--v2-foreground);
+}
+@media (min-width: 920px) {
+  .class-directory .directory-room:only-child {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 18px;
+    align-items: start;
+  }
+  .directory-room:only-child .directory-room-top {
+    display: contents;
+  }
+  .directory-room:only-child .directory-room-icon {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+  }
+  .directory-room:only-child .directory-status {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .directory-room:only-child h4 {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .directory-room:only-child > :is(p, small, .directory-room-meta) {
+    grid-column: 2;
+  }
+  .directory-room:only-child .directory-room-meta {
+    padding: 12px 0 0;
+  }
+  .directory-room:only-child :is(.directory-room-link, .directory-room-footer) {
+    grid-column: 3;
+    grid-row: 2 / span 3;
+    align-self: end;
+    border: 0;
+    gap: 14px;
+    padding-block: 8px 0;
+  }
+}

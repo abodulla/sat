@@ -13,16 +13,21 @@ type Conversation = {
 };
 
 type Props = {
+  active?: boolean;
   roomId: string;
   approvedStudents: { id: string; name: string }[];
   onToast: (message: string, error?: boolean) => void;
 };
 
-export function ClassroomMessagesPanel({ roomId, approvedStudents, onToast }: Props) {
+export function ClassroomMessagesPanel({ roomId, approvedStudents, onToast, active = true }: Props) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [messages, setMessages] = useState<ClassroomDirectMessage[]>([]);
-  const [draft, setDraft] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draft = drafts[selectedStudentId] ?? "";
+  function setDraft(text: string) {
+    setDrafts(current => ({...current, [selectedStudentId]: text}));
+  }
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -46,7 +51,7 @@ export function ClassroomMessagesPanel({ roomId, approvedStudents, onToast }: Pr
         updatedAt: "",
       }));
       setConversations(items);
-      setSelectedStudentId((current) => current || items[0]?.studentId || "");
+      setSelectedStudentId(current => items.some(item => item.studentId === current) ? current : items[0]?.studentId ?? "");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load classroom messages.");
     } finally {
@@ -54,9 +59,10 @@ export function ClassroomMessagesPanel({ roomId, approvedStudents, onToast }: Pr
     }
   }, [roomId, approvedStudents]);
 
-  useEffect(() => { void loadInbox(); }, [loadInbox]);
+  useEffect(() => { if (active) void loadInbox(); }, [active, loadInbox]);
 
   useEffect(() => {
+    if (!active) return;
     if (!selectedStudentId) { setMessages([]); return; }
     const controller = new AbortController();
     const refreshThread = () => fetch(`/api/classrooms/${encodeURIComponent(roomId)}/messages?studentId=${encodeURIComponent(selectedStudentId)}`, {
@@ -74,7 +80,7 @@ export function ClassroomMessagesPanel({ roomId, approvedStudents, onToast }: Pr
     void refreshThread();
     const poll = window.setInterval(() => void refreshThread(), 15000);
     return () => { controller.abort(); window.clearInterval(poll); };
-  }, [roomId, selectedStudentId]);
+  }, [roomId, selectedStudentId, active]);
 
   const sendMessage = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -122,13 +128,16 @@ export function ClassroomMessagesPanel({ roomId, approvedStudents, onToast }: Pr
         <div className="classroom-messages-layout">
           <nav className="classroom-messages-list" aria-label="Student conversations">
             {conversations.map((item) => (
-              <button key={item.studentId} type="button" className={selectedStudentId === item.studentId ? "btn secondary" : "btn ghost"} onClick={() => setSelectedStudentId(item.studentId)} style={{ textAlign: "left", justifyContent: "space-between", minWidth: 0 }}>
+              <button key={item.studentId} type="button" className={selectedStudentId === item.studentId ? "btn secondary" : "btn ghost"} disabled={sending} aria-pressed={selectedStudentId === item.studentId} onClick={() => {
+                if (item.studentId !== selectedStudentId) { setMessages([]); setSelectedStudentId(item.studentId); }
+              }} style={{ textAlign: "left", justifyContent: "space-between", minWidth: 0 }}>
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{item.studentName}</span>
                 {item.unreadCount > 0 && <span className="tag">{item.unreadCount} new</span>}
               </button>
             ))}
           </nav>
           <div className="classroom-messages-thread">
+            <h4 className="message-recipient">{selected?.studentName}</h4>
             <div style={{ minHeight: 220, maxHeight: 360, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: 12, border: "1px solid var(--v2-border)", borderRadius: 12, background: "var(--v2-subtle)" }} aria-live="polite">
               {messages.length === 0 ? <p style={{ color: "var(--v2-muted)", margin: "auto", textAlign: "center" }}>Start a private conversation with {selected?.studentName ?? "this student"}.</p> : messages.map((message) => (
                 <article key={message.id} style={{ alignSelf: message.senderId === selectedStudentId ? "flex-start" : "flex-end", maxWidth: "88%", background: "var(--card)", border: "1px solid var(--v2-border)", borderRadius: 12, padding: "9px 12px" }}>
@@ -139,7 +148,7 @@ export function ClassroomMessagesPanel({ roomId, approvedStudents, onToast }: Pr
               ))}
             </div>
             <form onSubmit={sendMessage} style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              <textarea aria-label="Write a private message" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={2000} rows={2} placeholder="Write a message…" style={{ flex: 1, resize: "vertical" }} />
+              <textarea aria-label="Write a private message" value={draft} disabled={sending} onChange={(event) => setDraft(event.target.value)} maxLength={2000} rows={2} placeholder="Write a message…" style={{ flex: 1, resize: "vertical" }} />
               <button className="btn primary" type="submit" disabled={sending || !draft.trim()}><Send size={15} /> {sending ? "Sending…" : "Send"}</button>
             </form>
           </div>

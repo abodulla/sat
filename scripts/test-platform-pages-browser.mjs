@@ -215,6 +215,10 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
               .waitFor();
             await main.locator("h2:visible, h3:visible").first().waitFor();
             await checkWidth(page, `${role} ${label} ${device} ${theme}`);
+            if (label === "My Classrooms" && (role === "student" || role === "instructor")) {
+              await main.locator(".directory-panel[aria-busy=false]").waitFor();
+              await capture(page, `${role}-classrooms-${device}-${theme}`);
+            }
             if (
               role === "student" &&
               label === "Mistake-to-Mastery" &&

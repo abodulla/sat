@@ -107,7 +107,7 @@ export async function runSatBrowserAcceptance({
       .getByRole("button",{name:/Open classroom|Manage classroom/});
     await room.waitFor();
     await room.click();
-    await page.getByRole("heading",{name:/Assignments & quizzes|Assignments, quizzes & exams/}).waitFor();
+    await page.getByRole("heading",{name:/Assignments & quizzes|Student approval requests/}).waitFor();
   };
 
   try {
@@ -193,12 +193,14 @@ export async function runSatBrowserAcceptance({
     const parent = await openAccount(parentCookie,"parent");
     const center = await openAccount(centerCookie,"center");
     await student.getByRole("heading",{name:/Welcome back,/}).waitFor();
-    await teacher.getByText("INSTRUCTOR / SAT STUDIO",{exact:true}).waitFor();
+    await teacher.locator(".teaching-banner").waitFor();
     await admin.getByRole("heading",{name:"Platform control center"}).waitFor();
     await student.getByRole("heading",{name:"Your next focus"}).waitFor();
     assert.equal(await student.getByRole("heading",{name:"Your SAT workflow"}).count(),0,
       "The redundant numbered student workflow card should stay removed.");
-    await teacher.getByRole("heading",{name:"Your classroom overview."}).waitFor();
+    await teacher.getByRole("heading",{name:"Teaching overview"}).waitFor();
+    if (process.env.SAT_TEST_ARTIFACT_DIR)
+      await teacher.screenshot({path: join(process.env.SAT_TEST_ARTIFACT_DIR, "teaching-overview.png")});
     await admin.getByRole("heading",{name:"Administration workflow"}).waitFor();
     const parentNav = parent.getByRole("navigation",{name:"Main navigation"});
     const centerNav = center.getByRole("navigation",{name:"Main navigation"});
@@ -290,6 +292,40 @@ export async function runSatBrowserAcceptance({
     await teacher.locator(".role-operation-header h2").getByText("My Students").waitFor();
     await teacherNav.getByRole("button",{name:"Question Bank Builder",exact:true}).click();
     await teacher.getByRole("region",{name:"Teacher reusable question bank"}).waitFor();
+
+    // A bank selection and classroom context survive the trip through the directory and teaching tools.
+    await teacher.getByRole("button", {name: "Use in next quiz"}).first().click();
+    await teacher.getByRole("button", {name: "Choose a classroom", exact: true}).click();
+    await teacher.getByRole("combobox", {name: "Teaching classroom", exact: true}).waitFor();
+    await navigateToClassrooms(teacher);
+    await teacher.locator(".teaching-banner").getByRole("button", {name: "Create classroom"}).click();
+    const newRoomName = "Reading and Writing Workshop";
+    await teacher.getByLabel("Classroom name", {exact: true}).fill(newRoomName);
+    await teacher.getByRole("button", {name: "Create class", exact: true}).click();
+    await teacher.locator(".room-masthead").getByRole("heading", {name: newRoomName}).waitFor();
+    assert.match(await teacher.locator(".room-invite strong").innerText(), /^[A-F0-9]{10}$/);
+    if (process.env.SAT_TEST_ARTIFACT_DIR)
+      await teacher.screenshot({path: join(process.env.SAT_TEST_ARTIFACT_DIR, "teaching-room.png")});
+    await navigateToClassrooms(teacher);
+    const searchRooms = teacher.getByRole("searchbox", {name: "Search classrooms"});
+    await searchRooms.fill("no fixture matches this");
+    await teacher.getByRole("heading", {name: "No matching classrooms"}).waitFor();
+    await teacher.getByRole("button", {name: "Clear filters", exact: true}).click();
+    await teacher.getByRole("heading", {name: newRoomName}).waitFor();
+    await teacherNav.getByRole("button", {name:"Assignments & Quizzes",exact:true}).click();
+    await teacher.getByRole("button", {name:"Create assignment",exact:true}).waitFor();
+    assert.equal(await teacher.locator("#role-classroom-selection option:checked").innerText(), newRoomName);
+    await teacher.getByRole("button", {name:"Create assignment",exact:true}).click();
+    const composer = teacher.locator("#classroom-activities");
+    await composer.getByText(/1 saved questions? selected/).waitFor();
+    await composer.getByLabel("Title", {exact: true}).fill("Reading workshop practice");
+    const sections = teacher.getByRole("navigation", {name: "Classroom sections"});
+    await sections.getByRole("link", {name: "Calendar", exact: true}).click();
+    await sections.getByRole("link", {name: "Assignments", exact: true}).click();
+    assert.equal(await composer.getByLabel("Title", {exact: true}).inputValue(), "Reading workshop practice");
+    await composer.getByLabel(/I confirm these questions are original/).check();
+    await composer.getByRole("button", {name: "Publish to class"}).click();
+    await composer.getByRole("heading", {name: "Reading workshop practice"}).waitFor();
 
     // Route-smoke every remaining instructor destination. These checks ensure
     // each sidebar item opens its own screen rather than a blank/fallback view.
@@ -385,6 +421,7 @@ export async function runSatBrowserAcceptance({
 
     // A student first requests to join; only the owner can approve them.
     await navigateToClassrooms(student);
+    await student.locator(".teaching-banner").getByRole("button", {name: "Join classroom"}).click();
     await student.getByPlaceholder("A1B2C3D4E5").fill(joinCode);
     await student.getByRole("button", { name: "Request to join" }).click();
     await student.getByText("Awaiting approval").first().waitFor();
@@ -394,6 +431,7 @@ export async function runSatBrowserAcceptance({
     // Instructor tabs may edit the same reusable question concurrently.
     // The older editor must show a visible conflict, retain its draft and
     // never overwrite the newer question in the private teacher bank.
+    await teacher.getByRole("navigation", {name:"Classroom sections"}).getByRole("link", {name:"Question bank"}).click();
     const teacherBank=teacher.getByRole("region",{name:"Teacher reusable question bank"});
     await teacherBank.getByRole("button",{name:"Edit",exact:true}).first().waitFor();
     await teacherBank.getByRole("button",{name:"Edit",exact:true}).first().click();
@@ -433,10 +471,12 @@ export async function runSatBrowserAcceptance({
       "#classroom-activities");
     assert.equal(await classroomSections.getByRole("link",{name:"Gradebook"}).getAttribute("href"),
       "#classroom-gradebook");
+    await classroomSections.getByRole("link", {name:/Enrollment/}).click();
     await teacher.getByRole("button", { name: "Approve " + studentName }).click();
     await teacher.getByText("No pending requests.").waitFor();
 
     // Private messaging is a two-account workflow, not only a unit-tested API.
+    await classroomSections.getByRole("link", {name:"Messages"}).click();
     const instructorMessages=teacher.locator("section.card").filter({has:teacher.getByRole("heading",{name:"Private student messages"})});
     await instructorMessages.getByRole("heading",{name:"Private student messages"}).waitFor();
     await instructorMessages.getByRole("button",{name:studentName,exact:true}).click();
@@ -445,7 +485,7 @@ export async function runSatBrowserAcceptance({
     await instructorMessages.getByRole("button",{name:"Send",exact:true}).click();
     await instructorMessages.locator(".classroom-messages-thread").getByRole("article").getByText(teacherMessage,{exact:true}).waitFor();
 
-    await student.getByRole("button", { name: "Refresh", exact: true }).click();
+    await student.getByRole("button", { name: "Refresh classrooms", exact: true }).click();
     await openRoom(student);
     const classroomGroup=student.getByRole("button",{name:"MY CLASSROOM",exact:true});
     if(await classroomGroup.getAttribute("aria-expanded")==="false") await classroomGroup.click();

@@ -1,4 +1,6 @@
 "use client";
+
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -42,7 +44,7 @@ export function ParentWorkspace({
   navigate: (page: Page) => void;
   onToast: (message: string, error?: boolean) => void;
 }) {
-  const { links, loading, error, busy, refresh, mutate } = useConsentLinks(
+  const { links, loading, loadFailed, error, busy, refresh, mutate } = useConsentLinks(
     "parent",
     onToast,
   );
@@ -117,16 +119,11 @@ export function ParentWorkspace({
         </section>
       )}
       {error && (
-        <p className="dash-warning" role="alert">
-          {error}
-        </p>
+        <StudioError title={"Family connections" + (loadFailed ? " unavailable" : " couldn’t update")}
+          message={error} onRetry={loadFailed ? refresh : undefined} busy={busy || loading} />
       )}
-      {loading && (
-        <p className="card role-operation-status" role="status">
-          Loading family connections…
-        </p>
-      )}
-      {!loading &&
+      {loading && <StudioLoading>Loading family connections…</StudioLoading>}
+      {!loading && !loadFailed &&
         (screen === "overview" ||
           screen === "progress" ||
           screen === "calendar" ||
@@ -393,7 +390,7 @@ export function ParentWorkspace({
             )}
           </>
         )}
-      {screen === "notifications" && !loading && (
+      {screen === "notifications" && !loading && !loadFailed && (
         <>
           <section className="card family-insight">
             <h3>
@@ -465,7 +462,7 @@ export function ParentWorkspace({
           </section>
         </>
       )}
-      {screen === "children" && !loading && (
+      {screen === "children" && !loading && !loadFailed && (
         <>
           <section className="card family-link-form">
             <div>

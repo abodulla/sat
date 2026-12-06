@@ -1,6 +1,6 @@
 # SAT Studio frontend: role dashboards and shared design system
 
-SAT Studio has exactly three dashboard experiences: SAT student, instructor and admin.
+SAT Studio has five role workspaces. Student, instructor, and administrator use dedicated dashboard components. Parent and learning-center overviews live in their role workspaces.
 
 ## Component structure
 
@@ -37,3 +37,37 @@ npm run test:integration
 ```
 
 Test-only account records remain isolated in CI. No merge/deploy without green checks and hosted/manual release gates.
+
+## Phase 4 design system
+
+SAT Studio uses the Midnight Intelligence palette across the public site,
+account screens and five role workspaces. The palette, typography, control
+and card radii, page gutter, section spacing and focus colors start in
+`app/design-tokens.css`. The existing `--public-*` and `--v2-*` variables
+consume those tokens so feature styles can adopt the system incrementally.
+Workspace dark mode supplies semantic colors on the workspace root. Keep
+contrast, labels and keyboard states in both themes when introducing controls.
+
+- Public pages share the header, wordmark, footer and call-to-action styles.
+  The homepage presents the practice, review and plan cycle, the full SAT
+  practice format, and links to the existing audience, resources and Help
+  pages.
+- The workspace keeps a visible desktop navigation toggle, uses a modal
+  drawer on small screens and moves keyboard focus to the destination
+  when a sidebar item opens a view. Escape and dismissal return focus to
+  the drawer trigger. The focused exam layout uses its dedicated styles.
+- The student overview puts today’s plan ahead of skill insights. The
+  instructor and administrator overviews distinguish initial loading,
+  failed requests and previously loaded data. Parent and center views
+  expose retry actions on failed connection loads instead of rendering the
+  failure as an empty directory.
+- Use `StudioLoading` for an announced pending request and `StudioError`
+  for an actionable failure. Give separate error and empty states to
+  data-driven panels. Keep the account-level save, conflict and recovery
+  actions available when a request fails.
+
+The platform browser suite exercises the public routes at 320, 360, 820
+and 1440 pixels, and role navigation in both workspace themes. It covers
+the public skip link and mobile menu, workspace drawer focus and keyboard
+dismissal, and simulated first-load failures followed by successful
+dashboard retries.

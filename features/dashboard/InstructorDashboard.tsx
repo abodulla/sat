@@ -1,4 +1,5 @@
 "use client";
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 
 import {
   ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesCombined,
@@ -110,7 +111,7 @@ export function InstructorDashboard({navigate,openClassroom}: InstructorDashboar
     <DashboardHeader
       tone="instructor"
       eyebrow="INSTRUCTOR / SAT STUDIO"
-      title="Your classroom overview."
+      title="Your classroom overview"
       description="Review enrollment requests, submissions and upcoming classroom work."
       actions={<>
         <button type="button" className="btn primary" onClick={()=>navigate("classrooms")}>
@@ -125,56 +126,56 @@ export function InstructorDashboard({navigate,openClassroom}: InstructorDashboar
       aside={<div className="instructor-hero-attention" aria-label="Teaching priorities">
         <span className="instructor-hero-attention__eyebrow">
           <span className={attention>0?"instructor-pulse is-pending":"instructor-pulse"}/>
-          YOUR ATTENTION QUEUE
+          Teaching priorities
         </span>
         <strong>{data ? attention : "—"}</strong>
         <p>{statusDescription}</p>
         <button type="button" disabled={!data||!priorities.length}
           onClick={openFirstPriority}>
-          {priorities.length ? "Open highest priority" : "No urgent action needed"}
+          {priorities.length ? "Open highest priority" : "No priorities to open"}
           <ArrowUpRight size={15}/>
         </button>
       </div>}
     />
 
-    {error&&<div role="alert" className="dash-warning">
-      <strong>Some teaching information could not refresh.</strong> {error}
-      {data&&<p>Previously loaded values may be outdated. Refresh before taking action.</p>}
-      <button type="button" className="btn secondary small" disabled={loading} onClick={refresh}>Retry</button>
-    </div>}
-
+    {loading && <StudioLoading>{data ? "Refreshing classroom overview…" : "Loading classroom overview…"}</StudioLoading>}
+    {error && <StudioError
+      title={data ? "Classroom overview couldn’t refresh" : "Classroom overview unavailable"}
+      message={data ? `${error} Showing the last loaded information.` : error}
+      onRetry={refresh}
+      busy={loading}
+    />}
+    {data && <>
     <div className="dash-stats instructor-overview-stats" aria-label="Verified teaching metrics">
       <DashboardStat tone="blue" icon={<GraduationCap size={21}/>}
-        label="My classrooms" value={data?rooms.length:"—"}
+        label="My classrooms" value={rooms.length}
         detail="Private teaching groups"/>
       <DashboardStat tone="violet" icon={<Users size={20}/>}
-        label="Student enrollments" value={data?enrollments:"—"}
+        label="Student enrollments" value={enrollments}
         detail="Memberships across your classes"/>
       <DashboardStat tone="amber" icon={<ClipboardCheck size={20}/>}
-        label="Published activities" value={data?publishedActivities:"—"}
+        label="Published activities" value={publishedActivities}
         detail="Live SAT coursework"/>
       <DashboardStat tone="lime" icon={<MessageSquareText size={20}/>}
-        label="Awaiting feedback" value={data?reviewCount:"—"}
+        label="Awaiting feedback" value={reviewCount}
         detail="Auto-graded submissions to review"/>
     </div>
 
     <div className="instructor-overview-work">
       <DashboardPanel className="instructor-priorities-panel"
         title="Teaching priorities"
-        detail="A focused queue built from your actual enrollment and submission records"
+        detail="Enrollment requests and submissions to review"
         action={<button type="button" className="btn ghost small"
           onClick={()=>navigate("instructor-students")}>View students <ArrowRight size={15}/></button>}>
-        {loading&&!data?<p className="dash-empty" role="status">Checking your teaching priorities…</p>:
-          !data?<p className="dash-empty">Teaching priorities are unavailable. Try refreshing.</p>:
-          priorities.length?<ol className="instructor-priority-list">
-            {priorities.map((item,index)=><li key={item.id}>
+        {priorities.length?<ol className="instructor-priority-list">
+            {priorities.map(item=><li key={item.id}>
               <span className={`instructor-priority-icon instructor-priority-icon--${item.kind}`}
                 aria-hidden="true">
                 {item.kind==="enrollment"?<Users size={18}/>:
                   item.kind==="feedback"?<MessageSquareText size={18}/>:<BookOpen size={18}/>}
               </span>
               <div className="instructor-priority-details">
-                <span className="instructor-priority-kicker">ACTION {String(index+1).padStart(2,"0")} · {item.roomName}</span>
+                <span className="instructor-priority-kicker">{item.roomName}</span>
                 <strong>{item.title}</strong>
                 <p>{item.description}</p>
               </div>
@@ -189,20 +190,20 @@ export function InstructorDashboard({navigate,openClassroom}: InstructorDashboar
               <p>There are no pending join requests, unreviewed submissions or empty classroom activity plans.</p></div>
             <button type="button" className="btn secondary small" onClick={()=>navigate("classrooms")}>Open classrooms</button>
           </div>}
-        {data&&priorities.length>0&&<p className="instructor-priorities-note">
-          Displaying up to six priorities. Open a classroom to see its full activity and enrollment history.
+        {priorities.length>0&&<p className="instructor-priorities-note">
+          Open a classroom to see all activity and enrollment requests.
         </p>}
       </DashboardPanel>
 
       <DashboardPanel className="instructor-toolkit-panel" title="Teaching overview"
-        detail="One-click access to your primary teaching workflows">
+        detail="Classrooms, assignments, questions, and analytics">
         <div className="instructor-toolkit-grid">
           {TEACHING_TOOLS.map(item=>{
             const Icon=item.icon;
-            const detail = item.id==="classrooms"&&data ? `${rooms.length} classes` :
-              item.id==="students"&&data ? `${pending} requests` :
-              item.id==="assignments"&&data ? `${publishedActivities} activities` :
-              item.id==="bank"&&data ? `${publishedBank} published` :
+            const detail = item.id==="classrooms" ? `${rooms.length} classes` :
+              item.id==="students" ? `${pending} requests` :
+              item.id==="assignments" ? `${publishedActivities} activities` :
+              item.id==="bank" ? `${publishedBank} published` :
               item.id==="analytics"&&feedback ? `${feedback.submittedTotal} submissions` : null;
             return <button type="button" className="instructor-toolkit-action"
               key={item.id} onClick={()=>navigate(item.page)}>
@@ -220,12 +221,10 @@ export function InstructorDashboard({navigate,openClassroom}: InstructorDashboar
     </div>
 
     <DashboardPanel className="instructor-rooms-panel" title="Your classrooms"
-      detail="At-a-glance access to the SAT groups owned by your account"
+      detail="SAT groups you teach"
       action={<button type="button" className="btn ghost small"
         onClick={()=>navigate("classrooms")}>All classrooms <ArrowRight size={15}/></button>}>
-      {loading&&!data?<p className="dash-empty" role="status">Loading your classrooms…</p>:
-        !data?<p className="dash-empty">Classrooms are unavailable.</p>:
-        rooms.length?<div className="instructor-room-grid">
+      {rooms.length?<div className="instructor-room-grid">
           {rooms.slice(0,6).map(room=><article className="instructor-room-card" key={room.id}>
             <div className="instructor-room-card__head">
               <span className="instructor-room-card__icon"><GraduationCap size={19}/></span>
@@ -254,12 +253,10 @@ export function InstructorDashboard({navigate,openClassroom}: InstructorDashboar
     </DashboardPanel>
 
     <DashboardPanel className="instructor-feedback-panel" title="Submissions awaiting feedback"
-      detail="Real auto-graded submissions that are ready for optional instructor feedback"
+      detail="Auto-graded work ready for instructor feedback"
       action={<button type="button" className="btn ghost small"
         onClick={()=>navigate("instructor-gradebook")}>Open gradebooks <ArrowRight size={15}/></button>}>
-      {loading&&!data?<p className="dash-empty" role="status">Loading feedback queue…</p>:
-        !data?<p className="dash-empty">Feedback records are unavailable.</p>:
-        feedback?.awaitingFeedback?<div className="instructor-feedback-rows">
+      {feedback?.awaitingFeedback?<div className="instructor-feedback-rows">
           {feedback.rooms.filter(room=>room.awaitingFeedback>0 &&
             rooms.some(owned=>owned.id===room.id)).map(room=>
             <div className="instructor-feedback-row" key={room.id}>
@@ -277,5 +274,6 @@ export function InstructorDashboard({navigate,openClassroom}: InstructorDashboar
         </div>}
       <p className="instructor-feedback-disclaimer">SAT Studio grades eligible questions automatically. Your comments and rubric feedback remain private to the classroom.</p>
     </DashboardPanel>
+    </>}
   </div>;
 }

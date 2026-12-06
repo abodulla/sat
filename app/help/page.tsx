@@ -16,7 +16,7 @@ export default function HelpPage() {
         Skip to main content
       </a>
       <PublicWebsiteHeader activePath="/help" />
-      <main id="public-main" className="public-main">
+      <main id="public-main" className="public-main" tabIndex={-1}>
         <HelpCenter />
       </main>
       <PublicWebsiteFooter />

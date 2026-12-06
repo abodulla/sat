@@ -31,6 +31,7 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
       await page.screenshot({
         path: join(artifactDir, name + ".png"),
         fullPage: true,
+        animations: "disabled",
       });
   };
   const checkWidth = async (page, label) => {
@@ -108,7 +109,7 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
       for (const path of publicPaths) {
         const response = await page.goto(path);
         assert.equal(response?.status(), 200, path);
-        await page.locator("main h1").waitFor();
+        await page.locator("#public-main h1").waitFor();
         const links = await page
           .locator("a[href]")
           .evaluateAll((anchors) =>
@@ -133,6 +134,22 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
       }
     }
     await testHelp(page);
+    await page.goto("/");
+    await page.locator("#public-main h1").waitFor();
+    await page.keyboard.press("Tab");
+    await page.getByRole("link", { name: "Skip to main content" }).press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "public-main");
+    const menuTrigger = page.locator(".public-mobile-navigation summary");
+    await menuTrigger.press("Enter");
+    const mobileWebsite = page.getByRole("navigation", { name: "Mobile website" });
+    await mobileWebsite.getByRole("link", { name: "Students" }).focus();
+    await page.keyboard.press("Escape");
+    await mobileWebsite.waitFor({ state: "hidden" });
+    assert.equal(await menuTrigger.evaluate(node => node === document.activeElement), true);
+    await menuTrigger.press("Enter");
+    await mobileWebsite.getByRole("button", { name: "Create account" }).click();
+    await page.getByRole("heading", { name: "Create your SAT Studio profile" }).waitFor();
+
     await page.goto("/?entry=login");
     await page.getByRole("link", { name: "Account help" }).click();
     await page.locator("#accounts").waitFor();
@@ -169,6 +186,62 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
       await heading("Overview").waitFor();
       await page.waitForURL("/?view=dashboard");
 
+      const overviewRequests = {
+        admin: {
+          url: "**/api/admin/overview",
+          loading: "Loading administration overview",
+          error: "Administration overview unavailable",
+          content: ".dash-stats",
+        },
+        instructor: {
+          url: "**/api/dashboard/instructor-review",
+          loading: "Loading classroom overview",
+          error: "Classroom overview unavailable",
+          content: ".dash-stats",
+        },
+        parent: {
+          url: "**/api/consent-links?kind=parent",
+          loading: "Loading family connections",
+          error: "Family connections unavailable",
+          content: ".family-overview-metrics",
+        },
+        center: {
+          url: "**/api/consent-links?kind=center",
+          loading: "Loading your center records",
+          error: "Learning center records unavailable",
+          content: ".role-operation-metrics",
+        },
+      };
+      if (overviewRequests[role]) {
+        const { url, loading, error, content } = overviewRequests[role];
+        let releaseFailure;
+        const failure = new Promise(resolve => { releaseFailure = resolve; });
+        await page.route(url, async route => {
+          await failure;
+          await route.fulfill({ status: 503, json: { error: "Temporarily unavailable" } });
+        }, { times: 1 });
+        try {
+          await page.reload();
+          const loadingStatus = main.getByRole("status").filter({ hasText: loading });
+          await loadingStatus.waitFor();
+          assert.equal(await main.locator(content).count(), 0);
+          releaseFailure();
+          const errorStatus = main.getByRole("alert").filter({ hasText: error });
+          await errorStatus.waitFor();
+          const received = page.waitForResponse(response =>
+            response.ok() && response.url().endsWith(url.slice(2)),
+          );
+          await main.getByRole("button", { name: "Retry", exact: true }).click();
+          await received;
+          await errorStatus.waitFor({ state: "hidden" });
+          await loadingStatus.waitFor({ state: "hidden" });
+          if (role !== "parent") await main.locator(content).first().waitFor();
+        } finally {
+          releaseFailure();
+          await page.unroute(url);
+        }
+      }
+
       const entries = await nav.locator(".nav-btn").allTextContents();
       const expected = {
         student: 24,
@@ -196,6 +269,14 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
             .waitFor();
           if (device === "mobile" && theme === "light") {
             await openDrawer(page);
+            assert.equal(await sidebar.getAttribute("aria-modal"), "true");
+            assert.equal(await page.locator(".role-layout .main").getAttribute("inert"), "");
+            const close = sidebar.getByRole("button", { name: "Close menu" });
+            await page.waitForFunction(() => document.activeElement?.classList.contains("sidebar-close"));
+            await close.press("Shift+Tab");
+            assert.equal(await sidebar.getByRole("button", { name: "Sign out" }).evaluate(node => node === document.activeElement), true);
+            await page.keyboard.press("Tab");
+            assert.equal(await close.evaluate(node => node === document.activeElement), true);
             const group = nav.locator(".nav-group").first();
             const widths = await group.evaluate((element) => ({
               group: element.clientWidth,
@@ -212,6 +293,7 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
               .getByRole("button", { name: "Close menu" })
               .press("Escape");
             await sidebar.waitFor({ state: "hidden" });
+            await page.waitForFunction(() => document.activeElement.id === "workspace-mobile-toggle");
           }
           for (const entry of entries) {
             const label = entry.trim();
@@ -230,6 +312,7 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
               .waitFor();
             await main.locator("h2:visible, h3:visible").first().waitFor();
             await checkWidth(page, `${role} ${label} ${device} ${theme}`);
+            if (label === "Overview") await capture(page, `${role}-overview-${device}-${theme}`);
             if (
               role === "student" &&
               label === "Mistake-to-Mastery" &&

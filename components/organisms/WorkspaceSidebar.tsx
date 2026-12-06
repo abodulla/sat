@@ -39,15 +39,21 @@ export function WorkspaceSidebar({
   const HelpIcon = HELP_NAVIGATION.icon;
   const navigationGroups = navigationForRole(accountRole, activeTrack);
   const [closedGroups, setClosedGroups] = useState<string[]>([]);
+  const sidebar = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!mobileOpen) return;
-    const opener = document.activeElement;
-    closeButton.current?.focus();
-    return () => {
-      if (opener instanceof HTMLElement) opener.focus();
-    };
+    if (mobileOpen) closeButton.current?.focus();
   }, [mobileOpen]);
+
+  function closeDrawer() {
+    setMobileOpen(false);
+    requestAnimationFrame(() => document.getElementById("workspace-mobile-toggle")?.focus());
+  }
+
+  function openDestination(destination: Parameters<typeof navigate>[0]) {
+    navigate(destination);
+    requestAnimationFrame(() => document.getElementById("workspace-main-content")?.focus({ preventScroll: true }));
+  }
   // A deep link never strands its active destination in a collapsed group.
   useEffect(() => {
     setClosedGroups((previous) =>
@@ -80,11 +86,29 @@ export function WorkspaceSidebar({
             : "Student workspace";
   return (
     <aside
+      ref={sidebar}
       id="workspace-navigation"
       className={`sidebar ${mobileOpen ? "open" : ""}`}
-      aria-label="Workspace sidebar"
+      role={mobileOpen ? "dialog" : undefined}
+      aria-modal={mobileOpen || undefined}
+      aria-label={mobileOpen ? "Workspace navigation" : "Workspace sidebar"}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && mobileOpen) setMobileOpen(false);
+        if (!mobileOpen) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeDrawer();
+        }
+        if (event.key === "Tab") {
+          const buttons = Array.from(sidebar.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])") ?? [])
+            .filter((button) => button.getClientRects().length > 0);
+          const first = buttons.at(0);
+          const last = buttons.at(-1);
+          const atEdge = document.activeElement === (event.shiftKey ? first : last);
+          if (atEdge) {
+            event.preventDefault();
+            (event.shiftKey ? last : first)?.focus();
+          }
+        }
       }}
     >
       <div className="hybrid-sidebar-brand">
@@ -102,7 +126,7 @@ export function WorkspaceSidebar({
           className="sidebar-close"
           ref={closeButton}
           type="button"
-          onClick={() => setMobileOpen(false)}
+          onClick={closeDrawer}
           aria-label="Close menu"
         >
           ×
@@ -111,7 +135,7 @@ export function WorkspaceSidebar({
       <button
         type="button"
         className="hybrid-workspace-card"
-        onClick={() => navigate("settings")}
+        onClick={() => openDestination("settings")}
         aria-label={`Open settings for ${name}`}
       >
         <span className="hybrid-workspace-card__avatar" aria-hidden="true">
@@ -126,7 +150,7 @@ export function WorkspaceSidebar({
       {accountRole === "student" && data.activeExam && (
         <div className="hybrid-sidebar-primary-action">
           <button type="button" className="student-sidebar-exam-shortcut"
-            onClick={() => navigate("exams")}>
+            onClick={() => openDestination("exams")}>
             <FileCheck2 size={17} aria-hidden="true" />
             <span>Resume your SAT exam</span>
             <ChevronRight size={16} aria-hidden="true" />
@@ -162,7 +186,7 @@ export function WorkspaceSidebar({
                     key={id}
                     className={`nav-btn ${page === id ? "active" : ""}`}
                     aria-current={page === id ? "page" : undefined}
-                    onClick={() => navigate(id)}
+                    onClick={() => openDestination(id)}
                   >
                     <span className="icon">
                       <Icon size={17} aria-hidden="true" />
@@ -189,7 +213,7 @@ export function WorkspaceSidebar({
           type="button"
           className={`nav-btn workspace-help-link ${page === "help" ? "active" : ""}`}
           aria-current={page === "help" ? "page" : undefined}
-          onClick={() => navigate("help")}
+          onClick={() => openDestination("help")}
         >
           <span className="icon"><HelpIcon size={17} aria-hidden="true" /></span>
           <span>{HELP_NAVIGATION.label}</span>

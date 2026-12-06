@@ -211,7 +211,7 @@ export function useStudioController(onSignedOut: () => void) {
     if(to!=="classrooms")setClassroomFocus(null);
     setMobileOpen(false);
     if (to !== "practice") resetPractice();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0 });
   };
 
   /** Only account-authorized classrooms can be opened; API checks membership. */

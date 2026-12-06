@@ -1,4 +1,5 @@
 "use client";
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { HelpCenter } from "@/features/help/HelpCenter";
 import { CloudRecoveryBanner } from "@/features/studio/CloudRecoveryBanner";
 import { CalendarPanel } from "@/features/study/CalendarPanel";
@@ -63,41 +64,24 @@ export function WorkspacePageContent({
   return (
     <main id="workspace-main-content" className="content" tabIndex={-1}>
       {accountRole === "student" && controller.examHistoryError && (
-        <section className="card" role="alert" aria-label="Saved exam history needs attention">
-          <strong>Some saved exam history could not be loaded</strong>
-          <p className="muted">{controller.examHistoryError} Recent workspace results are still available.</p>
-          <button className="btn secondary" type="button" onClick={controller.retryExamHistory}>Retry exam history</button>
-        </section>
+        <StudioError
+          title="Some saved exam history could not be loaded"
+          message={`${controller.examHistoryError} Recent workspace results are still available.`}
+          onRetry={controller.retryExamHistory}
+          retryLabel="Retry exam history"
+        />
       )}
       {accountRole === "student" && controller.examHistoryLoading && (
-        <p className="muted" role="status">Loading saved exam history and learning progress…</p>
+        <StudioLoading>Loading saved exam history and learning progress…</StudioLoading>
       )}
       {mode === "cloud" && cloudSaveError && !cloudConflict && (
-        <section
-          className="card"
-          role="alert"
-          aria-label="Cloud save failure"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 14,
-            flexWrap: "wrap",
-          }}
-        >
-          <div>
-            <strong>Saved work needs attention</strong>
-            <p className="muted">{cloudSaveError}</p>
-          </div>
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={saving}
-            onClick={() => void retryCloudSave()}
-          >
-            {saving ? "Syncing…" : "Retry cloud sync"}
-          </button>
-        </section>
+        <StudioError
+          title="Saved work needs attention"
+          message={cloudSaveError}
+          onRetry={() => void retryCloudSave()}
+          retryLabel={saving ? "Syncing…" : "Retry cloud sync"}
+          busy={saving}
+        />
       )}
       {cloudConflict && (
         <CloudRecoveryBanner

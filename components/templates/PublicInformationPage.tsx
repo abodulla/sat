@@ -14,7 +14,7 @@ export function PublicInformationPage({ pageKey }: { pageKey: PublicPageKey }) {
         Skip to main content
       </a>
       <PublicWebsiteHeader activePath={`/${pageKey}`} />
-      <main id="public-main" className="public-main">
+      <main id="public-main" className="public-main" tabIndex={-1}>
         <section
           className="public-detail-hero public-detail-hero--editorial"
           aria-labelledby="public-detail-title"

@@ -73,16 +73,18 @@ export function WorkspaceTopbar({
         <button
           type="button"
           className="mobile-menu"
+          id="workspace-mobile-toggle"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
           aria-expanded={mobileOpen}
           aria-controls="workspace-navigation"
         >
-          <Menu size={20} />
+          <Menu size={20} aria-hidden="true" />
         </button>
         <button
           type="button"
           className="desktop-navigation-toggle"
+          id="workspace-desktop-toggle"
           onClick={onToggleSidebar}
           aria-controls="workspace-navigation"
           aria-label={
@@ -108,7 +110,7 @@ export function WorkspaceTopbar({
           workspace={activeTrack}
         />
         <WorkspaceThemeToggle theme={theme} onToggle={onToggleTheme} />
-        <span className="hybrid-topbar-sync" role="status">
+        <span className="hybrid-topbar-sync" role="status" data-attention={Boolean(cloudConflict || cloudSaveError)}>
           {saveStatus}
         </span>
         <button

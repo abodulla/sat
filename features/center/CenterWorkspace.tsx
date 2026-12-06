@@ -1,4 +1,6 @@
 "use client";
+
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -59,7 +61,7 @@ export function CenterWorkspace({
   navigate: (page: Page) => void;
   onToast: (message: string, error?: boolean) => void;
 }) {
-  const { links, loading, error, busy, refresh, mutate } = useConsentLinks(
+  const { links, loading, loadFailed, error, busy, refresh, mutate } = useConsentLinks(
     "center",
     onToast,
   );
@@ -158,16 +160,11 @@ export function CenterWorkspace({
         </section>
       )}
       {error && (
-        <p role="alert" className="dash-warning">
-          {error}
-        </p>
+        <StudioError title={"Learning center records" + (loadFailed ? " unavailable" : " couldn’t update")}
+          message={error} onRetry={loadFailed ? refresh : undefined} busy={busy || loading} />
       )}
-      {loading && (
-        <p role="status" className="card role-operation-status">
-          Loading your center records…
-        </p>
-      )}
-      {!loading && (
+      {loading && <StudioLoading>Loading your center records…</StudioLoading>}
+      {!loading && !loadFailed && (
         <>
           <div className="role-operation-metrics">
             <div className="card">

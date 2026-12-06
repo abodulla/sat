@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Building2, CheckCircle2, Eye, EyeOff,
-  GraduationCap, LockKeyhole, Mail, ShieldCheck, Sparkles, Users,
+  GraduationCap, LockKeyhole, Mail, ShieldCheck, Users,
 } from "lucide-react";
 import { Toast } from "@/components/ui/StudioUI";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
@@ -28,15 +28,6 @@ const ROLE_OPTIONS:readonly {
   {id:"parent",title:"Parent",description:"Connect with a learner after their approval",available:true,icon:<Users size={20}/>},
   {id:"center",title:"Learning center",description:"Invite approved instructors to your center",available:true,icon:<Building2 size={20}/>},
 ];
-
-function AuthFeature({icon,title,description}:{
-  icon:ReactNode;title:string;description:string;
-}) {
-  return <div className="hybrid-auth-feature">
-    <span aria-hidden="true">{icon}</span>
-    <div><strong>{title}</strong><p>{description}</p></div>
-  </div>;
-}
 
 function LocalMailInstructions() {
   return <div className="hybrid-auth-info hybrid-auth-local-mail">
@@ -66,6 +57,10 @@ export function AuthView({
   const [messageDelivery,setMessageDelivery]=useState<EmailDeliveryMode|null>(null);
   const localDelivery=(messageDelivery??emailDelivery)==="local-outbox";
   const mailUnavailable=emailDelivery==="unavailable";
+
+  useEffect(() => {
+    document.getElementById("auth-main")?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
@@ -183,29 +178,13 @@ export function AuthView({
       <section className="auth-showcase" aria-label="About SAT Studio">
         <a className="hybrid-auth-logo" href="/" aria-label="SAT Studio homepage"><HybridBrand/></a>
         <div className="hybrid-auth-visual">
-          <span className="hybrid-auth-eyebrow"><Sparkles size={14}/> DIGITAL SAT PREPARATION, IN ONE PLACE</span>
-          <h1>Prepare for the SAT.<br/>Understand your results.<br/><em>Choose your next step.</em></h1>
-          <p>Work through SAT-style practice questions, review your results, and plan
-            what to study next. Personal learning records stay separate from
-            classroom activity.</p>
-          <div className="hybrid-auth-steps" aria-label="SAT Studio learning approach">
-            <div><span>01</span><strong>Practice</strong></div>
-            <div><span>02</span><strong>Understand</strong></div>
-            <div><span>03</span><strong>Improve</strong></div>
-          </div>
-          <div className="hybrid-auth-benefits">
-            <AuthFeature icon={<GraduationCap size={18}/>} title="Private student records"
-              description="Your exam attempts, saved questions, and study history stay personal."/>
-            <AuthFeature icon={<BookOpen size={18}/>} title="Instructor tools"
-              description="Approved instructors manage their own classrooms and student work."/>
-            <AuthFeature icon={<ShieldCheck size={18}/>} title="Role-based access"
-              description="Server-side checks protect account roles and workspace permissions."/>
-          </div>
+          <h1>Your SAT Studio account</h1>
+          <p>Sign in to your workspace or create a profile for studying, teaching, or supporting a learner.</p>
         </div>
         <p className="hybrid-auth-visual-footer">SAT Studio · Independent Digital SAT preparation</p>
       </section>
 
-      <main className="auth-form-side" id="auth-main">
+      <main className="auth-form-side" id="auth-main" tabIndex={-1}>
         <div className="auth-card">
           {onBackToHome&&<button type="button" className="hybrid-auth-back" onClick={onBackToHome}>
             <ArrowLeft size={15} aria-hidden="true"/> Back to homepage

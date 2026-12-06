@@ -1,4 +1,6 @@
 "use client";
+import { HybridBrand } from "@/components/atoms/HybridBrand";
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { Toast } from "@/components/ui/StudioUI";
 import { WorkspaceSidebar } from "@/components/organisms/WorkspaceSidebar";
 import { WorkspaceTopbar } from "@/components/organisms/WorkspaceTopbar";
@@ -25,24 +27,39 @@ export default function Studio() {
       setAuthPageOpen(true);
     }
   }, [setAuthMode]);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 781px)");
+    function closeDrawerAtDesktop() {
+      if (desktop.matches) controller.setMobileOpen(false);
+    }
+    desktop.addEventListener("change", closeDrawerAtDesktop);
+    return () => desktop.removeEventListener("change", closeDrawerAtDesktop);
+  }, [controller.setMobileOpen]);
+
   if (mode === "loading")
     return (
-      <div className="boot">
-        <div className="boot-logo">
-          SAT<span>✦</span> STUDIO
+      <main className="studio-entry">
+        <div className="studio-entry__card">
+          <HybridBrand />
+          <h1>Opening SAT Studio</h1>
+          <StudioLoading>Preparing your workspace…</StudioLoading>
         </div>
-        <p>Preparing your workspace…</p>
-      </div>
+      </main>
     );
   if (mode === "unavailable") {
     return (
-      <main className="boot">
-        <h1>Workspace temporarily unavailable</h1>
-        <p role="alert">SAT Studio couldn’t check your session. Try connecting again.</p>
-        <button type="button" className="btn primary" onClick={controller.retrySessionLoad}>
-          Retry session check
-        </button>
-        <a href="/about">About SAT Studio</a>
+      <main className="studio-entry">
+        <div className="studio-entry__card">
+          <HybridBrand />
+          <h1>Workspace temporarily unavailable</h1>
+          <StudioError
+            title="Session check failed"
+            message="SAT Studio couldn’t check your session. Try connecting again."
+            onRetry={controller.retrySessionLoad}
+            retryLabel="Retry session check"
+          />
+          <a href="/about" className="studio-entry__link">About SAT Studio</a>
+        </div>
       </main>
     );
   }
@@ -76,7 +93,9 @@ export default function Studio() {
 
   return (
     <>
-      {controller.logoutBusy && <div className="boot" role="status">Signing out…</div>}
+      {controller.logoutBusy && (
+        <main className="studio-entry"><StudioLoading>Signing out…</StudioLoading></main>
+      )}
       <div
         inert={controller.logoutBusy}
         style={controller.logoutBusy ? { display: "none" } : undefined}
@@ -84,15 +103,24 @@ export default function Studio() {
         data-workspace-theme={theme}
         data-exam-session={controller.page === "exams" && Boolean(data.activeExam) ? "active" : undefined}
       >
-        <a className="workspace-skip-link" href="#workspace-main-content">
+        <a className="workspace-skip-link" href="#workspace-main-content" inert={controller.mobileOpen}>
           Skip to main content
         </a>
+        {controller.mobileOpen && (
+          <div className="workspace-nav-scrim" aria-hidden="true" onClick={() => {
+            controller.setMobileOpen(false);
+            requestAnimationFrame(() => document.getElementById("workspace-mobile-toggle")?.focus());
+          }} />
+        )}
         <WorkspaceSidebar
           controller={controller}
           data={data}
-          onCollapse={() => setSidebarExpanded(false)}
+          onCollapse={() => {
+            setSidebarExpanded(false);
+            document.getElementById("workspace-desktop-toggle")?.focus();
+          }}
         />
-        <div className="main">
+        <div className="main" inert={controller.mobileOpen}>
           <WorkspaceTopbar
             controller={controller}
             sidebarExpanded={sidebarExpanded}
@@ -101,7 +129,7 @@ export default function Studio() {
             onToggleTheme={toggleTheme}
           />
           <WorkspacePageContent controller={controller} data={data} />
-          <footer className="footer-small" style={{ padding: "0 30px 24px" }}>
+          <footer className="footer-small workspace-footer">
             SAT Studio is an independent SAT preparation platform, not
             affiliated with or endorsed by College Board.
           </footer>

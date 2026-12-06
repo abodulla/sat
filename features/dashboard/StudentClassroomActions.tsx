@@ -50,9 +50,9 @@ export function StudentClassroomActions({navigate,openClassroom}:{
             </button>
           </div>)}
         </div>:<p className="dash-empty">
-          {data.pendingEnrollmentCount?"Your membership requests are being reviewed. ":
-            "No outstanding classroom assignments. "}
-          Join a SAT classroom to receive assignments.
+          {data.pendingEnrollmentCount ? "Your classroom join requests are under review."
+            : data.enrolledCount ? "You’re caught up on classroom assignments."
+              : "Join a SAT classroom to receive assignments."}
         </p>}
         <button type="button" className="btn secondary" onClick={()=>navigate("classrooms")}>
           View my classrooms <ArrowRight size={16}/>

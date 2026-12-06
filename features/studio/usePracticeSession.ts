@@ -50,6 +50,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
       const query = new URLSearchParams({
         section: practice.section,
         category: practice.category,
+        skill: practice.skill ?? "all",
         count: String(practice.count),
         difficulty: practice.difficulty,
         freshOnly: practice.freshOnly ? "1" : "0",

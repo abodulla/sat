@@ -5,8 +5,9 @@ import {
   randomUUID,
   timingSafeEqual,
 } from "node:crypto";
-import { activeQuestions, questions, publicQuestion } from "../questions";
+import { activeQuestions, legacyActiveQuestions, questions, publicQuestion } from "../questions";
 import { satExamMathInputQuestions } from "../domain/math-response";
+import { activeMathResponseQuestions } from "./sat-math-content";
 import {
   cloudEnabled,
   kvGet,
@@ -42,6 +43,7 @@ interface ExamSession {
    * without this field keep token-based access for signed-in students. */
   ownerId?: string;
   format?: ExamFormat;
+  contentEdition?: "phase3";
   /** Versioned opt-in: pre-upgrade sessions never gain a surprise break. */
   breakMode?: "sat-10m";
   mathInputMode?: "mixed-v1";
@@ -57,6 +59,12 @@ interface ExamSession {
   answers: Record<string, number | string>;
   modules: MockExamModuleResult[];
   result: MockExamResult | null;
+}
+function numericQuestionsFor(session: ExamSession) {
+  if (session.mathInputMode !== "mixed-v1") return [];
+  return session.contentEdition === "phase3"
+    ? activeMathResponseQuestions
+    : satExamMathInputQuestions;
 }
 const SESSION_SECONDS = 60 * 60 * 24;
 // Route bundles and development recompiles share the same process-local fallback.
@@ -165,11 +173,10 @@ function view(session: ExamSession): MockExamView {
           ).toISOString(),
           durationSeconds: module.durationSeconds,
           questions: session.questionSets[session.moduleIndex].map(id => {
-            const numeric = session.mathInputMode === "mixed-v1"
-              ? satExamMathInputQuestions.find(q => q.id === id) : undefined;
+            const numeric = numericQuestionsFor(session).find(q => q.id === id);
             if (numeric) return {
               id: numeric.id, section: "math" as const,
-              category: numeric.category, difficulty: numeric.difficulty ?? "Medium",
+              category: numeric.category, skill: numeric.skill, difficulty: numeric.difficulty ?? "Medium",
               passage: "", prompt: numeric.prompt, options: [],
               answerType: "numeric" as const,
             };
@@ -204,6 +211,7 @@ export async function startMockExam(format: ExamFormat, ownerId: string) {
   const session: ExamSession = {
     ownerId,
     format,
+    contentEdition: "phase3",
     ...((format === "sat-practice" || format === "sat-adaptive") ? { breakMode: "sat-10m" as const } : {}),
     ...((format === "sat-practice" || format === "sat-adaptive") ? { mathInputMode: "mixed-v1" as const } : {}),
     id: randomUUID(),
@@ -213,7 +221,7 @@ export async function startMockExam(format: ExamFormat, ownerId: string) {
     moduleIndex: 0,
     moduleStartedAt: now,
     questionSets: format === "sat-practice" || format === "sat-adaptive"
-      ? createMixedExamQuestionSets(activeQuestions, satExamMathInputQuestions, Math.random, format)
+      ? createMixedExamQuestionSets(activeQuestions, activeMathResponseQuestions, Math.random, format)
       : createExamQuestionSets(activeQuestions, Math.random, format),
     answers: {},
     modules: [],
@@ -278,8 +286,7 @@ export async function updateMockExam(
         if (now < deadline) {
           const assigned = session.questionSets[session.moduleIndex].map(id => {
             const choice = questions.find(q => q.id === id);
-            const numeric = session.mathInputMode === "mixed-v1"
-              ? satExamMathInputQuestions.find(q => q.id === id) : undefined;
+            const numeric = numericQuestionsFor(session).find(q => q.id === id);
             const item = choice ?? numeric;
             if (!item) throw Error("Exam question is unavailable.");
             return item;
@@ -330,19 +337,20 @@ export async function updateMockExam(
               seconds,
               now >= deadline,
               format,
-              session.mathInputMode === "mixed-v1" ? satExamMathInputQuestions : [],
+              numericQuestionsFor(session),
             ),
           );
           if ((format === "adaptive-practice" || format === "sat-adaptive") && (session.moduleIndex === 0 || session.moduleIndex === 2)) {
             const firstModule = session.modules[session.modules.length - 1];
+            const choiceBank = session.contentEdition === "phase3" ? activeQuestions : legacyActiveQuestions;
             session.questionSets[session.moduleIndex + 1] =
               session.mathInputMode === "mixed-v1" && firstModule.section === "math"
                 ? selectAdaptiveMixedMathQuestions(
-                    activeQuestions, satExamMathInputQuestions, session.questionSets.flat(),
+                    choiceBank, numericQuestionsFor(session), session.questionSets.flat(),
                     firstModule.correct, firstModule.total,
                   )
                 : selectAdaptiveQuestions(
-                    activeQuestions, firstModule.section, session.questionSets.flat(),
+                    choiceBank, firstModule.section, session.questionSets.flat(),
                     firstModule.correct, firstModule.total,
                     definitions[session.moduleIndex + 1].count,
                   );

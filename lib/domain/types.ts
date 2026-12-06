@@ -1,6 +1,7 @@
 import type { ActiveMockExam, MockExamResult } from "./exam-types.ts";
 import type { VocabularyCard } from "./vocabulary.ts";
 import type { ConceptProgress } from "./concepts.ts";
+import type { SatSkill } from "./sat-skills.ts";
 export const RW_CATEGORIES = [
   "Craft & Structure",
   "Information & Ideas",
@@ -22,6 +23,9 @@ export interface Question {
   id: string;
   section: Section;
   category: Category;
+  skill?: SatSkill;
+  rights?: "original" | "authorized";
+  source?: string;
   difficulty: string;
   passage: string;
   prompt: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Bookmark,
@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import type { PublicQuestion } from "@/lib/questions";
 import { RW_CATEGORIES, MATH_CATEGORIES, type ReviewItem } from "@/lib/core";
+import { satSkills, SAT_SKILLS } from "@/lib/domain/sat-skills";
+import { request } from "@/lib/client/api";
 import { Badge } from "@/components/atoms/Badge";
 import type { Page, PracticeSetup } from "@/features/studio/model";
 
@@ -25,7 +27,7 @@ type Props = {
   onBookmark?: (review: ReviewItem) => void;
   onFocusPractice: (
     category: string, count: number, freshOnly: boolean,
-    filters: Pick<PracticeSetup, "section" | "difficulty">,
+    filters: Pick<PracticeSetup, "section" | "difficulty" | "skill">,
   ) => void;
   onNavigate: (page: Page) => void;
 };
@@ -42,6 +44,9 @@ export function QuestionBankView({
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [difficultyFilter, setDifficultyFilter] = useState<PracticeSetup["difficulty"]>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const search = useDeferredValue(searchQuery);
+  const [skillFilter, setSkillFilter] = useState("all");
+  const [explanationError, setExplanationError] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
@@ -58,97 +63,62 @@ export function QuestionBankView({
     return [...RW_CATEGORIES, ...MATH_CATEGORIES];
   }, [sectionFilter]);
 
-  const [hasMore, setHasMore] = useState(true);
+  const availableSkills = satSkills(sectionFilter, categoryFilter);
+  const [total, setTotal] = useState(0);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
   const requestSequence = useRef(0);
-
-  const loadQuestions = useCallback(async (
-    append = false,
-    excludedIds: string[] = [],
-  ) => {
+  const loadQuestions = useCallback(async (offset = 0) => {
     const requestId = ++requestSequence.current;
     setLoading(true);
     setError("");
-    if (!append) {
+    if (offset === 0) {
       setQuestions([]);
-      setHasMore(true);
+      setTotal(0);
+      setNextOffset(null);
+      setExplanationError("");
     }
-    const params = new URLSearchParams();
-    params.set("section", sectionFilter);
-    params.set("category", categoryFilter);
-    params.set("difficulty", difficultyFilter);
-    params.set("count", "27");
-    if (append && excludedIds.length) {
-      params.set("exclude", excludedIds.join(","));
-      params.set("freshOnly", "1");
-    }
-
+    const params = new URLSearchParams({
+      view: "bank", section: sectionFilter, category: categoryFilter,
+      difficulty: difficultyFilter, skill: skillFilter, q: search, offset: String(offset), count: "27",
+    });
     try {
-      const res = await fetch(`/api/questions?${params.toString()}`);
-      if (!res.ok) throw new Error("Could not load question bank.");
-      const data = await res.json();
+      const data = await request<{ questions: PublicQuestion[]; total: number; nextOffset: number | null }>(
+        `/api/questions?${params.toString()}`,
+        "GET", undefined, { timeoutMs: 12000 },
+      );
       if (requestId !== requestSequence.current) return;
-      const incoming: PublicQuestion[] = Array.isArray(data.questions)
-        ? data.questions : [];
-      setQuestions(current => append ? [...current, ...incoming] : incoming);
-      setHasMore(incoming.length === 27);
+      setQuestions(current => offset > 0 ? [...current, ...data.questions] : data.questions);
+      setTotal(data.total);
+      setNextOffset(data.nextOffset);
     } catch (err) {
-      if (requestId === requestSequence.current) {
-        setError(
-          err instanceof Error ? err.message : "Error fetching questions.",
-        );
-      }
+      if (requestId === requestSequence.current)
+        setError(err instanceof Error ? err.message : "Could not load the question bank.");
     } finally {
       if (requestId === requestSequence.current) setLoading(false);
     }
-  }, [sectionFilter, categoryFilter, difficultyFilter]);
+  }, [sectionFilter, categoryFilter, difficultyFilter, skillFilter, search]);
 
   useEffect(() => {
     void loadQuestions();
+    return () => { requestSequence.current++; };
   }, [loadQuestions]);
 
-  const filteredQuestions = useMemo(() => {
-    if (!searchQuery.trim()) return questions;
-    const query = searchQuery.toLowerCase();
-    return questions.filter((q) => {
-      const matchesPrompt = q.prompt.toLowerCase().includes(query);
-      const matchesCategory = q.category.toLowerCase().includes(query);
-      const matchesOptions = q.options?.some((opt) =>
-        opt.toLowerCase().includes(query),
-      );
-      return matchesPrompt || matchesCategory || matchesOptions;
-    });
-  }, [questions, searchQuery]);
-
   const revealExplanation = async (q: PublicQuestion) => {
+    setExplanationError("");
     if (explanations[q.id]) {
-      // Toggle visibility
       setExpandedId(expandedId === q.id ? null : q.id);
       return;
     }
-
     setLoadingExplId(q.id);
     try {
-      const res = await fetch("/api/practice/grade", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers: { [q.id]: 0 } }),
-      });
-      const data = await res.json();
-      const reviewItem = data.review?.[0];
-      if (reviewItem) {
-        setExplanations((prev) => ({
-          ...prev,
-          [q.id]: {
-            correct: reviewItem.correct,
-            explanation:
-              reviewItem.explanation ||
-              "Explanation available from the question bank.",
-          },
-        }));
-        setExpandedId(q.id);
-      }
-    } catch {
-      // ignore
+      const solution = await request<{ correct: number; explanation: string }>(
+        `/api/questions/${encodeURIComponent(q.id)}/explanation`,
+        "GET", undefined, { timeoutMs: 12000 },
+      );
+      setExplanations(prev => ({ ...prev, [q.id]: solution }));
+      setExpandedId(q.id);
+    } catch (err) {
+      setExplanationError(err instanceof Error ? err.message : "Could not load this explanation.");
     } finally {
       setLoadingExplId(null);
     }
@@ -195,7 +165,7 @@ export function QuestionBankView({
         <div>
           <h2>Question Bank Explorer</h2>
           <p>
-            Filter questions, search the loaded results or use the filters to set up a practice session.
+            Search the bank or set up a drill by domain, skill and difficulty.
           </p>
         </div>
         <div className="question-bank-actions">
@@ -214,6 +184,7 @@ export function QuestionBankView({
               onFocusPractice(categoryFilter, 8, false, {
                 section: sectionFilter,
                 difficulty: difficultyFilter,
+                skill: skillFilter,
               })
             }
           >
@@ -234,7 +205,7 @@ export function QuestionBankView({
           <span>
             <Filter size={15} /> Matching search
           </span>
-          <strong>{filteredQuestions.length}</strong>
+          <strong>{loading && questions.length === 0 ? "…" : total}</strong>
         </div>
         <div className="card">
           <span>
@@ -268,8 +239,9 @@ export function QuestionBankView({
             />
             <input
               type="search"
-              aria-label="Search loaded questions"
-              placeholder="Search loaded questions"
+              maxLength={150}
+              aria-label="Search question bank"
+              placeholder="Search question bank"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ width: "100%", paddingLeft: 36 }}
@@ -283,6 +255,7 @@ export function QuestionBankView({
               onClick={() => {
                 setSectionFilter("all");
                 setCategoryFilter("all");
+                setSkillFilter("all");
               }}
             >
               All Sections
@@ -293,6 +266,7 @@ export function QuestionBankView({
               onClick={() => {
                 setSectionFilter("rw");
                 setCategoryFilter("all");
+                setSkillFilter("all");
               }}
             >
               Reading & Writing
@@ -303,6 +277,7 @@ export function QuestionBankView({
               onClick={() => {
                 setSectionFilter("math");
                 setCategoryFilter("all");
+                setSkillFilter("all");
               }}
             >
               Math
@@ -326,14 +301,17 @@ export function QuestionBankView({
               fontSize: "0.85rem",
             }}
           >
-            <span style={{ color: "var(--muted)" }}>Category:</span>
+            <span style={{ color: "var(--muted)" }}>Domain:</span>
             <select
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                setSkillFilter("all");
+              }}
               style={{ padding: "5px 10px", borderRadius: 8 }}
             >
               <option value="all">
-                All Categories ({availableCategories.length})
+                All domains ({availableCategories.length})
               </option>
               {availableCategories.map((c) => (
                 <option key={c} value={c}>
@@ -342,6 +320,16 @@ export function QuestionBankView({
               ))}
             </select>
           </label>
+
+          <div className="field" style={{ width: "min(260px, 100%)" }}>
+            <label htmlFor="question-bank-skill">Skill</label>
+            <select id="question-bank-skill" value={skillFilter} onChange={e => setSkillFilter(e.target.value)}>
+              <option value="all">All skills</option>
+              {availableSkills.map(skill =>
+                <option key={skill.id} value={skill.id}>{skill.label}</option>,
+              )}
+            </select>
+          </div>
 
           <label
             style={{
@@ -367,6 +355,7 @@ export function QuestionBankView({
           {(searchQuery ||
             sectionFilter !== "all" ||
             categoryFilter !== "all" ||
+            skillFilter !== "all" ||
             difficultyFilter !== "all") && (
             <button
               type="button"
@@ -375,6 +364,7 @@ export function QuestionBankView({
                 setSearchQuery("");
                 setSectionFilter("all");
                 setCategoryFilter("all");
+                setSkillFilter("all");
                 setDifficultyFilter("all");
               }}
             >
@@ -408,26 +398,12 @@ export function QuestionBankView({
         </div>
       )}
 
+      {explanationError && <p className="dash-warning" role="alert">{explanationError}</p>}
+
       {/* Question list */}
       {questions.length > 0 && (
         <div style={{ display: "grid", gap: 14 }}>
-          {filteredQuestions.length === 0 ? (
-            <div
-              className="card role-operation-empty"
-              style={{ textAlign: "center", padding: 40 }}
-            >
-              <Layers
-                size={32}
-                style={{ color: "var(--muted)", margin: "0 auto 12px" }}
-              />
-              <h3>No matching questions</h3>
-              <p>
-                Try adjusting your search query or selecting a different
-                category.
-              </p>
-            </div>
-          ) : (
-            filteredQuestions.map((q, index) => {
+          {questions.map((q, index) => {
               const isRevealed = Boolean(explanations[q.id]);
               const isExpanded = expandedId === q.id;
               const isSaved = savedQuestionIds.includes(q.id);
@@ -473,6 +449,7 @@ export function QuestionBankView({
                         {q.section === "rw" ? "Reading & Writing" : "Math"}
                       </Badge>
                       <span className="tag">{q.category}</span>
+                      {q.skill && <span className="tag">{SAT_SKILLS.find(skill => skill.id === q.skill)?.label}</span>}
                       <span
                         className={`tag ${q.difficulty?.toLowerCase() === "hard" ? "amber" : q.difficulty?.toLowerCase() === "easy" ? "lime" : ""}`}
                       >
@@ -501,6 +478,7 @@ export function QuestionBankView({
                           const level = q.difficulty.toLowerCase();
                           onFocusPractice(q.category, 5, false, {
                             section: q.section === "rw" ? "rw" : "math",
+                            skill: q.skill,
                             difficulty: level === "easy" || level === "medium" || level === "hard" ? level : "all",
                           });
                         }}
@@ -661,25 +639,24 @@ export function QuestionBankView({
                   )}
                 </article>
               );
-            })
-          )}
+            })}
         </div>
       )}
 
-      {questions.length > 0 && hasMore && (
+      {questions.length > 0 && nextOffset !== null && (
         <div style={{display:"flex",justifyContent:"center",marginTop:16}}>
           <button
             type="button"
             className="btn secondary"
             disabled={loading}
-            onClick={() => void loadQuestions(true, questions.map(question => question.id))}
+            onClick={() => void loadQuestions(nextOffset)}
           >
             {loading ? "Loading more questions..." : "Load more questions"}
           </button>
         </div>
       )}
 
-      {questions.length > 0 && !hasMore && (
+      {questions.length > 0 && nextOffset === null && (
         <p className="muted" role="status" style={{textAlign:"center",marginTop:16}}>
           All matching questions are loaded.
         </p>

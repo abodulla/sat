@@ -11,7 +11,7 @@ const learningSteps = [
   {
     title: "Practice with a purpose",
     detail:
-      "Choose a topic in Practice. Explain why an answer works before checking the review. Accuracy and the quality of your reasoning matter more than finishing quickly.",
+      "Choose a domain and skill in Practice. Use Lessons for a worked example and two checks, then try a drill at an appropriate difficulty. Explain your reasoning before you look at each review.",
   },
   {
     title: "Turn errors into a review list",
@@ -26,7 +26,7 @@ const learningSteps = [
   {
     title: "Build pacing gradually",
     detail:
-      "Choose a compact exam to practice transitions or a full-length exam to rehearse timing and the break. Use Bluebook for official practice tests.",
+      "Use compact practice to rehearse module transitions. Take a full-length attempt to practice the four timed modules and the scheduled break. Choose adaptive-difficulty practice to try a second module selected from your first-module performance, or use Bluebook for official SAT practice tests.",
   },
 ];
 export function MethodologyPanel({
@@ -96,7 +96,7 @@ export function MethodologyPanel({
             <div className="academy-stack">
               <a
                 className="btn secondary"
-                href="https://bluebook.collegeboard.org/students"
+                href="https://satsuite.collegeboard.org/practice/practice-tests/bluebook"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -109,6 +109,22 @@ export function MethodologyPanel({
                 rel="noopener noreferrer"
               >
                 Official practice tests and paper resources
+              </a>
+              <a
+                className="btn ghost"
+                href="https://satsuite.collegeboard.org/practice/student-question-bank"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                College Board Student Question Bank
+              </a>
+              <a
+                className="btn ghost"
+                href="https://www.khanacademy.org/test-prep/digital-sat"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Official SAT Prep on Khan Academy
               </a>
             </div>
           </section>

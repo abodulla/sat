@@ -289,6 +289,11 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
         await search.press("Enter");
         await main.getByRole("button", { name: "Math", exact: true }).click();
         await main.getByLabel("Difficulty:").selectOption("hard");
+        await main.getByLabel("Skill", { exact: true }).selectOption("probability");
+        await main.getByRole("searchbox", { name: "Search question bank" }).fill("exactly one is square");
+        await main.getByText(/What is the probability exactly one is square/).waitFor();
+        await main.getByRole("button", { name: "Reveal answer & explanation" }).click();
+        await main.getByText(/Either tile can be square/).waitFor();
         await main
           .getByRole("button", { name: "Practice with these filters" })
           .click();
@@ -302,6 +307,7 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
             .getByRole("button", { name: "Hard", exact: true })
             .evaluate((button) => button.classList.contains("selected")),
         );
+        assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");
       }
       const openFromSearch = async (label) => {
         await page.keyboard.press("Control+k");
@@ -344,6 +350,13 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
         await openFromSearch("Score Progress");
         await main.getByRole("button", { name: "Log a test", exact: true }).click();
         await main.getByLabel("Reading & Writing (200–800)", { exact: true }).waitFor();
+      }
+      if (role === "student") {
+        await openFromSearch("Lessons");
+        await main.getByRole("searchbox", { name: "Search lessons" }).fill("Conditional probability");
+        await main.getByRole("heading", { name: "Conditional probability", exact: true }).waitFor();
+        await main.getByRole("button", { name: "Practice this skill" }).click();
+        assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");
       }
       if (role === "instructor") {
         await openFromSearch("Lesson Materials");

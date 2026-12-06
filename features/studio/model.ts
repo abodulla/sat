@@ -68,6 +68,7 @@ export type SectionChoice = "rw" | "math" | "all";
 export type PracticeSetup = {
   section: SectionChoice;
   category: string;
+  skill?: string;
   difficulty: "all" | "easy" | "medium" | "hard";
   count: number;
   freshOnly?: boolean;

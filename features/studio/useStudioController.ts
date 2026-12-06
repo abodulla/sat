@@ -319,13 +319,14 @@ export function useStudioController(onSignedOut: () => void) {
     cat: string,
     count = 8,
     freshOnly = false,
-    filters?: Pick<PracticeSetup, "section" | "difficulty">,
+    filters?: Pick<PracticeSetup, "section" | "difficulty" | "skill">,
   ) => {
     const section = isRW(cat) ? "rw" : MATH_CATEGORIES.some((c) => c === cat) ? "math" : "all";
     setPractice({
       ...startSetup(),
       section: filters?.section ?? section,
       difficulty: filters?.difficulty ?? "all",
+      skill: filters?.skill,
       category: [...RW_CATEGORIES,...MATH_CATEGORIES].includes(cat as never) ? cat : "all",
       count: count === 5 ? 5 : 8,
       freshOnly,

@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createHash, scryptSync } from "node:crypto";
 import { once } from "node:events";
+import { readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { startPaymobFixture } from "./fixtures/paymob.mjs";
 import { testBillingIntegration } from "./test-billing-integration.mjs";
@@ -2947,59 +2948,109 @@ try {
   assert.equal(fullView.result.modules.flatMap(m=>m.review).filter(q=>q.answerType==="numeric").length, 12);
   assert.equal(fullView.module, null);
   assert.equal(fullView.breakUntil, undefined);
-  // A second independent SAT-length route must populate second modules only after
-  // the first module is graded and preserve 98 distinct questions in the result.
-  const adaptive = await request("/api/exams", {
-    method: "POST", user: "student", status: 201,
-    body: { action: "start", format: "sat-adaptive" },
+  const authoredChoice = JSON.parse(await readFile(new URL("../lib/content/sat-questions.json", import.meta.url), "utf8"));
+  const authoredNumeric = JSON.parse(await readFile(new URL("../lib/content/sat-numeric.json", import.meta.url), "utf8"));
+  const keys = new Map([...authoredChoice.map(q => [q.id, q.correct]),
+    ...authoredNumeric.map(q => [q.id, String(q.answer)])]);
+  const numericDrill = await request("/api/exams/math-input");
+  assert.equal(numericDrill.questions.length, 12);
+  assert.ok(numericDrill.questions.every(q =>
+    q.id.startsWith("studio-numeric-") && !("answer" in q) && !("explanation" in q)));
+  const gradedDrill = await request("/api/exams/math-input", {
+    method: "POST", user: "student",
+    body: { responses: numericDrill.questions.map(q => ({ id: q.id, answer: keys.get(q.id) })) },
   });
-  const adaptiveKey = `sat-studio:next:v2:mock-exam:${adaptive.exam.id}`;
-  const adaptiveCall = async (action, status = 200) => {
-    const response = await fetch(`${base}/api/exams/${adaptive.exam.id}`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-sat-request": "1",
-        origin: base,
-        "x-exam-token": adaptive.accessToken,
-        cookie: cookieJars.get("student"),
-      },
-      body: JSON.stringify(action),
+  assert.equal(gradedDrill.correct, 12);
+  assert.ok(gradedDrill.review.every(q => q.explanation.length > 60));
+  const routeDifficulty = (items) => items.reduce((sum,q) =>
+    sum + ["easy","medium","hard"].indexOf(q.difficulty.toLowerCase()),0);
+
+  const scopedBank = await request(
+    "/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2",
+  );
+  assert.equal(scopedBank.total, 3);
+  assert.equal(scopedBank.nextOffset, 2);
+  const nextPage = await request(
+    "/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2&offset=2",
+  );
+  const catalogItems = [...scopedBank.questions, ...nextPage.questions];
+  assert.equal(new Set(catalogItems.map(q => q.id)).size, 3);
+  assert.ok(catalogItems.every(q => q.skill === "probability" && !("correct" in q) && !("explanation" in q)));
+  assert.equal(nextPage.nextOffset, null);
+  const search = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("labeling never matches"));
+  assert.equal(search.total, 0);
+  const specific = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("exactly one is square"));
+  assert.equal(specific.total, 1);
+  const explanationPath = "/api/questions/" + specific.questions[0].id + "/explanation";
+  await request(explanationPath, { status: 401 });
+  await request(explanationPath, { user: "teacher", status: 403 });
+  assert.match((await request(explanationPath, { user: "student" })).explanation, /35\/66/);
+  await request("/api/questions/rw01/explanation", { user: "student", status: 404 });
+  await request("/api/questions?section=rw&skill=probability", { status: 400 });
+  const catalog = await request("/api/exams/blueprints");
+  assert.ok(catalog.practiceAvailable.includes("sat-length-98-question-adaptive-difficulty"));
+
+  const runAdaptive = async (user, high) => {
+    const started = await request("/api/exams", {
+      method: "POST", user, status: 201,
+      body: { action: "start", format: "sat-adaptive" },
     });
-    const payload = await response.json();
-    assert.equal(response.status, status, JSON.stringify(payload));
-    return payload;
+    const storageKey = storagePrefix + "mock-exam:" + started.exam.id;
+    async function call(action, status = 200) {
+      const response = await fetch(base + "/api/exams/" + started.exam.id, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-sat-request": "1",
+          origin: base,
+          "x-exam-token": started.accessToken,
+          cookie: cookieJars.get(user),
+        },
+        body: JSON.stringify(action),
+      });
+      const payload = await response.json();
+      assert.equal(response.status, status, JSON.stringify(payload));
+      return payload;
+    }
+    const submit = (moduleIndex, items = [], correct = 0) => call({
+      action: "submit", moduleIndex,
+      answers: items.slice(0, correct).map(q => ({ id: q.id, answer: keys.get(q.id) })),
+    });
+    const firstSet = JSON.parse(values.get(storageKey)).questionSets;
+    assert.deepEqual(firstSet.map(set => set.length), [27, 0, 22, 0]);
+    const rw = await submit(0, started.exam.module.questions, high ? 17 : 16);
+    assert.equal(rw.module.questions.length, 27);
+    assert.equal(rw.completedModules[0].correct, null);
+    assert.ok(rw.module.questions.every(q => !("correct" in q) && !("explanation" in q)));
+    const rest = await submit(1);
+    assert.equal(rest.module, null);
+    assert.equal(typeof rest.breakUntil, "string");
+    await call({ action: "resume", moduleIndex: 2 }, 400);
+    const session = JSON.parse(values.get(storageKey));
+    session.breakUntil = new Date(Date.now() - 2000).toISOString();
+    values.set(storageKey, JSON.stringify(session));
+    const firstMath = await call({ action: "resume", moduleIndex: 2 });
+    const math = await submit(2, firstMath.module.questions, high ? 14 : 13);
+    const secondNumeric = math.module.questions.filter(q => q.answerType === "numeric");
+    assert.equal(secondNumeric.length, 6);
+    assert.ok(secondNumeric.every(q => q.id.startsWith("studio-numeric-")));
+    const done = await submit(3);
+    assert.equal(done.result.format, "sat-adaptive");
+    assert.equal(done.result.total, 98);
+    assert.deepEqual(done.result.modules.map(q => q.correct), high ? [17,0,14,0] : [16,0,13,0]);
+    const review = done.result.modules.flatMap(module => module.review);
+    assert.equal(new Set(review.map(q => q.id)).size, 98);
+    assert.equal(review.filter(q => q.answerType === "numeric").length, 12);
+    return {
+      rw: routeDifficulty(rw.module.questions),
+      choice: routeDifficulty(math.module.questions.filter(q => q.answerType !== "numeric")),
+      numeric: routeDifficulty(secondNumeric),
+    };
   };
-  let adaptiveView = adaptive.exam;
-  const firstSet = JSON.parse(values.get(adaptiveKey)).questionSets;
-  assert.deepEqual(firstSet.map(set => set.length), [27, 0, 22, 0]);
-  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:0,answers:[]});
-  assert.equal(adaptiveView.completedModules[0].correct, null);
-  assert.equal(adaptiveView.module.questions.length, 27);
-  assert.equal(new Set([...firstSet[0], ...adaptiveView.module.questions.map(q=>q.id)]).size, 54);
-  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:1,answers:[]});
-  assert.equal(adaptiveView.module, null);
-  assert.equal(typeof adaptiveView.breakUntil, "string");
-  await adaptiveCall({action:"resume",moduleIndex:2},400);
-  const broken = JSON.parse(values.get(adaptiveKey));
-  broken.breakUntil = new Date(Date.now()-2000).toISOString();
-  values.set(adaptiveKey, JSON.stringify(broken));
-  adaptiveView = await adaptiveCall({action:"resume",moduleIndex:2});
-  assert.equal(adaptiveView.module.questions.length,22);
-  assert.equal(adaptiveView.module.questions.filter(q=>q.answerType==="numeric").length,6);
-  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:2,answers:[]});
-  assert.equal(adaptiveView.module.questions.length,22);
-  const numericMathRoute=adaptiveView.module.questions.filter(q=>q.answerType==="numeric");
-  assert.equal(numericMathRoute.length,6);
-  assert.ok(numericMathRoute.every(q=>q.difficulty!=="hard"),
-    "A low-scoring Math Module 1 should select core numeric Math questions.");
-  assert.ok(numericMathRoute.every(q=>/^grid-(?:0[1-9]|1[0-2])$/.test(q.id)),
-    "Core numeric questions must come from the non-hard drill pool.");
-  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:3,answers:[]});
-  assert.equal(adaptiveView.result.format,"sat-adaptive");
-  assert.equal(adaptiveView.result.total,98);
-  assert.equal(adaptiveView.result.modules.flatMap(m=>m.review).filter(q=>q.answerType==="numeric").length,12);
-  assert.equal(new Set(adaptiveView.result.modules.flatMap(m=>m.review.map(q=>q.id))).size,98);
+  const foundation = await runAdaptive("student", false);
+  const challenge = await runAdaptive("pending-email", true);
+  for (const key of ["rw", "choice", "numeric"]) assert.ok(challenge[key] > foundation[key], key);
+  console.log("PASS: full-length adaptive threshold boundaries, both routes, mixed Math, exact skill filters, and explanations.");
 
   // Classroom deadline acceptance: on-time autosaved answers are graded,
   // while new choices transmitted during the one-minute network grace are

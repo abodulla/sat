@@ -5,18 +5,22 @@ import { BookOpenCheck, CheckCircle2, ChevronRight, RotateCcw, Search, Target } 
 import { SectionHeading } from "@/components/ui/StudioUI";
 import {
   CONCEPT_LESSONS,
+  conceptLessonSkill,
   gradeConceptLesson,
   updateConceptProgress,
   type ConceptLesson,
   type ConceptProgress,
 } from "@/lib/domain/concepts";
+import type { PracticeSetup } from "@/features/studio/model";
 import type { Data } from "@/lib/domain/types";
 
 type Props = {
   data: Data;
   onChange: (update: (previous: Data) => Data) => void;
   onToast: (message: string, error?: boolean) => void;
-  onFocus: (category: string) => void;
+  onFocus: (category: string, count: number, freshOnly: boolean,
+    filters: Pick<PracticeSetup, "section" | "difficulty" | "skill">,
+  ) => void;
   initialFocus?: {lessonId:string;version:number}|null;
 };
 
@@ -257,9 +261,11 @@ export function ConceptLibraryPanel({ data, onChange, onToast, onFocus, initialF
               <div className="concept-deeper-practice">
                 <div>
                   <strong>Want more practice?</strong>
-                  <p className="muted">Open the question bank with this lesson's skill selected.</p>
+                  <p className="muted">Start a drill using this lesson’s skill.</p>
                 </div>
-                <button type="button" className="btn primary" onClick={() => onFocus(active.category)}>
+                <button type="button" className="btn primary" onClick={() => onFocus(active.category, 5, false, {
+                  section: active.section, difficulty: "all", skill: conceptLessonSkill(active),
+                })}>
                   <Target size={16} /> Practice this skill
                 </button>
               </div>

@@ -6,6 +6,10 @@
 
 The checkout was clean at `1513872` and fast-forwarded to the actual Phase 1 stopping point, `079e77c`. That commit includes the [97-entry feature inventory](PHASE-1-FEATURE-INVENTORY.csv), the [platform audit](PHASE-1-PLATFORM-AUDIT.md), and the related code changes. The historical roadmap and workflow reports describe earlier revisions. No existing worktree edits needed reconciliation.
 
+## Phase 3 educational content
+
+Fresh practice and exams use 68 original Reading & Writing choices, 62 Math choices and 24 Math numeric-entry questions. All 30 mapped skills have content across three difficulty levels and a linked lesson. The question bank supports whole-catalog search and skill filters, and the full-length adaptive routes were tested against the new bank. Historical question IDs and student results remain compatible. See the [content inventory, provenance and validation record](PHASE-3-EDUCATIONAL-CONTENT.md).
+
 ## Completed in Phase 2
 
 - Account entry, email confirmation, and recovery use the existing authentication routes and storage. Failed account writes leave verification and recovery links usable. The account write redeems the link and, for password recovery, advances the session version. A login validated against an older password cannot receive a session from a newer generation.
@@ -54,8 +58,8 @@ Verification used Node.js 24, disposable accounts and isolated fixtures for stor
 1. **Hosted verification and recovery.** Run inbox-delivered signup, resend and password reset on an authorized staging deployment. Repeat the five-role data-access and persistence smoke tests with the intended Redis or Blob backend, run a private file round trip and an isolated hosted restore drill. The workspace has no staging account, test inbox, or authenticated Resend, Redis or Blob service access.
 2. **Hosted learning services.** Verify provider-backed tutor and agent behavior and review outputs using a staging model configuration. This workspace has no live model configuration.
 3. **Paid launch.** Keep checkout closed until the owner approves exact EGP prices, deliverable prepaid benefits, terms, refunds and support details and provides authorized Paymob sandbox access. Run checkout, callback, receipt and refund checks there. Existing fixture coverage does not establish merchant readiness or settlement.
-4. **Content release.** Establish rights and authorship for the 120 stored questions, review accuracy and difficulty, and expand thin practice areas with approved content. Publish approved privacy, prepaid pass and support details when available.
-5. **Lower priority.** Decide whether Question Bank should search beyond loaded records. Keep the existing bounded directory model until operational scale warrants changing storage.
+4. **Content release.** Obtain independent educator review and owner sign-off for the current authored bank. Keep legacy question records available for compatibility while their item-level rights evidence is unresolved. Expand the thinnest skill pools after review. Publish approved privacy, prepaid pass and support details when available.
+5. **Lower priority.** Keep the existing bounded directory model until operational scale warrants changing storage.
 
 ## Next action
 

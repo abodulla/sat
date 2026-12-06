@@ -31,6 +31,7 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
       await page.screenshot({
         path: join(artifactDir, name + ".png"),
         fullPage: true,
+        animations: "disabled",
       });
   };
   const checkWidth = async (page, label) => {
@@ -108,9 +109,9 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
       for (const path of publicPaths) {
         const response = await page.goto(path);
         assert.equal(response?.status(), 200, path);
-        await page.locator("main h1").waitFor();
+        await page.locator("#public-main h1").waitFor();
         const links = await page
-          .locator("main a[href]")
+          .locator("a[href]")
           .evaluateAll((anchors) =>
             anchors.map((anchor) => ({
               href: anchor.getAttribute("href"),
@@ -133,6 +134,25 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
       }
     }
     await testHelp(page);
+    await page.goto("/");
+    await page.locator("#public-main h1").waitFor();
+    await page.keyboard.press("Tab");
+    await page.getByRole("link", { name: "Skip to main content" }).press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "public-main");
+    const menuTrigger = page.locator(".public-mobile-navigation summary");
+    assert.equal(await menuTrigger.innerText(), "Menu");
+    await menuTrigger.press("Enter");
+    const mobileWebsite = page.getByRole("navigation", { name: "Mobile website" });
+    await mobileWebsite.waitFor();
+    await checkWidth(page, "public mobile menu open at 320px");
+    await mobileWebsite.getByRole("link", { name: "Students" }).focus();
+    await page.keyboard.press("Escape");
+    await mobileWebsite.waitFor({ state: "hidden" });
+    assert.equal(await menuTrigger.evaluate(node => node === document.activeElement), true);
+    await menuTrigger.press("Enter");
+    await mobileWebsite.getByRole("button", { name: "Create account" }).click();
+    await page.getByRole("heading", { name: "Create your SAT Studio profile" }).waitFor();
+
     await page.goto("/?entry=login");
     await page.getByRole("link", { name: "Account help" }).click();
     await page.locator("#accounts").waitFor();
@@ -154,13 +174,84 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
       const sidebar = page.locator("#workspace-navigation");
       await layout.waitFor();
       const nav = sidebar.getByRole("navigation", { name: "Main navigation" });
+      const heading = (name) => topbar.getByRole("heading", { level: 1, name, exact: true });
+      await nav.getByRole("button", { name: "Overview", exact: true }).click();
+      await topbar.getByRole("button", { name: /Open settings for/ }).click();
+      await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
+      assert.equal(new URL(page.url()).searchParams.get("view"), "settings");
+      await page.reload();
+      await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
+      await page.goBack();
+      await heading("Overview").waitFor();
+      await page.goForward();
+      await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
+      await page.goto(role === "admin" ? "/?view=practice" : "/?view=admin-users");
+      await heading("Overview").waitFor();
+      await page.waitForURL("/?view=dashboard");
+
+      const overviewRequests = {
+        admin: {
+          url: "**/api/admin/overview",
+          loading: "Loading administration overview",
+          error: "Administration overview unavailable",
+          content: ".dash-stats",
+        },
+        instructor: {
+          url: "**/api/dashboard/instructor-review",
+          loading: "Loading classroom overview",
+          error: "Classroom overview unavailable",
+          content: ".dash-stats",
+        },
+        parent: {
+          url: "**/api/consent-links?kind=parent",
+          loading: "Loading family connections",
+          error: "Family connections unavailable",
+          content: ".family-overview-metrics",
+        },
+        center: {
+          url: "**/api/consent-links?kind=center",
+          loading: "Loading your center records",
+          error: "Learning center records unavailable",
+          content: ".role-operation-metrics",
+        },
+      };
+      if (overviewRequests[role]) {
+        const { url, loading, error, content } = overviewRequests[role];
+        let releaseFailure;
+        const failure = new Promise(resolve => { releaseFailure = resolve; });
+        await page.route(url, async route => {
+          await failure;
+          await route.fulfill({ status: 503, json: { error: "Temporarily unavailable" } });
+        }, { times: 1 });
+        try {
+          await page.reload();
+          const loadingStatus = main.getByRole("status").filter({ hasText: loading });
+          await loadingStatus.waitFor();
+          assert.equal(await main.locator(content).count(), 0);
+          releaseFailure();
+          const errorStatus = main.getByRole("alert").filter({ hasText: error });
+          await errorStatus.waitFor();
+          const received = page.waitForResponse(response =>
+            response.ok() && response.url().endsWith(url.slice(2)),
+          );
+          await main.getByRole("button", { name: "Retry", exact: true }).click();
+          await received;
+          await errorStatus.waitFor({ state: "hidden" });
+          await loadingStatus.waitFor({ state: "hidden" });
+          if (role !== "parent") await main.locator(content).first().waitFor();
+        } finally {
+          releaseFailure();
+          await page.unroute(url);
+        }
+      }
+
       const entries = await nav.locator(".nav-btn").allTextContents();
       const expected = {
-        student: 24,
+        student: 23,
         instructor: 13,
-        parent: 9,
-        center: 10,
-        admin: 16,
+        parent: 8,
+        center: 9,
+        admin: 15,
       };
       assert.equal(entries.length, expected[role], role);
       await topbar.getByRole("button", { name: "Collapse navigation" }).click();
@@ -181,6 +272,14 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
             .waitFor();
           if (device === "mobile" && theme === "light") {
             await openDrawer(page);
+            assert.equal(await sidebar.getAttribute("aria-modal"), "true");
+            assert.equal(await page.locator(".role-layout .main").getAttribute("inert"), "");
+            const close = sidebar.getByRole("button", { name: "Close menu" });
+            await page.waitForFunction(() => document.activeElement?.classList.contains("sidebar-close"));
+            await close.press("Shift+Tab");
+            assert.equal(await sidebar.getByRole("button", { name: "Sign out" }).evaluate(node => node === document.activeElement), true);
+            await page.keyboard.press("Tab");
+            assert.equal(await close.evaluate(node => node === document.activeElement), true);
             const group = nav.locator(".nav-group").first();
             const widths = await group.evaluate((element) => ({
               group: element.clientWidth,
@@ -197,6 +296,7 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
               .getByRole("button", { name: "Close menu" })
               .press("Escape");
             await sidebar.waitFor({ state: "hidden" });
+            await page.waitForFunction(() => document.activeElement.id === "workspace-mobile-toggle");
           }
           for (const entry of entries) {
             const label = entry.trim();
@@ -219,6 +319,7 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
               await main.locator(".directory-panel[aria-busy=false]").waitFor();
               await capture(page, `${role}-classrooms-${device}-${theme}`);
             }
+            if (label === "Overview") await capture(page, `${role}-overview-${device}-${theme}`);
             if (
               role === "student" &&
               label === "Mistake-to-Mastery" &&
@@ -276,8 +377,15 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
         await page.keyboard.press("Control+k");
         await search.fill("question bank");
         await search.press("Enter");
-        await main.getByRole("button", { name: "Math", exact: true }).click();
-        await main.getByLabel("Difficulty:").selectOption("hard");
+        await main.getByRole("button", { name: /^Math / }).click();
+        assert.equal(await main.locator("[data-question-id]").count(), 0);
+        await main.getByRole("button", { name: /^Problem Solving & Data Analysis / }).click();
+        await main.getByLabel("Difficulty").selectOption("hard");
+        await main.getByLabel("Skill", { exact: true }).selectOption("probability");
+        await main.getByRole("searchbox", { name: "Search question bank" }).fill("exactly one is square");
+        await main.getByText(/What is the probability exactly one is square/).waitFor();
+        await main.getByRole("button", { name: "Reveal answer & explanation" }).click();
+        await main.getByText(/Either tile can be square/).waitFor();
         await main
           .getByRole("button", { name: "Practice with these filters" })
           .click();
@@ -291,6 +399,87 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
             .getByRole("button", { name: "Hard", exact: true })
             .evaluate((button) => button.classList.contains("selected")),
         );
+        assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");
+      }
+      const openFromSearch = async (label) => {
+        await page.keyboard.press("Control+k");
+        await search.fill(label);
+        await search.press("Enter");
+      };
+      if (role === "student") {
+        // A delayed question request from a departed view must not start a drill.
+        const questionRequest = "**/api/questions?**";
+        let releaseQuestions;
+        const release = new Promise(resolve => { releaseQuestions = resolve; });
+        await page.route(questionRequest, async (route) => {
+          await release;
+          await route.continue();
+        }, { times: 1 });
+        try {
+          const started = page.waitForRequest(request =>
+            new URL(request.url()).pathname === "/api/questions",
+          );
+          await main.getByRole("button", { name: "Start practice session" }).click();
+          await started;
+          await openFromSearch("Overview");
+          await heading("Overview").waitFor();
+          await page.goBack();
+          await heading("Practice").waitFor();
+          const received = page.waitForResponse(response =>
+            new URL(response.url()).pathname === "/api/questions",
+          );
+          releaseQuestions();
+          assert.equal((await received).status(), 200);
+          await main.getByRole("button", { name: "Start practice session" }).waitFor();
+        } finally {
+          releaseQuestions();
+          await page.unroute(questionRequest);
+        }
+        await openFromSearch("Overview");
+        await main.getByRole("button", { name: "View suggested session" }).click();
+        await main.getByRole("heading", { name: "Your personalized 60-minute plan" }).waitFor();
+        await main.getByRole("button", { name: "Add to checklist" }).first().waitFor();
+        await openFromSearch("Score Progress");
+        await main.getByRole("button", { name: "Log a test", exact: true }).click();
+        await main.getByLabel("Reading & Writing (200–800)", { exact: true }).waitFor();
+      }
+      if (role === "student") {
+        await openFromSearch("Lessons");
+        await main.getByRole("searchbox", { name: "Search lessons" }).fill("Conditional probability");
+        await main.getByRole("button", { name: "Conditional probability", exact: true }).click();
+        await main.getByRole("heading", { name: "Conditional probability", exact: true }).waitFor();
+        await main.getByRole("button", { name: "Practice this skill" }).click();
+        assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");
+      }
+      if (role === "instructor") {
+        await openFromSearch("Lesson Materials");
+        await main.locator(".classroom-files").waitFor();
+        await openFromSearch("Messages");
+        await main.getByRole("heading", { name: "Private student messages" }).waitFor();
+      }
+      if (role === "parent") {
+        await openFromSearch("connection requests");
+        await main.getByLabel("Student's SAT Studio email").waitFor();
+      }
+      if (role === "admin") {
+        await openFromSearch("User Management");
+        for (const currentRole of ["parent", "center"]) {
+          await main.getByLabel("Registered email").fill(currentRole + "@example.test");
+          await main.getByRole("button", { name: "Find user" }).click();
+          await main.locator("#admin-user-role option:checked", { hasText: currentRole === "parent" ? "Parent" : "Learning center" }).waitFor({ state: "attached" });
+          assert.equal(await main.getByLabel("Account role").inputValue(), currentRole);
+        }
+        await main.getByRole("button", { name: "Review staff requests" }).click();
+        await main.getByRole("region", { name: "Pending staff approvals" }).waitFor();
+        await openFromSearch("Platform Analytics");
+        const refresh = main.getByRole("button", { name: "Refresh", exact: true });
+        await main.getByRole("heading", { name: "Platform overview" }).waitFor();
+        assert.equal(await refresh.count(), 1);
+        await Promise.all([
+          page.waitForResponse((response) =>
+            new URL(response.url()).pathname === "/api/admin/analytics" && response.ok()),
+          refresh.click(),
+        ]);
       }
       await context.close();
     }

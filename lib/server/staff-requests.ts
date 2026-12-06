@@ -55,27 +55,46 @@ export type PendingStaffRequest={
   requestId?:string;
   requestedRole:RequestedStaffRole;requestedAt:string;
 };
-/** Bounded review queue for the beta; does not expose private study data. */
-export async function listPendingStaffRequests(canManageAdmins:boolean){
-  const shards=await Promise.all(ACCOUNT_INDEX_BUCKETS.map(bucket=>kvGet<AccountIndexEntry[]>(indexKey(bucket))));
-  const refs=shards.flatMap(shard=>shard??[])
-    .sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
-  // An indexed beta queue: process a bounded number of IDs, report truncation.
-  const inspected=refs.slice(0,250);
-  const candidates=await Promise.all(inspected.map(async({id})=>{
-    const request=await readStaffRequest(id);
-    if(!request||request.status!=="pending"||
-      (request.role==="admin"&&!canManageAdmins))return null;
-    const account=await kvGet<Account>("user:"+id);
-    if(!account)return null;
-    const currentRole=await resolvedAccountRole(account);
-    if(currentRole===request.role||currentRole==="admin")return null;
-    return {id,email:account.email,name:account.name,currentRole,
-      requestId:request.requestId,
-      requestedRole:request.role,requestedAt:request.requestedAt} satisfies PendingStaffRequest;
-  }));
-  const pending=candidates.flatMap(record=>record===null?[]:[record])
-    .sort((a,b)=>b.requestedAt.localeCompare(a.requestedAt));
-  return {requests:pending.slice(0,25),hasMore:pending.length>25||refs.length>250,
-    note:"Pending requests are shown only to authorized administrators. Only the primary admin can approve administrator access."};
+/** Recheck each request and its current account role on every queue read. */
+async function pendingStaffRequest(id: string, canManageAdmins: boolean) {
+  const request = await readStaffRequest(id);
+  if (!request || request.status !== "pending" ||
+      (request.role === "admin" && !canManageAdmins)) return null;
+  const account = await kvGet<Account>("user:" + id);
+  if (!account) return null;
+  const currentRole = await resolvedAccountRole(account);
+  if (currentRole === request.role || currentRole === "admin") return null;
+  return {
+    id, email: account.email, name: account.name, currentRole,
+    requestId: request.requestId, requestedRole: request.role, requestedAt: request.requestedAt,
+  } satisfies PendingStaffRequest;
+}
+
+const PAGE_SIZE = 25;
+const SCAN_LIMIT = 250;
+
+export async function listPendingStaffRequests(canManageAdmins: boolean, offset = 0) {
+  const shards = await Promise.all(
+    ACCOUNT_INDEX_BUCKETS.map(bucket => kvGet<AccountIndexEntry[]>(indexKey(bucket))),
+  );
+  const refs = shards.flatMap(shard => shard ?? [])
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+  const requests: PendingStaffRequest[] = [];
+  const end = Math.min(refs.length, offset + SCAN_LIMIT);
+  let position = offset;
+  while (position < end && requests.length < PAGE_SIZE) {
+    // Size each batch to the remaining slots so no eligible records are skipped.
+    const next = Math.min(end, position + PAGE_SIZE - requests.length);
+    const candidates = await Promise.all(
+      refs.slice(position, next).map(({ id }) => pendingStaffRequest(id, canManageAdmins)),
+    );
+    for (const candidate of candidates) if (candidate) requests.push(candidate);
+    position = next;
+  }
+  return {
+    requests,
+    hasMore: position < refs.length,
+    nextOffset: position < refs.length ? position : null,
+    note: "Only the primary administrator can approve administrator access.",
+  };
 }

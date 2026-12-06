@@ -1,4 +1,5 @@
 "use client";
+import { satSkills } from "@/lib/domain/sat-skills";
 import { SectionHeading, buttonIcon } from "@/components/ui/StudioUI";
 import { startSetup, type SectionChoice } from "@/features/studio/model";
 import { ReviewPanel } from "@/features/studio/ReviewPanel";
@@ -211,6 +212,7 @@ export function PracticeView({
                   ...p,
                   section: key as SectionChoice,
                   category: "all",
+                  skill: undefined,
                   freshOnly: false,
                 }))
               }
@@ -240,11 +242,21 @@ export function PracticeView({
             <button
               key={c}
               className={`filter-btn ${practice.category === c ? "selected" : ""}`}
-              onClick={() => setPractice((p) => ({ ...p, category: c, freshOnly: false }))}
+              onClick={() => setPractice((p) => ({ ...p, category: c, skill: undefined, freshOnly: false }))}
             >
               {c === "all" ? "All topics" : c}
             </button>
           ))}
+        </div>
+        <div className="field" style={{ maxWidth: 380 }}>
+          <label htmlFor="practice-skill">Skill</label>
+          <select id="practice-skill" value={practice.skill ?? "all"} onChange={event =>
+            setPractice(p => ({ ...p, skill: event.target.value, freshOnly: false }))}>
+            <option value="all">All skills</option>
+            {satSkills(practice.section, practice.category).map(skill =>
+              <option key={skill.id} value={skill.id}>{skill.label}</option>,
+            )}
+          </select>
         </div>
         <div className="hr" />
         <div className="card-title">

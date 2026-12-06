@@ -113,11 +113,12 @@ function shuffleByRandom<T>(items: readonly T[], random: () => number): T[] {
   return result;
 }
 
-function selectByDomainQuotas<T extends { id: string; category: string }>(
+function selectByDomainQuotas<T extends { id: string; category: string; difficulty?: string }>(
   bank: readonly T[],
   quotas: DomainQuotas,
   alreadyAssigned: readonly string[],
   random: () => number,
+  mixDifficulties = false,
 ): string[] {
   const excluded = new Set(alreadyAssigned);
   const selected: string[] = [];
@@ -128,7 +129,21 @@ function selectByDomainQuotas<T extends { id: string; category: string }>(
     );
     if (pool.length < count)
       throw Error(`Not enough questions in ${category} for a domain-balanced SAT module.`);
-    selected.push(...pool.slice(0, count).map((item) => item.id));
+    if (mixDifficulties) {
+      // Take a representative easy/medium/hard mix while leaving both ends
+      // of the difficulty range available for the second module.
+      const initial = [2, 1, 3].flatMap(rank =>
+        pool.filter(item => difficultyRank(item.difficulty) === rank)
+          .slice(0, Math.floor(count / 3)),
+      );
+      const used = new Set(initial.map(item => item.id));
+      const remaining = pool.filter(item => !used.has(item.id))
+        .sort((a, b) => Math.abs(difficultyRank(a.difficulty) - 2) -
+          Math.abs(difficultyRank(b.difficulty) - 2));
+      selected.push(...[...initial, ...remaining].slice(0, count).map(item => item.id));
+    } else {
+      selected.push(...pool.slice(0, count).map(item => item.id));
+    }
   }
   if (new Set(selected).size !== selected.length)
     throw Error("A domain-balanced module contains duplicate questions.");
@@ -214,9 +229,10 @@ export function createMixedExamQuestionSets(
 
   const rwPool = bank.filter((question) => question.section === "rw");
   const mathPool = bank.filter((question) => question.section === "math");
-  const rw1 = selectByDomainQuotas(rwPool, SAT_RW_MODULE_1_DOMAIN_QUOTAS, [], random);
+  const adaptive = format === "sat-adaptive";
+  const rw1 = selectByDomainQuotas(rwPool, SAT_RW_MODULE_1_DOMAIN_QUOTAS, [], random, adaptive);
   const mathChoice1 = selectByDomainQuotas(
-    mathPool, SAT_MATH_CHOICE_MODULE_1_DOMAIN_QUOTAS, [], random,
+    mathPool, SAT_MATH_CHOICE_MODULE_1_DOMAIN_QUOTAS, [], random, adaptive,
   );
   const mathNumeric1 = format === "sat-adaptive"
     ? selectInitialAdaptiveNumericQuestions(

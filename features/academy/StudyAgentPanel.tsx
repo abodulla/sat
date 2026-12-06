@@ -257,7 +257,6 @@ export function StudyAgentPanel({
         {mode !== "cloud" ? (
           <p className="notice" role="status">
             Sign in to a cloud account to use the AI agent with your saved progress.
-            The existing SAT Tutor remains available in local/demo mode.
           </p>
         ) : statusError ? (
           <p className="notice" role="alert">{statusError}</p>

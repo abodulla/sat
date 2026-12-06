@@ -318,6 +318,17 @@ export async function runCenterCompletionBrowser({
     await noOverflow(center, "Center management desktop");
 
     // The exported files must contain real scoped records from this classroom.
+    const deadlineResponse = await center.context().request.post(path, {
+      headers: { origin: base, "x-sat-request": "1" },
+      data: {
+        action: "event", eventAction: "create", title: "Shared practice deadline",
+        kind: "deadline", startsAt: new Date(Date.now() + 7200000).toISOString(),
+        expectedRevision: (await get(center, path)).classroom.revision,
+      },
+    });
+    assert.equal(deadlineResponse.status(), 200);
+    const deadline = await deadlineResponse.json();
+    assert.ok(deadline.classroom.events.some(event => event.title === "Shared practice deadline"));
     await navigate(center, "Calendar");
     await center
       .getByRole("heading", { name: "Shared classroom calendar", exact: true })
@@ -332,6 +343,17 @@ export async function runCenterCompletionBrowser({
     );
     assert.match(calendar, /BEGIN:VCALENDAR/);
     assert.match(calendar, /Managed SAT workshop/);
+    assert.match(calendar, /Shared practice deadline/);
+    await center.getByRole("combobox", { name: "Event type" }).selectOption("sessions");
+    await center.getByRole("heading", { name: "Teaching sessions", exact: true }).waitFor();
+    assert.equal(await center.getByText("Shared practice deadline", { exact: true }).count(), 0);
+    const sessions = await downloadText(
+      center,
+      center.getByRole("button", { name: "Export calendar", exact: true }),
+      "sat-studio-center-calendar.ics",
+    );
+    assert.match(sessions, /Managed SAT workshop/);
+    assert.doesNotMatch(sessions, /Shared practice deadline/);
     await navigate(center, "Reports");
     await center
       .getByRole("heading", { name: "Classroom activity report", exact: true })

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { Page } from "@/features/studio/model";
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { HelpCenter } from "@/features/help/HelpCenter";
 import { CloudRecoveryBanner } from "@/features/studio/CloudRecoveryBanner";
 import { CalendarPanel } from "@/features/study/CalendarPanel";
@@ -22,7 +23,6 @@ import { ParentWorkspace } from "@/features/parent/ParentWorkspace";
 import { CenterWorkspace } from "@/features/center/CenterWorkspace";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import { AddTestView } from "@/features/studio/views/AddTestView";
-import { CalculatorView } from "@/features/studio/views/CalculatorView";
 import { ClassroomsView } from "@/features/studio/views/ClassroomsView";
 import { DailyView } from "@/features/studio/views/DailyView";
 import { HistoryView } from "@/features/studio/views/HistoryView";
@@ -77,41 +77,24 @@ export function WorkspacePageContent({
   return (
     <main id="workspace-main-content" className="content" tabIndex={-1}>
       {accountRole === "student" && controller.examHistoryError && (
-        <section className="card" role="alert" aria-label="Saved exam history needs attention">
-          <strong>Some saved exam history could not be loaded</strong>
-          <p className="muted">{controller.examHistoryError} Recent workspace results are still available.</p>
-          <button className="btn secondary" type="button" onClick={controller.retryExamHistory}>Retry exam history</button>
-        </section>
+        <StudioError
+          title="Some saved exam history could not be loaded"
+          message={`${controller.examHistoryError} Recent workspace results are still available.`}
+          onRetry={controller.retryExamHistory}
+          retryLabel="Retry exam history"
+        />
       )}
       {accountRole === "student" && controller.examHistoryLoading && (
-        <p className="muted" role="status">Loading saved exam history and learning progress…</p>
+        <StudioLoading>Loading saved exam history and learning progress…</StudioLoading>
       )}
       {mode === "cloud" && cloudSaveError && !cloudConflict && (
-        <section
-          className="card"
-          role="alert"
-          aria-label="Cloud save failure"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 14,
-            flexWrap: "wrap",
-          }}
-        >
-          <div>
-            <strong>Saved work needs attention</strong>
-            <p className="muted">{cloudSaveError}</p>
-          </div>
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={saving}
-            onClick={() => void retryCloudSave()}
-          >
-            {saving ? "Syncing…" : "Retry cloud sync"}
-          </button>
-        </section>
+        <StudioError
+          title="Saved work needs attention"
+          message={cloudSaveError}
+          onRetry={() => void retryCloudSave()}
+          retryLabel={saving ? "Syncing…" : "Retry cloud sync"}
+          busy={saving}
+        />
       )}
       {cloudConflict && (
         <CloudRecoveryBanner
@@ -150,15 +133,12 @@ export function WorkspacePageContent({
         ))}
 
       {/* ADMINISTRATOR WORKSPACE */}
-      {accountRole === "admin" && page === "admin-users" && <AdminUsersPanel />}
+      {accountRole === "admin" && page === "admin-users" && <AdminUsersPanel onOpenApprovals={() => navigate("admin-approvals")} />}
       {accountRole === "admin" && page === "admin-roles" && (
         <AdminOperationsPage screen="roles" />
       )}
       {accountRole === "admin" && page === "admin-approvals" && (
         <AdminOperationsPage screen="approvals" />
-      )}
-      {accountRole === "admin" && page === "admin-admin-approvals" && (
-        <AdminOperationsPage screen="admin-approvals" />
       )}
       {accountRole === "admin" && page === "admin-centers" && (
         <AdminOperationsPage screen="centers" />
@@ -253,14 +233,6 @@ export function WorkspacePageContent({
           onToast={controller.showToast}
         />
       )}
-      {accountRole === "parent" && page === "parent-requests" && (
-        <ParentWorkspace
-          screen="requests"
-          name={controller.accountName}
-          navigate={navigate}
-          onToast={controller.showToast}
-        />
-      )}
 
       {/* LEARNING CENTER WORKSPACE */}
       {accountRole === "center" && page === "center-instructors" && (
@@ -298,14 +270,6 @@ export function WorkspacePageContent({
       {accountRole === "center" && page === "center-calendar" && (
         <CenterWorkspace
           screen="calendar"
-          name={controller.accountName}
-          navigate={navigate}
-          onToast={controller.showToast}
-        />
-      )}
-      {accountRole === "center" && page === "center-sessions" && (
-        <CenterWorkspace
-          screen="sessions"
           name={controller.accountName}
           navigate={navigate}
           onToast={controller.showToast}
@@ -365,6 +329,7 @@ export function WorkspacePageContent({
       )}
       {page === "question-bank" && (
         <QuestionBankView
+          data={data}
           savedQuestionIds={data.bookmarks?.map((b) => b.question.id)}
           onBookmark={controller.saveBookmark}
           onFocusPractice={controller.focusPractice}
@@ -393,7 +358,6 @@ export function WorkspacePageContent({
           onFocus={controller.focusPractice}
         />
       )}
-      {page === "calculator" && <CalculatorView />}
       {page === "settings" && <SettingsView {...viewProps} />}
       {page === "calendar" && (
         <CalendarPanel

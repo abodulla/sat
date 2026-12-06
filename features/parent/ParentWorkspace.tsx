@@ -1,4 +1,6 @@
 "use client";
+
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -22,8 +24,7 @@ type ParentScreen =
   | "progress"
   | "calendar"
   | "assignments"
-  | "notifications"
-  | "requests";
+  | "notifications";
 const TITLE: Record<ParentScreen, string> = {
   overview: "Your family overview",
   children: "My Children",
@@ -31,7 +32,6 @@ const TITLE: Record<ParentScreen, string> = {
   calendar: "Study Calendar",
   assignments: "Assignment Overview",
   notifications: "Family Notifications",
-  requests: "Connection Requests",
 };
 export function ParentWorkspace({
   screen,
@@ -44,7 +44,7 @@ export function ParentWorkspace({
   navigate: (page: Page) => void;
   onToast: (message: string, error?: boolean) => void;
 }) {
-  const { links, loading, error, busy, refresh, mutate } = useConsentLinks(
+  const { links, loading, loadFailed, error, busy, refresh, mutate } = useConsentLinks(
     "parent",
     onToast,
   );
@@ -99,8 +99,6 @@ export function ParentWorkspace({
                     "Review classroom assignments the selected learner has agreed to share separately.",
                   notifications:
                     "Stay informed about connection requests, approvals and family workspace updates.",
-                  requests:
-                    "Review and resend pending connection requests, withdraw invitations and remove approved access.",
                 } satisfies Record<ParentScreen, string>
               )[screen]
             }
@@ -117,32 +115,15 @@ export function ParentWorkspace({
       </header>
       {screen === "overview" && (
         <section className="family-greeting card">
-          <span className="role-operation-eyebrow">PARENT DASHBOARD</span>
           <h3>Welcome, {name || "SAT Studio parent"}</h3>
-          <p>
-            Connected students stay in control of what you can view. Begin by
-            sending a request to their registered email.
-          </p>
-          <button
-            className="btn primary"
-            type="button"
-            onClick={() => navigate("parent-children")}
-          >
-            Manage child connections <ArrowRight size={16} />
-          </button>
         </section>
       )}
       {error && (
-        <p className="dash-warning" role="alert">
-          {error}
-        </p>
+        <StudioError title={"Family connections" + (loadFailed ? " unavailable" : " couldn’t update")}
+          message={error} onRetry={loadFailed ? refresh : undefined} busy={busy || loading} />
       )}
-      {loading && (
-        <p className="card role-operation-status" role="status">
-          Loading family connections…
-        </p>
-      )}
-      {!loading &&
+      {loading && <StudioLoading>Loading family connections…</StudioLoading>}
+      {!loading && !loadFailed &&
         (screen === "overview" ||
           screen === "progress" ||
           screen === "calendar" ||
@@ -213,12 +194,6 @@ export function ParentWorkspace({
                       when this page loads.
                     </p>
                   </div>
-                  <button
-                    className="btn secondary"
-                    onClick={() => navigate("parent-progress")}
-                  >
-                    Explore progress <ArrowRight size={15} />
-                  </button>
                 </div>
                 <div className="family-stat-grid">
                   <div className="card">
@@ -415,7 +390,7 @@ export function ParentWorkspace({
             )}
           </>
         )}
-      {screen === "notifications" && !loading && (
+      {screen === "notifications" && !loading && !loadFailed && (
         <>
           <section className="card family-insight">
             <h3>
@@ -480,18 +455,18 @@ export function ParentWorkspace({
             <button
               type="button"
               className="btn secondary"
-              onClick={() => navigate("parent-requests")}
+              onClick={() => navigate("parent-children")}
             >
               Manage connection requests
             </button>
           </section>
         </>
       )}
-      {(screen === "children" || screen === "requests") && !loading && (
+      {screen === "children" && !loading && !loadFailed && (
         <>
           <section className="card family-link-form">
             <div>
-              <h3>Connect another student</h3>
+              <h3>Connect a student</h3>
               <p>
                 The student receives an in-app request, with an email
                 notification attempted when available. They must approve it; no

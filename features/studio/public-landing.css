@@ -3,19 +3,19 @@
  * dashboard and existing authentication UI remain unchanged.
  */
 .public-landing {
-  --public-background: #f5f7fc;
-  --public-surface: #ffffff;
-  --public-text: #14233e;
-  --public-muted: #6f7c94;
-  --public-line: #e5e9f2;
-  --public-navy: #263b65;
-  --public-blue: #536ef7;
+  --public-background: var(--studio-canvas);
+  --public-surface: var(--studio-surface);
+  --public-text: var(--studio-ink);
+  --public-muted: var(--studio-muted);
+  --public-line: var(--studio-border);
+  --public-navy: var(--studio-midnight);
+  --public-blue: var(--studio-accent);
 
   min-height: 100vh;
   background: var(--public-background);
   color: var(--public-text);
   color-scheme: light;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--studio-font);
 }
 
 .public-landing * {
@@ -321,7 +321,7 @@
 .public-section__lead {
   display: flex;
   justify-content: space-between;
-  align-items: end;
+  align-items: flex-end;
   gap: 24px;
   margin-bottom: 27px;
 }
@@ -352,7 +352,7 @@
   min-height: 164px;
   display: flex;
   flex-direction: column;
-  align-items: start;
+  align-items: flex-start;
   gap: 8px;
   padding: 20px;
   border: 1px solid var(--public-line);
@@ -518,7 +518,7 @@
 
   .public-section__lead,
   .public-end {
-    align-items: start;
+    align-items: flex-start;
     flex-direction: column;
   }
 }
@@ -567,7 +567,7 @@
   }
 
   .public-footer {
-    align-items: start;
+    align-items: flex-start;
     flex-direction: column;
   }
 }

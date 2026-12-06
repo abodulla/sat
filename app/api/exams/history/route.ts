@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import { examHistory } from "@/lib/server/exam-history";
 import { examCompletions } from "@/lib/server/exam-completions";
 import { normalizeExamData } from "@/lib/domain/mock-exams";
@@ -12,6 +12,8 @@ export async function GET(req: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to review saved exams.", 401);
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
     if (user.role !== "student") return fail("Student access required.", 403);
     await examCompletions.recover(user.id);
     const cursor = req.nextUrl.searchParams.get("cursor") ?? undefined;
@@ -30,6 +32,8 @@ export async function POST(req: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to import saved exams.", 401);
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
     if (user.role !== "student") return fail("Student access required.", 403);
     const input = await body(req, 2 * 1024 * 1024);
     if (!Array.isArray(input.records) || input.records.length > 50)

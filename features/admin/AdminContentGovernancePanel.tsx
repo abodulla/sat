@@ -22,6 +22,12 @@ type GovernanceReport = {
     status: "healthy" | "review-required";
     checks: string[];
   };
+  active: {
+    choiceQuestions: number;
+    numericQuestions: number;
+    legacyChoiceQuestions: number;
+    skillsWithPractice: number;
+  };
   limitations: string[];
 };
 
@@ -81,6 +87,15 @@ export function AdminContentGovernancePanel() {
               <div><span>Math</span><strong>{summary.sections.math}</strong></div>
               <div><span>Structural issues</span><strong>{integrityIssues}</strong></div>
             </div>
+
+            {report?.active && (
+              <div className="role-operation-metrics" style={{ marginTop: 12 }}>
+                <div><span>Active multiple-choice</span><strong>{report.active.choiceQuestions}</strong></div>
+                <div><span>Active numeric-entry</span><strong>{report.active.numericQuestions}</strong></div>
+                <div><span>Skills with practice</span><strong>{report.active.skillsWithPractice}</strong></div>
+                <div><span>Legacy choices retained</span><strong>{report.active.legacyChoiceQuestions}</strong></div>
+              </div>
+            )}
 
             <div className="role-operation-metrics" style={{ marginTop: 12 }}>
               <div><span>Questions with source declarations</span><strong>{summary.rights.documented}</strong></div>

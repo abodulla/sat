@@ -9,6 +9,7 @@ export function useConsentLinks(kind: ConsentKind, onToast: Toast) {
   const [links, setLinks] = useState<ConsentLink[]>([]);
   const [view, setView] = useState<ConsentResponse["view"]>("outgoing");
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const mutationPending = useRef(false);
@@ -31,24 +32,27 @@ export function useConsentLinks(kind: ConsentKind, onToast: Toast) {
     // Background permission checks must not unmount open forms and discard drafts.
     setLoading(loadedKind.current !== kind);
     setError("");
-    void request<ConsentResponse>("/api/consent-links?kind=" + kind)
+    void request<ConsentResponse>("/api/consent-links?kind=" + kind, "GET", undefined, { timeoutMs: 15_000 })
       .then((result) => {
         if (mounted) {
+          loadedKind.current = kind;
+          setLoadFailed(false);
           setLinks(result.links);
           setView(result.view);
         }
       })
       .catch((err) => {
         if (mounted) {
+          loadedKind.current = null;
+          setLoadFailed(true);
           setLinks([]);
           setError(
-            err instanceof Error ? err.message : "Connections unavailable.",
+            err instanceof Error && err.name !== "TimeoutError" ? err.message : "Connections took too long to load. Try again.",
           );
         }
       })
       .finally(() => {
         if (mounted) {
-          loadedKind.current = kind;
           setLoading(false);
         }
       });
@@ -85,5 +89,5 @@ export function useConsentLinks(kind: ConsentKind, onToast: Toast) {
       setBusy(false);
     }
   }
-  return { links, view, loading, error, busy, refresh, mutate };
+  return { links, view, loading, loadFailed, error, busy, refresh, mutate };
 }

@@ -7,6 +7,7 @@ import {
   navigationForRole,
   searchNavigation,
   mayOpenPage,
+  workspacePageFromUrl,
 } from "../features/studio/navigation.ts";
 
 test("navigation has unique routes, grouped labels and destination titles", () => {
@@ -51,7 +52,7 @@ test("independent role dashboards use SAT-only menus", () => {
   assert.equal(groupFor("mistakes"), "MY PROGRESS");
   assert.equal(groupFor("student-assignments"), "MY CLASSROOM");
   assert.equal(groupFor("insights"), "MY PROGRESS");
-  assert.equal(groupFor("calculator"), "PERSONAL");
+  assert.ok(!ids("student").some((id: string) => id === "calculator"));
   assert.ok(
     !ids("student").some((id) =>
       ["choose-exam", "est-i", "act", "admin-users"].includes(id),
@@ -63,7 +64,6 @@ test("independent role dashboards use SAT-only menus", () => {
     "admin-users",
     "admin-roles",
     "admin-approvals",
-    "admin-admin-approvals",
     "admin-centers",
     "admin-classrooms",
     "admin-content",
@@ -133,7 +133,6 @@ test("parent and center navigation remains isolated and useful", () => {
     "parent-calendar",
     "parent-assignments",
     "parent-notifications",
-    "parent-requests",
     "billing",
     "settings",
   ]);
@@ -144,7 +143,6 @@ test("parent and center navigation remains isolated and useful", () => {
     "center-classrooms",
     "center-performance",
     "center-calendar",
-    "center-sessions",
     "center-reports",
     "center-notifications",
     "settings",
@@ -160,7 +158,7 @@ test("parent and center navigation remains isolated and useful", () => {
 });
 
 test("command palette filters labels and aliases predictably", () => {
-  assert.ok(searchNavigation("math").some((item) => item.id === "calculator"));
+  assert.ok(!searchNavigation("math").map((item): string => item.id).includes("calculator"));
   assert.ok(searchNavigation("grammar").some((item) => item.id === "concepts"));
   assert.ok(searchNavigation("EXAMS").some((item) => item.id === "exams"));
   assert.ok(
@@ -275,7 +273,7 @@ test("every administrator-only destination is exclusive to administrator account
     .flatMap((group) => group.items.map((item) => item.id))
     .filter((page) => page.startsWith("admin-"));
 
-  assert.equal(adminOnlyPages.length, 14);
+  assert.equal(adminOnlyPages.length, 13);
   for (const page of adminOnlyPages) {
     assert.equal(mayOpenPage("admin", page), true, `Administrator must access ${page}`);
     for (const role of roles) {
@@ -290,4 +288,20 @@ test("every administrator-only destination is exclusive to administrator account
       );
     }
   }
+});
+
+
+test("workspace URLs respect account roles and explicit views override payment returns", () => {
+  const read = (query: string, role: Parameters<typeof workspacePageFromUrl>[1]) =>
+    workspacePageFromUrl(new URLSearchParams(query), role);
+  assert.equal(read("view=daily", "student"), "daily");
+  assert.equal(read("view=help", "center"), "help");
+  assert.equal(read("view=constructor", "admin"), "dashboard");
+  assert.equal(read("view=admin-users", "parent"), "dashboard");
+  assert.equal(mayOpenPage(null, "help"), false);
+  const order = "billingOrder=sat_" + "a".repeat(40);
+  assert.equal(read(order, "parent"), "billing");
+  assert.equal(read(order, "student"), "billing");
+  assert.equal(read(order, "instructor"), "dashboard");
+  assert.equal(read(order + "&view=dashboard", "student"), "dashboard");
 });

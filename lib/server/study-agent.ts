@@ -1,6 +1,6 @@
 import "server-only";
 import type { Data } from "../domain/types.ts";
-import { questions } from "../questions";
+import { activeQuestions, questions } from "../questions";
 import { kvGet } from "./storage";
 import { proposeAgentPractice } from "../domain/agent-practice.ts";
 import { buildAdaptiveLearningPath } from "../domain/agent-learning-path.ts";
@@ -306,7 +306,7 @@ function toolsForUser(workspace: Data, userId: string): AgentToolExecutor {
         const availability = AGENT_CATEGORIES.filter(name => name !== "General")
           .map(category => ({
             category,
-            available: questions.filter(item => item.category === category).length,
+            available: activeQuestions.filter(item => item.category === category).length,
           }));
         return {
           summary: "Checked original practice question availability by skill",

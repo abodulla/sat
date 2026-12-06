@@ -1,6 +1,7 @@
 import type { ActiveMockExam, MockExamResult } from "./exam-types.ts";
 import type { VocabularyCard } from "./vocabulary.ts";
 import type { ConceptProgress } from "./concepts.ts";
+import type { SatSkill } from "./sat-skills.ts";
 export const RW_CATEGORIES = [
   "Craft & Structure",
   "Information & Ideas",
@@ -17,9 +18,14 @@ export type Section = "rw" | "math";
 export type Category =
   (typeof RW_CATEGORIES)[number] | (typeof MATH_CATEGORIES)[number];
 export interface Question {
+  /** Retired items remain available to grade and review previously assigned work. */
+  retired?: boolean;
   id: string;
   section: Section;
   category: Category;
+  skill?: SatSkill;
+  rights?: "original" | "authorized";
+  source?: string;
   difficulty: string;
   passage: string;
   prompt: string;
@@ -96,6 +102,7 @@ export interface Bookmark {
 export interface Data {
   mistakeReasons?: Record<string, import("./mistakes.ts").MistakeReason>;
   name: string;
+  studentProfile?: import("./account-profile.ts").StudentProfile;
   target: number;
   tests: TestRecord[];
   practices: PracticeRecord[];

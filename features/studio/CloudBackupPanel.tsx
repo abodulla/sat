@@ -9,6 +9,7 @@ type BackupSummary={date:string;savedAt:string;revision:string};
 type BackupDetail=BackupSummary & {data:Data};
 type Props={
   data:Data;
+  accountId:string;
   onRestore:(date:string,expectedBackupRevision:string)=>Promise<void>;
   restoring:boolean;
   restoreBlocked:boolean;
@@ -18,7 +19,7 @@ type Props={
  * Account ownership and revision concurrency are enforced again by the API.
  */
 export function CloudBackupPanel({
-  data,onRestore,restoring,restoreBlocked,
+  data,accountId,onRestore,restoring,restoreBlocked,
 }:Props){
   const [items,setItems]=useState<BackupSummary[]>([]);
   const [loading,setLoading]=useState(true);
@@ -31,7 +32,7 @@ export function CloudBackupPanel({
 
   async function readSnapshot(date:string):Promise<BackupDetail>{
     const response=await fetch("/api/workspace/backups?date="+encodeURIComponent(date),{
-      cache:"no-store",headers:{"X-SAT-Request":"1"},
+      cache:"no-store",headers:{"X-SAT-Request":"1","X-SAT-Account":accountId},
     });
     const payload=await response.json() as {backup?:BackupDetail;error?:string};
     if(!response.ok||!payload.backup?.data||payload.backup.date!==date)
@@ -43,7 +44,7 @@ export function CloudBackupPanel({
     setLoading(true);setError("");
     try{
       const response=await fetch("/api/workspace/backups",{
-        cache:"no-store",signal,headers:{"X-SAT-Request":"1"},
+        cache:"no-store",signal,headers:{"X-SAT-Request":"1","X-SAT-Account":accountId},
       });
       const result=await response.json() as {backups?:BackupSummary[];error?:string};
       if(!response.ok)throw Error(result.error??"Account snapshots are unavailable.");

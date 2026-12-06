@@ -1,7 +1,6 @@
 import {
   BookMarked,
   BookOpen,
-  Calculator,
   CalendarDays,
   Bookmark,
   Languages,
@@ -38,7 +37,6 @@ import {
   Database,
   FileSpreadsheet,
   Layers,
-  ShieldAlert,
   CreditCard,
   Gift,
   CircleHelp,
@@ -46,6 +44,7 @@ import {
 } from "lucide-react";
 import type { Page } from "./model";
 import type { AccountRole } from "@/lib/roles";
+import { isBillingOrderId } from "../../lib/domain/billing.ts";
 
 export type ExamWorkspace = "sat";
 export type NavigationItem = {
@@ -201,12 +200,6 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         keywords: "alerts feedback updates notifications",
       },
       {
-        id: "calculator",
-        label: "Graphing Calculator",
-        icon: Calculator,
-        keywords: "math graphing calculator desmos",
-      },
-      {
         id: "student-parent-access",
         label: "Parent Connections",
         icon: HeartHandshake,
@@ -256,7 +249,6 @@ export const PAGE_LABELS: Record<Page, string> = {
   agent: "AI Study Agent",
   "student-notifications": "Notifications",
   "student-parent-access": "Parent Connections",
-  calculator: "Graphing Calculator",
   "add-test": "Record SAT Score",
   daily: "Today's Study Plan",
   settings: "Profile & Settings",
@@ -269,7 +261,7 @@ export const PAGE_LABELS: Record<Page, string> = {
   "instructor-gradebook": "Gradebook",
   "instructor-feedback": "Feedback",
   "instructor-analytics": "Class Analytics",
-  "instructor-lessons": "Lessons & Courses",
+  "instructor-lessons": "Lesson Materials",
   "instructor-calendar": "Sessions & Calendar",
   "instructor-messages": "Messages",
   "instructor-centers": "Center Invitations",
@@ -280,7 +272,6 @@ export const PAGE_LABELS: Record<Page, string> = {
   "parent-calendar": "Study Calendar",
   "parent-assignments": "Assignment Overview",
   "parent-notifications": "Notifications",
-  "parent-requests": "Connection Requests",
 
   // Center
   "center-instructors": "Instructors",
@@ -288,15 +279,13 @@ export const PAGE_LABELS: Record<Page, string> = {
   "center-classrooms": "Center Classrooms",
   "center-performance": "Center Performance",
   "center-calendar": "Calendar",
-  "center-sessions": "Sessions",
   "center-reports": "Reports",
   "center-notifications": "Notifications",
 
   // Admin
   "admin-users": "User Management",
-  "admin-roles": "Role Management",
-  "admin-approvals": "Instructor Approvals",
-  "admin-admin-approvals": "Admin Approvals",
+  "admin-roles": "Role Permissions",
+  "admin-approvals": "Staff Approvals",
   "admin-centers": "Learning Centers",
   "admin-classrooms": "Classroom Directory",
   "admin-content": "Content Governance",
@@ -334,21 +323,15 @@ export function navigationForRole(
           },
           {
             id: "admin-roles",
-            label: "Role Management",
+            label: "Role Permissions",
             icon: UserCheck,
             keywords: "roles permissions staff promotion",
           },
           {
             id: "admin-approvals",
-            label: "Instructor Approvals",
+            label: "Staff Approvals",
             icon: UserRoundCheck,
-            keywords: "approve instructors staff requests",
-          },
-          {
-            id: "admin-admin-approvals",
-            label: "Admin Approvals",
-            icon: ShieldAlert,
-            keywords: "approve administrators primary admin exclusive",
+            keywords: "instructor approvals admin approvals staff access requests",
           },
           {
             id: "admin-centers",
@@ -466,9 +449,9 @@ export function navigationForRole(
           },
           {
             id: "instructor-lessons",
-            label: "Lessons & Courses",
+            label: "Lesson Materials",
             icon: LibraryBig,
-            keywords: "lessons courses curriculum materials",
+            keywords: "lessons courses classroom materials upload download files",
           },
         ],
       },
@@ -545,7 +528,7 @@ export function navigationForRole(
             id: "parent-children",
             label: "My Children",
             icon: BookUser,
-            keywords: "link invitations approval children",
+            keywords: "link invitations approval children connection requests",
           },
           {
             id: "parent-progress",
@@ -570,12 +553,6 @@ export function navigationForRole(
             label: "Notifications",
             icon: Bell,
             keywords: "requests alerts status consent",
-          },
-          {
-            id: "parent-requests",
-            label: "Connection Requests",
-            icon: MessageSquare,
-            keywords: "inquiries approval status requests",
           },
           {
             id: "billing",
@@ -639,12 +616,6 @@ export function navigationForRole(
             keywords: "sessions lessons events timetable",
           },
           {
-            id: "center-sessions",
-            label: "Sessions",
-            icon: CalendarCheck,
-            keywords: "upcoming sessions classes coaching",
-          },
-          {
             id: "center-reports",
             label: "Reports",
             icon: FileSpreadsheet,
@@ -700,28 +671,25 @@ export function searchNavigation(
 
 /** Role menus improve discovery. The API still enforces every permission. */
 export function mayOpenPage(role: AccountRole | null, page: Page): boolean {
+  if (!role) return false;
   if (page === "help") return true;
-  if (role === "admin")
-    return navigationForRole("admin").some((group) =>
-      group.items.some((item) => item.id === page),
-    );
-  if (role === "instructor")
-    return navigationForRole("instructor").some((group) =>
-      group.items.some((item) => item.id === page),
-    );
-  if (role === "parent")
-    return navigationForRole("parent").some((group) =>
-      group.items.some((item) => item.id === page),
-    );
-  if (role === "center")
-    return navigationForRole("center").some((group) =>
-      group.items.some((item) => item.id === page),
-    );
-  return (
-    page === "add-test" ||
-    page === "daily" ||
-    navigationForRole("student").some((group) =>
-      group.items.some((item) => item.id === page),
-    )
+  if (page === "add-test" || page === "daily") return role === "student";
+  return navigationForRole(role).some((group) =>
+    group.items.some((item) => item.id === page),
   );
+}
+
+export function workspacePageFromUrl(
+  search: URLSearchParams,
+  role: AccountRole,
+): Page {
+  const view = search.get("view");
+  if (view !== null) {
+    const page = view as Page;
+    return mayOpenPage(role, page) ? page : "dashboard";
+  }
+  const orderId = search.get("billingOrder");
+  return mayOpenPage(role, "billing") && isBillingOrderId(orderId)
+    ? "billing"
+    : "dashboard";
 }

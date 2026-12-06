@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./design-tokens.css";
 import "./globals.css";
 import "./academy.css";
 import "@/features/study/study.css";
@@ -18,7 +19,7 @@ import "@/features/dashboard/hybrid-content.css";
 import "@/features/exams/hybrid-exam.css";
 import "@/features/studio/public-landing.css";
 import "@/features/marketing/public-pages.css";
-import "@/features/marketing/public-approved-layout.css";
+import "@/features/marketing/public-website.css";
 import "@/features/studio/hybrid-auth.css";
 import "@/features/workflows/hybrid-screens.css";
 import "@/features/workflows/hybrid-deep-states.css";
@@ -29,7 +30,9 @@ import "@/features/dashboard/student-layout-v3.css";
 import "@/features/exams/exam-catalog-v3.css";
 import "@/features/dashboard/instructor-professional.css";
 import "@/features/studio/workspace-refinement.css";
+import "@/features/studio/student-workspace.css";
 import "@/features/help/help.css";
+import "@/features/studio/studio-design.css";
 import "@/features/classrooms/teaching-workspace.css";
 
 export const metadata: Metadata = {

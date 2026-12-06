@@ -14,7 +14,7 @@ import { TeacherFeedbackPanel } from "./TeacherFeedbackPanel";
 import { ClassroomAnnouncements } from "./ClassroomAnnouncements";
 import { TeacherIntelligencePanel } from "./TeacherIntelligencePanel";
 import { ClassroomCalendar } from "./ClassroomCalendar";
-import { RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
+import { ClassroomFiles } from "./ClassroomFiles";
 import type { ClassroomSection, RoomDetail, RoomSummary } from "./types";
 import { ClassroomMessagesPanel } from "./ClassroomMessagesPanel";
 import { ClassroomRubrics } from "./ClassroomRubrics";
@@ -72,12 +72,12 @@ const COPY: Record<
   },
   analytics: {
     title: "Class Analytics",
-    intro: "Explore accuracy and skill patterns in submitted work.",
+    intro: "Review scores and skill patterns from submitted assignments.",
     section: "analytics",
   },
   lessons: {
-    title: "Lessons & Courses",
-    intro: "Use the SAT domain lists to plan the next lesson for your class.",
+    title: "Lesson Materials",
+    intro: "Share lesson files with the students enrolled in this classroom.",
     section: "resources",
   },
   calendar: {
@@ -258,9 +258,6 @@ export function ClassroomWorkspacePage({
     <div className="role-operation-page">
       <header className="role-operation-header">
         <div>
-          <span className="role-operation-eyebrow">
-            {owner ? "Instructor workspace" : "Student workspace"}
-          </span>
           <h2>{copy.title}</h2>
           <p>{copy.intro}</p>
         </div>
@@ -697,8 +694,15 @@ export function ClassroomWorkspacePage({
           )}
           {screen === "lessons" && owner && (
             <>
+              <ClassroomFiles
+                key={room.id}
+                roomId={room.id}
+                files={room.files ?? []}
+                isOwner={owner}
+                onRefresh={refreshRoom}
+                onToast={onToast}
+              />
               <div className="role-operation-section-head">
-                <h3>Curriculum domains</h3>
                 <button
                   className="btn primary"
                   type="button"
@@ -706,21 +710,6 @@ export function ClassroomWorkspacePage({
                 >
                   Create assignment <ArrowRight size={16} />
                 </button>
-              </div>
-              <div className="lesson-domains">
-                {[
-                  { title: "Reading & Writing", domains: RW_CATEGORIES },
-                  { title: "Math", domains: MATH_CATEGORIES },
-                ].map((group) => (
-                  <section className="card" key={group.title}>
-                    <h3>{group.title}</h3>
-                    <ul>
-                      {group.domains.map((domain) => (
-                        <li key={domain}>{domain}</li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
               </div>
             </>
           )}

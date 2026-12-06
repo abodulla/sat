@@ -1,4 +1,6 @@
 "use client";
+
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -25,7 +27,6 @@ type CenterScreen =
   | "classrooms"
   | "performance"
   | "calendar"
-  | "sessions"
   | "reports"
   | "notifications";
 const LABELS: Record<CenterScreen, string> = {
@@ -35,7 +36,6 @@ const LABELS: Record<CenterScreen, string> = {
   classrooms: "Center Classrooms",
   performance: "Center Performance",
   calendar: "Center Calendar",
-  sessions: "Teaching Sessions",
   reports: "Center Reports",
   notifications: "Notifications",
 };
@@ -61,7 +61,7 @@ export function CenterWorkspace({
   navigate: (page: Page) => void;
   onToast: (message: string, error?: boolean) => void;
 }) {
-  const { links, loading, error, busy, refresh, mutate } = useConsentLinks(
+  const { links, loading, loadFailed, error, busy, refresh, mutate } = useConsentLinks(
     "center",
     onToast,
   );
@@ -124,8 +124,6 @@ export function CenterWorkspace({
                     "See observed teaching activity without exposing student identities or private grades.",
                   calendar:
                     "Review scheduled teaching dates and events from classrooms shared with your center.",
-                  sessions:
-                    "Track upcoming teaching sessions shared by your approved instructors.",
                   reports:
                     "Review and export classroom activity and attendance totals shared with your center.",
                   notifications:
@@ -162,16 +160,11 @@ export function CenterWorkspace({
         </section>
       )}
       {error && (
-        <p role="alert" className="dash-warning">
-          {error}
-        </p>
+        <StudioError title={"Learning center records" + (loadFailed ? " unavailable" : " couldn’t update")}
+          message={error} onRetry={loadFailed ? refresh : undefined} busy={busy || loading} />
       )}
-      {loading && (
-        <p role="status" className="card role-operation-status">
-          Loading your center records…
-        </p>
-      )}
-      {!loading && (
+      {loading && <StudioLoading>Loading your center records…</StudioLoading>}
+      {!loading && !loadFailed && (
         <>
           <div className="role-operation-metrics">
             <div className="card">
@@ -572,13 +565,8 @@ export function CenterWorkspace({
               </p>
             </>
           )}
-          {(screen === "calendar" || screen === "sessions") && (
-            <CenterSchedule
-              key={screen}
-              rooms={classrooms}
-              sessionsOnly={screen === "sessions"}
-              onToast={onToast}
-            />
+          {screen === "calendar" && (
+            <CenterSchedule rooms={classrooms} onToast={onToast} />
           )}
           {screen === "students" && (
             <>

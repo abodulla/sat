@@ -146,6 +146,7 @@ export async function authenticate(
       "Verify your email address before signing in. You can request a new verification link.",
       403,
     );
+  const authenticatedVersion = account.sessionVersion ?? 0;
   let upgraded = await ensureAccountRole(account);
   let staffRequestSubmitted = false;
   if (upgraded.requestedAccessRole === "instructor") {
@@ -171,13 +172,18 @@ export async function authenticate(
   } catch {
     console.warn("Administrative directory indexing unavailable during login.");
   }
-  await establishSession(upgraded.id, upgraded.sessionVersion ?? 0);
+  const workspace = await getWorkspaceVersioned(upgraded.id);
+  const latest = await kvGet<Account>(`user:${upgraded.id}`);
+  if (!latest || (latest.sessionVersion ?? 0) !== authenticatedVersion)
+    return reject("Your password changed while signing in. Try again.", 401);
+  const user = publicAccount(latest, await resolvedAccountRole(latest));
+  await establishSession(upgraded.id, authenticatedVersion);
   await recordPlatformActivity("sign-in").catch(() => {
     console.warn("Platform activity counter unavailable for sign-in.");
   });
   return {
-    user: publicAccount(upgraded, await resolvedAccountRole(upgraded)),
-    ...(await getWorkspaceVersioned(upgraded.id)),
+    user,
+    ...workspace,
     staffRequestSubmitted,
     status: 200,
   };

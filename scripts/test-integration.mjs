@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createHash, scryptSync } from "node:crypto";
 import { once } from "node:events";
+import { readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { startPaymobFixture } from "./fixtures/paymob.mjs";
 import { testBillingIntegration } from "./test-billing-integration.mjs";
@@ -31,6 +32,7 @@ values.set(storagePrefix+"user:"+adminId,JSON.stringify({
 const expirations = new Map();
 const staleReads = new Map();
 let failNextWorkspaceWrite = false;
+let failNextAccountWrite = false;
 let failNextExamWrite = false;
 let failNextExamHistoryWrite = false;
 const fixture = createServer(async (req, res) => {
@@ -53,6 +55,13 @@ const fixture = createServer(async (req, res) => {
       failNextExamWrite=false;
       res.writeHead(503);
       res.end(JSON.stringify({error:"Simulated temporary exam storage failure"}));
+      return;
+    }
+    if (failNextAccountWrite && command === "EVAL" &&
+        typeof writeKey === "string" && writeKey.startsWith(storagePrefix + "user:")) {
+      failNextAccountWrite = false;
+      res.writeHead(503);
+      res.end(JSON.stringify({ error: "Simulated interrupted account write" }));
       return;
     }
     if (failNextWorkspaceWrite && command === "EVAL" &&
@@ -222,7 +231,8 @@ const emailFixture = createServer(async(req,res)=>{
     const message=JSON.parse(raw);
     assert.ok(Array.isArray(message.to)&&message.to.length===1);
     assert.ok(typeof message.text==="string"&&
-      (message.text.includes("entry=verify")||message.text.includes("entry=login")));
+      ["/?entry=verify", "/?entry=login", "/?entry=reset"]
+        .some(entry => message.text.includes(entry)));
     assert.ok(!raw.includes("student-test-password"));
     emailMessages.push(message);
     res.writeHead(200,{"content-type":"application/json"});
@@ -296,7 +306,7 @@ const cookieJars = new Map();
 async function request(
   path,
   { method = "GET", body, user = "guest", status = 200, ip,
-    requestOrigin = base, skipWorkspaceRevision = false } = {},
+    requestOrigin = base, skipWorkspaceRevision = false, expectedAccountId } = {},
 ) {
   // Existing fixtures previously used unversioned workspace writes. Mirror
   // the current production browser adapter by reading a fresh revision first,
@@ -316,6 +326,7 @@ async function request(
       origin: requestOrigin,
       cookie: cookieJars.get(user) ?? "",
       ...(ip ? { "x-real-ip": ip } : {}),
+      ...(expectedAccountId ? { "x-sat-account": expectedAccountId } : {}),
     },
     ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
   });
@@ -323,11 +334,9 @@ async function request(
     if (cookie.startsWith("sat_session_next="))
       cookieJars.set(user, cookie.split(";")[0]);
   const result = await response.json();
-  assert.equal(
-    response.status,
-    status,
-    `${method} ${path}: ${JSON.stringify(result)}`,
-  );
+  const expectedStatuses = Array.isArray(status) ? status : [status];
+  assert.ok(expectedStatuses.includes(response.status),
+    `${method} ${path} returned ${response.status}, expected ${expectedStatuses.join(" or ")}: ${JSON.stringify(result)}`);
   if (path.startsWith("/api/admin/")) {
     assert.match(
       response.headers.get("cache-control") ?? "",
@@ -467,6 +476,11 @@ try {
   const pendingMessage=[...emailMessages].reverse().find(item=>item.to?.includes(pendingEmail));
   const pendingLink=pendingMessage.text.match(/https?:\/\/[^\s]+/)?.[0];
   const pendingToken=new URLSearchParams(new URL(pendingLink).hash.replace(/^#/,"")).get("token");
+  failNextAccountWrite = true;
+  await request("/api/auth/verify-email", {
+    method: "POST", user: "pending-email", status: 503, ip: pendingIp,
+    body: { token: pendingToken },
+  });
   await request("/api/auth/verify-email",{
     method:"POST",user:"pending-email",status:200,ip:pendingIp,body:{token:pendingToken},
   });
@@ -474,12 +488,84 @@ try {
     method:"POST",user:"pending-email",status:200,ip:pendingIp,
     body:{email:pendingEmail,password:pendingPassword},
   });
+  const recoveryIp = "198.51.100.106";
+  async function issueRecoveryLink() {
+    await request("/api/auth/reset-request", {
+      method: "POST", ip: recoveryIp, body: { email: pendingEmail },
+    });
+    const mail = emailMessages.at(-1);
+    assert.ok(mail.to.includes(pendingEmail));
+    return new URLSearchParams(new URL(mail.text.match(/https?:\/\/\S+/)[0]).hash.slice(1)).get("token");
+  }
+  const expiredReset = await issueRecoveryLink();
+  const expiredKey = storagePrefix + "auth-reset:" +
+    createHash("sha256").update(expiredReset).digest("hex");
+  assert.ok(expirations.get(expiredKey) > Date.now());
+  expirations.set(expiredKey, Date.now() - 1);
+  const recoveredPassword = "recovered-fixture-password";
+  const confirmRecovery = (token, status) => request("/api/auth/reset-confirm", {
+    method: "POST", ip: recoveryIp, status,
+    body: { token, password: recoveredPassword },
+  });
+  await confirmRecovery(expiredReset, 400);
+  await confirmRecovery("invalid", 400);
+  const firstReset = await issueRecoveryLink();
+  const secondReset = await issueRecoveryLink();
+  failNextAccountWrite = true;
+  await confirmRecovery(firstReset, 503);
+  assert.ok((await request("/api/auth/me", { user: "pending-email" })).user);
+  await Promise.all([
+    confirmRecovery(firstReset, [200, 400]),
+    confirmRecovery(firstReset, [200, 400]),
+  ]).then(results => assert.equal(results.filter(result => result.ok).length, 1));
+  await confirmRecovery(firstReset, 400);
+  await confirmRecovery(secondReset, 400);
+  assert.equal((await request("/api/auth/me", { user: "pending-email" })).user, null);
+  await request("/api/workspace", { user: "pending-email", status: 401 });
+  await request("/api/auth/login", {
+    method: "POST", user: "pending-email", status: 401, ip: recoveryIp,
+    body: { email: pendingEmail, password: pendingPassword },
+  });
+  await request("/api/auth/login", {
+    method: "POST", user: "pending-email", status: 200, ip: recoveryIp,
+    body: { email: pendingEmail, password: recoveredPassword },
+  });
+  console.log("PASS: expired and invalid reset links, retry after a failed password write, concurrent recovery and session invalidation.");
   const student = await registerAccount("student",{
     name:"Test Student",email:"student@example.test",
     password:"student-test-password",role:"student",preferredExam:"sat",
   });
   assert.equal(student.user.role, "student");
   assert.equal(student.user.preferredExam, "sat");
+
+  // A tab can keep its data and revision after another tab replaces its cookie.
+  const firstAccountWorkspace = await request("/api/workspace", { user: "student" });
+  const secondAccountWorkspace = await request("/api/workspace", { user: "pending-email" });
+  assert.deepEqual(firstAccountWorkspace.data, secondAccountWorkspace.data);
+  assert.notEqual(firstAccountWorkspace.revision, secondAccountWorkspace.revision);
+  const otherAccount = { user: "pending-email", status: 409, expectedAccountId: student.user.id };
+  await request("/api/workspace", {
+    method: "PUT", user: "pending-email", status: 409,
+    body: { data: { ...firstAccountWorkspace.data, target: 1470 }, expectedRevision: firstAccountWorkspace.revision },
+  });
+  await request("/api/workspace", {
+    method: "PUT", user: "pending-email", status: 409,
+    body: { data: firstAccountWorkspace.data, expectedRevision: firstAccountWorkspace.revision },
+  });
+  await request("/api/workspace", {
+    method: "PUT", user: "pending-email", status: 428,
+    body: { data: secondAccountWorkspace.data, expectedRevision: secondAccountWorkspace.revision.split(".")[1] },
+  });
+  for (const path of ["/api/workspace", "/api/account/profile", "/api/workspace/backups", "/api/exams/history"])
+    await request(path, otherAccount);
+  await request("/api/account/profile", {
+    ...otherAccount, method: "PUT", body: { name: "Wrong account", expectedName: "Pending Verification" },
+  });
+  await request("/api/exams/history", { ...otherAccount, method: "POST", body: { records: [] } });
+  await request("/api/auth/logout", { ...otherAccount, method: "POST", body: {} });
+  assert.deepEqual(await request("/api/workspace", { user: "pending-email" }), secondAccountWorkspace);
+  assert.equal((await request("/api/account/profile", { user: "pending-email" })).user.name, "Pending Verification");
+  console.log("PASS: changing accounts in another tab cannot redirect stale workspace actions or sign-out.");
 
   // Student notification read state is durable, account-scoped, and role-gated.
   const emptyNotificationState = await request("/api/student/notifications", {
@@ -863,6 +949,54 @@ try {
     method:"POST",user:"invite-probe",status:403,
     body:{email:"admin-fixture@example.test",name:"Not permitted"},
   });
+  // Exercise both page boundaries with indexed records in the isolated store.
+  const queueShard = storagePrefix + "staff-requests-index:v1:f";
+  const originalShard = values.get(queueShard);
+  const fixtureKeys = [];
+  const queueRefs = Array.from({ length: 260 }, (_, i) => ({
+    id: "fa000000-0000-4000-8000-" + String(i).padStart(12, "0"),
+    createdAt: new Date(Date.UTC(2030, 0, 1) - i * 1000).toISOString(),
+  }));
+  const eligibleIds = new Set();
+  try {
+    values.set(queueShard, JSON.stringify([...JSON.parse(originalShard ?? "[]"), ...queueRefs]));
+    for (const [i, ref] of queueRefs.entries()) {
+      if (i >= 27 && i !== 259) continue;
+      const userKey = storagePrefix + "user:" + ref.id;
+      const requestKey = storagePrefix + "staff-request:" + ref.id;
+      const role = i === 0 ? "admin" : "instructor";
+      if (role === "instructor") eligibleIds.add(ref.id);
+      fixtureKeys.push(userKey, requestKey);
+      values.set(userKey, JSON.stringify({
+        ...ref, email: `queue-${i}@example.test`, name: "Queue fixture", role: "student",
+      }));
+      values.set(requestKey, JSON.stringify({
+        role, requestedAt: ref.createdAt, status: "pending",
+      }));
+    }
+    await request("/api/admin/access-requests?offset=-1", { user: "admin", status: 400 });
+    await request("/api/admin/access-requests?offset=25", { user: "student", status: 403 });
+    const seen = [];
+    let position = 0;
+    for (let page = 0; position !== null && page < 10; page++) {
+      const result = await request(`/api/admin/access-requests?offset=${position}`, { user: "invite-probe" });
+      assert.ok(result.requests.length <= 25);
+      assert.ok(result.requests.every(item => item.requestedRole === "instructor"));
+      assert.equal(result.hasMore, result.nextOffset !== null);
+      seen.push(...result.requests.filter(item => eligibleIds.has(item.id)).map(item => item.id));
+      position = result.nextOffset;
+    }
+    assert.equal(position, null);
+    assert.equal(seen.length, eligibleIds.size);
+    assert.deepEqual(new Set(seen), eligibleIds);
+    assert.ok(seen.includes(queueRefs.at(-1).id));
+  } finally {
+    for (const key of fixtureKeys) values.delete(key);
+    if (originalShard === undefined) values.delete(queueShard);
+    else values.set(queueShard, originalShard);
+  }
+  console.log("PASS: staff queue continuation finds older requests without exposing administrator requests to non-primary reviewers.");
+
   const revoked=await request("/api/admin/users",{
     method:"POST",user:"admin",
     body:{email:"invite-probe@example.test",role:"student"},
@@ -1047,14 +1181,15 @@ try {
   );
   assert.equal(otherAccountBackup.backup.data.name,"Teacher One Private",
     "A user ID query cannot access anyone else's recovery snapshots.");
+  const versioned = await request("/api/workspace",{user:"student"});
   // Restore is authenticated and revision-scoped, never a cross-account write.
   await request("/api/workspace/backups",{
     method:"POST",user:"guest",status:401,
-    body:{date:backupDate,expectedRevision:"0".repeat(64)},
+    body:{date:backupDate,expectedRevision:versioned.revision},
   });
   await request("/api/workspace/backups",{
     method:"POST",user:"admin",status:403,
-    body:{date:backupDate,expectedRevision:"0".repeat(64)},
+    body:{date:backupDate,expectedRevision:versioned.revision},
   });
   await request("/api/workspace/backups",{
     method:"POST",user:"student",status:400,
@@ -1062,16 +1197,16 @@ try {
   });
   await request("/api/workspace/backups",{
     method:"POST",user:"student",status:428,
-    body:{date:backupDate,expectedRevision:"0".repeat(64)},
+    body:{date:backupDate,expectedRevision:versioned.revision},
   });
   await request("/api/workspace/backups",{
     method:"POST",user:"student",status:400,
-    body:{date:backupDate,expectedRevision:"0".repeat(64),
+    body:{date:backupDate,expectedRevision:versioned.revision,
       expectedBackupRevision:"not-a-sha256"},
   });
   await request("/api/workspace/backups",{
     method:"POST",user:"student",status:400,
-    body:{date:"../../secrets",expectedRevision:"0".repeat(64),
+    body:{date:"../../secrets",expectedRevision:versioned.revision,
       expectedBackupRevision:"0".repeat(64)},
   });
   await request("/api/classrooms", {
@@ -1080,8 +1215,13 @@ try {
     status: 403,
     body: { action: "create", name: "Forbidden classroom" },
   });
-  const versioned = await request("/api/workspace",{user:"student"});
   assert.equal(typeof versioned.revision,"string");
+  const teacherWorkspaceBeforeForeignRestore = await request("/api/workspace", { user: "teacher" });
+  await request("/api/workspace/backups", {
+    method: "POST", user: "teacher", status: 409,
+    body: { date: backupDate, expectedRevision: versioned.revision, expectedBackupRevision: otherAccountBackup.backup.revision },
+  });
+  assert.deepEqual(await request("/api/workspace", { user: "teacher" }), teacherWorkspaceBeforeForeignRestore);
   // Old browser tabs cannot silently replace confirmed SAT scores without
   // naming the exact cloud revision they edited. This closes a real
   // data-loss bypass in the compatibility endpoint.
@@ -1157,7 +1297,7 @@ try {
   });
   const afterReplacementWrite=await request("/api/workspace",{user:"student"});
   values.set(privateBackupKey,JSON.stringify({
-    ...archivedRecord,data:replacementData,revision:replacementSource.revision,
+    ...archivedRecord,data:replacementData,revision:replacementSource.revision.split(".")[1],
   }));
   const stalePreviewRestore=await request("/api/workspace/backups",{
     method:"POST",user:"student",status:412,
@@ -2447,6 +2587,20 @@ try {
   assert.ok(allTopic.questions.length >= 5);
   assert.ok(allTopic.questions.every(question =>
     !("correct" in question) && !("explanation" in question)));
+  // Retired duplicates still grade work issued before retirement. New sets omit them.
+  const priorQuestions = [
+    { id: "rw-extended-011", answer: 1 }, { id: "rw-adaptive-005", answer: 3 },
+    { id: "math-extended-041", answer: 2 }, { id: "math-extended-042", answer: 1 },
+  ];
+  const priorGrade = await request("/api/practice/grade", {
+    method: "POST", user: "student", body: { answers: priorQuestions },
+  });
+  assert.equal(priorGrade.correct, priorQuestions.length);
+  for (const category of ["Geometry & Trigonometry", "Standard English Conventions"]) {
+    const set = await request("/api/questions?section=all&count=27&category=" + encodeURIComponent(category));
+    assert.ok(set.questions.length > 0);
+    assert.ok(set.questions.every(q => !priorQuestions.some(retired => retired.id === q.id)));
+  }
   const bankPageOne = await request("/api/questions?section=all&category=all&count=27");
   assert.equal(bankPageOne.questions.length,27);
   const bankPageOneIds=bankPageOne.questions.map(question=>question.id);
@@ -2794,59 +2948,109 @@ try {
   assert.equal(fullView.result.modules.flatMap(m=>m.review).filter(q=>q.answerType==="numeric").length, 12);
   assert.equal(fullView.module, null);
   assert.equal(fullView.breakUntil, undefined);
-  // A second independent SAT-length route must populate second modules only after
-  // the first module is graded and preserve 98 distinct questions in the result.
-  const adaptive = await request("/api/exams", {
-    method: "POST", user: "student", status: 201,
-    body: { action: "start", format: "sat-adaptive" },
+  const authoredChoice = JSON.parse(await readFile(new URL("../lib/content/sat-questions.json", import.meta.url), "utf8"));
+  const authoredNumeric = JSON.parse(await readFile(new URL("../lib/content/sat-numeric.json", import.meta.url), "utf8"));
+  const keys = new Map([...authoredChoice.map(q => [q.id, q.correct]),
+    ...authoredNumeric.map(q => [q.id, String(q.answer)])]);
+  const numericDrill = await request("/api/exams/math-input");
+  assert.equal(numericDrill.questions.length, 12);
+  assert.ok(numericDrill.questions.every(q =>
+    q.id.startsWith("studio-numeric-") && !("answer" in q) && !("explanation" in q)));
+  const gradedDrill = await request("/api/exams/math-input", {
+    method: "POST", user: "student",
+    body: { responses: numericDrill.questions.map(q => ({ id: q.id, answer: keys.get(q.id) })) },
   });
-  const adaptiveKey = `sat-studio:next:v2:mock-exam:${adaptive.exam.id}`;
-  const adaptiveCall = async (action, status = 200) => {
-    const response = await fetch(`${base}/api/exams/${adaptive.exam.id}`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-sat-request": "1",
-        origin: base,
-        "x-exam-token": adaptive.accessToken,
-        cookie: cookieJars.get("student"),
-      },
-      body: JSON.stringify(action),
+  assert.equal(gradedDrill.correct, 12);
+  assert.ok(gradedDrill.review.every(q => q.explanation.length > 60));
+  const routeDifficulty = (items) => items.reduce((sum,q) =>
+    sum + ["easy","medium","hard"].indexOf(q.difficulty.toLowerCase()),0);
+
+  const scopedBank = await request(
+    "/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2",
+  );
+  assert.equal(scopedBank.total, 3);
+  assert.equal(scopedBank.nextOffset, 2);
+  const nextPage = await request(
+    "/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2&offset=2",
+  );
+  const catalogItems = [...scopedBank.questions, ...nextPage.questions];
+  assert.equal(new Set(catalogItems.map(q => q.id)).size, 3);
+  assert.ok(catalogItems.every(q => q.skill === "probability" && !("correct" in q) && !("explanation" in q)));
+  assert.equal(nextPage.nextOffset, null);
+  const search = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("labeling never matches"));
+  assert.equal(search.total, 0);
+  const specific = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("exactly one is square"));
+  assert.equal(specific.total, 1);
+  const explanationPath = "/api/questions/" + specific.questions[0].id + "/explanation";
+  await request(explanationPath, { status: 401 });
+  await request(explanationPath, { user: "teacher", status: 403 });
+  assert.match((await request(explanationPath, { user: "student" })).explanation, /35\/66/);
+  await request("/api/questions/rw01/explanation", { user: "student", status: 404 });
+  await request("/api/questions?section=rw&skill=probability", { status: 400 });
+  const catalog = await request("/api/exams/blueprints");
+  assert.ok(catalog.practiceAvailable.includes("sat-length-98-question-adaptive-difficulty"));
+
+  const runAdaptive = async (user, high) => {
+    const started = await request("/api/exams", {
+      method: "POST", user, status: 201,
+      body: { action: "start", format: "sat-adaptive" },
     });
-    const payload = await response.json();
-    assert.equal(response.status, status, JSON.stringify(payload));
-    return payload;
+    const storageKey = storagePrefix + "mock-exam:" + started.exam.id;
+    async function call(action, status = 200) {
+      const response = await fetch(base + "/api/exams/" + started.exam.id, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-sat-request": "1",
+          origin: base,
+          "x-exam-token": started.accessToken,
+          cookie: cookieJars.get(user),
+        },
+        body: JSON.stringify(action),
+      });
+      const payload = await response.json();
+      assert.equal(response.status, status, JSON.stringify(payload));
+      return payload;
+    }
+    const submit = (moduleIndex, items = [], correct = 0) => call({
+      action: "submit", moduleIndex,
+      answers: items.slice(0, correct).map(q => ({ id: q.id, answer: keys.get(q.id) })),
+    });
+    const firstSet = JSON.parse(values.get(storageKey)).questionSets;
+    assert.deepEqual(firstSet.map(set => set.length), [27, 0, 22, 0]);
+    const rw = await submit(0, started.exam.module.questions, high ? 17 : 16);
+    assert.equal(rw.module.questions.length, 27);
+    assert.equal(rw.completedModules[0].correct, null);
+    assert.ok(rw.module.questions.every(q => !("correct" in q) && !("explanation" in q)));
+    const rest = await submit(1);
+    assert.equal(rest.module, null);
+    assert.equal(typeof rest.breakUntil, "string");
+    await call({ action: "resume", moduleIndex: 2 }, 400);
+    const session = JSON.parse(values.get(storageKey));
+    session.breakUntil = new Date(Date.now() - 2000).toISOString();
+    values.set(storageKey, JSON.stringify(session));
+    const firstMath = await call({ action: "resume", moduleIndex: 2 });
+    const math = await submit(2, firstMath.module.questions, high ? 14 : 13);
+    const secondNumeric = math.module.questions.filter(q => q.answerType === "numeric");
+    assert.equal(secondNumeric.length, 6);
+    assert.ok(secondNumeric.every(q => q.id.startsWith("studio-numeric-")));
+    const done = await submit(3);
+    assert.equal(done.result.format, "sat-adaptive");
+    assert.equal(done.result.total, 98);
+    assert.deepEqual(done.result.modules.map(q => q.correct), high ? [17,0,14,0] : [16,0,13,0]);
+    const review = done.result.modules.flatMap(module => module.review);
+    assert.equal(new Set(review.map(q => q.id)).size, 98);
+    assert.equal(review.filter(q => q.answerType === "numeric").length, 12);
+    return {
+      rw: routeDifficulty(rw.module.questions),
+      choice: routeDifficulty(math.module.questions.filter(q => q.answerType !== "numeric")),
+      numeric: routeDifficulty(secondNumeric),
+    };
   };
-  let adaptiveView = adaptive.exam;
-  const firstSet = JSON.parse(values.get(adaptiveKey)).questionSets;
-  assert.deepEqual(firstSet.map(set => set.length), [27, 0, 22, 0]);
-  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:0,answers:[]});
-  assert.equal(adaptiveView.completedModules[0].correct, null);
-  assert.equal(adaptiveView.module.questions.length, 27);
-  assert.equal(new Set([...firstSet[0], ...adaptiveView.module.questions.map(q=>q.id)]).size, 54);
-  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:1,answers:[]});
-  assert.equal(adaptiveView.module, null);
-  assert.equal(typeof adaptiveView.breakUntil, "string");
-  await adaptiveCall({action:"resume",moduleIndex:2},400);
-  const broken = JSON.parse(values.get(adaptiveKey));
-  broken.breakUntil = new Date(Date.now()-2000).toISOString();
-  values.set(adaptiveKey, JSON.stringify(broken));
-  adaptiveView = await adaptiveCall({action:"resume",moduleIndex:2});
-  assert.equal(adaptiveView.module.questions.length,22);
-  assert.equal(adaptiveView.module.questions.filter(q=>q.answerType==="numeric").length,6);
-  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:2,answers:[]});
-  assert.equal(adaptiveView.module.questions.length,22);
-  const numericMathRoute=adaptiveView.module.questions.filter(q=>q.answerType==="numeric");
-  assert.equal(numericMathRoute.length,6);
-  assert.ok(numericMathRoute.every(q=>q.difficulty!=="hard"),
-    "A low-scoring Math Module 1 should select core numeric Math questions.");
-  assert.ok(numericMathRoute.every(q=>/^grid-(?:0[1-9]|1[0-2])$/.test(q.id)),
-    "Core numeric questions must come from the non-hard drill pool.");
-  adaptiveView = await adaptiveCall({action:"submit",moduleIndex:3,answers:[]});
-  assert.equal(adaptiveView.result.format,"sat-adaptive");
-  assert.equal(adaptiveView.result.total,98);
-  assert.equal(adaptiveView.result.modules.flatMap(m=>m.review).filter(q=>q.answerType==="numeric").length,12);
-  assert.equal(new Set(adaptiveView.result.modules.flatMap(m=>m.review.map(q=>q.id))).size,98);
+  const foundation = await runAdaptive("student", false);
+  const challenge = await runAdaptive("pending-email", true);
+  for (const key of ["rw", "choice", "numeric"]) assert.ok(challenge[key] > foundation[key], key);
+  console.log("PASS: full-length adaptive threshold boundaries, both routes, mixed Math, exact skill filters, and explanations.");
 
   // Classroom deadline acceptance: on-time autosaved answers are graded,
   // while new choices transmitted during the one-minute network grace are

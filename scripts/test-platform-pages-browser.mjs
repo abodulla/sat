@@ -442,6 +442,7 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
       if (role === "student") {
         await openFromSearch("Lessons");
         await main.getByRole("searchbox", { name: "Search lessons" }).fill("Conditional probability");
+        await main.getByRole("button", { name: "Conditional probability", exact: true }).click();
         await main.getByRole("heading", { name: "Conditional probability", exact: true }).waitFor();
         await main.getByRole("button", { name: "Practice this skill" }).click();
         assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");

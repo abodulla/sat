@@ -38,7 +38,6 @@ import {
   Database,
   FileSpreadsheet,
   Layers,
-  ShieldAlert,
   CreditCard,
   Gift,
   CircleHelp,
@@ -269,7 +268,7 @@ export const PAGE_LABELS: Record<Page, string> = {
   "instructor-gradebook": "Gradebook",
   "instructor-feedback": "Feedback",
   "instructor-analytics": "Class Analytics",
-  "instructor-lessons": "Lessons & Courses",
+  "instructor-lessons": "Lesson Materials",
   "instructor-calendar": "Sessions & Calendar",
   "instructor-messages": "Messages",
   "instructor-centers": "Center Invitations",
@@ -280,7 +279,6 @@ export const PAGE_LABELS: Record<Page, string> = {
   "parent-calendar": "Study Calendar",
   "parent-assignments": "Assignment Overview",
   "parent-notifications": "Notifications",
-  "parent-requests": "Connection Requests",
 
   // Center
   "center-instructors": "Instructors",
@@ -294,9 +292,8 @@ export const PAGE_LABELS: Record<Page, string> = {
 
   // Admin
   "admin-users": "User Management",
-  "admin-roles": "Role Management",
-  "admin-approvals": "Instructor Approvals",
-  "admin-admin-approvals": "Admin Approvals",
+  "admin-roles": "Role Permissions",
+  "admin-approvals": "Staff Approvals",
   "admin-centers": "Learning Centers",
   "admin-classrooms": "Classroom Directory",
   "admin-content": "Content Governance",
@@ -334,21 +331,15 @@ export function navigationForRole(
           },
           {
             id: "admin-roles",
-            label: "Role Management",
+            label: "Role Permissions",
             icon: UserCheck,
             keywords: "roles permissions staff promotion",
           },
           {
             id: "admin-approvals",
-            label: "Instructor Approvals",
+            label: "Staff Approvals",
             icon: UserRoundCheck,
-            keywords: "approve instructors staff requests",
-          },
-          {
-            id: "admin-admin-approvals",
-            label: "Admin Approvals",
-            icon: ShieldAlert,
-            keywords: "approve administrators primary admin exclusive",
+            keywords: "instructor approvals admin approvals staff access requests",
           },
           {
             id: "admin-centers",
@@ -466,9 +457,9 @@ export function navigationForRole(
           },
           {
             id: "instructor-lessons",
-            label: "Lessons & Courses",
+            label: "Lesson Materials",
             icon: LibraryBig,
-            keywords: "lessons courses curriculum materials",
+            keywords: "lessons courses classroom materials upload download files",
           },
         ],
       },
@@ -545,7 +536,7 @@ export function navigationForRole(
             id: "parent-children",
             label: "My Children",
             icon: BookUser,
-            keywords: "link invitations approval children",
+            keywords: "link invitations approval children connection requests",
           },
           {
             id: "parent-progress",
@@ -570,12 +561,6 @@ export function navigationForRole(
             label: "Notifications",
             icon: Bell,
             keywords: "requests alerts status consent",
-          },
-          {
-            id: "parent-requests",
-            label: "Connection Requests",
-            icon: MessageSquare,
-            keywords: "inquiries approval status requests",
           },
           {
             id: "billing",

@@ -5,7 +5,7 @@ import {
   randomUUID,
   timingSafeEqual,
 } from "node:crypto";
-import { questions, publicQuestion } from "../questions";
+import { activeQuestions, questions, publicQuestion } from "../questions";
 import { satExamMathInputQuestions } from "../domain/math-response";
 import {
   cloudEnabled,
@@ -213,8 +213,8 @@ export async function startMockExam(format: ExamFormat, ownerId: string) {
     moduleIndex: 0,
     moduleStartedAt: now,
     questionSets: format === "sat-practice" || format === "sat-adaptive"
-      ? createMixedExamQuestionSets(questions, satExamMathInputQuestions, Math.random, format)
-      : createExamQuestionSets(questions, Math.random, format),
+      ? createMixedExamQuestionSets(activeQuestions, satExamMathInputQuestions, Math.random, format)
+      : createExamQuestionSets(activeQuestions, Math.random, format),
     answers: {},
     modules: [],
     result: null,
@@ -338,11 +338,11 @@ export async function updateMockExam(
             session.questionSets[session.moduleIndex + 1] =
               session.mathInputMode === "mixed-v1" && firstModule.section === "math"
                 ? selectAdaptiveMixedMathQuestions(
-                    questions, satExamMathInputQuestions, session.questionSets.flat(),
+                    activeQuestions, satExamMathInputQuestions, session.questionSets.flat(),
                     firstModule.correct, firstModule.total,
                   )
                 : selectAdaptiveQuestions(
-                    questions, firstModule.section, session.questionSets.flat(),
+                    activeQuestions, firstModule.section, session.questionSets.flat(),
                     firstModule.correct, firstModule.total,
                     definitions[session.moduleIndex + 1].count,
                   );

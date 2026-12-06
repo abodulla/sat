@@ -136,15 +136,12 @@ export function WorkspacePageContent({
         ))}
 
       {/* ADMINISTRATOR WORKSPACE */}
-      {accountRole === "admin" && page === "admin-users" && <AdminUsersPanel />}
+      {accountRole === "admin" && page === "admin-users" && <AdminUsersPanel onOpenApprovals={() => navigate("admin-approvals")} />}
       {accountRole === "admin" && page === "admin-roles" && (
         <AdminOperationsPage screen="roles" />
       )}
       {accountRole === "admin" && page === "admin-approvals" && (
         <AdminOperationsPage screen="approvals" />
-      )}
-      {accountRole === "admin" && page === "admin-admin-approvals" && (
-        <AdminOperationsPage screen="admin-approvals" />
       )}
       {accountRole === "admin" && page === "admin-centers" && (
         <AdminOperationsPage screen="centers" />
@@ -308,14 +305,6 @@ export function WorkspacePageContent({
       {accountRole === "parent" && page === "parent-notifications" && (
         <ParentWorkspace
           screen="notifications"
-          name={controller.accountName}
-          navigate={navigate}
-          onToast={controller.showToast}
-        />
-      )}
-      {accountRole === "parent" && page === "parent-requests" && (
-        <ParentWorkspace
-          screen="requests"
           name={controller.accountName}
           navigate={navigate}
           onToast={controller.showToast}

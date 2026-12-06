@@ -6,12 +6,12 @@ const learningSteps = [
   {
     title: "Set a baseline",
     detail:
-      "Take an official practice test in Bluebook, then record the Reading & Writing and Math scores in Test History. Use the score report to choose one or two topics to work on.",
+      "Take an official practice test in Bluebook, then record the Reading & Writing and Math scores in Score Progress. Use the score report to choose one or two topics to work on.",
   },
   {
     title: "Practice with a purpose",
     detail:
-      "Choose a topic in Practice Lab. Explain why an answer works before checking the review. Accuracy and the quality of your reasoning matter more than finishing quickly.",
+      "Choose a topic in Practice. Explain why an answer works before checking the review. Accuracy and the quality of your reasoning matter more than finishing quickly.",
   },
   {
     title: "Turn errors into a review list",
@@ -21,12 +21,12 @@ const learningSteps = [
   {
     title: "Space your work",
     detail:
-      "Schedule small sessions in Study Calendar. Set a realistic daily goal, alternate topics, and compare the practice time you actually complete with your goal.",
+      "Schedule small sessions in Calendar. Set a realistic daily goal, alternate topics, and compare the practice time you actually complete with your goal.",
   },
   {
     title: "Build pacing gradually",
     detail:
-      "Use the timed mock to practice moving between modules. These compact mocks use Studio practice questions; official Bluebook tests are the place to practice the complete digital SAT experience.",
+      "Choose a compact exam to practice transitions or a full-length exam to rehearse timing and the break. Use Bluebook for official practice tests.",
   },
 ];
 export function MethodologyPanel({

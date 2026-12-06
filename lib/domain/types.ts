@@ -17,6 +17,8 @@ export type Section = "rw" | "math";
 export type Category =
   (typeof RW_CATEGORIES)[number] | (typeof MATH_CATEGORIES)[number];
 export interface Question {
+  /** Retired items remain available to grade and review previously assigned work. */
+  retired?: boolean;
   id: string;
   section: Section;
   category: Category;

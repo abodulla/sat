@@ -5,7 +5,7 @@ import {ShieldCheck,GraduationCap,RefreshCcw} from "lucide-react";
 type Pending={id:string;email:string;name:string;currentRole:string;requestedRole:"admin"|"instructor";requestedAt:string;requestId?:string};
 type Inbox={requests:Pending[];hasMore:boolean;note:string};
 
-export function AdminStaffRequestsPanel({revision=0,onChanged}:{revision?:number;onChanged?:()=>void}){
+export function AdminStaffRequestsPanel(){
   const [inbox,setInbox]=useState<Inbox|null>(null);
   const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
   const [error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -17,7 +17,7 @@ export function AdminStaffRequestsPanel({revision=0,onChanged}:{revision?:number
       .catch(err=>{if(live)setError((err as Error).message);})
       .finally(()=>{if(live)setLoading(false);});
     return()=>{live=false;};
-  },[revision,reload]);
+  },[reload]);
   async function review(item:Pending,decision:"approve"|"decline"){
     const verb=decision==="approve"?"approve":"decline";
     if(!confirm(`Do you want to ${verb} ${item.requestedRole} access for ${item.email}?`))return;
@@ -33,19 +33,19 @@ export function AdminStaffRequestsPanel({revision=0,onChanged}:{revision?:number
           expectedRequestId:item.requestId,
         });
       setNotice(decision==="approve"?"Account approved. They can refresh or sign in again.":"Request declined.");
-      setReload(r=>r+1);onChanged?.();
+      setReload(r=>r+1);
     }catch(err){setError((err as Error).message);}
     finally{setBusy(false);}
   }
   return <section className="card" aria-label="Pending staff approvals">
     <div className="card-title">
       <div><h3><ShieldCheck size={19}/> Pending staff approvals</h3>
-        <p className="muted">Approve trusted instructors, or approve administrators only when you are the primary Admin.</p></div>
+        <p className="muted">Review the requested role before approving or declining access.</p></div>
       <button type="button" className="btn ghost small" disabled={loading||busy} onClick={()=>setReload(r=>r+1)}><RefreshCcw size={16}/> Refresh</button>
     </div>
     {error&&<p className="dash-warning" role="alert">{error}</p>}
     {notice&&<p className="notice" role="status">{notice}</p>}
-    {loading?<p className="muted" role="status">Loading access requests…</p>:
+    {error && !inbox ? null : loading?<p className="muted" role="status">Loading access requests…</p>:
       inbox?.requests.length?<div className="role-list">
         {inbox.requests.map(item=><div className="role-list-item" key={item.id}>
           <div style={{minWidth:0,flex:"1 1 220px"}}><strong>{item.name}</strong>

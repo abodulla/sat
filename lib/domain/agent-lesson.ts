@@ -60,7 +60,7 @@ export function chooseCoachQuestion(
 ): PublicQuestion | null {
   const target = desired === "foundation" ? 1 : desired === "challenge" ? 3 : 2;
   const available = bank.filter(q =>
-    q.category === category && !excluded.has(q.id) &&
+    !q.retired && q.category === category && !excluded.has(q.id) &&
     q.options.length >= 2 && Number.isInteger(q.correct) &&
     q.correct >= 0 && q.correct < q.options.length);
   available.sort((a,b) =>
@@ -80,7 +80,7 @@ export function beginCoachSession(
   if (!/^[a-f0-9-]{36}$/i.test(id))
     throw Error("Invalid coaching session.");
   const excluded = [...new Set(previouslySeen)].slice(0, 25);
-  const enough = bank.filter(q => q.category === category &&
+  const enough = bank.filter(q => !q.retired && q.category === category &&
     !excluded.includes(q.id) && q.options.length >= 2).length;
   if (enough < COACH_QUESTION_COUNT)
     throw Error("Not enough fresh original questions are available for this skill.");

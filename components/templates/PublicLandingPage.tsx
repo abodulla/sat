@@ -8,11 +8,7 @@ import {
   ChartNoAxesCombined,
   ClipboardCheck,
   FileCheck2,
-  GraduationCap,
-  School,
-  ShieldCheck,
   Target,
-  Users,
 } from "lucide-react";
 import { PublicWebsiteHeader } from "@/components/organisms/PublicWebsiteHeader";
 import { PublicWebsiteFooter } from "@/components/organisms/PublicWebsiteFooter";
@@ -92,26 +88,18 @@ export function PublicLandingPage({
               <li><div className="public-journey__step-icon"><CalendarDays size={20} /></div><div><strong>Set the next task</strong><span>Organize lessons and study sessions</span></div></li>
               <li><div className="public-journey__step-icon"><FileCheck2 size={20} /></div><div><strong>Check what changed</strong><span>Compare saved attempts and skill results</span></div></li>
             </ol>
-            <div className="public-journey__note">
-              <ShieldCheck size={17} aria-hidden="true" />
-              Your personal dashboard is available after sign-in.
-            </div>
           </div>
         </section>
 
         <section className="public-section" id="digital-sat" aria-labelledby="public-digital-title">
           <div className="public-section__lead">
             <div>
-              <span className="public-kicker">THE DIGITAL SAT</span>
               <h2 id="public-digital-title">Exam-style practice in a focused setting</h2>
               <p>
                 Complete timed Reading & Writing and Math modules with question
                 navigation, review flags, and confirmed answer saves.
               </p>
             </div>
-            <button type="button" className="public-button public-button--outline" onClick={onSignIn}>
-              Sign in to view exams <ArrowRight size={16} aria-hidden="true" />
-            </button>
           </div>
           <div className="public-exam-grid">
             {formatModules.map((module) => (
@@ -123,16 +111,14 @@ export function PublicLandingPage({
             ))}
           </div>
           <p className="public-disclaimer">
-            SAT Studio uses SAT-style practice questions. It is not Bluebook,
-            does not provide official SAT scores, and is not affiliated with College Board.
+            SAT Studio practice results show how you performed on these questions. Official SAT scores come from College Board.
           </p>
         </section>
 
         <section className="public-section" id="students" aria-labelledby="public-student-title">
           <div className="public-section__lead">
             <div>
-              <span className="public-kicker">FOR STUDENTS</span>
-              <h2 id="public-student-title">Your study tools, working together</h2>
+              <h2 id="public-student-title">Study tools for students</h2>
               <p>Keep exam attempts, saved questions, lessons, and next steps in one place.</p>
             </div>
           </div>
@@ -146,54 +132,39 @@ export function PublicLandingPage({
         <section className="public-section public-section--roles" id="teachers" aria-labelledby="public-teachers-title">
           <div className="public-section__lead">
             <div>
-              <span className="public-kicker">FOR INSTRUCTORS</span>
-              <h2 id="public-teachers-title">Teach from one organized classroom</h2>
+              <h2 id="public-teachers-title">Teaching tools for instructors</h2>
               <p>
                 Approved instructors manage classes, assignments, grading, and
                 learner progress through tools reserved for their own classrooms.
               </p>
             </div>
           </div>
-          <div className="public-role-grid">
-            <PublicFeatureCard icon={School} title="Classroom management"
-              description="Organize your classes, review enrollment requests, and keep teaching materials together." />
-            <PublicFeatureCard icon={GraduationCap} title="Assignments and grading"
-              description="Build original assessments, review submissions, and give students actionable feedback." />
-            <PublicFeatureCard icon={Users} title="Student support"
-              description="Use authorized class results to identify topics that may need another explanation." />
-          </div>
+          <a className="public-button public-button--outline" href="/teachers">
+            Explore instructor tools <ArrowRight size={16} aria-hidden="true" />
+          </a>
         </section>
 
         <section className="public-section" id="families" aria-labelledby="public-family-title">
           <div className="public-section__lead">
             <div>
-              <span className="public-kicker">PARENT AND CENTER ACCESS</span>
-              <h2 id="public-family-title">Stay informed without crossing privacy boundaries</h2>
+              <h2 id="public-family-title">Access for parents and learning centers</h2>
               <p>
-                Students approve parent connections. Instructors approve learning center access and any classroom management.
+                Students choose which progress and assignment summaries to share with a parent. Instructors approve center connections and grant management access for each classroom.
               </p>
             </div>
           </div>
-          <div className="public-role-grid public-role-grid--two">
-            <PublicFeatureCard icon={Users} title="Parent access"
-              description="Review shared progress and study schedules. Classroom assignments require separate consent." />
-            <PublicFeatureCard icon={School} title="Learning center access"
-              description="Coordinate with approved instructors and manage enrollment, schedules and attendance in approved classrooms." />
-          </div>
+          <a className="public-button public-button--outline" href="/families">
+            See what families and centers can access <ArrowRight size={16} aria-hidden="true" />
+          </a>
         </section>
 
         <section className="public-end" id="resources">
           <div>
-            <h2>Start preparing for the SAT</h2>
-            <p>Create an account to choose your role, or sign in to return to your workspace.</p>
+            <h2>Study resources and help</h2>
           </div>
           <div className="public-end__actions">
-            <button type="button" className="public-button public-button--primary" onClick={onRegister}>
-              Create an account <ArrowRight size={17} aria-hidden="true" />
-            </button>
-            <button type="button" className="public-button public-button--outline" onClick={onSignIn}>
-              Sign in
-            </button>
+            <a className="public-button public-button--primary" href="/resources">Browse study resources</a>
+            <a className="public-button public-button--outline" href="/help">Search the help guides</a>
           </div>
         </section>
       </main>

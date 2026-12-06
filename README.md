@@ -337,6 +337,7 @@ The repository contains existing implementation and project documentation. Inspe
 - [Dashboard boundaries](docs/DASHBOARD-WORKSPACES.md)
 - [Local development](docs/LOCAL-DEVELOPMENT.md)
 - [Release checklist](docs/RELEASE-CHECKLIST-2026-11-13.md)
+- [Phase 1 platform audit](docs/PHASE-1-PLATFORM-AUDIT.md) and [feature inventory](docs/PHASE-1-FEATURE-INVENTORY.csv)
 - [Workspace implementation and release report](docs/COMPLETION-ROADMAP.md)
 - [Paymob Egypt prepaid-pass setup and operations](docs/PAYMENTS-SETUP.md)
 

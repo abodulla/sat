@@ -224,7 +224,6 @@ export async function runSatBrowserAcceptance({
       ["Study Calendar","Study Calendar"],
       ["Assignment Overview","Assignment Overview"],
       ["Notifications","Family Notifications"],
-      ["Connection Requests","Connection Requests"],
     ];
     for (const [label,heading] of parentRoutes) {
       await parentNav.getByRole("button",{name:label,exact:true}).click();
@@ -296,7 +295,7 @@ export async function runSatBrowserAcceptance({
     const instructorRouteChecks = [
       {label:"My Classrooms", heading:"My Classrooms"},
       {label:"Assignments & Quizzes", heading:"Assignments & Quizzes"},
-      {label:"Lessons & Courses", heading:"Lessons & Courses"},
+      {label:"Lesson Materials", heading:"Lesson Materials"},
       {label:"Gradebook", heading:"Gradebook"},
       {label:"Feedback", heading:"Feedback & Rubrics"},
       {label:"Class Analytics", heading:"Class Analytics"},
@@ -323,9 +322,8 @@ export async function runSatBrowserAcceptance({
     // Route-smoke every administrator destination. Informational pages must
     // state their real integration status rather than implying live operations.
     const adminRouteChecks = [
-      {label:"Role Management", heading:"Role Management"},
-      {label:"Instructor Approvals", heading:"Instructor Approvals"},
-      {label:"Admin Approvals", heading:"Admin Approvals (Primary Admin Only)"},
+      {label:"Role Permissions", heading:"Role Permissions"},
+      {label:"Staff Approvals", heading:"Staff Approvals"},
       {label:"Learning Centers", heading:"Learning Center Management"},
       {label:"Classroom Directory", heading:"Classroom Directory"},
       {label:"Content Governance", heading:"Content Governance"},

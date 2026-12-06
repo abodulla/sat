@@ -110,7 +110,7 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
         assert.equal(response?.status(), 200, path);
         await page.locator("main h1").waitFor();
         const links = await page
-          .locator("main a[href]")
+          .locator("a[href]")
           .evaluateAll((anchors) =>
             anchors.map((anchor) => ({
               href: anchor.getAttribute("href"),
@@ -158,9 +158,9 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
       const expected = {
         student: 24,
         instructor: 13,
-        parent: 9,
+        parent: 8,
         center: 10,
-        admin: 16,
+        admin: 15,
       };
       assert.equal(entries.length, expected[role], role);
       await topbar.getByRole("button", { name: "Collapse navigation" }).click();
@@ -287,6 +287,50 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
             .getByRole("button", { name: "Hard", exact: true })
             .evaluate((button) => button.classList.contains("selected")),
         );
+      }
+      const openFromSearch = async (label) => {
+        await page.keyboard.press("Control+k");
+        await search.fill(label);
+        await search.press("Enter");
+      };
+      if (role === "student") {
+        await openFromSearch("Overview");
+        await main.getByRole("button", { name: "View suggested session" }).click();
+        await main.getByRole("heading", { name: "Your personalized 60-minute plan" }).waitFor();
+        await main.getByRole("button", { name: "Add to checklist" }).first().waitFor();
+        await openFromSearch("Score Progress");
+        await main.getByRole("button", { name: "Log a test", exact: true }).click();
+        await main.getByLabel("Reading & Writing (200–800)", { exact: true }).waitFor();
+      }
+      if (role === "instructor") {
+        await openFromSearch("Lesson Materials");
+        await main.locator(".classroom-files").waitFor();
+        await openFromSearch("Messages");
+        await main.getByRole("heading", { name: "Private student messages" }).waitFor();
+      }
+      if (role === "parent") {
+        await openFromSearch("connection requests");
+        await main.getByLabel("Student's SAT Studio email").waitFor();
+      }
+      if (role === "admin") {
+        await openFromSearch("User Management");
+        for (const currentRole of ["parent", "center"]) {
+          await main.getByLabel("Registered email").fill(currentRole + "@example.test");
+          await main.getByRole("button", { name: "Find user" }).click();
+          await main.locator("#admin-user-role option:checked", { hasText: currentRole === "parent" ? "Parent" : "Learning center" }).waitFor({ state: "attached" });
+          assert.equal(await main.getByLabel("Account role").inputValue(), currentRole);
+        }
+        await main.getByRole("button", { name: "Review staff requests" }).click();
+        await main.getByRole("region", { name: "Pending staff approvals" }).waitFor();
+        await openFromSearch("Platform Analytics");
+        const refresh = main.getByRole("button", { name: "Refresh", exact: true });
+        await main.getByRole("heading", { name: "Platform overview" }).waitFor();
+        assert.equal(await refresh.count(), 1);
+        await Promise.all([
+          page.waitForResponse((response) =>
+            new URL(response.url()).pathname === "/api/admin/analytics" && response.ok()),
+          refresh.click(),
+        ]);
       }
       await context.close();
     }

@@ -64,7 +64,7 @@ export function HistoryView({
           {data.practices.length === 0 ? (
             <Empty
               title="No practice sessions yet"
-              detail="Finish a few questions in Practice Lab to create your first session."
+              detail="Finish a few questions in Practice to create your first session."
             />
           ) : (
             <div className="table-wrapper">

@@ -14,7 +14,8 @@ import { TeacherFeedbackPanel } from "./TeacherFeedbackPanel";
 import { ClassroomAnnouncements } from "./ClassroomAnnouncements";
 import { TeacherIntelligencePanel } from "./TeacherIntelligencePanel";
 import { ClassroomCalendar } from "./ClassroomCalendar";
-import { RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
+import { ClassroomFiles } from "./ClassroomFiles";
+import { ClassroomMessagesPanel } from "./ClassroomMessagesPanel";
 import type { ClassroomSection, RoomDetail, RoomSummary } from "./types";
 import type { Page } from "@/features/studio/model";
 
@@ -49,7 +50,7 @@ const COPY: Record<
   students: {
     title: "My Students",
     intro:
-      "Review real class enrollments and handle incoming membership requests.",
+      "Review enrollments and manage incoming requests.",
     section: "enrollment",
   },
   assignments: {
@@ -73,13 +74,13 @@ const COPY: Record<
   analytics: {
     title: "Class Analytics",
     intro:
-      "Review learning evidence from submitted assignments, not invented estimates.",
+      "Review scores and skill patterns from submitted assignments.",
     section: "analytics",
   },
   lessons: {
-    title: "Lessons & Courses",
+    title: "Lesson Materials",
     intro:
-      "Plan curriculum, organize SAT masterclass modules, and attach lessons to your classroom.",
+      "Share lesson files with the students enrolled in this classroom.",
     section: "resources",
   },
   calendar: {
@@ -91,7 +92,7 @@ const COPY: Record<
   messages: {
     title: "Classroom Messages",
     intro:
-      "Post announcements, share study updates, and pin important class reminders.",
+      "Message a student privately or post an announcement for the whole classroom.",
     section: "resources",
   },
   "my-assignments": {
@@ -269,15 +270,11 @@ export function ClassroomWorkspacePage({
     room?.members.filter((item) =>
       item.name.toLowerCase().includes(query.trim().toLowerCase()),
     ) ?? [];
-  const ownRoom = list.find((item) => item.id === selectedId);
 
   return (
     <div className="role-operation-page">
       <header className="role-operation-header">
         <div>
-          <span className="role-operation-eyebrow">
-            {owner ? "INSTRUCTOR" : "STUDENT"} / DIGITAL SAT
-          </span>
           <h2>{copy.title}</h2>
           <p>{copy.intro}</p>
         </div>
@@ -803,15 +800,12 @@ export function ClassroomWorkspacePage({
           )}
           {screen === "messages" && owner && (
             <>
-              <div className="role-operation-section-head">
-                <div>
-                  <h3>Classroom Announcements</h3>
-                  <p>
-                    Publish reminders, course updates, and notes for all
-                    enrolled students.
-                  </p>
-                </div>
-              </div>
+              <ClassroomMessagesPanel
+                key={room.id}
+                roomId={room.id}
+                approvedStudents={room.members}
+                onToast={onToast}
+              />
               <ClassroomAnnouncements
                 roomId={room.id}
                 isOwner={owner}
@@ -822,142 +816,16 @@ export function ClassroomWorkspacePage({
             </>
           )}
           {screen === "lessons" && owner && (
-            <>
-              <div className="role-operation-section-head">
-                <div>
-                  <h3>SAT Lessons & Curriculum Planner</h3>
-                  <p>
-                    Curriculum modules and masterclass topics available to teach
-                    and assign to this classroom.
-                  </p>
-                </div>
-                <button
-                  className="btn primary"
-                  onClick={() =>
-                    openClassroom(room.id, undefined, "activities")
-                  }
-                >
-                  Create assignment from lesson <ArrowRight size={15} />
-                </button>
-              </div>
-              <div
-                style={{
-                  display: "grid",
-                  gap: 16,
-                  gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))",
-                }}
-              >
-                <article className="card" style={{ padding: 20 }}>
-                  <h4 style={{ fontSize: "1.05rem", marginBottom: 8 }}>
-                    Reading & Writing Curriculum
-                  </h4>
-                  <p
-                    style={{
-                      fontSize: "0.88rem",
-                      color: "var(--v2-muted)",
-                      marginBottom: 14,
-                    }}
-                  >
-                    Core domains for the Digital SAT Reading & Writing section.
-                  </p>
-                  <ul
-                    style={{
-                      listStyle: "none",
-                      padding: 0,
-                      margin: 0,
-                      display: "grid",
-                      gap: 8,
-                    }}
-                  >
-                    {RW_CATEGORIES.map((cat) => (
-                      <li
-                        key={cat}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          padding: "8px 12px",
-                          borderRadius: 8,
-                          background: "var(--v2-subtle)",
-                          border: "1px solid var(--v2-border)",
-                          fontSize: "0.88rem",
-                        }}
-                      >
-                        <span>{cat}</span>
-                        <button
-                          type="button"
-                          className="btn small secondary"
-                          onClick={() =>
-                            openClassroom(room.id, undefined, "activities")
-                          }
-                        >
-                          Assign
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-                <article className="card" style={{ padding: 20 }}>
-                  <h4 style={{ fontSize: "1.05rem", marginBottom: 8 }}>
-                    Math Curriculum
-                  </h4>
-                  <p
-                    style={{
-                      fontSize: "0.88rem",
-                      color: "var(--v2-muted)",
-                      marginBottom: 14,
-                    }}
-                  >
-                    Core domains for the Digital SAT Math section.
-                  </p>
-                  <ul
-                    style={{
-                      listStyle: "none",
-                      padding: 0,
-                      margin: 0,
-                      display: "grid",
-                      gap: 8,
-                    }}
-                  >
-                    {MATH_CATEGORIES.map((cat) => (
-                      <li
-                        key={cat}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          padding: "8px 12px",
-                          borderRadius: 8,
-                          background: "var(--v2-subtle)",
-                          border: "1px solid var(--v2-border)",
-                          fontSize: "0.88rem",
-                        }}
-                      >
-                        <span>{cat}</span>
-                        <button
-                          type="button"
-                          className="btn small secondary"
-                          onClick={() =>
-                            openClassroom(room.id, undefined, "activities")
-                          }
-                        >
-                          Assign
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              </div>
-            </>
+            <ClassroomFiles
+              key={room.id}
+              roomId={room.id}
+              files={room.files ?? []}
+              isOwner={owner}
+              onRefresh={refreshRoom}
+              onToast={onToast}
+            />
           )}
         </div>
-      )}
-      {ownRoom && (
-        <p className="role-operation-footnote">
-          {owner
-            ? "Only the owning instructor may manage class records."
-            : "Only approved classroom members can view these assignments."}
-        </p>
       )}
     </div>
   );

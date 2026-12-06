@@ -2447,6 +2447,20 @@ try {
   assert.ok(allTopic.questions.length >= 5);
   assert.ok(allTopic.questions.every(question =>
     !("correct" in question) && !("explanation" in question)));
+  // Retired duplicates still grade work issued before retirement. New sets omit them.
+  const priorQuestions = [
+    { id: "rw-extended-011", answer: 1 }, { id: "rw-adaptive-005", answer: 3 },
+    { id: "math-extended-041", answer: 2 }, { id: "math-extended-042", answer: 1 },
+  ];
+  const priorGrade = await request("/api/practice/grade", {
+    method: "POST", user: "student", body: { answers: priorQuestions },
+  });
+  assert.equal(priorGrade.correct, priorQuestions.length);
+  for (const category of ["Geometry & Trigonometry", "Standard English Conventions"]) {
+    const set = await request("/api/questions?section=all&count=27&category=" + encodeURIComponent(category));
+    assert.ok(set.questions.length > 0);
+    assert.ok(set.questions.every(q => !priorQuestions.some(retired => retired.id === q.id)));
+  }
   const bankPageOne = await request("/api/questions?section=all&category=all&count=27");
   assert.equal(bankPageOne.questions.length,27);
   const bankPageOneIds=bankPageOne.questions.map(question=>question.id);

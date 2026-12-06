@@ -2,6 +2,7 @@ import raw from "./questions.json";
 import type { Question } from "./core";
 
 export const questions = raw as Question[];
+export const activeQuestions = questions.filter((question) => !question.retired);
 export type PublicQuestion = Omit<Question, "correct" | "explanation">;
 export function publicQuestion(q: Question): PublicQuestion {
   const { correct: _correct, explanation: _explanation, ...publicData } = q;
@@ -15,7 +16,7 @@ export function selectQuestions(
   excluded: ReadonlySet<string> = new Set(),
   freshOnly = false,
 ) {
-  const pool = questions.filter(
+  const pool = activeQuestions.filter(
     (q) =>
       (section === "all" || q.section === section) &&
       (category === "all" || q.category === category) &&

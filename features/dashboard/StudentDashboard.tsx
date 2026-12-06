@@ -118,8 +118,8 @@ export function StudentDashboard({
         </div>
       </DashboardPanel>
       <DashboardPanel title="Today's study plan"
-        action={<button type="button" className="btn ghost small" onClick={() => navigate("plan")}>
-          <ClipboardList size={15}/> Add a task
+        action={<button type="button" className="btn ghost small" onClick={() => navigate("daily")}>
+          <ClipboardList size={15}/> View suggested session
         </button>}>
         <div className="hybrid-task-list">
           {tasks.length ? tasks.map(({task, status}) => (

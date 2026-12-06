@@ -64,7 +64,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
       <DashboardStat tone="lime" icon={<Database size={20}/>} label="Cloud storage" value={storageStatus(services?.storageConnected)} detail={services?.storageProvider??"Checking connection"}/>
       <DashboardStat tone="blue" icon={<KeyRound size={20}/>} label="Sign-in service" value={configStatus(services?.accountsConfigured)} detail="Account configuration"/>
       <DashboardStat tone="amber" icon={<Activity size={20}/>} label="Staff approvals" value={approvals?approvals.requests.length:"—"}
-        detail={approvals?.hasMore?"More requests available in account manager":"Requests you may review"}/>
+        detail={approvals?.hasMore?"More requests available in Staff Approvals":"Requests you may review"}/>
     </div>
     <div className="dash-grid dash-grid--wide">
       <DashboardPanel title="Registered accounts" detail="Recent indexed accounts, never a public directory"
@@ -86,7 +86,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
             description:"Check instructor or administrator requests before granting any new privileges.",
             context:approvals?`${approvals.requests.length} visible request${approvals.requests.length===1?"":"s"}`:"Checking approvals…",
             attention:Boolean(approvals?.requests.length),
-            actionLabel:"Review requests",onAction:()=>navigate("admin-users"),
+            actionLabel:"Review requests",onAction:()=>navigate("admin-approvals"),
           },
           {
             id:"accounts",title:"Manage account permissions",
@@ -105,7 +105,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
     </div>
     <DashboardPanel title="Staff access requests" detail="Review real user requests before granting a teaching or administrator role"
       action={<button type="button" className="btn ghost small"
-        onClick={()=>navigate("admin-users")}>Open approvals <ArrowRight size={15}/></button>}>
+        onClick={()=>navigate("admin-approvals")}>Open approvals <ArrowRight size={15}/></button>}>
       {loading?<p role="status" className="dash-empty">Checking staff requests…</p>:
         !approvals?<p className="dash-warning" role="alert">{data?.approvalsError??"Staff requests unavailable."}</p>:
         approvals.requests.length?<div className="dash-list">
@@ -114,8 +114,6 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
             <div className="dash-list__main"><strong>{item.name}</strong>
               <p>{item.email} · Requests {item.requestedRole}</p></div>
             <span className="dash-tag">{item.currentRole}</span>
-            <button type="button" className="btn secondary small"
-              onClick={()=>navigate("admin-users")}>Review</button>
           </div>)}
         </div>:<p className="dash-empty">No staff requests are waiting for your approval.</p>}
       <p className="dash-subtext">Approval is never automatic. Only the primary administrator can approve new admins.

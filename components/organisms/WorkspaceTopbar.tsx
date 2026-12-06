@@ -36,6 +36,7 @@ export function WorkspaceTopbar({
     activeTrack,
     accountRole,
     accountName,
+    data,
     saving,
     cloudSaveError,
     cloudConflict,
@@ -127,7 +128,9 @@ export function WorkspaceTopbar({
           onClick={() => navigate("settings")}
           aria-label={`Open settings for ${accountName || role}`}
         >
-          {(accountName || role).slice(0, 2).toUpperCase()}
+          {data?.studentProfile?.photo ? (
+            <img className="student-avatar-photo" src={data.studentProfile.photo} alt="" />
+          ) : (accountName || data?.name || role).slice(0, 2).toUpperCase()}
         </button>
       </div>
     </header>

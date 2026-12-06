@@ -1,7 +1,6 @@
 import {
   BookMarked,
   BookOpen,
-  Calculator,
   CalendarDays,
   Bookmark,
   Languages,
@@ -201,12 +200,6 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         keywords: "alerts feedback updates notifications",
       },
       {
-        id: "calculator",
-        label: "Graphing Calculator",
-        icon: Calculator,
-        keywords: "math graphing calculator desmos",
-      },
-      {
         id: "student-parent-access",
         label: "Parent Connections",
         icon: HeartHandshake,
@@ -256,7 +249,6 @@ export const PAGE_LABELS: Record<Page, string> = {
   agent: "AI Study Agent",
   "student-notifications": "Notifications",
   "student-parent-access": "Parent Connections",
-  calculator: "Graphing Calculator",
   "add-test": "Record SAT Score",
   daily: "Today's Study Plan",
   settings: "Profile & Settings",

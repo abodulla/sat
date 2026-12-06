@@ -21,7 +21,6 @@ import { ParentWorkspace } from "@/features/parent/ParentWorkspace";
 import { CenterWorkspace } from "@/features/center/CenterWorkspace";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import { AddTestView } from "@/features/studio/views/AddTestView";
-import { CalculatorView } from "@/features/studio/views/CalculatorView";
 import { ClassroomsView } from "@/features/studio/views/ClassroomsView";
 import { DailyView } from "@/features/studio/views/DailyView";
 import { HistoryView } from "@/features/studio/views/HistoryView";
@@ -390,6 +389,7 @@ export function WorkspacePageContent({
       )}
       {page === "question-bank" && (
         <QuestionBankView
+          data={data}
           savedQuestionIds={data.bookmarks?.map((b) => b.question.id)}
           onBookmark={controller.saveBookmark}
           onFocusPractice={controller.focusPractice}
@@ -418,7 +418,6 @@ export function WorkspacePageContent({
           onFocus={controller.focusPractice}
         />
       )}
-      {page === "calculator" && <CalculatorView />}
       {page === "settings" && <SettingsView {...viewProps} />}
       {page === "calendar" && (
         <CalendarPanel

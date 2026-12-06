@@ -102,6 +102,7 @@ export interface Bookmark {
 export interface Data {
   mistakeReasons?: Record<string, import("./mistakes.ts").MistakeReason>;
   name: string;
+  studentProfile?: import("./account-profile.ts").StudentProfile;
   target: number;
   tests: TestRecord[];
   practices: PracticeRecord[];

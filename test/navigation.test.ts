@@ -52,7 +52,7 @@ test("independent role dashboards use SAT-only menus", () => {
   assert.equal(groupFor("mistakes"), "MY PROGRESS");
   assert.equal(groupFor("student-assignments"), "MY CLASSROOM");
   assert.equal(groupFor("insights"), "MY PROGRESS");
-  assert.equal(groupFor("calculator"), "PERSONAL");
+  assert.ok(!ids("student").some((id: string) => id === "calculator"));
   assert.ok(
     !ids("student").some((id) =>
       ["choose-exam", "est-i", "act", "admin-users"].includes(id),
@@ -158,7 +158,7 @@ test("parent and center navigation remains isolated and useful", () => {
 });
 
 test("command palette filters labels and aliases predictably", () => {
-  assert.ok(searchNavigation("math").some((item) => item.id === "calculator"));
+  assert.ok(!searchNavigation("math").map((item): string => item.id).includes("calculator"));
   assert.ok(searchNavigation("grammar").some((item) => item.id === "concepts"));
   assert.ok(searchNavigation("EXAMS").some((item) => item.id === "exams"));
   assert.ok(

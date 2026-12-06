@@ -1,28 +1,36 @@
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import {
+  ArrowLeft,
   BookOpen,
+  Calculator,
   Bookmark,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Filter,
   Layers,
   Play,
   RefreshCw,
   Search,
   Sparkles,
-  Tag,
 } from "lucide-react";
-import type { PublicQuestion } from "@/lib/questions";
-import { RW_CATEGORIES, MATH_CATEGORIES, type ReviewItem } from "@/lib/core";
 import { satSkills, SAT_SKILLS } from "@/lib/domain/sat-skills";
 import { request } from "@/lib/client/api";
+import type { PublicQuestion } from "@/lib/questions";
+import { RW_CATEGORIES, MATH_CATEGORIES, type Data, type ReviewItem, type Section } from "@/lib/core";
 import { Badge } from "@/components/atoms/Badge";
 import type { Page, PracticeSetup } from "@/features/studio/model";
 
+const sections = [
+  { id: "rw", title: "Reading & Writing", icon: BookOpen, domains: RW_CATEGORIES,
+    descriptions: ["Vocabulary, text structure, and paired passages", "Central ideas, evidence, and inferences", "Sentence structure, punctuation, and usage", "Transitions and rhetorical synthesis"] },
+  { id: "math", title: "Math", icon: Calculator, domains: MATH_CATEGORIES,
+    descriptions: ["Linear equations, inequalities, and systems", "Nonlinear equations and equivalent expressions", "Ratios, statistics, and probability", "Area, circles, triangles, and trigonometry"] },
+] as const;
+
 type Props = {
+  data: Data;
   savedQuestionIds?: string[];
   onBookmark?: (review: ReviewItem) => void;
   onFocusPractice: (
@@ -33,20 +41,20 @@ type Props = {
 };
 
 export function QuestionBankView({
+  data,
   savedQuestionIds = [],
   onBookmark,
   onFocusPractice,
   onNavigate,
 }: Props) {
-  const [sectionFilter, setSectionFilter] = useState<PracticeSetup["section"]>(
-    "all",
-  );
-  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [sectionFilter, setSectionFilter] = useState<Section | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const section = sections.find((item) => item.id === sectionFilter);
   const [difficultyFilter, setDifficultyFilter] = useState<PracticeSetup["difficulty"]>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const search = useDeferredValue(searchQuery);
   const [skillFilter, setSkillFilter] = useState("all");
-  const [explanationError, setExplanationError] = useState("");
+  const availableSkills = sectionFilter && categoryFilter ? satSkills(sectionFilter, categoryFilter) : [];
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
@@ -55,19 +63,15 @@ export function QuestionBankView({
   const [explanations, setExplanations] = useState<
     Record<string, { correct: number; explanation: string }>
   >({});
+  const [explanationError, setExplanationError] = useState<string | null>(null);
   const [loadingExplId, setLoadingExplId] = useState<string | null>(null);
 
-  const availableCategories = useMemo(() => {
-    if (sectionFilter === "rw") return RW_CATEGORIES;
-    if (sectionFilter === "math") return MATH_CATEGORIES;
-    return [...RW_CATEGORIES, ...MATH_CATEGORIES];
-  }, [sectionFilter]);
-
-  const availableSkills = satSkills(sectionFilter, categoryFilter);
   const [total, setTotal] = useState(0);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const requestSequence = useRef(0);
+
   const loadQuestions = useCallback(async (offset = 0) => {
+    if (!sectionFilter || !categoryFilter) return;
     const requestId = ++requestSequence.current;
     setLoading(true);
     setError("");
@@ -75,24 +79,22 @@ export function QuestionBankView({
       setQuestions([]);
       setTotal(0);
       setNextOffset(null);
-      setExplanationError("");
     }
     const params = new URLSearchParams({
       view: "bank", section: sectionFilter, category: categoryFilter,
       difficulty: difficultyFilter, skill: skillFilter, q: search, offset: String(offset), count: "27",
     });
     try {
-      const data = await request<{ questions: PublicQuestion[]; total: number; nextOffset: number | null }>(
-        `/api/questions?${params.toString()}`,
-        "GET", undefined, { timeoutMs: 12000 },
+      const result = await request<{ questions: PublicQuestion[]; total: number; nextOffset: number | null }>(
+        `/api/questions?${params}`, "GET", undefined, { timeoutMs: 12000 },
       );
       if (requestId !== requestSequence.current) return;
-      setQuestions(current => offset > 0 ? [...current, ...data.questions] : data.questions);
-      setTotal(data.total);
-      setNextOffset(data.nextOffset);
-    } catch (err) {
+      setQuestions((current) => offset > 0 ? [...current, ...result.questions] : result.questions);
+      setTotal(result.total);
+      setNextOffset(result.nextOffset);
+    } catch (error) {
       if (requestId === requestSequence.current)
-        setError(err instanceof Error ? err.message : "Could not load the question bank.");
+        setError(error instanceof Error ? error.message : "Could not load the question bank.");
     } finally {
       if (requestId === requestSequence.current) setLoading(false);
     }
@@ -100,25 +102,38 @@ export function QuestionBankView({
 
   useEffect(() => {
     void loadQuestions();
-    return () => { requestSequence.current++; };
+    return () => { requestSequence.current += 1; };
   }, [loadQuestions]);
 
+  function openDomain(category: string | null) {
+    setQuestions([]);
+    setLoading(Boolean(category));
+    setError("");
+    setCategoryFilter(category);
+    setDifficultyFilter("all");
+    setSkillFilter("all");
+    setSearchQuery("");
+    setExpandedId(null);
+    setExplanationError(null);
+  }
+
   const revealExplanation = async (q: PublicQuestion) => {
-    setExplanationError("");
     if (explanations[q.id]) {
+      // Toggle visibility
       setExpandedId(expandedId === q.id ? null : q.id);
       return;
     }
+
     setLoadingExplId(q.id);
+    setExplanationError(null);
     try {
       const solution = await request<{ correct: number; explanation: string }>(
-        `/api/questions/${encodeURIComponent(q.id)}/explanation`,
-        "GET", undefined, { timeoutMs: 12000 },
+        `/api/questions/${encodeURIComponent(q.id)}/explanation`, "GET", undefined, { timeoutMs: 12000 },
       );
-      setExplanations(prev => ({ ...prev, [q.id]: solution }));
+      setExplanations((previous) => ({ ...previous, [q.id]: solution }));
       setExpandedId(q.id);
-    } catch (err) {
-      setExplanationError(err instanceof Error ? err.message : "Could not load this explanation.");
+    } catch {
+      setExplanationError(q.id);
     } finally {
       setLoadingExplId(null);
     }
@@ -156,221 +171,103 @@ export function QuestionBankView({
     onBookmark(reviewItem);
   };
 
+  if (!section || !categoryFilter) {
+    const attempted = data.practices.reduce((count, practice) => count + practice.total, 0);
+    const correct = data.practices.reduce((count, practice) => count + practice.correct, 0);
+    return (
+      <div className="dash-page question-bank-page student-bank">
+        {section && <button type="button" className="btn ghost small student-back" onClick={() => setSectionFilter(null)}>
+          <ArrowLeft size={16} /> Question Bank
+        </button>}
+        <header className="role-operation-header">
+          <div>
+            <h2>{section?.title ?? "Question Bank Explorer"}</h2>
+            <p>{section ? "Choose a domain to browse its questions." : "Choose an SAT section to explore its practice domains."}</p>
+          </div>
+        </header>
+        {section ? (
+          <div className="student-bank-grid">
+            {section.domains.map((domain, index) => (
+              <button type="button" className="card student-bank-domain" key={domain} onClick={() => openDomain(domain)}>
+                <section.icon size={22} aria-hidden="true" />
+                <span><strong>{domain}</strong><small>{section.descriptions[index]}</small></span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <>
+            <div className="student-bank-grid">
+              {sections.map(({ id, title, icon: Icon, domains }) => (
+                <button type="button" className={`student-bank-section student-bank-section--${id}`} key={id} onClick={() => setSectionFilter(id)}>
+                  <Icon className="student-bank-section-art" size={144} strokeWidth={1} aria-hidden="true" />
+                  <strong>{title}</strong>
+                  <span>{domains.length} practice domains</span>
+                  <span className="student-bank-open">Explore <ChevronRight size={16} /></span>
+                </button>
+              ))}
+            </div>
+            <section className="card student-bank-summary">
+              <div className="card-title">
+                <h3>Your question practice</h3>
+                <button type="button" className="btn ghost small" onClick={() => onNavigate("insights")}>View analytics <ChevronRight size={16} /></button>
+              </div>
+              <dl>
+                <div><dt>Questions attempted</dt><dd>{attempted}</dd></div>
+                <div><dt>Practice accuracy</dt><dd>{attempted ? `${Math.round(correct * 100 / attempted)}%` : "—"}</dd></div>
+                <div><dt>Saved questions</dt><dd>{savedQuestionIds.length}</dd></div>
+              </dl>
+            </section>
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div
-      className="dash-page role-operation-page question-bank-page"
-      style={{ maxWidth: 1100, margin: "0 auto" }}
-    >
+    <div className="dash-page role-operation-page question-bank-page student-bank">
+      <button type="button" className="btn ghost small student-back" onClick={() => openDomain(null)}>
+        <ArrowLeft size={16} /> {section.title}
+      </button>
       <header className="role-operation-header">
         <div>
-          <h2>Question Bank Explorer</h2>
-          <p>
-            Search the bank or set up a drill by domain, skill and difficulty.
-          </p>
+          <h2>{categoryFilter}</h2>
+          <p>Browse questions or start a practice set for this domain.</p>
         </div>
-        <div className="question-bank-actions">
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => void loadQuestions()}
-            disabled={loading}
-          >
-            <RefreshCw size={15} /> Refresh
-          </button>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() =>
-              onFocusPractice(categoryFilter, 8, false, {
-                section: sectionFilter,
-                difficulty: difficultyFilter,
-                skill: skillFilter,
-              })
-            }
-          >
-            <Play size={15} /> Practice with these filters
-          </button>
-        </div>
+        <button type="button" className="btn primary" onClick={() => onFocusPractice(categoryFilter, 8, false, {
+          section: section.id, difficulty: difficultyFilter, skill: skillFilter,
+        })}>
+          <Play size={15} /> Practice with these filters
+        </button>
       </header>
-
-      {/* KPI stats */}
-      <div className="role-operation-metrics">
-        <div className="card">
-          <span>
-            <Layers size={15} /> Loaded questions
-          </span>
-          <strong>{questions.length}</strong>
-        </div>
-        <div className="card">
-          <span>
-            <Filter size={15} /> Matching search
-          </span>
-          <strong>{loading && questions.length === 0 ? "…" : total}</strong>
-        </div>
-        <div className="card">
-          <span>
-            <Bookmark size={15} /> Saved in notebook
-          </span>
-          <strong>{savedQuestionIds.length}</strong>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="card question-bank-filters">
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 12,
-            alignItems: "center",
-            marginBottom: 14,
-          }}
-        >
-          <div style={{ position: "relative", flex: "1 1 260px" }}>
-            <Search
-              size={16}
-              style={{
-                position: "absolute",
-                left: 12,
-                top: "50%",
-                transform: "translateY(-50%)",
-                color: "var(--muted)",
-              }}
-            />
-            <input
-              type="search"
-              maxLength={150}
-              aria-label="Search question bank"
-              placeholder="Search question bank"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ width: "100%", paddingLeft: 36 }}
-            />
+      <div className="card student-bank-filters">
+        <label className="field">
+          <span>Search question bank</span>
+          <div className="concept-search-field">
+            <Search size={16} aria-hidden="true" />
+            <input type="search" maxLength={150} placeholder="Search prompts and answers" value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)} />
           </div>
-
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className={`btn small ${sectionFilter === "all" ? "primary" : "secondary"}`}
-              onClick={() => {
-                setSectionFilter("all");
-                setCategoryFilter("all");
-                setSkillFilter("all");
-              }}
-            >
-              All Sections
-            </button>
-            <button
-              type="button"
-              className={`btn small ${sectionFilter === "rw" ? "primary" : "secondary"}`}
-              onClick={() => {
-                setSectionFilter("rw");
-                setCategoryFilter("all");
-                setSkillFilter("all");
-              }}
-            >
-              Reading & Writing
-            </button>
-            <button
-              type="button"
-              className={`btn small ${sectionFilter === "math" ? "primary" : "secondary"}`}
-              onClick={() => {
-                setSectionFilter("math");
-                setCategoryFilter("all");
-                setSkillFilter("all");
-              }}
-            >
-              Math
-            </button>
-          </div>
+        </label>
+        <div className="field">
+          <label htmlFor="question-bank-difficulty">Difficulty</label>
+          <select id="question-bank-difficulty" value={difficultyFilter} onChange={(event) => {
+            setQuestions([]);
+            setLoading(true);
+            setDifficultyFilter(event.target.value as PracticeSetup["difficulty"]);
+          }}>
+            <option value="all">All difficulties</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
         </div>
-
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 12,
-            alignItems: "center",
-          }}
-        >
-          <label
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              fontSize: "0.85rem",
-            }}
-          >
-            <span style={{ color: "var(--muted)" }}>Domain:</span>
-            <select
-              value={categoryFilter}
-              onChange={(e) => {
-                setCategoryFilter(e.target.value);
-                setSkillFilter("all");
-              }}
-              style={{ padding: "5px 10px", borderRadius: 8 }}
-            >
-              <option value="all">
-                All domains ({availableCategories.length})
-              </option>
-              {availableCategories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="field" style={{ width: "min(260px, 100%)" }}>
-            <label htmlFor="question-bank-skill">Skill</label>
-            <select id="question-bank-skill" value={skillFilter} onChange={e => setSkillFilter(e.target.value)}>
-              <option value="all">All skills</option>
-              {availableSkills.map(skill =>
-                <option key={skill.id} value={skill.id}>{skill.label}</option>,
-              )}
-            </select>
-          </div>
-
-          <label
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              fontSize: "0.85rem",
-            }}
-          >
-            <span style={{ color: "var(--muted)" }}>Difficulty:</span>
-            <select
-              value={difficultyFilter}
-              onChange={(e) => setDifficultyFilter(e.target.value as PracticeSetup["difficulty"])}
-              style={{ padding: "5px 10px", borderRadius: 8 }}
-            >
-              <option value="all">All Difficulties</option>
-              <option value="easy">Easy</option>
-              <option value="medium">Medium</option>
-              <option value="hard">Hard</option>
-            </select>
-          </label>
-
-          {(searchQuery ||
-            sectionFilter !== "all" ||
-            categoryFilter !== "all" ||
-            skillFilter !== "all" ||
-            difficultyFilter !== "all") && (
-            <button
-              type="button"
-              className="btn ghost small"
-              onClick={() => {
-                setSearchQuery("");
-                setSectionFilter("all");
-                setCategoryFilter("all");
-                setSkillFilter("all");
-                setDifficultyFilter("all");
-              }}
-            >
-              Reset filters
-            </button>
-          )}
+        <div className="field">
+          <label htmlFor="question-bank-skill">Skill</label>
+          <select id="question-bank-skill" value={skillFilter} onChange={(event) => setSkillFilter(event.target.value)}>
+            <option value="all">All skills</option>
+            {availableSkills.map((skill) => <option key={skill.id} value={skill.id}>{skill.label}</option>)}
+          </select>
         </div>
       </div>
 
@@ -386,7 +283,7 @@ export function QuestionBankView({
 
       {error && (
         <p className="dash-warning" role="alert">
-          {error}
+          {error} <button type="button" className="btn ghost small" onClick={() => void loadQuestions()}><RefreshCw size={14} /> Retry</button>
         </p>
       )}
 
@@ -397,8 +294,6 @@ export function QuestionBankView({
           <p>Try adjusting your filters or selecting a different category.</p>
         </div>
       )}
-
-      {explanationError && <p className="dash-warning" role="alert">{explanationError}</p>}
 
       {/* Question list */}
       {questions.length > 0 && (
@@ -412,6 +307,7 @@ export function QuestionBankView({
               return (
                 <article
                   key={q.id}
+                  data-question-id={q.id}
                   className="card"
                   style={{
                     borderLeft: `4px solid ${q.section === "rw" ? "var(--v2-accent)" : "#10b981"}`,
@@ -449,7 +345,7 @@ export function QuestionBankView({
                         {q.section === "rw" ? "Reading & Writing" : "Math"}
                       </Badge>
                       <span className="tag">{q.category}</span>
-                      {q.skill && <span className="tag">{SAT_SKILLS.find(skill => skill.id === q.skill)?.label}</span>}
+                      {q.skill && <span className="tag">{SAT_SKILLS.find((skill) => skill.id === q.skill)?.label}</span>}
                       <span
                         className={`tag ${q.difficulty?.toLowerCase() === "hard" ? "amber" : q.difficulty?.toLowerCase() === "easy" ? "lime" : ""}`}
                       >
@@ -477,7 +373,7 @@ export function QuestionBankView({
                         onClick={() => {
                           const level = q.difficulty.toLowerCase();
                           onFocusPractice(q.category, 5, false, {
-                            section: q.section === "rw" ? "rw" : "math",
+                            section: q.section,
                             skill: q.skill,
                             difficulty: level === "easy" || level === "medium" || level === "hard" ? level : "all",
                           });
@@ -582,8 +478,9 @@ export function QuestionBankView({
                     <button
                       type="button"
                       className="btn ghost small"
-                      disabled={loadingExplId === q.id}
-                      onClick={() => revealExplanation(q)}
+                      disabled={Boolean(loadingExplId)}
+                      onClick={() => void revealExplanation(q)}
+                      aria-expanded={isExpanded}
                     >
                       {loadingExplId === q.id
                         ? "Loading explanation..."
@@ -601,11 +498,7 @@ export function QuestionBankView({
                       />
                     </button>
 
-                    <span
-                      style={{ fontSize: "0.8rem", color: "var(--v2-muted)" }}
-                    >
-                      ID: {q.id}
-                    </span>
+                    {explanationError === q.id && <p className="muted" role="alert">Couldn’t load the explanation. Try again.</p>}
                   </div>
 
                   {isExpanded && expl?.explanation && (
@@ -656,9 +549,9 @@ export function QuestionBankView({
         </div>
       )}
 
-      {questions.length > 0 && nextOffset === null && (
+      {questions.length > 0 && !loading && !error && (
         <p className="muted" role="status" style={{textAlign:"center",marginTop:16}}>
-          All matching questions are loaded.
+          Showing {questions.length} of {total} matching questions.
         </p>
       )}
     </div>

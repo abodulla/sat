@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CalendarClock } from "lucide-react";
 import type { Data } from "@/lib/core";
 import {
   localDateKey,
@@ -189,26 +190,18 @@ export function AdaptiveStudyPlanPanel({
 
   return (
     <section
-      className="card"
+      className="card student-adaptive-planner"
       aria-label="Adaptive study planner"
-      style={{ marginBottom: 18 }}
     >
       <div className="card-title">
-        <h3>Plan around your available time</h3>
-        <span className="tag">REVIEW BEFORE APPLYING</span>
+        <h3><CalendarClock size={20} aria-hidden="true" /> Plan around your available time</h3>
       </div>
       <p className="muted">
-        Set the time you can spend on studying and classes. Your next seven days
-        will account for completed results, personal tasks, assignment
-        deadlines, and classroom sessions.
+        Set your daily study time and preview a seven-day plan.
       </p>
       <form onSubmit={savePreferences}>
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))",
-            gap: 10,
-          }}
+          className="student-availability-grid"
         >
           {weekdays.map((day, index) => (
             <label className="field" key={day}>
@@ -241,8 +234,7 @@ export function AdaptiveStudyPlanPanel({
           />
         </label>
         <p className="hint">
-          Use 0 for a rest day. Generated preparation stops before your target
-          date. Your separate daily practice goal measures completed practice.
+          Enter 0 minutes for a rest day.
         </p>
         <button
           className="btn secondary"

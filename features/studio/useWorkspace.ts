@@ -8,7 +8,7 @@ import { parseImport, validTarget } from "@/lib/core";
 import { mergeRestoredWorkspaceKeepingActiveExam } from "@/lib/domain/workspace-backups";
 import { reconcileVerifiedExam } from "@/lib/domain/exam-workspace-recovery";
 import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
-import { validAccountName } from "@/lib/domain/account-profile";
+import { validAccountName, type StudentProfile } from "@/lib/domain/account-profile";
 import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { AccountRole } from "@/lib/roles";
 import type { FormEvent } from "react";
@@ -179,7 +179,7 @@ export function useWorkspace({
         // Keep a recovery copy until the matching snapshot is confirmed by the server.
         localStorage.setItem(recoveryKey(cloudAccountId.current), recoveryPayload(data));
       } catch {
-        showToast("Browser recovery storage is unavailable. Export a JSON backup.", true);
+        showToast("Browser recovery storage is unavailable. Keep this tab open until syncing finishes.", true);
       }
     }
     if (cloudBlocked.current) {
@@ -200,7 +200,7 @@ export function useWorkspace({
             // Persistent recovery banner replaces repeated disappearing error toasts.
             return;
           }
-          setCloudSaveError("Your SAT progress has not been confirmed by cloud storage. Check your connection and retry syncing. Export a backup if the problem continues.");
+          setCloudSaveError("Your SAT progress has not been confirmed by cloud storage. Check your connection and retry syncing.");
           showToast(`Cloud save failed: ${e.message}`, true);
         });
     }, 650);
@@ -420,7 +420,7 @@ export function useWorkspace({
         setSaving(false);
         return; // Conflict banner has the explicit recovery options.
       }
-      setCloudSaveError("Cloud save failed again. Your edits remain in this browser. Check your connection or export a backup.");
+      setCloudSaveError("Cloud save failed again. Your edits remain in this browser. Check your connection and retry syncing.");
       setSaving(false);
       showToast(`Cloud retry failed: ${(e as Error).message}`,true);
     }
@@ -449,7 +449,7 @@ export function useWorkspace({
       setProfileBusy(false);
     }
   };
-  const updateProfile = async (e: FormEvent<HTMLFormElement>) => {
+  const updateProfile = async (e: FormEvent<HTMLFormElement>, studentProfile?: StudentProfile) => {
     e.preventDefault();
     if (profileLock.current) return;
     setProfileError(null);
@@ -464,8 +464,9 @@ export function useWorkspace({
       setProfileError("Target must be 400–1600 in 10-point increments.");
       return;
     }
+    const profileUpdate = studentProfile ? { studentProfile: Object.keys(studentProfile).length ? studentProfile : undefined } : {};
     if (mode !== "cloud") {
-      changeData((d) => ({ ...d, name, target }));
+      changeData((d) => ({ ...d, ...profileUpdate, name, target }));
       setProfileName(name);
       showToast("Profile and target saved.");
       return;
@@ -494,7 +495,7 @@ export function useWorkspace({
       if (studentWorkspace && result.user.role === "student") {
         // The account update and workspace revision are independent. Preserve
         // all current study data and let the existing serialized queue sync it.
-        changeData((previous) => ({ ...previous, name: result.user.name, target }));
+        changeData((previous) => ({ ...previous, ...profileUpdate, name: result.user.name, target }));
         showToast(cloudBlocked.current
           ? "Account name saved. Your workspace profile still needs sync recovery."
           : "Account name saved. Your SAT goal and workspace profile are syncing.");

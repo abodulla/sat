@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { BookOpenCheck, CheckCircle2, ChevronRight, RotateCcw, Search, Target } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, BookOpenCheck, CheckCircle2, ChevronRight, RotateCcw, Search, Target } from "lucide-react";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import {
   CONCEPT_LESSONS,
@@ -114,13 +114,19 @@ export function ConceptLibraryPanel({ data, onChange, onToast, onFocus, initialF
   const [section, setSection] = useState<"all" | "rw" | "math">("all");
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string>(CONCEPT_LESSONS[0].id);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const lessonHeading = useRef<HTMLHeadingElement>(null);
+  const libraryHeading = useRef<HTMLDivElement>(null);
+  const active = CONCEPT_LESSONS.find((lesson) => lesson.id === selectedId);
+  useEffect(() => {
+    if (selectedId) lessonHeading.current?.focus();
+  }, [selectedId]);
   useEffect(()=>{
     if(!initialFocus)return;
     const lesson=CONCEPT_LESSONS.find(item=>item.id===initialFocus.lessonId);
     if(!lesson)return;
     setSection(lesson.section);
-    setCategory(lesson.category);
+    setCategory("all");
     setQuery("");
     setSelectedId(lesson.id);
   },[initialFocus?.lessonId,initialFocus?.version]);
@@ -137,10 +143,18 @@ export function ConceptLibraryPanel({ data, onChange, onToast, onFocus, initialF
       (part) => part.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
     )),
   ), [section, category, query]);
-  const active = filtered.find((lesson) => lesson.id === selectedId) ?? filtered[0] ?? null;
   const activeProgress = progress.find((record) => record.lessonId === active?.id);
-  const totalGrammar = CONCEPT_LESSONS.filter((lesson) => lesson.section === "rw").length;
-  const totalMath = CONCEPT_LESSONS.length - totalGrammar;
+  const suggested = CONCEPT_LESSONS.find((lesson) => !completed.has(lesson.id));
+  const activeIndex = active ? filtered.indexOf(active) : -1;
+  const next = activeIndex >= 0 ? filtered[activeIndex + 1] : undefined;
+  const units = (["rw", "math"] as const).map((id) => ({
+    id,
+    title: id === "rw" ? "Reading & Writing" : "Math",
+    groups: categories.map((skill) => ({
+      skill,
+      lessons: filtered.filter((lesson) => lesson.section === id && lesson.category === skill),
+    })).filter(({ lessons }) => lessons.length > 0),
+  })).filter(({ groups }) => groups.length > 0);
 
   function recordResult(lesson: ConceptLesson, score: number) {
     onChange((previous) => ({
@@ -152,40 +166,76 @@ export function ConceptLibraryPanel({ data, onChange, onToast, onFocus, initialF
       : "Result recorded. Cloud sync pending. Review the explanations and retry.");
   }
 
-  return (
-    <div className="concept-library">
-      <SectionHeading
-        title="SAT Concept Library"
-        description="Study Reading & Writing and Math concepts in short lessons, check your understanding, and apply each skill to practice questions."
-        action={<span className="tag lime">{completed.size}/{CONCEPT_LESSONS.length} COMPLETED</span>}
-      />
-      <div className="concept-summary-grid" aria-label="Lesson progress">
-        <div className="card">
-          <strong>{CONCEPT_LESSONS.length}</strong>
-          <span>Guided lessons</span>
-        </div>
-        <div className="card">
-          <strong>{totalGrammar} + {totalMath}</strong>
-          <span>Reading & Writing / Math</span>
-        </div>
-        <div className="card">
-          <strong>{completed.size}</strong>
-          <span>Completed checks</span>
+  if (active) {
+    return (
+      <div className="concept-library student-lesson">
+        <button type="button" className="btn ghost small student-back" onClick={() => {
+          setSelectedId(null);
+          requestAnimationFrame(() => libraryHeading.current?.focus());
+        }}><ArrowLeft size={16} /> Concept Library</button>
+        <header className="student-lesson-header">
+          <p>{active.section === "rw" ? "Reading & Writing" : "Math"} / {active.category}</p>
+          <h2 tabIndex={-1} ref={lessonHeading}>{active.title}</h2>
+          <p>{active.summary}</p>
+          {completed.has(active.id) && <span className="student-lesson-done"><CheckCircle2 size={17} /> Completed</span>}
+        </header>
+        <div className="student-lesson-content">
+          <article className="card student-lesson-reading" key={active.id}>
+            <section className="concept-rule">
+              <h3>How it works</h3>
+              <p>{active.rule}</p>
+            </section>
+            <section className="concept-example">
+              <h3>Worked example</h3>
+              <p>{active.example}</p>
+            </section>
+            <section className="concept-tips">
+              <h3>What to remember</h3>
+              <ul>{active.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>
+            </section>
+          </article>
+          <div className="card student-lesson-quiz">
+            <LessonCheck key={active.id} lesson={active} progress={activeProgress}
+              onResult={(score) => recordResult(active, score)} />
+          </div>
+          <div className="student-lesson-footer">
+            <button type="button" className="btn secondary" onClick={() => onFocus(active.category, 5, false, {
+              section: active.section, difficulty: "all", skill: conceptLessonSkill(active),
+            })}>
+              <Target size={16} /> Practice this skill
+            </button>
+            {next && <button type="button" className="btn primary" onClick={() => setSelectedId(next.id)}>
+              Next lesson <ArrowRight size={16} />
+            </button>}
+          </div>
         </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="concept-library student-concepts">
+      <div tabIndex={-1} ref={libraryHeading}>
+        <SectionHeading title="SAT Concept Library" description="Learn a skill, study a worked example, then try it yourself." />
+      </div>
+      <section className="student-concept-progress" aria-label="Course progress">
+        <div>
+          <h3>Your course progress</h3>
+          <p>{completed.size} of {CONCEPT_LESSONS.length} lessons completed</p>
+          <progress max={CONCEPT_LESSONS.length} value={completed.size} aria-label="Lessons completed" />
+        </div>
+        {suggested && <button type="button" className="btn primary" onClick={() => {
+          setSection(suggested.section);
+          setCategory("all");
+          setQuery("");
+          setSelectedId(suggested.id);
+        }}>{completed.size ? "Continue learning" : "Start learning"} <ArrowRight size={16} /></button>}
+      </section>
       <section className="card concept-filter-card" aria-label="Find a lesson">
         <div className="concept-section-switch">
-          {([
-            ["all", "All lessons"],
-            ["rw", "Reading & Writing"],
-            ["math", "Math"],
-          ] as const).map(([value, label]) => (
-            <button key={value} type="button"
-              className={`btn small ${section === value ? "primary" : "ghost"}`}
-              aria-pressed={section === value}
-              onClick={() => {setSection(value); setCategory("all");}}>
-              {label}
-            </button>
+          {([["all", "All lessons"], ["rw", "Reading & Writing"], ["math", "Math"]] as const).map(([value, label]) => (
+            <button key={value} type="button" className={`btn small ${section === value ? "primary" : "ghost"}`}
+              aria-pressed={section === value} onClick={() => { setSection(value); setCategory("all"); }}>{label}</button>
           ))}
         </div>
         <div className="concept-filter-fields">
@@ -193,91 +243,47 @@ export function ConceptLibraryPanel({ data, onChange, onToast, onFocus, initialF
             <span>Search lessons</span>
             <div className="concept-search-field">
               <Search size={16} aria-hidden="true" />
-              <input type="search" placeholder="Slope, commas, transitions..."
-                value={query} onChange={(event) => setQuery(event.target.value)} />
+              <input type="search" placeholder="Slope, commas, transitions…" value={query} onChange={(event) => setQuery(event.target.value)} />
             </div>
           </label>
           <label className="field">
-            <span>Skill category</span>
+            <span>Domain</span>
             <select value={category} onChange={(event) => setCategory(event.target.value)}>
-              <option value="all">All skill categories</option>
-              {categories.map((item) => <option key={item} value={item}>{item}</option>)}
+              <option value="all">All domains</option>
+              {categories.map((item) => <option key={item}>{item}</option>)}
             </select>
           </label>
         </div>
       </section>
-
-      <div className="concept-body">
-        <nav className="card concept-list" aria-label="Lesson list">
-          <div className="concept-list-head"><strong>Lessons</strong><span className="muted">{filtered.length} results</span></div>
-          {filtered.length ? filtered.map((lesson) => (
-            <button
-              type="button" key={lesson.id}
-              className={`concept-list-item ${active?.id === lesson.id ? "active" : ""}`}
-              aria-current={active?.id === lesson.id ? "page" : undefined}
-              onClick={() => setSelectedId(lesson.id)}
-            >
-              <span className="concept-list-icon">
-                {completed.has(lesson.id) ? <CheckCircle2 size={17} /> : <BookOpenCheck size={17} />}
-              </span>
-              <span className="concept-list-text">
-                <strong>{lesson.title}</strong>
-                <small>{lesson.category}</small>
-              </span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
-          )) : <p className="muted">No lessons match your search. Try another word or skill.</p>}
-        </nav>
-
-        <div className="concept-detail">
-          {active ? (
-            <article className="card" key={active.id}>
-              <div className="concept-detail-head">
-                <div>
-                  <span className="tag">{active.section === "rw" ? "READING & WRITING" : "MATH"}</span>
-                  <h2>{active.title}</h2>
-                  <p className="muted">{active.summary}</p>
-                </div>
-                {completed.has(active.id) && <span className="tag lime">COMPLETED</span>}
-              </div>
-              <section className="concept-rule">
-                <h3>Core rule</h3>
-                <p>{active.rule}</p>
-              </section>
-              <section className="concept-example">
-                <strong>Worked example</strong>
-                <p>{active.example}</p>
-              </section>
-              <section className="concept-tips">
-                <h3>What to remember</h3>
-                <ul>{active.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>
-              </section>
-              <LessonCheck
-                key={active.id}
-                lesson={active}
-                progress={activeProgress}
-                onResult={(score) => recordResult(active, score)}
-              />
-              <div className="concept-deeper-practice">
-                <div>
-                  <strong>Want more practice?</strong>
-                  <p className="muted">Start a drill using this lesson’s skill.</p>
-                </div>
-                <button type="button" className="btn primary" onClick={() => onFocus(active.category, 5, false, {
-                  section: active.section, difficulty: "all", skill: conceptLessonSkill(active),
-                })}>
-                  <Target size={16} /> Practice this skill
-                </button>
-              </div>
-            </article>
-          ) : (
-            <section className="card"><h3>No matching lessons</h3><p className="muted">Change your search or category filter.</p></section>
-          )}
-        </div>
-      </div>
-      <p className="muted concept-footnote">
-        These are SAT Studio study lessons, not official College Board material. Completion means answering two formative checks correctly, not a calibrated SAT mastery score.
-      </p>
+      {units.map(({ id, title, groups }) => (
+        <section key={id} className="student-concept-section" aria-labelledby={`concept-section-${id}`}>
+          <h3 id={`concept-section-${id}`}>{title}</h3>
+          <div className="student-concept-units">
+            {groups.map(({ skill, lessons }) => (
+              <article className="card student-concept-unit" key={skill}>
+                <header>
+                  <h4>{skill}</h4>
+                  <small>{lessons.filter((lesson) => completed.has(lesson.id)).length} / {lessons.length} complete</small>
+                </header>
+                <ul>
+                  {lessons.map((lesson) => (
+                    <li key={lesson.id}>
+                      <button type="button" className="concept-list-item" onClick={() => setSelectedId(lesson.id)}>
+                        <span className="concept-list-icon">
+                          {completed.has(lesson.id) ? <CheckCircle2 aria-label="Completed" size={18} /> : <BookOpenCheck aria-hidden="true" size={18} />}
+                        </span>
+                        <span className="concept-list-text"><strong>{lesson.title}</strong></span>
+                        <ChevronRight size={16} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+      {!units.length && <p className="card muted" role="status">No lessons match your search. Try another skill or clear the domain filter.</p>}
     </div>
   );
 }

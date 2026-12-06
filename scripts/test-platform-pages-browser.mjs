@@ -247,7 +247,7 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
 
       const entries = await nav.locator(".nav-btn").allTextContents();
       const expected = {
-        student: 24,
+        student: 23,
         instructor: 13,
         parent: 8,
         center: 9,
@@ -373,8 +373,10 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
         await page.keyboard.press("Control+k");
         await search.fill("question bank");
         await search.press("Enter");
-        await main.getByRole("button", { name: "Math", exact: true }).click();
-        await main.getByLabel("Difficulty:").selectOption("hard");
+        await main.getByRole("button", { name: /^Math / }).click();
+        assert.equal(await main.locator("[data-question-id]").count(), 0);
+        await main.getByRole("button", { name: /^Problem Solving & Data Analysis / }).click();
+        await main.getByLabel("Difficulty").selectOption("hard");
         await main.getByLabel("Skill", { exact: true }).selectOption("probability");
         await main.getByRole("searchbox", { name: "Search question bank" }).fill("exactly one is square");
         await main.getByText(/What is the probability exactly one is square/).waitFor();

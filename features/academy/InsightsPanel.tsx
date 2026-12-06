@@ -7,6 +7,7 @@ import {
   topicAccuracy,
 } from "@/lib/academy";
 import type { Data } from "@/lib/core";
+import { AnalyticsCharts } from "./AnalyticsCharts";
 import { Trophy } from "lucide-react";
 export function InsightsPanel({
   data,
@@ -28,7 +29,7 @@ export function InsightsPanel({
       <div className="academy-metrics">
         <div className="card">
           <span className="muted">Study streak</span>
-          <strong>{streak} days</strong>
+          <strong>{streak} {streak === 1 ? "day" : "days"}</strong>
         </div>
         <div className="card">
           <span className="muted">Badges earned</span>
@@ -41,6 +42,7 @@ export function InsightsPanel({
           <strong>{data.practices.length}</strong>
         </div>
       </div>
+      <AnalyticsCharts data={data} />
       <div className="academy-two">
         <section className="card">
           <div className="card-title">
@@ -71,7 +73,7 @@ export function InsightsPanel({
         </section>
         <section className="card">
           <div className="card-title">
-            <h3>Score trend</h3>
+            <h3>Score planning range</h3>
           </div>
           {prediction ? (
             <>

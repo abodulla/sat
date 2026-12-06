@@ -15,13 +15,12 @@ import {
 } from "lucide-react";
 import { Head, Note } from "@/features/academy/shared";
 import type { Data, ReviewItem } from "@/lib/core";
-import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES, adaptivePracticeRoute } from "@/lib/domain/mock-exams";
+import { adaptivePracticeRoute } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
 import { ExamSessionHeader } from "./ExamSessionHeader";
 import { ExamJourney } from "./ExamJourney";
 import { ExamResultsOverview,type StudentNextPage } from "./ExamResultsOverview";
 import { ExamMathToolbox, type ExamToolTab } from "./ExamMathToolbox";
-import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
 import { ExamLaunchPanel } from "./ExamLaunchPanel";
 import type { ExamFormat } from "@/lib/domain/exam-types";
 import { MathResponsePanel } from "./MathResponsePanel";
@@ -692,128 +691,22 @@ export function MockExamsPanel(props: Props) {
           {error}
         </div>
       )}
-      <section className="exam-catalog-banner" aria-label="Digital SAT exam formats">
-        <div>
-          <span>INDEPENDENT DIGITAL SAT PRACTICE</span>
-          <h2>Find your exam format.</h2>
-          <p>Choose a full 98-question experience, or start with a shorter timed mock.
-            Each format uses available SAT-style questions, protected module timing,
-            answer recovery and detailed post-exam review.</p>
-        </div>
-        <div className="exam-catalog-facts" aria-label="Full practice structure">
-          <div><strong>98</strong><small>Questions</small></div>
-          <div><strong>4</strong><small>Modules</small></div>
-          <div><strong>134</strong><small>Timed minutes</small></div>
-        </div>
-      </section>
-      <div className="exam-catalog-options">
-      <section className="card exam-catalog-card exam-catalog-card--featured">
-        <div className="card-title">
-          <h3>Full-length adaptive-difficulty SAT practice</h3>
-          <span className="tag lime">98 QUESTIONS · 134 MINUTES</span>
-        </div>
-        <p className="muted">
-          Complete four SAT-length modules (27/27/22/22). After the first
-          module of each section, the server selects easier or harder fresh
-          questions for the second module based on accuracy. A 10-minute
-          break separates Reading &amp; Writing from Math. This is independent practice—not official adaptive routing or calibrated
-          SAT scoring. New attempts contain six numeric-entry Math questions per module. Both the multiple-choice and numeric-entry Math difficulty routes respond to Math Module 1 accuracy.
-        </p>
-        <button className="btn primary" disabled={busy}
-          onClick={() => setLaunchFormat("sat-adaptive")}>
-          <Play size={16} />
-          {busy ? "Preparing adaptive exam…" : "Start 98-question adaptive practice"}
-        </button>
-      </section>
-      <section className="card exam-catalog-card">
-        <div className="card-title">
-          <h3>Full-length SAT-style practice</h3>
-          <span className="tag lime">98 QUESTIONS · 134 MINUTES</span>
-        </div>
-        <p className="muted">
-          Practice with 54 Reading &amp; Writing and 44 Math questions across
-          four timed modules. This is a <strong>fixed-difficulty</strong> SAT-length exercise.
-          New attempts contain six student-produced Math responses per Math module.
-          It does not include College Board scaled scoring. For authentic adaptive practice, use Bluebook below.
-        </p>
-        <div className="exam-module-grid">
-          {SAT_PRACTICE_MODULES.map((item, index) => (
-            <div className="exam-module-description" key={item.title}>
-              <strong>{index + 1}. {item.title}</strong>
-              <p>{item.count} questions · {item.durationSeconds / 60} minutes</p>
-            </div>
-          ))}
-        </div>
-        <button
-          className="btn primary"
-          disabled={busy}
-          onClick={() => setLaunchFormat("sat-practice")}
-        >
-          <Play size={16} />
-          {busy ? "Preparing SAT-length practice…" : "Start 98-question practice"}
-        </button>
-        <Note>
-          Questions do not repeat within one attempt. New SAT-length attempts
-          include a server-enforced 10-minute break after Reading & Writing;
-          the Math timer starts only after you resume. Your result reports
-          accuracy. You can recover unfinished attempts for 24 hours. Completed account results stay in exam history.
-        </Note>
-      </section>
-      <section className="card exam-catalog-card">
-        <div className="card-title">
-          <h3>Compact SAT-style mock</h3>
-          <span className="tag lime">32 QUESTIONS</span>
-        </div>
-        <p className="muted">
-          Two Reading & Writing modules and two Math modules. This is a compact,
-          fixed-difficulty practice format with 44 minutes of timed work, not an
-          official full-length SAT or score prediction.
-        </p>
-        <div className="exam-module-grid">
-          {MOCK_EXAM_MODULES.map((module, index) => (
-            <div className="exam-module-description" key={module.title}>
-              <strong>
-                {index + 1}. {module.title}
-              </strong>
-              <p>
-                {module.count} questions · {module.durationSeconds / 60} minutes
-              </p>
-            </div>
-          ))}
-        </div>
-        <button
-          className="btn primary"
-          disabled={busy}
-          onClick={() => setLaunchFormat("compact")}
-        >
-          <Play size={16} />
-          {busy ? "Preparing exam…" : "Start timed mock"}
-        </button>
-        <Note>
-          The next module starts when you submit the current one. Progress
-          survives page reloads. Without cloud storage, an attempt is tied to
-          one running server instance and becomes unavailable if it restarts;
-          finish it within 24 hours.
-        </Note>
-      </section>
-      <section className="card exam-catalog-card">
-        <div className="card-title">
-          <h3>Adaptive difficulty practice</h3>
-          <span className="tag lime">32 QUESTIONS</span>
-        </div>
-        <p className="muted">
-          Four practice modules. After each first module, your accuracy
-          chooses a fresh easier or harder second-module question set. This is
-          an educational difficulty exercise, not official digital SAT
-          adaptive routing or score calibration.
-        </p>
-        <button className="btn secondary" disabled={busy}
-          onClick={() => setLaunchFormat("adaptive-practice")}>
-          <Play size={16} />
-          {busy ? "Preparing adaptive practice…" : "Start adaptive practice"}
-        </button>
-      </section>
-
+      <div className="exam-catalog-options student-exam-options">
+        {([
+          { format: "sat-adaptive", title: "Full-length adaptive practice", time: "98 questions · 134 min", description: "Your first module in each section determines the difficulty of the second.", action: "Start 98-question adaptive practice" },
+          { format: "sat-practice", title: "Full-length fixed practice", time: "98 questions · 134 min", description: "Four fixed-difficulty modules with a break between Reading & Writing and Math.", action: "Start 98-question practice" },
+          { format: "compact", title: "Compact mock", time: "32 questions · 44 min", description: "A shorter timed exam with fixed-difficulty questions.", action: "Start timed mock" },
+          { format: "adaptive-practice", title: "Compact adaptive practice", time: "32 questions · 44 min", description: "A shorter timed exam that adjusts difficulty after the first module in each section.", action: "Start adaptive practice" },
+        ] as const).map(({ format, title, time, description, action }) => (
+          <section key={format} className={`card exam-catalog-card ${format === "sat-adaptive" ? "exam-catalog-card--featured" : ""}`}>
+            <div className="card-title"><h3>{title}</h3></div>
+            <span className="student-exam-time">{time}</span>
+            <p className="muted">{description}</p>
+            <button className={`btn ${format === "sat-adaptive" ? "primary" : "secondary"}`} disabled={busy} onClick={() => setLaunchFormat(format)}>
+              <Play size={16} /> {action}
+            </button>
+          </section>
+        ))}
       </div>
       <section className="card exam-history">
         <h3>Previous mock exams</h3>
@@ -837,43 +730,19 @@ export function MockExamsPanel(props: Props) {
           </div>
         ) : (
           <p className="muted">
-            Completed mock exams and their reviews appear here. Your account
-            keeps older attempts in saved exam history.
+            No completed exams yet.
           </p>
         )}
       </section>
-      <MathResponsePanel onChange={props.onChange} onToast={props.onToast} />
-      <ExamBlueprintPanel />
-      <section className="card exam-official-resources">
-        <h3>Real SAT practice from College Board</h3>
-        <p className="muted">
-          Use the official sources below for authentic released exams. These
-          links open College Board resources; official exam content is not
-          copied into SAT Studio.
-        </p>
-        <a
-          className="btn secondary"
-          href="https://bluebook.collegeboard.org/students/practice"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Official Bluebook practice
-          <ExternalLink size={16} />
+      <details className="card workspace-disclosure">
+        <summary>Numeric-entry Math practice</summary>
+        <MathResponsePanel onChange={props.onChange} onToast={props.onToast} />
+      </details>
+      <p className="student-exam-resource">
+        <a className="btn ghost small" href="https://bluebook.collegeboard.org/students/practice" target="_blank" rel="noopener noreferrer">
+          Official Bluebook practice <ExternalLink size={15} />
         </a>
-        <a
-          className="btn ghost"
-          href="https://satsuite.collegeboard.org/practice/practice-tests/paper"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Official downloadable practice tests
-          <ExternalLink size={16} />
-        </a>
-        <p className="muted">
-          Instructors can share their own or licensed exam materials privately
-          in their classrooms.
-        </p>
-      </section>
+      </p>
     </>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
-import { Empty, SectionHeading, buttonIcon } from "@/components/ui/StudioUI";
-import { startSetup } from "@/features/studio/model";
+import { SectionHeading } from "@/components/ui/StudioUI";
 import { MATH_CATEGORIES, RW_CATEGORIES } from "@/lib/core";
 import { spacedReviewSchedule } from "@/lib/domain/revision";
 import { ScorePlannerPanel } from "@/features/study/ScorePlannerPanel";
@@ -13,14 +12,12 @@ import {
   commitmentOccursOnDate,
 } from "@/lib/domain/study-commitments";
 import { localDateKey } from "@/lib/domain/study";
-import { ArrowRight, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, Plus, Trash2 } from "lucide-react";
 
 import type { StudioViewProps } from "../useStudioController";
 export function PlanView({
-  weakest,
   addTask,
   navigate,
-  setPractice,
   focusPractice,
   completed,
   data,
@@ -39,10 +36,8 @@ export function PlanView({
   examHistoryError,
 }: Pick<
   StudioViewProps,
-  | "weakest"
   | "addTask"
   | "navigate"
-  | "setPractice"
   | "focusPractice"
   | "completed"
   | "data"
@@ -74,17 +69,18 @@ export function PlanView({
     .filter((r) => r.status === "due")
     .slice(0, 4);
   return (
-    <>
+    <div className="student-planner">
       <SectionHeading
         title="Study Planner"
-        description="Manage your checklist and schedule practice around upcoming commitments."
+        description="Set your availability, plan study time, and track your tasks."
+        action={<button type="button" className="btn secondary" onClick={() => navigate("calendar")}><CalendarDays size={16} /> Open study calendar</button>}
       />
-      <div className="grid study-grid planner-checklist">
-        <section className="card">
+      <div className="student-planner-grid">
+        <section className="card planner-checklist">
           <div className="card-title">
             <h3>Your checklist</h3>
             <span className="tag">
-              {completed} / {data.tasks.length} DONE
+              {completed} of {data.tasks.length} done
             </span>
           </div>
           <div className="goalbar" style={{ marginBottom: 17 }}>
@@ -111,7 +107,7 @@ export function PlanView({
                 maxLength={120}
               />
             </div>
-            <div style={{ display: "flex", gap: 8, marginTop: 9 }}>
+            <div className="student-task-inputs">
               <select
                 aria-label="Task category"
                 value={taskCategory}
@@ -134,10 +130,7 @@ export function PlanView({
           </form>
           <div style={{ marginTop: 18 }}>
             {data.tasks.length === 0 ? (
-              <Empty
-                title="A fresh start"
-                detail="Add your first study task or choose a recommendation."
-              />
+              <p className="student-planner-empty">Your study tasks will appear here.</p>
             ) : (
               data.tasks.map((task) => (
                 <div
@@ -192,70 +185,20 @@ export function PlanView({
             )}
           </div>
         </section>
-        <section className="card">
+        <section className="card student-planner-deadlines" aria-label="Upcoming classroom commitments">
           <div className="card-title">
-            <h3>Quick study actions</h3>
+            <h3>Classroom deadlines & sessions</h3>
+            {mode === "cloud" && <button type="button" className="btn ghost small" disabled={coursework.loading}
+              onClick={coursework.refresh}>Refresh coursework</button>}
           </div>
-          <div className="cards-spaced">
-            {[
-              {
-                title: weakest
-                  ? `Target ${weakest}`
-                  : "Complete a baseline set",
-                description: "Practice questions and read each explanation.",
-                category: weakest ?? "Mixed practice",
-              },
-              {
-                title: "Mixed SAT practice",
-                description: "Switch between sections to build flexibility.",
-                category: "Mixed practice",
-              },
-              {
-                title: "Review your last test",
-                description:
-                  "Study your incorrect answers and log your next goal.",
-                category: "Review",
-              },
-            ].map((r) => (
-              <div className="recommend" key={r.title}>
-                <div style={{ flex: 1 }}>
-                  <h4>{r.title}</h4>
-                  <p>{r.description}</p>
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      flexWrap: "wrap",
-                      marginTop: 11,
-                    }}
-                  >
-                    <button
-                      className="btn ghost small"
-                      onClick={() => addTask(r.title, r.category)}
-                    >
-                      <Plus size={13} /> Add to tasks
-                    </button>
-                    <button
-                      className="btn small primary"
-                      onClick={() =>
-                        r.category === "Review"
-                          ? navigate("history")
-                          : r.category === "Mixed practice"
-                            ? (setPractice({ ...startSetup(), section: "all" }),
-                              navigate("practice"))
-                            : focusPractice(r.category)
-                      }
-                    >
-                      Start {buttonIcon(ArrowRight)}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+          {coursework.loading ? <p role="status">Loading coursework…</p> : (
+            <CourseworkList items={upcoming} onOpenClassroom={openClassroom} emptyText={
+              mode !== "cloud" ? "Sign in to see classroom deadlines here." :
+                coursework.error ? "Some coursework is unavailable. Refresh to try again." : "No upcoming classroom sessions or assignments."
+            } />
+          )}
         </section>
       </div>
-
       <AdaptiveStudyPlanPanel
         data={data}
         coursework={coursework}
@@ -266,49 +209,6 @@ export function PlanView({
         onToast={showToast}
         onOpenClassroom={openClassroom}
       />
-      <section
-        className="card"
-        style={{ marginBottom: 18 }}
-        aria-label="Upcoming classroom commitments"
-      >
-        <div className="card-title">
-          <h3>Classroom deadlines & sessions</h3>
-          <button
-            type="button"
-            className="btn ghost small"
-            disabled={coursework.loading}
-            onClick={coursework.refresh}
-          >
-            Refresh coursework
-          </button>
-        </div>
-        {mode !== "cloud" ? (
-          <p className="muted">
-            Sign in to include your approved classrooms. Your personal study
-            plan remains available.
-          </p>
-        ) : coursework.loading ? (
-          <p role="status">Loading coursework…</p>
-        ) : (
-          <CourseworkList
-            items={upcoming}
-            onOpenClassroom={openClassroom}
-            emptyText={
-              coursework.error
-                ? "Some coursework is unavailable. Refresh to try again."
-                : "No upcoming classroom sessions or assignments."
-            }
-          />
-        )}
-        <button
-          type="button"
-          className="btn secondary small"
-          style={{ marginTop: 12 }}
-          onClick={() => navigate("calendar")}
-        >
-          Open study calendar
-        </button>
-      </section>
       <details className="card workspace-disclosure">
         <summary>Score scenarios, readiness and review reminders</summary>
         <ScorePlannerPanel
@@ -354,6 +254,6 @@ export function PlanView({
           )}
         </section>
       </details>
-    </>
+    </div>
   );
 }

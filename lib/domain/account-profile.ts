@@ -64,3 +64,23 @@ export function changeAccountName<
   const next = { ...current, name: input.name };
   return { next, result: next };
 }
+
+export type StudentProfile = {
+  location?: string;
+  photo?: string;
+};
+
+export function normalizeStudentProfile(value: unknown): { studentProfile?: StudentProfile } {
+  if (!value || typeof value !== "object") return {};
+  const { location, photo } = value as Record<string, unknown>;
+  const profile: StudentProfile = {};
+  if (typeof location === "string" && location.trim() && location.length <= 100 &&
+      !/[\u0000-\u001f\u007f]/.test(location)) {
+    profile.location = location.trim();
+  }
+  if (typeof photo === "string" && photo.length <= 28_000 &&
+      /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo)) {
+    profile.photo = photo;
+  }
+  return Object.keys(profile).length ? { studentProfile: profile } : {};
+}

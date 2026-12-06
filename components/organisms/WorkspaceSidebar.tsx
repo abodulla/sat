@@ -139,7 +139,9 @@ export function WorkspaceSidebar({
         aria-label={`Open settings for ${name}`}
       >
         <span className="hybrid-workspace-card__avatar" aria-hidden="true">
-          {name.slice(0, 2).toUpperCase()}
+          {data.studentProfile?.photo ? (
+            <img className="student-avatar-photo" src={data.studentProfile.photo} alt="" />
+          ) : name.slice(0, 2).toUpperCase()}
         </span>
         <span className="hybrid-workspace-card__details">
           <strong>{name}</strong>

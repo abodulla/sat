@@ -30,6 +30,7 @@ import "@/features/dashboard/student-layout-v3.css";
 import "@/features/exams/exam-catalog-v3.css";
 import "@/features/dashboard/instructor-professional.css";
 import "@/features/studio/workspace-refinement.css";
+import "@/features/studio/student-workspace.css";
 import "@/features/help/help.css";
 import "@/features/studio/studio-design.css";
 

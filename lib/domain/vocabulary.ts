@@ -40,6 +40,26 @@ const STARTER_WORDS = [
   ["refute", "To demonstrate that a claim is false.", "The measurements helped refute the earlier theory."],
   ["scrutinize", "To examine something very carefully.", "The editor will scrutinize each citation."],
   ["substantiate", "To support a claim with evidence.", "The author used data to substantiate the conclusion."],
+  ["attenuate", "To reduce the strength or effect of something.", "A belt of trees attenuated the sound of highway traffic."],
+  ["augment", "To make something larger or greater by adding to it.", "The researchers augmented the survey with interviews."],
+  ["capricious", "Changing suddenly and unpredictably.", "The island's capricious winds made sailing difficult."],
+  ["coherent", "Organized and consistent enough to be understood as a whole.", "The revised essay presented a coherent argument."],
+  ["conflate", "To treat two distinct things as though they were the same.", "The article conflates a rise in sales with a rise in profits."],
+  ["contentious", "Likely to cause disagreement or debate.", "The proposal to move the market remained contentious."],
+  ["delineate", "To describe or mark the limits of something precisely.", "The report delineates the areas most exposed to flooding."],
+  ["discern", "To recognize or distinguish something that is difficult to notice.", "From the faint marks, the conservator could discern an earlier design."],
+  ["disseminate", "To spread information widely.", "The museum used short videos to disseminate its research."],
+  ["divergent", "Moving apart or becoming increasingly different.", "The two models produced divergent forecasts after the first year."],
+  ["elucidate", "To make a complicated idea clearer.", "The diagram helped elucidate how the mechanism worked."],
+  ["engender", "To cause a feeling, condition, or situation to develop.", "The changes engendered trust between the two teams."],
+  ["facilitate", "To make an action or process easier.", "The new bridge facilitated trade between the towns."],
+  ["incongruous", "Out of place among surrounding things or circumstances.", "The bright modern chair looked incongruous in the restored hall."],
+  ["pervasive", "Present or noticeable throughout an area or group.", "A pervasive sense of uncertainty shaped the characters' decisions."],
+  ["plausible", "Seeming reasonable or likely to be true.", "The authors offered a plausible explanation for the unexpected result."],
+  ["reconcile", "To find a way for two different ideas or accounts to agree.", "The historian tried to reconcile two conflicting accounts of the event."],
+  ["salient", "Especially noticeable or relevant.", "The summary highlighted the most salient finding."],
+  ["tentative", "Open to revision because certainty or agreement is limited.", "The researchers drew a tentative conclusion from the early data."],
+  ["undermine", "To weaken something gradually or indirectly.", "The missing records undermined confidence in the estimate."],
 ] as const;
 
 export function todayVocabularyKey(now = new Date()): string {
@@ -90,14 +110,14 @@ export function addStarterVocabulary(
   day = todayVocabularyKey(),
 ): VocabularyCard[] {
   const ids = new Set(existing.map((card) => card.id));
+  if (existing.length > MAX_VOCABULARY_CARDS)
+    throw new Error("Your vocabulary collection has reached its limit.");
   const additions = STARTER_WORDS.filter(([term]) => !ids.has(`starter-${term}`))
+    .slice(0, MAX_VOCABULARY_CARDS - existing.length)
     .map(([term, definition, example]) =>
       createVocabularyCard(term, definition, example, `starter-${term}`, day, "starter"),
     );
-  const combined = [...existing, ...additions];
-  if (combined.length > MAX_VOCABULARY_CARDS)
-    throw new Error("Your vocabulary collection has reached its limit.");
-  return combined;
+  return [...existing, ...additions];
 }
 
 export function reviewVocabularyCard(

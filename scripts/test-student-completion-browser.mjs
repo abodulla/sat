@@ -1,6 +1,6 @@
 /** Real browser completion checks against loopback, example.test fixtures only. */
 import assert from "node:assert/strict";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
 
@@ -442,9 +442,9 @@ export async function runStudentCompletionBrowser({
 
     await navigate(student, "PERSONAL", "Profile & Settings");
     const studentName = "Managed Learner Browser Update";
-    await student.getByLabel("Your name", { exact: true }).fill(studentName);
+    await student.getByLabel("Display name", { exact: true }).fill(studentName);
     await student
-      .getByLabel("Your target SAT score", { exact: true })
+      .getByLabel("Target SAT score", { exact: true })
       .fill("1540");
     await student
       .getByRole("button", { name: "Save profile", exact: true })
@@ -461,20 +461,20 @@ export async function runStudentCompletionBrowser({
     await student.reload({ waitUntil: "domcontentloaded" });
     await navigate(student, "PERSONAL", "Profile & Settings");
     assert.equal(
-      await student.getByLabel("Your name", { exact: true }).inputValue(),
+      await student.getByLabel("Display name", { exact: true }).inputValue(),
       studentName,
     );
     assert.equal(
-      await student.getByLabel("Your target SAT score").inputValue(),
+      await student.getByLabel("Target SAT score").inputValue(),
       "1540",
     );
     await screenshot(student, "student-profile-saved", true);
 
     // A second device's rename must leave the local name/target drafts visible.
     await student
-      .getByLabel("Your name", { exact: true })
+      .getByLabel("Display name", { exact: true })
       .fill("Unsaved learner name draft");
-    await student.getByLabel("Your target SAT score").fill("1550");
+    await student.getByLabel("Target SAT score").fill("1550");
     await api(studentCookie, "/api/account/profile", {
       method: "PUT",
       body: { name: "Remote fixture name", expectedName: studentName },
@@ -487,7 +487,7 @@ export async function runStudentCompletionBrowser({
       .filter({ hasText: "Your account name changed elsewhere" })
       .waitFor();
     assert.equal(
-      await student.getByLabel("Your name", { exact: true }).inputValue(),
+      await student.getByLabel("Display name", { exact: true }).inputValue(),
       "Unsaved learner name draft",
     );
     assert.equal(
@@ -506,10 +506,10 @@ export async function runStudentCompletionBrowser({
         "Remote fixture name",
     );
     assert.equal(
-      await student.getByLabel("Your target SAT score").inputValue(),
+      await student.getByLabel("Target SAT score").inputValue(),
       "1550",
     );
-    await student.getByLabel("Your name", { exact: true }).fill(studentName);
+    await student.getByLabel("Display name", { exact: true }).fill(studentName);
     await student
       .getByRole("button", { name: "Save profile", exact: true })
       .click();
@@ -765,65 +765,11 @@ export async function runStudentCompletionBrowser({
     await screenshot(history, "student-mistake-mobile");
     await history.setViewportSize({ width: 1440, height: 1000 });
     await navigate(history, "PERSONAL", "Profile & Settings");
-    const downloadPromise = history.waitForEvent("download");
-    await history
-      .getByRole("button", { name: "Export JSON backup", exact: true })
-      .click();
-    const download = await downloadPromise;
-    assert.equal(download.suggestedFilename(), "sat-studio-backup.json");
-    const downloaded = JSON.parse(
-      await readFile(await download.path(), "utf8"),
-    );
-    assert.equal(downloaded.mockExams.length, 26);
-    assert.deepEqual(
-      downloaded.mockExams.map((item) => item.id).sort(),
-      allHistory.records.map((item) => item.id).sort(),
-    );
-    assert.equal(
-      downloaded.activeExam,
-      undefined,
-      "The standard backup must not include active exam credentials.",
-    );
-    assert.equal(
-      (await api(historyCookie, "/api/workspace")).data.mockExams.length,
-      0,
-      "Browsing/exporting hydrated history must not repopulate the bounded workspace cache.",
-    );
-
-    // Both imports use the real file picker and confirmation. The second adds
-    // only an older result, so a hook watching recent-cache IDs cannot detect it.
-    const importHistoryBackup = async (payload, name) => {
-      const confirmation = history.waitForEvent("dialog");
-      await Promise.all([
-        history
-          .locator('input[type="file"][accept=".json,application/json"]')
-          .setInputFiles({
-            name,
-            mimeType: "application/json",
-            buffer: Buffer.from(JSON.stringify(payload)),
-          }),
-        confirmation.then(async (dialog) => {
-          assert.equal(dialog.type(), "confirm");
-          assert.match(dialog.message(), /Replace your saved progress/);
-          await dialog.accept();
-        }),
-      ]);
-    };
-    await importHistoryBackup(downloaded, "existing-history-26.json");
-    const warmedWorkspace = await savedWorkspace(
-      historyCookie,
-      (data) => data.mockExams?.length === 20,
-      "the imported recent exam cache",
-    );
-    const recentCacheIds = warmedWorkspace.mockExams.map((item) => item.id);
-    await navigate(history, "LEARNING", "SAT Exams");
-    await history.waitForFunction(
-      () => document.querySelectorAll(".exam-history-row").length === 26,
-      null,
-      { timeout: 30000 },
-    );
-
-    const oldest = [...downloaded.mockExams].sort((left, right) =>
+    assert.equal(await history.getByRole("button", { name: "Export JSON backup", exact: true }).count(), 0);
+    const saved = await api(historyCookie, "/api/workspace");
+    assert.equal(saved.data.mockExams.length, 0,
+      "Browsing hydrated history must not repopulate the bounded workspace cache.");
+    const oldest = [...allHistory.records].sort((left, right) =>
       left.completedAt.localeCompare(right.completedAt),
     )[0];
     const olderResult = {
@@ -832,30 +778,14 @@ export async function runStudentCompletionBrowser({
       startedAt: new Date(Date.parse(oldest.startedAt) - 86400000).toISOString(),
       completedAt: new Date(Date.parse(oldest.completedAt) - 86400000).toISOString(),
     };
-    await navigate(history, "PERSONAL", "Profile & Settings");
-    await importHistoryBackup(
-      { ...downloaded, mockExams: [...downloaded.mockExams, olderResult] },
-      "existing-history-plus-older-27.json",
-    );
-    await history.waitForFunction(
-      async () => {
-        const response = await fetch("/api/exams/history?limit=50", {
-          cache: "no-store",
-        });
-        return response.ok && (await response.json()).total === 27;
-      },
-      null,
-      { timeout: 30000, polling: 200 },
-    );
-    assert.deepEqual(
-      (await api(historyCookie, "/api/workspace")).data.mockExams.map(
-        (item) => item.id,
-      ),
-      recentCacheIds,
-      "Adding an older archive entry must preserve the exact recent cache IDs.",
-    );
-    // Navigate within the mounted workspace without a reload: refreshed data
-    // must reach both the history list and the full JSON export immediately.
+    await api(historyCookie, "/api/exams/history", {
+      method: "POST",
+      body: { records: [olderResult] },
+    });
+    const refreshedHistory = await api(historyCookie, "/api/exams/history?limit=50");
+    assert.equal(refreshedHistory.total, 27);
+    assert.ok(refreshedHistory.records.some((record) => record.id === olderResult.id));
+    await history.reload();
     await navigate(history, "LEARNING", "SAT Exams");
     await history.waitForFunction(
       () => document.querySelectorAll(".exam-history-row").length === 27,
@@ -863,36 +793,15 @@ export async function runStudentCompletionBrowser({
       { timeout: 30000 },
     );
     await screenshot(history, "student-imported-older-history", true);
-    await navigate(history, "PERSONAL", "Profile & Settings");
-    const refreshedDownloadPromise = history.waitForEvent("download");
-    await history
-      .getByRole("button", { name: "Export JSON backup", exact: true })
-      .click();
-    const refreshedDownload = await refreshedDownloadPromise;
-    const refreshedBackup = JSON.parse(
-      await readFile(await refreshedDownload.path(), "utf8"),
-    );
-    assert.equal(refreshedBackup.mockExams.length, 27);
-    assert.deepEqual(
-      refreshedBackup.mockExams.map((item) => item.id).sort(),
-      [...downloaded.mockExams.map((item) => item.id), olderResult.id].sort(),
-      "The immediate export must include the newly imported older record.",
-    );
-    assert.equal(refreshedBackup.activeExam, undefined);
-    assert.deepEqual(
-      (await api(historyCookie, "/api/workspace")).data.mockExams.map(
-        (item) => item.id,
-      ),
-      recentCacheIds,
-      "Refreshing and exporting 27 archived records must keep the recent cache bounded.",
-    );
+    assert.equal((await api(historyCookie, "/api/workspace")).data.mockExams.length, 0,
+      "Loading 27 archived exams must keep the workspace cache bounded.");
     assert.deepEqual(
       issues,
       [],
       "Browser completion flows must not emit uncaught React/runtime errors.",
     );
     console.log(
-      "PASS: student planner preview/apply/persistence, preserved manual work, real classroom calendar, profile conflict/reload, isolated delayed conversations, archived reviews/export, and older-import refresh without reloading.",
+      "PASS: student planner preview/apply/persistence, preserved manual work, real classroom calendar, profile conflict/reload, isolated delayed conversations, archived reviews, and older-history imports.",
     );
   } catch (error) {
     for (const { page, label } of pages) {

@@ -57,7 +57,6 @@ export type Page =
   | "daily"
   | "tutor"
   | "agent"
-  | "calculator"
   | "calendar"
   | "bookmarks"
   | "vocabulary"

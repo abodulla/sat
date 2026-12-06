@@ -1,47 +1,14 @@
 "use client";
+
+import { useEffect, useState } from "react";
+import { Camera, LogOut, MapPin, Save, Target } from "lucide-react";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { RoleSettings } from "@/features/dashboard/RoleSettings";
-import {RequestAccessPanel} from "@/features/access/RequestAccessPanel";
-import { fileDownload } from "@/lib/client/download";
-import { safeWorkspaceBackupData } from "@/lib/domain/workspace-backups";
-import { CloudBackupPanel } from "../CloudBackupPanel";
-import { csvExport } from "@/lib/core";
-import {
-  Cloud,
-  Download,
-  HardDrive,
-  LogOut,
-  Save,
-  Upload,
-} from "lucide-react";
-
+import { RequestAccessPanel } from "@/features/access/RequestAccessPanel";
+import { normalizeStudentProfile } from "@/lib/domain/account-profile";
 import type { StudioViewProps } from "../useStudioController";
-export function SettingsView({
-  updateProfile,
-  profileName,
-  setProfileName,
-  profileTarget,
-  setProfileTarget,
-  profileBusy,
-  profileError,
-  profileConflict,
-  refreshProfile,
-  data,
-  mode,
-  storageProvider,
-  loadBackup,
-  restoreDailyBackup,
-  restoreBusy,
-  saving,
-  cloudConflict,
-  cloudSaveError,
-  examHistoryLoading,
-  examHistoryError,
-  accountRole,
-  accountId,
-  accountName,
-  logout,
-}: Pick<
+
+type SettingsProps = Pick<
   StudioViewProps,
   | "updateProfile"
   | "profileName"
@@ -54,194 +21,293 @@ export function SettingsView({
   | "refreshProfile"
   | "data"
   | "mode"
-  | "storageProvider"
-  | "loadBackup"
-  | "restoreDailyBackup"
   | "restoreBusy"
-  | "saving"
   | "cloudConflict"
   | "cloudSaveError"
-  | "examHistoryLoading"
-  | "examHistoryError"
-  | "accountRole"
   | "accountId"
+  | "accountRole"
   | "accountName"
   | "logout"
->) {
-  if(mode==="cloud"&&(accountRole==="admin"||accountRole==="instructor"||
-      accountRole==="parent"||accountRole==="center"))
-    return <RoleSettings accountRole={accountRole} accountName={accountName} onLogout={logout}
-      profileName={profileName} onProfileName={setProfileName} onSaveProfile={updateProfile}
-      profileBusy={profileBusy} profileError={profileError} profileConflict={profileConflict}
-      onRefreshProfile={refreshProfile}/>;
-  return (
-    <>
-      <SectionHeading
-        title="Your workspace settings"
-        description="Edit your name and SAT goal, or manage backups."
+>;
+
+export function SettingsView(props: SettingsProps) {
+  const { mode, accountRole } = props;
+  if (mode === "cloud" && accountRole && accountRole !== "student") {
+    return (
+      <RoleSettings
+        accountRole={accountRole}
+        accountName={props.accountName}
+        onLogout={props.logout}
+        profileName={props.profileName}
+        onProfileName={props.setProfileName}
+        onSaveProfile={props.updateProfile}
+        profileBusy={props.profileBusy}
+        profileError={props.profileError}
+        profileConflict={props.profileConflict}
+        onRefreshProfile={props.refreshProfile}
       />
-      <div className="grid two-col">
-        <section className="card setting-panel">
-          <div className="card-title">
-            <h3>Profile & SAT goal</h3>
+    );
+  }
+  return <StudentSettings key={props.accountId} {...props} />;
+}
+
+async function readProfilePhoto(file: File) {
+  if (
+    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+    file.size > 8 * 1024 * 1024
+  ) {
+    throw new Error("Choose a JPG, PNG, or WebP image up to 8 MB.");
+  }
+  const image = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 192;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser couldn't prepare the image.");
+    const side = Math.min(image.width, image.height);
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(
+      image,
+      (image.width - side) / 2,
+      (image.height - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+    const photo = canvas.toDataURL("image/jpeg", 0.8);
+    if (!normalizeStudentProfile({ photo }).studentProfile?.photo) {
+      throw new Error("Choose a smaller or less detailed image.");
+    }
+    return photo;
+  } finally {
+    image.close();
+  }
+}
+
+function StudentSettings({
+  updateProfile,
+  profileName,
+  setProfileName,
+  profileTarget,
+  setProfileTarget,
+  profileBusy,
+  profileError,
+  profileConflict,
+  refreshProfile,
+  data,
+  mode,
+  restoreBusy,
+  cloudConflict,
+  cloudSaveError,
+  accountRole,
+  logout,
+}: SettingsProps) {
+  const { location, photo } = data.studentProfile ?? {};
+  const [profileDraft, setProfileDraft] = useState({ location, photo });
+  useEffect(() => {
+    setProfileDraft({ location, photo });
+  }, [location, photo]);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const name = profileName.trim() || data.name;
+  const disabled = profileBusy || photoBusy;
+
+  return (
+    <div className="student-settings">
+      <SectionHeading
+        title="Profile & Settings"
+        description="Manage your profile and SAT goal."
+      />
+      <form
+        id="student-profile-form"
+        className="student-settings-form"
+        onSubmit={(event) =>
+          void updateProfile(
+            event,
+            normalizeStudentProfile(profileDraft).studentProfile ?? {},
+          )
+        }
+      >
+        <section className="card student-profile-card">
+          <h3>Personal information</h3>
+          <div className="student-profile-photo-row">
+            <div className="student-profile-photo" aria-hidden="true">
+              {profileDraft.photo ? (
+                <img
+                  className="student-avatar-photo"
+                  src={profileDraft.photo}
+                  alt=""
+                />
+              ) : (
+                name.slice(0, 2).toUpperCase()
+              )}
+            </div>
+            <div>
+              <strong>Profile photo</strong>
+              <p className="muted">JPG, PNG, or WebP. Up to 8 MB.</p>
+              <div className="student-profile-photo-actions">
+                <label className="btn secondary small student-photo-upload">
+                  <Camera size={15} aria-hidden="true" />{" "}
+                  {photoBusy ? "Preparing photo…" : "Upload photo"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={disabled}
+                    onChange={async (event) => {
+                      const file = event.currentTarget.files?.[0];
+                      event.currentTarget.value = "";
+                      if (!file) return;
+                      setPhotoBusy(true);
+                      setPhotoError("");
+                      try {
+                        const photo = await readProfilePhoto(file);
+                        setProfileDraft((previous) => ({ ...previous, photo }));
+                      } catch (error) {
+                        setPhotoError(
+                          error instanceof Error
+                            ? error.message
+                            : "Couldn't read the selected photo.",
+                        );
+                      } finally {
+                        setPhotoBusy(false);
+                      }
+                    }}
+                  />
+                </label>
+                {profileDraft.photo && (
+                  <button
+                    type="button"
+                    className="btn ghost small"
+                    disabled={disabled}
+                    onClick={() => {
+                      setPhotoError("");
+                      setProfileDraft((previous) => ({
+                        ...previous,
+                        photo: undefined,
+                      }));
+                    }}
+                  >
+                    Remove photo
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
-          <form onSubmit={updateProfile}>
-            <div className="field">
-              <label htmlFor="profile-name">Your name</label>
+          {photoError && (
+            <p className="notice" role="alert">
+              {photoError}
+            </p>
+          )}
+          <div className="student-profile-fields">
+            <label className="field">
+              <span>Display name</span>
               <input
                 id="profile-name"
                 value={profileName}
-                onChange={(e) => setProfileName(e.target.value)}
+                onChange={(event) => setProfileName(event.target.value)}
                 minLength={2}
                 maxLength={60}
                 required
                 autoComplete="name"
-                disabled={profileBusy}
+                disabled={disabled}
               />
-            </div>
-            <div className="field" style={{ marginTop: 16 }}>
-              <label htmlFor="profile-target">Your target SAT score</label>
+            </label>
+            <label className="field">
+              <span>
+                <MapPin size={14} aria-hidden="true" /> Location (optional)
+              </span>
               <input
-                id="profile-target"
-                type="number"
-                min={400}
-                max={1600}
-                step={10}
-                value={profileTarget}
-                onChange={(e) => setProfileTarget(e.target.value)}
-                disabled={profileBusy}
-                required
-              />
-              <p className="hint">Current target: {data.target} out of 1600.</p>
-            </div>
-            {profileError && <p className="notice" role="alert">{profileError}</p>}
-            {profileConflict && <p className="muted">Load your current account name before saving again. Your target score draft is preserved.</p>}
-            <button
-              className="btn primary"
-              style={{ marginTop: 18 }}
-              type="submit"
-              disabled={profileBusy || profileConflict || restoreBusy || Boolean(cloudConflict) || Boolean(cloudSaveError)}
-            >
-              <Save size={16} /> {profileBusy ? "Saving profile…" : "Save profile"}
-            </button>
-            {mode === "cloud" && <button type="button" className="btn ghost" style={{marginTop:18,marginLeft:8}}
-              disabled={profileBusy} onClick={()=>void refreshProfile()}>Load current name</button>}
-            {mode === "cloud" && <p className="hint">Check the status in the header after saving your SAT goal.</p>}
-          </form>
-          <div className="hr" />
-          <div className="settings-row">
-            <div>
-              <strong>Storage mode</strong>
-              <p>
-                {mode === "cloud"
-                  ? storageProvider === "local-file-dev" ? "Account data on this server" : "Cloud account storage"
-                  : "Workspace unavailable"}
-              </p>
-            </div>
-            {mode === "cloud" && storageProvider !== "local-file-dev" ? (
-              <Cloud color="var(--lime)" />
-            ) : (
-              <HardDrive color="var(--lime)" />
-            )}
-          </div>
-        </section>
-        <section className="card">
-          <div className="card-title">
-            <h3>Export & import</h3>
-          </div>
-          <p className="muted">
-            Keep backups private. JSON exports include completed progress and exclude active exam access tokens.
-          </p>
-          <div className="cards-spaced" style={{ marginTop: 20 }}>
-            <button
-              className="btn secondary"
-              disabled={examHistoryLoading || Boolean(examHistoryError)}
-              onClick={() =>
-                fileDownload(
-                  "sat-studio-backup.json",
-                  JSON.stringify(safeWorkspaceBackupData(data), null, 2),
-                )
-              }
-            >
-              <Download size={16} /> Export JSON backup
-            </button>
-            {(examHistoryLoading || examHistoryError) && <p className="muted" role="status">Your complete JSON backup will be available after saved exam history has loaded. Use the history retry control above if loading failed.</p>}
-            <button
-              className="btn secondary"
-              onClick={() =>
-                fileDownload(
-                  "sat-studio-score-history.csv",
-                  csvExport(data.tests),
-                  "text/csv;charset=utf-8",
-                )
-              }
-            >
-              <Download size={16} /> Export score history (CSV)
-            </button>
-            <label className="btn ghost upload-label">
-              <Upload size={16} /> Restore from JSON{" "}
-              <input
-                type="file"
-                accept=".json,application/json"
-                hidden
-                disabled={profileBusy}
-                onChange={(e) => {
-                  void loadBackup(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
+                value={profileDraft.location ?? ""}
+                placeholder="City, country"
+                maxLength={100}
+                disabled={disabled}
+                onChange={(event) =>
+                  setProfileDraft({
+                    ...profileDraft,
+                    location: event.target.value,
+                  })
+                }
               />
             </label>
           </div>
-          <div className="hr" />
-          <div className="notice">
-            <strong>For your privacy:</strong> Do not include real passwords or
-            private SAT reports in a public GitHub repository. JSON backups
-            contain your progress and notes. Do not share unsaved recovery copies: those can include a temporary exam access token.
-          </div>
         </section>
-      </div>
-      {mode === "cloud" && accountId && accountRole !== "admin" && (
-        <CloudBackupPanel
-          key={accountId}
-          accountId={accountId}
-          data={data}
-          onRestore={restoreDailyBackup}
-          restoring={restoreBusy}
-          restoreBlocked={profileBusy || saving || Boolean(cloudConflict) || Boolean(cloudSaveError)}
-        />
-      )}
-      {mode === "cloud" && accountRole === "student" && <RequestAccessPanel />}
-      {mode === "cloud" && accountRole === "instructor" && (
-        <section className="card" style={{ marginTop: 18 }}>
-          <div className="card-title">
-            <h3>Classroom permissions</h3>
-            <span className="tag lime">INSTRUCTOR</span>
+        <section className="card student-profile-card student-profile-goal">
+          <div className="student-profile-icon">
+            <Target size={22} aria-hidden="true" />
           </div>
-          <p className="muted">
-            You can create classes, publish quizzes and assignments, and review
-            submissions. Students can only join classes and complete their
-            assigned work.
+          <h3>SAT goal</h3>
+          <label className="field">
+            <span>Target SAT score</span>
+            <input
+              id="profile-target"
+              type="number"
+              min={400}
+              max={1600}
+              step={10}
+              required
+              value={profileTarget}
+              disabled={disabled}
+              onChange={(event) => setProfileTarget(event.target.value)}
+            />
+          </label>
+          <p className="hint">
+            Enter a score from 400 to 1600 in increments of 10.
           </p>
         </section>
-      )}
-      <section className="card" style={{ marginTop: 18 }}>
-        <div className="card-title">
-          <h3>Workspace access</h3>
-        </div>
-        <div className="settings-row">
-          <div>
-            <strong>Leave this workspace</strong>
-            <p>
-              {mode === "cloud"
-                ? "You can sign back into this cloud account."
-                : "Your saved browser data stays available when you return."}
+        <div className="student-profile-footer">
+          {profileError && (
+            <p className="notice" role="alert">
+              {profileError}
             </p>
-          </div>
-          <button className="btn ghost" disabled={profileBusy} onClick={logout}>
-            <LogOut size={16} /> Sign out
+          )}
+          {profileConflict && (
+            <button
+              type="button"
+              className="btn secondary"
+              disabled={disabled}
+              onClick={() => void refreshProfile()}
+            >
+              Load current name
+            </button>
+          )}
+          <button
+            type="submit"
+            className="btn primary"
+            disabled={
+              disabled ||
+              profileConflict ||
+              restoreBusy ||
+              Boolean(cloudConflict || cloudSaveError)
+            }
+          >
+            <Save size={16} />{" "}
+            {profileBusy ? "Saving profile…" : "Save profile"}
           </button>
         </div>
+      </form>
+      {mode === "cloud" && accountRole === "student" && <RequestAccessPanel />}
+      <section className="card student-settings-account">
+        <div>
+          <h3>Account</h3>
+          <p className="muted">
+            {mode === "cloud"
+              ? "Signed in to your SAT Studio account."
+              : "Workspace unavailable."}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn secondary"
+          disabled={profileBusy}
+          onClick={logout}
+        >
+          <LogOut size={16} /> Sign out
+        </button>
       </section>
-    </>
+    </div>
   );
 }

@@ -4,15 +4,23 @@ import { publicAccount, resolvedAccountRole } from "@/lib/server/auth/accounts";
 import { storage, rateLimited } from "@/lib/server/storage";
 import { updateAccountProfile } from "@/lib/server/account-profile-store";
 import { AccountProfileError } from "@/lib/domain/account-profile";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import {
+  accountContextConflict,
+  body,
+  fail,
+  json,
+  sameOrigin,
+} from "@/lib/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const actor = await loggedInAccount();
     if (!actor) return fail("Sign in to view your account profile.", 401);
+    const conflict = accountContextConflict(request, actor.id);
+    if (conflict) return conflict;
     return json({ user: publicAccount(actor, actor.role) });
   } catch {
     return fail("Your account profile is temporarily unavailable.", 503);
@@ -24,6 +32,8 @@ export async function PUT(request: NextRequest) {
   try {
     const actor = await loggedInAccount();
     if (!actor) return fail("Sign in to update your account profile.", 401);
+    const conflict = accountContextConflict(request, actor.id);
+    if (conflict) return conflict;
     if (await rateLimited(`account-profile:${actor.id}`, 30, 300))
       return fail("Too many profile changes. Please try again shortly.", 429);
     let input: Record<string, unknown>;

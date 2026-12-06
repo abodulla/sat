@@ -38,6 +38,7 @@ export function SettingsView({
   examHistoryLoading,
   examHistoryError,
   accountRole,
+  accountId,
   accountName,
   logout,
 }: Pick<
@@ -63,6 +64,7 @@ export function SettingsView({
   | "examHistoryLoading"
   | "examHistoryError"
   | "accountRole"
+  | "accountId"
   | "accountName"
   | "logout"
 >) {
@@ -133,9 +135,7 @@ export function SettingsView({
               <p>
                 {mode === "cloud"
                   ? storageProvider === "local-file-dev" ? "Account data on this server" : "Cloud account storage"
-                  : mode === "demo"
-                    ? "Fictional demonstration dataset"
-                    : "Private to this device and browser"}
+                  : "Workspace unavailable"}
               </p>
             </div>
             {mode === "cloud" && storageProvider !== "local-file-dev" ? (
@@ -200,8 +200,10 @@ export function SettingsView({
           </div>
         </section>
       </div>
-      {mode === "cloud" && accountRole !== "admin" && (
+      {mode === "cloud" && accountId && accountRole !== "admin" && (
         <CloudBackupPanel
+          key={accountId}
+          accountId={accountId}
           data={data}
           onRestore={restoreDailyBackup}
           restoring={restoreBusy}

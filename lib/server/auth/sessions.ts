@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { cloudEnabled, kvGet, kvSet, kvDel } from "../storage";
+import { ApplicationError } from "../errors";
 import { hashToken } from "./credentials";
 import { ensureAccountRole, resolvedAccountRole, type Account } from "./accounts";
 export const SESSION_AGE = 60 * 60 * 24 * 7;
@@ -34,9 +35,18 @@ export async function loggedInAccount(): Promise<Account | null> {
   // grant are checked against server storage on every authenticated request.
   return { ...persisted, role: await resolvedAccountRole(persisted) };
 }
-export async function dropSession() {
+export async function dropSession(expectedAccountId: string | null = null) {
   const store = await cookies();
   const value = store.get("sat_session_next")?.value;
-  if (value && cloudEnabled) await kvDel(`session:${hashToken(value)}`);
+  if (value && cloudEnabled) {
+    const key = `session:${hashToken(value)}`;
+    if (expectedAccountId !== null) {
+      const session = await kvGet<SessionRecord>(key);
+      const userId = typeof session === "string" ? session : session?.userId;
+      if (userId && userId !== expectedAccountId)
+        throw new ApplicationError("The signed-in account changed. Reopen the workspace for the correct account.", 409);
+    }
+    await kvDel(key);
+  }
   store.delete("sat_session_next");
 }

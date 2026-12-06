@@ -34,6 +34,18 @@ export default function Studio() {
         <p>Preparing your workspace…</p>
       </div>
     );
+  if (mode === "unavailable") {
+    return (
+      <main className="boot">
+        <h1>Workspace temporarily unavailable</h1>
+        <p role="alert">SAT Studio couldn’t check your session. Try connecting again.</p>
+        <button type="button" className="btn primary" onClick={controller.retrySessionLoad}>
+          Retry session check
+        </button>
+        <a href="/about">About SAT Studio</a>
+      </main>
+    );
+  }
   if (mode === "auth" && !authPageOpen) {
     return (
       <PublicLandingPage

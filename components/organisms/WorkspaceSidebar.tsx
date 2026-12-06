@@ -198,9 +198,7 @@ export function WorkspaceSidebar({
           <span>
             {mode === "cloud"
               ? storageProvider === "local-file-dev" ? "Local account" : "Cloud account"
-              : mode === "demo"
-                ? "Local demo workspace"
-                : "Local workspace"}
+              : "Workspace unavailable"}
           </span>
           <button type="button" onClick={logout} aria-label="Sign out">
             <LogOut size={15} /> Sign out

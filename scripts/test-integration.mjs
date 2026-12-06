@@ -305,7 +305,7 @@ const cookieJars = new Map();
 async function request(
   path,
   { method = "GET", body, user = "guest", status = 200, ip,
-    requestOrigin = base, skipWorkspaceRevision = false } = {},
+    requestOrigin = base, skipWorkspaceRevision = false, expectedAccountId } = {},
 ) {
   // Existing fixtures previously used unversioned workspace writes. Mirror
   // the current production browser adapter by reading a fresh revision first,
@@ -325,6 +325,7 @@ async function request(
       origin: requestOrigin,
       cookie: cookieJars.get(user) ?? "",
       ...(ip ? { "x-real-ip": ip } : {}),
+      ...(expectedAccountId ? { "x-sat-account": expectedAccountId } : {}),
     },
     ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
   });
@@ -535,6 +536,35 @@ try {
   });
   assert.equal(student.user.role, "student");
   assert.equal(student.user.preferredExam, "sat");
+
+  // A tab can keep its data and revision after another tab replaces its cookie.
+  const firstAccountWorkspace = await request("/api/workspace", { user: "student" });
+  const secondAccountWorkspace = await request("/api/workspace", { user: "pending-email" });
+  assert.deepEqual(firstAccountWorkspace.data, secondAccountWorkspace.data);
+  assert.notEqual(firstAccountWorkspace.revision, secondAccountWorkspace.revision);
+  const otherAccount = { user: "pending-email", status: 409, expectedAccountId: student.user.id };
+  await request("/api/workspace", {
+    method: "PUT", user: "pending-email", status: 409,
+    body: { data: { ...firstAccountWorkspace.data, target: 1470 }, expectedRevision: firstAccountWorkspace.revision },
+  });
+  await request("/api/workspace", {
+    method: "PUT", user: "pending-email", status: 409,
+    body: { data: firstAccountWorkspace.data, expectedRevision: firstAccountWorkspace.revision },
+  });
+  await request("/api/workspace", {
+    method: "PUT", user: "pending-email", status: 428,
+    body: { data: secondAccountWorkspace.data, expectedRevision: secondAccountWorkspace.revision.split(".")[1] },
+  });
+  for (const path of ["/api/workspace", "/api/account/profile", "/api/workspace/backups", "/api/exams/history"])
+    await request(path, otherAccount);
+  await request("/api/account/profile", {
+    ...otherAccount, method: "PUT", body: { name: "Wrong account", expectedName: "Pending Verification" },
+  });
+  await request("/api/exams/history", { ...otherAccount, method: "POST", body: { records: [] } });
+  await request("/api/auth/logout", { ...otherAccount, method: "POST", body: {} });
+  assert.deepEqual(await request("/api/workspace", { user: "pending-email" }), secondAccountWorkspace);
+  assert.equal((await request("/api/account/profile", { user: "pending-email" })).user.name, "Pending Verification");
+  console.log("PASS: changing accounts in another tab cannot redirect stale workspace actions or sign-out.");
 
   // Student notification read state is durable, account-scoped, and role-gated.
   const emptyNotificationState = await request("/api/student/notifications", {
@@ -1150,14 +1180,15 @@ try {
   );
   assert.equal(otherAccountBackup.backup.data.name,"Teacher One Private",
     "A user ID query cannot access anyone else's recovery snapshots.");
+  const versioned = await request("/api/workspace",{user:"student"});
   // Restore is authenticated and revision-scoped, never a cross-account write.
   await request("/api/workspace/backups",{
     method:"POST",user:"guest",status:401,
-    body:{date:backupDate,expectedRevision:"0".repeat(64)},
+    body:{date:backupDate,expectedRevision:versioned.revision},
   });
   await request("/api/workspace/backups",{
     method:"POST",user:"admin",status:403,
-    body:{date:backupDate,expectedRevision:"0".repeat(64)},
+    body:{date:backupDate,expectedRevision:versioned.revision},
   });
   await request("/api/workspace/backups",{
     method:"POST",user:"student",status:400,
@@ -1165,16 +1196,16 @@ try {
   });
   await request("/api/workspace/backups",{
     method:"POST",user:"student",status:428,
-    body:{date:backupDate,expectedRevision:"0".repeat(64)},
+    body:{date:backupDate,expectedRevision:versioned.revision},
   });
   await request("/api/workspace/backups",{
     method:"POST",user:"student",status:400,
-    body:{date:backupDate,expectedRevision:"0".repeat(64),
+    body:{date:backupDate,expectedRevision:versioned.revision,
       expectedBackupRevision:"not-a-sha256"},
   });
   await request("/api/workspace/backups",{
     method:"POST",user:"student",status:400,
-    body:{date:"../../secrets",expectedRevision:"0".repeat(64),
+    body:{date:"../../secrets",expectedRevision:versioned.revision,
       expectedBackupRevision:"0".repeat(64)},
   });
   await request("/api/classrooms", {
@@ -1183,8 +1214,13 @@ try {
     status: 403,
     body: { action: "create", name: "Forbidden classroom" },
   });
-  const versioned = await request("/api/workspace",{user:"student"});
   assert.equal(typeof versioned.revision,"string");
+  const teacherWorkspaceBeforeForeignRestore = await request("/api/workspace", { user: "teacher" });
+  await request("/api/workspace/backups", {
+    method: "POST", user: "teacher", status: 409,
+    body: { date: backupDate, expectedRevision: versioned.revision, expectedBackupRevision: otherAccountBackup.backup.revision },
+  });
+  assert.deepEqual(await request("/api/workspace", { user: "teacher" }), teacherWorkspaceBeforeForeignRestore);
   // Old browser tabs cannot silently replace confirmed SAT scores without
   // naming the exact cloud revision they edited. This closes a real
   // data-loss bypass in the compatibility endpoint.
@@ -1260,7 +1296,7 @@ try {
   });
   const afterReplacementWrite=await request("/api/workspace",{user:"student"});
   values.set(privateBackupKey,JSON.stringify({
-    ...archivedRecord,data:replacementData,revision:replacementSource.revision,
+    ...archivedRecord,data:replacementData,revision:replacementSource.revision.split(".")[1],
   }));
   const stalePreviewRestore=await request("/api/workspace/backups",{
     method:"POST",user:"student",status:412,

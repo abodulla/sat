@@ -1,6 +1,6 @@
 import { RW_CATEGORIES } from "@/lib/core";
 import type { PublicQuestion } from "@/lib/questions";
-export type Mode = "loading" | "auth" | "local" | "demo" | "cloud";
+export type Mode = "loading" | "unavailable" | "auth" | "cloud";
 export type Page =
   | "dashboard"
   | "help"

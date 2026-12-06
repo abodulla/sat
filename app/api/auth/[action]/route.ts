@@ -54,10 +54,12 @@ export async function POST(
   if (!sameOrigin(req)) return fail("Request verification failed.", 403);
   if (action === "logout") {
     try {
-      await dropSession();
+      await dropSession(req.headers.get("x-sat-account"));
       return json({ ok: true });
-    } catch {
-      return fail("Sign-out failed. Please retry.", 503);
+    } catch (error) {
+      return error instanceof ApplicationError
+        ? fail(error.message, error.status)
+        : fail("Sign-out failed. Please retry.", 503);
     }
   }
   // Legacy shared invite codes must never grant staff permissions.

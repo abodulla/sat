@@ -66,6 +66,7 @@ export function useStudioController(onSignedOut: () => void) {
   }, []);
   const {
     mode,
+    retrySessionLoad,
     cloudEnabled,
     storageProvider,
     emailDelivery,
@@ -402,6 +403,7 @@ export function useStudioController(onSignedOut: () => void) {
     saveBookmark,
     tagMistake,
     mode,
+    retrySessionLoad,
     data,
     examHistoryLoading: history.loading,
     examHistoryError: history.error,

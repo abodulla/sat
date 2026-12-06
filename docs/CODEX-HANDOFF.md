@@ -15,6 +15,12 @@ The checkout was clean at `1513872` and fast-forwarded to the actual Phase 1 sto
 - Staff Approvals includes continuation through the indexed queue, with bounded reads and current role checks. Non-primary administrators only receive eligible instructor requests. The queue uses offsets into the live index, so concurrent new requests can change page boundaries. Refresh from the first page to review newly indexed requests.
 - Sample workspace records now live in a test fixture. Production progress uses stored account data, and optimistic score, bookmark, task and drill messages identify pending cloud sync. No pass pricing, benefits, merchant configuration or launch settings were entered.
 
+## Phase 2 follow-up
+
+- Live workspace revisions now include the account scope. A stale tab cannot save or restore into a second account even when the two accounts start with identical data. Older open tabs must export unsaved edits and reload. Existing stored records and archive checksums require no migration.
+- Workspace recovery, backup previews, exam history, profile edits and sign-out in the current browser client reject an account switch before acting on the second account. The retry screen distinguishes a temporary session-check failure from a signed-out session without changing the stored login.
+- The workspace shell removed the remaining unreachable demo status labels. The [architecture](ARCHITECTURE.md) now describes all five workspaces and their server and storage boundaries.
+
 ## Architecture and data
 
 Next.js renders the public pages and the authenticated React workspace. Route handlers use server-side session cookies and current roles, with ownership and consent checks for classrooms, learner data, links, pass purchases and administration. Redis or private Blob stores the application records. The local file adapter is for development. Relationships use explicit account IDs, ownership, enrollment and consent references, with conditional writes and version checks where state can change concurrently. There is no relational schema or migration to run for this batch. Existing keys, historical records and archived SAT data remain compatible.
@@ -36,9 +42,9 @@ Verification used Node.js 24, disposable accounts and isolated fixtures for stor
 | Check | Result |
 | --- | --- |
 | TypeScript and production build | `npm run typecheck -- --incremental false` and `npm run build` passed. |
-| Unit tests | `npm test` passed all 450 tests, with zero failures or skips. |
-| Local auth in Chromium | `npm run test:local-auth -- --require-browser` passed. Covers verified signup, fragment-based links, recovery with a pre-existing session, sign-out with a newer workspace in a second session and rejection of anonymous workspace access. |
-| Isolated API integration | `npm run test:integration` passed. It exercised authorization across all five roles, exact consent revocation, invalid/expired reset links, retry after interrupted account writes, concurrent reset attempts and staff queue continuation beyond 250 entries. |
+| Unit tests | `npm test` passed all 451 tests, with zero failures or skips. |
+| Local auth in Chromium | `npm run test:local-auth -- --require-browser` passed. Covers verified signup, fragment-based links, recovery with a pre-existing session, successful retry after a session-check outage, sign-out with a newer workspace in a second session and rejection of anonymous workspace access. |
+| Isolated API integration | `npm run test:integration` passed. It exercised authorization across all five roles, exact consent revocation, invalid/expired reset links, retry after interrupted account writes, concurrent reset attempts, rejected workspace actions after an account switch, and staff queue continuation beyond 250 entries. |
 | Browser integration | `SAT_BROWSER_TESTS=1 npm run test:integration` passed against the production build. It covered 69 role menu destinations in desktop and mobile light/dark, reload and history navigation, delayed practice responses, classroom feedback, local sign-out and resume, both the 98-question and compact SAT exams, snapshot recovery, consent and prepaid billing fixtures. |
 | Browser assets | `npm run verify:exam-bank-client` passed. It scanned 88 browser assets for 93 private answer explanations. |
 | Source and formatting | The source audit passed with two existing unused-component advisories. The repository has no standalone lint command. `npm run format:check` reports the same 287 files as the Phase 1 baseline. |

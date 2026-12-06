@@ -893,8 +893,24 @@ async function run() {
       await recoveryPage
         .getByRole("button", { name: "My Classrooms", exact: true })
         .waitFor();
-      // Reload while signed in so this mount did not display an auth form.
+      // Restore the signed-in session through an outage and retry from the same URL.
+      await recoveryPage.route(
+        "**/api/auth/me",
+        (route) =>
+          route.fulfill({
+            status: 503,
+            json: { error: "Isolated workspace outage." },
+          }),
+        { times: 1 },
+      );
       await recoveryPage.reload();
+      await recoveryPage
+        .getByRole("heading", { name: "Workspace temporarily unavailable" })
+        .waitFor();
+      assert.equal(await recoveryPage.locator(".role-layout").count(), 0);
+      await recoveryPage
+        .getByRole("button", { name: "Retry session check" })
+        .click();
       await recoveryPage
         .getByRole("button", { name: "Overview", exact: true })
         .waitFor();

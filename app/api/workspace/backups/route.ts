@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
-import { getWorkspaceVersioned, saveWorkspaceVersioned } from "@/lib/server/workspaces";
+import { assertWorkspaceRevisionAccount, getWorkspaceVersioned, saveWorkspaceVersioned } from "@/lib/server/workspaces";
 import { parseImport } from "@/lib/core";
 import { mergeRestoredWorkspaceKeepingActiveExam } from "@/lib/domain/workspace-backups";
 import { ApplicationError } from "@/lib/server/errors";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import {
   listDailyWorkspaceBackups,
   readDailyWorkspaceBackup,
@@ -21,6 +21,8 @@ export async function GET(req: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to view your private backups.", 401);
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
     if (user.role === "admin")
       return fail("Student or instructor workspace required.", 403);
     const date = req.nextUrl.searchParams.get("date");
@@ -52,11 +54,9 @@ export async function POST(req: NextRequest) {
     if(user.role==="admin")
       return fail("Student or instructor workspace required.",403);
     const input=await body(req,2048);
-    if(typeof input.date!=="string")
+    if(typeof input.date!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(input.date))
       return fail("Choose a valid recovery date.",400);
-    if(typeof input.expectedRevision!=="string"||
-       !/^[a-f0-9]{64}$/.test(input.expectedRevision))
-      return fail("A current workspace revision is required.",400);
+    assertWorkspaceRevisionAccount(user.id, input.expectedRevision);
     // The user must restore exactly the archived version they previewed.
     // This is separate from the current workspace revision: an archive can
     // change or be replaced after preview without a local editing conflict.

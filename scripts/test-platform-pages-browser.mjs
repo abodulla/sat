@@ -140,8 +140,11 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
     await page.getByRole("link", { name: "Skip to main content" }).press("Enter");
     assert.equal(await page.evaluate(() => document.activeElement.id), "public-main");
     const menuTrigger = page.locator(".public-mobile-navigation summary");
+    assert.equal(await menuTrigger.innerText(), "Menu");
     await menuTrigger.press("Enter");
     const mobileWebsite = page.getByRole("navigation", { name: "Mobile website" });
+    await mobileWebsite.waitFor();
+    await checkWidth(page, "public mobile menu open at 320px");
     await mobileWebsite.getByRole("link", { name: "Students" }).focus();
     await page.keyboard.press("Escape");
     await mobileWebsite.waitFor({ state: "hidden" });

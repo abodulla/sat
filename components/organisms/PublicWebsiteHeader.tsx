@@ -33,6 +33,26 @@ export function PublicWebsiteHeader({
         <nav className="public-desktop-nav" aria-label="Public website">
           {navigation}
         </nav>
+        <div className="public-header__actions">
+          {onSignIn ? (
+            <button type="button" className="public-button public-button--quiet" onClick={onSignIn}>
+              Sign in
+            </button>
+          ) : (
+            <a className="public-button public-button--quiet" href="/?entry=login">
+              Sign in
+            </a>
+          )}
+          {onRegister ? (
+            <button type="button" className="public-button public-button--primary" onClick={onRegister}>
+              Create account <ArrowRight size={15} aria-hidden="true" />
+            </button>
+          ) : (
+            <a className="public-button public-button--primary" href="/?entry=register">
+              Create account <ArrowRight size={15} aria-hidden="true" />
+            </a>
+          )}
+        </div>
         <details
           className="public-mobile-navigation"
           onKeyDown={(event) => {
@@ -56,26 +76,6 @@ export function PublicWebsiteHeader({
             )}
           </nav>
         </details>
-        <div className="public-header__actions">
-          {onSignIn ? (
-            <button type="button" className="public-button public-button--quiet" onClick={onSignIn}>
-              Sign in
-            </button>
-          ) : (
-            <a className="public-button public-button--quiet" href="/?entry=login">
-              Sign in
-            </a>
-          )}
-          {onRegister ? (
-            <button type="button" className="public-button public-button--primary" onClick={onRegister}>
-              Create account <ArrowRight size={15} aria-hidden="true" />
-            </button>
-          ) : (
-            <a className="public-button public-button--primary" href="/?entry=register">
-              Create account <ArrowRight size={15} aria-hidden="true" />
-            </a>
-          )}
-        </div>
       </div>
     </header>
   );

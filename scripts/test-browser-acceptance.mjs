@@ -4,8 +4,112 @@
  */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+
+async function verifyDiagnosticJourney(page) {
+  const workspace = () => page.evaluate(async () => {
+    const response = await fetch("/api/workspace", { cache: "no-store" });
+    if (!response.ok) throw Error(`Workspace read failed (${response.status}).`);
+    return (await response.json()).data;
+  });
+  const waitForWrite = (path, method) => page.waitForResponse((response) =>
+    new URL(response.url()).pathname === path && response.request().method() === method && response.ok(),
+  );
+  await page.getByRole("button", { name: "Set your SAT goal" }).click();
+  await page.getByLabel("Target SAT score").fill("1450");
+  const goalSaved = waitForWrite("/api/workspace", "PUT");
+  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  await goalSaved;
+  assert.equal((await workspace()).target, 1450);
+  await page.goto("/?view=dashboard");
+  const questionResponse = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/questions" && url.searchParams.get("view") === "diagnostic" && response.ok();
+  });
+  await page.getByRole("button", { name: "Start SAT diagnostic", exact: true }).click();
+  const { questions } = await (await questionResponse).json();
+  assert.equal(questions.length, 16);
+  await page.getByRole("heading", { name: "SAT diagnostic in progress" }).waitFor();
+  await page.getByRole("button", { name: "Question 16, unanswered" }).click();
+  await page.getByRole("button", { name: "Submit answers" }).click();
+  await page.getByText("Answer all diagnostic questions before submitting. 16 left.").waitFor();
+  assert.deepEqual((await workspace()).practices, []);
+  const bank = JSON.parse(await readFile(new URL("../lib/content/sat-questions.json", import.meta.url), "utf8"));
+  for (const [index, question] of questions.entries()) {
+    const { correct } = bank.find(({ id }) => id === question.id);
+    await page.locator("button.option").nth(question.category === "Algebra" ? (correct + 1) % 4 : correct).click();
+    if (index < questions.length - 1) await page.getByRole("button", { name: "Next", exact: true }).click();
+  }
+  const diagnosticSaved = waitForWrite("/api/workspace", "PUT");
+  await page.getByRole("button", { name: "Submit answers", exact: true }).click();
+  await page.getByRole("heading", { name: "SAT diagnostic results" }).waitFor();
+  const summary = page.getByRole("region", { name: "Diagnostic breakdown" });
+  await summary.getByRole("row", { name: "Reading & Writing 8 / 8" }).waitFor();
+  await summary.getByRole("row", { name: "Math 6 / 8" }).waitFor();
+  await summary.getByRole("row", { name: "Algebra 0 / 2" }).waitFor();
+  await diagnosticSaved;
+  const diagnostic = (await workspace()).practices[0];
+  assert.deepEqual([diagnostic.kind, diagnostic.section, diagnostic.correct, diagnostic.total], ["diagnostic", "all", 14, 16]);
+  const artifacts = process.env.SAT_TEST_ARTIFACT_DIR;
+  if (artifacts) {
+    await mkdir(artifacts, { recursive: true });
+    await page.screenshot({ path: join(artifacts, "student-diagnostic-results.png") });
+  }
+  await page.setViewportSize({ width: 320, height: 740 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+    "The diagnostic report fits a narrow phone viewport.");
+  await summary.getByRole("row", { name: "Algebra 0 / 2" }).waitFor();
+  if (artifacts) await page.screenshot({ path: join(artifacts, "student-diagnostic-mobile.png") });
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await page.getByRole("button", { name: "Build my study plan" }).click();
+  const planner = page.getByRole("region", { name: "Adaptive study planner" });
+  const weekday = new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  await planner.getByLabel(`${weekday} minutes`, { exact: true }).fill("45");
+  const availabilitySaved = waitForWrite("/api/workspace", "PUT");
+  await planner.getByRole("button", { name: "Save availability" }).click();
+  await availabilitySaved;
+  await planner.getByRole("button", { name: "Preview my next seven days" }).click();
+  await planner.getByText("0% correct across 2 reviewed questions.", { exact: true }).first().waitFor();
+  assert.deepEqual((await workspace()).tasks, []);
+  const planSaved = waitForWrite("/api/workspace", "PUT");
+  await planner.getByRole("button", { name: "Apply proposed plan" }).click();
+  await planSaved;
+  const today = new Date().toISOString().slice(0, 10);
+  const todayTasks = (await workspace()).tasks.filter(({ scheduledFor }) => scheduledFor === today);
+  assert.equal(todayTasks[0].category, "Algebra");
+  assert.equal(new Set(todayTasks.map(({ category }) => category)).size, todayTasks.length);
+  await page.getByRole("button", { name: "Open study calendar" }).click();
+  await page.getByRole("heading", { name: "Your study calendar" }).waitFor();
+  const taskSaved = waitForWrite("/api/workspace", "PUT");
+  await page.getByRole("checkbox", { name: "Complete Practice Algebra" }).check();
+  await taskSaved;
+  assert.equal((await workspace()).tasks.find(({ id }) => id === todayTasks[0].id).done, true);
+
+  await page.goto("/?view=history");
+  const session = page.getByRole("row", { name: /SAT diagnostic/ });
+  await session.getByRole("button", { name: "Answers" }).click();
+  await page.getByRole("heading", { name: "SAT diagnostic results" }).waitFor();
+  await page.goto("/?view=history");
+  await page.getByRole("button", { name: "Log a test" }).click();
+  await page.getByLabel("Reading & Writing (200–800)").fill("640");
+  await page.getByLabel("Math (200–800)").fill("710");
+  const scoreSaved = waitForWrite("/api/workspace", "PUT");
+  await page.getByRole("button", { name: "Save test result" }).click();
+  await scoreSaved;
+  await page.goto("/?view=insights");
+  await page.getByRole("img", { name: "Pie chart showing 88% correct" }).waitFor();
+  await page.getByText("View test scores", { exact: true }).click();
+  await page.locator(".student-chart-data").getByText("1350", { exact: true }).waitFor();
+  await page.goto("/?view=dashboard");
+  await page.getByRole("button", { name: "Start focused practice" }).click();
+  assert.ok(await page.getByRole("button", { name: "Algebra", exact: true }).evaluate((button) => button.classList.contains("selected")));
+  await page.goto("/?view=agent");
+  await page.getByRole("button", { name: /Explain my SAT diagnostic/ }).click();
+  await page.getByText("I read your saved SAT progress. Approve the drafted task to add it to your plan.", { exact: true }).waitFor();
+  console.log("PASS: Verified student onboarding, SAT diagnostic, personalized plan, calendar completion, saved score reports and model-fixture diagnostic context.");
+}
 
 export async function runSatBrowserAcceptance({
   base, studentEmail, studentPassword, restoreStudentEmail, restoreStudentPassword,
@@ -18,7 +122,7 @@ export async function runSatBrowserAcceptance({
   const issues = [];
   assert.ok(verificationEmail&&verificationPassword&&verificationToken);
   const verificationContext=await browser.newContext({
-    baseURL:base,viewport:{width:1440,height:900},
+    baseURL:base,viewport:{width:1440,height:900},timezoneId:"UTC",
   });
   contexts.push(verificationContext);
   const verificationPage=await verificationContext.newPage();
@@ -111,6 +215,7 @@ export async function runSatBrowserAcceptance({
   };
 
   try {
+    await verifyDiagnosticJourney(verificationPage);
     // Verify the same Hybrid identity experience that visitors reach from
     // the public homepage. Do not create real accounts in this UI smoke test.
     const onboardingContext=await browser.newContext({

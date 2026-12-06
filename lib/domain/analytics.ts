@@ -44,9 +44,8 @@ export function nextRecommendation(data: Data) {
     };
   if (!data.tests.length)
     return {
-      title: "Set your baseline",
-      detail:
-        "Record your latest Bluebook SAT practice scores to unlock goal tracking and personalized insights.",
+      title: "Track your SAT score goal",
+      detail: "Log a scored practice test to see your progress toward your SAT score goal.",
       category: "Full test",
     };
   return {

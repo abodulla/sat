@@ -104,6 +104,12 @@ export function completedLearningSessions(
         total: stats.total,
       });
     }
+    const { category, correct, total } = practice;
+    if (!categoryStats.size && category && category !== "Mixed" &&
+        Number.isInteger(correct) && Number.isInteger(total) && total > 0 &&
+        correct >= 0 && correct <= total) {
+      categoryStats.set(category, { correct, total });
+    }
     sessions.push({
       id: practice.id,
       date: practice.date,

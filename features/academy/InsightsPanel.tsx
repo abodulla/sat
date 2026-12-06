@@ -47,7 +47,7 @@ export function InsightsPanel({
         <section className="card">
           <div className="card-title">
             <h3>Accuracy by SAT topic</h3>
-            <span className="tag">Practice data</span>
+            <span className="tag">Completed practice and exams</span>
           </div>
           {topic.map((t) => (
             <div className="academy-topic" key={t.category}>

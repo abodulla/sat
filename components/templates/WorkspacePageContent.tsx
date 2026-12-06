@@ -349,6 +349,8 @@ export function WorkspacePageContent({
       {page === "tutor" && <TutorView {...viewProps} />}
       {page === "agent" && (
         <StudyAgentPanel
+          key={controller.accountId}
+          accountId={controller.accountId}
           initialMistake={controller.agentFocus}
           data={data}
           mode={mode}

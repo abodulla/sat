@@ -172,6 +172,11 @@ export function PlanView({
                           Open classroom activity
                         </button>
                       )}
+                    {!task.done && task.generatedPlan?.kind === "practice" && (
+                      <button type="button" className="text-btn" onClick={() => focusPractice(task.category)}>
+                        Practice {task.category}
+                      </button>
+                    )}
                   </div>
                   <button
                     className="text-btn"

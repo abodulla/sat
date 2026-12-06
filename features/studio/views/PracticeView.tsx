@@ -4,6 +4,7 @@ import { SectionHeading, buttonIcon } from "@/components/ui/StudioUI";
 import { startSetup, type SectionChoice } from "@/features/studio/model";
 import { ReviewPanel } from "@/features/studio/ReviewPanel";
 import { MATH_CATEGORIES, RW_CATEGORIES, formatMinutes } from "@/lib/core";
+import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
 import {
   ArrowRight,
   BookOpen,
@@ -29,6 +30,8 @@ export function PracticeView({
   finishPractice,
   beginPractice,
   focusPractice,
+  navigate,
+  openDiagnostic,
 }: Pick<
   StudioViewProps,
   | "data"
@@ -42,11 +45,14 @@ export function PracticeView({
   | "finishPractice"
   | "beginPractice"
   | "focusPractice"
+  | "navigate"
+  | "openDiagnostic"
 >) {
   return review ? (
     <ReviewPanel
       record={review}
       onPracticeMisses={category=>focusPractice(category,5,true)}
+      onOpenPlan={() => navigate("plan")}
       onBookmark={saveBookmark}
       savedQuestionIds={data.bookmarks?.map((b) => b.question.id)}
       onAgain={() => {
@@ -57,8 +63,10 @@ export function PracticeView({
   ) : practice.questions ? (
     <>
       <SectionHeading
-        title="Practice in progress"
-        description="Work through the questions and review the explanations after submitting."
+        title={practice.kind === "diagnostic" ? "SAT diagnostic in progress" : "Practice in progress"}
+        description={practice.kind === "diagnostic"
+          ? "Answer every question for a baseline across Reading & Writing and Math."
+          : "Work through the questions and review the explanations after submitting."}
         action={
           <span className="session-tag">
             <Timer size={13} style={{ verticalAlign: "middle" }} />{" "}
@@ -91,6 +99,8 @@ export function PracticeView({
             <button
               key={q.id}
               className={`filter-btn ${practice.index === i ? "selected" : ""}`}
+              aria-label={`Question ${i + 1}, ${practice.answers[q.id] === undefined ? "unanswered" : "answered"}`}
+              aria-current={practice.index === i ? "step" : undefined}
               style={{
                 padding: "6px 10px",
                 minWidth: 35,
@@ -120,6 +130,7 @@ export function PracticeView({
           <button
             key={`${practice.questions![practice.index].id}-${i}`}
             className={`option ${practice.answers[practice.questions![practice.index].id] === i ? "selected" : ""}`}
+            aria-pressed={practice.answers[practice.questions![practice.index].id] === i}
             onClick={() =>
               setPractice((p) => ({
                 ...p,
@@ -165,6 +176,7 @@ export function PracticeView({
         <div style={{ textAlign: "center", marginTop: 18 }}>
           <button
             className="btn-link"
+            disabled={practiceBusy}
             onClick={() => {
               if (confirm("End this session without saving?"))
                 setPractice(startSetup());
@@ -181,6 +193,15 @@ export function PracticeView({
         title="Choose your next practice set"
         description="Choose a focus, set your question count, and practice with SAT-style questions."
       />
+      {!practice.freshOnly && (
+        <section className="card practice-setup diagnostic-entry" aria-labelledby="practice-diagnostic-title">
+          <h3 id="practice-diagnostic-title">SAT diagnostic</h3>
+          <p className="muted">Answer {DIAGNOSTIC_QUESTION_COUNT} untimed questions across both SAT sections to see where to focus.</p>
+          <button type="button" className="btn secondary" disabled={practiceBusy} onClick={openDiagnostic}>
+            Start SAT diagnostic <ArrowRight size={16} />
+          </button>
+        </section>
+      )}
       {practice.freshOnly && (
         <div className="notice" role="status">
           <strong>New-question review:</strong> This five-question set

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import {
   cloudEnabled, getWorkspace, hashToken, loggedInAccount, rateLimited,
 } from "@/lib/cloud";
@@ -11,8 +11,12 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /** Status never discloses credentials or private workspace content. */
-export async function GET() {
+export async function GET(req: NextRequest) {
   const user = await loggedInAccount();
+  if (user) {
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
+  }
   if (user && user.role !== "student" && user.role !== "instructor")
     return fail("Student or instructor workspace required.", 403);
   return json({
@@ -30,6 +34,8 @@ export async function POST(req: NextRequest) {
     if (!user) return fail(
       "Sign in to your cloud account before using the AI study agent.", 401,
     );
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
     if (user.role !== "student" && user.role !== "instructor")
       return fail("Student or instructor workspace required.", 403);
     if (!studyAgentProvider()) return fail(

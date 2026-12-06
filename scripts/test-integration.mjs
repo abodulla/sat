@@ -1117,6 +1117,15 @@ try {
     method:"POST",user:"admin",status:403,
     body:{goal:"Analyze my SAT progress"},
   });
+  const callsBeforeStaleTab = modelRequests.length;
+  for (const method of ["GET", "POST"]) {
+    await request("/api/agent", {
+      method, user: "student", status: 409,
+      expectedAccountId: adminId,
+      ...(method === "POST" ? { body: { goal: "Analyze my SAT progress" } } : {}),
+    });
+  }
+  assert.equal(modelRequests.length, callsBeforeStaleTab);
   const studentAgentCallsBefore=modelRequests.length;
   const studentAgent=await request("/api/agent",{
     method:"POST",user:"student",
@@ -2625,6 +2634,24 @@ try {
     "Regular practice retains its historical fallback behavior.");
   await request(practiceQuery + "&freshOnly=invalid", {status:400});
 
+  const diagnostic = await request("/api/questions?view=diagnostic");
+  const diagnosticIds = new Set(diagnostic.questions.map(({ id }) => id));
+  assert.equal(diagnosticIds.size, 16);
+  for (const section of ["rw", "math"]) {
+    const questions = diagnostic.questions.filter((question) => question.section === section);
+    assert.equal(questions.length, 8);
+    const domains = new Set(questions.map((question) => question.category));
+    assert.equal(domains.size, 4);
+    for (const category of domains) {
+      assert.deepEqual(questions.filter((question) => question.category === category)
+        .map((question) => question.difficulty.toLowerCase()).sort(), ["easy", "medium"]);
+    }
+  }
+  assert.ok(diagnostic.questions.every((question) => !("correct" in question) && !("explanation" in question)));
+  const retake = await request("/api/questions?view=diagnostic&exclude=" + [...diagnosticIds].join(","));
+  assert.equal(retake.questions.length, 16);
+  assert.ok(retake.questions.every(({ id }) => !diagnosticIds.has(id)));
+
   await request("/api/exams", {
     method:"POST",status:401,body:{action:"start"},
   });
@@ -3289,6 +3316,12 @@ try {
         values.set(key,JSON.stringify(session));
       },
     });
+    const diagnosticSnapshot = modelRequests.map(({ progressSnapshot }) =>
+      progressSnapshot && JSON.parse(progressSnapshot)).find((snapshot) => snapshot?.latestDiagnostic);
+    assert.equal(diagnosticSnapshot.targetScore, 1450);
+    assert.deepEqual(diagnosticSnapshot.latestDiagnostic.sections.map(({ section, correct, total }) =>
+      [section, correct, total]), [["rw", 8, 8], ["math", 6, 8]]);
+    assert.equal(diagnosticSnapshot.recentLoggedTests[0].total, 1350);
   }
 
   const secondRoomByTeacher = await request("/api/classrooms", {

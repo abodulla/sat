@@ -59,9 +59,10 @@ export interface ReviewItem {
 }
 export interface PracticeRecord {
   review?: ReviewItem[];
+  kind?: "diagnostic";
   id: string;
   date: string;
-  section: Section;
+  section: Section | "all";
   category: string;
   correct: number;
   total: number;

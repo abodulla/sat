@@ -764,3 +764,38 @@
     justify-content: flex-start;
   }
 }
+.diagnostic-entry,
+.diagnostic-summary {
+  display: grid;
+  gap: 12px;
+}
+
+.diagnostic-entry {
+  margin-bottom: 18px;
+}
+
+.diagnostic-entry > button {
+  justify-self: start;
+}
+
+.diagnostic-plan-action {
+  margin-top: 14px;
+}
+
+.diagnostic-summary .data-table th {
+  white-space: normal;
+}
+
+.diagnostic-summary .data-table th[scope="row"] {
+  padding-inline-start: 22px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.role-layout .review-header .score-split span {
+  color: var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+}

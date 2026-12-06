@@ -39,6 +39,13 @@ Next.js renders the public pages and the authenticated React workspace. Route ha
 | Learning center, 9 destinations | Registration and login, instructor connection and separate per-classroom approval, disclosure and enrollment, schedule and attendance changes, filtered calendar and report exports, revocation. |
 | Administrator, 15 destinations | Provisioned sign-in, account and permission management, staff queue pagination, audit checks, primary-admin restrictions, and plan/payment review with the provider fixture. |
 
+## Phase 5 student learning experience
+
+- After email verification, students can set their SAT goal and take an optional, untimed diagnostic from Overview. Practice offers the same assessment to returning students. The 16 questions sample all eight SAT domains using original easy and medium questions.
+- Submitted diagnostics use the normal practice grading and account save flow. The report shows section and domain counts, answer explanations, and a Study Planner shortcut. Results reopen from Score Progress and contribute to practice analytics and plan priorities. They report question accuracy only. Scaled scores entered from external reports have their own history, and SAT Studio simulations retain their exam reports.
+- Study Planner uses completed work, saved availability, and authorized coursework to draft seven days of tasks. Students preview and approve the schedule before it appears in Calendar. Suggested practice opens with the relevant domain selected. Each day uses distinct suggested domains.
+- The Study Agent reads the newest completed evidence and can explain the latest diagnostic with section counts and one next step. The usual explicit task approval and account restrictions still apply. The isolated provider fixture verifies the data sent to the model. Live model response quality requires a configured staging provider.
+
 ## Verification
 
 Verification used Node.js 24, disposable accounts and isolated fixtures for storage, email, AI and Paymob.

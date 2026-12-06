@@ -1,6 +1,7 @@
 import legacy from "./questions.json";
 import authored from "./content/sat-questions.json";
 import { SAT_SKILLS } from "./domain/sat-skills";
+import { DIAGNOSTIC_DIFFICULTIES, DIAGNOSTIC_SECTIONS } from "./domain/diagnostic";
 import type { Question } from "./core";
 
 export const activeQuestions = authored as Question[];
@@ -67,4 +68,14 @@ export function selectQuestions(
   return [...preferred,...fallback]
     .slice(0, Math.min(Math.max(1, count), 27))
     .map(publicQuestion);
+}
+
+export function selectDiagnosticQuestions(excluded: ReadonlySet<string>) {
+  return DIAGNOSTIC_SECTIONS.flatMap(({ section, categories }) =>
+    categories.flatMap((category) =>
+      DIAGNOSTIC_DIFFICULTIES.flatMap((difficulty) =>
+        selectQuestions(section, category, 1, difficulty, excluded),
+      ),
+    ),
+  );
 }

@@ -81,7 +81,7 @@ export function parseImport(input: unknown): Data {
     .filter(
       (p) =>
         p &&
-        ["rw", "math"].includes(p.section) &&
+        ["rw", "math", "all"].includes(p.section) &&
         Number.isInteger(p.correct) &&
         Number.isInteger(p.total) &&
         p.total > 0 &&
@@ -89,8 +89,9 @@ export function parseImport(input: unknown): Data {
         p.correct >= 0 &&
         p.correct <= p.total,
     )
-    .map((p) => ({
+    .map(({ kind, ...p }) => ({
       ...p,
+      ...(kind === "diagnostic" ? { kind } : {}),
       id: String(p.id).slice(0, 100),
       category: String(p.category).slice(0, 100),
       date: String(p.date).slice(0, 30),

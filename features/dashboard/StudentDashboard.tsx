@@ -13,6 +13,7 @@ import { ScoreChart, TestsTable, MistakeChart } from "@/features/studio/Charts";
 import { buildDashboardSnapshot } from "@/lib/domain/dashboard-snapshot";
 import { todaysStudyTasks } from "@/lib/domain/dashboard-tasks";
 import { localDateKey } from "@/lib/domain/study";
+import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
 import { accuracy } from "@/lib/core";
 import type { StudioViewProps } from "@/features/studio/useStudioController";
 
@@ -24,6 +25,7 @@ import type { StudioViewProps } from "@/features/studio/useStudioController";
 export function StudentDashboard({
   data, navigate, tests, total, current, weakest, totals, accountName,
   recommendation, focusPractice, openClassroom, toggleTask, openTutor,
+  openDiagnostic, practiceBusy, examHistoryLoading, examHistoryError,
 }: StudioViewProps) {
   const snapshot = buildDashboardSnapshot(data, localDateKey());
   const firstName = (accountName || data.name).trim().split(/\s+/)[0] || "Student";
@@ -44,6 +46,8 @@ export function StudentDashboard({
     .sort((a,b) => b.seen - a.seen || a.category.localeCompare(b.category))
     .slice(0,4);
   const tasks = todaysStudyTasks(data.tasks, localDateKey());
+  const needsBaseline = !examHistoryLoading && !examHistoryError &&
+    !data.practices.length && !data.tests.length && !data.mockExams?.length;
 
   return <div className="dash-page dash-page--student hybrid-student-dashboard">
     <header className="hybrid-student-welcome">
@@ -58,16 +62,27 @@ export function StudentDashboard({
     <section className="hybrid-student-hero" aria-label="Your personalized learning journey">
       <div className="hybrid-student-hero__copy">
         <h3>Your next focus</h3>
-        <p>{weakest
+        <p>{needsBaseline
+          ? `Take a ${DIAGNOSTIC_QUESTION_COUNT}-question diagnostic across Reading & Writing and Math. Use your results to build a study plan.`
+          : weakest
           ? `${weakest} — revisit the concept, then check your understanding with new questions.`
           : "Complete a practice set to see which skills may need more attention."}</p>
         <div className="hybrid-student-hero__actions">
-          <button className="btn hybrid-white-btn" type="button" onClick={() => navigate("practice")}>
-            {data.practices.length ? "Continue practice" : "Start practice"} <ArrowRight size={16}/>
-          </button>
-          <button className="btn hybrid-outline-btn" type="button" onClick={() => openTutor("studio")}>
-            Ask your AI Tutor <MessageCircle size={15}/>
-          </button>
+          {needsBaseline ? <>
+            <button className="btn hybrid-white-btn" type="button" disabled={practiceBusy} onClick={openDiagnostic}>
+              Start SAT diagnostic <ArrowRight size={16}/>
+            </button>
+            <button className="btn hybrid-outline-btn" type="button" onClick={() => navigate("settings")}>
+              Set your SAT goal <Target size={15}/>
+            </button>
+          </> : <>
+            <button className="btn hybrid-white-btn" type="button" onClick={() => weakest ? focusPractice(weakest) : navigate("practice")}>
+              {weakest ? "Start focused practice" : "Open practice"} <ArrowRight size={16}/>
+            </button>
+            <button className="btn hybrid-outline-btn" type="button" onClick={() => openTutor("studio")}>
+              Ask your AI Tutor <MessageCircle size={15}/>
+            </button>
+          </>}
         </div>
       </div>
       <div className="hybrid-student-hero__ring"

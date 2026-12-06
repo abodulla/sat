@@ -84,7 +84,7 @@ export function HistoryView({
                     <tr key={p.id}>
                       <td>{displayDate(p.date)}</td>
                       <td>
-                        <strong>{p.category}</strong>
+                        <strong>{p.kind === "diagnostic" ? "SAT diagnostic" : p.category}</strong>
                       </td>
                       <td>
                         {p.correct} / {p.total}

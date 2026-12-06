@@ -6,6 +6,7 @@ import {
   Send, ShieldCheck, Sparkles,
 } from "lucide-react";
 import type { Data } from "@/lib/core";
+import { latestDiagnostic } from "@/lib/domain/diagnostic";
 import {
   validateAgentTasks,
   type AgentReply,
@@ -20,6 +21,7 @@ import { validateAgentPracticeProposal, type AgentPracticeProposal } from "@/lib
 import type { Mode } from "@/features/studio/model";
 
 interface Props {
+  accountId: string | null;
   data: Data;
   initialMistake?: {questionId: string; version: number} | null;
   mode: Mode;
@@ -73,6 +75,11 @@ const SUGGESTIONS = [
     goal: "Inspect my verified mastery recovery and actual practice results, then call recommend_fresh_practice to prepare a real five-question session using recently unseen SAT Studio questions. I want to review the setup before starting.",
   },
 ];
+const DIAGNOSTIC_SUGGESTION = {
+  icon: Target,
+  label: "Explain my SAT diagnostic",
+  goal: "Use get_progress_snapshot to explain my latest submitted SAT diagnostic. Give the counts for each section, point out a domain worth practicing, and suggest one next step. Account for the small sample and keep this separate from any logged scaled score.",
+};
 
 function errorMessage(value: unknown): string {
   return value instanceof Error ? value.message :
@@ -80,7 +87,7 @@ function errorMessage(value: unknown): string {
 }
 
 export function StudyAgentPanel({
-  data, initialMistake, mode, cloudConflict, onChange, onToast, onFocus,
+  accountId, data, initialMistake, mode, cloudConflict, onChange, onToast, onFocus,
 }: Props) {
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [statusError, setStatusError] = useState("");
@@ -122,16 +129,19 @@ export function StudyAgentPanel({
     void fetch("/api/agent", {
       method: "GET", cache: "no-store",
       signal: controller.signal,
-      headers: { "X-SAT-Request": "1" },
+      headers: { "X-SAT-Request": "1", ...(accountId && { "X-SAT-Account": accountId }) },
     })
       .then(async response => {
-        if (!response.ok) throw Error("AI agent status could not be verified.");
+        if (!response.ok) {
+          const result = await response.json().catch(() => null);
+          throw Error(result?.error || "AI agent status could not be verified.");
+        }
         return await response.json() as AgentStatus;
       })
       .then(value => { if (active) setStatus(value); })
       .catch(e => { if (active) setStatusError(errorMessage(e)); });
     return () => { active = false; controller.abort(); };
-  }, [mode]);
+  }, [accountId, mode]);
 
   const connected = mode === "cloud" && status?.signedIn === true &&
     status.modelConnected === true;
@@ -145,7 +155,7 @@ export function StudyAgentPanel({
 
   async function run(requestedGoal?: string) {
     const prompt = (requestedGoal ?? goal).trim();
-    if (!connected || busy || prompt.length < 3 || prompt.length > 1200) return;
+    if (!accountId || !connected || busy || prompt.length < 3 || prompt.length > 1200) return;
     setBusy(true);
     setError("");
     setPending(null);
@@ -155,7 +165,7 @@ export function StudyAgentPanel({
       const response = await fetch("/api/agent", {
         method: "POST", cache: "no-store",
         headers: {
-          "Content-Type": "application/json", "X-SAT-Request": "1",
+          "Content-Type": "application/json", "X-SAT-Request": "1", "X-SAT-Account": accountId,
         },
         body: JSON.stringify({ goal: prompt, history: history.slice(-8) }),
       });
@@ -286,7 +296,7 @@ export function StudyAgentPanel({
           </p>
         )}
         <div className="study-agent-actions">
-          {SUGGESTIONS.map(item => {
+          {(latestDiagnostic(data.practices) ? [DIAGNOSTIC_SUGGESTION, ...SUGGESTIONS] : SUGGESTIONS).map(item => {
             const Icon = item.icon;
             return (
               <button type="button" className="study-agent-action" key={item.label}

@@ -139,6 +139,7 @@ export function useStudioController(onSignedOut: () => void) {
     review,
     setReview,
     beginPractice,
+    beginDiagnostic,
     finishPractice,
     resetPractice,
     clearPracticeAccount,
@@ -337,6 +338,11 @@ export function useStudioController(onSignedOut: () => void) {
     navigate("practice");
   };
 
+  const openDiagnostic = () => {
+    navigate("practice");
+    void beginDiagnostic();
+  };
+
   const openTutor = (
     context: "study" | "studio" | "methodology" = "study",
     questionId?: string,
@@ -473,6 +479,7 @@ export function useStudioController(onSignedOut: () => void) {
     practiceBusy,
     finishPractice,
     beginPractice,
+    openDiagnostic,
     showToast,
     changeData,
     setTutorQuestion,

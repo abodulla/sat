@@ -786,6 +786,11 @@
   white-space: normal;
 }
 
+.diagnostic-summary .data-table :is(th, td):last-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
 .diagnostic-summary .data-table th[scope="row"] {
   padding-inline-start: 22px;
   font-size: 13px;

@@ -168,6 +168,53 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await checkWidth(page, `platinum dark ${path} ${viewport.width}`);
       }
     }
+    // Hold the real session request to inspect the genuine full-page loader.
+    const checkHomepage = async (theme) => {
+      let releaseSession;
+      const sessionGate = new Promise(resolve => { releaseSession = resolve; });
+      await page.route("**/api/auth/me", async route => {
+        await sessionGate;
+        await route.continue();
+      }, { times: 1 });
+      try {
+        await page.goto("/");
+        const loader = page.locator(".public-landing[aria-busy=true]");
+        await loader.getByText("Preparing your workspace…").waitFor();
+        await page.waitForFunction(expected => document.documentElement.dataset.publicTheme === expected, theme);
+        assert.equal(await loader.evaluate(node => getComputedStyle(node).colorScheme), theme);
+        assert.equal(await loader.getByText("SAT Studio", { exact: true }).count(), 1);
+        await capture(page, "platinum-loader-" + theme);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        assert.equal(await loader.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
+      } finally {
+        releaseSession();
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+      }
+      await page.locator("#public-main h1").waitFor();
+      assert.equal(await page.locator(".public-landing[aria-busy=true]").count(), 0);
+      const preview = page.getByRole("region", { name: "Interactive study preview" });
+      await preview.getByRole("button", { name: "3", exact: true }).click();
+      assert.match(await preview.getByRole("status").innerText(), /Try again/);
+      await preview.getByRole("button", { name: "4", exact: true }).click();
+      assert.match(await preview.getByRole("status").innerText(), /Correct!/);
+      await preview.getByRole("button", { name: "Exam", exact: true }).click();
+      await preview.getByText("134 min of testing", { exact: true }).waitFor();
+      await preview.getByRole("button", { name: "Plan", exact: true }).click();
+      await preview.getByRole("checkbox", { name: "Review algebra mistakes" }).check();
+      assert.equal(await preview.getByRole("status").innerText(), "1 of 3 complete");
+      await preview.getByRole("checkbox", { name: "Review algebra mistakes" }).uncheck();
+      assert.equal(await preview.getByRole("status").innerText(), "0 of 3 complete");
+      await checkWidth(page, "platinum homepage interactive " + theme);
+      await capture(page, "platinum-homepage-" + theme);
+    };
+    await page.setViewportSize(sizes.desktop);
+    await checkHomepage("dark");
+    await page.locator(".public-theme-toggle").click();
+    await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");
+    await page.setViewportSize({ width: 320, height: 720 });
+    await checkHomepage("light");
+    await page.locator(".public-theme-toggle").click();
+    await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
     await page.setViewportSize(sizes.desktop);
     await page.goto("/students");
     const wave = page.locator(".public-ambient__wave--back");

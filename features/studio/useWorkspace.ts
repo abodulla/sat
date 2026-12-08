@@ -11,6 +11,7 @@ import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
 import { validAccountName, type StudentProfile } from "@/lib/domain/account-profile";
 import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { AccountRole } from "@/lib/roles";
+import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 type Dependencies = {
@@ -222,7 +223,7 @@ export function useWorkspace({
     if (signingOut.current) return;
     setData((prev) => (prev ? update(prev) : prev));
   }
-  const signin = async (e: FormEvent<HTMLFormElement>) => {
+  const signin = async (e: FormEvent<HTMLFormElement>, studentOnboarding?: StudentOnboarding) => {
     e.preventDefault();
     setAuthBusy(true);
     try {
@@ -236,7 +237,8 @@ export function useWorkspace({
       }>(`/api/auth/${authMode}`, "POST",
         authMode === "register"
           ? {...authInput,role:onboardingRole==="instructor"?"student":onboardingRole,
-              requestedRole:onboardingRole==="instructor"?"instructor":undefined}
+              requestedRole:onboardingRole==="instructor"?"instructor":undefined,
+              ...(onboardingRole==="student"&&studentOnboarding?{studentOnboarding}:{})}
           : authInput);
       if(result.verificationRequired) {
         setAuthInput({name:"",email:result.email??authInput.email,password:""});

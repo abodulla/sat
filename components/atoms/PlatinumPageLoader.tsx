@@ -30,7 +30,7 @@ export function PlatinumPageLoader({ message = "Loading SAT Studio…" }: { mess
         </g>
       </svg>
       <div className={styles.pearl} aria-hidden="true"/>
-      <div className={styles.center} role="status" aria-live="polite">
+      <div className={styles.center} data-platinum-surface="card" role="status" aria-live="polite">
         <div className={styles.mark} aria-hidden="true">
           <span className={styles.orbit}/>
           <span className={styles.orbitInner}/>

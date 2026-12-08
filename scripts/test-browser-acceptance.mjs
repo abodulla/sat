@@ -1036,6 +1036,7 @@ export async function runSatBrowserAcceptance({
     await openDigitalSatExams(student);
     await student.getByRole("button", { name: "Start 98-question practice" }).click();
     await student.getByRole("heading",{name:"Before you begin",exact:true}).waitFor();
+    await student.getByText("Allow 144 minutes for timed work and the scheduled break.", { exact: false }).waitFor();
     const beginExam=student.getByRole("button",{name:"Begin timed exam",exact:true});
     assert.equal(await beginExam.isDisabled(),true,
       "The exam timer must not start before the learner confirms the rules.");

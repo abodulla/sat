@@ -77,7 +77,7 @@ export const satExamMathInputQuestions: readonly MathInputQuestion[] = [
   },
   {
     id: "grid-19", category: "Problem Solving & Data Analysis", difficulty: "hard",
-    prompt: "A bag contains 4 red and 6 blue marbles. Two are drawn without replacement. What is the probability both are red? Enter a fraction or decimal.",
+    prompt: "A bag contains 4 red and 6 blue marbles. Two are drawn without replacement. What is the probability both are red? Enter an exact fraction.",
     answer: 2 / 15,
     explanation: "Multiply 4/10 by 3/9. The result is 12/90 = 2/15.",
   },

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Clock3, Play, ShieldCheck } from "lucide-react";
 import type { ExamFormat } from "@/lib/domain/exam-types";
-import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES } from "@/lib/domain/mock-exams";
+import { MOCK_EXAM_MODULES, SAT_BREAK_SECONDS, SAT_PRACTICE_MODULES } from "@/lib/domain/mock-exams";
 
 type Props = {
   format: ExamFormat;
@@ -29,6 +29,7 @@ export function ExamLaunchPanel({ format, busy, onStart, onCancel }: Props) {
   const answerMinutes = Math.round(
     modules.reduce((sum, module) => sum + module.durationSeconds, 0) / 60,
   );
+  const breakMinutes = SAT_BREAK_SECONDS / 60;
 
   useEffect(() => {
     heading.current?.focus();
@@ -59,7 +60,7 @@ export function ExamLaunchPanel({ format, busy, onStart, onCancel }: Props) {
         <div><strong>{questionCount}</strong><span>Questions</span></div>
         <div><strong>{modules.length}</strong><span>Modules</span></div>
         <div><strong>{answerMinutes}</strong><span>Timed minutes</span></div>
-        {fullLength && <div><strong>10 min</strong><span>Scheduled break</span></div>}
+        {fullLength && <div><strong>{breakMinutes} min</strong><span>Scheduled break</span></div>}
       </div>
 
       <section className="exam-launch-schedule" aria-labelledby="exam-launch-schedule-title">
@@ -80,8 +81,9 @@ export function ExamLaunchPanel({ format, busy, onStart, onCancel }: Props) {
         </ol>
         {fullLength && (
           <p className="muted">
-            A 10-minute break follows Reading &amp; Writing Module 2. The Math
-            timer starts only after you choose to continue.
+            Allow {answerMinutes + breakMinutes} minutes for timed work and the
+            scheduled break. The break follows Reading &amp; Writing Module 2.
+            The Math timer starts when you continue.
           </p>
         )}
       </section>

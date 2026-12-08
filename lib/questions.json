@@ -56,12 +56,12 @@
     "prompt": "Which choice is closest in meaning to “resilient”?",
     "options": [
       "Fragile",
-      "Persistent",
+      "Able to recover",
       "Ordinary",
       "Colorful"
     ],
     "correct": 1,
-    "explanation": "A resilient plant can recover from challenging conditions; persistent is the closest option."
+    "explanation": "The plant recovered quickly after months without rain. That recovery is what “resilient” describes."
   },
   {
     "id": "rw05",
@@ -148,32 +148,32 @@
     "section": "rw",
     "category": "Standard English Conventions",
     "difficulty": "Medium",
-    "passage": "The engineer tested the model ____ recorded the results in a notebook.",
+    "passage": "The engineer tested the model____ she recorded the results in a notebook.",
     "prompt": "Which choice completes the sentence correctly?",
     "options": [
       ", and",
-      "; and",
+      " and,",
       ", however",
       ": and"
     ],
     "correct": 0,
-    "explanation": "Two independent clauses can be joined with a comma and a coordinating conjunction."
+    "explanation": "Both clauses can stand alone because each has its own subject and verb. A comma before “and” joins them."
   },
   {
     "id": "rw11",
     "section": "rw",
     "category": "Standard English Conventions",
     "difficulty": "Hard",
-    "passage": "A successful science fair project requires careful planning ____ it also demands clear communication.",
+    "passage": "A successful science fair project requires careful planning____ also demands clear communication.",
     "prompt": "Which choice correctly joins the two independent clauses?",
     "options": [
       ", it",
       "; it",
-      ": it",
+      "; and",
       " it"
     ],
     "correct": 1,
-    "explanation": "A semicolon correctly separates two closely related independent clauses."
+    "explanation": "“It also demands clear communication” is an independent clause. A semicolon can join it to the preceding independent clause."
   },
   {
     "id": "rw12",
@@ -645,12 +645,12 @@
     "section": "rw",
     "category": "Standard English Conventions",
     "difficulty": "Medium",
-    "passage": "The telescope was repaired in May ____ observations resumed in June.",
+    "passage": "The telescope was repaired in May____ observations resumed in June.",
     "prompt": "Which choice completes the sentence correctly?",
     "options": [
       ", and",
       " and,",
-      "; and",
+      ", then",
       ", but,"
     ],
     "correct": 0,
@@ -918,7 +918,7 @@
     "category": "Advanced Math",
     "difficulty": "Medium",
     "passage": "",
-    "prompt": "What is the positive solution to x² - 5x + 6 = 0? (Choose the greater root.)",
+    "prompt": "What is the greater solution to x² - 5x + 6 = 0?",
     "options": [
       "1",
       "2",

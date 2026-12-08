@@ -595,15 +595,29 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await page.keyboard.press("Control+k");
         await search.fill("question bank");
         await search.press("Enter");
+        await main.getByRole("heading", { name: "Question Bank", exact: true, level: 2 }).waitFor();
+        assert.equal(await main.locator(".bank-library__subject").count(), 2);
+        assert.equal(await main.locator(".bank-library__stat").count(), 3);
         await main.getByRole("button", { name: /^Math / }).click();
+        assert.equal(await main.locator(".bank-library__domain").count(), 4);
         assert.equal(await main.locator("[data-question-id]").count(), 0);
         await main.getByRole("button", { name: /^Problem Solving & Data Analysis / }).click();
         await main.getByLabel("Difficulty").selectOption("hard");
         await main.getByLabel("Skill", { exact: true }).selectOption("probability");
         await main.getByRole("searchbox", { name: "Search question bank" }).fill("exactly one is square");
         await main.getByText(/What is the probability exactly one is square/).waitFor();
-        await main.getByRole("button", { name: "Reveal answer & explanation" }).click();
-        await main.getByText(/Either tile can be square/).waitFor();
+        await main.getByRole("heading",{name:"1 question",exact:true}).waitFor();
+        const questionCard=main.locator("[data-question-id]");
+        assert.equal(await questionCard.count(),1);
+        await questionCard.getByRole("button", { name: "Reveal answer & explanation" }).click();
+        await questionCard.getByText(/Either tile can be square/).waitFor();
+        assert.equal(await questionCard.locator('[data-correct="true"]').count(),1);
+        await questionCard.getByRole("button",{name:"Hide explanation",exact:true}).click();
+        assert.equal(await questionCard.locator('[data-correct="true"]').count(),0);
+        await questionCard.getByRole("button",{name:"Show explanation",exact:true}).click();
+        await questionCard.getByText(/Either tile can be square/).waitFor();
+        await questionCard.getByRole("button",{name:"Save question",exact:true}).waitFor();
+        assert.equal(await questionCard.getByRole("button",{name:"Save question",exact:true}).isEnabled(),true);
         await main
           .getByRole("button", { name: "Practice with these filters" })
           .click();

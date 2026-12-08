@@ -3,23 +3,27 @@
 import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpen,
-  Calculator,
   Bookmark,
+  Calculator,
+  ChartNoAxesCombined,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Layers,
+  CircleCheck,
+  FileQuestion,
+  ListChecks,
   Play,
   RefreshCw,
   Search,
   Sparkles,
+  X,
 } from "lucide-react";
 import { satSkills, SAT_SKILLS } from "@/lib/domain/sat-skills";
 import { request } from "@/lib/client/api";
 import type { PublicQuestion } from "@/lib/questions";
 import { RW_CATEGORIES, MATH_CATEGORIES, type Data, type ReviewItem, type Section } from "@/lib/core";
-import { Badge } from "@/components/atoms/Badge";
 import type { Page, PracticeSetup } from "@/features/studio/model";
 
 const sections = [
@@ -53,12 +57,14 @@ export function QuestionBankView({
   const [difficultyFilter, setDifficultyFilter] = useState<PracticeSetup["difficulty"]>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const search = useDeferredValue(searchQuery);
+  const searchPending = search !== searchQuery;
   const [skillFilter, setSkillFilter] = useState("all");
   const availableSkills = sectionFilter && categoryFilter ? satSkills(sectionFilter, categoryFilter) : [];
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
   const [explanations, setExplanations] = useState<
     Record<string, { correct: number; explanation: string }>
@@ -69,6 +75,10 @@ export function QuestionBankView({
   const [total, setTotal] = useState(0);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const requestSequence = useRef(0);
+  const filterKey = JSON.stringify([sectionFilter, categoryFilter, difficultyFilter, skillFilter, search]);
+  const currentResults = loadedKey === filterKey && !searchPending;
+  const visibleQuestions = currentResults ? questions : [];
+  const isLoading = Boolean(categoryFilter && (loading || !currentResults || searchPending));
 
   const loadQuestions = useCallback(async (offset = 0) => {
     if (!sectionFilter || !categoryFilter) return;
@@ -92,13 +102,16 @@ export function QuestionBankView({
       setQuestions((current) => offset > 0 ? [...current, ...result.questions] : result.questions);
       setTotal(result.total);
       setNextOffset(result.nextOffset);
+      setLoadedKey(filterKey);
     } catch (error) {
-      if (requestId === requestSequence.current)
+      if (requestId === requestSequence.current) {
         setError(error instanceof Error ? error.message : "Could not load the question bank.");
+        setLoadedKey(filterKey);
+      }
     } finally {
       if (requestId === requestSequence.current) setLoading(false);
     }
-  }, [sectionFilter, categoryFilter, difficultyFilter, skillFilter, search]);
+  }, [sectionFilter, categoryFilter, difficultyFilter, skillFilter, search, filterKey]);
 
   useEffect(() => {
     void loadQuestions();
@@ -106,10 +119,27 @@ export function QuestionBankView({
   }, [loadQuestions]);
 
   function openDomain(category: string | null) {
+    requestSequence.current += 1;
+    setLoadedKey("");
     setQuestions([]);
+    setTotal(0);
+    setNextOffset(null);
     setLoading(Boolean(category));
     setError("");
     setCategoryFilter(category);
+    setDifficultyFilter("all");
+    setSkillFilter("all");
+    setSearchQuery("");
+    setExpandedId(null);
+    setExplanationError(null);
+  }
+
+  function openSection(next: Section | null) {
+    openDomain(null);
+    setSectionFilter(next);
+  }
+
+  function resetFilters() {
     setDifficultyFilter("all");
     setSkillFilter("all");
     setSearchQuery("");
@@ -124,6 +154,7 @@ export function QuestionBankView({
       return;
     }
 
+    const activeRequest = requestSequence.current;
     setLoadingExplId(q.id);
     setExplanationError(null);
     try {
@@ -131,9 +162,9 @@ export function QuestionBankView({
         `/api/questions/${encodeURIComponent(q.id)}/explanation`, "GET", undefined, { timeoutMs: 12000 },
       );
       setExplanations((previous) => ({ ...previous, [q.id]: solution }));
-      setExpandedId(q.id);
+      if (activeRequest === requestSequence.current) setExpandedId(q.id);
     } catch {
-      setExplanationError(q.id);
+      if (activeRequest === requestSequence.current) setExplanationError(q.id);
     } finally {
       setLoadingExplId(null);
     }
@@ -171,389 +202,199 @@ export function QuestionBankView({
     onBookmark(reviewItem);
   };
 
-  if (!section || !categoryFilter) {
-    const attempted = data.practices.reduce((count, practice) => count + practice.total, 0);
-    const correct = data.practices.reduce((count, practice) => count + practice.correct, 0);
-    return (
-      <div className="dash-page question-bank-page student-bank">
-        {section && <button type="button" className="btn ghost small student-back" onClick={() => setSectionFilter(null)}>
-          <ArrowLeft size={16} /> Question Bank
-        </button>}
-        <header className="role-operation-header">
-          <div>
-            <h2>{section?.title ?? "Question Bank Explorer"}</h2>
-            <p>{section ? "Choose a domain to browse its questions." : "Choose an SAT section to explore its practice domains."}</p>
-          </div>
-        </header>
-        {section ? (
-          <div className="student-bank-grid">
-            {section.domains.map((domain, index) => (
-              <button type="button" className="card student-bank-domain" key={domain} onClick={() => openDomain(domain)}>
-                <section.icon size={22} aria-hidden="true" />
-                <span><strong>{domain}</strong><small>{section.descriptions[index]}</small></span>
-                <ChevronRight size={18} aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        ) : (
-          <>
-            <div className="student-bank-grid">
-              {sections.map(({ id, title, icon: Icon, domains }) => (
-                <button type="button" className={`student-bank-section student-bank-section--${id}`} key={id} onClick={() => setSectionFilter(id)}>
-                  <Icon className="student-bank-section-art" size={144} strokeWidth={1} aria-hidden="true" />
-                  <strong>{title}</strong>
-                  <span>{domains.length} practice domains</span>
-                  <span className="student-bank-open">Explore <ChevronRight size={16} /></span>
-                </button>
-              ))}
-            </div>
-            <section className="card student-bank-summary">
-              <div className="card-title">
-                <h3>Your question practice</h3>
-                <button type="button" className="btn ghost small" onClick={() => onNavigate("insights")}>View analytics <ChevronRight size={16} /></button>
-              </div>
-              <dl>
-                <div><dt>Questions attempted</dt><dd>{attempted}</dd></div>
-                <div><dt>Practice accuracy</dt><dd>{attempted ? `${Math.round(correct * 100 / attempted)}%` : "—"}</dd></div>
-                <div><dt>Saved questions</dt><dd>{savedQuestionIds.length}</dd></div>
-              </dl>
-            </section>
-          </>
-        )}
-      </div>
-    );
-  }
+  const attempted = data.practices.reduce((count, practice) => count + practice.total, 0);
+  const correct = data.practices.reduce((count, practice) => count + practice.correct, 0);
+  const hasFilters = difficultyFilter !== "all" || skillFilter !== "all" || searchQuery.trim() !== "";
 
   return (
-    <div className="dash-page role-operation-page question-bank-page student-bank">
-      <button type="button" className="btn ghost small student-back" onClick={() => openDomain(null)}>
-        <ArrowLeft size={16} /> {section.title}
-      </button>
-      <header className="role-operation-header">
+    <div className="dash-page question-bank-page student-bank bank-library">
+      {section && <nav className="bank-library__breadcrumbs" aria-label="Question bank location">
+        <button type="button" onClick={() => openSection(null)}><ArrowLeft size={15} aria-hidden="true"/> Question Bank</button>
+        <ChevronRight size={14} aria-hidden="true"/>
+        {categoryFilter
+          ? <><button type="button" onClick={() => openDomain(null)}>{section.title}</button><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">{categoryFilter}</span></>
+          : <span aria-current="page">{section.title}</span>}
+      </nav>}
+
+      <header className="bank-library__header">
         <div>
-          <h2>{categoryFilter}</h2>
-          <p>Browse questions or start a practice set for this domain.</p>
+          <h2>{categoryFilter ?? section?.title ?? "Question Bank"}</h2>
+          <p>{categoryFilter ? "Explore questions and review their solutions." : section ? "Choose a topic to explore its questions." : "Explore SAT questions by subject and skill."}</p>
         </div>
-        <button type="button" className="btn primary" onClick={() => onFocusPractice(categoryFilter, 8, false, {
-          section: section.id, difficulty: difficultyFilter, skill: skillFilter,
-        })}>
-          <Play size={15} /> Practice with these filters
-        </button>
+        <div className="bank-library__header-actions">
+          {!categoryFilter && <button type="button" className="btn secondary bank-library__saved-link" onClick={() => onNavigate("bookmarks")}><Bookmark size={16} aria-hidden="true"/> Saved Questions</button>}
+          {section && categoryFilter && <button type="button" className="btn primary" onClick={() => onFocusPractice(categoryFilter, 8, false, {
+            section: section.id, difficulty: difficultyFilter, skill: skillFilter,
+          })}><Play size={15} aria-hidden="true"/> Practice with these filters</button>}
+        </div>
       </header>
-      <div className="card student-bank-filters">
-        <label className="field">
-          <span>Search question bank</span>
-          <div className="concept-search-field">
-            <Search size={16} aria-hidden="true" />
-            <input type="search" maxLength={150} placeholder="Search prompts and answers" value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)} />
+
+      {!section ? <>
+        <div className="bank-library__subjects">
+          {sections.map(({ id, title, icon: Icon, domains }) => <button key={id} type="button"
+            className="bank-library__subject" data-subject={id} onClick={() => openSection(id)}>
+            <Icon className="bank-library__subject-art" size={150} strokeWidth={1} aria-hidden="true"/>
+            <span className="bank-library__subject-icon"><Icon size={28} strokeWidth={1.8} aria-hidden="true"/></span>
+            <strong>{title}</strong>
+            <span className="bank-library__subject-details">{domains.length} practice domains · {satSkills(id).length} skills</span>
+            <span className="bank-library__subject-open">Explore questions <ArrowRight size={17} aria-hidden="true"/></span>
+          </button>)}
+        </div>
+        <section className="bank-library__stats" aria-label="Your question practice">
+          {[
+            {label:"Questions attempted",value:attempted.toLocaleString(),Icon:ListChecks,tone:"blue",destination:"insights" as const},
+            {label:"Practice accuracy",value:attempted?`${Math.round(correct*100/attempted)}%`:"—",Icon:ChartNoAxesCombined,tone:"teal",destination:"insights" as const},
+            {label:"Saved questions",value:savedQuestionIds.length.toLocaleString(),Icon:Bookmark,tone:"violet",destination:"bookmarks" as const},
+          ].map(({label,value,Icon,tone,destination})=><button type="button" className="card bank-library__stat" data-tone={tone} key={label}
+            onClick={()=>onNavigate(destination)} aria-label={`${label}: ${value}. ${destination==="bookmarks"?"Open saved questions":"View analytics"}`}>
+            <span className="bank-library__stat-icon"><Icon size={22} strokeWidth={1.8} aria-hidden="true"/></span>
+            <span className="bank-library__stat-details"><span>{label}</span><strong>{value}</strong></span>
+            <ChevronRight size={17} aria-hidden="true"/>
+          </button>)}
+        </section>
+      </> : !categoryFilter ? (
+        <div className="bank-library__domains" aria-label={section.title+" domains"}>
+          {section.domains.map((domain,index)=><button type="button" className="card bank-library__domain" data-subject={section.id} key={domain} aria-label={domain+" · "+satSkills(section.id,domain).length+" skills"} onClick={()=>openDomain(domain)}>
+            <span className="bank-library__domain-top">
+              <span className="bank-library__subject-icon"><section.icon size={24} strokeWidth={1.8} aria-hidden="true"/></span>
+              <span className="bank-library__domain-count">{satSkills(section.id,domain).length} skills</span>
+            </span>
+            <strong>{domain}</strong>
+            <span className="bank-library__domain-description">{section.descriptions[index]}</span>
+            <span className="bank-library__domain-open">Browse questions <ArrowRight size={17} aria-hidden="true"/></span>
+          </button>)}
+        </div>
+      ) : <>
+        <section className="card bank-library__filters" aria-label="Question bank filters">
+          <div className="bank-library__filter-top">
+            <div className="bank-library__field">
+              <label htmlFor="question-bank-search">Search question bank</label>
+              <span className="bank-library__search">
+                <Search size={18} aria-hidden="true"/>
+                <input id="question-bank-search" type="search" maxLength={150} placeholder="Search questions..." value={searchQuery}
+                  onChange={event=>setSearchQuery(event.target.value)}/>
+                {searchQuery&&<button type="button" onClick={()=>setSearchQuery("")} aria-label="Clear search"><X size={16} aria-hidden="true"/></button>}
+              </span>
+            </div>
+            <div className="bank-library__field">
+              <label htmlFor="question-bank-topic">Topic</label>
+              <div className="bank-library__select">
+                <select id="question-bank-topic" value={categoryFilter} onChange={event=>openDomain(event.target.value)}>
+                  {section.domains.map(domain=><option key={domain} value={domain}>{domain}</option>)}
+                </select><ChevronDown size={15} aria-hidden="true"/>
+              </div>
+            </div>
           </div>
-        </label>
-        <div className="field">
-          <label htmlFor="question-bank-difficulty">Difficulty</label>
-          <select id="question-bank-difficulty" value={difficultyFilter} onChange={(event) => {
-            setQuestions([]);
-            setLoading(true);
-            setDifficultyFilter(event.target.value as PracticeSetup["difficulty"]);
-          }}>
-            <option value="all">All difficulties</option>
-            <option value="easy">Easy</option>
-            <option value="medium">Medium</option>
-            <option value="hard">Hard</option>
-          </select>
+          <div className="bank-library__filter-bottom">
+            <div className="bank-library__field">
+              <label htmlFor="question-bank-difficulty">Difficulty</label>
+              <div className="bank-library__select">
+                <select id="question-bank-difficulty" value={difficultyFilter} onChange={event=>{
+                  setDifficultyFilter(event.target.value as PracticeSetup["difficulty"]);setExpandedId(null);
+                }}>
+                  <option value="all">All difficulties</option>
+                  <option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
+                </select><ChevronDown size={15} aria-hidden="true"/>
+              </div>
+            </div>
+            <div className="bank-library__field">
+              <label htmlFor="question-bank-skill">Skill</label>
+              <div className="bank-library__select">
+                <select id="question-bank-skill" value={skillFilter} onChange={event=>{setSkillFilter(event.target.value);setExpandedId(null);}}>
+                  <option value="all">All skills</option>
+                  {availableSkills.map(skill=><option key={skill.id} value={skill.id}>{skill.label}</option>)}
+                </select><ChevronDown size={15} aria-hidden="true"/>
+              </div>
+            </div>
+            <button type="button" className="btn ghost small bank-library__reset" disabled={!hasFilters} onClick={resetFilters}><RefreshCw size={15} aria-hidden="true"/> Reset filters</button>
+          </div>
+        </section>
+        <div className="bank-library__results-header">
+          <h3>{currentResults&&!error?`${total.toLocaleString()} ${total===1?"question":"questions"}`:"Questions"}</h3>
+          {currentResults&&!error&&total>0&&<span role="status">Showing {visibleQuestions.length} of {total}</span>}
         </div>
-        <div className="field">
-          <label htmlFor="question-bank-skill">Skill</label>
-          <select id="question-bank-skill" value={skillFilter} onChange={(event) => setSkillFilter(event.target.value)}>
-            <option value="all">All skills</option>
-            {availableSkills.map((skill) => <option key={skill.id} value={skill.id}>{skill.label}</option>)}
-          </select>
-        </div>
-      </div>
+        {isLoading && visibleQuestions.length===0 && <div className="card bank-library__state" role="status">
+          <RefreshCw size={24} className="bank-library__loading-icon" aria-hidden="true"/><p>Loading questions...</p>
+        </div>}
+        {currentResults&&error&&<div className="card bank-library__state" role="alert">
+          <p>{error}</p><button type="button" className="btn secondary small" onClick={()=>void loadQuestions()}><RefreshCw size={15} aria-hidden="true"/> Retry</button>
+        </div>}
+        {!isLoading&&currentResults&&!error&&visibleQuestions.length===0&&<div className="card bank-library__state">
+          <FileQuestion size={31} aria-hidden="true"/><h3>No questions found</h3><p>Try another skill or adjust your filters.</p>
+          {hasFilters&&<button type="button" className="btn secondary small" onClick={resetFilters}>Reset filters</button>}
+        </div>}
 
-      {loading && questions.length === 0 && (
-        <p className="card role-operation-status" role="status">
-          Loading questions from bank...
-        </p>
-      )}
-
-      {loading && questions.length > 0 && (
-        <p className="muted" role="status">Loading more questions...</p>
-      )}
-
-      {error && (
-        <p className="dash-warning" role="alert">
-          {error} <button type="button" className="btn ghost small" onClick={() => void loadQuestions()}><RefreshCw size={14} /> Retry</button>
-        </p>
-      )}
-
-      {questions.length === 0 && !loading && !error && (
-        <div className="card role-operation-empty" style={{textAlign:"center",padding:40}}>
-          <Layers size={32} style={{color:"var(--muted)",margin:"0 auto 12px"}}/>
-          <h3>No questions found</h3>
-          <p>Try adjusting your filters or selecting a different category.</p>
-        </div>
-      )}
-
-      {/* Question list */}
-      {questions.length > 0 && (
-        <div style={{ display: "grid", gap: 14 }}>
-          {questions.map((q, index) => {
-              const isRevealed = Boolean(explanations[q.id]);
-              const isExpanded = expandedId === q.id;
-              const isSaved = savedQuestionIds.includes(q.id);
-              const expl = explanations[q.id];
-
-              return (
-                <article
-                  key={q.id}
-                  data-question-id={q.id}
-                  className="card"
-                  style={{
-                    borderLeft: `4px solid ${q.section === "rw" ? "var(--v2-accent)" : "#10b981"}`,
-                    padding: "16px 20px",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "flex-start",
-                      gap: 12,
-                      flexWrap: "wrap",
-                      marginBottom: 8,
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontWeight: 700,
-                          fontSize: "0.85rem",
-                          color: "var(--v2-muted)",
-                        }}
-                      >
-                        #{index + 1}
-                      </span>
-                      <Badge tone={q.section === "rw" ? "blue" : "lime"}>
-                        {q.section === "rw" ? "Reading & Writing" : "Math"}
-                      </Badge>
-                      <span className="tag">{q.category}</span>
-                      {q.skill && <span className="tag">{SAT_SKILLS.find((skill) => skill.id === q.skill)?.label}</span>}
-                      <span
-                        className={`tag ${q.difficulty?.toLowerCase() === "hard" ? "amber" : q.difficulty?.toLowerCase() === "easy" ? "lime" : ""}`}
-                      >
-                        {q.difficulty}
-                      </span>
-                    </div>
-
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <button
-                        type="button"
-                        className={`btn small ${isSaved ? "primary" : "secondary"}`}
-                        disabled={loadingExplId === q.id || (!isRevealed && !isSaved)}
-                        onClick={() => handleBookmark(q)}
-                        title={
-                          isSaved ? "Saved to your bookmarks" :
-                          isRevealed ? "Save unanswered question for review" :
-                          "Reveal the answer and explanation before saving"
-                        }
-                      >
-                        <Bookmark size={14} /> {isSaved ? "Saved" : "Save"}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn secondary small"
-                        onClick={() => {
-                          const level = q.difficulty.toLowerCase();
-                          onFocusPractice(q.category, 5, false, {
-                            section: q.section,
-                            skill: q.skill,
-                            difficulty: level === "easy" || level === "medium" || level === "hard" ? level : "all",
-                          });
-                        }}
-                      >
-                        Practice skill <Play size={13} />
-                      </button>
-                    </div>
+        <div className="bank-library__questions">
+          {visibleQuestions.map((q,index)=>{
+            const expl=explanations[q.id];
+            const isRevealed=Boolean(expl);
+            const isExpanded=expandedId===q.id;
+            const isSaved=savedQuestionIds.includes(q.id);
+            const difficulty=q.difficulty.toLowerCase();
+            const skill=SAT_SKILLS.find(item=>item.id===q.skill)?.label;
+            return <article key={q.id} data-question-id={q.id} className="card bank-question" data-subject={q.section}>
+              <header className="bank-question__header">
+                <div className="bank-question__metadata">
+                  <span className="bank-question__number">{String(index+1).padStart(2,"0")}</span>
+                  <div className="bank-question__labels">
+                    <span className="bank-question__topic">{q.category}</span>
+                    {skill&&<span className="bank-question__skill">{skill}</span>}
                   </div>
+                </div>
+                <div className="bank-question__header-actions">
+                  <span className="bank-question__difficulty" data-level={difficulty}><span aria-hidden="true"/>{q.difficulty}</span>
+                  {onBookmark&&<button type="button" className="bank-question__bookmark" aria-pressed={isSaved}
+                    aria-label={isSaved?"Remove saved question":"Save question"} disabled={loadingExplId===q.id||(!isRevealed&&!isSaved)}
+                    onClick={()=>handleBookmark(q)}
+                    title={isSaved?"Remove from saved questions":isRevealed?"Save unanswered question for review":"Reveal the solution before saving"}>
+                    <Bookmark size={19} fill={isSaved?"currentColor":"none"} aria-hidden="true"/>
+                  </button>}
+                </div>
+              </header>
 
-                  {q.passage && (
-                    <p className="passage" style={{ whiteSpace: "pre-wrap" }}>
-                      {q.passage}
-                    </p>
-                  )}
-                  <div
-                    style={{
-                      fontSize: "0.96rem",
-                      lineHeight: 1.55,
-                      marginBottom: 10,
-                    }}
-                  >
-                    <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>
-                      {q.prompt}
-                    </p>
+              <div className={`bank-question__body${q.passage?" bank-question__body--passage":""}`}>
+                {q.passage&&<div className="bank-question__passage"><p>{q.passage}</p></div>}
+                <div className="bank-question__answer">
+                  <p className="bank-question__prompt">{q.prompt}</p>
+                  <div className="bank-question__options">
+                    {q.options.map((option,optIdx)=>{
+                      const isCorrect=isExpanded&&expl?.correct===optIdx;
+                      return <div key={optIdx} className="bank-question__option" data-correct={isCorrect}>
+                        <span className="bank-question__letter">{String.fromCharCode(65+optIdx)}</span>
+                        <span>{option}</span>
+                        {isCorrect&&<span className="bank-question__correct"><CheckCircle2 size={16} aria-hidden="true"/> Correct</span>}
+                      </div>;
+                    })}
                   </div>
+                </div>
+              </div>
 
-                  {/* Question Options */}
-                  {q.options && q.options.length > 0 && (
-                    <div
-                      style={{
-                        display: "grid",
-                        gap: 6,
-                        marginTop: 10,
-                        marginBottom: 12,
-                      }}
-                    >
-                      {q.options.map((option, optIdx) => {
-                        const letter = String.fromCharCode(65 + optIdx);
-                        const isCorrect =
-                          isRevealed && optIdx === expl?.correct;
-                        return (
-                          <div
-                            key={optIdx}
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 10,
-                              padding: "8px 12px",
-                              borderRadius: 8,
-                              background: isCorrect
-                                ? "rgba(16, 185, 129, 0.12)"
-                                : "var(--v2-subtle)",
-                              border: `1px solid ${isCorrect ? "#10b981" : "var(--v2-border)"}`,
-                              fontSize: "0.9rem",
-                            }}
-                          >
-                            <strong
-                              style={{
-                                minWidth: 20,
-                                color: isCorrect
-                                  ? "#10b981"
-                                  : "var(--v2-foreground)",
-                              }}
-                            >
-                              {letter}
-                            </strong>
-                            <span>{option}</span>
-                            {isCorrect && (
-                              <span
-                                style={{
-                                  marginLeft: "auto",
-                                  color: "#10b981",
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 4,
-                                  fontSize: "0.82rem",
-                                  fontWeight: 700,
-                                }}
-                              >
-                                <CheckCircle2 size={15} /> Correct
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Explanation reveal button */}
-                  <div
-                    style={{
-                      borderTop: "1px solid var(--v2-border)",
-                      paddingTop: 10,
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      gap: 8,
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className="btn ghost small"
-                      disabled={Boolean(loadingExplId)}
-                      onClick={() => void revealExplanation(q)}
-                      aria-expanded={isExpanded}
-                    >
-                      {loadingExplId === q.id
-                        ? "Loading explanation..."
-                        : isRevealed
-                          ? isExpanded
-                            ? "Hide explanation"
-                            : "Show explanation"
-                          : "Reveal answer & explanation"}
-                      <ChevronDown
-                        size={14}
-                        style={{
-                          transform: isExpanded ? "rotate(180deg)" : "none",
-                          transition: "transform 0.2s",
-                        }}
-                      />
-                    </button>
-
-                    {explanationError === q.id && <p className="muted" role="alert">Couldn’t load the explanation. Try again.</p>}
-                  </div>
-
-                  {isExpanded && expl?.explanation && (
-                    <div
-                      style={{
-                        marginTop: 10,
-                        padding: "12px 16px",
-                        borderRadius: 10,
-                        background: "rgba(38, 59, 101, 0.06)",
-                        border: "1px solid var(--v2-border)",
-                        fontSize: "0.9rem",
-                      }}
-                    >
-                      <strong
-                        style={{
-                          display: "block",
-                          marginBottom: 4,
-                          color: "var(--v2-navy)",
-                        }}
-                      >
-                        <Sparkles
-                          size={14}
-                          style={{ display: "inline", marginRight: 5 }}
-                        />
-                        Solution & Explanation
-                      </strong>
-                      <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>
-                        {expl.explanation}
-                      </p>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
+              {isExpanded&&expl?.explanation&&<div id={`bank-solution-${q.id}`} className="bank-question__solution">
+                <h4><Sparkles size={17} aria-hidden="true"/> Solution &amp; Explanation</h4>
+                <p>{expl.explanation}</p>
+              </div>}
+              {explanationError===q.id&&<p className="bank-question__error" role="alert">Couldn’t load the explanation. Try again.</p>}
+              <footer className="bank-question__footer">
+                <button type="button" className="btn secondary small bank-question__reveal" disabled={Boolean(loadingExplId)}
+                  aria-expanded={isExpanded} aria-controls={isExpanded?`bank-solution-${q.id}`:undefined}
+                  onClick={()=>void revealExplanation(q)}>
+                  <CircleCheck size={17} aria-hidden="true"/>
+                  {loadingExplId===q.id?"Loading explanation...":isExpanded?"Hide explanation":isRevealed?"Show explanation":"Reveal answer & explanation"}
+                  <ChevronDown size={15} aria-hidden="true" className="bank-question__reveal-chevron"/>
+                </button>
+                <button type="button" className="btn ghost small bank-question__practice" onClick={()=>onFocusPractice(q.category,5,false,{
+                  section:q.section,skill:q.skill,difficulty:difficulty==="easy"||difficulty==="medium"||difficulty==="hard"?difficulty:"all",
+                })}>Practice skill <ArrowRight size={15} aria-hidden="true"/></button>
+              </footer>
+            </article>;
+          })}
         </div>
-      )}
-
-      {questions.length > 0 && nextOffset !== null && (
-        <div style={{display:"flex",justifyContent:"center",marginTop:16}}>
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={loading}
-            onClick={() => void loadQuestions(nextOffset)}
-          >
-            {loading ? "Loading more questions..." : "Load more questions"}
+        {visibleQuestions.length>0&&nextOffset!==null&&<div className="bank-library__pagination">
+          <button type="button" className="btn secondary" disabled={loading||searchPending} onClick={()=>void loadQuestions(nextOffset)}>
+            {loading?"Loading more questions...":"Load more questions"} <ChevronDown size={16} aria-hidden="true"/>
           </button>
-        </div>
-      )}
-
-      {questions.length > 0 && !loading && !error && (
-        <p className="muted" role="status" style={{textAlign:"center",marginTop:16}}>
-          Showing {questions.length} of {total} matching questions.
-        </p>
-      )}
+        </div>}
+      </>}
     </div>
   );
 }

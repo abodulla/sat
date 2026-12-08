@@ -3,54 +3,19 @@
 import {
   ArrowRight,
   BookOpen,
-  BrainCircuit,
-  CalendarDays,
   Calculator,
-  ChartNoAxesCombined,
-  ClipboardCheck,
   Coffee,
-  FileCheck2,
-  School,
-  Target,
-  Users,
 } from "lucide-react";
 import { PublicWebsiteHeader } from "@/components/organisms/PublicWebsiteHeader";
 import { PublicWebsiteFooter } from "@/components/organisms/PublicWebsiteFooter";
-import { PublicFeatureCard } from "@/components/molecules/PublicFeatureCard";
+import { VisualFeatureCard, VisualPanel } from "@/components/molecules/PublicVisual";
+import styles from "@/components/molecules/PublicVisual.module.css";
+import { HOME_FEATURES, PUBLIC_HEROES } from "@/features/marketing/publicVisualContent";
 
 type PublicLandingPageProps = {
   onSignIn: () => void;
   onRegister: () => void;
 };
-
-const studySteps = [
-  { icon: BookOpen, title: "Practice", detail: "Work on a skill or take a timed module." },
-  { icon: ClipboardCheck, title: "Review", detail: "See what you missed and read the explanations." },
-  { icon: CalendarDays, title: "Plan", detail: "Turn your results into your next study task." },
-];
-
-const learnerFeatures = [
-  {
-    icon: FileCheck2,
-    title: "Timed exams",
-    description: "Practice with the Digital SAT module structure, a timer, and review flags.",
-  },
-  {
-    icon: BrainCircuit,
-    title: "Mistake-to-Mastery",
-    description: "Review a missed answer, revisit the concept, and try a related question.",
-  },
-  {
-    icon: Target,
-    title: "Study planner",
-    description: "Schedule lessons and practice around the skills you want to improve.",
-  },
-  {
-    icon: ChartNoAxesCombined,
-    title: "Progress insights",
-    description: "Compare saved results and see where more practice may help.",
-  },
-];
 
 const formatModules = [
   { icon: BookOpen, title: "Reading & Writing 1", questions: "27 questions", time: "32 min" },
@@ -90,21 +55,9 @@ export function PublicLandingPage({
               </div>
             </div>
 
-            <div className="public-study-card">
-              <h2>Your study cycle</h2>
-              <ol className="public-study-steps">
-                {studySteps.map(({ icon: Icon, title, detail }) => (
-                  <li key={title}>
-                    <span className="public-study-steps__icon">
-                      <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <h3>{title}</h3>
-                      <p>{detail}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+            <div className={styles.heroFrame + " " + styles.homePreview}>
+              <VisualPanel visual={PUBLIC_HEROES.home.visual} />
+              <div className={styles.heroLabel}><span>SAT Studio · Study workspace</span><span>Illustrative preview</span></div>
             </div>
           </section>
         </div>
@@ -148,31 +101,25 @@ export function PublicLandingPage({
                 Explore student tools <ArrowRight size={17} aria-hidden="true" />
               </a>
             </div>
-            <div className="public-feature-grid">
-              {learnerFeatures.map((feature) => (
-                <PublicFeatureCard key={feature.title} {...feature} />
-              ))}
+            <p className={styles.note}>Illustrations are examples, not live student records.</p>
+            <div className={styles.grid}>
+              {HOME_FEATURES.map((feature) => <VisualFeatureCard key={feature.title} {...feature} />)}
             </div>
           </section>
 
-          <div className="public-section public-audience">
-            <section className="public-audience__card" id="teachers" aria-labelledby="public-teachers-title">
-              <School size={24} aria-hidden="true" />
-              <h2 id="public-teachers-title">For instructors</h2>
-              <p>Manage your classrooms, build assignments, and give students feedback.</p>
-              <a className="public-text-link" href="/teachers">
-                Explore instructor tools <ArrowRight size={17} aria-hidden="true" />
-              </a>
-            </section>
-            <section className="public-audience__card" id="families" aria-labelledby="public-family-title">
-              <Users size={24} aria-hidden="true" />
-              <h2 id="public-family-title">For parents and learning centers</h2>
-              <p>Parents follow student-approved progress. Learning centers coordinate with instructors and manage approved classrooms.</p>
-              <a className="public-text-link" href="/families">
-                See how access works <ArrowRight size={17} aria-hidden="true" />
-              </a>
-            </section>
-          </div>
+          <section className="public-section" aria-labelledby="public-audience-title">
+            <div className="public-section__lead">
+              <div><h2 id="public-audience-title">A workspace for everyone supporting your learning</h2><p>Separate tools, connected through approved access.</p></div>
+            </div>
+            <div className={styles.grid + " " + styles.reverse}>
+              <div id="teachers" className={styles.cardSlot}>
+                <VisualFeatureCard title="For instructors" body="Manage your classrooms, build assignments, and give students feedback." feature={{ category: "Instructor workspace", visual: PUBLIC_HEROES.teachers.visual, action: { label: "Explore instructor tools", href: "/teachers" } }} />
+              </div>
+              <div id="families" className={styles.cardSlot}>
+                <VisualFeatureCard title="For parents and learning centers" body="Parents follow student-approved progress. Learning centers coordinate with instructors and manage approved classrooms." feature={{ category: "Connected learning", visual: PUBLIC_HEROES.families.visual, action: { label: "See how access works", href: "/families" } }} />
+              </div>
+            </div>
+          </section>
 
           <section className="public-end" id="resources" aria-labelledby="public-resources-title">
             <div>

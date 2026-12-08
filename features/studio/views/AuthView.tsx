@@ -10,6 +10,9 @@ import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { PublicThemeToggle } from "@/components/organisms/PublicThemeToggle";
 import { PublicAmbientMotion } from "@/components/organisms/PublicAmbientMotion";
 import { request } from "@/lib/client/api";
+import { validTarget } from "@/lib/domain/scores";
+import { validAccountName } from "@/lib/domain/account-profile";
+import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { StudioViewProps } from "../useStudioController";
 
@@ -31,6 +34,19 @@ const ROLE_OPTIONS:readonly {
   {id:"center",title:"Learning center",description:"Invite approved instructors to your center",available:true,icon:<Building2 size={20}/>},
 ];
 
+const ROLE_STEPS: Record<RoleOption, readonly string[]> = {
+  student: ["Account type","Personal details","SAT goals","Study routine","Account security"],
+  instructor: ["Account type","Instructor profile","Teaching access","Account security"],
+  parent: ["Account type","Parent profile","Learner connection","Account security"],
+  center: ["Account type","Center profile","Center setup","Account security"],
+};
+const ROLE_GUIDES = {
+  instructor: { title: "Prepare your teaching workspace.", lead: "Teaching tools become available only after an administrator approves your request.", items: [["Verify your email","Confirm your account and sign in to submit the instructor access request."],["Wait for approval","Your initial account does not have teaching permissions."],["Create a classroom","After approval, set up your class, invite students and prepare assignments."]], confirm:"I understand that instructor access requires approval." },
+  parent: { title: "Connect with your learner.", lead: "Your parent account is separate from the student's own SAT workspace.", items: [["Create your parent account","Use your own name and email address."],["Request a connection","After sign-in, use My Children to request an approved link."],["Follow shared progress","View only the information the student has agreed to share."]], confirm:"I understand that learner access requires their permission." },
+  center: { title: "Set up your learning center.", lead: "Your center coordinates instructors and approved classrooms, not private student practice.", items: [["Create your center profile","Use the center's display name and an email you control."],["Invite instructors","Instructors must approve the invitation."],["Connect classrooms","Classroom access is approved separately; reports follow those permissions."]], confirm:"I understand that instructor and classroom access require approval." },
+} as const;
+const STUDY_DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"] as const;
+
 function LocalMailInstructions() {
   return <div className="hybrid-auth-info hybrid-auth-local-mail">
     <strong>Open your local development message</strong>
@@ -49,6 +65,11 @@ export function AuthView({
   const [flow,setFlow]=useState<RecoveryFlow>("standard");
   const [signupStep,setSignupStep]=useState(0);
   const [stepDirection,setStepDirection]=useState<"forward"|"backward">("forward");
+  const [targetScore,setTargetScore]=useState("1500");
+  const [targetDate,setTargetDate]=useState("");
+  const [studyMinutes,setStudyMinutes]=useState(30);
+  const [studyDays,setStudyDays]=useState<boolean[]>([false,true,true,true,true,true,false]);
+  const [roleReviewed,setRoleReviewed]=useState(false);
   const [emailForReset,setEmailForReset]=useState("");
   const [resetToken,setResetToken]=useState("");
   const [newPassword,setNewPassword]=useState("");
@@ -174,10 +195,14 @@ export function AuthView({
     setError("");
     // The native form constraints apply only to the currently mounted step.
     // Keep the complete draft in React state; never submit from an intermediate step.
-    if(signupStep===1&&authInput.name.trim().length<2){
-      setError("Enter a name with at least two characters.");return;
+    if(signupStep===1){
+      if(!validAccountName(authInput.name)){setError("Enter a name with 2–60 characters.");return;}
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authInput.email.trim())){setError("Enter a valid email address.");return;}
     }
-    if(signupStep<2){setStepDirection("forward");setShowPassword(false);setSignupStep(step=>step+1);return;}
+    if(onboardingRole==="student"&&signupStep===2&&!validTarget(Number(targetScore))){setError("Choose an SAT target from 400 to 1600 in increments of 10.");return;}
+    if(onboardingRole==="student"&&signupStep===3&&!studyDays.some(Boolean)){setError("Choose at least one study day.");return;}
+    if(onboardingRole!=="student"&&signupStep===2&&!roleReviewed){setError("Review the setup requirements before continuing.");return;}
+    if(signupStep<ROLE_STEPS[onboardingRole].length-1){setStepDirection("forward");setShowPassword(false);setSignupStep(step=>step+1);return;}
     if(authInput.name.trim().length<2||!authInput.email.trim()){
       setError("Complete your personal details before creating your account.");return;
     }
@@ -190,7 +215,8 @@ export function AuthView({
     if(mailUnavailable){
       setError("Account creation is unavailable until verification delivery is configured.");return;
     }
-    const result=await signin(event);
+    const preferences:StudentOnboarding|undefined=onboardingRole==="student"?{target:Number(targetScore),...(targetDate?{targetDate}:{}),weekdayMinutes:studyDays.map(day=>day?studyMinutes:0)}:undefined;
+    const result=await signin(event,preferences);
     if(result?.error){setError(result.error);return;}
     if(result?.verificationRequired){
       setEmailForReset(result.email??authInput.email);
@@ -207,7 +233,9 @@ export function AuthView({
   const isSignup=authMode==="register"&&flow==="standard";
   const recovery=flow!=="standard";
   const pending=authBusy||busy;
-  const signupSteps=["Account type","Personal details","Account security"];
+  const signupSteps=ROLE_STEPS[onboardingRole];
+  const lastStep=signupSteps.length-1;
+  const roleGuide=onboardingRole==="student"?null:ROLE_GUIDES[onboardingRole];
   const passwordMatches=confirmPassword.length>0&&authInput.password===confirmPassword;
 
   return <>
@@ -220,7 +248,7 @@ export function AuthView({
           <PublicThemeToggle/>
         </div>
       </header>
-      {isSignup&&<nav className="platinum-auth-stepbar" aria-label="Account creation progress" data-step={signupStep+1}>
+      {isSignup&&<nav className="platinum-auth-stepbar" aria-label="Account creation progress" data-step={signupStep+1} data-count={signupSteps.length}>
         <ol>
           {signupSteps.map((label,index)=><li key={label} aria-current={signupStep===index?"step":undefined} data-state={index<signupStep?"complete":index===signupStep?"current":"upcoming"}>
             <button type="button" disabled={pending||index>=signupStep} onClick={()=>previousStep(index)} aria-label={index<signupStep?`Return to step ${index+1}: ${label}`:`Step ${index+1}: ${label}`}>
@@ -373,7 +401,7 @@ export function AuthView({
                   {ROLE_OPTIONS.map(role=><button key={role.id} type="button"
                     disabled={!role.available||pending} aria-pressed={onboardingRole===role.id}
                     className={`hybrid-auth-role-option ${onboardingRole===role.id?"is-selected":""}`}
-                    onClick={()=>setOnboardingRole(role.id)}>
+                    onClick={()=>{if(role.id!==onboardingRole){setOnboardingRole(role.id);setRoleReviewed(false);setError("");}}}>
                     <span className="hybrid-auth-role-icon" aria-hidden="true">{role.icon}</span>
                     <span><strong>{role.title}</strong><small>{role.description}</small></span>
                     {onboardingRole===role.id&&<CheckCircle2 className="platinum-auth-selected" size={16} aria-hidden="true"/>}
@@ -388,12 +416,12 @@ export function AuthView({
               </>}
 
               {signupStep===1&&<>
-                <h2 id="auth-step-heading" tabIndex={-1}>Tell us about yourself.</h2>
+                <h2 id="auth-step-heading" tabIndex={-1}>{onboardingRole==="center"?"Introduce your learning center.":onboardingRole==="instructor"?"Introduce yourself as an instructor.":onboardingRole==="parent"?"Set up your parent profile.":"Tell us about yourself."}</h2>
                 <p className="hybrid-auth-step-copy">These details identify your account.
                   You can edit your display name in workspace settings later.</p>
-                <div className="field"><label htmlFor="auth-name">Your name</label>
+                <div className="field"><label htmlFor="auth-name">{onboardingRole==="center"?"Learning center name":"Your name"}</label>
                   <input id="auth-name" autoComplete="name" required minLength={2} maxLength={60}
-                    placeholder="Full name" value={authInput.name}
+                    placeholder={onboardingRole==="center"?"Center display name":"Full name"} value={authInput.name}
                     onChange={e=>setAuthInput(a=>({...a,name:e.target.value}))}/></div>
                 <div className="field"><label htmlFor="auth-email">Email address</label>
                   <input id="auth-email" type="email" autoComplete="email" required maxLength={180}
@@ -401,7 +429,33 @@ export function AuthView({
                     onChange={e=>setAuthInput(a=>({...a,email:e.target.value}))}/></div>
               </>}
 
-              {signupStep===2&&<>
+              {onboardingRole==="student"&&signupStep===2&&<>
+                <h2 id="auth-step-heading" tabIndex={-1}>Set your SAT goals.</h2>
+                <p className="hybrid-auth-step-copy">Your goal and exam date will be saved in your study workspace. You can change them later.</p>
+                <div className="field"><label htmlFor="signup-target">Target SAT score</label>
+                  <input id="signup-target" type="number" min={400} max={1600} step={10} required value={targetScore} onChange={e=>setTargetScore(e.target.value)}/></div>
+                <div className="platinum-auth-target-scale" aria-hidden="true"><span>400</span><div><i style={{width:Math.max(0,Math.min(100,(Number(targetScore)-400)/1200*100))+"%"}}/></div><span>1600</span></div>
+                <div className="field"><label htmlFor="signup-date">Planned SAT date (optional)</label><input id="signup-date" type="date" min={new Date().toISOString().slice(0,10)} max="2100-12-31" value={targetDate} onChange={e=>setTargetDate(e.target.value)}/></div>
+                <p className="hybrid-auth-info">Not sure when you'll take the SAT? Leave the date blank and update it in your planner.</p>
+              </>}
+              {onboardingRole==="student"&&signupStep===3&&<>
+                <h2 id="auth-step-heading" tabIndex={-1}>Design your study routine.</h2>
+                <p className="hybrid-auth-step-copy">Choose realistic study days and time. Your choices will be saved in the student planner.</p>
+                <fieldset className="platinum-auth-preferences"><legend>Study days</legend><div className="platinum-auth-days">
+                  {STUDY_DAYS.map((day,index)=><button type="button" key={day} aria-pressed={studyDays[index]} onClick={()=>setStudyDays(old=>old.map((selected,i)=>i===index?!selected:selected))}>{day}</button>)}
+                </div></fieldset>
+                <fieldset className="platinum-auth-preferences"><legend>Minutes per study day</legend><div className="platinum-auth-duration">
+                  {[15,30,45,60,90,120,180].map(minutes=><button key={minutes} type="button" aria-pressed={studyMinutes===minutes} onClick={()=>setStudyMinutes(minutes)}>{minutes} min</button>)}
+                </div></fieldset>
+                <div className="platinum-auth-routine-summary" role="status"><strong>{studyDays.filter(Boolean).length*studyMinutes} min / week</strong><span>{studyDays.filter(Boolean).length} study days × {studyMinutes} minutes</span></div>
+              </>}
+              {signupStep===2&&roleGuide&&<>
+                <h2 id="auth-step-heading" tabIndex={-1}>{roleGuide.title}</h2>
+                <p className="hybrid-auth-step-copy">{roleGuide.lead}</p>
+                <ol className="platinum-auth-guide">{roleGuide.items.map(([title,description],index)=><li key={title}><span>{index+1}</span><div><strong>{title}</strong><p>{description}</p></div></li>)}</ol>
+                <label className="platinum-auth-review"><input type="checkbox" required checked={roleReviewed} onChange={e=>setRoleReviewed(e.target.checked)}/><span>{roleGuide.confirm}</span></label>
+              </>}
+              {signupStep===lastStep&&<>
                 <h2 id="auth-step-heading" tabIndex={-1}>Secure your account.</h2>
                 <p className="hybrid-auth-step-copy">Choose a password you don't use for another service.</p>
                 <div className="field"><label htmlFor="auth-password">Password</label>
@@ -440,8 +494,8 @@ export function AuthView({
                   disabled={pending} onClick={()=>previousStep()}>
                   <ArrowLeft size={15}/> Previous
                 </button>}
-                <button type="submit" className="btn primary" disabled={authBusy||!cloudEnabled||(signupStep===2&&mailUnavailable)}>
-                  {authBusy?"Creating…":signupStep===2?"Create account":"Continue"}
+                <button type="submit" className="btn primary" disabled={authBusy||!cloudEnabled||(signupStep===lastStep&&mailUnavailable)}>
+                  {authBusy?"Creating…":signupStep===lastStep?"Create account":"Continue"}
                   <ArrowRight size={16}/>
                 </button>
               </div>
@@ -472,7 +526,7 @@ export function AuthView({
               </div>
               {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
               <button type="submit" className="btn primary wide" disabled={authBusy||!cloudEnabled}>
-                {authBusy?"Signing in…":"Sign in to your workspace"} <ArrowRight size={17}/>
+                {authBusy?"Signing in…":"Sign in"} <ArrowRight size={17}/>
               </button>
               <div className="platinum-auth-security"><ShieldCheck size={16} aria-hidden="true"/> Private, permission-based account access</div>
             </form>}

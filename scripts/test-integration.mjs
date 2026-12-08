@@ -221,6 +221,9 @@ modelFixture.listen(0,"127.0.0.1");
 await once(modelFixture,"listening");
 
 const emailMessages = [];
+const testInbox = "delivery-fixture@example.test";
+const supportEmail = "support-fixture@example.test";
+let rejectDeliveryTest = false;
 const emailFixture = createServer(async(req,res)=>{
   try {
     assert.equal(req.url,"/emails");
@@ -230,9 +233,19 @@ const emailFixture = createServer(async(req,res)=>{
     for await(const chunk of req)raw+=chunk;
     const message=JSON.parse(raw);
     assert.ok(Array.isArray(message.to)&&message.to.length===1);
-    assert.ok(typeof message.text==="string"&&
-      ["/?entry=verify", "/?entry=login", "/?entry=reset"]
+    assert.equal(typeof message.text,"string");
+    if (message.subject === "SAT Studio email delivery test") {
+      assert.deepEqual(message.to, [testInbox]);
+      assert.doesNotMatch(message.text, /https?:\/\//);
+      if (rejectDeliveryTest) {
+        res.writeHead(503, {"content-type":"application/json"});
+        res.end(JSON.stringify({ name: "application_error" }));
+        return;
+      }
+    } else {
+      assert.ok(["/?entry=verify", "/?entry=login", "/?entry=reset"]
         .some(entry => message.text.includes(entry)));
+    }
     assert.ok(!raw.includes("student-test-password"));
     emailMessages.push(message);
     res.writeHead(200,{"content-type":"application/json"});
@@ -277,6 +290,8 @@ const app = spawn(
       SAT_PUBLIC_BASE_URL: base,
       SAT_EMAIL_TEST_MODE: "isolated-http-fixture",
       SAT_EMAIL_FIXTURE_URL: "http://127.0.0.1:"+emailFixture.address().port+"/emails",
+      SAT_EMAIL_TEST_RECIPIENT: testInbox,
+      SAT_SUPPORT_EMAIL: supportEmail,
       PAYMOB_ENABLED: "1",
       PAYMOB_MODE: "test",
       PAYMOB_INTEGRATION_IDS: "9001",
@@ -768,9 +783,22 @@ try {
   assert.ok(stillPending.requests.some(req=>
     req.id===teacherPendingRequest.id&&req.requestId===teacherPendingRequest.requestId),
     "A cross-origin staff-request review must not change the pending request.");
+  const teacherApproval={
+    email:teacherPendingRequest.email,role:teacherPendingRequest.requestedRole,
+    targetAccountId:teacherPendingRequest.id,
+    staffReview:{expectedRole:teacherPendingRequest.requestedRole,
+      expectedRequestedAt:teacherPendingRequest.requestedAt,
+      expectedRequestId:teacherPendingRequest.requestId},
+  };
+  failNextAccountWrite=true;
+  await request("/api/admin/users",{
+    method:"POST",user:"admin",status:503,body:teacherApproval,
+  });
+  assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"student");
+  assert.equal((await request("/api/access-requests",{user:"teacher"})).request.status,"pending");
   const teacherRole=await request("/api/admin/users",{
     method:"POST",user:"admin",
-    body:{email:"teacher@example.test",role:"instructor"},
+    body:teacherApproval,
   });
   assert.equal(teacherRole.user.role,"instructor");
   assert.equal((await request("/api/auth/me",{user:"teacher"})).user.role,"instructor");
@@ -797,6 +825,7 @@ try {
     event.targetName==="Test Teacher"&&event.afterRole==="instructor"));
   assert.ok(!("adminAudit" in auditLookup.user));
   assert.ok(!("passwordHash" in auditLookup.user));
+  assert.ok(!("staffRequest" in auditLookup.user));
   assert.ok(!("adminAudit" in (await request("/api/auth/me",{user:"teacher"})).user));
   const listed=await request("/api/admin/directory?page=0",{user:"admin"});
   assert.ok(listed.totalIndexed>=3);
@@ -932,6 +961,14 @@ try {
       expectedRequestId:reviewedInstructor.requestId},
   });
   assert.match(nonPrimaryDecline.error,/primary administrator/i);
+  const staleApproval=await request("/api/admin/users",{
+    user:"invite-probe",method:"POST",status:409,
+    body:{email:reviewedInstructor.email,role:"instructor",targetAccountId:reviewedInstructor.id,
+      staffReview:{expectedRole:"instructor",expectedRequestedAt:reviewedInstructor.requestedAt,
+        expectedRequestId:reviewedInstructor.requestId}},
+  });
+  assert.match(staleApproval.error,/changed since review/i);
+  assert.equal((await request("/api/auth/me",{user:"pending-student"})).user.role,"student");
   assert.equal((await request("/api/access-requests",{user:"pending-student"})).request.status,"pending");
 
   await request("/api/admin/users",{
@@ -949,6 +986,25 @@ try {
     method:"POST",user:"invite-probe",status:403,
     body:{email:"admin-fixture@example.test",name:"Not permitted"},
   });
+  const raceApplicant=await registerAccount("staff-race",{
+    email:"staff-race@example.test",name:"Concurrent Staff Review",password:"staff-review-test-password",
+    role:"student",preferredExam:"sat",requestedRole:"instructor",
+  },{ip:"198.51.100.229"});
+  const raceRequest=(await request("/api/access-requests",{user:"staff-race"})).request;
+  const raceReview={expectedRole:raceRequest.role,expectedRequestedAt:raceRequest.requestedAt,
+    expectedRequestId:raceRequest.requestId};
+  const [raceApproval,raceDecline]=await Promise.all([
+    request("/api/admin/users",{user:"admin",method:"POST",status:[200,409],body:{
+      email:raceApplicant.user.email,role:"instructor",targetAccountId:raceApplicant.user.id,staffReview:raceReview,
+    }}),
+    request("/api/admin/access-requests",{user:"admin",method:"POST",status:[200,409],body:{
+      id:raceApplicant.user.id,action:"decline",...raceReview,
+    }}),
+  ]);
+  assert.equal(Boolean(raceApproval.user),!raceDecline.request,"Exactly one staff decision must succeed.");
+  const finalRace=(await request("/api/access-requests",{user:"staff-race"}));
+  assert.equal(finalRace.request.status,raceApproval.user?"approved":"declined");
+  assert.equal(finalRace.role,raceApproval.user?"instructor":"student");
   // Exercise both page boundaries with indexed records in the isolated store.
   const queueShard = storagePrefix + "staff-requests-index:v1:f";
   const originalShard = values.get(queueShard);
@@ -1467,6 +1523,7 @@ try {
   // validating payloads or changing account/staff-request state.
   const adminMutationRoutes = [
     ["/api/admin/access-requests", { action: "decline" }],
+    ["/api/admin/integrations", {}],
     ["/api/admin/users", { email: "teacher@example.test", role: "student" }],
   ];
   for (const [route, body] of adminMutationRoutes) {
@@ -1565,15 +1622,36 @@ try {
   assert.equal(integrations.services.aiStudyAgent.configured, true);
   assert.equal(integrations.services.passwordRecoveryEmail.configured, true);
   assert.equal(integrations.services.passwordRecoveryEmail.deliveryStatus, "not-probed");
+  assert.equal(integrations.services.passwordRecoveryEmail.mode, "resend");
+  assert.equal(integrations.services.passwordRecoveryEmail.canSendTest, true);
+  assert.equal(integrations.services.customerSupport.configured, true);
   const integrationsJson = JSON.stringify(integrations);
   for (const secretName of ["RESEND_API_KEY", "UPSTASH_REDIS_REST_TOKEN", "BLOB_READ_WRITE_TOKEN"])
     assert.ok(!integrationsJson.includes(secretName));
   assert.ok(!integrationsJson.includes("integration-fixture-only"));
   assert.ok(!integrationsJson.includes("isolated-fixture-only"));
+  assert.ok(!integrationsJson.includes(testInbox));
   await request("/api/admin/integrations", { user: "teacher", status: 403 });
   await request("/api/admin/integrations", { user: "student", status: 403 });
   await request("/api/admin/integrations", { user: "center", status: 403 });
   await request("/api/admin/integrations", { user: "guest", status: 401 });
+  const supportPage=await fetch(base+"/help");
+  assert.equal(supportPage.status,200);
+  assert.ok((await supportPage.text()).includes(`href="mailto:${supportEmail}"`));
+  const mailCountBeforeTest=emailMessages.length;
+  await request("/api/admin/integrations",{method:"POST",user:"invite-probe",status:403});
+  await request("/api/admin/integrations",{method:"POST",user:"admin",status:403,
+    requestOrigin:"https://unrelated.example.test"});
+  await request("/api/admin/integrations",{method:"POST",user:"admin",status:409,
+    expectedAccountId:student.user.id});
+  assert.equal(emailMessages.length,mailCountBeforeTest);
+  assert.deepEqual(await request("/api/admin/integrations",{method:"POST",user:"admin",
+    body:{to:"unrelated@example.test"}}),{accepted:true});
+  assert.deepEqual(emailMessages.at(-1).to,[testInbox]);
+  rejectDeliveryTest=true;
+  await request("/api/admin/integrations",{method:"POST",user:"admin",status:503});
+  rejectDeliveryTest=false;
+  assert.equal(emailMessages.length,mailCountBeforeTest+1);
   await request("/api/consent-links?kind=parent",{user:"guest",status:401});
   await request("/api/consent-links?kind=parent",{user:"center",status:403});
   await request("/api/consent-links?kind=center",{user:"student",status:403});
@@ -3159,11 +3237,13 @@ try {
     const { runPlatformPagesBrowser } = await import("./test-platform-pages-browser.mjs");
     await runPlatformPagesBrowser({
       base,
+      supportEmail,
       cookies: Object.fromEntries(
         [["student", "student"], ["instructor", "teacher"], ["parent", "parent"], ["center", "center"], ["admin", "admin"]]
           .map(([role, fixture]) => [role, cookieJars.get(fixture)]),
       ),
     });
+    await request("/api/admin/integrations",{method:"POST",user:"admin",status:429});
     const { runCenterCompletionBrowser } = await import("./test-center-completion-browser.mjs");
     await runCenterCompletionBrowser({ base, centerCookie: cookieJars.get("managed-center"), instructorCookie: cookieJars.get("managed-teacher"), studentCookie: cookieJars.get("managed-student"), roomName: centerFixtures.roomName, joinCode: centerFixtures.joinCode });
     const { runStudentCompletionBrowser } = await import("./test-student-completion-browser.mjs");

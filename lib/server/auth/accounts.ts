@@ -5,6 +5,7 @@ import { upgradeLegacyAccountRole } from "../../domain/account-legacy";
 import { legacyRole, parseExamTrack, type AccountRole, type ExamTrack } from "../../roles";
 import { effectiveAccountRole } from "../../domain/admin-access";
 import type { AdminAuditEntry } from "../../domain/admin-audit";
+import type { StaffAccessRequest } from "../../domain/staff-requests";
 export type Account = {
   id: string;
   email: string;
@@ -23,18 +24,17 @@ export type Account = {
   emailVerifiedAt?: string;
   /** Deferred until email verification so unverified users cannot enter the staff queue. */
   requestedAccessRole?: "instructor";
+  /** Stored with the role so a staff decision and its access change commit together. */
+  staffRequest?: StaffAccessRequest;
 };
-export type PublicAccount = Omit<Account, "passwordHash" | "role" | "preferredExam" | "adminAudit" | "adminGrantNonce" | "sessionVersion" | "emailVerificationRequired" | "emailVerifiedAt" | "requestedAccessRole"> & {
+export type PublicAccount = Pick<Account, "id" | "email" | "name" | "createdAt"> & {
   role: AccountRole;
   preferredExam: ExamTrack | null;
 };
 export function publicAccount(account: Account, verifiedRole?: AccountRole): PublicAccount {
-  const { passwordHash: _hash, role: _role, preferredExam: _exam, adminAudit: _audit,
-    adminGrantNonce: _grantNonce, sessionVersion: _sessionVersion,
-    emailVerificationRequired: _verificationRequired, emailVerifiedAt: _verifiedAt,
-    requestedAccessRole: _requestedAccessRole, ...safe } = account;
+  const { id, email, name, createdAt } = account;
   return {
-    ...safe,
+    id, email, name, createdAt,
     role: verifiedRole ?? effectiveAccountRole(account.id, account.role, process.env.SAT_ADMIN_ACCOUNT_IDS),
     preferredExam: parseExamTrack(account.preferredExam),
   };

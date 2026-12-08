@@ -82,6 +82,11 @@
 .help-center section {
   scroll-margin-top: 6rem;
 }
+.help-center__contact p {
+  margin-block: 0 8px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
 .help-center details {
   border-top: 1px solid var(--help-border);
 }

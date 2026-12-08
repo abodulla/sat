@@ -79,7 +79,7 @@ const TITLES: Record<AdminScreen, string> = {
 };
 
 /** Operational pages use protected admin endpoints, never browser demo data. */
-export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
+export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen; accountId?: string | null }) {
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -374,7 +374,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
       {screen === "analytics" && <AdminPlatformAnalyticsPanel />}
 
       {/* Integrations */}
-      {screen === "integrations" && <AdminIntegrationsPanel />}
+      {screen === "integrations" && <AdminIntegrationsPanel accountId={accountId} />}
 
     </div>
   );

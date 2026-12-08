@@ -3,14 +3,20 @@ import {randomUUID} from "node:crypto";
 import {kvGet,kvSetNX,kvCompareAndSet} from "./storage";
 import {retryAtomicUpdate} from "../domain/atomic-update";
 import {accountBucket,ACCOUNT_INDEX_BUCKETS,includeAccountRef,type AccountIndexEntry} from "../domain/account-directory";
-import {newStaffRequest,decideStaffRequest,matchesReviewedStaffRequest,type StaffRequestReview,type RequestedStaffRole,type StaffAccessRequest} from "../domain/staff-requests";
+import {canRequestStaffRole,newStaffRequest,decideStaffRequest,matchesReviewedStaffRequest,type StaffRequestReview,type RequestedStaffRole,type StaffAccessRequest} from "../domain/staff-requests";
 import {ApplicationError} from "./errors";
 import {resolvedAccountRole,type Account} from "./auth/accounts";
 
-const requestKey=(id:string)=>"staff-request:"+id;
+const accountKey=(id:string)=>"user:"+id;
 const indexKey=(bucket:string)=>"staff-requests-index:v1:"+bucket;
+export function accountStaffRequest(account: Account): Promise<StaffAccessRequest | null> {
+  return account.staffRequest
+    ? Promise.resolve(account.staffRequest)
+    : kvGet<StaffAccessRequest>("staff-request:" + account.id);
+}
 export async function readStaffRequest(id:string):Promise<StaffAccessRequest|null>{
-  return kvGet<StaffAccessRequest>(requestKey(id));
+  const account = await kvGet<Account>(accountKey(id));
+  return account ? accountStaffRequest(account) : null;
 }
 async function indexRequest(id:string,createdAt:string){
   const key=indexKey(accountBucket(id));
@@ -20,34 +26,48 @@ async function indexRequest(id:string,createdAt:string){
     (old,next)=>old===null?kvSetNX(key,next):kvCompareAndSet(key,old,next),
   );
 }
-export async function submitStaffRequest(id:string,role:RequestedStaffRole){
+export async function submitStaffRequest(
+  id:string,
+  role:RequestedStaffRole,
+  { fromRegistration = false } = {},
+){
   const now=new Date().toISOString();
   await indexRequest(id,now);
-  return retryAtomicUpdate<StaffAccessRequest,StaffAccessRequest>(
-    ()=>readStaffRequest(id),
-    old=>{
-      if(old?.status==="pending")return {result:old};
-      const next={...newStaffRequest(role,now),requestId:randomUUID()};
-      return {result:next,next};
+  return retryAtomicUpdate<Account,StaffAccessRequest|null>(
+    ()=>kvGet<Account>(accountKey(id)),
+    async account=>{
+      if(!account)throw new ApplicationError("Account unavailable.",404);
+      const current=await accountStaffRequest(account);
+      if(fromRegistration&&account.requestedAccessRole!==role)return {result:current};
+      const eligible=canRequestStaffRole(await resolvedAccountRole(account),role);
+      if(!eligible&&!fromRegistration)
+        throw new ApplicationError("This role cannot be requested from your current account.",403);
+      if(current?.status==="pending"&&!fromRegistration)return {result:current};
+      const next={...account};
+      if(fromRegistration)delete next.requestedAccessRole;
+      if(eligible&&current?.status!=="pending")
+        next.staffRequest={...newStaffRequest(role,now),requestId:randomUUID()};
+      return {result:next.staffRequest??current,next};
     },
-    (old,next)=>old===null?kvSetNX(requestKey(id),next):kvCompareAndSet(requestKey(id),old,next),
+    (old,next)=>old!==null?kvCompareAndSet(accountKey(id),old,next):Promise.resolve(false),
   );
 }
 export async function markStaffRequest(
-  id:string,decision:"approved"|"declined"|"cancelled",actorId?:string,
+  id:string,decision:"declined"|"cancelled",actorId?:string,
   expected?:StaffRequestReview,
 ){
-  return retryAtomicUpdate<StaffAccessRequest,StaffAccessRequest|null>(
-    ()=>readStaffRequest(id),
-    old=>{
-      if(expected && !matchesReviewedStaffRequest(old,expected))
+  return retryAtomicUpdate<Account,StaffAccessRequest|null>(
+    ()=>kvGet<Account>(accountKey(id)),
+    async account=>{
+      const current=account?await accountStaffRequest(account):null;
+      if(expected && !matchesReviewedStaffRequest(current,expected))
         throw new ApplicationError(
           "This staff request changed since review. Refresh the approval queue.",409);
-      if(!old||old.status!=="pending")return {result:old};
-      const next=decideStaffRequest(old,decision,new Date().toISOString(),actorId);
-      return {result:next,next};
+      if(!account||current?.status!=="pending")return {result:current};
+      const staffRequest=decideStaffRequest(current,decision,new Date().toISOString(),actorId);
+      return {result:staffRequest,next:{...account,staffRequest}};
     },
-    (old,next)=>old!==null?kvCompareAndSet(requestKey(id),old,next):Promise.resolve(false),
+    (old,next)=>old!==null?kvCompareAndSet(accountKey(id),old,next):Promise.resolve(false),
   );
 }
 export type PendingStaffRequest={
@@ -57,11 +77,11 @@ export type PendingStaffRequest={
 };
 /** Recheck each request and its current account role on every queue read. */
 async function pendingStaffRequest(id: string, canManageAdmins: boolean) {
-  const request = await readStaffRequest(id);
+  const account = await kvGet<Account>(accountKey(id));
+  if (!account) return null;
+  const request = await accountStaffRequest(account);
   if (!request || request.status !== "pending" ||
       (request.role === "admin" && !canManageAdmins)) return null;
-  const account = await kvGet<Account>("user:" + id);
-  if (!account) return null;
   const currentRole = await resolvedAccountRole(account);
   if (currentRole === request.role || currentRole === "admin") return null;
   return {

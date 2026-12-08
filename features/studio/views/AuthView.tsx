@@ -426,7 +426,7 @@ export function AuthView({
             <p className="hybrid-auth-error" role="status">
               {storageProvider==="local-file-dev"
                 ?"Email delivery is unavailable for this development server. Check the local email settings in docs/LOCAL-DEVELOPMENT.md, then restart the server."
-                :"Verification and recovery email is temporarily unavailable. Please contact the platform administrator."}
+                :"Verification and recovery email is temporarily unavailable."}
             </p>}
           {storageProvider==="local-file-dev"&&
             <p className="hybrid-auth-notice" role="status">
@@ -437,7 +437,8 @@ export function AuthView({
           {!cloudEnabled&&<p className="hybrid-auth-error" role="status">
             Private accounts are unavailable until secure storage is configured.
           </p>}
-          <p><a className="hybrid-auth-text-link" href="/help#accounts">Account help</a></p>
+          <p><a className="hybrid-auth-text-link" href="/help#accounts">Account help</a>{" · "}
+            <a className="hybrid-auth-text-link" href="/help#contact-support">Support contact</a></p>
           <p className="auth-footnote">
             SAT Studio is independent SAT preparation software, not affiliated with or endorsed by College Board.
           </p>

@@ -27,14 +27,18 @@ export function AdminStaffRequestsPanel(){
     if(!confirm(`Do you want to ${verb} ${item.requestedRole} access for ${item.email}?`))return;
     setBusy(true);setError("");setNotice("");
     try{
+      const staffReview={
+        expectedRole:item.requestedRole,
+        expectedRequestedAt:item.requestedAt,
+        expectedRequestId:item.requestId,
+      };
       if(decision==="approve")
-        await request("/api/admin/users","POST",{email:item.email,role:item.requestedRole});
+        await request("/api/admin/users","POST",{
+          email:item.email,role:item.requestedRole,targetAccountId:item.id,staffReview,
+        });
       else
         await request("/api/admin/access-requests","POST",{
-          action:"decline",id:item.id,
-          expectedRole:item.requestedRole,
-          expectedRequestedAt:item.requestedAt,
-          expectedRequestId:item.requestId,
+          action:"decline",id:item.id,...staffReview,
         });
       setNotice(decision==="approve"?"Account approved. They can refresh or sign in again.":"Request declined.");
       setReload(r=>r+1);

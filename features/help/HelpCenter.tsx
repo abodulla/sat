@@ -9,9 +9,11 @@ import { HELP_ACTIONS, HELP_TOPICS } from "./helpContent";
 export function HelpCenter({
   role,
   onNavigate,
+  supportEmail,
 }: {
   role?: AccountRole | null;
   onNavigate?: (page: Page) => void;
+  supportEmail?: string | null;
 }) {
   const [query, setQuery] = useState("");
   const searchId = useId();
@@ -58,6 +60,9 @@ export function HelpCenter({
             {resultCount} {resultCount === 1 ? "guide" : "guides"} found
           </p>
         )}
+        <a href={isWorkspace ? "/help#contact-support" : "#contact-support"}>
+          Support contact
+        </a>
       </header>
       {role && onNavigate && (
         <nav className="help-center__actions" aria-label="Workspace shortcuts">
@@ -106,6 +111,19 @@ export function HelpCenter({
           ))}
         </section>
       ))}
+      {!isWorkspace && (
+        <section id="contact-support" className="help-center__contact">
+          <h2>Contact support</h2>
+          {supportEmail ? (
+            <>
+              <p>Email <a href={`mailto:${supportEmail}`}>{supportEmail}</a> for account, classroom or payment help.</p>
+              <p>Include the affected account email and a short description. For payment questions, include the order reference from your billing history. Keep passwords, verification links and card details private.</p>
+            </>
+          ) : (
+            <p>Use the guides above for account, classroom and payment troubleshooting.</p>
+          )}
+        </section>
+      )}
     </div>
   );
 }

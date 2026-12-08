@@ -165,7 +165,7 @@ export function WorkspacePageContent({
         <AdminOperationsPage screen="analytics" />
       )}
       {accountRole === "admin" && page === "admin-integrations" && (
-        <AdminOperationsPage screen="integrations" />
+        <AdminOperationsPage screen="integrations" accountId={controller.accountId} />
       )}
       {accountRole === "admin" && page === "admin-billing" && <AdminBillingPanel />}
       {page === "billing" && (accountRole === "student" || accountRole === "parent") && (

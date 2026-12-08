@@ -1,5 +1,5 @@
 import "server-only";
-import { storage, kvGet, kvCompareAndSet, rateLimited } from "../storage";
+import { storage, kvGet, rateLimited } from "../storage";
 import {
   makePasswordHash,
   checkPassword,
@@ -147,19 +147,12 @@ export async function authenticate(
       403,
     );
   const authenticatedVersion = account.sessionVersion ?? 0;
-  let upgraded = await ensureAccountRole(account);
+  const upgraded = await ensureAccountRole(account);
   let staffRequestSubmitted = false;
   if (upgraded.requestedAccessRole === "instructor") {
     try {
-      await submitStaffRequest(upgraded.id, "instructor");
-      const next = { ...upgraded };
-      delete next.requestedAccessRole;
-      if (await kvCompareAndSet("user:" + upgraded.id, upgraded, next))
-        upgraded = next;
-      else
-        upgraded =
-          (await kvGet<typeof upgraded>("user:" + upgraded.id)) ?? upgraded;
-      staffRequestSubmitted = true;
+      const request = await submitStaffRequest(upgraded.id, "instructor", { fromRegistration: true });
+      staffRequestSubmitted = request?.role === "instructor" && request.status === "pending";
     } catch {
       console.warn(
         "Deferred instructor access request could not be submitted.",

@@ -18,8 +18,8 @@ export async function sendConfiguredEmail(
   } = {},
 ): Promise<void> {
   if (provider.delivery === "local-outbox") {
-    // Invitation callers promise real email delivery and have no local mode UI.
-    if (purpose === "invitation") throw new EmailDeliveryError();
+    if (purpose === "invitation" || purpose === "delivery-test")
+      throw new EmailDeliveryError();
     await (dependencies.writeLocal ?? writeLocalMail)(
       provider.from,
       message,

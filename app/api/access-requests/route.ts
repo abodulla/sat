@@ -3,6 +3,7 @@ import {loggedInAccount,rateLimited} from "@/lib/cloud";
 import {canRequestStaffRole} from "@/lib/domain/staff-requests";
 import {readStaffRequest,submitStaffRequest,markStaffRequest} from "@/lib/server/staff-requests";
 import {body,fail,json,sameOrigin} from "@/lib/http";
+import {ApplicationError} from "@/lib/server/errors";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 
@@ -27,7 +28,11 @@ export async function POST(req:NextRequest){
     if(await rateLimited("staff-access:"+account.id,3,86400))
       return fail("Too many access requests. Please try again later.",429);
     return json({request:await submitStaffRequest(account.id,input.role)});
-  }catch{return fail("Could not submit staff request.",503);}
+  }catch(error){
+    return error instanceof ApplicationError
+      ? fail(error.message,error.status)
+      : fail("Could not submit staff request.",503);
+  }
 }
 export async function DELETE(req:NextRequest){
   if(!sameOrigin(req))return fail("Request verification failed.",403);

@@ -530,6 +530,7 @@ export function BillingWorkspace({
           <RefreshCw size={15} /> Refresh billing
         </button>
       </div>
+      <p className="muted"><a href="/help#contact-support">Billing support</a></p>
       {loading && <p role="status">Loading your plans and payment history…</p>}
       {error && (
         <div className="notice" role="alert">

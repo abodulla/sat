@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Activity, BrainCircuit, Mail, RefreshCcw, Server } from "lucide-react";
 import { Alert } from "@/components/atoms/Alert";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
+import { request } from "@/lib/client/api";
+import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 
 type IntegrationReport = {
   checkedAt: string;
@@ -13,8 +15,11 @@ type IntegrationReport = {
     passwordRecoveryEmail: {
       configured: boolean;
       provider: string;
+      mode: EmailDeliveryMode;
       deliveryStatus: "not-probed";
+      canSendTest: boolean;
     };
+    customerSupport: { configured: boolean };
   };
   limitations: string[];
 };
@@ -27,11 +32,14 @@ function State({ label, configured }: { label: string; configured: boolean }) {
   );
 }
 
-export function AdminIntegrationsPanel() {
+export function AdminIntegrationsPanel({ accountId }: { accountId?: string | null }) {
   const [report, setReport] = useState<IntegrationReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const [sending, setSending] = useState(false);
+  const [testError, setTestError] = useState("");
+  const [testAccepted, setTestAccepted] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,6 +58,23 @@ export function AdminIntegrationsPanel() {
       });
     return () => controller.abort();
   }, [revision]);
+
+  async function sendTest() {
+    if (!accountId || sending) return;
+    setSending(true);
+    setTestError("");
+    setTestAccepted(false);
+    try {
+      await request<{ accepted: true }>("/api/admin/integrations", "POST", undefined, { accountId });
+      setTestAccepted(true);
+    } catch (reason) {
+      setTestError(reason instanceof Error ? reason.message : "Delivery test unavailable.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const email = report?.services.passwordRecoveryEmail;
 
   return (
     <section className="card" aria-label="System integrations status">
@@ -96,13 +121,29 @@ export function AdminIntegrationsPanel() {
               </div>
             </article>
             <article className="role-operation-row">
-              <span><Mail size={18} /> Password recovery &amp; verification email ({report.services.passwordRecoveryEmail.provider})</span>
+              <span><Mail size={18} /> Transactional email</span>
               <div style={{ display: "grid", justifyItems: "end", gap: 4 }}>
                 <State
-                  configured={report.services.passwordRecoveryEmail.configured}
-                  label={report.services.passwordRecoveryEmail.configured ? "Configured · not tested" : "Not configured"}
+                  configured={Boolean(email?.configured)}
+                  label={email?.mode === "local-outbox" ? "Local mailbox" : email?.mode === "resend" ? "Resend configured" : "Unavailable"}
                 />
-                <small className="muted">Used for password recovery and account verification; no test email was sent</small>
+                <small className="muted">Account verification, recovery and consent invitations</small>
+                {email?.canSendTest && accountId && (
+                  <button type="button" className="btn secondary small" disabled={sending}
+                    onClick={() => void sendTest()}>
+                    {sending ? "Sending test…" : "Send delivery test"}
+                  </button>
+                )}
+              </div>
+            </article>
+            {testError && <Alert>{testError}</Alert>}
+            {testAccepted && <p className="notice" role="status">Resend accepted the test. Check the configured inbox for delivery.</p>}
+            <article className="role-operation-row">
+              <span><Mail size={18} /> Customer support</span>
+              <div style={{ display: "grid", justifyItems: "end", gap: 4 }}>
+                <State configured={report.services.customerSupport.configured}
+                  label={report.services.customerSupport.configured ? "Contact configured" : "No public contact configured"} />
+                <a href="/help#contact-support">View support contact</a>
               </div>
             </article>
           </div>

@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { PublicWebsiteHeader } from "@/components/organisms/PublicWebsiteHeader";
 import { PublicWebsiteFooter } from "@/components/organisms/PublicWebsiteFooter";
 import { HelpCenter } from "@/features/help/HelpCenter";
+import { configuredMailbox } from "@/lib/server/auth/configured-mailbox";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Help & guides | SAT Studio",
@@ -17,7 +20,7 @@ export default function HelpPage() {
       </a>
       <PublicWebsiteHeader activePath="/help" />
       <main id="public-main" className="public-main" tabIndex={-1}>
-        <HelpCenter />
+        <HelpCenter supportEmail={configuredMailbox(process.env.SAT_SUPPORT_EMAIL)} />
       </main>
       <PublicWebsiteFooter />
     </div>

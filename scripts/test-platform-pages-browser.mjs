@@ -19,7 +19,7 @@ const sizes = {
   mobile: { width: 360, height: 800 },
 };
 
-export async function runPlatformPagesBrowser({ base, cookies }) {
+export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
   assert.ok(["127.0.0.1", "localhost"].includes(new URL(base).hostname));
   const browser = await chromium.launch({ headless: true });
   const issues = [];
@@ -134,6 +134,9 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
       }
     }
     await testHelp(page);
+    await page.getByRole("link", { name: "Support contact" }).click();
+    assert.equal(new URL(page.url()).hash, "#contact-support");
+    assert.equal(await page.getByRole("link", { name: supportEmail }).getAttribute("href"), `mailto:${supportEmail}`);
     await page.goto("/");
     await page.locator("#public-main h1").waitFor();
     await page.keyboard.press("Tab");
@@ -471,6 +474,11 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
         }
         await main.getByRole("button", { name: "Review staff requests" }).click();
         await main.getByRole("region", { name: "Pending staff approvals" }).waitFor();
+        await openFromSearch("Integrations");
+        const sendTest = main.getByRole("button", { name: "Send delivery test" });
+        await sendTest.click();
+        await main.getByRole("status").filter({ hasText: "Check the configured inbox for delivery" }).waitFor();
+        assert.equal(await main.getByRole("link", { name: "View support contact" }).getAttribute("href"), "/help#contact-support");
         await openFromSearch("Platform Analytics");
         const refresh = main.getByRole("button", { name: "Refresh", exact: true });
         await main.getByRole("heading", { name: "Platform overview" }).waitFor();

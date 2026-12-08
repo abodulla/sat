@@ -89,3 +89,26 @@
 @media (max-width: 520px) { .triple, .quad, .helpTiles { grid-template-columns: minmax(0, 1fr); } .policy { gap: 10px; } .heroActions { align-items: stretch; } .heroActions a { flex: 1 1 100%; } }
 @media (max-width: 340px) { .timerLayout { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .card, .resource, .action svg { transition: none; } .action:hover svg { transform: none; } }
+
+.homePreview { padding: clamp(13px, 2vw, 22px); border: 1px solid #d4def4; border-radius: 26px; background: #ffffffb8; box-shadow: 0 18px 46px #263e7410; }
+.homePreview .panel { min-height: clamp(230px, 29vw, 350px); padding: clamp(14px, 3vw, 28px); }
+.homePreview .mock { padding: clamp(12px, 2vw, 20px); gap: 11px; }
+.homePreview .stat { min-height: 83px; }
+.homePreview .row { padding: 10px; }
+.homePreview .flow { gap: 8px; }
+.cardSlot { display: flex; min-width: 0; }
+.cardSlot > article { width: 100%; }
+.helpPublic.helpPublic { width: min(100%, 72rem); }
+.helpHero.helpHero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; gap: clamp(18px, 4vw, 40px); padding: clamp(20px, 4vw, 44px); background: radial-gradient(ellipse at 95% 0%, #dfeaff, transparent 65%), #f0f3fb; border-radius: 24px; }
+.helpHero h1 { font-size: clamp(30px, 4vw, 50px); letter-spacing: -.04em; line-height: 1.12; }
+.helpHero .panel { min-height: 215px; }
+.helpHero :global(.help-center__search) { background: #fff; min-height: 48px; }
+.helpHero :global(.help-center__search input) { font-size: 15px; }
+.helpHero .heroCopy > a { display: inline-flex; align-items: center; min-height: 42px; }
+.helpTiles.helpTiles { display: grid; }
+.helpTile small { display: block; margin-top: 3px; color: #52617a; font-weight: 500; font-size: 11px; }
+.helpHeading { display: flex; align-items: center; gap: 8px; }
+.helpHeading svg { flex: none; color: #4057a2; }
+.helpPublic section { border-radius: 18px; }
+.helpPublic section h2 { font-size: clamp(18px, 2.5vw, 24px); letter-spacing: -.02em; }
+@media (max-width: 760px) { .helpHero.helpHero { grid-template-columns: minmax(0, 1fr); } }

@@ -75,7 +75,16 @@
 .interactive-agent-followup>p{font-size:13px;line-height:1.7}
 .interactive-agent-followup-note{font-size:11px!important;border-top:1px solid #34495f;padding-top:12px}
 .interactive-agent-followup .btn{justify-self:start}
-@media(max-width:620px){.interactive-agent-followup-stats{grid-template-columns:1fr}.interactive-agent-followup .btn{justify-self:stretch}}
+@media (max-width: 620px) {
+  .interactive-agent-followup,
+  .interactive-agent-followup-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .interactive-agent-followup .btn {
+    justify-self: stretch;
+    white-space: normal;
+  }
+}
 
 
 /* Evidence-backed learning steps: neutral ordering, not an official score label. */

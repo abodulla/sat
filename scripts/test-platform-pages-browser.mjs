@@ -217,10 +217,15 @@ export async function runPlatformPagesBrowser({ base, cookies }) {
             await checkWidth(page, `${role} ${label} ${device} ${theme}`);
             if (
               role === "student" &&
-              label === "Mistake-to-Mastery" &&
+              ["Mistake-to-Mastery", "AI Study Agent"].includes(label) &&
               device === "mobile"
             ) {
               await page.setViewportSize({ ...sizes.mobile, width: 320 });
+              if (label === "AI Study Agent") {
+                await main
+                  .getByRole("button", { name: "Recheck saved practice" })
+                  .waitFor();
+              }
               await checkWidth(page, `${role} ${label} at 320px ${theme}`);
               await page.setViewportSize(sizes.mobile);
             }

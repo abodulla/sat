@@ -12,7 +12,7 @@ import type { EmailRequestContext } from "./email-policy";
  * Authentication records contain only hashed token keys; bearer tokens are
  * never logged or returned by the API. Development delivery stores the actual
  * message in the private local mailbox, readable only through the owner CLI.
- * One-time redemption is claimed atomically and expires after 15 minutes.
+ * Redemption advances the account session version and expires after 15 minutes.
  */
 const RESET_TTL_SECONDS = 15 * 60;
 type ResetRecord = {
@@ -111,7 +111,10 @@ export async function requestPasswordReset(
 export async function confirmPasswordReset(
   tokenInput: unknown,
   passwordInput: unknown,
+  ip: string,
 ) {
+  if (await rateLimited("reset-confirm-ip:" + hashToken(ip), 20, 3600))
+    throw new ApplicationError("Too many recovery attempts. Try again later.", 429);
   const token = String(tokenInput ?? "");
   const password = String(passwordInput ?? "");
   if (!/^[A-Za-z0-9_-]{40,100}$/.test(token))
@@ -122,38 +125,34 @@ export async function confirmPasswordReset(
   if (password.length < 8 || password.length > 128)
     throw new ApplicationError("Password must contain 8–128 characters.", 400);
   const key = resetKey(token);
-  const record = await kvGet<ResetRecord>(key);
-  if (!record || record.consumed)
-    throw new ApplicationError(
+  const invalidLink = () =>
+    new ApplicationError(
       "This reset link is invalid or expired. Request another.",
       400,
     );
-  const account = await kvGet<Account>("user:" + record.userId);
-  if (!account || (account.sessionVersion ?? 0) !== record.sessionVersion)
-    throw new ApplicationError(
-      "This reset link is invalid or expired. Request another.",
-      400,
-    );
+  let passwordHash: string | undefined;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const record = await kvGet<ResetRecord>(key);
+    if (!record || record.consumed) throw invalidLink();
+    const accountKey = "user:" + record.userId;
+    const account = await kvGet<Account>(accountKey);
+    if (!account || (account.sessionVersion ?? 0) !== record.sessionVersion)
+      throw invalidLink();
 
-  // Atomically spend the token before changing the password. Two callers
-  // cannot redeem the same link and old sessions become invalid afterward.
-  const claimed = await kvCompareAndSet(
-    key,
-    record,
-    { ...record, consumed: true },
-    RESET_TTL_SECONDS,
+    passwordHash ??= await makePasswordHash(password);
+    // The account write both redeems every link from this generation and
+    // invalidates its sessions. A failed write leaves the link usable.
+    if (
+      await kvCompareAndSet(accountKey, account, {
+        ...account,
+        passwordHash,
+        sessionVersion: record.sessionVersion + 1,
+      })
+    )
+      return { ok: true };
+  }
+  throw new ApplicationError(
+    "The account changed while saving. Try again.",
+    409,
   );
-  if (!claimed)
-    throw new ApplicationError("This reset link has already been used.", 409);
-  const next: Account = {
-    ...account,
-    passwordHash: makePasswordHash(password),
-    sessionVersion: (account.sessionVersion ?? 0) + 1,
-  };
-  if (!(await kvCompareAndSet("user:" + account.id, account, next)))
-    throw new ApplicationError(
-      "The account changed. Request a fresh recovery link.",
-      409,
-    );
-  return { ok: true };
 }

@@ -64,7 +64,7 @@ export function HistoryView({
           {data.practices.length === 0 ? (
             <Empty
               title="No practice sessions yet"
-              detail="Finish a few questions in Practice Lab to create your first session."
+              detail="Finish a few questions in Practice to create your first session."
             />
           ) : (
             <div className="table-wrapper">
@@ -84,7 +84,7 @@ export function HistoryView({
                     <tr key={p.id}>
                       <td>{displayDate(p.date)}</td>
                       <td>
-                        <strong>{p.category}</strong>
+                        <strong>{p.kind === "diagnostic" ? "SAT diagnostic" : p.category}</strong>
                       </td>
                       <td>
                         {p.correct} / {p.total}

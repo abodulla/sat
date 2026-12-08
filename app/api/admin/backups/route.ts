@@ -36,6 +36,7 @@ export async function GET() {
         enabled: cloudEnabled,
         retentionDays: WORKSPACE_BACKUP_DAYS,
         storageTtlDays: WORKSPACE_BACKUP_TTL_SECONDS / 86400,
+        nativeExpiry: cloudProvider === "redis",
         cadence: "First successful workspace save per UTC day",
         integrity: "Snapshot shape and SHA-256 revision are checked before listing, export, or restore.",
         isolation: "Snapshots are namespaced to the signed-in account; administrators cannot browse personal snapshots.",

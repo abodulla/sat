@@ -1,12 +1,50 @@
-import raw from "./questions.json";
+import legacy from "./questions.json";
+import authored from "./content/sat-questions.json";
+import { SAT_SKILLS } from "./domain/sat-skills";
+import { DIAGNOSTIC_DIFFICULTIES, DIAGNOSTIC_SECTIONS } from "./domain/diagnostic";
 import type { Question } from "./core";
 
-export const questions = raw as Question[];
-export type PublicQuestion = Omit<Question, "correct" | "explanation">;
+export const activeQuestions = authored as Question[];
+const legacyQuestions = legacy as Question[];
+export const legacyActiveQuestions = legacyQuestions.filter(question => !question.retired);
+
+// Previously assigned IDs remain resolvable, while new draws use the authored bank.
+export const questions = [
+  ...activeQuestions,
+  ...legacyQuestions.map(question => ({ ...question, retired: true })),
+];
+
+export type PublicQuestion = Omit<Question, "correct" | "explanation" | "rights" | "source" | "retired">;
 export function publicQuestion(q: Question): PublicQuestion {
-  const { correct: _correct, explanation: _explanation, ...publicData } = q;
+  const { correct, explanation, rights, source, retired, ...publicData } = q;
   return publicData;
 }
+
+function matchingQuestions(section: string, category: string, difficulty: string, skill: string) {
+  return activeQuestions.filter(q =>
+    (section === "all" || q.section === section) &&
+    (category === "all" || q.category === category) &&
+    (difficulty === "all" || q.difficulty.toLowerCase() === difficulty) &&
+    (skill === "all" || q.skill === skill),
+  );
+}
+
+export function listQuestions(
+  section: string, category: string, difficulty: string, skill: string,
+  search: string, offset: number, count: number,
+) {
+  const query = search.trim().toLowerCase();
+  const pool = matchingQuestions(section, category, difficulty, skill).filter(q =>
+    !query || [q.prompt, q.passage, q.category, SAT_SKILLS.find(item => item.id === q.skill)?.label, ...q.options]
+      .some(value => value?.toLowerCase().includes(query)),
+  );
+  return {
+    questions: pool.slice(offset, offset + count).map(publicQuestion),
+    total: pool.length,
+    nextOffset: offset + count < pool.length ? offset + count : null,
+  };
+}
+
 export function selectQuestions(
   section: string,
   category: string,
@@ -14,13 +52,9 @@ export function selectQuestions(
   difficulty = "all",
   excluded: ReadonlySet<string> = new Set(),
   freshOnly = false,
+  skill = "all",
 ) {
-  const pool = questions.filter(
-    (q) =>
-      (section === "all" || q.section === section) &&
-      (category === "all" || q.category === category) &&
-      (difficulty === "all" || q.difficulty.toLowerCase() === difficulty),
-  );
+  const pool = matchingQuestions(section, category, difficulty, skill);
   // Fisher–Yates: every available question can be selected.
   const shuffled = [...pool];
   for (let i = shuffled.length - 1; i > 0; i--) {
@@ -34,4 +68,14 @@ export function selectQuestions(
   return [...preferred,...fallback]
     .slice(0, Math.min(Math.max(1, count), 27))
     .map(publicQuestion);
+}
+
+export function selectDiagnosticQuestions(excluded: ReadonlySet<string>) {
+  return DIAGNOSTIC_SECTIONS.flatMap(({ section, categories }) =>
+    categories.flatMap((category) =>
+      DIAGNOSTIC_DIFFICULTIES.flatMap((difficulty) =>
+        selectQuestions(section, category, 1, difficulty, excluded),
+      ),
+    ),
+  );
 }

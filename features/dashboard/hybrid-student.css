@@ -230,14 +230,14 @@
 .role-layout .hybrid-task-row em {
   font-style:normal;
   font-size:10px;
-  color:#4a65f4;
+  color:#3952d1;
   background:#eaf0ff;
   border-radius:6px;
   padding:4px 6px;
   font-weight:800;
 }
 .role-layout .hybrid-task-row.is-done strong {text-decoration:line-through;color:var(--v2-muted);}
-.role-layout .hybrid-task-row.is-done em {color:#14996b;background:#e3f7ed;}
+.role-layout .hybrid-task-row.is-done em {color:#087052;background:#e3f7ed;}
 .role-layout .hybrid-task-footer {
   margin-top:14px;
   display:flex;

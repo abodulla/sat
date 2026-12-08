@@ -12,7 +12,7 @@ export async function request<T>(
   url: string,
   method = "GET",
   payload?: unknown,
-  options: { fallbackError?: string; fetcher?: typeof fetch; timeoutMs?: number } = {},
+  options: { fallbackError?: string; fetcher?: typeof fetch; timeoutMs?: number; accountId?: string } = {},
 ): Promise<T> {
   const response = await (options.fetcher ?? fetch)(url, {
     method,
@@ -22,6 +22,7 @@ export async function request<T>(
       ? {signal: AbortSignal.timeout(options.timeoutMs)} : {}),
     headers: {
       "X-SAT-Request": "1",
+      ...(options.accountId ? { "X-SAT-Account": options.accountId } : {}),
       ...(payload === undefined ? {} : { "Content-Type": "application/json" }),
     },
     ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),

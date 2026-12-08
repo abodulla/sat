@@ -2,15 +2,17 @@ import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
 import { getWorkspaceVersioned, saveWorkspaceVersioned } from "@/lib/server/workspaces";
 import { ApplicationError } from "@/lib/server/errors";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import { parseImport } from "@/lib/core";
 import { recordPlatformActivity } from "@/lib/server/platform-activity";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Not signed in.", 401);
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
     return json(await getWorkspaceVersioned(user.id));
   } catch {
     return fail("Cloud storage unavailable.", 503);

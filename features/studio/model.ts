@@ -1,13 +1,12 @@
 import { RW_CATEGORIES } from "@/lib/core";
 import type { PublicQuestion } from "@/lib/questions";
-export type Mode = "loading" | "auth" | "local" | "demo" | "cloud";
+export type Mode = "loading" | "unavailable" | "auth" | "cloud";
 export type Page =
   | "dashboard"
   | "help"
   | "admin-users"
   | "admin-roles"
   | "admin-approvals"
-  | "admin-admin-approvals"
   | "admin-centers"
   | "admin-classrooms"
   | "admin-content"
@@ -39,13 +38,11 @@ export type Page =
   | "parent-calendar"
   | "parent-assignments"
   | "parent-notifications"
-  | "parent-requests"
   | "center-instructors"
   | "center-students"
   | "center-classrooms"
   | "center-performance"
   | "center-calendar"
-  | "center-sessions"
   | "center-reports"
   | "center-notifications"
   | "question-bank"
@@ -60,7 +57,6 @@ export type Page =
   | "daily"
   | "tutor"
   | "agent"
-  | "calculator"
   | "calendar"
   | "bookmarks"
   | "vocabulary"
@@ -69,8 +65,10 @@ export type Page =
   | "methodology";
 export type SectionChoice = "rw" | "math" | "all";
 export type PracticeSetup = {
+  kind?: "diagnostic";
   section: SectionChoice;
   category: string;
+  skill?: string;
   difficulty: "all" | "easy" | "medium" | "hard";
   count: number;
   freshOnly?: boolean;

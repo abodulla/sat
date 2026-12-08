@@ -47,11 +47,11 @@
 .role-layout[data-workspace-theme] .content .tag.lime,
 .role-layout[data-workspace-theme] .content .pill.green {
   background:#e4f7ef;
-  color:#168d67;
+  color:#087052;
 }
 .role-layout[data-workspace-theme] .content .pill.orange {
   background:#fff1df;
-  color:#b77b1b;
+  color:#90580e;
 }
 .role-layout[data-workspace-theme="dark"] .content .tag.lime,
 .role-layout[data-workspace-theme="dark"] .content .pill.green {

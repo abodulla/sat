@@ -88,14 +88,13 @@ changing older backups or changing the private storage retention period.
 
 ## Staff request review identity and concurrency
 
-Each new instructor/admin access request now has a unique request ID. Declining
-a request requires the role, timestamp and request ID from the admin's current
-review queue. The server verifies these against the live record and again
-within the atomic compare-and-set retry loop. An old approval queue row cannot
-decline a newer request after the applicant cancels or changes the request;
-a non-primary administrator cannot decline a newly requested admin role.
-Older pending records without request IDs are still reviewable using their
-role and timestamp. Account role changes remain separately authorized.
+Each new instructor/admin access request has a unique request ID. Both queue
+decisions require the role, timestamp and request ID from the reviewed row.
+The decision and any associated role change share a conditional account write,
+so competing reviews or applicant cancellation cannot produce conflicting
+outcomes. Older pending requests are read from their existing records and are
+reviewable using their role and timestamp. Direct role management remains
+available under the existing administrator permissions.
 
 
 

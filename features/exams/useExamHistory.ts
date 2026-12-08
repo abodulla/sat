@@ -44,7 +44,11 @@ export function useExamHistory(
           const response = await fetch(
             "/api/exams/history?limit=20" +
               (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""),
-            { cache: "no-store", signal: abort.signal },
+            {
+              cache: "no-store",
+              signal: abort.signal,
+              headers: { "X-SAT-Account": accountId },
+            },
           );
           const payload = await response.json();
           if (!response.ok)

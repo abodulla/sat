@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { requestAddress } from "@/lib/server/request-address";
 import { cloudEnabled } from "@/lib/server/storage";
 import { requestPasswordReset } from "@/lib/server/auth/password-reset";
 import { ApplicationError } from "@/lib/server/errors";
@@ -12,10 +13,7 @@ export async function POST(req: NextRequest) {
   if (!cloudEnabled) return fail("Private accounts are unavailable.", 503);
   try {
     const payload = await body(req, 2048);
-    const ip =
-      req.headers.get("x-real-ip") ||
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      "unknown";
+    const ip = requestAddress(req);
     return json(
       await requestPasswordReset(payload.email, ip, emailRequestContext(req)),
     );

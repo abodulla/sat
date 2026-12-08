@@ -62,8 +62,6 @@ export function StudentClassroomDetail({
   const completed = room.assignments.filter(item => submissions.has(item.id)).length;
   const open = room.assignments.filter(item =>
     !submissions.has(item.id) && !hasExpired(item.dueAt));
-  const closed = room.assignments.filter(item =>
-    !submissions.has(item.id) && hasExpired(item.dueAt));
   const next = [...open].filter(item=>item.dueAt)
     .sort((a,b)=>Date.parse(a.dueAt??"")-Date.parse(b.dueAt??""))[0];
   const filtered = room.assignments.filter(item=>{
@@ -91,6 +89,12 @@ export function StudentClassroomDetail({
     else if(focusSection==="feedback"||focusSection==="analytics")setTab("progress");
   },[room.id,focusAssignmentId,focusSection]);
 
+  useEffect(() => {
+    if (review && tab === "assignments") {
+      document.getElementById("student-classroom-review")?.scrollIntoView({block: "start"});
+    }
+  }, [review?.id, tab]);
+
   function selectTab(target:Tab){
     setTab(target);
     if(target!=="assignments")onReview(null);
@@ -108,10 +112,10 @@ export function StudentClassroomDetail({
       <button type="button" className="btn secondary" disabled={busy}
         onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh</button>
     </div>
-    <header className="student-classroom-hero">
-      <span className="hybrid-classroom-eyebrow">STUDENT CLASSROOM / DIGITAL SAT</span>
+    <header className="student-classroom-hero room-masthead student-room-masthead"><div>
+      <span className="teaching-kicker"><GraduationCap size={16}/> Student classroom</span>
       <h2>{room.name}</h2>
-      <p>{room.description || "Your private SAT classroom, lessons and assigned work."}</p>
+      {room.description && <p>{room.description}</p>}
       <div className="student-classroom-hero__teacher">
         <span className="student-classroom-hero__avatar" aria-hidden="true">
           {room.teacherName.slice(0,2).toUpperCase()}
@@ -119,13 +123,13 @@ export function StudentClassroomDetail({
         <div><span>Instructor</span><strong>{room.teacherName}</strong></div>
         <span className="student-classroom-hero__verified"><ShieldCheck size={15}/> Approved member</span>
       </div>
-    </header>
+    </div></header>
 
-    <div className="student-classroom-stats" aria-label="Your classroom activity">
-      <div><span>Published activities</span><strong>{room.assignments.length}</strong><small>From your instructor</small></div>
-      <div><span>Ready to work on</span><strong>{open.length}</strong><small>Not yet submitted</small></div>
-      <div><span>Completed</span><strong>{completed}</strong><small>Recorded submissions</small></div>
-      <div><span>Shared resources</span><strong>{(room.files??[]).length}</strong><small>Instructor materials</small></div>
+    <div className="class-summary" aria-label="Your classroom activity">
+      {[{label: "Ready to work on", value: open.length, Icon: ClipboardList},
+        {label: "Completed", value: completed, Icon: CheckCircle2},
+        {label: "Shared resources", value: (room.files ?? []).length, Icon: FileText}].map(({label, value, Icon}) =>
+          <div key={label}><span className="class-stat-icon"><Icon size={20}/></span><div><span>{label}</span><strong>{value}</strong></div></div>)}
     </div>
 
     {next && <section className="student-classroom-next" aria-label="Next assignment">

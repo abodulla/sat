@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -14,9 +14,10 @@ import { TeacherFeedbackPanel } from "./TeacherFeedbackPanel";
 import { ClassroomAnnouncements } from "./ClassroomAnnouncements";
 import { TeacherIntelligencePanel } from "./TeacherIntelligencePanel";
 import { ClassroomCalendar } from "./ClassroomCalendar";
-import { RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
+import { ClassroomFiles } from "./ClassroomFiles";
 import type { ClassroomSection, RoomDetail, RoomSummary } from "./types";
-import type { Page } from "@/features/studio/model";
+import { ClassroomMessagesPanel } from "./ClassroomMessagesPanel";
+import { ClassroomRubrics } from "./ClassroomRubrics";
 
 export type ClassroomScreen =
   | "students"
@@ -39,7 +40,8 @@ type Props = {
   ) => void;
   onToast: (message: string, error?: boolean) => void;
   onOpenClassroomList: () => void;
-  onNavigate?: (page: Page) => void;
+  selectedId: string;
+  onSelectRoom: (id: string) => void;
 };
 
 const COPY: Record<
@@ -48,8 +50,7 @@ const COPY: Record<
 > = {
   students: {
     title: "My Students",
-    intro:
-      "Review real class enrollments and handle incoming membership requests.",
+    intro: "Review enrollment requests and find students in each classroom.",
     section: "enrollment",
   },
   assignments: {
@@ -60,26 +61,23 @@ const COPY: Record<
   },
   gradebook: {
     title: "Gradebook",
-    intro:
-      "Filter actual submissions, review grades and export private reports.",
+    intro: "Filter submissions, review grades, and export a class report.",
     section: "gradebook",
   },
   feedback: {
     title: "Feedback & Rubrics",
     intro:
-      "Review student submissions, evaluate with rubrics, and deliver private constructive feedback.",
+      "Review student submissions, evaluate with rubrics, and deliver private feedback.",
     section: "gradebook",
   },
   analytics: {
     title: "Class Analytics",
-    intro:
-      "Review learning evidence from submitted assignments, not invented estimates.",
+    intro: "Review scores and skill patterns from submitted assignments.",
     section: "analytics",
   },
   lessons: {
-    title: "Lessons & Courses",
-    intro:
-      "Plan curriculum, organize SAT masterclass modules, and attach lessons to your classroom.",
+    title: "Lesson Materials",
+    intro: "Share lesson files with the students enrolled in this classroom.",
     section: "resources",
   },
   calendar: {
@@ -91,8 +89,8 @@ const COPY: Record<
   messages: {
     title: "Classroom Messages",
     intro:
-      "Post announcements, share study updates, and pin important class reminders.",
-    section: "resources",
+      "Message individual students or post an announcement for your class.",
+    section: "messages",
   },
   "my-assignments": {
     title: "My Assignments",
@@ -110,37 +108,26 @@ function formatDate(value: string | null | undefined) {
       })
     : "No due date";
 }
-const INSTRUCTOR_SCREENS: readonly {
-  screen: Exclude<ClassroomScreen, "my-assignments"> | "bank";
-  page: Page;
-  label: string;
-}[] = [
-  { screen: "students", page: "instructor-students", label: "Students" },
-  {
-    screen: "assignments",
-    page: "instructor-assignments",
-    label: "Assignments",
-  },
-  { screen: "bank", page: "instructor-question-bank", label: "Question bank" },
-  { screen: "lessons", page: "instructor-lessons", label: "Lessons" },
-  { screen: "gradebook", page: "instructor-gradebook", label: "Gradebook" },
-  { screen: "feedback", page: "instructor-feedback", label: "Feedback" },
-  { screen: "analytics", page: "instructor-analytics", label: "Analytics" },
-  { screen: "calendar", page: "instructor-calendar", label: "Calendar" },
-  { screen: "messages", page: "instructor-messages", label: "Messages" },
-];
 export function ClassroomWorkspacePage({
   screen,
   role,
   openClassroom,
   onToast,
   onOpenClassroomList,
-  onNavigate,
+  selectedId,
+  onSelectRoom,
 }: Props) {
   const [list, setList] = useState<RoomSummary[]>([]);
   const [listError, setListError] = useState("");
   const [listLoading, setListLoading] = useState(true);
-  const [selectedId, setSelectedId] = useState("");
+  const [feedbackTarget, setFeedbackTarget] = useState<{
+    id: string;
+    version: number;
+  } | null>(null);
+  const currentRoomId = useRef(selectedId);
+  useEffect(() => {
+    currentRoomId.current = selectedId;
+  }, [selectedId]);
   const [room, setRoom] = useState<RoomDetail | null>(null);
   const [roomError, setRoomError] = useState("");
   const [roomLoading, setRoomLoading] = useState(false);
@@ -170,11 +157,8 @@ export function ClassroomWorkspacePage({
             : item.role === "student" && item.status !== "pending",
         );
         setList(available);
-        setSelectedId((previous) =>
-          available.some((item) => item.id === previous)
-            ? previous
-            : (available[0]?.id ?? ""),
-        );
+        if (!available.some((item) => item.id === currentRoomId.current))
+          onSelectRoom(available[0]?.id ?? "");
       })
       .catch((error) => {
         if (!controller.signal.aborted)
@@ -186,7 +170,7 @@ export function ClassroomWorkspacePage({
         if (!controller.signal.aborted) setListLoading(false);
       });
     return () => controller.abort();
-  }, [owner, refreshVersion]);
+  }, [owner, refreshVersion, onSelectRoom]);
   useEffect(() => {
     if (!selectedId) {
       setRoom(null);
@@ -234,7 +218,7 @@ export function ClassroomWorkspacePage({
       response.room.role !== "teacher"
     )
       throw Error("Your classroom access changed. Refresh the page.");
-    setRoom(response.room);
+    if (currentRoomId.current === selectedId) setRoom(response.room);
   };
   const assignments = room?.assignments ?? [];
   const matchedAssignments = assignments
@@ -269,15 +253,11 @@ export function ClassroomWorkspacePage({
     room?.members.filter((item) =>
       item.name.toLowerCase().includes(query.trim().toLowerCase()),
     ) ?? [];
-  const ownRoom = list.find((item) => item.id === selectedId);
 
   return (
     <div className="role-operation-page">
       <header className="role-operation-header">
         <div>
-          <span className="role-operation-eyebrow">
-            {owner ? "INSTRUCTOR" : "STUDENT"} / DIGITAL SAT
-          </span>
           <h2>{copy.title}</h2>
           <p>{copy.intro}</p>
         </div>
@@ -290,58 +270,47 @@ export function ClassroomWorkspacePage({
           <RefreshCcw size={16} /> Refresh
         </button>
       </header>
-      {owner && onNavigate && (
-        <nav
-          className="instructor-operations-nav"
-          aria-label="Instructor teaching workflow"
-        >
-          {INSTRUCTOR_SCREENS.map((item) => (
-            <button
-              key={item.page}
-              type="button"
-              aria-current={item.screen === screen ? "page" : undefined}
-              className={item.screen === screen ? "is-active" : ""}
-              onClick={() => onNavigate(item.page)}
+      {list.length > 0 && (
+        <section className="card role-operation-select">
+          <label className="field" htmlFor="role-classroom-selection">
+            <span id="classroom-selector-label">
+              {owner ? "Teaching classroom" : "Enrolled classroom"}
+            </span>
+            <select
+              id="role-classroom-selection"
+              aria-labelledby="classroom-selector-label"
+              value={selectedId}
+              disabled={listLoading || list.length === 0}
+              onChange={(event) => {
+                setQuery("");
+                setAssignmentFilter("all");
+                setRoom(null);
+                setFeedbackTarget(null);
+                onSelectRoom(event.target.value);
+              }}
             >
-              {item.label}
+              {list.length ? (
+                list.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))
+              ) : (
+                <option value="">No classrooms</option>
+              )}
+            </select>
+          </label>
+          {selectedId && (
+            <button
+              className="btn secondary"
+              type="button"
+              onClick={() => openClassroom(selectedId, undefined, copy.section)}
+            >
+              Open full classroom <ArrowRight size={15} />
             </button>
-          ))}
-        </nav>
+          )}
+        </section>
       )}
-      <section className="card role-operation-select">
-        <label className="field" htmlFor="role-classroom-selection">
-          <span>Approved classroom</span>
-          <select
-            id="role-classroom-selection"
-            value={selectedId}
-            disabled={listLoading || list.length === 0}
-            onChange={(event) => {
-              setQuery("");
-              setAssignmentFilter("all");
-              setSelectedId(event.target.value);
-            }}
-          >
-            {list.length ? (
-              list.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))
-            ) : (
-              <option value="">No classrooms</option>
-            )}
-          </select>
-        </label>
-        {selectedId && (
-          <button
-            className="btn secondary"
-            type="button"
-            onClick={() => openClassroom(selectedId, undefined, copy.section)}
-          >
-            Open full classroom <ArrowRight size={15} />
-          </button>
-        )}
-      </section>
       {listError && (
         <p role="alert" className="dash-warning">
           {listError}
@@ -384,7 +353,7 @@ export function ClassroomWorkspacePage({
           {roomError}
         </p>
       )}
-      {room && (
+      {room && room.id === selectedId && (
         <div className="role-operation-content">
           {owner &&
             (room.pendingMembers ?? []).length > 0 &&
@@ -412,36 +381,7 @@ export function ClassroomWorkspacePage({
                 </button>
               </div>
             )}
-          {owner ? (
-            <div className="role-operation-metrics instructor-operation-metrics">
-              <div className="card instructor-operation-classroom-card">
-                <span>CURRENT CLASSROOM</span>
-                <strong>{room.name}</strong>
-              </div>
-              <div className="card">
-                <span>Enrolled students</span>
-                <strong>{room.members.length}</strong>
-              </div>
-              <div className="card">
-                <span>Published activities</span>
-                <strong>{room.assignments.length}</strong>
-              </div>
-              <div className="card">
-                <span>Recorded submissions</span>
-                <strong>{room.submissions.length}</strong>
-              </div>
-              <div className="card">
-                <span>Needing feedback</span>
-                <strong>
-                  {
-                    room.submissions.filter(
-                      (item) => !item.teacherFeedback && !item.teacherRubric,
-                    ).length
-                  }
-                </strong>
-              </div>
-            </div>
-          ) : (
+          {!owner && (
             <div className="role-operation-metrics">
               <div className="card">
                 <span>Classroom</span>
@@ -457,7 +397,6 @@ export function ClassroomWorkspacePage({
               </div>
             </div>
           )}
-
           {screen === "students" && owner && (
             <>
               <div className="role-operation-section-head">
@@ -579,18 +518,13 @@ export function ClassroomWorkspacePage({
                   <h3>
                     {owner ? "Class assignments" : "Assigned SAT activities"}
                   </h3>
-                  <p>
-                    {assignments.length} published · Real submission records and
-                    deadlines
-                  </p>
+                  <p>{assignments.length} published</p>
                 </div>
                 {owner && (
                   <button
                     className="btn primary"
                     type="button"
-                    onClick={() =>
-                      openClassroom(room.id, undefined, "activities")
-                    }
+                    onClick={() => openClassroom(room.id, undefined, "compose")}
                   >
                     <ClipboardCheck size={16} /> Create assignment
                   </button>
@@ -703,118 +637,55 @@ export function ClassroomWorkspacePage({
             </>
           )}
 
-          {screen === "gradebook" && owner && (
+          {(screen === "gradebook" || screen === "feedback") && owner && (
             <>
-              <div className="role-operation-section-head">
-                <div>
-                  <h3>Live classroom gradebook</h3>
-                  <p>
-                    Filter recorded submissions and export a private CSV report.
-                  </p>
-                </div>
-                <button
-                  className="btn primary"
-                  onClick={() => openClassroom(room.id, undefined, "gradebook")}
-                >
-                  Write feedback <ArrowRight size={15} />
-                </button>
-              </div>
               <TeacherGradebookPanel
                 key={room.id}
                 room={room}
-                onWriteFeedback={() =>
-                  openClassroom(room.id, undefined, "gradebook")
+                initialFeedbackStatus={screen === "feedback" ? "missing" : ""}
+                onWriteFeedback={(id) =>
+                  setFeedbackTarget({ id, version: Date.now() })
                 }
               />
+              <TeacherFeedbackPanel
+                key={room.id + "-feedback"}
+                room={room}
+                onRefresh={refreshRoom}
+                onToast={onToast}
+                target={feedbackTarget}
+              />
+              {screen === "feedback" && (
+                <ClassroomRubrics
+                  key={room.id + "-rubric"}
+                  room={room}
+                  onRefresh={refreshRoom}
+                  onToast={onToast}
+                />
+              )}
             </>
           )}
           {screen === "analytics" && owner && (
-            <>
-              <div className="role-operation-section-head">
-                <div>
-                  <h3>Recorded learning performance</h3>
-                  <p>
-                    Based on submitted classroom activities, not predicted
-                    official SAT scores.
-                  </p>
-                </div>
-                <button
-                  className="btn secondary"
-                  onClick={() => openClassroom(room.id, undefined, "analytics")}
-                >
-                  Open class analytics <ArrowRight size={15} />
-                </button>
-              </div>
-              <TeacherIntelligencePanel room={room} />
-            </>
+            <TeacherIntelligencePanel room={room} />
           )}
           {screen === "calendar" && owner && (
-            <>
-              <div className="role-operation-section-head">
-                <div>
-                  <h3>Classroom calendar</h3>
-                  <p>Schedule and update class events.</p>
-                </div>
-                <button
-                  className="btn secondary"
-                  onClick={() => openClassroom(room.id, undefined, "resources")}
-                >
-                  Class resources <ArrowRight size={15} />
-                </button>
-              </div>
-              <ClassroomCalendar
-                key={room.id}
-                room={room}
-                onRefresh={refreshRoom}
-                onToast={onToast}
-              />
-            </>
-          )}
-          {screen === "feedback" && owner && (
-            <>
-              <div className="role-operation-section-head">
-                <div>
-                  <h3>Submission feedback and rubrics</h3>
-                  <p>
-                    Review student submissions, deliver written feedback, and
-                    evaluate performance.
-                  </p>
-                </div>
-                <button
-                  className="btn primary"
-                  onClick={() => openClassroom(room.id, undefined, "gradebook")}
-                >
-                  Full gradebook <ArrowRight size={15} />
-                </button>
-              </div>
-              <TeacherFeedbackPanel
-                room={room}
-                onRefresh={refreshRoom}
-                onToast={onToast}
-              />
-              <TeacherGradebookPanel
-                key={room.id + "-feedback"}
-                room={room}
-                onWriteFeedback={() =>
-                  openClassroom(room.id, undefined, "gradebook")
-                }
-              />
-            </>
+            <ClassroomCalendar
+              key={room.id}
+              room={room}
+              onRefresh={refreshRoom}
+              onToast={onToast}
+            />
           )}
           {screen === "messages" && owner && (
             <>
-              <div className="role-operation-section-head">
-                <div>
-                  <h3>Classroom Announcements</h3>
-                  <p>
-                    Publish reminders, course updates, and notes for all
-                    enrolled students.
-                  </p>
-                </div>
-              </div>
+              <ClassroomMessagesPanel
+                key={room.id}
+                roomId={room.id}
+                approvedStudents={room.members}
+                onToast={onToast}
+              />
               <ClassroomAnnouncements
                 roomId={room.id}
-                isOwner={owner}
+                isOwner
                 announcements={room.announcements ?? []}
                 onRefresh={refreshRoom}
                 onToast={onToast}
@@ -823,141 +694,26 @@ export function ClassroomWorkspacePage({
           )}
           {screen === "lessons" && owner && (
             <>
+              <ClassroomFiles
+                key={room.id}
+                roomId={room.id}
+                files={room.files ?? []}
+                isOwner={owner}
+                onRefresh={refreshRoom}
+                onToast={onToast}
+              />
               <div className="role-operation-section-head">
-                <div>
-                  <h3>SAT Lessons & Curriculum Planner</h3>
-                  <p>
-                    Curriculum modules and masterclass topics available to teach
-                    and assign to this classroom.
-                  </p>
-                </div>
                 <button
                   className="btn primary"
-                  onClick={() =>
-                    openClassroom(room.id, undefined, "activities")
-                  }
+                  type="button"
+                  onClick={() => openClassroom(room.id, undefined, "compose")}
                 >
-                  Create assignment from lesson <ArrowRight size={15} />
+                  Create assignment <ArrowRight size={16} />
                 </button>
-              </div>
-              <div
-                style={{
-                  display: "grid",
-                  gap: 16,
-                  gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))",
-                }}
-              >
-                <article className="card" style={{ padding: 20 }}>
-                  <h4 style={{ fontSize: "1.05rem", marginBottom: 8 }}>
-                    Reading & Writing Curriculum
-                  </h4>
-                  <p
-                    style={{
-                      fontSize: "0.88rem",
-                      color: "var(--v2-muted)",
-                      marginBottom: 14,
-                    }}
-                  >
-                    Core domains for the Digital SAT Reading & Writing section.
-                  </p>
-                  <ul
-                    style={{
-                      listStyle: "none",
-                      padding: 0,
-                      margin: 0,
-                      display: "grid",
-                      gap: 8,
-                    }}
-                  >
-                    {RW_CATEGORIES.map((cat) => (
-                      <li
-                        key={cat}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          padding: "8px 12px",
-                          borderRadius: 8,
-                          background: "var(--v2-subtle)",
-                          border: "1px solid var(--v2-border)",
-                          fontSize: "0.88rem",
-                        }}
-                      >
-                        <span>{cat}</span>
-                        <button
-                          type="button"
-                          className="btn small secondary"
-                          onClick={() =>
-                            openClassroom(room.id, undefined, "activities")
-                          }
-                        >
-                          Assign
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-                <article className="card" style={{ padding: 20 }}>
-                  <h4 style={{ fontSize: "1.05rem", marginBottom: 8 }}>
-                    Math Curriculum
-                  </h4>
-                  <p
-                    style={{
-                      fontSize: "0.88rem",
-                      color: "var(--v2-muted)",
-                      marginBottom: 14,
-                    }}
-                  >
-                    Core domains for the Digital SAT Math section.
-                  </p>
-                  <ul
-                    style={{
-                      listStyle: "none",
-                      padding: 0,
-                      margin: 0,
-                      display: "grid",
-                      gap: 8,
-                    }}
-                  >
-                    {MATH_CATEGORIES.map((cat) => (
-                      <li
-                        key={cat}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          padding: "8px 12px",
-                          borderRadius: 8,
-                          background: "var(--v2-subtle)",
-                          border: "1px solid var(--v2-border)",
-                          fontSize: "0.88rem",
-                        }}
-                      >
-                        <span>{cat}</span>
-                        <button
-                          type="button"
-                          className="btn small secondary"
-                          onClick={() =>
-                            openClassroom(room.id, undefined, "activities")
-                          }
-                        >
-                          Assign
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
               </div>
             </>
           )}
         </div>
-      )}
-      {ownRoom && (
-        <p className="role-operation-footnote">
-          {owner
-            ? "Only the owning instructor may manage class records."
-            : "Only approved classroom members can view these assignments."}
-        </p>
       )}
     </div>
   );

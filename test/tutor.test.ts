@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { tutorChatProvider } from "../lib/domain/ai-provider.ts";
 import {
   normalizeTutorInput,
   savedTutorReviews,
@@ -17,6 +18,45 @@ const question: TutorQuestion = {
   prompt: "Which expression represents the relationship?",
   options: ["A", "B", "C", "D"],
 };
+
+test("Tutor uses the existing OpenAI configuration unless a Gateway model is selected", () => {
+  assert.deepEqual(
+    tutorChatProvider({
+      OPENAI_API_KEY: "direct-fixture",
+      VERCEL_OIDC_TOKEN: "oidc-fixture",
+    }),
+    {
+      endpoint: "https://api.openai.com/v1/chat/completions",
+      token: "direct-fixture",
+      model: "gpt-4.1-mini",
+    },
+  );
+});
+
+test("Tutor uses only Gateway credentials when a Gateway model is selected", () => {
+  const env = {
+    AI_TUTOR_GATEWAY_MODEL: "openai/gpt-4.1-mini",
+    OPENAI_API_KEY: "direct-fixture",
+  };
+  assert.equal(tutorChatProvider(env), null);
+  assert.deepEqual(
+    tutorChatProvider({ ...env, VERCEL_OIDC_TOKEN: "oidc-fixture" }),
+    {
+      endpoint: "https://ai-gateway.vercel.sh/v1/chat/completions",
+      token: "oidc-fixture",
+      model: "openai/gpt-4.1-mini",
+    },
+  );
+  assert.equal(
+    tutorChatProvider({
+      ...env,
+      AI_GATEWAY_API_KEY: "gateway-fixture",
+      VERCEL_OIDC_TOKEN: "oidc-fixture",
+    })?.token,
+    "gateway-fixture",
+  );
+});
+
 test("tutor accepts general conversations without a selected question and keeps only bounded history", () => {
   const input = normalizeTutorInput({
     message: "  Explain active recall  ",

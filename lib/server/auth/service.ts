@@ -1,5 +1,5 @@
 import "server-only";
-import { storage, kvGet, kvCompareAndSet, rateLimited } from "../storage";
+import { storage, kvGet, rateLimited } from "../storage";
 import {
   makePasswordHash,
   checkPassword,
@@ -81,7 +81,7 @@ export async function authenticate(
       name,
       email,
       createdAt: new Date().toISOString(),
-      passwordHash: makePasswordHash(password),
+      passwordHash: await makePasswordHash(password),
       role,
       preferredExam,
       emailVerificationRequired: true,
@@ -129,7 +129,7 @@ export async function authenticate(
   }
   const id = await kvGet<string>(`email:${hashToken(email)}`);
   const account = id ? await kvGet<Account>(`user:${id}`) : null;
-  if (!account || !checkPassword(password, account.passwordHash)) {
+  if (!account || !(await checkPassword(password, account.passwordHash))) {
     // IP limits alone are insufficient when attackers rotate addresses.
     // Count ONLY failed credentials per normalized email (hashed at rest).
     // A legitimate student with the correct password is not locked out
@@ -146,19 +146,13 @@ export async function authenticate(
       "Verify your email address before signing in. You can request a new verification link.",
       403,
     );
-  let upgraded = await ensureAccountRole(account);
+  const authenticatedVersion = account.sessionVersion ?? 0;
+  const upgraded = await ensureAccountRole(account);
   let staffRequestSubmitted = false;
   if (upgraded.requestedAccessRole === "instructor") {
     try {
-      await submitStaffRequest(upgraded.id, "instructor");
-      const next = { ...upgraded };
-      delete next.requestedAccessRole;
-      if (await kvCompareAndSet("user:" + upgraded.id, upgraded, next))
-        upgraded = next;
-      else
-        upgraded =
-          (await kvGet<typeof upgraded>("user:" + upgraded.id)) ?? upgraded;
-      staffRequestSubmitted = true;
+      const request = await submitStaffRequest(upgraded.id, "instructor", { fromRegistration: true });
+      staffRequestSubmitted = request?.role === "instructor" && request.status === "pending";
     } catch {
       console.warn(
         "Deferred instructor access request could not be submitted.",
@@ -171,13 +165,18 @@ export async function authenticate(
   } catch {
     console.warn("Administrative directory indexing unavailable during login.");
   }
-  await establishSession(upgraded.id, upgraded.sessionVersion ?? 0);
+  const workspace = await getWorkspaceVersioned(upgraded.id);
+  const latest = await kvGet<Account>(`user:${upgraded.id}`);
+  if (!latest || (latest.sessionVersion ?? 0) !== authenticatedVersion)
+    return reject("Your password changed while signing in. Try again.", 401);
+  const user = publicAccount(latest, await resolvedAccountRole(latest));
+  await establishSession(upgraded.id, authenticatedVersion);
   await recordPlatformActivity("sign-in").catch(() => {
     console.warn("Platform activity counter unavailable for sign-in.");
   });
   return {
-    user: publicAccount(upgraded, await resolvedAccountRole(upgraded)),
-    ...(await getWorkspaceVersioned(upgraded.id)),
+    user,
+    ...workspace,
     staffRequestSubmitted,
     status: 200,
   };

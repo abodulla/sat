@@ -12,6 +12,7 @@ type BackupStatus = {
     enabled: boolean;
     retentionDays: number;
     storageTtlDays: number;
+    nativeExpiry: boolean;
     cadence: string;
     integrity: string;
     isolation: string;
@@ -86,7 +87,10 @@ export function AdminBackupRecoveryPanel() {
               <p className="muted">{report.workspaceRecovery.integrity}</p>
               <p className="muted">{report.workspaceRecovery.isolation}</p>
               <p className="muted">
-                Snapshot key expiry is {report.workspaceRecovery.storageTtlDays} days; the application lists only the configured {report.workspaceRecovery.retentionDays}-day recovery window.
+                The app lists a {report.workspaceRecovery.retentionDays}-day recovery window.
+                {" "}{report.workspaceRecovery.nativeExpiry
+                  ? `Redis is set to expire snapshot keys after ${report.workspaceRecovery.storageTtlDays} days.`
+                  : `Application reads stop after ${report.workspaceRecovery.storageTtlDays} days. Stored copies follow the provider’s retention policy.`}
               </p>
             </div>
             <div style={{ marginTop: 18 }}>

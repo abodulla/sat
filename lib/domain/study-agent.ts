@@ -4,6 +4,8 @@ import {
   type Data,
 } from "./types.ts";
 import { completedMistakes } from "./completed-mistakes.ts";
+import { diagnosticBreakdown, latestDiagnostic } from "./diagnostic.ts";
+import { completedLearningSessions } from "./learning-evidence.ts";
 import type { AgentPracticeProposal } from "./agent-practice.ts";
 import { studyGoal, studyPreferences } from "./study.ts";
 import type { StudyCommitment } from "./study-commitments.ts";
@@ -158,16 +160,15 @@ export function agentProgressSnapshot(data: Data) {
     existing.total += total;
     stats.set(category, existing);
   }
-  for (const practice of data.practices.slice(-25)) {
-    if (practice.categoryStats && typeof practice.categoryStats === "object") {
-      for (const [category, stat] of Object.entries(practice.categoryStats))
-        if (stat) record(category, stat.correct, stat.total);
-    } else record(practice.category, practice.correct, practice.total);
-  }
-  for (const exam of (data.mockExams ?? []).slice(0, 5))
-    for (const module of exam.modules)
-      for (const review of module.review)
-        record(review.category, review.isCorrect ? 1 : 0, 1);
+  const sessions = completedLearningSessions(data).sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  const recent = [
+    ...sessions.filter((session) => session.source === "practice").slice(0, 25),
+    ...sessions.filter((session) => session.source === "sat-exam").slice(0, 5),
+  ];
+  for (const session of recent)
+    for (const [category, stat] of Object.entries(session.categoryStats))
+      record(category, stat.correct, stat.total);
+  const diagnostic = latestDiagnostic(data.practices);
   const skills = [...stats.entries()].map(([category, stat]) => ({
     category, ...stat, accuracy: Math.round(100 * stat.correct / stat.total),
   })).sort((a, b) => a.accuracy - b.accuracy || b.total - a.total);
@@ -178,6 +179,12 @@ export function agentProgressSnapshot(data: Data) {
     completedMockExams: data.mockExams?.length ?? 0,
     openTasks: data.tasks.filter(task => !task.done).length,
     skillAccuracy: skills,
+    latestDiagnostic: diagnostic ? {
+      completedAt: diagnostic.date,
+      correct: diagnostic.correct,
+      total: diagnostic.total,
+      sections: diagnosticBreakdown(diagnostic),
+    } : null,
     note: "These are observed practice results, not official SAT score predictions.",
   };
 }

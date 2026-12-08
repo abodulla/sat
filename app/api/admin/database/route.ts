@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
-import { fail, json } from "@/lib/http";
+import { accountContextConflict, fail, json, sameOrigin } from "@/lib/http";
+import { logServiceWarning } from "@/lib/server/service-monitoring";
 import {
   checkStorage,
   cloudEnabled,
@@ -9,6 +11,7 @@ import {
   kvDel,
   kvGet,
   kvSetNX,
+  rateLimited,
 } from "@/lib/server/storage";
 
 export const runtime = "nodejs";
@@ -16,15 +19,36 @@ export const dynamic = "force-dynamic";
 
 type ProbeValue = { revision: number };
 
-/**
- * Performs a short-lived, isolated storage read/write/CAS probe.
- * The random key is always deleted in finally and also expires automatically.
- */
 export async function GET() {
   try {
     const actor = await loggedInAccount();
     if (!actor) return fail("Sign in to access administration.", 401);
     if (actor.role !== "admin") return fail("Administrator access required.", 403);
+    return json({
+      checkedAt: new Date().toISOString(),
+      provider: cloudProvider,
+      configured: cloudEnabled,
+      reachable: await checkStorage(),
+    });
+  } catch {
+    return fail("Database reliability status is temporarily unavailable.", 503);
+  }
+}
+
+/**
+ * Performs a short-lived, isolated storage read/write/CAS probe.
+ * Cleanup is attempted in finally. The record has a 60-second read expiry.
+ */
+export async function POST(req: NextRequest) {
+  if (!sameOrigin(req)) return fail("Request verification failed.", 403);
+  try {
+    const actor = await loggedInAccount();
+    if (!actor) return fail("Sign in to access administration.", 401);
+    if (actor.role !== "admin") return fail("Administrator access required.", 403);
+    const conflict = accountContextConflict(req, actor.id);
+    if (conflict) return conflict;
+    if (await rateLimited("admin-database-probe", 6, 300))
+      return fail("Database probe limit reached. Try again in five minutes.", 429);
 
     let reachable = false;
     try {
@@ -41,7 +65,7 @@ export async function GET() {
     let compareAndSet = false;
     let staleWriteRejected = false;
     let finalValueVerified = false;
-    let cleanupSucceeded = true;
+    let cleanupSucceeded = false;
 
     if (cloudEnabled && reachable) {
       try {
@@ -67,8 +91,9 @@ export async function GET() {
         if (created) {
           try {
             await kvDel(key);
+            cleanupSucceeded = true;
           } catch {
-            cleanupSucceeded = false;
+            // The report and warning identify a failed cleanup.
           }
         }
       }
@@ -76,6 +101,7 @@ export async function GET() {
 
     const casHealthy = initialWrite && readBack && compareAndSet &&
       staleWriteRejected && finalValueVerified && cleanupSucceeded;
+    if (!casHealthy) logServiceWarning("database-probe-failed");
 
     return json({
       checkedAt: new Date().toISOString(),
@@ -99,6 +125,7 @@ export async function GET() {
       ],
     });
   } catch {
+    logServiceWarning("database-probe-failed");
     return fail("Database reliability status is temporarily unavailable.", 503);
   }
 }

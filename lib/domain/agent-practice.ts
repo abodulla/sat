@@ -60,7 +60,7 @@ export function validateAgentPracticeProposal(value: unknown): AgentPracticeProp
  * can authorize a proposed guided session. Never returns hidden answer keys. */
 export function proposeAgentPractice(
   data: Data,
-  originalBank: readonly Pick<Question, "id" | "category" | "section">[],
+  originalBank: readonly Pick<Question, "id" | "category" | "section" | "retired">[],
   args: Record<string, unknown>,
 ): { proposedPractice: AgentPracticeProposal | null; reason: string } {
   const requested = args.category;
@@ -87,7 +87,7 @@ export function proposeAgentPractice(
       (RW_CATEGORIES as readonly string[]).includes(category) ? "rw" : "math";
     const excluded = new Set(recentPracticeExclusions(data, category));
     const freshAvailable = originalBank.filter(q =>
-      q.category === category && q.section === section &&
+      !q.retired && q.category === category && q.section === section &&
       QUESTION_ID.test(q.id) && !excluded.has(q.id)).length;
     if (freshAvailable < 5) continue;
     const cycle = masteryRecoveryCycles(data).find(item=>item.category === category);

@@ -1,4 +1,7 @@
 "use client";
+import { useState } from "react";
+import type { Page } from "@/features/studio/model";
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { HelpCenter } from "@/features/help/HelpCenter";
 import { CloudRecoveryBanner } from "@/features/studio/CloudRecoveryBanner";
 import { CalendarPanel } from "@/features/study/CalendarPanel";
@@ -13,14 +16,13 @@ import { AdminUsersPanel } from "@/features/admin/AdminUsersPanel";
 import { AdminOperationsPage } from "@/features/admin/AdminOperationsPage";
 import { AdminBillingPanel } from "@/features/admin/AdminBillingPanel";
 import { BillingWorkspace } from "@/features/billing/BillingWorkspace";
-import { ClassroomWorkspacePage } from "@/features/classrooms/ClassroomWorkspacePage";
+import { ClassroomWorkspacePage, type ClassroomScreen } from "@/features/classrooms/ClassroomWorkspacePage";
 import { TeacherQuestionBankPage } from "@/features/classrooms/TeacherQuestionBankPage";
 import { IncomingConnections } from "@/features/connections/IncomingConnections";
 import { ParentWorkspace } from "@/features/parent/ParentWorkspace";
 import { CenterWorkspace } from "@/features/center/CenterWorkspace";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import { AddTestView } from "@/features/studio/views/AddTestView";
-import { CalculatorView } from "@/features/studio/views/CalculatorView";
 import { ClassroomsView } from "@/features/studio/views/ClassroomsView";
 import { DailyView } from "@/features/studio/views/DailyView";
 import { HistoryView } from "@/features/studio/views/HistoryView";
@@ -39,11 +41,19 @@ import type { useStudioController } from "@/features/studio/useStudioController"
 
 type StudioController = ReturnType<typeof useStudioController>;
 
+const teachingScreens: Partial<Record<Page, ClassroomScreen>> = {
+  "instructor-students": "students", "instructor-assignments": "assignments",
+  "instructor-lessons": "lessons", "instructor-gradebook": "gradebook", "instructor-feedback": "feedback",
+  "instructor-analytics": "analytics", "instructor-calendar": "calendar", "instructor-messages": "messages",
+};
+
 export function WorkspacePageContent({
   controller,
   data,
+  onSignIn,
 }: {
   controller: StudioController;
+  onSignIn: () => void;
   data: NonNullable<StudioController["data"]>;
 }) {
   const {
@@ -58,46 +68,33 @@ export function WorkspacePageContent({
     cloudRecoveryBusy,
     recoverLatestCloud,
   } = controller;
+  const [selectedId, onSelectRoom] = useState("");
+  const [bankQuestionIds, setBankQuestionIds] = useState<string[]>([]);
+  const bankSelection = {bankQuestionIds, setBankQuestionIds};
+  const teachingScreen = teachingScreens[page];
   const viewProps = { ...controller, data };
 
   return (
     <main id="workspace-main-content" className="content" tabIndex={-1}>
       {accountRole === "student" && controller.examHistoryError && (
-        <section className="card" role="alert" aria-label="Saved exam history needs attention">
-          <strong>Some saved exam history could not be loaded</strong>
-          <p className="muted">{controller.examHistoryError} Recent workspace results are still available.</p>
-          <button className="btn secondary" type="button" onClick={controller.retryExamHistory}>Retry exam history</button>
-        </section>
+        <StudioError
+          title="Some saved exam history could not be loaded"
+          message={`${controller.examHistoryError} Recent workspace results are still available.`}
+          onRetry={controller.retryExamHistory}
+          retryLabel="Retry exam history"
+        />
       )}
       {accountRole === "student" && controller.examHistoryLoading && (
-        <p className="muted" role="status">Loading saved exam history and learning progress…</p>
+        <StudioLoading>Loading saved exam history and learning progress…</StudioLoading>
       )}
       {mode === "cloud" && cloudSaveError && !cloudConflict && (
-        <section
-          className="card"
-          role="alert"
-          aria-label="Cloud save failure"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 14,
-            flexWrap: "wrap",
-          }}
-        >
-          <div>
-            <strong>Saved work needs attention</strong>
-            <p className="muted">{cloudSaveError}</p>
-          </div>
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={saving}
-            onClick={() => void retryCloudSave()}
-          >
-            {saving ? "Syncing…" : "Retry cloud sync"}
-          </button>
-        </section>
+        <StudioError
+          title="Saved work needs attention"
+          message={cloudSaveError}
+          onRetry={() => void retryCloudSave()}
+          retryLabel={saving ? "Syncing…" : "Retry cloud sync"}
+          busy={saving}
+        />
       )}
       {cloudConflict && (
         <CloudRecoveryBanner
@@ -136,15 +133,12 @@ export function WorkspacePageContent({
         ))}
 
       {/* ADMINISTRATOR WORKSPACE */}
-      {accountRole === "admin" && page === "admin-users" && <AdminUsersPanel />}
+      {accountRole === "admin" && page === "admin-users" && <AdminUsersPanel onOpenApprovals={() => navigate("admin-approvals")} />}
       {accountRole === "admin" && page === "admin-roles" && (
         <AdminOperationsPage screen="roles" />
       )}
       {accountRole === "admin" && page === "admin-approvals" && (
         <AdminOperationsPage screen="approvals" />
-      )}
-      {accountRole === "admin" && page === "admin-admin-approvals" && (
-        <AdminOperationsPage screen="admin-approvals" />
       )}
       {accountRole === "admin" && page === "admin-centers" && (
         <AdminOperationsPage screen="centers" />
@@ -162,7 +156,7 @@ export function WorkspacePageContent({
         <AdminOperationsPage screen="activity" />
       )}
       {accountRole === "admin" && page === "admin-database" && (
-        <AdminOperationsPage screen="database" />
+        <AdminOperationsPage screen="database" accountId={controller.accountId} />
       )}
       {accountRole === "admin" && page === "admin-backups" && (
         <AdminOperationsPage screen="backups" />
@@ -171,7 +165,7 @@ export function WorkspacePageContent({
         <AdminOperationsPage screen="analytics" />
       )}
       {accountRole === "admin" && page === "admin-integrations" && (
-        <AdminOperationsPage screen="integrations" />
+        <AdminOperationsPage screen="integrations" accountId={controller.accountId} />
       )}
       {accountRole === "admin" && page === "admin-billing" && <AdminBillingPanel />}
       {page === "billing" && (accountRole === "student" || accountRole === "parent") && (
@@ -186,87 +180,13 @@ export function WorkspacePageContent({
 
       {/* INSTRUCTOR WORKSPACE */}
       {accountRole === "instructor" && page === "instructor-question-bank" && (
-        <TeacherQuestionBankPage onToast={controller.showToast} />
+        <TeacherQuestionBankPage {...bankSelection} onToast={controller.showToast} onAssign={() => navigate("instructor-assignments")} />
       )}
-      {accountRole === "instructor" && page === "instructor-students" && (
-        <ClassroomWorkspacePage
-          screen="students"
-          role="instructor"
-          openClassroom={controller.openClassroom}
-          onToast={controller.showToast}
-          onOpenClassroomList={() => navigate("classrooms")}
-          onNavigate={navigate}
-        />
-      )}
-      {accountRole === "instructor" && page === "instructor-assignments" && (
-        <ClassroomWorkspacePage
-          screen="assignments"
-          role="instructor"
-          openClassroom={controller.openClassroom}
-          onToast={controller.showToast}
-          onOpenClassroomList={() => navigate("classrooms")}
-          onNavigate={navigate}
-        />
-      )}
-      {accountRole === "instructor" && page === "instructor-lessons" && (
-        <ClassroomWorkspacePage
-          screen="lessons"
-          role="instructor"
-          openClassroom={controller.openClassroom}
-          onToast={controller.showToast}
-          onOpenClassroomList={() => navigate("classrooms")}
-          onNavigate={navigate}
-        />
-      )}
-      {accountRole === "instructor" && page === "instructor-gradebook" && (
-        <ClassroomWorkspacePage
-          screen="gradebook"
-          role="instructor"
-          openClassroom={controller.openClassroom}
-          onToast={controller.showToast}
-          onOpenClassroomList={() => navigate("classrooms")}
-          onNavigate={navigate}
-        />
-      )}
-      {accountRole === "instructor" && page === "instructor-feedback" && (
-        <ClassroomWorkspacePage
-          screen="feedback"
-          role="instructor"
-          openClassroom={controller.openClassroom}
-          onToast={controller.showToast}
-          onOpenClassroomList={() => navigate("classrooms")}
-          onNavigate={navigate}
-        />
-      )}
-      {accountRole === "instructor" && page === "instructor-analytics" && (
-        <ClassroomWorkspacePage
-          screen="analytics"
-          role="instructor"
-          openClassroom={controller.openClassroom}
-          onToast={controller.showToast}
-          onOpenClassroomList={() => navigate("classrooms")}
-          onNavigate={navigate}
-        />
-      )}
-      {accountRole === "instructor" && page === "instructor-calendar" && (
-        <ClassroomWorkspacePage
-          screen="calendar"
-          role="instructor"
-          openClassroom={controller.openClassroom}
-          onToast={controller.showToast}
-          onOpenClassroomList={() => navigate("classrooms")}
-          onNavigate={navigate}
-        />
-      )}
-      {accountRole === "instructor" && page === "instructor-messages" && (
-        <ClassroomWorkspacePage
-          screen="messages"
-          role="instructor"
-          openClassroom={controller.openClassroom}
-          onToast={controller.showToast}
-          onOpenClassroomList={() => navigate("classrooms")}
-          onNavigate={navigate}
-        />
+      {accountRole === "instructor" && teachingScreen && (
+        <ClassroomWorkspacePage key={teachingScreen} screen={teachingScreen} role="instructor"
+          selectedId={selectedId} onSelectRoom={onSelectRoom}
+          openClassroom={controller.openClassroom} onToast={controller.showToast}
+          onOpenClassroomList={() => navigate("classrooms")}/>
       )}
       {accountRole === "instructor" && page === "instructor-centers" && (
         <IncomingConnections kind="center" onToast={controller.showToast} />
@@ -308,14 +228,6 @@ export function WorkspacePageContent({
       {accountRole === "parent" && page === "parent-notifications" && (
         <ParentWorkspace
           screen="notifications"
-          name={controller.accountName}
-          navigate={navigate}
-          onToast={controller.showToast}
-        />
-      )}
-      {accountRole === "parent" && page === "parent-requests" && (
-        <ParentWorkspace
-          screen="requests"
           name={controller.accountName}
           navigate={navigate}
           onToast={controller.showToast}
@@ -363,14 +275,6 @@ export function WorkspacePageContent({
           onToast={controller.showToast}
         />
       )}
-      {accountRole === "center" && page === "center-sessions" && (
-        <CenterWorkspace
-          screen="sessions"
-          name={controller.accountName}
-          navigate={navigate}
-          onToast={controller.showToast}
-        />
-      )}
       {accountRole === "center" && page === "center-reports" && (
         <CenterWorkspace
           screen="reports"
@@ -392,11 +296,11 @@ export function WorkspacePageContent({
       {page === "student-assignments" && accountRole === "student" && (
         <ClassroomWorkspacePage
           screen="my-assignments"
+          selectedId={selectedId} onSelectRoom={onSelectRoom}
           role="student"
           openClassroom={controller.openClassroom}
           onToast={controller.showToast}
           onOpenClassroomList={() => navigate("classrooms")}
-          onNavigate={navigate}
         />
       )}
       {page === "student-teachers" && accountRole === "student" && (
@@ -425,6 +329,7 @@ export function WorkspacePageContent({
       )}
       {page === "question-bank" && (
         <QuestionBankView
+          data={data}
           savedQuestionIds={data.bookmarks?.map((b) => b.question.id)}
           onBookmark={controller.saveBookmark}
           onFocusPractice={controller.focusPractice}
@@ -437,13 +342,15 @@ export function WorkspacePageContent({
       {page === "history" && <HistoryView {...viewProps} />}
       {page === "plan" && <PlanView {...viewProps} />}
       {page === "practice" && <PracticeView {...viewProps} />}
-      {page === "classrooms" && <ClassroomsView {...viewProps} />}
+      {page === "classrooms" && <ClassroomsView key={controller.classroomsVisit} {...viewProps} {...bankSelection} onSelectRoom={onSelectRoom} onSignIn={onSignIn} />}
       {page === "mistakes" && <MistakesView {...viewProps} />}
       {page === "insights" && <InsightsView {...viewProps} />}
       {page === "daily" && <DailyView {...viewProps} />}
       {page === "tutor" && <TutorView {...viewProps} />}
       {page === "agent" && (
         <StudyAgentPanel
+          key={controller.accountId}
+          accountId={controller.accountId}
           initialMistake={controller.agentFocus}
           data={data}
           mode={mode}
@@ -453,7 +360,6 @@ export function WorkspacePageContent({
           onFocus={controller.focusPractice}
         />
       )}
-      {page === "calculator" && <CalculatorView />}
       {page === "settings" && <SettingsView {...viewProps} />}
       {page === "calendar" && (
         <CalendarPanel

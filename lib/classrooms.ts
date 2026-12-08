@@ -4,7 +4,7 @@ import { kvGet, kvSet, kvSetNX, kvDel, type Account } from "./cloud";
 import { kvCompareAndSet } from "./server/storage";
 import { AtomicConflictError, retryAtomicUpdate } from "./domain/atomic-update";
 import { accountBucket, ACCOUNT_INDEX_BUCKETS } from "./domain/account-directory";
-import { questions, publicQuestion } from "./questions";
+import { activeQuestions, questions, publicQuestion } from "./questions";
 import { gradePractice } from "./scoring";
 import {
   classLeaderboard,
@@ -698,7 +698,7 @@ export async function addAssignment(
     throw Error(
       "Confirm content is original or you have redistribution rights.",
     );
-  const pool = questions.filter(
+  const pool = activeQuestions.filter(
     (q) =>
       (section === "all" || q.section === section) &&
       (difficulty === "all" || q.difficulty.toLowerCase() === difficulty),

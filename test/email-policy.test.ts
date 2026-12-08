@@ -10,6 +10,7 @@ import {
   type EmailRequestContext,
 } from "../lib/server/auth/email-policy.ts";
 import { sendConfiguredEmail } from "../lib/server/auth/email-transport.ts";
+import { configuredMailbox } from "../lib/server/auth/configured-mailbox.ts";
 
 const local = { NODE_ENV: "development" };
 const context: EmailRequestContext = {
@@ -27,6 +28,14 @@ const configured = {
   SAT_RESET_EMAIL_FROM: "sender@example.test",
   SAT_PUBLIC_BASE_URL: "https://studio.example.test",
 };
+
+test("support and delivery-test configuration accept one bare mailbox", () => {
+  assert.equal(configuredMailbox(" support+sat@example.test "),"support+sat@example.test");
+  for (const address of [undefined,"","Support <support@example.test>",
+    "support@example.test,student@example.test","support@example.test?bcc=other@example.test",
+    "support@example.test\nBcc: other@example.test","support%0a@example.test"])
+    assert.equal(configuredMailbox(address),null);
+});
 
 test("credential-free local-file development uses the exact loopback origin and custom port", () => {
   assert.deepEqual(

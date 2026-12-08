@@ -4,6 +4,8 @@ SAT Studio includes an opt-in Paymob hosted checkout workflow for administrator-
 
 The owner's launch decision is **prepaid passes**, with checkout kept closed until the owner has entered approved real prices and benefits. `PAYMOB_ENABLED=0` remains the example/default setting; creating a plan does not enable payments automatically.
 
+The [Phase 6 operations guide](PHASE-6-OPERATIONS.md) records the two launch prices, their human review benefit, and the support process for fulfilling it.
+
 This implementation records a verified purchase and its fixed-duration pass. The plan benefit text describes the administrator's actual offering; it does not create new premium tools or automatically enforce feature access. Configure only offerings the platform operator can fulfil. Any future feature restrictions need a separate product decision and explicit authorization checks.
 
 ## Before enabling payments

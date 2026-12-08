@@ -297,6 +297,10 @@ export function proposeStudyPlan(
   const skills = priorities(data);
   const uses = new Map<string, number>();
   for (const day of days) {
+    const scheduledSkills = new Set(data.tasks.filter((task) =>
+      task.scheduledFor === day.date && task.generatedPlan?.kind === "practice" &&
+      (task.done || !owned(task)),
+    ).map((task) => task.category));
     for (
       let slot = 0;
       slot < 2 && free(day) >= 5 && tasks.length < 28;
@@ -304,13 +308,14 @@ export function proposeStudyPlan(
     ) {
       const key = `practice:${day.date}:${slot}`;
       if (preservedKeys.has(key)) continue;
-      const skill = [...skills].sort(
+      const skill = skills.filter(({ category }) => !scheduledSkills.has(category)).sort(
         (a, b) =>
           b.priority -
             (uses.get(b.category) ?? 0) * 0.2 -
             (a.priority - (uses.get(a.category) ?? 0) * 0.2) ||
           a.category.localeCompare(b.category),
       )[0];
+      if (!skill) break;
       const minutes = Math.min(30, free(day));
       tasks.push({
         key,
@@ -322,6 +327,7 @@ export function proposeStudyPlan(
         reason: skill.reason,
       });
       uses.set(skill.category, (uses.get(skill.category) ?? 0) + 1);
+      scheduledSkills.add(skill.category);
       day.proposed += minutes;
     }
   }

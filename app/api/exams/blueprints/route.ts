@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { EXAM_BLUEPRINTS, examQuestionCoverage } from "@/lib/domain/exam-blueprints";
-import { satExamMathInputQuestions } from "@/lib/domain/math-response";
-import { questions } from "@/lib/questions";
+import { activeMathResponseQuestions } from "@/lib/server/sat-math-content";
+import { activeQuestions } from "@/lib/questions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,8 +10,8 @@ export async function GET() {
   const blueprints = EXAM_BLUEPRINTS.map((blueprint) => {
     const coverage = examQuestionCoverage(
       blueprint,
-      questions,
-      satExamMathInputQuestions,
+      activeQuestions,
+      activeMathResponseQuestions,
     );
     return {
       ...blueprint,
@@ -22,6 +22,11 @@ export async function GET() {
 
   return NextResponse.json({
     blueprints,
-    practiceAvailable: ["compact-32-question", "sat-length-98-question-nonadaptive"],
+    practiceAvailable: [
+      "compact-32-question",
+      "compact-32-question-adaptive-difficulty",
+      "sat-length-98-question-nonadaptive",
+      "sat-length-98-question-adaptive-difficulty",
+    ],
   });
 }

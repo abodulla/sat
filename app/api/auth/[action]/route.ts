@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { requestAddress } from "@/lib/server/request-address";
 import {
   cloudEnabled,
   cloudProvider,
@@ -54,10 +55,12 @@ export async function POST(
   if (!sameOrigin(req)) return fail("Request verification failed.", 403);
   if (action === "logout") {
     try {
-      await dropSession();
+      await dropSession(req.headers.get("x-sat-account"));
       return json({ ok: true });
-    } catch {
-      return fail("Sign-out failed. Please retry.", 503);
+    } catch (error) {
+      return error instanceof ApplicationError
+        ? fail(error.message, error.status)
+        : fail("Sign-out failed. Please retry.", 503);
     }
   }
   // Legacy shared invite codes must never grant staff permissions.
@@ -69,10 +72,7 @@ export async function POST(
       503,
     );
   try {
-    const ip =
-      req.headers.get("x-real-ip") ||
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      "unknown";
+    const ip = requestAddress(req);
     if (action === "verify-email") {
       const input = await body(req, 1024);
       return json(await confirmEmailVerification(input.token, ip));

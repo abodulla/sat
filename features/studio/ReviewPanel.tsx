@@ -1,6 +1,7 @@
 "use client";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import {nextMissedPracticeFocus} from "@/lib/domain/practice-recovery-focus";
+import { diagnosticBreakdown } from "@/lib/domain/diagnostic";
 import type { PracticeRecord, ReviewItem } from "@/lib/core";
 import { formatMinutes } from "@/lib/core";
 import { Bookmark as BookmarkIcon, Check, RotateCcw, X } from "lucide-react";
@@ -8,22 +9,25 @@ export function ReviewPanel({
   record,
   onAgain,
   onPracticeMisses,
+  onOpenPlan,
   onBookmark,
   savedQuestionIds = [],
 }: {
   record: PracticeRecord;
   onAgain: () => void;
   onPracticeMisses?: (category: string) => void;
+  onOpenPlan?: () => void;
   onBookmark?: (question: ReviewItem) => void;
   savedQuestionIds?: string[];
 }) {
   const percent = Math.round((100 * record.correct) / record.total);
   const missedFocus=nextMissedPracticeFocus(record.review??[]);
+  const diagnostic = record.kind === "diagnostic";
   return (
     <>
       <SectionHeading
-        title="Session complete"
-        description="Review every explanation. That's where the learning happens."
+        title={diagnostic ? "SAT diagnostic results" : "Session complete"}
+        description={diagnostic ? "Use this short sample to choose what to study next." : "Review the explanations and practice the skills you missed."}
         action={
           <button className="btn ghost" onClick={onAgain}>
             <RotateCcw size={16} /> New session
@@ -40,24 +44,40 @@ export function ReviewPanel({
             {record.correct} of {record.total} correct
           </h2>
           <p className="muted" style={{ marginTop: 8 }}>
-            {record.category} · {formatMinutes(record.seconds)} of practice
+            {diagnostic ? "SAT diagnostic" : record.category} · {formatMinutes(record.seconds)} of practice
           </p>
-          <div
-            className="score-split"
-            style={{ justifyContent: "center", marginTop: 17 }}
-          >
-            <span>
-              <strong>{record.correct}</strong> correct
-            </span>
-            <span>
-              <strong>{record.total - record.correct}</strong> incorrect or
-              unanswered
-            </span>
-            <span>
-              <strong>{record.total}</strong> questions
-            </span>
-          </div>
+          {diagnostic ? (
+            onOpenPlan && <button type="button" className="btn primary diagnostic-plan-action" onClick={onOpenPlan}>
+              Build my study plan
+            </button>
+          ) : (
+            <div className="score-split" style={{ justifyContent: "center", marginTop: 17 }}>
+              <span><strong>{record.correct}</strong> correct</span>
+              <span><strong>{record.total - record.correct}</strong> incorrect or unanswered</span>
+              <span><strong>{record.total}</strong> questions</span>
+            </div>
+          )}
         </div>
+        {diagnostic && (
+          <section className="diagnostic-summary" aria-label="Diagnostic breakdown">
+            <div className="table-wrapper">
+              <table className="data-table">
+                <thead><tr><th scope="col">SAT section and domain</th><th scope="col">Correct</th></tr></thead>
+                {diagnosticBreakdown(record).filter(({ total }) => total > 0).map(({ section, label, correct, total, domains }) => (
+                  <tbody key={section}>
+                    <tr><th scope="rowgroup">{label}</th><td><strong>{correct} / {total}</strong></td></tr>
+                    {domains.map((domain) => (
+                      <tr key={domain.category}>
+                        <th scope="row">{domain.category}</th><td>{domain.correct} / {domain.total}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                ))}
+              </table>
+            </div>
+            <p className="muted">Your planner uses these results to suggest practice. The diagnostic reports question accuracy only.</p>
+          </section>
+        )}
         {missedFocus && onPracticeMisses && (
           <div className="dash-focus" style={{marginTop:18}}>
             <strong>Turn your mistakes into a new practice session</strong>

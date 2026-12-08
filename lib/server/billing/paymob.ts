@@ -18,6 +18,7 @@ export type PaymobConfig = {
   hmacSecret: string;
   integrationIds: number[];
   publicOrigin: string;
+  stagingWebhookBypass?: string;
   /** Explicit, loopback-only HTTP fixture. Never enabled on Vercel or in live mode. */
   fixtureOrigin?: string;
 };
@@ -35,8 +36,11 @@ export function paymobConfiguration(
 ): PaymobConfiguration {
   const missing: string[] = [];
   const mode = env.PAYMOB_MODE === "live" ? "live" : "test";
+  const staging = env.SAT_STAGING === "1";
   if (env.PAYMOB_MODE !== "test" && env.PAYMOB_MODE !== "live")
     missing.push("PAYMOB_MODE");
+  if (staging && mode === "live")
+    missing.push("PAYMOB_MODE_MUST_BE_TEST_ON_STAGING");
   const read = (name: string) => {
     const value = env[name]?.trim() ?? "";
     if (!value || value.length > 4096) missing.push(name);
@@ -120,6 +124,12 @@ export function paymobConfiguration(
   } catch {
     missing.push("SAT_PUBLIC_BASE_URL");
   }
+  const stagingWebhookBypass =
+    staging && mode === "test" && !fixtureOrigin
+      ? env.PAYMOB_STAGING_WEBHOOK_BYPASS?.trim()
+      : undefined;
+  if (stagingWebhookBypass && stagingWebhookBypass.length > 256)
+    missing.push("PAYMOB_STAGING_WEBHOOK_BYPASS");
   const enabled = env.PAYMOB_ENABLED === "1";
   return {
     enabled,
@@ -138,6 +148,7 @@ export function paymobConfiguration(
           hmacSecret,
           integrationIds,
           publicOrigin,
+          ...(stagingWebhookBypass ? { stagingWebhookBypass } : {}),
           ...(fixtureOrigin ? { fixtureOrigin } : {}),
         },
   };
@@ -395,6 +406,16 @@ export function createPaymobClient(
     ) {
       const returnUrl = new URL("/", config.publicOrigin);
       returnUrl.searchParams.set("billingOrder", order.id);
+      const notificationUrl = new URL(
+        "/api/billing/paymob/callback",
+        config.publicOrigin,
+      );
+      // The sandbox provider needs to reach the guarded preview without a browser session.
+      if (config.stagingWebhookBypass)
+        notificationUrl.searchParams.set(
+          "x-vercel-protection-bypass",
+          config.stagingWebhookBypass,
+        );
       const raw = await request("/v1/intention/", {
         method: "POST",
         headers: {
@@ -421,10 +442,7 @@ export function createPaymobClient(
           },
           special_reference: order.id,
           expiration: 3600,
-          notification_url: new URL(
-            "/api/billing/paymob/callback",
-            config.publicOrigin,
-          ).toString(),
+          notification_url: notificationUrl.toString(),
           redirection_url: returnUrl.toString(),
         }),
       });

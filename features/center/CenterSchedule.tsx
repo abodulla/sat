@@ -13,13 +13,12 @@ import type { ConsentResponse } from "@/features/connections/types";
 
 export function CenterSchedule({
   rooms,
-  sessionsOnly,
   onToast,
 }: {
   rooms: CenterRoomSummary[];
-  sessionsOnly: boolean;
   onToast: (message: string, error?: boolean) => void;
 }) {
+  const [sessionsOnly, setSessionsOnly] = useState(false);
   const [period, setPeriod] = useState<"upcoming" | "past" | "all">("upcoming");
   const [roomId, setRoomId] = useState("");
   const [from, setFrom] = useState("");
@@ -103,6 +102,18 @@ export function CenterSchedule({
         </button>
       </div>
       <div className="role-operation-section-head">
+        <label className="field">
+          <span>Event type</span>
+          <select
+            value={sessionsOnly ? "sessions" : "all"}
+            onChange={(event) =>
+              setSessionsOnly(event.target.value === "sessions")
+            }
+          >
+            <option value="all">All events</option>
+            <option value="sessions">Sessions only</option>
+          </select>
+        </label>
         <label className="field">
           <span>Classroom</span>
           <select

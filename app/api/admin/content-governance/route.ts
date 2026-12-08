@@ -1,6 +1,8 @@
 import { loggedInAccount } from "@/lib/cloud";
 import { fail, json } from "@/lib/http";
-import { questions } from "@/lib/questions";
+import { activeQuestions, questions } from "@/lib/questions";
+import { activeMathResponseQuestions } from "@/lib/server/sat-math-content";
+import { SAT_SKILLS } from "@/lib/domain/sat-skills";
 import { summarizeContentGovernance } from "@/lib/domain/content-governance";
 
 export const runtime = "nodejs";
@@ -17,8 +19,17 @@ export async function GET() {
       source: "platform-sat-practice-bank",
       generatedAt: new Date().toISOString(),
       summary: summarizeContentGovernance(questions),
+      active: {
+        choiceQuestions: activeQuestions.length,
+        numericQuestions: activeMathResponseQuestions.length,
+        legacyChoiceQuestions: questions.length - activeQuestions.length,
+        skillsWithPractice: SAT_SKILLS.filter(skill =>
+          activeQuestions.some(question => question.skill === skill.id),
+        ).length,
+      },
       limitations: [
-        "This audit checks stored structure and declared rights metadata only.",
+        "Structural checks and declaration counts cover stored multiple-choice items. The active totals also show numeric-entry practice and skill coverage.",
+        "Legacy choices are retained for compatibility and excluded from new sessions.",
         "A rights declaration is not proof of ownership or a valid license.",
         "No question text, answer keys, explanations, or learner data are returned.",
       ],

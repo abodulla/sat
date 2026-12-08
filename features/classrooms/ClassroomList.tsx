@@ -1,216 +1,450 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight, BookOpen, CheckCircle2, Clock3, GraduationCap,
-  LockKeyhole, Plus, RefreshCw, Search, ShieldCheck, Users,
+  ArrowRight,
+  BookOpen,
+  BookOpenCheck,
+  CheckCircle2,
+  Clock3,
+  GraduationCap,
+  Layers3,
+  LibraryBig,
+  Plus,
+  RefreshCw,
+  Search,
+  UserRound,
+  Users,
+  X,
 } from "lucide-react";
-import { Head } from "@/features/academy/shared";
 import type { ClassroomsViewProps } from "./useClassroomsController";
 
 type DirectoryProps = Pick<
   ClassroomsViewProps,
-  | "accountRole" | "syncList" | "busy" | "listLoading" | "listError"
-  | "create" | "newName" | "setNewName" | "newDescription"
-  | "setNewDescription" | "join" | "code" | "setCode" | "rooms" | "openRoom"
+  | "accountRole"
+  | "syncList"
+  | "busy"
+  | "listLoading"
+  | "listError"
+  | "create"
+  | "newName"
+  | "setNewName"
+  | "newDescription"
+  | "setNewDescription"
+  | "join"
+  | "code"
+  | "setCode"
+  | "rooms"
+  | "openRoom"
 >;
-type Filter = "all" | "approved" | "pending";
+type Filter = "all" | "active" | "pending";
 
 export function ClassroomList({
-  accountRole, syncList, busy, listLoading, listError, create, newName,
-  setNewName, newDescription, setNewDescription, join, code, setCode,
-  rooms, openRoom,
+  accountRole,
+  syncList,
+  busy,
+  listLoading,
+  listError,
+  create,
+  newName,
+  setNewName,
+  newDescription,
+  setNewDescription,
+  join,
+  code,
+  setCode,
+  rooms,
+  openRoom,
 }: DirectoryProps) {
-  const isInstructor = accountRole === "instructor";
-  const [search, setSearch] = useState("");
+  const teaches = accountRole === "instructor";
+  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const approved = rooms.filter(item => item.status !== "pending");
-  const pending = rooms.filter(item => item.status === "pending");
-  const visible = useMemo(() => rooms.filter(item => {
-    if (filter === "pending" && item.status !== "pending") return false;
-    if (filter === "approved" && item.status === "pending") return false;
-    return [item.name, item.teacherName, item.description].join(" ")
-      .toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
-  }), [rooms, filter, search]);
-  const activityCount = approved.reduce((total, item) => total + item.assignments, 0);
-  const students = approved.reduce((total, item) => total + item.students, 0);
+  const [formOpen, setFormOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const firstField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (formOpen) firstField.current?.focus();
+  }, [formOpen]);
+  function closeForm() {
+    setFormOpen(false);
+    trigger.current?.focus();
+  }
+  const approved = rooms.filter((room) => room.status !== "pending");
+  const requests = teaches
+    ? rooms.reduce((sum, room) => sum + (room.pendingRequests ?? 0), 0)
+    : rooms.length - approved.length;
+  const metrics = [
+    {
+      label: teaches ? "Classrooms" : "Enrolled classes",
+      value: approved.length,
+      Icon: LibraryBig,
+    },
+    teaches
+      ? {
+          label: "Student enrollments",
+          value: approved.reduce((sum, r) => sum + r.students, 0),
+          Icon: Users,
+        }
+      : {
+          label: "Published activities",
+          value: approved.reduce((sum, r) => sum + r.assignments, 0),
+          Icon: BookOpen,
+        },
+    {
+      label: teaches ? "Enrollment requests" : "Pending requests",
+      value: requests,
+      Icon: Clock3,
+    },
+  ];
+  const search = query.trim().toLowerCase();
+  const visible = rooms.filter((room) => {
+    const pending = teaches
+      ? (room.pendingRequests ?? 0) > 0
+      : room.status === "pending";
+    return (
+      (filter !== "pending" || pending) &&
+      (filter !== "active" || room.status !== "pending") &&
+      [room.name, room.teacherName, room.description, room.center?.name]
+        .join(" ")
+        .toLowerCase()
+        .includes(search)
+    );
+  });
+  const action = teaches ? "Create classroom" : "Join classroom";
+  const hasFilters = Boolean(search || filter !== "all");
 
-  return <>
-    <Head
-      title={isInstructor ? "My Classrooms" : "My SAT Classrooms"}
-      description={isInstructor
-        ? "Manage your own SAT groups, enrollment requests and teaching materials."
-        : "Everything your instructor shares, from SAT assignments to class updates."}
-    >
-      <button className="btn ghost" type="button" onClick={() => void syncList()}
-        disabled={busy || listLoading}>
-        <RefreshCw size={16} className={listLoading ? "classroom-spin" : undefined}/>
-        {listLoading ? "Refreshing…" : "Refresh"}
-      </button>
-    </Head>
-    <div className={`hybrid-classroom-landing ${isInstructor ? "is-instructor" : "is-student"}`}>
-      <section className="hybrid-classroom-hero">
-        <div className="hybrid-classroom-hero__copy">
-          <span className="hybrid-classroom-eyebrow">
-            {isInstructor ? "TEACHING WORKSPACE / DIGITAL SAT" : "YOUR SAT LEARNING / CLASSROOMS"}
+  return (
+    <div className="class-directory">
+      <header className="teaching-banner">
+        <div className="teaching-banner-copy">
+          <span className="teaching-kicker">
+            <GraduationCap size={16} />{" "}
+            {teaches ? "Instructor workspace" : "Student workspace"}
           </span>
-          <h2>{isInstructor ? "Everything you need to lead your classes." :
-            "Your classes, your next step."}</h2>
-          <p>{isInstructor
-            ? "Bring enrollments, activities and feedback into one private workspace. Choose a classroom below to manage its teaching workflow."
-            : "Join with your instructor’s private code, follow your assignments and revisit feedback—all in one place."}</p>
+          <h2>My Classrooms</h2>
+          <p>
+            {teaches
+              ? "Manage your teaching groups, review enrollment, and share SAT coursework."
+              : "Open your classes, find assigned work, and read your instructor’s feedback."}
+          </p>
+          <button
+            ref={trigger}
+            type="button"
+            className="teaching-banner-action"
+            aria-expanded={formOpen}
+            aria-controls="classroom-entry"
+            onClick={() => (formOpen ? closeForm() : setFormOpen(true))}
+          >
+            <Plus size={17} /> {action}
+          </button>
         </div>
-        <div className="hybrid-classroom-hero__stats" aria-label="Classroom summary">
-          <div><strong>{rooms.length}</strong><span>{isInstructor ? "Owned classrooms" : "My classrooms"}</span></div>
-          <div><strong>{isInstructor ? students : approved.length}</strong>
-            <span>{isInstructor ? "Student enrollments" : "Approved classes"}</span></div>
-          <div><strong>{isInstructor ? activityCount : pending.length}</strong>
-            <span>{isInstructor ? "Published activities" : "Awaiting approval"}</span></div>
+      </header>
+
+      <section
+        className="class-entry"
+        id="classroom-entry"
+        hidden={!formOpen}
+        aria-labelledby="class-entry-title"
+      >
+        <div className="class-entry-heading">
+          <div>
+            <h3 id="class-entry-title">
+              {teaches ? "New classroom" : "Request enrollment"}
+            </h3>
+            <p>
+              {teaches
+                ? "Once created, your class has a private code to share with students."
+                : "Enter the 10-character classroom code from your instructor. They’ll review your request."}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="class-icon-button"
+            aria-label="Close form"
+            onClick={closeForm}
+          >
+            <X size={18} />
+          </button>
         </div>
+        <form
+          onSubmit={async (event) => {
+            if (teaches) {
+              await create(event);
+              return;
+            }
+            if (await join(event)) {
+              setQuery("");
+              setFilter("all");
+              closeForm();
+            }
+          }}
+        >
+          {teaches ? (
+            <>
+              <label className="field">
+                <span>Classroom name</span>
+                <input
+                  ref={firstField}
+                  required
+                  minLength={3}
+                  maxLength={85}
+                  value={newName}
+                  onChange={(event) => setNewName(event.target.value)}
+                  placeholder="SAT Reading & Writing · Group A"
+                />
+              </label>
+              <label className="field">
+                <span>Description (optional)</span>
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  value={newDescription}
+                  onChange={(event) => setNewDescription(event.target.value)}
+                  placeholder="What will this class cover?"
+                />
+              </label>
+            </>
+          ) : (
+            <label className="field">
+              <span>Classroom join code</span>
+              <input
+                ref={firstField}
+                required
+                maxLength={128}
+                autoComplete="off"
+                spellCheck={false}
+                value={code}
+                onChange={(event) => setCode(event.target.value.toUpperCase())}
+                placeholder="A1B2C3D4E5"
+              />
+            </label>
+          )}
+          <button type="submit" className="btn primary" disabled={busy}>
+            {teaches
+              ? busy
+                ? "Creating…"
+                : "Create class"
+              : busy
+                ? "Sending…"
+                : "Request to join"}{" "}
+            <ArrowRight size={16} />
+          </button>
+        </form>
       </section>
 
-      <div className="hybrid-classroom-entry">
-        <section className="card hybrid-classroom-entry__form">
-          <div className="hybrid-classroom-heading">
-            <span className="hybrid-classroom-heading__icon">
-              {isInstructor ? <GraduationCap size={21}/> : <LockKeyhole size={21}/>}
+      <div className="class-summary" aria-label="Classroom summary">
+        {metrics.map(({ label, value, Icon }) => (
+          <div key={label}>
+            <span className="class-stat-icon">
+              <Icon size={21} strokeWidth={1.7} />
             </span>
             <div>
-              <h3>{isInstructor ? "Create a SAT classroom" : "Join a classroom"}</h3>
-              <p>{isInstructor
-                ? "Set up a private learning space for your students."
-                : "Request access using the code given to you by your instructor."}</p>
+              <span>{label}</span>
+              <strong>
+                {(listLoading || listError) && !rooms.length ? "—" : value}
+              </strong>
             </div>
           </div>
-          {isInstructor ? <form onSubmit={create} className="hybrid-classroom-form">
-            <label className="field">
-              <span>Classroom name</span>
-              <input required minLength={3} maxLength={85} value={newName}
-                onChange={event=>setNewName(event.target.value)}
-                placeholder="SAT Reading & Writing · Group A"/>
-            </label>
-            <label className="field">
-              <span>Class description</span>
-              <textarea rows={2} maxLength={500} value={newDescription}
-                onChange={event=>setNewDescription(event.target.value)}
-                placeholder="Goals, subjects and session plan"/>
-            </label>
-            <button type="submit" disabled={busy} className="btn primary">
-              <Plus size={16}/> {busy ? "Creating…" : "Create classroom"}
-            </button>
-          </form> : <form onSubmit={join} className="hybrid-classroom-form">
-            <label className="field">
-              <span>10-character classroom join code</span>
-              <input required maxLength={128} spellCheck={false} autoComplete="off"
-                value={code} onChange={event=>setCode(event.target.value.toUpperCase())}
-                placeholder="A1B2C3D4E5" aria-describedby="classroom-code-help"/>
-            </label>
-            <p id="classroom-code-help" className="hybrid-classroom-field-help">
-              Ask your teacher for a student classroom code, not an instructor invitation code.
-            </p>
-            <button className="btn primary" type="submit" disabled={busy}>
-              <ArrowRight size={16}/> {busy ? "Sending request…" : "Request to join"}
-            </button>
-          </form>}
-        </section>
-        <aside className="card hybrid-classroom-entry__guide">
-          <span className="hybrid-classroom-eyebrow">HOW IT WORKS</span>
-          <h3>{isInstructor ? "From setup to progress" : "From request to learning"}</h3>
-          <div className="hybrid-classroom-guide-list">
-            {(isInstructor ? [
-              {icon:<Plus size={17}/>,title:"Create & invite",text:"Name a classroom, then share its private join code."},
-              {icon:<Users size={17}/>,title:"Approve enrollment",text:"Decide who may enter before showing materials."},
-              {icon:<BookOpen size={17}/>,title:"Assign & review",text:"Publish SAT work and respond to submissions."},
-            ] : [
-              {icon:<LockKeyhole size={17}/>,title:"Request access",text:"Use the 10-character code from your teacher."},
-              {icon:<ShieldCheck size={17}/>,title:"Wait for approval",text:"A request does not grant access until it is approved."},
-              {icon:<CheckCircle2 size={17}/>,title:"Study & review",text:"Complete coursework and read your private feedback."},
-            ]).map(item=><div className="hybrid-classroom-guide-step" key={item.title}>
-              <span aria-hidden="true">{item.icon}</span>
-              <div><strong>{item.title}</strong><p>{item.text}</p></div>
-            </div>)}
-          </div>
-          <p className="hybrid-classroom-privacy">
-            <ShieldCheck size={15} aria-hidden="true"/>
-            {isInstructor
-              ? "Only the classroom owner can manage members, assignments and private grades."
-              : "Only approved members can open materials. Your grades remain private."}
-          </p>
-        </aside>
+        ))}
       </div>
 
-      <section className="card hybrid-classroom-directory" aria-busy={listLoading}>
-        <div className="hybrid-classroom-directory__top">
+      <section
+        className="hybrid-classroom-directory directory-panel"
+        aria-labelledby="class-directory-title"
+        aria-busy={listLoading}
+      >
+        <div className="directory-heading">
           <div>
-            <span className="hybrid-classroom-eyebrow">CLASSROOM DIRECTORY</span>
-            <h3>{isInstructor ? "Your teaching groups" : "My classrooms & requests"}</h3>
-            <p>{rooms.length
-              ? `${approved.length} active ${isInstructor ? "classrooms" : "enrollments"}${!isInstructor && pending.length ? ` · ${pending.length} pending` : ""}`
-              : isInstructor ? "Your new classes appear here." : "Your approved and pending classes appear here."}</p>
+            <span className="directory-rule" aria-hidden="true" />
+            <h3 id="class-directory-title">
+              {teaches ? "Teaching groups" : "Your classes"}
+            </h3>
           </div>
-          <div className="hybrid-classroom-directory__tools">
-            <label className="hybrid-classroom-search">
-              <Search size={17} aria-hidden="true"/>
-              <span className="sr-only">Search classrooms</span>
-              <input type="search" placeholder="Search classrooms"
-                value={search} onChange={event=>setSearch(event.target.value)}/>
-            </label>
-            {!isInstructor && <div className="hybrid-classroom-filters"
-              role="group" aria-label="Filter classroom status">
-              {([["all","All"],["approved","Approved"],["pending","Pending"]] as const).map(([value,label])=>
-                <button key={value} type="button" aria-pressed={filter===value}
-                  className={filter===value?"is-active":""} onClick={()=>setFilter(value)}>{label}</button>)}
-            </div>}
-          </div>
+          <button
+            className="class-icon-button"
+            type="button"
+            aria-label="Refresh classrooms"
+            title="Refresh classrooms"
+            disabled={busy || listLoading}
+            onClick={() => void syncList()}
+          >
+            <RefreshCw size={16} />
+          </button>
         </div>
-        {listError && <div className="classroom-error" role="alert">
-          <p>{listError}</p>
-          <button className="btn secondary small" type="button"
-            disabled={listLoading} onClick={()=>void syncList()}>Retry loading</button>
-        </div>}
-        {listLoading && !rooms.length ? <p className="hybrid-classroom-empty" role="status">
-          Loading your classrooms…
-        </p> : visible.length > 0 ?
-          <div className="hybrid-classroom-cards">
-            {visible.map(classroom=>{
-              const waiting=classroom.status==="pending";
-              return <article className={`hybrid-classroom-card ${waiting?"is-pending":""}`} key={classroom.id}>
-                <div className="hybrid-classroom-card__top">
-                  <span className="hybrid-classroom-card__symbol" aria-hidden="true">
-                    {waiting?<Clock3 size={20}/>:<GraduationCap size={20}/>}</span>
-                  <span className={`hybrid-classroom-card__status ${waiting?"is-pending":""}`}>
-                    {waiting?"Awaiting approval":isInstructor?"Owner":"Enrolled"}</span>
-                </div>
-                <h4>{classroom.name}</h4>
-                {classroom.center && <p>Managed by {classroom.center.name}</p>}
-                <p>{classroom.description || (waiting
-                  ? "Your enrollment request is awaiting review."
-                  : "Your SAT classroom learning space.")}</p>
-                <div className="hybrid-classroom-card__meta">
-                  <span><Users size={14}/> {isInstructor?`${classroom.students} students`:classroom.teacherName}</span>
-                  {!waiting && <span><BookOpen size={14}/> {classroom.assignments} activities</span>}
-                </div>
-                {waiting ? <div className="hybrid-classroom-card__pending">
-                  <Clock3 size={15}/> Classroom approval is required.
-                </div> : <button className="btn secondary" type="button"
-                  disabled={busy} onClick={()=>void openRoom(classroom.id)}>
-                  {isInstructor?"Manage classroom":"Open classroom"} <ArrowRight size={16}/>
-                </button>}
-              </article>;
+        {rooms.length > 0 && (
+          <div className="directory-toolbar">
+            <div
+              className="directory-filters"
+              role="group"
+              aria-label="Filter classrooms"
+            >
+              <button
+                type="button"
+                aria-pressed={filter === "all"}
+                onClick={() => setFilter("all")}
+              >
+                All classes <small>{rooms.length}</small>
+              </button>
+              {!teaches && (
+                <button
+                  type="button"
+                  aria-pressed={filter === "active"}
+                  onClick={() => setFilter("active")}
+                >
+                  Enrolled
+                </button>
+              )}
+              <button
+                type="button"
+                aria-pressed={filter === "pending"}
+                onClick={() => setFilter("pending")}
+              >
+                {teaches ? "With requests" : "Pending"}
+              </button>
+            </div>
+            <label className="directory-search">
+              <Search size={16} />
+              <input
+                type="search"
+                aria-label="Search classrooms"
+                value={query}
+                placeholder="Search classrooms"
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+          </div>
+        )}
+        {listError && (
+          <div className="classroom-error" role="alert">
+            <p>{listError}</p>
+            <button
+              type="button"
+              className="btn secondary small"
+              disabled={listLoading}
+              onClick={() => void syncList()}
+            >
+              Retry loading
+            </button>
+          </div>
+        )}
+        {listLoading && !rooms.length ? (
+          <p role="status" className="directory-empty">
+            Loading your classrooms…
+          </p>
+        ) : visible.length > 0 ? (
+          <div className="directory-grid">
+            {visible.map((room) => {
+              const waiting = room.status === "pending";
+              const requests = room.pendingRequests ?? 0;
+              return (
+                <article
+                  className="hybrid-classroom-card directory-room"
+                  key={room.id}
+                >
+                  <div className="directory-room-top">
+                    <span className="directory-room-icon">
+                      <BookOpen size={24} strokeWidth={1.5} />
+                    </span>
+                    <span
+                      className={
+                        "directory-status" +
+                        (waiting || requests ? " needs-review" : "")
+                      }
+                    >
+                      {waiting ? (
+                        <>
+                          <Clock3 size={12} />
+                          Awaiting approval
+                        </>
+                      ) : requests ? (
+                        <>
+                          <Users size={12} />
+                          {requests} pending
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 size={12} />
+                          {teaches ? "Active" : "Enrolled"}
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  <h4>{room.name}</h4>
+                  {room.description && <p>{room.description}</p>}
+                  {room.center && <small>Managed by {room.center.name}</small>}
+                  <div className="directory-room-meta">
+                    <span>
+                      {teaches ? <Users size={15} /> : <UserRound size={15} />}
+                      {teaches
+                        ? `${room.students} student${room.students === 1 ? "" : "s"}`
+                        : room.teacherName}
+                    </span>
+                    {!waiting && (
+                      <span>
+                        <BookOpenCheck size={15} />
+                        {room.assignments}{" "}
+                        {room.assignments === 1 ? "activity" : "activities"}
+                      </span>
+                    )}
+                  </div>
+                  {waiting ? (
+                    <div className="directory-room-footer">
+                      Your instructor will review your request.
+                    </div>
+                  ) : (
+                    <button
+                      className="directory-room-link"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void openRoom(room.id)}
+                    >
+                      {teaches ? "Manage classroom" : "Open classroom"}{" "}
+                      <ArrowRight size={16} />
+                    </button>
+                  )}
+                </article>
+              );
             })}
-          </div> : <div className="hybrid-classroom-empty">
-            <GraduationCap size={28} aria-hidden="true"/>
-            <h4>{search || filter!=="all" ? "No classrooms match your filters" :
-              isInstructor?"Create your first classroom":"No classrooms yet"}</h4>
-            <p>{search || filter!=="all"
-              ? "Try clearing the search or changing the status filter."
-              : isInstructor
-                ? "Use the form above to set up a private SAT teaching space."
-                : "Ask your instructor for a join code. Your request will appear here."}</p>
-            {(search || filter!=="all") && <button type="button" className="btn ghost small"
-              onClick={()=>{setSearch("");setFilter("all");}}>Clear filters</button>}
-          </div>}
+          </div>
+        ) : (
+          !listError && (
+            <div className="directory-empty">
+              <span className="directory-empty-icon">
+                {hasFilters ? <Search /> : <Layers3 />}
+              </span>
+              <h4>
+                {hasFilters
+                  ? "No matching classrooms"
+                  : teaches
+                    ? "Create your first classroom"
+                    : "Join your first classroom"}
+              </h4>
+              <p>
+                {hasFilters
+                  ? "Try a different search or clear your filters."
+                  : teaches
+                    ? "Give your class a name, then invite students with its join code."
+                    : "Ask your instructor for a classroom code to get started."}
+              </p>
+              <button
+                className="directory-empty-action"
+                type="button"
+                onClick={() => {
+                  if (hasFilters) {
+                    setFilter("all");
+                    setQuery("");
+                  } else {
+                    setFormOpen(true);
+                    firstField.current?.focus();
+                  }
+                }}
+              >
+                {hasFilters ? "Clear filters" : action} <ArrowRight size={15} />
+              </button>
+            </div>
+          )
+        )}
       </section>
     </div>
-  </>;
+  );
 }

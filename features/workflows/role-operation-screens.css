@@ -80,6 +80,13 @@
 .role-layout .role-operation-row small {
   display:block;color:var(--v2-muted);font-size:11px;line-height:1.7;
 }
+.role-layout .admin-integration-details {
+  display:grid;
+  justify-items:end;
+  gap:4px;
+  text-align:end;
+  overflow-wrap:anywhere;
+}
 .role-layout .role-operation-avatar {
   display:grid;place-items:center;flex-shrink:0;
   border-radius:10px;width:39px;height:39px;
@@ -140,6 +147,15 @@
   .role-layout .role-operation-select {align-items:stretch;}
   .role-layout .role-operation-select .btn {align-self:start;}
   .role-layout .role-operation-row {flex-wrap:wrap;align-items:flex-start;}
+  .role-layout .admin-integrations .role-operation-row {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+  }
+  .role-layout .admin-integration-details {
+    justify-items:start;
+    text-align:start;
+  }
 }
 @media(prefers-reduced-motion:reduce){
   .role-layout .role-operation-row,

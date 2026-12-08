@@ -44,6 +44,11 @@ export function VocabularyPanel({ data, onChange, onToast }: Props) {
 
   function createDeck() {
     try {
+      const added = addStarterVocabulary(cards, today).length - cards.length;
+      if (!added) {
+        onToast("All starter words are already in your collection.");
+        return;
+      }
       onChange((previous) => ({
         ...previous,
         vocabulary: addStarterVocabulary(previous.vocabulary ?? [], today),
@@ -51,7 +56,7 @@ export function VocabularyPanel({ data, onChange, onToast }: Props) {
       setView("due");
       setActiveId(null);
       setFlipped(false);
-      onToast("SAT starter vocabulary cards added.");
+      onToast(`Added ${added} SAT vocabulary cards. Cloud sync pending.`);
     } catch (error) {
       onToast((error as Error).message, true);
     }
@@ -83,7 +88,7 @@ export function VocabularyPanel({ data, onChange, onToast }: Props) {
       setView("due");
       setActiveId(card.id);
       setFlipped(false);
-      onToast("Vocabulary card saved.");
+      onToast("Vocabulary card updated. Cloud sync pending.");
     } catch (error) {
       onToast((error as Error).message, true);
     }
@@ -98,7 +103,7 @@ export function VocabularyPanel({ data, onChange, onToast }: Props) {
     }));
     setFlipped(false);
     setActiveId(null);
-    onToast(rating === "again" ? "Card kept in today's review." : "Next review scheduled.");
+    onToast(rating === "again" ? "Card kept in today's review. Cloud sync pending." : "Next review scheduled. Cloud sync pending.");
   }
 
   function removeCard(card: VocabularyCard) {
@@ -110,7 +115,7 @@ export function VocabularyPanel({ data, onChange, onToast }: Props) {
     }));
     setActiveId(null);
     setFlipped(false);
-    onToast("Vocabulary card removed.");
+    onToast("Vocabulary card removed. Cloud sync pending.");
   }
 
   return (

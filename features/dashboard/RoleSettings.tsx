@@ -17,7 +17,11 @@ export function RoleSettings({accountRole,accountName,onLogout,profileName,onPro
   const label=admin?"Administrator":accountRole==="instructor"?"Instructor":
     accountRole==="parent"?"Parent":"Learning center";
   return <div className={`dash-page dash-page--${accountRole}`}>
-    <DashboardHeader tone={admin?"admin":"instructor"}
+    {accountRole === "instructor" ? <header className="role-operation-header"><div>
+      <span className="role-operation-eyebrow">Instructor workspace</span>
+      <h2>Your workspace settings</h2>
+      <p>Edit your display name, review staff access, and manage your session.</p>
+    </div></header> : <DashboardHeader tone={admin?"admin":"instructor"}
       eyebrow={accountRole.toUpperCase()+" / ACCOUNT"}
       title="Your workspace settings"
       description="Edit the name on your account and manage your session."
@@ -26,8 +30,7 @@ export function RoleSettings({accountRole,accountName,onLogout,profileName,onPro
         <strong>{admin?<ShieldCheck size={36}/>:<GraduationCap size={36}/>}</strong>
         <p>{label}</p>
         <small>{accountName||"Your verified account"}</small>
-      </div>}/>
-    {accountRole==="instructor"&&<RequestAccessPanel/>}
+      </div>}/>}
     <div className="dash-grid">
       <DashboardPanel title="Account identity">
         <form onSubmit={onSaveProfile} style={{marginTop:20}}>
@@ -49,5 +52,6 @@ export function RoleSettings({accountRole,accountName,onLogout,profileName,onPro
         <button type="button" className="btn secondary" disabled={profileBusy} onClick={()=>void onLogout()} style={{marginTop:20}}><LogOut size={16}/> Sign out</button>
       </DashboardPanel>
     </div>
+    {accountRole==="instructor"&&<RequestAccessPanel/>}
   </div>;
 }

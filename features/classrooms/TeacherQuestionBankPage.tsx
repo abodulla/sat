@@ -1,25 +1,44 @@
 "use client";
-import {useState} from "react";
-import {LibraryBig} from "lucide-react";
-import {TeacherQuestionBank} from "./TeacherQuestionBank";
+import { ArrowRight } from "lucide-react";
+import { TeacherQuestionBank } from "./TeacherQuestionBank";
+import {
+  toggleBankSelection,
+  type BankSelection,
+} from "./useClassroomsController";
 
-/** Standalone original SAT item authoring, using existing private bank APIs. */
-export function TeacherQuestionBankPage({onToast}:{
-  onToast:(message:string,error?:boolean)=>void;
-}){
-  const [selectedIds,setSelectedIds]=useState<string[]>([]);
-  const onToggle=(id:string)=>setSelectedIds(current=>
-    current.includes(id)?current.filter(item=>item!==id):[...current,id].slice(0,40));
-  return <div className="role-operation-page">
-    <header className="role-operation-header">
-      <div><span className="role-operation-eyebrow">INSTRUCTOR / DIGITAL SAT</span>
-        <h2>Question Bank Builder</h2>
-        <p>Create, edit, organize, and publish original SAT questions for your classrooms.</p></div>
-      <LibraryBig size={30} aria-hidden="true"/>
-    </header>
-    <TeacherQuestionBank selectedIds={selectedIds} onToggle={onToggle} onToast={onToast}/>
-    {selectedIds.length>0&&<p className="role-operation-footnote">
-      {selectedIds.length} questions selected. Open an assignment composer in My Classrooms to publish work to students.
-    </p>}
-  </div>;
+export function TeacherQuestionBankPage({
+  onToast,
+  onAssign,
+  ...selection
+}: BankSelection & {
+  onToast: (message: string, error?: boolean) => void;
+  onAssign: () => void;
+}) {
+  return (
+    <div className="role-operation-page">
+      <header className="role-operation-header">
+        <div>
+          <span className="role-operation-eyebrow">Instructor workspace</span>
+          <h2>Question Bank Builder</h2>
+          <p>
+            Write SAT questions, save drafts, and choose published questions for
+            an assignment.
+          </p>
+        </div>
+      </header>
+      {selection.bankQuestionIds.length > 0 && (
+        <div className="bank-selection-bar">
+          <strong>{selection.bankQuestionIds.length} selected</strong>
+          <button className="btn primary" type="button" onClick={onAssign}>
+            Choose a classroom <ArrowRight size={16} />
+          </button>
+        </div>
+      )}
+      <TeacherQuestionBank
+        selectedIds={selection.bankQuestionIds}
+        onToggle={(id) => toggleBankSelection(selection, id)}
+        onToast={onToast}
+      />
+    </div>
+  );
 }

@@ -9,11 +9,13 @@ export type ClassroomSection =
   | "enrollment"
   | "question-bank"
   | "activities"
+  | "compose"
   | "gradebook"
   | "feedback"
   | "resources"
   | "analytics"
-  | "calendar";
+  | "calendar"
+  | "messages";
 export interface RoomSummary {
   id: string;
   name: string;
@@ -26,6 +28,7 @@ export interface RoomSummary {
   students: number;
   assignments: number;
   completed: number;
+  pendingRequests?: number;
   status?: "pending" | "approved";
 }
 export interface ActivitySummary {

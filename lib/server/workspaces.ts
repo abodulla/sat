@@ -1,13 +1,14 @@
 import "server-only";
 import { emptyData, type Data } from "../core";
 import { kvGet, kvSetNX, kvCompareAndSet } from "./storage";
-import { workspaceRevision } from "../domain/workspace-revisions";
+import { accountWorkspaceRevision, workspaceRevisionStatus } from "../domain/workspace-revisions";
 import { ApplicationError } from "./errors";
 import { archiveDailyWorkspace } from "./workspace-backups";
 import { examHistory } from "./exam-history";
 import { examCompletions } from "./exam-completions";
 import { mergeExamHistory } from "../domain/exam-history";
 import { pruneMockExamHistory } from "../domain/mock-exams";
+import { logServiceWarning } from "./service-monitoring";
 
 const key = (id:string) => `workspace:${id}`;
 async function archiveIfAvailable(userId:string, workspace:Data) {
@@ -16,7 +17,7 @@ async function archiveIfAvailable(userId:string, workspace:Data) {
   } catch {
     // A failed optional snapshot must never report a successful primary
     // workspace save as failed; Settings exposes actual archived dates.
-    console.warn("SAT Studio daily recovery snapshot unavailable.");
+    logServiceWarning("workspace-backup-write-failed");
   }
 }
 export async function getWorkspace(userId: string): Promise<Data> {
@@ -32,7 +33,19 @@ export async function getWorkspaceVersioned(userId: string) {
   // Learning services use getWorkspace; the browser loads history separately.
   const data = (await kvGet<Data>(key(userId))) ?? emptyData();
   await examHistory.archiveWorkspace(userId, data.mockExams ?? []);
-  return {data, revision:workspaceRevision(data)};
+  return {data, revision:accountWorkspaceRevision(userId, data)};
+}
+export function assertWorkspaceRevisionAccount(userId: string, revision: unknown): asserts revision is string {
+  switch (workspaceRevisionStatus(userId, revision)) {
+    case "valid":
+      return;
+    case "legacy":
+      throw new ApplicationError("This SAT Studio tab is outdated. Export unsaved work, then reload before saving.", 428);
+    case "different-account":
+      throw new ApplicationError("The signed-in account changed. Export unsaved work, then reopen the workspace for the correct account.", 409);
+    case "invalid":
+      throw new ApplicationError("Invalid workspace revision.", 400);
+  }
 }
 /** Public cloud writes always require a revision to prevent a stale device
  * from overwriting newer progress. Authenticated callers may not bypass CAS
@@ -41,15 +54,14 @@ export async function getWorkspaceVersioned(userId: string) {
 export async function saveWorkspaceVersioned(
   userId: string, workspace: Data, expectedRevision: string,
 ) {
-  if (!/^[a-f0-9]{64}$/.test(expectedRevision))
-    throw new ApplicationError("Invalid workspace revision.",400);
+  assertWorkspaceRevisionAccount(userId, expectedRevision);
   const prior = await kvGet<Data>(key(userId));
   const current = prior ?? emptyData();
   const persisted = workspace.mockExams
     ? { ...workspace, mockExams: pruneMockExamHistory(workspace.mockExams) }
     : workspace;
-  const currentRevision = workspaceRevision(current);
-  const nextRevision = workspaceRevision(persisted);
+  const currentRevision = accountWorkspaceRevision(userId, current);
+  const nextRevision = accountWorkspaceRevision(userId, persisted);
   if (currentRevision !== expectedRevision && currentRevision !== nextRevision)
     throw new ApplicationError(
       "Your workspace changed on another device. Download any unsaved data, then refresh before editing to avoid replacing newer work.",
@@ -74,5 +86,5 @@ export async function saveWorkspaceVersioned(
       409,
     );
   await archiveIfAvailable(userId,persisted);
-  return workspaceRevision(persisted);
+  return accountWorkspaceRevision(userId, persisted);
 }

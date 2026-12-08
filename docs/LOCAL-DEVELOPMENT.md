@@ -168,7 +168,7 @@ npm run test:local-auth
 This runner uses a disposable development project, private fixture accounts and
 its own local mailbox. It exercises registration, verification, resend, sign-in,
 and password reset without sending real email or modifying your existing local
-account store. Use Node.js 22 as configured in CI, or a compatible newer runtime.
+account store. Use Node.js 22.18 or later. CI uses Node.js 22.
 When Playwright and Chromium are available, it also checks the local signup and
 recovery screens. CI requires that browser coverage with:
 

@@ -1,4 +1,4 @@
-export type EmailPurpose = "verification" | "password-reset" | "invitation";
+export type EmailPurpose = "verification" | "password-reset" | "invitation" | "delivery-test";
 type EmailProvider = { apiKey: string; from: string; endpoint: string };
 export type EmailMessage = {
   to: string;
@@ -60,6 +60,7 @@ export async function deliverEmail(
         ...message,
         to: [message.to],
       }),
+      redirect: "error",
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });

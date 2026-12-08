@@ -2,21 +2,10 @@
 import { useEffect, useState } from "react";
 import {
   Activity,
-  ArrowRight,
-  BarChart3,
-  Building2,
-  CheckCircle2,
   Database,
-  FileSpreadsheet,
   KeyRound,
-  Layers,
-  LockKeyhole,
   RefreshCcw,
-  School,
-  ShieldAlert,
   ShieldCheck,
-  UserCheck,
-  Users,
 } from "lucide-react";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 import { AdminStaffRequestsPanel } from "./AdminStaffRequestsPanel";
@@ -30,7 +19,6 @@ import { AdminDatabaseReliabilityPanel } from "./AdminDatabaseReliabilityPanel";
 
 export type AdminScreen =
   | "approvals"
-  | "admin-approvals"
   | "roles"
   | "centers"
   | "classrooms"
@@ -77,9 +65,8 @@ type SecurityResponse = {
 };
 
 const TITLES: Record<AdminScreen, string> = {
-  approvals: "Instructor Approvals",
-  "admin-approvals": "Admin Approvals (Primary Admin Only)",
-  roles: "Role Management",
+  approvals: "Staff Approvals",
+  roles: "Role Permissions",
   centers: "Learning Center Management",
   classrooms: "Classroom Directory",
   content: "Content Governance",
@@ -92,7 +79,7 @@ const TITLES: Record<AdminScreen, string> = {
 };
 
 /** Operational pages use protected admin endpoints, never browser demo data. */
-export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
+export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen; accountId?: string | null }) {
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -100,7 +87,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
   const [security, setSecurity] = useState<SecurityResponse | null>(null);
 
   useEffect(() => {
-    if (screen === "approvals" || screen === "admin-approvals") return;
+    if (screen !== "activity" && screen !== "security") return;
     const controller = new AbortController();
     setLoading(true);
     setError("");
@@ -139,9 +126,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
           <h2>{TITLES[screen]}</h2>
           <p>
             {screen === "approvals"
-              ? "Review staff access requests. Approval requires an authorized administrator."
-              : screen === "admin-approvals"
-                ? "Only the designated primary administrator can grant or revoke administrator access."
+              ? "Review instructor requests. Only the primary administrator can also review requests for administrator access."
                 : screen === "activity"
                   ? "Review recent indexed-account permission changes, timestamps, and audit history."
                   : screen === "security"
@@ -153,17 +138,17 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
                         : screen === "classrooms"
                           ? "Audit platform classrooms, enrollment volumes, and course activity."
                           : screen === "content"
-                            ? "Review question bank integrity, licensing compliance, and SAT format adherence."
+                            ? "Inspect question-bank counts, validation results and source metadata."
                             : screen === "database"
                               ? "Check storage availability and response times."
                               : screen === "backups"
-                                ? "Review automated backup snapshots, integrity proofs, and recovery procedures."
+                                ? "Check workspace snapshot configuration and recovery readiness."
                                 : screen === "analytics"
-                                  ? "System-wide operational metrics, user distributions, and study session volume."
+                                  ? "Review indexed accounts and recent activity in the reporting sample."
                                   : "Check which services are configured."}
           </p>
         </div>
-        {screen !== "approvals" && screen !== "admin-approvals" && (
+        {(screen === "activity" || screen === "security") && (
           <button
             className="btn secondary"
             type="button"
@@ -177,29 +162,12 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
 
       {/* Staff Approvals screens */}
       {screen === "approvals" && <AdminStaffRequestsPanel />}
-      {screen === "admin-approvals" && (
-        <>
-          <div
-            className="card role-operation-notice"
-            style={{ marginBottom: 16 }}
-          >
-            <strong>Primary administrator controls</strong>
-            <p style={{ margin: "4px 0 0", fontSize: "0.88rem" }}>
-              Only the server-configured primary administrator
-              (SAT_PRIMARY_ADMIN_ACCOUNT_ID) can approve new administrators.
-              Secondary admins cannot elevate privileges.
-            </p>
-          </div>
-          <AdminStaffRequestsPanel />
-        </>
-      )}
-
-      {loading && (
+      {(screen === "activity" || screen === "security") && loading && (
         <p className="card role-operation-status" role="status">
           Loading verified records…
         </p>
       )}
-      {error && (
+      {(screen === "activity" || screen === "security") && error && (
         <p className="dash-warning" role="alert">
           {error}
         </p>
@@ -348,184 +316,16 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
         </>
       )}
 
-      {/* Role Management */}
-      {screen === "roles" && security && (
-        <section className="card" style={{ padding: 22 }}>
-          <h3
-            style={{
-              marginBottom: 8,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <UserCheck size={19} style={{ color: "var(--v2-accent)" }} />
-            Server Role Capabilities & Hierarchy
-          </h3>
-          <p
-            style={{
-              color: "var(--v2-muted)",
-              fontSize: "0.9rem",
-              marginBottom: 18,
-            }}
-          >
-            Access control is enforced on every API route via verified sessions.
-            Client-side navigation alone never authorizes access.
-          </p>
-          <div style={{ display: "grid", gap: 12 }}>
-            <div
-              style={{
-                padding: "12px 16px",
-                borderRadius: 10,
-                background: "var(--v2-subtle)",
-                border: "1px solid var(--v2-border)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: 4,
-                }}
-              >
-                <strong>Student</strong>
-                <span className="tag blue">Default Role</span>
-              </div>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: "0.88rem",
-                  color: "var(--v2-muted)",
-                }}
-              >
-                Personal SAT study progress, adaptive practice, mock exams,
-                mistake notebook, study planner, and joined classrooms.
-              </p>
-            </div>
-            <div
-              style={{
-                padding: "12px 16px",
-                borderRadius: 10,
-                background: "var(--v2-subtle)",
-                border: "1px solid var(--v2-border)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: 4,
-                }}
-              >
-                <strong>Instructor</strong>
-                <span className="tag amber">Requires Admin Approval</span>
-              </div>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: "0.88rem",
-                  color: "var(--v2-muted)",
-                }}
-              >
-                Manage owned classrooms, invite students, publish assignments
-                and quizzes, review submissions, and provide rubrics/feedback.
-              </p>
-            </div>
-            <div
-              style={{
-                padding: "12px 16px",
-                borderRadius: 10,
-                background: "var(--v2-subtle)",
-                border: "1px solid var(--v2-border)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: 4,
-                }}
-              >
-                <strong>Parent</strong>
-                <span className="tag">Consent Required</span>
-              </div>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: "0.88rem",
-                  color: "var(--v2-muted)",
-                }}
-              >
-                Aggregated study summary and calendar task counts for linked
-                students who gave in-app approval. Never accesses raw answers or
-                notes.
-              </p>
-            </div>
-            <div
-              style={{
-                padding: "12px 16px",
-                borderRadius: 10,
-                background: "var(--v2-subtle)",
-                border: "1px solid var(--v2-border)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: 4,
-                }}
-              >
-                <strong>Learning Center</strong>
-                <span className="tag">Teacher Approval Required</span>
-              </div>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: "0.88rem",
-                  color: "var(--v2-muted)",
-                }}
-              >
-                Aggregated classroom seat and activity summaries from consenting
-                instructors. Private student records are never exposed.
-              </p>
-            </div>
-            <div
-              style={{
-                padding: "12px 16px",
-                borderRadius: 10,
-                background: "var(--v2-subtle)",
-                border: "1px solid var(--v2-border)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: 4,
-                }}
-              >
-                <strong>Administrator</strong>
-                <span className="tag rose">Server Allowlisted</span>
-              </div>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: "0.88rem",
-                  color: "var(--v2-muted)",
-                }}
-              >
-                Platform management, staff approvals, user directory, system
-                security, and audit logs. Admin grants require primary admin
-                approval.
-              </p>
-            </div>
-          </div>
+      {screen === "roles" && (
+        <section className="card role-operation-security">
+          <h3>Access by role</h3>
+          <dl>
+            <div><dt>Student</dt><dd>Practice, track scores, join classrooms and choose what to share with a parent.</dd></div>
+            <div><dt>Instructor</dt><dd>Manage owned classrooms, publish coursework and grade submissions after staff approval.</dd></div>
+            <div><dt>Parent</dt><dd>View a connected learner’s shared progress. Assignment summaries require separate consent.</dd></div>
+            <div><dt>Learning center</dt><dd>View approved instructors’ classroom summaries. Each managed classroom needs its own approval.</dd></div>
+            <div><dt>Administrator</dt><dd>Manage accounts and instructor requests. Only the primary administrator can grant or revoke administrator access.</dd></div>
+          </dl>
         </section>
       )}
 
@@ -565,7 +365,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
       {screen === "content" && <AdminContentGovernancePanel />}
 
       {/* Database Reliability */}
-      {screen === "database" && <AdminDatabaseReliabilityPanel />}
+      {screen === "database" && <AdminDatabaseReliabilityPanel key={accountId} accountId={accountId} />}
 
       {/* Backup & Recovery */}
       {screen === "backups" && <AdminBackupRecoveryPanel />}
@@ -574,7 +374,7 @@ export function AdminOperationsPage({ screen }: { screen: AdminScreen }) {
       {screen === "analytics" && <AdminPlatformAnalyticsPanel />}
 
       {/* Integrations */}
-      {screen === "integrations" && <AdminIntegrationsPanel />}
+      {screen === "integrations" && <AdminIntegrationsPanel accountId={accountId} />}
 
     </div>
   );

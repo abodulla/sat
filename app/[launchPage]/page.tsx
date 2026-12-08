@@ -1,4 +1,8 @@
 import { notFound } from "next/navigation";
+import { ArrowRight, ClipboardCheck, CreditCard, LockKeyhole } from "lucide-react";
+import { PublicHeroVisual } from "@/components/molecules/PublicVisual";
+import styles from "@/components/molecules/PublicVisual.module.css";
+import { POLICY_ICONS, PUBLIC_HEROES } from "@/features/marketing/publicVisualContent";
 import { PublicWebsiteFooter } from "@/components/organisms/PublicWebsiteFooter";
 import { PublicWebsiteHeader } from "@/components/organisms/PublicWebsiteHeader";
 import {
@@ -33,18 +37,62 @@ export default async function Page({ params }: Props) {
       <a className="public-skip" href="#public-main">Skip to main content</a>
       <PublicWebsiteHeader activePath={`/${launchPage}`} />
       <main id="public-main" className="public-main" tabIndex={-1}>
-        <section className="public-detail-hero public-detail-hero--editorial">
-          <div className="public-detail-hero__copy">
-            <h1>{page.title}</h1>
-            <p>{page.intro}</p>
-          </div>
-        </section>
-        {page.sections.map(({ title, body }) => (
-          <section className="public-detail-section" key={title}>
-            <h2>{title}</h2>
-            <p>{body}</p>
+        <PublicHeroVisual title={page.title} lead={page.intro} {...PUBLIC_HEROES[launchPage]}
+          previewLabel={launchPage === "pricing" ? "Planned offers" : "Overview"}
+          actions={<a className="public-button public-button--outline public-button--large" href={launchPage === "pricing" ? "#planned-passes" : "#policy-contents"}>
+            {launchPage === "pricing" ? "Compare planned passes" : "Read full details"} <ArrowRight size={16} aria-hidden="true" />
+          </a>}
+        />
+        {launchPage === "pricing" ? (
+          <section className={styles.section} id="planned-passes" aria-labelledby="planned-passes-title">
+            <div className={styles.heading}><CreditCard size={24} aria-hidden="true" /><h2 id="planned-passes-title">Compare planned passes</h2></div>
+            <p className={styles.notice}><LockKeyhole size={18} aria-hidden="true" />Checkout is in testing. Live purchases are closed; the prices shown are planned offers.</p>
+            <div className={styles.grid}>
+              {page.sections.slice(0, 2).map(({ title, body }, index) => {
+                const [name, price] = title.split(" · ");
+                return <article className={styles.card + (index === 1 ? " " + styles.teal : "")} key={title}>
+                  <div className={styles.top}><span className={styles.icon}><CreditCard size={22} aria-hidden="true" /></span><span className={styles.kicker}>Prepaid · planned</span></div>
+                  <h3>{name}</h3>
+                  <div className={styles.price}>{price}</div>
+                  <div className={styles.panel + (index === 1 ? " " + styles.teal : "")}>
+                    <div className={styles.statGrid}>
+                      <div className={styles.stat}><strong>{index === 1 ? "3" : "1"}</strong><span>Written {index === 1 ? "reviews" : "review"}</span></div>
+                      <div className={styles.stat}><strong>{index === 1 ? "90" : "30"}</strong><span>Days</span></div>
+                    </div>
+                  </div>
+                  <p>{body}</p>
+                  <p className={styles.notice}><LockKeyhole size={16} aria-hidden="true" />Live purchases closed</p>
+                </article>;
+              })}
+            </div>
+            <section className={styles.section} aria-labelledby="review-includes-title">
+              <div className={styles.heading}><ClipboardCheck size={24} aria-hidden="true" /><h2 id="review-includes-title">{page.sections[2].title}</h2></div>
+              <div className={styles.card}>
+                <div className={styles.statGrid}>
+                  <div className={styles.stat}><strong>2</strong><span>Skills to focus on</span></div>
+                  <div className={styles.stat}><strong>7 days</strong><span>Practice plan</span></div>
+                </div>
+                <p>{page.sections[2].body}</p>
+              </div>
+            </section>
           </section>
-        ))}
+        ) : (
+          <div className={styles.policyLayout} id="policy-contents">
+            <nav className={styles.policyNav} aria-label="On this page">
+              <strong>On this page</strong>
+              {page.sections.map(({ title }, index) => <a key={title} href={`#policy-${index + 1}`}>{title}</a>)}
+            </nav>
+            <div className={styles.policyContent}>
+              {page.sections.map(({ title, body }, index) => {
+                const Icon = POLICY_ICONS[index % POLICY_ICONS.length];
+                return <section className={styles.policy} key={title} id={`policy-${index + 1}`} aria-labelledby={`policy-title-${index + 1}`}>
+                  <span className={styles.icon}><Icon size={20} aria-hidden="true" /></span>
+                  <div><h2 id={`policy-title-${index + 1}`}>{title}</h2><p>{body}</p></div>
+                </section>;
+              })}
+            </div>
+          </div>
+        )}
         <nav className="public-related" aria-label="Support">
           <a className="public-button public-button--outline" href="/help#contact-support">
             Help and support

@@ -51,7 +51,7 @@ export default async function Page({ params }: Props) {
             <div className={styles.grid}>
               {LAUNCH_PAGES.pricing.sections.slice(0, 2).map(({ title, body }, index) => {
                 const [name, price] = title.split(" · ");
-                return <article className={styles.card + (index === 1 ? " " + styles.teal : "")} key={title}>
+                return <article className={styles.card + (index === 1 ? " " + styles.teal : "")} data-platinum-surface="card" key={title}>
                   <div className={styles.top}><span className={styles.icon}><CreditCard size={22} aria-hidden="true" /></span><span className={styles.kicker}>Prepaid · planned</span></div>
                   <h3>{name}</h3>
                   <div className={styles.price}>{price}</div>
@@ -68,7 +68,7 @@ export default async function Page({ params }: Props) {
             </div>
             <section className={styles.section} aria-labelledby="review-includes-title">
               <div className={styles.heading}><ClipboardCheck size={24} aria-hidden="true" /><h2 id="review-includes-title">{LAUNCH_PAGES.pricing.sections[2].title}</h2></div>
-              <div className={styles.card}>
+              <div className={styles.card} data-platinum-surface="card">
                 <div className={styles.statGrid}>
                   <div className={styles.stat}><strong>2</strong><span>Skills to focus on</span></div>
                   <div className={styles.stat}><strong>7 days</strong><span>Practice plan</span></div>
@@ -79,14 +79,14 @@ export default async function Page({ params }: Props) {
           </section>
         ) : (
           <div className={styles.policyLayout} id="policy-contents">
-            <nav className={styles.policyNav} aria-label="On this page">
+            <nav className={styles.policyNav} data-platinum-surface="card" aria-label="On this page">
               <strong>On this page</strong>
               {page.sections.map(({ title }, index) => <a key={title} href={`#policy-${index + 1}`}>{title}</a>)}
             </nav>
             <div className={styles.policyContent}>
               {page.sections.map(({ title, body }, index) => {
                 const Icon = POLICY_ICONS[index % POLICY_ICONS.length];
-                return <section className={styles.policy} key={title} id={`policy-${index + 1}`} aria-labelledby={`policy-title-${index + 1}`}>
+                return <section className={styles.policy} data-platinum-surface="card" key={title} id={`policy-${index + 1}`} aria-labelledby={`policy-title-${index + 1}`}>
                   <span className={styles.icon}><Icon size={20} aria-hidden="true" /></span>
                   <div><h2 id={`policy-title-${index + 1}`}>{title}</h2><p>{body}</p></div>
                 </section>;

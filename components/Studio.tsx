@@ -1,6 +1,7 @@
 "use client";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
-import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
+import { StudioError } from "@/components/atoms/StudioStatus";
+import { PlatinumPageLoader } from "@/components/atoms/PlatinumPageLoader";
 import { Toast } from "@/components/ui/StudioUI";
 import { WorkspaceSidebar } from "@/components/organisms/WorkspaceSidebar";
 import { WorkspaceTopbar } from "@/components/organisms/WorkspaceTopbar";
@@ -37,15 +38,7 @@ export default function Studio() {
   }, [controller.setMobileOpen]);
 
   if (mode === "loading")
-    return (
-      <main className="studio-entry">
-        <div className="studio-entry__card">
-          <HybridBrand />
-          <h1>Opening SAT Studio</h1>
-          <StudioLoading>Preparing your workspace…</StudioLoading>
-        </div>
-      </main>
-    );
+    return <PlatinumPageLoader message="Preparing your workspace…" />;
   if (mode === "unavailable") {
     return (
       <main className="studio-entry">
@@ -94,7 +87,7 @@ export default function Studio() {
   return (
     <>
       {controller.logoutBusy && (
-        <main className="studio-entry"><StudioLoading>Signing out…</StudioLoading></main>
+        <PlatinumPageLoader message="Signing out…" />
       )}
       <div
         inert={controller.logoutBusy}

@@ -35,6 +35,8 @@ let failNextExamWrite = false;
 let failNextExamHistoryWrite = false;
 const fixture = createServer(async (req, res) => {
   try {
+    // A large workspace CAS request can split a UTF-8 character across chunks.
+    req.setEncoding("utf8");
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const commandArgs = JSON.parse(raw);

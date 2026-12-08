@@ -1,6 +1,6 @@
 /*
  * Shared editorial pages and public navigation.
- * Works with the existing Midnight Navy public-landing tokens.
+ * Uses the shared Platinum public-landing tokens.
  */
 .public-header .public-desktop-nav {
   display: flex;
@@ -23,13 +23,13 @@
 .public-mobile-navigation { display: none; }
 
 .public-button--preview {
-  border: 1px solid #a2b4ff;
-  background: #edf1ff;
-  color: #344fd2;
+  border: 1px solid var(--studio-border);
+  background: var(--platinum-wash-alt);
+  color: var(--studio-ink);
 }
 
 .public-button--preview:hover {
-  background: #e2e9ff;
+  background: var(--studio-selection);
 }
 
 @media (max-width: 720px) {
@@ -38,7 +38,7 @@
   }
   .public-mobile-preview-link {
     color: var(--public-blue);
-    background: #edf1ff;
+    background: var(--platinum-wash-alt);
     font-weight: 850;
   }
 }
@@ -69,7 +69,7 @@
   background: var(--public-surface);
   border: 1px solid var(--public-line);
   border-radius: 14px;
-  box-shadow: 0 18px 45px rgba(25, 40, 80, .14);
+  box-shadow: var(--platinum-elevation);
   z-index: 20;
 }
 
@@ -79,7 +79,7 @@
   border-radius: 8px;
 }
 
-.public-mobile-navigation nav a:hover { background: #edf2ff; }
+.public-mobile-navigation nav a:hover { background: var(--studio-selection); }
 
 .public-footer {
   flex-wrap: wrap;
@@ -137,7 +137,7 @@
   padding: 14px 16px;
   border: 1px solid var(--public-line);
   border-radius: 11px;
-  background: #f8faff;
+  background: var(--studio-subtle);
 }
 
 .public-about-spotlight__principles strong,
@@ -179,18 +179,18 @@
 }
 
 .public-detail-hero__aside {
-  background: linear-gradient(145deg, #263b65, #172e58);
-  color: #fff;
+  background: linear-gradient(145deg, var(--studio-surface), var(--platinum-wash-alt));
+  color: var(--studio-ink);
   border-radius: 19px;
   padding: 28px;
-  box-shadow: 0 20px 45px rgba(31, 50, 92, .13);
+  box-shadow: var(--platinum-elevation);
   display: grid;
   gap: 17px;
 }
 
 .public-detail-hero__aside > span {
   letter-spacing: 1.8px;
-  color: #bbcbfa;
+  color: var(--studio-muted);
   font-size: 10px;
   font-weight: 850;
 }
@@ -199,11 +199,11 @@
   display: grid;
   gap: 6px;
   padding-top: 16px;
-  border-top: 1px solid rgba(255,255,255,.18);
+  border-top: 1px solid var(--studio-border);
 }
 
 .public-detail-fact small {
-  color: #bed0ec;
+  color: var(--studio-muted);
   font-size: 12px;
 }
 
@@ -214,8 +214,8 @@
 
 .public-detail-summary {
   padding: 32px 34px;
-  background: #eaf0ff;
-  border: 1px solid #dfe7fa;
+  background: var(--platinum-wash-alt);
+  border: 1px solid var(--studio-border);
   border-radius: 19px;
   scroll-margin-top: 110px;
 }
@@ -227,7 +227,7 @@
 }
 
 .public-detail-summary p {
-  color: #4a5d7c;
+  color: var(--studio-muted);
   max-width: 95ch;
   font-size: 14px;
   line-height: 1.85;
@@ -248,13 +248,13 @@
 }
 
 .public-page-index a {
-  border: 1px solid #dbe3f0;
+  border: 1px solid var(--studio-border);
   border-radius: 999px;
   padding: 8px 12px;
   font-size: 11px;
-  color: #536483;
+  color: var(--studio-muted);
   font-weight: 720;
-  background: #fff;
+  background: var(--studio-surface);
 }
 
 .public-page-index a:hover {
@@ -304,8 +304,8 @@
   padding: 5px 10px;
   font-size: 10px;
   font-weight: 800;
-  color: #4f64cf;
-  background: #edf0ff;
+  color: var(--studio-accent);
+  background: var(--platinum-wash);
   border-radius: 999px;
 }
 
@@ -363,7 +363,7 @@
 }
 
 .public-faq-list details[open] summary {
-  background: #f8faff;
+  background: var(--studio-subtle);
 }
 
 .public-faq-list details p {
@@ -378,11 +378,11 @@
   align-items: flex-start;
   gap: 15px;
   border-radius: 14px;
-  background: #eaf0ff;
-  border: 1px solid #d6e2fa;
+  background: var(--platinum-wash-alt);
+  border: 1px solid var(--studio-border);
   padding: 20px 23px;
   margin-bottom: 54px;
-  color: #314d79;
+  color: var(--studio-ink);
 }
 
 .public-detail-note svg { flex: none; }

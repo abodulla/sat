@@ -1,3 +1,4 @@
+import type { Data } from "../../domain/types.ts";
 import type { Account } from "./accounts.ts";
 import type { KeyValueStore } from "../storage/types.ts";
 
@@ -36,9 +37,12 @@ export async function persistRegistration(
   store: RegistrationStore,
   emailKey: string,
   account: Account,
+  initialWorkspace?: Data,
 ): Promise<boolean> {
   if ((await store.get<string>(emailKey)) !== null) return false;
   if (!(await createOrConfirm(store, "user:" + account.id, account)))
     throw new Error("The private account record could not be created safely.");
+  if (initialWorkspace && !(await createOrConfirm(store, "workspace:" + account.id, initialWorkspace)))
+    throw new Error("The initial study workspace could not be created safely.");
   return createOrConfirm(store, emailKey, account.id);
 }

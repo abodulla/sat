@@ -1,3 +1,4 @@
+import {DEMO_SAT_FORM} from "../lib/domain/demo-sat-form.ts";
 import {validCuratedSatForm,normalizePublishedSatAttempt} from "../lib/domain/published-sat-forms.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -478,4 +479,23 @@ test("published forms require complete rights-reviewed unique ordered SAT module
   assert.equal(restored?.publishedForm?.moduleIndex,3);
   assert.equal(restored?.publishedForm?.form.id,"fixture");
   assert.equal(normalizePublishedSatAttempt({form,moduleIndex:4}),null);
+});
+
+
+test("demo uses 98 unique original questions, six numeric items per Math module and preserves its label",()=>{
+  const choices=JSON.parse(readFileSync(new URL("../lib/content/sat-questions.json",import.meta.url),"utf8"));
+  const numeric=JSON.parse(readFileSync(new URL("../lib/content/sat-numeric.json",import.meta.url),"utf8"));
+  assert.equal(validCuratedSatForm(DEMO_SAT_FORM,choices,numeric),true);
+  assert.deepEqual(DEMO_SAT_FORM.questionSets.map(set=>set.length),[27,27,22,22]);
+  assert.equal(new Set(DEMO_SAT_FORM.questionSets.flat()).size,98);
+  const originals=new Set([...choices,...numeric].filter(q=>q.rights==="original").map(q=>q.id));
+  assert.ok(DEMO_SAT_FORM.questionSets.flat().every(id=>originals.has(id)));
+  const numbers=new Set(numeric.map(q=>q.id));
+  assert.deepEqual(DEMO_SAT_FORM.questionSets.map(set=>set.filter(id=>numbers.has(id)).length),[0,0,6,6]);
+  const attempt=normalizePublishedSatAttempt({form:DEMO_SAT_FORM,moduleIndex:3});
+  assert.equal(attempt?.form.demo,true);
+  assert.equal(attempt?.moduleIndex,3);
+  const module=gradeExamModule(choices,[...DEMO_SAT_FORM.questionSets[3]],{},0,60,false,"sat-practice",numeric,3);
+  const result=completeExam("demo-test","2026-12-08T00:00:00Z","2026-12-08T00:01:00Z",[module],"sat-practice",attempt!);
+  assert.equal(normalizeExamData({mockExams:[result]}).mockExams?.[0].publishedForm?.form.demo,true);
 });

@@ -27,6 +27,7 @@ import type { Data, ReviewItem } from "@/lib/core";
 import { adaptivePracticeRoute, examModules, SAT_BREAK_SECONDS } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
 import { ExamSessionHeader } from "./ExamSessionHeader";
+import { ExamBreakScreen } from "./ExamBreakScreen";
 import { ExamResultsOverview,type StudentNextPage } from "./ExamResultsOverview";
 import { ExamMathToolbox, type ExamToolTab } from "./ExamMathToolbox";
 import { ExamLaunchPanel } from "./ExamLaunchPanel";
@@ -276,8 +277,9 @@ export function MockExamsPanel(props: Props) {
     );
   if (data.activeExam || (exam && !exam.result))
     return (
-      <div className="exam-session-v3">
+      <div className={`exam-session-v3${!module&&exam?.breakUntil?" exam-session-v3--break":""}`}>
         <ExamSessionHeader
+          breakActive={Boolean(!module&&exam?.breakUntil)}
           section={module?.section ?? null}
           title={module?.title??"Resume practice"}
           moduleIndex={exam?.publishedForm?.moduleIndex??exam?.moduleIndex??0}
@@ -339,34 +341,8 @@ export function MockExamsPanel(props: Props) {
           </section>
         )}
         {!module && exam?.breakUntil ? (
-          <section className="card exam-question" aria-label="Scheduled exam break">
-            <span className="tag lime">READING & WRITING COMPLETE</span>
-            <h3>10-minute break before Math</h3>
-            <p className="muted">
-              Your Reading & Writing modules are submitted. Math questions are
-              locked during the break. Your 35-minute Math timer will begin
-              only after you choose Continue to Math.
-            </p>
-            <strong className="exam-time" aria-label="Break remaining">
-              <Clock3 size={18} />
-              {clock(breakRemaining)}
-            </strong>
-            <div className="exam-question-actions">
-              <button
-                className="btn primary"
-                disabled={busy || breakRemaining > 0}
-                onClick={() => void controller.resumeAfterBreak()}
-              >
-                <Play size={16} />
-                {busy ? "Starting Math…" : "Continue to Math"}
-              </button>
-            </div>
-            <Note>
-              {breakRemaining > 0
-                ? "The break is enforced by the server. You can safely reload this page."
-                : "The break is complete. Continue when you are ready; your Math clock has not started yet."}
-            </Note>
-          </section>
+          <ExamBreakScreen remaining={breakRemaining} busy={busy}
+            onContinue={()=>void controller.resumeAfterBreak()}/>
         ) : !module ? (
           <section className="card">
             <p>

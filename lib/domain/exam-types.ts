@@ -9,6 +9,8 @@ export interface PublishedSatForm {
   examDate: string;
   region: "International" | "US";
   formCode: string;
+  /** Temporary original-content test form, not an official SAT release. */
+  demo?: true;
 }
 export interface PublishedSatAttempt {
   form: PublishedSatForm;

@@ -23,12 +23,13 @@ export function normalizePublishedSatAttempt(value:unknown):PublishedSatAttempt|
   const form=input.form as Record<string,unknown>;
   if(!validId(form.id)||!validLabel(form.title,160)||!validDate(form.examDate)||
     (form.region!=="International"&&form.region!=="US")||!validLabel(form.formCode,40)||
+    (form.demo!==undefined&&form.demo!==true)||
     (input.moduleIndex!==undefined&&!isSatFormModuleIndex(input.moduleIndex)))return null;
-  return {form:{id:form.id,title:form.title,examDate:form.examDate,region:form.region,formCode:form.formCode},
+  return {form:{id:form.id,title:form.title,examDate:form.examDate,region:form.region,formCode:form.formCode,...(form.demo===true?{demo:true as const}:{})},
     ...(isSatFormModuleIndex(input.moduleIndex)?{moduleIndex:input.moduleIndex}:{})};
 }
 export function publicSatForm(form:CuratedSatForm):PublishedSatForm{
-  return {id:form.id,title:form.title,examDate:form.examDate,region:form.region,formCode:form.formCode};
+  return {id:form.id,title:form.title,examDate:form.examDate,region:form.region,formCode:form.formCode,...(form.demo?{demo:true as const}:{})};
 }
 /** An incomplete, duplicate, future-dated, unapproved, or unavailable form never becomes launchable. */
 export function validCuratedSatForm(
@@ -37,7 +38,7 @@ export function validCuratedSatForm(
   numeric:readonly {id:string}[],
   today=new Date().toISOString().slice(0,10),
 ):boolean{
-  if(!normalizePublishedSatAttempt({form})||form.examDate>today||!form.rightsReview.trim()||
+  if(!normalizePublishedSatAttempt({form})||(!form.demo&&form.examDate>today)||!form.rightsReview.trim()||
     form.questionSets.length!==4)return false;
   const byId=new Map(choices.map(q=>[q.id,q.section]));
   const numericIds=new Set(numeric.map(q=>q.id));

@@ -47,7 +47,7 @@ export function LatestSatForms({onStart}:Props){
       {forms.map(form=><article className="card latest-sat-form-card" key={form.id}>
         <div className="latest-sat-form-icon"><FileText size={25} aria-hidden="true"/></div>
         <h4>{form.title}</h4>
-        <p>{new Date(form.examDate+"T00:00:00Z").toLocaleDateString("en-US",{month:"long",year:"numeric",timeZone:"UTC"})} · {form.region} · {form.formCode}</p>
+        <p>{form.demo?"Demo for testing · Original SAT Studio questions":`${new Date(form.examDate+"T00:00:00Z").toLocaleDateString("en-US",{month:"long",year:"numeric",timeZone:"UTC"})} · ${form.region} · ${form.formCode}`}</p>
         <small>98 questions · 134 minutes</small>
         <button className="btn secondary" type="button" onClick={event=>{launchButton.current=event.currentTarget;setSelected(form);}}>Open exam <ChevronRight size={16} aria-hidden="true"/></button>
       </article>)}
@@ -56,7 +56,7 @@ export function LatestSatForms({onStart}:Props){
       onCancel={event=>{event.preventDefault();close();}} onClick={event=>{if(event.target===event.currentTarget)close();}}>
       <div className="sat-form-dialog__body">
         <header className="sat-form-dialog__header">
-          <div><h2 id="sat-form-title">{selected.title}</h2><p>98 questions · 134 minutes</p></div>
+          <div><h2 id="sat-form-title">{selected.title}</h2><p>98 questions · 134 minutes</p>{selected.demo&&<p>Demo exam — original practice questions, not a released SAT.</p>}</div>
           <button className="sat-form-close" type="button" onClick={close} aria-label="Close exam options"><X size={20} aria-hidden="true"/></button>
         </header>
         <article className="sat-form-full">

@@ -1034,8 +1034,9 @@ export async function runSatBrowserAcceptance({
 
     // Enter the independent SAT workspace before starting a full-length exam.
     await openDigitalSatExams(student);
-    await student.getByRole("button",{name:"Open practice tests",exact:true}).click();
-    await student.getByRole("button", { name: "Start 98-question practice" }).click();
+    await student.getByRole("button",{name:"Browse latest SAT exams",exact:true}).click();
+    await student.locator(".latest-sat-form-card").filter({hasText:"SAT Studio Demo · Form A"}).getByRole("button",{name:"Open exam",exact:true}).click();
+    await student.getByRole("dialog",{name:"SAT Studio Demo · Form A"}).getByRole("button",{name:"Start Full Exam",exact:true}).click();
     await student.getByRole("heading",{name:"Before you begin",exact:true}).waitFor();
     await student.getByText("Allow 144 minutes for timed work and the scheduled break.", { exact: false }).waitFor();
     await student.getByRole("button",{name:"Continue to directions",exact:true}).click();
@@ -1541,7 +1542,13 @@ export async function runSatBrowserAcceptance({
     assert.equal((await confirmedSubmit).status(),200,
       "Explicit confirmation must submit the SAT module to the server.");
     await student.getByRole("region",{name:"Scheduled exam break"}).waitFor({timeout:20000});
-    await student.getByRole("heading",{name:"10-minute break before Math"}).waitFor();
+    const breakScreen=student.getByRole("region",{name:"Scheduled exam break"});
+    await breakScreen.getByRole("heading",{name:"10-minute break before Math"}).waitFor();
+    await breakScreen.getByRole("timer",{name:"Break remaining"}).waitFor();
+    assert.equal(await breakScreen.getByRole("button",{name:"Continue to Math",exact:true}).isDisabled(),true);
+    assert.equal(await student.locator(".exam-session-clock").count(),0,"Break uses only one timer");
+    assert.equal(await student.locator(".exam-question").count(),0,"No question surface during the break");
+    await breakScreen.getByRole("heading",{name:"Math · Module 1",exact:true}).waitFor();
 
     // Expire only the isolated test fixture's break, then exercise both
     // full-length Math modules and the numeric-entry controls in Chromium.
@@ -1560,6 +1567,7 @@ export async function runSatBrowserAcceptance({
     // Resolve its protected copy before testing later persisted study actions.
     await resolveProtectedCloudCopy(student);
     await student.getByRole("region",{name:"Scheduled exam break"}).waitFor();
+    await student.getByRole("heading",{name:"Your break is complete",exact:true}).waitFor();
     await student.getByRole("button",{name:"Continue to Math",exact:true}).click();
 
     const readActiveMathModule=async()=>student.evaluate(async()=>{

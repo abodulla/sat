@@ -3041,11 +3041,39 @@ try {
 
   // SAT-length attempts enforce a distinct break between R&W and Math.
   // The fixture moves the break clock, rather than making tests wait 10 minutes.
+  const forms=await request("/api/exams/forms",{user:"student"});
+  const demo=forms.forms.find(form=>form.id==="studio-demo-form-a");
+  assert.equal(demo?.demo,true);
+  assert.ok(!("questionSets" in demo)&&!("rightsReview" in demo),"Only form metadata is public");
+  await request("/api/exams/forms",{status:401});
+  await request("/api/exams/forms",{user:"teacher",status:403});
+  await request("/api/exams",{method:"POST",user:"student",status:404,
+    body:{action:"start",format:"sat-practice",formId:"not-published"}});
+  await request("/api/exams",{method:"POST",user:"student",status:400,
+    body:{action:"start",format:"sat-practice",formId:demo.id,formModuleIndex:4}});
   const full = await request("/api/exams", {
     method: "POST", user: "student", status: 201,
     body: { action: "start", format: "sat-practice" },
   });
   const fullKey = `sat-studio:next:v2:mock-exam:${full.exam.id}`;
+  const standalone=await request("/api/exams",{method:"POST",user:"student",status:201,
+    body:{action:"start",format:"sat-practice",formId:demo.id,formModuleIndex:3}});
+  assert.equal(standalone.exam.totalModules,1);
+  assert.equal(standalone.exam.module.title,"Math · Module 2");
+  assert.equal(standalone.exam.module.questions.length,22);
+  assert.equal(standalone.exam.module.questions.filter(q=>q.answerType==="numeric").length,6);
+  const moduleResponse=await fetch(base+"/api/exams/"+standalone.exam.id,{
+    method:"POST",headers:{"content-type":"application/json","x-sat-request":"1",origin:base,
+      "x-exam-token":standalone.accessToken,cookie:cookieJars.get("student")},
+    body:JSON.stringify({action:"submit",moduleIndex:0,answers:[]}),
+  });
+  assert.equal(moduleResponse.status,200);
+  const moduleResult=await moduleResponse.json();
+  assert.equal(moduleResult.result.total,22);
+  assert.equal(moduleResult.result.modules.length,1);
+  assert.equal(moduleResult.result.publishedForm.form.demo,true);
+  assert.equal(moduleResult.result.publishedForm.moduleIndex,3);
+  assert.equal(moduleResult.breakUntil,undefined);
   const fullCall = async (method, action, expectedStatus = 200) => {
     const response = await fetch(`${base}/api/exams/${full.exam.id}`, {
       method,

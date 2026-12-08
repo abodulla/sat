@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowRight, Menu } from "lucide-react";
 import { useRef } from "react";
 import { PublicThemeToggle } from "./PublicThemeToggle";
@@ -20,17 +21,17 @@ export function PublicWebsiteHeader({
 }: PublicWebsiteHeaderProps) {
   const summary = useRef<HTMLElement>(null);
   const navigation = PUBLIC_NAVIGATION.map(({ href, label }) => (
-    <a key={href} href={href} aria-current={activePath === href ? "page" : undefined}>
+    <Link key={href} href={href} aria-current={activePath === href ? "page" : undefined} onClick={()=>{const details=summary.current?.parentElement;if(details instanceof HTMLDetailsElement) details.open=false;}}>
       {label}
-    </a>
+    </Link>
   ));
 
   return (
     <header className="public-header">
       <div className="public-header__inner">
-        <a href="/" className="public-home-link">
+        <Link href="/" className="public-home-link">
           <HybridBrand />
-        </a>
+        </Link>
         <nav className="public-desktop-nav" aria-label="Public website">
           {navigation}
         </nav>

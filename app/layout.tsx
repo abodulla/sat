@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicSeoOrigin } from "@/features/marketing/seo";
 import "./design-tokens.css";
 import "./globals.css";
 import "./academy.css";
@@ -36,10 +37,10 @@ import "@/features/studio/studio-design.css";
 import "@/features/classrooms/teaching-workspace.css";
 
 export const metadata: Metadata = {
-  title: "SAT Studio | Digital SAT Practice and Study Planning",
-  description:
-    "Prepare for the Digital SAT with Reading & Writing and Math practice, focused exam sessions, mistake review, and evidence-based study planning.",
   applicationName: "SAT Studio",
+  robots: publicSeoOrigin()
+    ? { index: true, follow: true }
+    : { index: false, follow: false },
 };
 
 export default function RootLayout({

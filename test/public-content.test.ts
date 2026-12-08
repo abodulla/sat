@@ -6,6 +6,7 @@ import {
   isPublicPageKey,
 } from "../features/marketing/publicContent.ts";
 import { PUBLIC_NAVIGATION } from "../features/marketing/navigation.ts";
+import { publicSeoOrigin } from "../features/marketing/seo.ts";
 import { HELP_TOPICS } from "../features/help/helpContent.ts";
 
 test("the public navigation includes every information route and Help", () => {
@@ -66,4 +67,27 @@ test("Help has stable topic anchors and covers account recovery and approvals", 
   assert.ok(HELP_TOPICS.some(({ id }) => id === "accounts"));
   assert.ok(HELP_TOPICS.some(({ id }) => id === "classrooms"));
   assert.ok(HELP_TOPICS.every(({ guides }) => guides.length > 0));
+});
+
+test("search indexing requires a production HTTPS origin", () => {
+  const production = {
+    NODE_ENV: "production",
+    VERCEL_ENV: "production",
+    SAT_PUBLIC_BASE_URL: "https://sat.example/",
+  } as const;
+  assert.equal(publicSeoOrigin(production)?.origin, "https://sat.example");
+  assert.equal(publicSeoOrigin({ ...production, VERCEL_ENV: "preview" }), undefined);
+  assert.equal(publicSeoOrigin({ ...production, SAT_STAGING: "1" }), undefined);
+  assert.equal(publicSeoOrigin({ ...production, NODE_ENV: "development" }), undefined);
+
+  for (const url of [
+    "",
+    "http://sat.example",
+    "https://sat.example/practice",
+    "https://sat.example/?preview=1",
+    "https://sat.example/#home",
+    "https://user:pass@sat.example",
+  ]) {
+    assert.equal(publicSeoOrigin({ ...production, SAT_PUBLIC_BASE_URL: url }), undefined);
+  }
 });

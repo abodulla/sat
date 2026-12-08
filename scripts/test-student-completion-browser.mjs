@@ -794,6 +794,12 @@ export async function runStudentCompletionBrowser({
       await passage.evaluate((element) => getComputedStyle(element).whiteSpace),
       "pre-wrap",
     );
+    assert.equal(await notebook.getByRole("article").count(),1,"Only one completed mistake should render.");
+    await result.getByRole("button",{name:"Explain this mistake",exact:true}).click();
+    await result.getByRole("region",{name:"Mistake explanation",exact:true}).waitFor();
+    await result.getByRole("button",{name:"Hide explanation",exact:true}).click();
+    assert.equal(await result.getByRole("region",{name:"Mistake explanation",exact:true}).count(),0);
+    assert.equal(await result.getByRole("button",{name:"Next mistake",exact:true}).isDisabled(),true);
     await screenshot(history, "student-mistake-passage");
     await history.setViewportSize({ width: 390, height: 844 });
     assert.ok(
@@ -804,6 +810,17 @@ export async function runStudentCompletionBrowser({
     );
     await screenshot(history, "student-mistake-mobile");
     await history.setViewportSize({ width: 1440, height: 1000 });
+    await history.getByRole("button",{name:"Mastery & recovery",exact:true}).click();
+    const recovery=history.getByRole("region",{name:"Mistake-to-Mastery practice verification",exact:true});
+    await recovery.waitFor();
+    assert.ok(await recovery.locator(".mastery-topic").count()>0);
+    await recovery.getByRole("button",{name:"Verified",exact:true}).click();
+    assert.equal(await recovery.locator('.mastery-topic[data-verified="false"]').count(),0);
+    await recovery.getByRole("button",{name:"In recovery",exact:true}).click();
+    assert.ok(await recovery.locator('.mastery-topic[data-verified="false"]').count()>0);
+    await recovery.getByRole("button",{name:"Start fresh-question recovery",exact:true}).first().click();
+    await history.getByRole("heading",{name:"Choose your next practice set",exact:true}).waitFor();
+    await history.getByText("New-question review",{exact:true}).waitFor();
     await navigate(history, "PERSONAL", "Profile & Settings");
     assert.equal(await history.getByRole("button", { name: "Export JSON backup", exact: true }).count(), 0);
     const saved = await api(historyCookie, "/api/workspace");

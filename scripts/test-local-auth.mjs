@@ -746,18 +746,62 @@ async function run() {
       await page.emulateMedia({reducedMotion:"no-preference"});
       await snap(page,"platinum-auth-signup-dark-mobile");
       await page.setViewportSize(authViewport);
-      for(const role of ["Instructor","Parent","Learning center","Student"]){
+      const stepbar=auth.getByRole("navigation",{name:"Account creation progress"});
+      assert.equal(await stepbar.evaluate(node=>node.previousElementSibling?.classList.contains("platinum-auth-header")),true);
+      assert.ok(await stepbar.evaluate(node=>Math.abs(node.getBoundingClientRect().width-node.parentElement.getBoundingClientRect().width)<=1),"Stepper must span the full page.");
+      for(const [role,profileLabel,guide] of [
+        ["Instructor","Your name","Prepare your teaching workspace."],
+        ["Parent","Your name","Connect with your learner."],
+        ["Learning center","Learning center name","Set up your learning center."],
+      ]){
         const option=card.getByRole("button",{name:new RegExp("^"+role+"(?:\\s|$)")});
         await option.click();
         assert.equal(await option.getAttribute("aria-pressed"),"true");
+        assert.equal(await stepbar.locator("li").count(),4);
+        assert.equal(await stepbar.locator('li[data-state="upcoming"] button:disabled').count(),3);
+        await card.getByRole("button",{name:"Continue",exact:true}).click();
+        await card.getByLabel(profileLabel,{exact:true}).fill("Local Browser Learner");
+        await card.getByLabel("Email address",{exact:true}).fill(uiEmail);
+        await card.getByRole("button",{name:"Continue",exact:true}).click();
+        await card.getByRole("heading",{name:guide,exact:true}).waitFor();
+        assert.equal(await card.getByLabel("Target SAT score",{exact:true}).count(),0);
+        await card.getByRole("button",{name:"Continue",exact:true}).click();
+        await card.getByRole("heading",{name:guide,exact:true}).waitFor();
+        await card.getByRole("checkbox").check();
+        await card.getByRole("button",{name:"Continue",exact:true}).click();
+        await card.getByRole("heading",{name:"Secure your account.",exact:true}).waitFor();
+        await stepbar.getByRole("button",{name:"Return to step 1: Account type",exact:true}).click();
+        assert.equal(await card.locator(".platinum-registration-panel").getAttribute("data-direction"),"backward");
       }
-      await page.getByRole("button", { name: "Continue", exact: true }).click();
-      assert.match(await card.locator("[aria-current=step]").innerText(),/2\s+Profile details/);
-      await page
-        .getByLabel("Your name", { exact: true })
-        .fill("Local Browser Learner");
-      await page.getByLabel("Email address", { exact: true }).fill(uiEmail);
-      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await card.getByRole("button",{name:/^Student(?:\s|$)/}).click();
+      assert.equal(await stepbar.locator("li").count(),5);
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      assert.match(await stepbar.locator("[aria-current=step]").innerText(),/Personal details/);
+      await card.getByLabel("Your name",{exact:true}).fill("");
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      assert.equal(await stepbar.getAttribute("data-step"),"2");
+      await card.getByLabel("Your name",{exact:true}).fill("Local Browser Learner");
+      await card.getByLabel("Email address",{exact:true}).fill(uiEmail);
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      assert.equal(await card.locator(".platinum-registration-panel").getAttribute("data-direction"),"forward");
+      await card.getByLabel("Target SAT score",{exact:true}).fill("1350");
+      await card.getByRole("button",{name:"Previous",exact:true}).click();
+      assert.equal(await card.getByLabel("Your name",{exact:true}).inputValue(),"Local Browser Learner");
+      assert.equal(await card.getByLabel("Email address",{exact:true}).inputValue(),uiEmail);
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      assert.equal(await card.getByLabel("Target SAT score",{exact:true}).inputValue(),"1350");
+      await card.getByLabel("Planned SAT date (optional)",{exact:true}).fill("2090-03-10");
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      await card.getByRole("heading",{name:"Design your study routine.",exact:true}).waitFor();
+      await card.getByRole("button",{name:"45 min",exact:true}).click();
+      await card.getByRole("button",{name:"Sat",exact:true}).click();
+      await card.getByText("270 min / week",{exact:true}).waitFor();
+      await page.emulateMedia({reducedMotion:"reduce"});
+      assert.equal(await card.locator(".platinum-registration-panel").evaluate(node=>getComputedStyle(node).animationName),"none");
+      await page.emulateMedia({reducedMotion:"no-preference"});
+      await snap(page,"platinum-student-study-routine");
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      assert.equal(await stepbar.getAttribute("data-step"),"5");
       await page.getByRole("button",{name:"Show password",exact:true}).click();
       assert.equal(await page.locator("#auth-password").getAttribute("type"),"text");
       await page.getByRole("button",{name:"Hide password",exact:true}).click();
@@ -825,7 +869,7 @@ async function run() {
       await page.getByLabel("Email address", { exact: true }).fill(uiEmail);
       await page.locator("#auth-password").fill(oldPassword);
       await page
-        .getByRole("button", { name: "Sign in to your workspace", exact: true })
+        .getByRole("button", { name: "Sign in", exact: true })
         .click();
       await page
         .getByRole("button", { name: "My Classrooms", exact: true })
@@ -839,6 +883,10 @@ async function run() {
       );
       const oldUiCookie = uiSession.name + "=" + uiSession.value;
       secrets.add(oldUiCookie);
+      const initializedWorkspace=(await http("/api/workspace",{cookie:oldUiCookie})).result.data;
+      assert.equal(initializedWorkspace.target,1350,"The chosen target must persist in the real workspace.");
+      assert.deepEqual(initializedWorkspace.studyPreferences,{weekdayMinutes:[0,45,45,45,45,45,45],targetDate:"2090-03-10"});
+      assert.deepEqual(initializedWorkspace.tests,[],"Signup must never fabricate a diagnostic or test history.");
       const { page: recoveryPage } = await openPage();
       await recoveryPage.goto("/?entry=login", {
         waitUntil: "domcontentloaded",
@@ -923,7 +971,7 @@ async function run() {
         .fill(uiEmail);
       await recoveryPage.locator("#auth-password").fill(newPassword);
       await recoveryPage
-        .getByRole("button", { name: "Sign in to your workspace", exact: true })
+        .getByRole("button", { name: "Sign in", exact: true })
         .click();
       await recoveryPage
         .getByRole("button", { name: "My Classrooms", exact: true })

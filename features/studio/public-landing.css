@@ -25,7 +25,7 @@
 .public-landing button:focus-visible,
 .public-landing a:focus-visible,
 .public-back-link:focus-visible {
-  outline: 3px solid var(--public-blue, #536ef7);
+  outline: 3px solid var(--public-blue, var(--studio-focus));
   outline-offset: 3px;
 }
 
@@ -36,7 +36,7 @@
   z-index: 20;
   border-radius: 9px;
   padding: 12px 16px;
-  background: #ffffff;
+  background: var(--studio-surface);
   color: var(--public-navy);
   font-weight: 800;
 }
@@ -49,7 +49,7 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--platinum-card-fill);
   border-bottom: 1px solid var(--public-line);
   backdrop-filter: blur(16px);
 }
@@ -78,7 +78,7 @@
 
 .public-landing .brand-mark {
   background: var(--public-navy);
-  color: #ffffff;
+  color: var(--platinum-button-text, var(--studio-surface));
 }
 
 .public-landing .brand-dot {
@@ -95,7 +95,7 @@
 .public-header nav a {
   font-size: 12px;
   font-weight: 700;
-  color: #5c6d88;
+  color: var(--studio-muted);
   white-space: nowrap;
 }
 
@@ -121,23 +121,23 @@
 }
 
 .public-button--primary {
-  background: #4a65f4;
-  color: #ffffff;
-  box-shadow: 0 8px 20px rgba(74, 101, 244, 0.18);
+  background: var(--studio-accent);
+  color: var(--platinum-button-text, var(--studio-surface));
+  box-shadow: 0 8px 20px var(--platinum-shadow);
 }
 
 .public-button--primary:hover {
-  background: #3852da;
+  background: var(--studio-accent-hover);
 }
 
 .public-button--outline {
-  border-color: #d3ddec;
+  border-color: var(--studio-border);
   background: var(--public-surface);
 }
 
 .public-button--outline:hover,
 .public-button--quiet:hover {
-  background: #eef3ff;
+  background: var(--studio-selection);
 }
 
 .public-button--large {
@@ -205,7 +205,7 @@
   align-items: center;
   gap: 10px;
   margin-top: 22px;
-  color: #547063;
+  color: var(--studio-muted);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -215,7 +215,7 @@
   border: 1px solid var(--public-line);
   border-radius: 20px;
   background: var(--public-surface);
-  box-shadow: 0 24px 70px rgba(26, 45, 85, 0.10);
+  box-shadow: var(--platinum-elevation);
 }
 
 .public-journey__bar {
@@ -223,8 +223,8 @@
   justify-content: space-between;
   gap: 10px;
   padding: 16px 22px;
-  background: #263b65;
-  color: #dfe9ff;
+  background: var(--studio-surface);
+  color: var(--studio-ink);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -239,8 +239,8 @@
   display: inline-block;
   border-radius: 999px;
   padding: 5px 10px;
-  background: #eaf0ff;
-  color: #536ef7;
+  background: var(--platinum-wash);
+  color: var(--studio-accent);
   font-size: 10px;
   font-weight: 800;
 }
@@ -271,7 +271,7 @@
   padding: 13px 14px;
   border: 1px solid var(--public-line);
   border-radius: 12px;
-  background: #fafbff;
+  background: var(--studio-subtle);
 }
 
 .public-journey__step-icon,
@@ -281,8 +281,8 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: #eaf0ff;
-  color: #536ef7;
+  background: var(--platinum-wash);
+  color: var(--studio-accent);
   flex: none;
 }
 
@@ -306,8 +306,8 @@
   align-items: center;
   gap: 10px;
   padding: 14px 25px;
-  background: #ecf8f3;
-  color: #157e58;
+  background: var(--platinum-wash-alt);
+  color: var(--platinum-success);
   font-size: 11px;
   font-weight: 700;
 }
@@ -439,19 +439,19 @@
   gap: 28px;
   margin-block: 30px 76px;
   padding: 34px;
-  border: 1px solid #405880;
+  border: 1px solid var(--studio-border);
   border-radius: 21px;
-  background: linear-gradient(120deg, #263b65, #142648);
-  color: #ffffff;
+  background: var(--platinum-card);
+  color: var(--studio-ink);
   scroll-margin-top: 100px;
 }
 
 .public-end .public-kicker {
-  color: #b6c8ff;
+  color: var(--studio-muted);
 }
 
 .public-end p {
-  color: #d1ddf3;
+  color: var(--studio-muted);
 }
 
 .public-end__actions {
@@ -484,7 +484,7 @@
   padding: 7px 0;
   border: 0;
   background: transparent;
-  color: #b5caff;
+  color: var(--studio-accent);
   font-size: 12px;
   font-weight: 800;
 }

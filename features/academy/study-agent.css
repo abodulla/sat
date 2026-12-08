@@ -105,4 +105,17 @@
 .adaptive-learning-disclaimer{font-size:11px;line-height:1.7;border-top:1px solid #394e61;padding-top:12px}
 .adaptive-learning-agent-note{display:flex;gap:11px;align-items:flex-start;color:#c9e4d9;font-size:12px;line-height:1.7}
 .adaptive-learning-agent-note svg{flex:none;color:#bcebad}
-@media(max-width:620px){.adaptive-learning-step>.btn{justify-self:stretch}.adaptive-learning-path .interactive-agent-heading .btn{width:100%}}
+@media (max-width: 620px) {
+  .adaptive-learning-path,
+  .adaptive-learning-steps,
+  .adaptive-learning-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adaptive-learning-step > .btn {
+    justify-self: stretch;
+    white-space: normal;
+  }
+  .adaptive-learning-path .interactive-agent-heading .btn {
+    width: 100%;
+  }
+}

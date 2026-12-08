@@ -337,6 +337,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
                 await main
                   .getByRole("button", { name: "Recheck saved practice" })
                   .waitFor();
+                await main
+                  .getByRole("button", { name: "Review five-question fresh setup" })
+                  .first()
+                  .waitFor();
               }
               await checkWidth(page, `${role} ${label} at 320px ${theme}`);
               await page.setViewportSize(sizes.mobile);

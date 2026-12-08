@@ -62,7 +62,7 @@ export function AuthView({
 
   useEffect(() => {
     document.getElementById("auth-main")?.focus({ preventScroll: true });
-  }, []);
+  }, [authMode, signupStep, flow]);
 
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
@@ -96,6 +96,7 @@ export function AuthView({
   },[]);
 
   function changeMode(next:"login"|"register"){
+    if(authBusy||busy||(next===authMode&&flow==="standard"))return;
     setAuthMode(next);setFlow("standard");setSignupStep(0);setError("");setShowPassword(false);
     setSuccessDetail("");
     setConfirmPassword("");
@@ -153,8 +154,17 @@ export function AuthView({
     }catch(e){setError(e instanceof Error?e.message:"Password reset failed.");}
     finally{setBusy(false);}
   }
+  async function submitLogin(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(authBusy||busy)return;
+    setError("");
+    const result=await signin(event);
+    if(result?.error)setError(result.error);
+  }
   async function submitRegistration(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();setError("");
+    event.preventDefault();
+    if(authBusy||busy)return;
+    setError("");
     if(signupStep<2){setShowPassword(false);setSignupStep(step=>step+1);return;}
     if(authInput.password!==confirmPassword){
       setError("Your passwords do not match.");return;
@@ -163,6 +173,7 @@ export function AuthView({
       setError("Account creation is unavailable until verification delivery is configured.");return;
     }
     const result=await signin(event);
+    if(result?.error){setError(result.error);return;}
     if(result?.verificationRequired){
       setEmailForReset(result.email??authInput.email);
       setMessageDelivery(result.emailDelivery??emailDelivery);
@@ -188,7 +199,7 @@ export function AuthView({
       <header className="platinum-auth-header">
         <a className="hybrid-auth-logo" href="/"><HybridBrand/></a>
         <div className="platinum-auth-header-actions">
-          <a className="public-button public-button--quiet" href="/help#accounts">Account help</a>
+          <a className="public-button public-button--quiet" href="/help">Help &amp; guides</a>
           <PublicThemeToggle/>
         </div>
       </header>
@@ -393,8 +404,8 @@ export function AuthView({
                     autoComplete="new-password" placeholder="Repeat your password"
                     value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></div>
                 <div className="platinum-auth-password-checks" aria-label="Password requirements">
-                  <span data-met={authInput.password.length>=8}><CheckCircle2 size={15} aria-hidden="true"/> At least 8 characters</span>
-                  <span data-met={passwordMatches}><CheckCircle2 size={15} aria-hidden="true"/> Passwords match</span>
+                  <span data-met={authInput.password.length>=8}><CheckCircle2 size={15} aria-hidden="true"/> At least 8 characters <span className="platinum-auth-check-state">{authInput.password.length>=8?"Met":"Not met"}</span></span>
+                  <span data-met={passwordMatches}><CheckCircle2 size={15} aria-hidden="true"/> Passwords match <span className="platinum-auth-check-state">{passwordMatches?"Met":"Not met"}</span></span>
                 </div>
                 <p className="hybrid-auth-info">
                   {onboardingRole==="instructor"
@@ -419,7 +430,7 @@ export function AuthView({
                 </button>
               </div>
             </form>:
-            <form onSubmit={signin}>
+            <form onSubmit={submitLogin}>
               <div className="field"><label htmlFor="auth-email">Email address</label>
                 <input id="auth-email" type="email" autoComplete="email" required maxLength={180}
                   placeholder="you@example.com" value={authInput.email}
@@ -444,6 +455,7 @@ export function AuthView({
                   setError("");
                 }}>Resend verification email</button>
               </div>
+              {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
               <button type="submit" className="btn primary wide" disabled={authBusy||!cloudEnabled}>
                 {authBusy?"Signing in…":"Sign in to your workspace"} <ArrowRight size={17}/>
               </button>
@@ -481,7 +493,7 @@ export function AuthView({
         <p>SAT Studio is independent SAT preparation software, not affiliated with or endorsed by College Board.</p>
         <PublicAmbientMotion/>
       </footer>
+      {toastMessage&&!toastMessage.error&&<Toast {...toastMessage}/>}
     </div>
-    {toastMessage&&<Toast {...toastMessage}/>}
   </>;
 }

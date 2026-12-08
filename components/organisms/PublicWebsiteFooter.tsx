@@ -6,7 +6,7 @@ import { PUBLIC_NAVIGATION } from "@/features/marketing/navigation";
 
 export function PublicWebsiteFooter() {
   return (
-    <footer className="public-footer">
+    <footer className="public-footer" data-platinum-surface="card">
       <Link href="/" className="public-home-link"><HybridBrand /></Link>
       <nav className="public-footer__navigation" aria-label="Footer navigation">
         {PUBLIC_NAVIGATION.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}

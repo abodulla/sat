@@ -461,3 +461,125 @@
     white-space: nowrap;
   }
 }
+
+
+/* Ambient public-site canvas: GPU-friendly transforms, no timers or video.
+ * The isolated stacking context keeps the fixed artwork below every card,
+ * link, sticky header and menu without capturing pointer events. */
+.public-landing {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(150deg, #f6f9fe 0%, #edf4ff 48%, #f2f5fc 100%);
+}
+
+.public-landing .public-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
+}
+
+.public-ambient__glow {
+  position: absolute;
+  inset: -18%;
+  background:
+    radial-gradient(ellipse at 86% 13%, #a6cafa80 0%, #c1dcfb42 24%, transparent 46%),
+    radial-gradient(ellipse at 12% 79%, #b7d9f57a 0%, #d7e7fa35 31%, transparent 53%),
+    radial-gradient(ellipse at 52% 46%, #ffffffc9 0%, #f6faff75 28%, transparent 55%),
+    radial-gradient(ellipse at 90% 88%, #b9c9f548 0%, transparent 44%);
+  transform-origin: 50% 50%;
+  animation: public-ambient-glow-drift 25s ease-in-out infinite alternate;
+}
+
+.public-ambient__wave {
+  position: absolute;
+  display: block;
+  inset: -15% -13%;
+  width: 126%;
+  height: 130%;
+  max-width: none;
+  transform-origin: center;
+}
+
+.public-ambient__wave--back {
+  animation: public-ambient-wave-back 22s ease-in-out infinite alternate;
+}
+
+.public-ambient__wave--front {
+  animation: public-ambient-wave-front 29s ease-in-out infinite alternate;
+}
+
+.public-ambient__dots {
+  position: absolute;
+  inset: -8%;
+  background-image: radial-gradient(circle, #648fc34d .75px, transparent 1px);
+  background-size: 9px 9px;
+  mask-image: radial-gradient(ellipse at 94% 8%, #000 0%, transparent 22%), radial-gradient(ellipse at 3% 90%, #000 0%, transparent 20%);
+  -webkit-mask-image: radial-gradient(ellipse at 94% 8%, #000 0%, transparent 22%), radial-gradient(ellipse at 3% 90%, #000 0%, transparent 20%);
+  opacity: .36;
+  animation: public-ambient-dot-drift 31s ease-in-out infinite alternate;
+}
+
+@keyframes public-ambient-glow-drift {
+  from { transform: translate3d(-3%, -2%, 0) scale(1); }
+  to { transform: translate3d(5%, 4%, 0) scale(1.09); }
+}
+
+@keyframes public-ambient-wave-back {
+  from { transform: translate3d(-4%, 1%, 0) rotate(-2deg); }
+  to { transform: translate3d(5%, -5%, 0) rotate(3deg); }
+}
+
+@keyframes public-ambient-wave-front {
+  from { transform: translate3d(4%, 3%, 0) rotate(2deg); }
+  to { transform: translate3d(-5%, -6%, 0) rotate(-3deg); }
+}
+
+@keyframes public-ambient-dot-drift {
+  from { transform: translate3d(0, -2%, 0); }
+  to { transform: translate3d(-2%, 4%, 0); }
+}
+
+/* The hero uses a translucent wash so the same moving canvas continues
+ * through it, while text and product previews stay stationary and crisp. */
+.public-landing .public-home-hero {
+  background: linear-gradient(135deg, #ffffff65, #edf4ff35 60%, #c5d9f651);
+}
+
+.public-ambient[data-paused="true"] > * {
+  animation-play-state: paused;
+}
+
+.public-landing .public-motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  min-height: 38px;
+  border: 1px solid #c5d5ee;
+  border-radius: 999px;
+  background: #ffffffdd;
+  color: #334b77;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.public-landing .public-motion-toggle:hover {
+  background: #fff;
+  border-color: #6789c8;
+}
+
+@media (max-width: 640px) {
+  .public-ambient__wave { opacity: .85; }
+  .public-ambient__dots { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-ambient > * { animation: none !important; }
+  .public-landing .public-motion-toggle { display: none; }
+}

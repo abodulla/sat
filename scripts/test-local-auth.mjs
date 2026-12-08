@@ -755,7 +755,7 @@ async function run() {
             pageWidth:root.getBoundingClientRect().width,
             upperGap:t.top-h.bottom,
             lowerGap:f.top-t.bottom,
-            open:getComputedStyle(rail).backgroundImage==="none"&&transparent(timeline)&&buttons.every(transparent),
+            open:transparent(rail)&&getComputedStyle(rail).backdropFilter==="none"&&transparent(timeline)&&buttons.every(transparent),
             sticky:getComputedStyle(rail).position==="sticky"&&getComputedStyle(rail).top==="0px",
             aligned:Math.abs(l.left-(first.left+first.width/2))<=1.5 &&
               Math.abs(l.right-(last.left+last.width/2))<=1.5 &&
@@ -785,7 +785,8 @@ async function run() {
         assert.ok(initial.target>=initial.start+1,"Test viewport must allow scrolling past the original timeline position.");
         await page.waitForFunction(()=>Math.abs(document.querySelector(".platinum-auth-stepbar").getBoundingClientRect().top)<=1);
         const pinned=auth.locator(".platinum-auth-stepbar");
-        await pinned.getByRole("status").waitFor({state:"visible"});
+        await pinned.locator(".platinum-step-timeline").waitFor({state:"visible"});
+        assert.equal(await pinned.locator(".platinum-step-summary").count(),0,"No visible progress summary should be rendered.");
         assert.ok(await pinned.evaluate(node=>{
           const r=node.getBoundingClientRect();
           const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
@@ -846,7 +847,7 @@ async function run() {
       await checkOpenTimeline();
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       assert.match(await stepbar.locator("[aria-current=step]").innerText(),/Personal details/);
-      assert.match(await stepbar.getByRole("status").innerText(),/Next: SAT goals/);
+      assert.equal(await stepbar.getByRole("status").textContent(),"Personal details");
       await checkOpenTimeline();
       await card.getByLabel("Your name",{exact:true}).fill("");
       await card.getByRole("button",{name:"Continue",exact:true}).click();
@@ -873,8 +874,7 @@ async function run() {
       await snap(page,"platinum-student-study-routine");
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       assert.equal(await stepbar.getAttribute("data-step"),"5");
-      assert.match(await stepbar.getByRole("status").innerText(),/Step 5 of 5: Account security/);
-      assert.doesNotMatch(await stepbar.getByRole("status").innerText(),/Next:/);
+      assert.equal(await stepbar.getByRole("status").textContent(),"Account security");
       await checkOpenTimeline();
       await page.getByRole("button",{name:"Show password",exact:true}).click();
       assert.equal(await page.locator("#auth-password").getAttribute("type"),"text");

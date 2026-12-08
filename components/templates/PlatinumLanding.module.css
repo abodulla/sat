@@ -124,3 +124,17 @@ a.previewRow:hover { background: var(--studio-selection); border-color: var(--st
 /* Protect the shared window from the Help article container rules. */
 .stage.stage { background: linear-gradient(145deg,var(--platinum-glass),transparent); border: 1px solid var(--studio-border); border-radius: 27px; padding: clamp(10px,1.5vw,20px); }
 .stage .preview h2 { font-size: clamp(19px,2vw,25px); margin: 0 0 5px; }
+
+
+/* Homepage and every shared interactive preview use identical materials. */
+.heroShell { background: linear-gradient(110deg,var(--platinum-glass),transparent 85%); }
+.stage.stage, .statStrip, .exam li, .end {
+  background: var(--platinum-card);
+  border-color: var(--platinum-rim);
+  box-shadow: var(--platinum-elevation);
+}
+.stageInner { border-color: var(--platinum-rim); }
+.windowBar { background: var(--platinum-inset); }
+.exam li.breakModule, .previewMetric { background: var(--platinum-inset); border-color: var(--platinum-rim); }
+.previewInset, .task, .tabs, .choices { border-color: var(--platinum-rim); }
+.endLinks a, .previewRow { border-color: var(--platinum-rim); }

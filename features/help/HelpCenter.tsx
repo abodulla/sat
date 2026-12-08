@@ -2,9 +2,10 @@
 
 import { useId, useState } from "react";
 import { CircleHelp, Mail, Search } from "lucide-react";
-import { VisualPanel } from "@/components/molecules/PublicVisual";
+import { PlatinumPreviewFrame } from "@/components/molecules/PlatinumPreviewFrame";
+import previewStyles from "@/components/templates/PlatinumLanding.module.css";
 import styles from "@/components/molecules/PublicVisual.module.css";
-import { HELP_ICONS, PUBLIC_HEROES } from "@/features/marketing/publicVisualContent";
+import { HELP_ICONS } from "@/features/marketing/publicVisualContent";
 import type { Page } from "@/features/studio/model";
 import type { AccountRole } from "@/lib/roles";
 import { HELP_ACTIONS, HELP_TOPICS } from "./helpContent";
@@ -69,7 +70,13 @@ export function HelpCenter({
           Support contact
         </a>
         </div>
-        {!isWorkspace && <div className={styles.heroFrame}><VisualPanel visual={PUBLIC_HEROES.help.visual} /><div className={styles.heroLabel}><span>SAT Studio</span><span>Guide overview</span></div></div>}
+        {!isWorkspace && <PlatinumPreviewFrame title="Find an answer" description="Start with a common question or browse the matching guide topics." label="Live guide search" footer={<><span>Searches the help library</span><a href="#contact-support">Contact support <Mail size={13} aria-hidden="true"/></a></>}>
+          <div className={previewStyles.choices} role="group" aria-label="Quick guide searches">
+            {["Password reset","Exam history","Join a classroom"].map(term=><button type="button" key={term} aria-pressed={query===term.toLowerCase()} onClick={()=>setQuery(term.toLowerCase())}>{term}</button>)}
+          </div>
+          <div className={previewStyles.demoTop} style={{marginTop:12}}><strong>{query.trim()?"Matching topics":"Available topics"}</strong><span>{resultCount} guides</span></div>
+          <div className={previewStyles.previewStack}>{topics.length?topics.slice(0,3).map(({id,title,guides})=>{const Icon=HELP_ICONS[id]??CircleHelp;return <a href={"#"+id} key={id} className={previewStyles.previewRow}><Icon size={16} aria-hidden="true"/><strong>{title}</strong><span>{guides.length} {guides.length===1?"guide":"guides"}</span></a>;}):<p className={previewStyles.previewHint}>Try another search term.</p>}</div>
+        </PlatinumPreviewFrame>}
       </header>
       {role && onNavigate && (
         <nav className="help-center__actions" aria-label="Workspace shortcuts">

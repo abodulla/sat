@@ -1,7 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Search } from "lucide-react";
+import { CircleHelp, Mail, Search } from "lucide-react";
+import { VisualPanel } from "@/components/molecules/PublicVisual";
+import styles from "@/components/molecules/PublicVisual.module.css";
+import { HELP_ICONS, PUBLIC_HEROES } from "@/features/marketing/publicVisualContent";
 import type { Page } from "@/features/studio/model";
 import type { AccountRole } from "@/lib/roles";
 import { HELP_ACTIONS, HELP_TOPICS } from "./helpContent";
@@ -35,8 +38,10 @@ export function HelpCenter({
   const TopicTitle = isWorkspace ? "h3" : "h2";
 
   return (
-    <div className="help-center">
-      <header className="help-center__header">
+    <div className={"help-center" + (isWorkspace ? "" : " " + styles.helpPublic)}>
+      <header className={"help-center__header" + (isWorkspace ? "" : " " + styles.helpHero)}>
+        <div className={isWorkspace ? undefined : styles.heroCopy}>
+        {!isWorkspace && <span className={styles.kicker}><CircleHelp size={15} aria-hidden="true" /> Help center</span>}
         <Title>
           {isWorkspace ? "What do you need help with?" : "Help & guides"}
         </Title>
@@ -63,6 +68,8 @@ export function HelpCenter({
         <a href={isWorkspace ? "/help#contact-support" : "#contact-support"}>
           Support contact
         </a>
+        </div>
+        {!isWorkspace && <div className={styles.heroFrame}><VisualPanel visual={PUBLIC_HEROES.help.visual} /><div className={styles.heroLabel}><span>SAT Studio</span><span>Guide overview</span></div></div>}
       </header>
       {role && onNavigate && (
         <nav className="help-center__actions" aria-label="Workspace shortcuts">
@@ -79,12 +86,14 @@ export function HelpCenter({
         </nav>
       )}
       {resultCount > 0 && (
-        <nav className="help-center__topics" aria-label="Help topics">
-          {topics.map(({ id, title }) => (
-            <a href={`#${id}`} key={id}>
-              {title}
-            </a>
-          ))}
+        <nav className={"help-center__topics" + (isWorkspace ? "" : " " + styles.helpTiles)} aria-label="Help topics">
+          {topics.map(({ id, title, guides }) => {
+            const Icon = HELP_ICONS[id] ?? CircleHelp;
+            return <a href={`#${id}`} key={id} className={isWorkspace ? undefined : styles.helpTile}>
+              {!isWorkspace && <span className={styles.icon}><Icon size={20} aria-hidden="true" /></span>}
+              <span>{title}{!isWorkspace && <small>{guides.length} {guides.length === 1 ? "guide" : "guides"}</small>}</span>
+            </a>;
+          })}
         </nav>
       )}
       {!resultCount && (
@@ -113,7 +122,7 @@ export function HelpCenter({
       ))}
       {!isWorkspace && (
         <section id="contact-support" className="help-center__contact">
-          <h2>Contact support</h2>
+          <h2 className={styles.helpHeading}><Mail size={21} aria-hidden="true" /> Contact support</h2>
           {supportEmail ? (
             <>
               <p>Email <a href={`mailto:${supportEmail}`}>{supportEmail}</a> for account, classroom or payment help.</p>

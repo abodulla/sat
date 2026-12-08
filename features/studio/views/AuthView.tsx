@@ -84,7 +84,16 @@ export function AuthView({
 
   useEffect(() => {
     const target=authMode==="register"&&flow==="standard"?"auth-step-heading":"auth-main";
-    document.getElementById(target)?.focus({ preventScroll: true });
+    const heading=document.getElementById(target);
+    heading?.focus({ preventScroll: true });
+    if(target==="auth-step-heading"&&heading){
+      const rail=document.querySelector(".platinum-auth-stepbar");
+      const bounds=heading.getBoundingClientRect();
+      const visibleTop=Math.max(0,rail?.getBoundingClientRect().bottom??0)+12;
+      if(bounds.top<visibleTop||bounds.bottom>window.innerHeight-32){
+        heading.scrollIntoView({block:"start",behavior:"instant"});
+      }
+    }
   }, [authMode, signupStep, flow]);
 
   useEffect(()=>{
@@ -260,7 +269,10 @@ export function AuthView({
           </li>)}
         </ol>
         </div>
-        <span className="platinum-auth-sr-only" role="status">Step {signupStep+1} of {signupSteps.length}: {signupSteps[signupStep]}</span>
+        <p className="platinum-step-summary" role="status" aria-atomic="true">
+          <span>Step {signupStep+1} of {signupSteps.length}: <strong>{signupSteps[signupStep]}</strong></span>
+          {signupStep<lastStep&&<><span aria-hidden="true">·</span><span>Next: <strong>{signupSteps[signupStep+1]}</strong></span></>}
+        </p>
       </nav>}
       <div className="auth-page hybrid-auth">
       <aside className="auth-showcase" aria-label="About SAT Studio">

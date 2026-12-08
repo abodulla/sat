@@ -383,11 +383,11 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       await page.reload();
       await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
       await page.goBack();
-      await heading("Overview").waitFor();
+      await heading(role === "student" ? "Dashboard" : "Overview").waitFor();
       await page.goForward();
       await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
       await page.goto(role === "admin" ? "/?view=practice" : "/?view=admin-users");
-      await heading("Overview").waitFor();
+      await heading(role === "student" ? "Dashboard" : "Overview").waitFor();
       await page.waitForURL("/?view=dashboard");
 
       const overviewRequests = {
@@ -455,6 +455,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         admin: 15,
       };
       assert.equal(entries.length, expected[role], role);
+      if (role === "student") {
+        assert.equal(await sidebar.getByRole("button", { name: "Hide sidebar", exact: true }).count(), 0, "Student desktop navigation has no duplicate close control");
+        await heading("Dashboard").waitFor();
+      }
       await topbar.getByRole("button", { name: "Collapse navigation" }).click();
       await sidebar.waitFor({ state: "hidden" });
       await topbar.getByRole("button", { name: "Open navigation" }).click();
@@ -636,7 +640,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
           await main.getByRole("button", { name: "Start practice session" }).click();
           await started;
           await openFromSearch("Overview");
-          await heading("Overview").waitFor();
+          await heading(role === "student" ? "Dashboard" : "Overview").waitFor();
           await page.goBack();
           await heading("Practice").waitFor();
           const received = page.waitForResponse(response =>

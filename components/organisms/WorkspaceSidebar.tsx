@@ -124,15 +124,17 @@ export function WorkspaceSidebar({
             <span><strong>SAT <b>Studio</b></strong><small>YOUR SAT WORKSPACE</small></span>
           </div>
         ) : <HybridBrand />}
-        <button
-          className="sidebar-desktop-close"
-          type="button"
-          onClick={onCollapse}
-          title="Hide sidebar"
-          aria-label="Hide sidebar"
-        >
-          <PanelLeftClose size={18} />
-        </button>
+        {accountRole !== "student" && (
+          <button
+            className="sidebar-desktop-close"
+            type="button"
+            onClick={onCollapse}
+            title="Hide sidebar"
+            aria-label="Hide sidebar"
+          >
+            <PanelLeftClose size={18} />
+          </button>
+        )}
         <button
           className="sidebar-close"
           ref={closeButton}

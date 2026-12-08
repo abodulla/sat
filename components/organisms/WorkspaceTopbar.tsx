@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronsLeft, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { CommandPalette } from "@/features/studio/CommandPalette";
 import { WorkspaceThemeToggle } from "@/components/molecules/WorkspaceThemeToggle";
 import type { WorkspaceTheme } from "@/features/dashboard/workspaceTheme";
@@ -93,15 +93,17 @@ export function WorkspaceTopbar({
           }
           aria-expanded={sidebarExpanded}
         >
-          {sidebarExpanded ? (
+          {accountRole === "student" ? (
+            sidebarExpanded ? <ChevronsLeft size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />
+          ) : sidebarExpanded ? (
             <PanelLeftClose size={18} />
           ) : (
             <PanelLeftOpen size={18} />
           )}
         </button>
-        <div>
-          <h1>{title}</h1>
-          <p>{role} workspace</p>
+        <div className={accountRole === "student" ? "student-topbar-page" : undefined}>
+          <h1>{accountRole === "student" && page === "dashboard" ? "Dashboard" : title}</h1>
+          {accountRole !== "student" && <p>{role} workspace</p>}
         </div>
       </div>
       <div className="top-right">

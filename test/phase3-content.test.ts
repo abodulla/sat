@@ -149,7 +149,7 @@ test("authored Math keys agree with independently recomputed answers", () => {
     "The median",
     "100 dollars",
     ((420 / 14) * 60) / 1000,
-    "A computer assigns plants to receive either a new fertilizer or water alone.",
+    "A computer uses a random-number generator to assign plants to receive either a new fertilizer or water alone.",
     4,
   ];
   const mathChoice = choice.filter((item) => item.section === "math");

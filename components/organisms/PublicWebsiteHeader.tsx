@@ -27,7 +27,7 @@ export function PublicWebsiteHeader({
   return (
     <header className="public-header">
       <div className="public-header__inner">
-        <a href="/" className="public-home-link" aria-label="SAT Studio homepage">
+        <a href="/" className="public-home-link">
           <HybridBrand />
         </a>
         <nav className="public-desktop-nav" aria-label="Public website">

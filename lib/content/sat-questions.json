@@ -103,7 +103,7 @@
     "passage": "The soil sensor resolves changes on the scale of a few millimeters. A gardener can use its readings to distinguish water moving through the top layer from water reaching a deeper layer.",
     "prompt": "What does “resolves” mean in context?",
     "options": [
-      "settles a disagreement about",
+      "Settles a disagreement about",
       "Returns to an earlier level",
       "Distinguishes at a fine scale",
       "Eliminates from the soil"
@@ -500,7 +500,7 @@
     "skill": "quantitative-evidence",
     "difficulty": "Medium",
     "passage": "The workshop logged repairs by month. January: 32 lamps, 18 fans. February: 28 lamps, 24 fans. March: 21 lamps, 33 fans.",
-    "prompt": "What pattern does the table show?",
+    "prompt": "What pattern do the repair counts show?",
     "options": [
       "Recorded lamp repairs fell each month, and recorded fan repairs rose each month.",
       "Lamp repairs increased each month.",
@@ -942,7 +942,7 @@
       ",",
       ";",
       "no punctuation",
-      "and,"
+      ": and"
     ],
     "correct": 1,
     "explanation": "Two complete clauses meet at “meanwhile.” A semicolon can mark the first boundary before the transition. A comma alone creates a comma splice.",
@@ -2440,13 +2440,13 @@
     "passage": "",
     "prompt": "Which study design randomly assigns a treatment?",
     "options": [
-      "A computer assigns plants to receive either a new fertilizer or water alone.",
+      "A computer uses a random-number generator to assign plants to receive either a new fertilizer or water alone.",
       "Gardeners choose their own fertilizers, then report growth.",
       "A researcher records which fertilizer each existing farm uses.",
       "A survey asks visitors which bag they would buy."
     ],
     "correct": 0,
-    "explanation": "The computer determines which treatment each plant receives. The other cases observe or ask about existing choices rather than assigning treatment.",
+    "explanation": "The random-number generator assigns each plant's treatment by chance. The other designs observe or ask about choices without assigning a treatment.",
     "rights": "original",
     "source": "sat-studio-phase3"
   },

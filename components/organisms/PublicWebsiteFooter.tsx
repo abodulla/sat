@@ -5,7 +5,7 @@ import { PUBLIC_NAVIGATION } from "@/features/marketing/navigation";
 export function PublicWebsiteFooter() {
   return (
     <footer className="public-footer">
-      <a href="/" className="public-home-link" aria-label="SAT Studio homepage"><HybridBrand /></a>
+      <a href="/" className="public-home-link"><HybridBrand /></a>
       <nav className="public-footer__navigation" aria-label="Footer navigation">
         {PUBLIC_NAVIGATION.map(({ href, label }) => <a key={href} href={href}>{label}</a>)}
         {LAUNCH_PAGE_KEYS.map((key) => (

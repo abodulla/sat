@@ -164,9 +164,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     assert.equal(await menuTrigger.evaluate(node => node === document.activeElement), true);
     await menuTrigger.press("Enter");
     await mobileWebsite.getByRole("button", { name: "Create account" }).click();
-    await page.getByRole("heading", { name: "Create your SAT Studio profile" }).waitFor();
+    await page.getByRole("heading", { level: 1, name: "Create your SAT Studio profile" }).waitFor();
 
     await page.goto("/?entry=login");
+    await page.getByRole("heading", { level: 1, name: "Welcome back" }).waitFor();
     await page.getByRole("link", { name: "Account help" }).click();
     await page.locator("#accounts").waitFor();
     await context.close();

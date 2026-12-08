@@ -7,7 +7,7 @@
   --auth-navy:#192c53;
   --auth-accent:#4b64ed;
   --auth-ink:#192844;
-  --auth-muted:#75819a;
+  --auth-muted:#53647f;
   --auth-border:#dfe6f2;
   --auth-bg:#ffffff;
   display:grid;
@@ -84,17 +84,13 @@
   letter-spacing:1px;
   font-weight:760;
 }
-.hybrid-auth .hybrid-auth-visual h1 {
+.hybrid-auth .hybrid-auth-visual > .hybrid-auth-visual-title {
   margin:20px 0 0;
   font-size:clamp(36px,4.1vw,54px);
   line-height:1.09;
   letter-spacing:-2px;
   font-weight:850;
   color:#fff;
-}
-.hybrid-auth .hybrid-auth-visual h1 em {
-  font-style:normal;
-  color:#92edcf;
 }
 .hybrid-auth .hybrid-auth-visual>p {
   margin:18px 0 0;
@@ -200,14 +196,14 @@
   border-color:#c8ead8;
   color:#138967;
 }
-.hybrid-auth .auth-card h2 {
+.hybrid-auth .auth-card > h1 {
   color:var(--auth-ink);
   font-size:clamp(25px,2.3vw,30px);
   font-weight:850;
   line-height:1.2;
   letter-spacing:-.8px;
 }
-.hybrid-auth .auth-card>p:not(.auth-footnote) {
+.hybrid-auth .auth-card>p:not(.auth-footnote, .hybrid-auth-error) {
   margin:9px 0 22px;
   color:var(--auth-muted);
   font-size:13px;
@@ -229,7 +225,7 @@
   padding:10px 14px;
   font-size:12px;
   font-weight:750;
-  color:#7f8ca4;
+  color:var(--auth-muted);
 }
 .hybrid-auth .auth-mode>button.selected {
   background:#fff;
@@ -307,7 +303,7 @@
   justify-content:space-between;
   gap:10px;
   margin:12px 0 9px;
-  color:#8a98b0;
+  color:var(--auth-muted);
   font-size:11px;
 }
 .hybrid-auth .hybrid-auth-login-links button,
@@ -376,7 +372,7 @@
   line-height:1.65;
   text-align:center;
   margin-top:27px;
-  color:#99a5ba;
+  color:var(--auth-muted);
 }
 .hybrid-auth .hybrid-auth-progress {
   display:flex;
@@ -396,10 +392,10 @@
 .hybrid-auth .hybrid-auth-progress small {
   flex:none;
   margin-left:6px;
-  color:#7d8ca4;
+  color:var(--auth-muted);
   font-size:11px;
 }
-.hybrid-auth .auth-card form h3 {
+.hybrid-auth .auth-card form h2 {
   color:#192844;
   font-size:16px;
   margin:0 0 14px;
@@ -452,7 +448,7 @@
 }
 .hybrid-auth .hybrid-auth-role-option small {
   font-size:10px;
-  color:#7a89a4;
+  color:var(--auth-muted);
   line-height:1.5;
 }
 .hybrid-auth .hybrid-auth-role-option em {
@@ -485,7 +481,7 @@
 @media(max-width:1040px) {
   .auth-page.hybrid-auth {grid-template-columns:.85fr 1.15fr;}
   .hybrid-auth .auth-showcase {padding:30px;}
-  .hybrid-auth .hybrid-auth-visual h1 {font-size:36px;}
+  .hybrid-auth .hybrid-auth-visual > .hybrid-auth-visual-title {font-size:36px;}
 }
 @media(max-width:860px) {
   .auth-page.hybrid-auth {grid-template-columns:1fr;}
@@ -499,5 +495,5 @@
 }
 @media(max-width:430px) {
   .hybrid-auth .hybrid-auth-role-options {grid-template-columns:1fr;}
-  .hybrid-auth .auth-card h2 {font-size:26px;}
+  .hybrid-auth .auth-card > h1 {font-size:26px;}
 }

@@ -60,6 +60,11 @@
 .help-center__search + p {
   margin-top: 8px;
 }
+.help-center__header > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
 .help-center__actions,
 .help-center__topics {
   display: flex;

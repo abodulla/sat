@@ -176,9 +176,9 @@ export function AuthView({
   return <>
     <div className="auth-page hybrid-auth">
       <section className="auth-showcase" aria-label="About SAT Studio">
-        <a className="hybrid-auth-logo" href="/" aria-label="SAT Studio homepage"><HybridBrand/></a>
+        <a className="hybrid-auth-logo" href="/"><HybridBrand/></a>
         <div className="hybrid-auth-visual">
-          <h1>Your SAT Studio account</h1>
+          <p className="hybrid-auth-visual-title">Your SAT Studio account</p>
           <p>Sign in to your workspace or create a profile for studying, teaching, or supporting a learner.</p>
         </div>
         <p className="hybrid-auth-visual-footer">SAT Studio · Independent Digital SAT preparation</p>
@@ -192,7 +192,7 @@ export function AuthView({
 
           {flow==="verification-sent"&&<>
             <div className="hybrid-auth-icon"><Mail size={21}/></div>
-            <h2>{localDelivery?"Verify your local account":"Verify your email"}</h2>
+            <h1>{localDelivery?"Verify your local account":"Verify your email"}</h1>
             <p role="status">{successDetail||"A one-time verification link is required before you can sign in."}</p>
             <div className="field">
               <label htmlFor="verification-email">Email address</label>
@@ -216,7 +216,7 @@ export function AuthView({
           </>}
           {flow==="verified"&&<>
             <div className="hybrid-auth-icon is-success"><CheckCircle2 size={22}/></div>
-            <h2>Email verified</h2>
+            <h1>Email verified</h1>
             <p role="status">{successDetail||"Your email address is verified. You can now sign in."}</p>
             <button type="button" className="btn primary wide" onClick={backToLogin}>
               Continue to sign in <ArrowRight size={16}/>
@@ -224,7 +224,7 @@ export function AuthView({
           </>}
           {flow==="forgot"&&<>
             <div className="hybrid-auth-icon"><Mail size={21}/></div>
-            <h2>Reset your password</h2>
+            <h1>Reset your password</h1>
             <p>{localDelivery
               ?"Enter the email connected to your local SAT Studio account. A single-use recovery link will be saved to the local development mailbox."
               :"Enter the email connected to your SAT Studio account. We'll send a secure, single-use recovery link."}</p>
@@ -247,7 +247,7 @@ export function AuthView({
 
           {flow==="sent"&&<>
             <div className="hybrid-auth-icon is-success"><Mail size={21}/></div>
-            <h2>{localDelivery?"Check your local development mailbox":"Check your email"}</h2>
+            <h1>{localDelivery?"Check your local development mailbox":"Check your email"}</h1>
             <p role="status">{successDetail}</p>
             <div className="hybrid-auth-info">
               Recovery links expire after 15 minutes and can be used only once.
@@ -261,7 +261,7 @@ export function AuthView({
 
           {flow==="reset"&&<>
             <div className="hybrid-auth-icon"><ShieldCheck size={21}/></div>
-            <h2>Choose a new password</h2>
+            <h1>Choose a new password</h1>
             <p>Make a new password for your account. This will invalidate previous sign-in sessions.</p>
             <form onSubmit={confirmReset}>
               <div className="field"><label htmlFor="reset-password">New password</label>
@@ -284,7 +284,7 @@ export function AuthView({
 
           {flow==="success"&&<>
             <div className="hybrid-auth-icon is-success"><CheckCircle2 size={22}/></div>
-            <h2>Password reset successful</h2>
+            <h1>Password reset successful</h1>
             <p>Your password has been updated. You can now sign in with your new password.</p>
             <div className="hybrid-auth-info">For security, previous sign-in sessions have been invalidated.</div>
             <button type="button" className="btn primary wide" onClick={backToLogin}>
@@ -294,7 +294,7 @@ export function AuthView({
 
           {!recovery&&<>
             <div className="hybrid-auth-icon">{isSignup?<GraduationCap size={21}/>:<LockKeyhole size={21}/>}</div>
-            <h2>{isSignup?"Create your SAT Studio profile":"Welcome back"}</h2>
+            <h1>{isSignup?"Create your SAT Studio profile":"Welcome back"}</h1>
             <p>{isSignup
               ?"Select your account type, add your details, and set a password."
               :"Open your private SAT Studio workspace."}</p>
@@ -312,7 +312,7 @@ export function AuthView({
 
             {isSignup?<form onSubmit={submitRegistration}>
               {signupStep===0&&<>
-                <h3>How will you use SAT Studio?</h3>
+                <h2>How will you use SAT Studio?</h2>
                 <div className="hybrid-auth-role-options">
                   {ROLE_OPTIONS.map(role=><button key={role.id} type="button"
                     disabled={!role.available} aria-pressed={onboardingRole===role.id}
@@ -331,9 +331,9 @@ export function AuthView({
               </>}
 
               {signupStep===1&&<>
-                <h3>{onboardingRole==="instructor"?"Your instructor profile":
+                <h2>{onboardingRole==="instructor"?"Your instructor profile":
                   onboardingRole==="parent"?"Your parent profile":
-                  onboardingRole==="center"?"Your learning center profile":"Your student profile"}</h3>
+                  onboardingRole==="center"?"Your learning center profile":"Your student profile"}</h2>
                 <p className="hybrid-auth-step-copy">These details identify your account.
                   You can edit your display name in workspace settings later.</p>
                 <div className="field"><label htmlFor="auth-name">Your name</label>
@@ -347,7 +347,7 @@ export function AuthView({
               </>}
 
               {signupStep===2&&<>
-                <h3>Secure your account</h3>
+                <h2>Secure your account</h2>
                 <p className="hybrid-auth-step-copy">Choose a password you don't use for another service.</p>
                 <div className="field"><label htmlFor="auth-password">Password</label>
                   <div className="hybrid-auth-password">

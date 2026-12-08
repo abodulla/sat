@@ -10,7 +10,7 @@ export function PlatinumPreviewFrame({ title, description, label = "Interactive 
   children: ReactNode;
 }) {
   return (
-    <section className={styles.stage} aria-label={title}>
+    <section className={styles.stage} data-platinum-surface="card" aria-label={title}>
       <div className={styles.stageInner}>
         <div className={styles.windowBar}>
           <span className={styles.windowTitle}><Layers size={17} aria-hidden="true"/> SAT Studio</span>

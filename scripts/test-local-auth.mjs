@@ -732,33 +732,45 @@ async function run() {
       await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");
       assert.equal(await auth.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(250, 250, 248)");
       assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /linear-gradient/);
-      const checkDetachedStepper = async () => {
+      const checkOpenTimeline = async () => {
         const geometry = await auth.evaluate(root => {
           const header = root.querySelector(".platinum-auth-header");
           const rail = root.querySelector(".platinum-auth-stepbar");
-          const shell = rail?.querySelector(".platinum-step-shell");
+          const timeline = rail?.querySelector(".platinum-step-timeline");
+          const line = timeline?.querySelector(".platinum-step-track");
           const form = root.querySelector(".auth-card");
-          if (!header || !rail || !shell || !form) return null;
-          const h=header.getBoundingClientRect(), r=rail.getBoundingClientRect(), s=shell.getBoundingClientRect(), f=form.getBoundingClientRect();
+          const nodes = Array.from(timeline?.querySelectorAll(".platinum-step-number") ?? []);
+          const buttons = Array.from(timeline?.querySelectorAll("li button") ?? []);
+          if (!header || !rail || !timeline || !line || !form || nodes.length < 2) return null;
+          const h=header.getBoundingClientRect(), r=rail.getBoundingClientRect(), t=timeline.getBoundingClientRect(), f=form.getBoundingClientRect(), l=line.getBoundingClientRect();
+          const first=nodes[0].getBoundingClientRect(), last=nodes[nodes.length-1].getBoundingClientRect();
+          const transparent = element => {
+            const style=getComputedStyle(element);
+            return style.backgroundImage==="none" && style.backgroundColor==="rgba(0, 0, 0, 0)" && parseFloat(style.borderTopWidth)===0;
+          };
           return {
             separate:rail.previousElementSibling===header && !form.contains(rail),
             railWidth:r.width,
             pageWidth:root.getBoundingClientRect().width,
-            upperGap:s.top-h.bottom,
-            lowerGap:f.top-s.bottom,
-            leftInset:s.left-r.left,
-            rightInset:r.right-s.right,
-            radius:parseFloat(getComputedStyle(shell).borderTopLeftRadius),
-            glass:getComputedStyle(shell).backgroundImage,
+            upperGap:t.top-h.bottom,
+            lowerGap:f.top-t.bottom,
+            open:transparent(rail)&&transparent(timeline)&&buttons.every(transparent),
+            aligned:Math.abs(l.left-(first.left+first.width/2))<=1.5 &&
+              Math.abs(l.right-(last.left+last.width/2))<=1.5 &&
+              nodes.every(node=>{const n=node.getBoundingClientRect();return Math.abs(l.top+l.height/2-(n.top+n.height/2))<=1.5;}),
+            count:nodes.length,
+            step:Number(rail.dataset.step),
+            fill:parseFloat(line.firstElementChild.style.width),
           };
         });
         assert.ok(geometry?.separate,"Stepper must remain independent of the header and form.");
         assert.ok(Math.abs(geometry.railWidth-geometry.pageWidth)<=1,"Stepper region must span the page.");
-        assert.ok(geometry.upperGap>=12&&geometry.lowerGap>=12,"Visible breathing room above and below the stepper is required.");
-        assert.ok(geometry.leftInset>=10&&geometry.rightInset>=10&&geometry.radius>=12,"Stepper must be a detached rounded panel.");
-        assert.match(geometry.glass,/linear-gradient/);
+        assert.ok(geometry.upperGap>=12&&geometry.lowerGap>=12,"Visible space above and below the timeline is required.");
+        assert.ok(geometry.open,"Design A must not use an enclosing panel or individual card backgrounds.");
+        assert.ok(geometry.aligned,"The timeline must connect the centers of the first and last circles.");
+        assert.equal(geometry.fill,(geometry.step-1)/(geometry.count-1)*100,"Progress must reach the active node.");
       };
-      await checkDetachedStepper();
+      await checkOpenTimeline();
       await snap(page, "platinum-auth-signup-light");
       await page.getByRole("button", { name: "Switch to dark mode" }).click();
       await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
@@ -771,7 +783,7 @@ async function run() {
       await page.emulateMedia({reducedMotion:"reduce"});
       assert.equal(await auth.locator(".public-ambient__wave--back").evaluate(node=>getComputedStyle(node).animationName),"none");
       await page.emulateMedia({reducedMotion:"no-preference"});
-      await checkDetachedStepper();
+      await checkOpenTimeline();
       await snap(page,"platinum-auth-signup-dark-mobile");
       await page.setViewportSize(authViewport);
       const stepbar=auth.getByRole("navigation",{name:"Account creation progress"});
@@ -786,6 +798,7 @@ async function run() {
         await option.click();
         assert.equal(await option.getAttribute("aria-pressed"),"true");
         assert.equal(await stepbar.locator("li").count(),4);
+        await checkOpenTimeline();
         assert.equal(await stepbar.locator('li[data-state="upcoming"] button:disabled').count(),3);
         await card.getByRole("button",{name:"Continue",exact:true}).click();
         await card.getByLabel(profileLabel,{exact:true}).fill("Local Browser Learner");
@@ -803,8 +816,10 @@ async function run() {
       }
       await card.getByRole("button",{name:/^Student(?:\s|$)/}).click();
       assert.equal(await stepbar.locator("li").count(),5);
+      await checkOpenTimeline();
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       assert.match(await stepbar.locator("[aria-current=step]").innerText(),/Personal details/);
+      await checkOpenTimeline();
       await card.getByLabel("Your name",{exact:true}).fill("");
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       assert.equal(await stepbar.getAttribute("data-step"),"2");
@@ -830,6 +845,7 @@ async function run() {
       await snap(page,"platinum-student-study-routine");
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       assert.equal(await stepbar.getAttribute("data-step"),"5");
+      await checkOpenTimeline();
       await page.getByRole("button",{name:"Show password",exact:true}).click();
       assert.equal(await page.locator("#auth-password").getAttribute("type"),"text");
       await page.getByRole("button",{name:"Hide password",exact:true}).click();

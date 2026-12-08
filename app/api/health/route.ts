@@ -11,14 +11,14 @@ export async function GET() {
   }
   return NextResponse.json(
     {
-      status: storageConnected || !cloudEnabled ? "ok" : "degraded",
+      status: storageConnected ? "ok" : "degraded",
       service: "SAT Studio Next",
       accountsEnabled: cloudEnabled,
       storageConnected,
       storageProvider: cloudProvider,
     },
     {
-      status: storageConnected || !cloudEnabled ? 200 : 503,
+      status: storageConnected ? 200 : 503,
       headers: { "Cache-Control": "no-store" },
     },
   );

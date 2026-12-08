@@ -226,3 +226,6 @@
   .hybrid-auth .hybrid-auth-role-option.is-selected>span:nth-child(2) {padding-bottom:3px;padding-right:13px;}
 }
 @media(prefers-reduced-motion:reduce) { .platinum-auth * {transition:none!important;scroll-behavior:auto;} }
+
+.platinum-auth-password-checks .platinum-auth-check-state {margin-left:auto;font-size:11px;font-weight:650;color:inherit;}
+.platinum-auth .toast-react {max-width:calc(100vw - 36px);}

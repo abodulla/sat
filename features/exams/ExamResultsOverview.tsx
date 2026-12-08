@@ -30,12 +30,12 @@ export function ExamResultsOverview({result,onBack,onOpenStudentPage}:Props){
     const correct=modules.reduce((sum,module)=>sum+module.correct,0);
     const total=modules.reduce((sum,module)=>sum+module.total,0);
     return {id,label,correct,total,accuracy:total?Math.round(correct/total*100):0};
-  });
+  }).filter(section=>section.total>0);
   return <div className="exam-results-overview">
     <header className="exam-results-heading">
       <span><CheckCircle2 size={15}/> ASSESSMENT COMPLETE</span>
       <h2>Your exam results</h2>
-      <p>{examLabel(result.format)} · {new Date(result.completedAt).toLocaleDateString()}.
+      <p>{result.publishedForm?result.publishedForm.form.title+(result.publishedForm.moduleIndex!==undefined?" · "+result.modules[0]?.title:""):examLabel(result.format)} · {new Date(result.completedAt).toLocaleDateString()}.
         This result measures accuracy on SAT Studio practice questions,
         not an official or predicted SAT scaled score.</p>
     </header>
@@ -43,7 +43,7 @@ export function ExamResultsOverview({result,onBack,onOpenStudentPage}:Props){
       <div className="exam-results-metric">
         <span><CheckCircle2 size={18}/> Correct answers</span>
         <strong>{result.correct}<small>/{result.total}</small></strong>
-        <p>Across all four submitted modules</p>
+        <p>{result.modules.length===1?"One submitted module":"Across all submitted modules"}</p>
       </div>
       <div className="exam-results-metric">
         <span><Target size={18}/> Practice accuracy</span>

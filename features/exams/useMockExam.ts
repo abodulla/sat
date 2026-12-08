@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Data } from "@/lib/core";
 import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
 import { examAnswerSaveConfirmed, findExamRecoveryCandidates, updateExamAnswerDraft, unansweredExamQuestionIndexes, timedExamSubmitRetryDelay, type ExamAnswerDraft, type ExamRecoveryCandidate } from "@/lib/domain/exam-answer-progress";
-import type { MockExamView, MockExamResult } from "@/lib/domain/exam-types";
+import type { MockExamView, MockExamResult, PublishedSatAttempt } from "@/lib/domain/exam-types";
 
 type Props = {
   data: Data;
@@ -165,7 +165,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
   const breakRemaining = exam?.breakUntil
     ? Math.max(0, Math.ceil((Date.parse(exam.breakUntil) - now) / 1000))
     : 0;
-  const start = async (format: "compact" | "sat-practice" | "adaptive-practice" | "sat-adaptive" = "compact") => {
+  const start = async (format: "compact" | "sat-practice" | "adaptive-practice" | "sat-adaptive" = "compact",publishedForm?:PublishedSatAttempt) => {
 
     setBusy(true);
     setError("");
@@ -173,7 +173,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       const result = await examRequest<{
         accessToken: string;
         exam: MockExamView;
-      }>("/api/exams", undefined, { action: "start", format });
+      }>("/api/exams", undefined, { action: "start", format, ...(publishedForm?{formId:publishedForm.form.id,formModuleIndex:publishedForm.moduleIndex}:{}) });
       if (!mounted.current) return false;
       setSelectedResult(null);
       queue.current = Promise.resolve();

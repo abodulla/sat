@@ -171,3 +171,36 @@
   .role-layout.role-student[data-workspace-theme][data-exam-session="active"] .exam-question--focused .exam-session-footer .btn{min-width:0}
   .role-layout.role-student[data-workspace-theme][data-exam-session="active"] .exam-question-toolbar{gap:6px}
 }
+
+/* Published-form library and compact full/module chooser. */
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-library{display:grid;gap:14px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-library>h3{font-size:21px;letter-spacing:-.03em;margin:0}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:14px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-form-card,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-empty{display:grid;gap:10px;padding:20px;border-radius:18px;background:var(--student-card);border:1px solid var(--v2-border)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-form-card h4,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-empty h4{color:var(--v2-foreground);font-size:17px;letter-spacing:-.025em;margin:0}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-form-card p,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-form-card small,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-empty p{color:var(--v2-muted);font-size:12px;line-height:1.5;margin:0}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-form-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:var(--v2-selection);color:var(--v2-accent)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-empty>svg{color:var(--v2-accent)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .latest-sat-empty .btn{justify-self:start;white-space:normal}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-dialog{position:fixed;inset:0;margin:auto;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 28px);max-width:none;padding:0;border:1px solid var(--v2-border);border-radius:23px;background:var(--v2-background);color:var(--v2-foreground);box-shadow:0 22px 90px #0005;overflow:auto}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-dialog::backdrop{background:#071023a6;backdrop-filter:blur(4px)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-dialog__body{display:grid;gap:17px;padding:clamp(15px,3vw,23px)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-dialog__header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-dialog__header h2{font-size:clamp(19px,3vw,24px);font-weight:800;letter-spacing:-.035em;margin:0;overflow-wrap:anywhere}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-dialog__header p{font-size:12px;color:var(--v2-muted);margin:6px 0 0}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-close{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;background:var(--v2-subtle);border:1px solid var(--v2-border);border-radius:10px;color:var(--v2-muted)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-full,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-module-card{display:grid;gap:12px;background:var(--v2-surface);border:1px solid var(--v2-border);border-radius:16px;padding:15px;box-shadow:var(--v2-shadow)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-full{padding:18px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-card-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-card-top svg{flex:none;color:var(--v2-accent)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-card-top h3,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-card-top h4{font-size:14px;font-weight:780;color:var(--v2-foreground);margin:0}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-card-top span{margin-left:auto;white-space:nowrap;font-size:10px;font-weight:720;color:var(--v2-muted);border-radius:999px;padding:4px 8px;background:var(--v2-subtle)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-full>p,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-module-card>p{font-size:12px;line-height:1.5;color:var(--v2-muted);margin:0}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-dialog .btn{min-height:42px;width:100%;justify-content:center;border-radius:11px;font-size:13px;white-space:normal}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-dialog .btn.primary{background:var(--student-gradient);color:white;border:0}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-dialog .btn.secondary{background:var(--v2-selection);color:var(--v2-accent);border:1px solid var(--v2-border)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-dialog .btn.secondary:hover{border-color:var(--v2-accent)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-module-grid>section{display:grid;gap:10px;min-width:0}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-module-grid>section>h3{font-size:13px;font-weight:760;margin:0}
+@media(max-width:400px){.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-form-module-grid{grid-template-columns:1fr}}

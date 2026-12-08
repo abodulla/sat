@@ -1,3 +1,4 @@
+import {validCuratedSatForm,normalizePublishedSatAttempt} from "../lib/domain/published-sat-forms.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -455,4 +456,26 @@ test("numeric Math answers are type-checked, safely graded, and preserved in exa
   }});
   assert.equal(workspace.activeExam?.answers[mathInputQuestions[0].id],"1/4");
   assert.equal(workspace.activeExam?.answers.x,2);
+});
+
+
+test("published forms require complete rights-reviewed unique ordered SAT modules and preserve standalone results",()=>{
+  const fixtureBank:Question[]=Array.from({length:98},(_,i)=>({...bank[0],id:"fixture-"+i,section:i<54?"rw":"math"}));
+  const sets=[fixtureBank.slice(0,27),fixtureBank.slice(27,54),fixtureBank.slice(54,76),fixtureBank.slice(76)].map(items=>items.map(q=>q.id));
+  const form={id:"fixture",title:"Fixture form",examDate:"2026-01-01",region:"International" as const,formCode:"A",rightsReview:"test-only",questionSets:sets};
+  assert.equal(validCuratedSatForm(form,fixtureBank,[],"2026-02-01"),true);
+  assert.equal(validCuratedSatForm({...form,rightsReview:""},fixtureBank,[],"2026-02-01"),false);
+  assert.equal(validCuratedSatForm({...form,questionSets:[sets[0],sets[0],sets[2],sets[3]]},fixtureBank,[],"2026-02-01"),false);
+  assert.equal(validCuratedSatForm({...form,examDate:"2026-03-01"},fixtureBank,[],"2026-02-01"),false);
+  const selection=normalizePublishedSatAttempt({form,moduleIndex:3})!;
+  assert.equal(selection.moduleIndex,3);
+  const module=gradeExamModule(fixtureBank,sets[3],{},0,60,false,"sat-practice",[],3);
+  assert.equal(module.title,"Math · Module 2");
+  const result=completeExam("fixture-attempt","2026-01-01T00:00:00Z","2026-01-01T00:01:00Z",[module],"sat-practice",selection);
+  const restored=normalizeExamData({mockExams:[result]}).mockExams?.[0];
+  assert.equal(restored?.total,22);
+  assert.equal(restored?.modules.length,1);
+  assert.equal(restored?.publishedForm?.moduleIndex,3);
+  assert.equal(restored?.publishedForm?.form.id,"fixture");
+  assert.equal(normalizePublishedSatAttempt({form,moduleIndex:4}),null);
 });

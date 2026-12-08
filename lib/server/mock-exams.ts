@@ -34,15 +34,18 @@ import type {
   MockExamModuleResult,
   MockExamResult,
   MockExamView,
+  PublishedSatAttempt,
 } from "../domain/exam-types";
 import { examCompletions } from "./exam-completions";
 import { ExamCompletionUnavailableError } from "./exam-completion-store";
+import { publicSatForm,isSatFormModuleIndex,type CuratedSatForm } from "../domain/published-sat-forms";
 
 interface ExamSession {
   /** New attempts belong to the authenticated student; 24h legacy attempts
    * without this field keep token-based access for signed-in students. */
   ownerId?: string;
   format?: ExamFormat;
+  publishedForm?: PublishedSatAttempt;
   contentEdition?: "phase3";
   /** Versioned opt-in: pre-upgrade sessions never gain a surprise break. */
   breakMode?: "sat-10m";
@@ -147,11 +150,12 @@ async function load(id: string, token: string, authenticatedUserId: string) {
 }
 function view(session: ExamSession): MockExamView {
   const format = session.format ?? "compact";
-  const definitions = examModules(format);
+  const definitions = examModules(format,session.publishedForm?.moduleIndex);
   const module = definitions[session.moduleIndex];
   const onBreak = Boolean(session.breakUntil);
   return {
     format,
+    ...(session.publishedForm?{publishedForm:session.publishedForm}:{}),
     id: session.id,
     startedAt: session.startedAt,
     serverNow: new Date().toISOString(),
@@ -205,14 +209,18 @@ async function locked<T>(id: string, operation: () => Promise<T>): Promise<T> {
     if (pending.get(id) === next) pending.delete(id);
   }
 }
-export async function startMockExam(format: ExamFormat, ownerId: string) {
+export async function startMockExam(format: ExamFormat, ownerId: string, form?:CuratedSatForm, standaloneModule?:number) {
+  if((form&&format!=="sat-practice")||(standaloneModule!==undefined&&(!form||!isSatFormModuleIndex(standaloneModule))))
+    throw Error("Invalid SAT form selection.");
+  const publishedForm:PublishedSatAttempt|undefined=form?{form:publicSatForm(form),...(standaloneModule!==undefined?{moduleIndex:standaloneModule}:{})}:undefined;
   const now = new Date().toISOString(),
     accessToken = randomBytes(32).toString("hex");
   const session: ExamSession = {
     ownerId,
     format,
     contentEdition: "phase3",
-    ...((format === "sat-practice" || format === "sat-adaptive") ? { breakMode: "sat-10m" as const } : {}),
+    ...(publishedForm?{publishedForm}:{}),
+    ...((format === "sat-practice" || format === "sat-adaptive")&&standaloneModule===undefined ? { breakMode: "sat-10m" as const } : {}),
     ...((format === "sat-practice" || format === "sat-adaptive") ? { mathInputMode: "mixed-v1" as const } : {}),
     id: randomUUID(),
     tokenHash: digest(accessToken),
@@ -220,7 +228,9 @@ export async function startMockExam(format: ExamFormat, ownerId: string) {
     expiresAt: Date.now() + SESSION_SECONDS * 1000,
     moduleIndex: 0,
     moduleStartedAt: now,
-    questionSets: format === "sat-practice" || format === "sat-adaptive"
+    questionSets: form
+      ? (standaloneModule===undefined?form.questionSets:[form.questionSets[standaloneModule]]).map(set=>[...set])
+      : format === "sat-practice" || format === "sat-adaptive"
       ? createMixedExamQuestionSets(activeQuestions, activeMathResponseQuestions, Math.random, format)
       : createExamQuestionSets(activeQuestions, Math.random, format),
     answers: {},
@@ -254,7 +264,7 @@ export async function updateMockExam(
       () => load(id, token, authenticatedUserId),
       (session) => {
         const format = session.format ?? "compact";
-        const definitions = examModules(format);
+        const definitions = examModules(format,session.publishedForm?.moduleIndex);
         if (
           !Number.isInteger(input.moduleIndex) ||
           Number(input.moduleIndex) < 0 ||
@@ -338,6 +348,7 @@ export async function updateMockExam(
               now >= deadline,
               format,
               numericQuestionsFor(session),
+              session.publishedForm?.moduleIndex,
             ),
           );
           if ((format === "adaptive-practice" || format === "sat-adaptive") && (session.moduleIndex === 0 || session.moduleIndex === 2)) {
@@ -369,6 +380,7 @@ export async function updateMockExam(
               new Date(now).toISOString(),
               session.modules,
               format,
+              session.publishedForm,
             );
         }
         return { replacement: session, value: view(session) };

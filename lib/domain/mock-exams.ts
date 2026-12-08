@@ -5,7 +5,9 @@ import type {
   MockExamResult,
   MockExamModuleResult,
   ExamFormat,
+  PublishedSatAttempt,
 } from "./exam-types.ts";
+import { isSatFormModuleIndex, normalizePublishedSatAttempt } from "./published-sat-forms.ts";
 
 export const MOCK_EXAM_MODULES = [
   {
@@ -51,7 +53,11 @@ export function breakCanResume(breakUntil: string, now = Date.now()) {
   return Number.isFinite(Date.parse(breakUntil)) && now >= Date.parse(breakUntil);
 }
 
-export function examModules(format: ExamFormat = "compact") {
+export function examModules(format: ExamFormat = "compact", standaloneModule?: number) {
+  if(standaloneModule!==undefined){
+    if(format!=="sat-practice"||!isSatFormModuleIndex(standaloneModule))throw Error("Invalid standalone SAT module.");
+    return [SAT_PRACTICE_MODULES[standaloneModule]];
+  }
   return format === "sat-practice" || format === "sat-adaptive" ? SAT_PRACTICE_MODULES : MOCK_EXAM_MODULES;
 }
 
@@ -418,8 +424,9 @@ export function gradeExamModule(
   timedOut: boolean,
   format: ExamFormat = "compact",
   numericBank: readonly MathInputQuestion[] = [],
+  standaloneModule?: number,
 ): MockExamModuleResult {
-  const module = examModules(format)[index];
+  const module = examModules(format,standaloneModule)[index];
   if (!module) throw Error("Invalid exam module.");
   const review: ReviewItem[] = ids.map((id) => {
     const numeric = numericBank.find(q => q.id === id);
@@ -470,9 +477,11 @@ export function completeExam(
   completedAt: string,
   modules: MockExamModuleResult[],
   format: ExamFormat = "compact",
+  publishedForm?: PublishedSatAttempt,
 ): MockExamResult {
   return {
     ...(format !== "compact" ? { format } : {}),
+    ...(publishedForm ? { publishedForm } : {}),
     id,
     startedAt,
     completedAt,
@@ -587,13 +596,15 @@ export function normalizeExamData(input: Record<string, unknown>): {
           typeof record.id !== "string" ||
           !date(record.startedAt) ||
           !date(record.completedAt) ||
-          !Array.isArray(record.modules) ||
-          record.modules.length !== 4
+          !Array.isArray(record.modules)
         )
           return [];
 
         const format: ExamFormat = record.format === "sat-practice" || record.format === "adaptive-practice" || record.format === "sat-adaptive" ? record.format : "compact";
-        const definitions = examModules(format);
+        const publishedForm=record.publishedForm===undefined?undefined:normalizePublishedSatAttempt(record.publishedForm);
+        if(record.publishedForm!==undefined&&(!publishedForm||format!=="sat-practice"))return [];
+        const definitions = examModules(format,publishedForm?.moduleIndex);
+        if(record.modules.length!==definitions.length)return [];
         const modules: MockExamModuleResult[] = [];
         for (let index = 0; index < definitions.length; index++) {
           const raw = object(record.modules[index]);
@@ -627,6 +638,7 @@ export function normalizeExamData(input: Record<string, unknown>): {
             String(record.completedAt),
             modules,
             format,
+            publishedForm??undefined,
           ),
         ];
       }).filter((record, index, records) => records.findIndex(item => item.id === record.id) === index);

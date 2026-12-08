@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Play,
-  ExternalLink,
   CheckCircle2,
   Flag,
   Cloud,
@@ -31,7 +30,8 @@ import { ExamSessionHeader } from "./ExamSessionHeader";
 import { ExamResultsOverview,type StudentNextPage } from "./ExamResultsOverview";
 import { ExamMathToolbox, type ExamToolTab } from "./ExamMathToolbox";
 import { ExamLaunchPanel } from "./ExamLaunchPanel";
-import type { ExamFormat } from "@/lib/domain/exam-types";
+import type { ExamFormat, PublishedSatAttempt } from "@/lib/domain/exam-types";
+import { LatestSatForms } from "./LatestSatForms";
 import { examFocusReport,filteredExamReview,type ExamReviewFilter } from "@/lib/domain/exam-insights";
 import { isAnsweredExamQuestion,unansweredExamQuestionIndexes,nextExamReviewIndex } from "@/lib/domain/exam-answer-progress";
 
@@ -56,6 +56,7 @@ export function MockExamsPanel(props: Props) {
   const [clockVisible,setClockVisible]=useState(true);
   const [mathTool,setMathTool]=useState<ExamToolTab|null>(null);
   const [launchFormat,setLaunchFormat]=useState<ExamFormat|null>(null);
+  const [launchForm,setLaunchForm]=useState<PublishedSatAttempt|null>(null);
   const [catalogSection,setCatalogSection]=useState<"practice"|"latest"|null>(null);
   const [warningDismissed,setWarningDismissed]=useState(false);
   const [submissionReviewKey,setSubmissionReviewKey]=useState<string|null>(null);
@@ -279,7 +280,8 @@ export function MockExamsPanel(props: Props) {
         <ExamSessionHeader
           section={module?.section ?? null}
           title={module?.title??"Resume practice"}
-          moduleIndex={exam?.moduleIndex??0}
+          moduleIndex={exam?.publishedForm?.moduleIndex??exam?.moduleIndex??0}
+          standalone={exam?.publishedForm?.moduleIndex!==undefined}
           remaining={remaining}
           breakRemaining={breakRemaining}
           showClock={clockVisible||finalFive}
@@ -603,7 +605,7 @@ export function MockExamsPanel(props: Props) {
                       ? "Saving…"
                       : remaining === 0
                         ? "Retry timed submission"
-                        : (exam?.moduleIndex ?? 0) === 3
+                        : (exam?.moduleIndex ?? 0) === (exam?.totalModules??4)-1
                           ? "Finish exam"
                           : "Submit module"}
                     <CheckCircle2 size={16} />
@@ -630,9 +632,10 @@ export function MockExamsPanel(props: Props) {
         <ExamLaunchPanel
           format={selectedFormat}
           busy={busy}
-          onCancel={() => setLaunchFormat(null)}
+          publishedForm={launchForm??undefined}
+          onCancel={() => {setLaunchFormat(null);setLaunchForm(null);}}
           onStart={async () => {
-            if (await controller.start(selectedFormat)) setLaunchFormat(null);
+            if (await controller.start(selectedFormat,launchForm??undefined)) {setLaunchFormat(null);setLaunchForm(null);}
           }}
         />
       </>
@@ -642,7 +645,7 @@ export function MockExamsPanel(props: Props) {
     <div className="student-exam-catalog">
       <header className="student-exam-catalog__header">
         <h2>SAT Exam Simulator</h2>
-        <p>Practice with SAT Studio or explore official SAT resources.</p>
+        <p>Choose a practice test or a published SAT exam form.</p>
       </header>
       {error && <div className="notice" role="alert">{error}</div>}
       {!catalogSection&&<div className="exam-catalog-options student-exam-options" aria-label="Exam categories">
@@ -655,19 +658,14 @@ export function MockExamsPanel(props: Props) {
         </article>
         <article className="card student-exam-format-card" data-tone="violet">
           <div className="student-exam-format-card__header"><span className="student-exam-format-card__icon"><CalendarDays size={27} aria-hidden="true"/></span></div>
-          <h3>Latest SAT Exams</h3><p>Official released practice resources and exam materials.</p>
+          <h3>Latest SAT Exams</h3><p>Browse published SAT forms by date and region.</p>
           <button type="button" className="btn secondary student-exam-format-card__action" onClick={()=>setCatalogSection("latest")}>
             <span>Browse latest SAT exams</span><ChevronRight size={18} aria-hidden="true"/>
           </button>
         </article>
       </div>}
       {catalogSection&&<button type="button" className="btn ghost small student-exam-back" onClick={()=>setCatalogSection(null)}><ArrowLeft size={16} aria-hidden="true"/> All exam categories</button>}
-      {catalogSection==="latest"&&<section className="card student-exam-latest" aria-label="Latest SAT Exams">
-        <CalendarDays size={27} aria-hidden="true"/>
-        <h3>Official SAT practice resources</h3>
-        <p>No verified recent official exam papers have been added to SAT Studio yet. Use College Board's current practice tests directly in Bluebook.</p>
-        <a className="btn primary" href="https://satsuite.collegeboard.org/practice/practice-tests/bluebook" target="_blank" rel="noopener noreferrer">Open official practice tests <ExternalLink size={15} aria-hidden="true"/></a>
-      </section>}
+      {catalogSection==="latest"&&<LatestSatForms onStart={attempt=>{setLaunchForm(attempt);setLaunchFormat("sat-practice");}}/>}
       {catalogSection==="practice"&&<div className="exam-catalog-options student-exam-options" aria-label="Exam formats">
         {([
           { format: "sat-adaptive", title: "Full-length adaptive", description: "Difficulty adjusts after the first module in each section.", action: "Start 98-question adaptive practice", Icon: Sparkles, tone: "blue" },
@@ -693,7 +691,7 @@ export function MockExamsPanel(props: Props) {
                 {fullLength && <span className="student-exam-format-card__break">+ {SAT_BREAK_SECONDS / 60} min break</span>}
               </div>
               <button type="button" className={`btn ${format === "sat-adaptive" ? "primary" : "secondary"} student-exam-format-card__action`}
-                disabled={busy} onClick={() => setLaunchFormat(format)}>
+                disabled={busy} onClick={() => {setLaunchForm(null);setLaunchFormat(format);}}>
                 <Play size={15} aria-hidden="true" /><span>{action}</span><ChevronRight size={17} aria-hidden="true" />
               </button>
             </article>
@@ -716,7 +714,7 @@ export function MockExamsPanel(props: Props) {
                 onClick={() => controller.setSelectedResult(result)}
               >
                 <span>
-                  <strong>{result.format === "sat-practice" ? "Full-length fixed" : result.format === "sat-adaptive" ? "Full-length adaptive" : result.format === "adaptive-practice" ? "Compact adaptive" : "Compact mock"}</strong>
+                  <strong>{result.publishedForm?result.publishedForm.form.title+(result.publishedForm.moduleIndex!==undefined?" · "+examModules("sat-practice",result.publishedForm.moduleIndex)[0].title:""):result.format === "sat-practice" ? "Full-length fixed" : result.format === "sat-adaptive" ? "Full-length adaptive" : result.format === "adaptive-practice" ? "Compact adaptive" : "Compact mock"}</strong>
                   <small>{new Date(result.completedAt).toLocaleDateString()} · {result.correct}/{result.total} correct</small>
                 </span>
                 <span>Review results <ChevronRight size={16} aria-hidden="true" /></span>

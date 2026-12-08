@@ -3,6 +3,19 @@ import type { ReviewItem, Section } from "./types.ts";
 
 export type ExamFormat = "compact" | "sat-practice" | "adaptive-practice" | "sat-adaptive";
 
+export interface PublishedSatForm {
+  id: string;
+  title: string;
+  examDate: string;
+  region: "International" | "US";
+  formCode: string;
+}
+export interface PublishedSatAttempt {
+  form: PublishedSatForm;
+  /** Original module index (0–3). Omitted for a full exam. */
+  moduleIndex?: number;
+}
+
 
 export interface ActiveMockExam {
   id: string;
@@ -25,6 +38,7 @@ export interface MockExamModuleResult {
 }
 export interface MockExamResult {
   format?: ExamFormat;
+  publishedForm?: PublishedSatAttempt;
   id: string;
   startedAt: string;
   completedAt: string;
@@ -45,6 +59,7 @@ export interface ExamPublicQuestion {
 }
 export interface MockExamView {
   format?: ExamFormat;
+  publishedForm?: PublishedSatAttempt;
   id: string;
   startedAt: string;
   serverNow: string;

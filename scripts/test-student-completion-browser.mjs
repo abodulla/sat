@@ -713,6 +713,18 @@ export async function runStudentCompletionBrowser({
     assert.equal(await catalog.locator(".student-exam-format-card").count(), 2);
     await catalog.getByRole("button", {name:"Browse latest SAT exams",exact:true}).click();
     await catalog.getByRole("link", {name:"Open official practice tests"}).waitFor();
+    assert.equal(await catalog.locator(".latest-sat-form-card").count(),0,"Never fabricate released forms");
+    await catalog.getByRole("button", {name:"All exam categories",exact:true}).click();
+    await history.route("**/api/exams/forms",route=>route.fulfill({json:{forms:[{id:"test-form",title:"Test fixture — Form A",examDate:"2026-01-01",region:"International",formCode:"A"}]}}));
+    await catalog.getByRole("button",{name:"Browse latest SAT exams",exact:true}).click();
+    await catalog.getByRole("button",{name:"Open exam",exact:true}).click();
+    const formDialog=history.getByRole("dialog",{name:"Test fixture — Form A"});
+    await formDialog.getByRole("button",{name:"Start Full Exam",exact:true}).waitFor();
+    assert.equal(await formDialog.locator(".sat-form-module-card").count(),4);
+    await formDialog.getByRole("button",{name:"Start Math · Module 2",exact:true}).click();
+    await history.getByRole("heading",{name:"Before you begin",exact:true}).waitFor();
+    await history.getByRole("button",{name:"Back to exam formats",exact:true}).click();
+    await history.unroute("**/api/exams/forms");
     await catalog.getByRole("button", {name:"All exam categories",exact:true}).click();
     await catalog.getByRole("button", {name:"Open practice tests",exact:true}).click();
     assert.equal(await catalog.locator(".student-exam-format-card").count(), 4);

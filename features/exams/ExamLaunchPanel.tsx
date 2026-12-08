@@ -2,23 +2,23 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Calculator, Check, Clock3, Coffee, Flag, ListChecks, Play, ShieldCheck } from "lucide-react";
-import type { ExamFormat } from "@/lib/domain/exam-types";
+import type { ExamFormat,PublishedSatAttempt } from "@/lib/domain/exam-types";
 import { examModules, SAT_BREAK_SECONDS } from "@/lib/domain/mock-exams";
 
-type Props = { format: ExamFormat; busy: boolean; onStart: () => void; onCancel: () => void };
+type Props = { format: ExamFormat; publishedForm?:PublishedSatAttempt; busy: boolean; onStart: () => void; onCancel: () => void };
 const FORMAT_TITLES: Record<ExamFormat, string> = {
   compact: "Compact mock", "sat-practice": "Full-length fixed practice",
   "adaptive-practice": "Compact adaptive practice", "sat-adaptive": "Full-length adaptive practice",
 };
 const STEPS = ["Exam overview", "Directions & tools", "Ready to start"] as const;
 
-export function ExamLaunchPanel({format,busy,onStart,onCancel}:Props) {
+export function ExamLaunchPanel({format,publishedForm,busy,onStart,onCancel}:Props) {
   const [step,setStep]=useState(0);
   const [confirmed,setConfirmed]=useState(false);
   const heading=useRef<HTMLHeadingElement>(null);
-  const fullLength=format==="sat-practice"||format==="sat-adaptive";
+  const fullLength=(format==="sat-practice"||format==="sat-adaptive")&&publishedForm?.moduleIndex===undefined;
   const adaptive=format==="sat-adaptive"||format==="adaptive-practice";
-  const modules=examModules(format);
+  const modules=examModules(format,publishedForm?.moduleIndex);
   const questionCount=modules.reduce((sum,module)=>sum+module.count,0);
   const answerMinutes=modules.reduce((sum,module)=>sum+module.durationSeconds,0)/60;
   const breakMinutes=SAT_BREAK_SECONDS/60;
@@ -36,7 +36,7 @@ export function ExamLaunchPanel({format,busy,onStart,onCancel}:Props) {
     <div className="exam-readiness__body" key={step}>
       <header className="exam-readiness__heading">
         <h2 id="exam-launch-title" ref={heading} tabIndex={-1}>{step===0?"Before you begin":step===1?"Directions & tools":"Ready to start?"}</h2>
-        <p>{FORMAT_TITLES[format]}</p>
+        <p>{publishedForm?publishedForm.form.title:FORMAT_TITLES[format]}{publishedForm?.moduleIndex!==undefined?" · "+modules[0].title:""}</p>
       </header>
       {step===0&&<>
         <div className="exam-launch-facts" aria-label="Exam timing summary">
@@ -81,7 +81,7 @@ export function ExamLaunchPanel({format,busy,onStart,onCancel}:Props) {
       </>}
       {step===2&&<div className="exam-readiness__confirm">
         <span className="exam-readiness__ready-icon"><Flag size={30} aria-hidden="true"/></span>
-        <h3>Start Reading &amp; Writing · Module 1</h3>
+        <h3>Start {modules[0].title}</h3>
         <p>{modules[0].count} questions · {modules[0].durationSeconds/60} minutes</p>
         <p>Have a quiet workspace and a reliable internet connection. The first module starts immediately when you begin.</p>
         <label className="exam-launch-confirmation"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event=>setConfirmed(event.target.checked)}/>

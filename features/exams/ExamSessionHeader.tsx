@@ -7,6 +7,7 @@ type Props={
   section:"rw"|"math"|null;
   title:string;
   moduleIndex:number;
+  standalone?:boolean;
   remaining:number;
   breakRemaining:number;
   showClock:boolean;
@@ -22,7 +23,7 @@ function clock(seconds:number){
     String(Math.max(0,seconds)%60).padStart(2,"0");
 }
 export function ExamSessionHeader({
-  section,title,moduleIndex,remaining,breakRemaining,showClock,clockLocked=false,
+  section,title,moduleIndex,standalone=false,remaining,breakRemaining,showClock,clockLocked=false,
   onToggleClock,onMathTool,onExit,onDiscard,saveIndicator,
 }:Props){
   const [menu,setMenu]=useState<"instructions"|"exit"|null>(null);
@@ -53,7 +54,7 @@ export function ExamSessionHeader({
   return <header className="exam-focused-toolbar exam-active-header">
     <div className="exam-session-identity">
       <span className="exam-session-mark" aria-hidden="true">S</span>
-      <div><strong>{titleText}</strong><span>{section?"Module "+moduleWithinSection+" of 2":"Reading & Writing complete · Math next"}</span></div>
+      <div><strong>{titleText}</strong><span>{section?"Module "+moduleWithinSection+(standalone?" · Standalone practice":" of 2"):"Reading & Writing complete · Math next"}</span></div>
     </div>
     <div className="exam-session-clock">
       <strong aria-label={section?"Time remaining":"Break remaining"} className={seconds<60?"exam-time danger":"exam-time"}>

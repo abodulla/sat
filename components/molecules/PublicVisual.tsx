@@ -84,7 +84,7 @@ export function VisualFeatureCard({ title, body, feature }: { title: string; bod
 export function PublicHeroVisual({ title, lead, eyebrow, visual, actions, previewLabel = "Illustrative preview" }: { title: string; lead: string; eyebrow: string; visual: Visual; actions?: ReactNode; previewLabel?: string }) {
   const Icon = visual.icon;
   return (
-    <section className="public-detail-hero public-detail-hero--editorial" aria-labelledby="public-detail-title">
+    <section className={"public-detail-hero public-detail-hero--editorial " + styles.heroShell + " " + toneClass(visual.tone)} aria-labelledby="public-detail-title">
       <div className={styles.hero}>
         <div className={styles.heroCopy + " public-detail-hero__copy"}>
           <span className={styles.kicker}><Icon size={15} aria-hidden="true" />{eyebrow}</span>

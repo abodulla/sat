@@ -1,0 +1,31 @@
+.screen {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 82% 16%, var(--platinum-glow), transparent 55%), radial-gradient(ellipse at 15% 90%, var(--platinum-glow-soft), transparent 50%), var(--studio-canvas);
+}
+.waves { position: absolute; width: 125%; height: 120%; inset: -10% -12%; color: var(--platinum-line); opacity: .23; z-index: -1; pointer-events: none; animation: flow 15s ease-in-out infinite alternate; }
+.pearl { position: absolute; aspect-ratio: 1; width: clamp(140px, 26vw, 390px); right: -3%; top: 4%; z-index: -1; border-radius: 50%; opacity: .62; background: radial-gradient(circle at 25% 20%, var(--platinum-sphere-highlight), var(--platinum-sphere-mid) 31%, var(--platinum-sphere-edge) 84%); border: 1px solid var(--platinum-sphere-border); box-shadow: inset -12px -15px 28px var(--platinum-sphere-shadow), 15px 20px 35px var(--platinum-sphere-shadow); animation: drift 10s ease-in-out infinite alternate; }
+.center { display: grid; justify-items: center; gap: 14px; width: min(100%, 380px); padding: clamp(22px, 5vw, 42px); border: 1px solid var(--studio-border); border-radius: 30px; background: var(--platinum-glass); box-shadow: 0 20px 60px var(--platinum-shadow); text-align: center; }
+.mark { display: grid; place-items: center; position: relative; width: 98px; height: 98px; color: var(--studio-accent); }
+.orbit { position: absolute; inset: 0; border: 1px solid var(--studio-border); border-top: 2px solid var(--studio-accent); border-radius: 50%; animation: turn 2.4s linear infinite; }
+.orbit::after { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--studio-accent); top: 11px; right: 10px; }
+.orbitInner { position: absolute; inset: 8px; border: 1px solid var(--studio-border); border-bottom-color: var(--studio-accent); border-radius: 50%; animation: turn 3.8s linear infinite reverse; }
+.brandMark { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 18px; color: var(--platinum-button-text); background: var(--studio-accent); font-size: 31px; font-weight: 800; letter-spacing: -.06em; box-shadow: 0 8px 20px var(--platinum-shadow); }
+.brand { color: var(--studio-ink); font-size: 23px; font-weight: 800; letter-spacing: -.055em; margin: 2px 0 0; }
+.title { color: var(--studio-muted); font-size: 13px; font-weight: 650; line-height: 1.5; margin: 0; }
+.track { height: 3px; width: min(100%, 116px); overflow: hidden; border-radius: 6px; background: var(--studio-border); margin-top: 4px; }
+.track i { display: block; height: 100%; width: 40%; background: var(--studio-accent); border-radius: inherit; animation: scan 1.6s ease-in-out infinite alternate; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes flow { from { transform: translate3d(-4%,3%,0) rotate(-3deg); } to { transform: translate3d(5%,-4%,0) rotate(4deg); } }
+@keyframes drift { from { transform: translate3d(0,-8px,0); } to { transform: translate3d(-18px,16px,0); } }
+@keyframes scan { from { transform: translateX(0); } to { transform: translateX(150%); } }
+.screen[data-paused="true"] :is(.waves,.pearl,.orbit,.orbitInner,.track i) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .waves, .pearl, .orbit, .orbitInner, .track i { animation: none !important; }
+}

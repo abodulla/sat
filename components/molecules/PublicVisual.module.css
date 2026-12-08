@@ -129,3 +129,35 @@
 .helpTile .icon { background: var(--platinum-wash); color: var(--studio-ink); }
 .icon, .kicker { color: var(--studio-ink); }
 .icon { background: var(--platinum-wash); }
+
+
+/* Platinum editorial composition: the same spacious hierarchy and glass
+   product windows as the homepage, with content-specific previews. */
+.heroShell.heroShell.heroShell {
+  padding: clamp(20px,4.6vw,60px);
+  background: linear-gradient(110deg,var(--platinum-glass) 0%,transparent 96%);
+  border-radius: 27px;
+}
+.heroShell::before { display: none; }
+.heroShell .hero { grid-template-columns: minmax(0,1fr) minmax(0,.98fr); gap: clamp(24px,4.5vw,70px); }
+.heroShell .heroCopy h1 { font-size: clamp(36px,4.7vw,67px); line-height: 1.065; letter-spacing: -.055em; color: var(--studio-ink); }
+.heroShell .heroCopy > p { font-size: clamp(15px,1.35vw,18px); line-height: 1.7; max-width: 44ch; }
+.heroShell .heroCopy .kicker, .helpHero .heroCopy .kicker { font-size: 11px; letter-spacing: .12em; font-weight: 750; }
+.heroActions { gap: 10px; margin-top: 25px; }
+.heroActions a { white-space: normal; }
+.section { padding-block: clamp(33px,5.4vw,67px); }
+.heading { gap: 13px; margin-bottom: clamp(19px,2.7vw,30px); }
+.heading h2 { font-size: clamp(27px,3.4vw,43px); letter-spacing: -.045em; line-height: 1.16; color: var(--studio-ink); }
+.number { border: 1px solid var(--studio-border); background: var(--platinum-glass); }
+.grid { gap: 14px; }
+.card, .resource { border-radius: 22px; padding: clamp(17px,2.5vw,29px); }
+.panel { border: 1px solid var(--studio-border); background: linear-gradient(145deg,var(--platinum-wash),var(--platinum-wash-alt)); }
+.panel::before { box-shadow: 0 0 0 22px currentColor, 0 0 0 44px var(--platinum-glass-edge); }
+.policy { background: var(--studio-surface); padding: clamp(18px,3.5vw,36px); }
+.policyNav { background: var(--studio-surface); padding: 17px; }
+.policyNav a { min-height: 40px; }
+.helpHero.helpHero { grid-template-columns: minmax(0,1fr) minmax(0,.98fr); gap: clamp(24px,4.5vw,60px); background: linear-gradient(110deg,var(--platinum-glass),transparent); padding: clamp(20px,4.5vw,56px); }
+.helpHero.helpHero h1 { font-size: clamp(36px,4.7vw,64px); line-height: 1.07; letter-spacing: -.05em; }
+.helpPublic .helpTiles { margin-block: 5px 14px; }
+@media (max-width: 900px) { .heroShell .hero, .helpHero.helpHero { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 640px) { .heroShell.heroShell.heroShell { padding: 17px; } .heroShell .heroCopy h1, .helpHero.helpHero h1 { font-size: clamp(32px,8.5vw,46px); } .heroActions a { flex: 1 1 100%; } .helpHero.helpHero { padding: 17px; } }

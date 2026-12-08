@@ -103,6 +103,30 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     );
   };
 
+  // Compare rendered surfaces with the live theme token, rather than merely
+  // checking that a stylesheet was imported. This catches route-specific
+  // cascade regressions in either palette.
+  const checkPlatinumSurfaces = async (page, label, loading = false) => {
+    const result = await page.locator(".public-landing").evaluate(root => {
+      const probe = document.createElement("div");
+      probe.style.cssText = "position:absolute;width:0;height:0;pointer-events:none";
+      root.appendChild(probe);
+      probe.style.background = "var(--platinum-card)";
+      const expected = getComputedStyle(probe).backgroundImage;
+      probe.style.background = "var(--platinum-card-fill)";
+      const expectedHeader = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const cards = Array.from(root.querySelectorAll('[data-platinum-surface="card"]'));
+      const mismatches = cards.filter(card => getComputedStyle(card).backgroundImage !== expected)
+        .map(card => ({ tag: card.tagName, className: card.className }));
+      const header = root.querySelector(".public-header");
+      return { expected, count: cards.length, mismatches, headerMatches: !header || getComputedStyle(header).backgroundColor === expectedHeader };
+    });
+    assert.match(result.expected, /linear-gradient/, label + ": shared glass gradient");
+    assert.ok(result.count >= (loading ? 1 : 2), label + ": missing themed surfaces");
+    assert.deepEqual(result.mismatches, [], label + ": inconsistent glass surfaces");
+    assert.equal(result.headerMatches, true, label + ": inconsistent navigation surface");
+  };
   const testPlatinumEditorial = async (page,path) => {
     const region = name => page.getByRole("region",{name,exact:true});
     if(path==="/digital-sat"){
@@ -162,6 +186,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
 
   try {
     const { context, page } = await open(sizes.desktop);
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     for (const [device, viewport] of Object.entries({
       ...sizes,
       narrow: { width: 320, height: 720 },
@@ -195,9 +220,11 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
           assert.equal(await page.getByRole("link", { name: purchaseAction }).count(), 0, "Pricing must not link to checkout before approval");
           assert.equal(await page.getByRole("button", { name: purchaseAction }).count(), 0, "Pricing must not offer live purchases before approval");
         }
+        await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");
+        await checkPlatinumSurfaces(page, "light " + path + " " + device);
         if (device === "desktop") await testPlatinumEditorial(page,path);
         await checkWidth(page, `public ${path} ${device}`);
-        if (["/", "/families", "/pricing", "/privacy", "/terms", "/refunds", "/help"].includes(path))
+        if (device === "desktop" || ["/", "/families", "/pricing", "/privacy", "/terms", "/refunds", "/help"].includes(path))
           await capture(page, `public-${path.slice(1) || "home"}-${device}`);
       }
     }
@@ -223,7 +250,11 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         assert.equal(await root.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(16, 17, 18)", path);
         assert.equal(await page.locator(".public-ambient__sphere").count(), 3, path);
         assert.equal(await page.locator(".public-ambient__wave").count(), 2, path);
-        if(viewport.width===sizes.desktop.width) await testPlatinumEditorial(page,path);
+        await checkPlatinumSurfaces(page, "dark " + path + " " + viewport.width);
+        if(viewport.width===sizes.desktop.width) {
+          await testPlatinumEditorial(page,path);
+          await capture(page, "platinum-dark-" + (path.slice(1) || "home"));
+        }
         await checkWidth(page, `platinum dark ${path} ${viewport.width}`);
       }
     }
@@ -242,6 +273,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await page.waitForFunction(expected => document.documentElement.dataset.publicTheme === expected, theme);
         assert.equal(await loader.evaluate(node => getComputedStyle(node).colorScheme), theme);
         assert.equal(await loader.getByText("SAT Studio", { exact: true }).count(), 1);
+        await checkPlatinumSurfaces(page, "loader " + theme, true);
         await capture(page, "platinum-loader-" + theme);
         await page.emulateMedia({ reducedMotion: "reduce" });
         assert.equal(await loader.evaluate(node => node.getAnimations({ subtree: true }).length), 0);

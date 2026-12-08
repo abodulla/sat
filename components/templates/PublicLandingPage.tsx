@@ -47,7 +47,7 @@ function StudyPreview() {
   const [tasks, setTasks] = useState([false, false, false]);
   const count = tasks.filter(Boolean).length;
   return (
-    <section className={styles.stage} aria-label="Interactive study preview">
+    <section className={styles.stage} data-platinum-surface="card" aria-label="Interactive study preview">
       <div className={styles.stageInner}>
         <div className={styles.windowBar}>
           <span className={styles.windowTitle}><Layers size={17} aria-hidden="true" /> SAT Studio</span>
@@ -125,7 +125,7 @@ export function PublicLandingPage({
 
         <div className="public-main">
           <section className={styles.section} id="digital-sat" aria-labelledby="public-digital-title">
-            <div className={styles.statStrip} aria-label="Digital SAT full practice format">{[["98","Questions"],["4","Timed modules"],["134 min","Testing time"]].map(([value,label])=><div className={styles.stat} key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
+            <div className={styles.statStrip} data-platinum-surface="card" aria-label="Digital SAT full practice format">{[["98","Questions"],["4","Timed modules"],["134 min","Testing time"]].map(([value,label])=><div className={styles.stat} key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
             <div className={styles.lead}>
               <div>
                 <span className={styles.eyebrow}>01 / Exam format</span><h2 id="public-digital-title">Practice the Digital SAT format</h2>
@@ -184,7 +184,7 @@ export function PublicLandingPage({
             </div>
           </section>
 
-          <section className={styles.end} id="resources" aria-labelledby="public-resources-title">
+          <section className={styles.end} data-platinum-surface="card" id="resources" aria-labelledby="public-resources-title">
             <div>
               <h2 id="public-resources-title">Study resources and help</h2>
               <p>Find official SAT resources and guides to using SAT Studio.</p>

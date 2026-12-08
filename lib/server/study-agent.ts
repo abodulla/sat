@@ -6,7 +6,11 @@ import { proposeAgentPractice } from "../domain/agent-practice.ts";
 import { buildAdaptiveLearningPath } from "../domain/agent-learning-path.ts";
 import { getUserCoachFollowup } from "./agent-followup";
 import { studentStudyCommitmentsEvidence } from "./study-commitments";
-import { createAgentModelCall, type StudyAgentProvider } from "../domain/agent-provider.ts";
+import { createAgentModelCall } from "../domain/agent-provider.ts";
+import {
+  gatewayChatProvider,
+  type ChatCompletionProvider,
+} from "../domain/ai-provider.ts";
 import { agentReviewedMistake, agentMasteryRecovery, agentMistakeReflectionPatterns } from "../domain/agent-mastery.ts";
 import {
   AGENT_CATEGORIES,
@@ -205,7 +209,7 @@ const AGENT_SYSTEM_INSTRUCTION = [
   "Be clear, concise and useful. Answer in the learner's language and highlight what tools actually found.",
 ].join("\n");
 
-export function studyAgentProvider(): StudyAgentProvider | null {
+export function studyAgentProvider(): ChatCompletionProvider | null {
   // Integration-only loopback HTTP fixture. This can NEVER run on Vercel
   // and cannot target an arbitrary remote host, even if env values are wrong.
   // It verifies authenticated API -> tool loop -> provider transport without
@@ -225,13 +229,11 @@ export function studyAgentProvider(): StudyAgentProvider | null {
       }
     } catch { /* Invalid fixture URLs must not enable arbitrary requests. */ }
   }
-  const gatewayToken = process.env.AI_GATEWAY_API_KEY ||
-    process.env.VERCEL_OIDC_TOKEN;
-  if (gatewayToken) return {
-    endpoint: "https://ai-gateway.vercel.sh/v1/chat/completions",
-    token: gatewayToken,
-    model: process.env.AI_GATEWAY_MODEL ?? "openai/gpt-5.4-mini",
-  };
+  const gateway = gatewayChatProvider(
+    process.env,
+    process.env.AI_GATEWAY_MODEL ?? "openai/gpt-5.4-mini",
+  );
+  if (gateway) return gateway;
   // Keep compatibility with the existing tutor's provider if the project
   // isn't deployed to Vercel. Credentials stay server-side.
   const directToken = process.env.OPENAI_API_KEY;

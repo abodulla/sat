@@ -1,14 +1,9 @@
+import type { ChatCompletionProvider } from "./ai-provider.ts";
 import type {
   AgentModelCall,
   AgentModelResponse,
   AgentToolCall,
 } from "./study-agent.ts";
-
-export type StudyAgentProvider = {
-  endpoint: string;
-  token: string;
-  model: string;
-};
 
 /**
  * OpenAI-compatible model transport. The actual model request is HTTP,
@@ -16,7 +11,7 @@ export type StudyAgentProvider = {
  * This adapter does not access or mutate the student's workspace.
  */
 export function createAgentModelCall(
-  provider: StudyAgentProvider,
+  provider: ChatCompletionProvider,
   tools: readonly unknown[],
   fetcher: typeof fetch = fetch,
 ): AgentModelCall {

@@ -1,4 +1,5 @@
 import "server-only";
+import { tutorChatProvider } from "../domain/ai-provider";
 import type { ReviewItem } from "../domain/types";
 import {
   guidedTutorReply,
@@ -14,7 +15,8 @@ export async function createTutorReply(
   question?: TutorQuestion,
   review?: ReviewItem,
 ): Promise<TutorReply> {
-  if (!process.env.OPENAI_API_KEY) {
+  const provider = tutorChatProvider(process.env);
+  if (!provider) {
     return {
       mode: "guided",
       reason: "not-configured",
@@ -22,14 +24,14 @@ export async function createTutorReply(
     };
   }
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await fetch(provider.endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        Authorization: `Bearer ${provider.token}`,
       },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+        model: provider.model,
         temperature: 0.4,
         max_tokens: 450,
         messages: tutorMessages(input, question, review),

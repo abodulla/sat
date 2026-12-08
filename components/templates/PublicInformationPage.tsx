@@ -4,6 +4,7 @@ import { PublicWebsiteHeader } from "@/components/organisms/PublicWebsiteHeader"
 import { PublicWebsiteFooter } from "@/components/organisms/PublicWebsiteFooter";
 import { PublicHeroVisual, VisualFeatureCard, VisualResourceLink, workspaceLink } from "@/components/molecules/PublicVisual";
 import styles from "@/components/molecules/PublicVisual.module.css";
+import { PlatinumPublicPreview } from "@/components/molecules/PlatinumPublicPreview";
 import { PUBLIC_PAGES, type PublicPageKey } from "@/features/marketing/publicContent";
 import { PUBLIC_FEATURES, PUBLIC_HEROES, RESOURCE_ICONS } from "@/features/marketing/publicVisualContent";
 
@@ -25,7 +26,7 @@ export function PublicInformationPage({ pageKey }: { pageKey: PublicPageKey }) {
       <a className="public-skip" href="#public-main">Skip to main content</a>
       <PublicWebsiteHeader activePath={`/${pageKey}`} />
       <main id="public-main" className="public-main" tabIndex={-1}>
-        <PublicHeroVisual title={page.title} lead={page.lead} {...hero} actions={<>
+        <PublicHeroVisual title={page.title} lead={page.lead} {...hero} preview={<PlatinumPublicPreview pageKey={pageKey} />} actions={<>
           <a className="public-button public-button--primary public-button--large" href="/?entry=register">Create account <ArrowRight size={17} aria-hidden="true" /></a>
           <a className="public-button public-button--outline public-button--large" href={next.href}>{next.label}</a>
         </>} />

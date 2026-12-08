@@ -63,7 +63,9 @@ export async function runBillingBrowser({
   async function checkMobile(page, name) {
     await page.setViewportSize({ width: 390, height: 844 });
     if (await page.locator("#workspace-navigation.open").count())
-      await page.getByRole("button", { name: "Close menu", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Close menu", exact: true })
+        .click();
     await page.waitForFunction(() => {
       const sidebar = document.querySelector("#workspace-navigation");
       return !sidebar || sidebar.getBoundingClientRect().right <= 0;
@@ -178,22 +180,61 @@ export async function runBillingBrowser({
       before + 1,
       "Reload recovery must reuse the existing provider intention.",
     );
+    const declined = paymob.transaction(createdOrder.id, { success: false });
+    await paymob.callback(base, declined);
+    await student.goto(
+      `${base}/?billingOrder=${createdOrder.id}&success=true`,
+      {
+        waitUntil: "domcontentloaded",
+      },
+    );
+    const returnedStatus = student.getByRole("region", {
+      name: "Returned payment status",
+    });
+    await returnedStatus
+      .getByRole("heading", { name: "Payment unsuccessful", exact: true })
+      .waitFor();
+    const paymentHistory = student.getByRole("region", {
+      name: "Payment history",
+    });
+    const purchase = paymentHistory
+      .getByRole("article")
+      .filter({ hasText: createdOrder.id });
+    await purchase
+      .getByText("Test · Payment unsuccessful", { exact: true })
+      .waitFor();
+    const learningPasses = student.getByRole("region", {
+      name: "Your learning passes",
+    });
+    assert.equal(
+      await learningPasses
+        .getByText("Browser Review Pass", { exact: true })
+        .count(),
+      0,
+      "The declined order must not appear in the buyer's passes.",
+    );
+    await student
+      .getByRole("button", { name: "Continue saved checkout", exact: true })
+      .click();
+    await student.waitForURL(
+      (url) => url.origin === paymob.origin && url.pathname === "/checkout",
+    );
+    assert.equal(
+      paymob.intentions.size,
+      before + 1,
+      "Retrying a declined payment must reuse the existing provider intention.",
+    );
+
     const tx = paymob.transaction(createdOrder.id);
     await paymob.callback(base, tx);
     await student.goto(
       `${base}/?billingOrder=${createdOrder.id}&success=false&is_live=true`,
       { waitUntil: "domcontentloaded" },
     );
-    await student
-      .getByRole("region", { name: "Returned payment status" })
+    await returnedStatus
       .getByRole("heading", { name: "Payment confirmed", exact: true })
       .waitFor();
-    assert.match(
-      await student
-        .getByRole("region", { name: "Your learning passes" })
-        .innerText(),
-      /Test pass/,
-    );
+    assert.match(await learningPasses.innerText(), /Test pass/);
     await capture(student, "payment-confirmation");
     const refund = { ...tx, is_refunded: true, refunded_amount_cents: 2345 };
     paymob.transactions.set(String(tx.id), refund);
@@ -201,7 +242,21 @@ export async function runBillingBrowser({
     await student
       .getByRole("button", { name: "Refresh billing", exact: true })
       .click();
-    await student.getByText(/Verified refund:.*23\.45/).waitFor();
+    await purchase.getByText(/Verified refund:.*23\.45/).waitFor();
+    await purchase
+      .getByText("Test · Partially refunded", { exact: true })
+      .waitFor();
+    const fullRefund = { ...refund, refunded_amount_cents: tx.amount_cents };
+    paymob.transactions.set(String(tx.id), fullRefund);
+    await paymob.callback(base, fullRefund);
+    await student
+      .getByRole("button", { name: "Refresh billing", exact: true })
+      .click();
+    await returnedStatus
+      .getByRole("heading", { name: "Refunded", exact: true })
+      .waitFor();
+    await purchase.getByText("Test · Refunded", { exact: true }).waitFor();
+    await purchase.getByText(/Verified refund:.*123\.45/).waitFor();
     await student.goto(
       `${base}/?billingOrder=sat_${"f".repeat(40)}&success=true`,
       { waitUntil: "domcontentloaded" },
@@ -319,7 +374,7 @@ export async function runBillingBrowser({
       "Billing screens must not throw browser JavaScript errors.",
     );
     console.log(
-      "PASS: Chromium admin pricing, EGP checkout recovery after reload, verified receipts/refunds, approved parent gifts and mobile/theme layouts.",
+      "PASS: Chromium admin pricing, EGP checkout recovery after reload and decline, verified receipts and partial/full refunds, approved parent gifts and mobile/theme layouts.",
     );
   } finally {
     for (const context of contexts) await context.close().catch(() => {});

@@ -173,6 +173,18 @@ export async function testBillingIntegration({
     "pending",
     "Redirect query flags cannot fulfill an order.",
   );
+  const declined = paymob.transaction(orderId, { success: false });
+  await paymob.callback(base, declined);
+  const failed = (
+    await request(`/api/billing/orders/${orderId}?success=true`, { user })
+  ).order;
+  assert.equal(failed.status, "failed");
+  assert.equal(
+    failed.pass,
+    null,
+    "A declined transaction never grants a pass.",
+  );
+
   const tx = paymob.transaction(orderId);
   await paymob.callback(base, tx, {
     signature: "0".repeat(128),

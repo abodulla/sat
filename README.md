@@ -342,7 +342,7 @@ The repository contains existing implementation and project documentation. Inspe
 - [Paymob Egypt prepaid-pass setup and operations](docs/PAYMENTS-SETUP.md)
 - [Phase 6 prepaid pricing, hosted email, and customer support](docs/PHASE-6-OPERATIONS.md)
 
-For local setup, install Node.js 22+, run npm ci, configure local environment variables as documented, and use the repository's actual scripts. Never commit .env.local or production credentials.
+For local setup, install Node.js 22.18 or later, run npm ci, configure local environment variables as documented, and use the repository's actual scripts. Never commit .env.local or production credentials.
 
 ---
 

@@ -1,15 +1,24 @@
 "use client";
 
+import { useState } from "react";
+
 import {
   ArrowRight,
   BookOpen,
   Calculator,
   Coffee,
+  CalendarDays,
+  Clock3,
+  CheckCircle2,
+  GraduationCap,
+  Layers,
+  LockKeyhole,
+  Target,
 } from "lucide-react";
 import { PublicWebsiteHeader } from "@/components/organisms/PublicWebsiteHeader";
 import { PublicWebsiteFooter } from "@/components/organisms/PublicWebsiteFooter";
-import { VisualFeatureCard, VisualPanel } from "@/components/molecules/PublicVisual";
-import styles from "@/components/molecules/PublicVisual.module.css";
+import { VisualFeatureCard } from "@/components/molecules/PublicVisual";
+import styles from "./PlatinumLanding.module.css";
 import { HOME_FEATURES, PUBLIC_HEROES } from "@/features/marketing/publicVisualContent";
 
 type PublicLandingPageProps = {
@@ -25,6 +34,61 @@ const formatModules = [
   { icon: Calculator, title: "Math 2", questions: "22 questions", time: "35 min" },
 ];
 
+const tools = [
+  { id: "practice", label: "Practice", icon: Target, href: "/students" },
+  { id: "exam", label: "Exam", icon: Clock3, href: "/digital-sat" },
+  { id: "plan", label: "Plan", icon: CalendarDays, href: "/students#student-routine" },
+] as const;
+const exampleTasks = ["Review algebra mistakes", "Practice reading and writing", "Try a timed module"];
+
+function StudyPreview() {
+  const [active, setActive] = useState<(typeof tools)[number]["id"]>("practice");
+  const [answer, setAnswer] = useState<number | null>(null);
+  const [tasks, setTasks] = useState([false, false, false]);
+  const count = tasks.filter(Boolean).length;
+  return (
+    <section className={styles.stage} aria-label="Interactive study preview">
+      <div className={styles.stageInner}>
+        <div className={styles.windowBar}>
+          <span className={styles.windowTitle}><Layers size={17} aria-hidden="true" /> SAT Studio</span>
+          <span>Interactive preview</span>
+          <span className={styles.windowDots} aria-hidden="true"><i/><i/><i/></span>
+        </div>
+        <div className={styles.preview}>
+          <h2>Try a study session</h2>
+          <p>Explore an example before creating an account.</p>
+          <div className={styles.tabs} role="group" aria-label="Study preview tools">
+            {tools.map(({id,label,icon:Icon}) => <button key={id} type="button" aria-pressed={active===id} onClick={()=>setActive(id)}><Icon size={15} aria-hidden="true"/>{label}</button>)}
+          </div>
+          <div className={styles.demo}>
+            {active === "practice" && <>
+              <div className={styles.demoTop}><strong>Math · Algebra</strong><span>Example question</span></div>
+              <div className={styles.equation}>3x + 5 = 17</div>
+              <div className={styles.answers} role="group" aria-label="Choose the value of x">
+                {[3,4,5,6].map((value,i)=><button className={styles.answer} key={value} type="button" aria-pressed={answer===value} onClick={()=>setAnswer(value)}><span className={styles.answerLetter} aria-hidden="true">{"ABCD"[i]}</span><span>{value}</span></button>)}
+              </div>
+              <p role="status" className={styles.feedback}>{answer===null?"Choose the value of x to check your answer.":answer===4?<><strong>Correct!</strong> Subtract 5, then divide 12 by 3.</>:<><strong>Try again.</strong> Subtract 5 from both sides first.</>}</p>
+            </>}
+            {active === "exam" && <>
+              <div className={styles.demoTop}><strong>Full practice exam</strong><span>134 min of testing</span></div>
+              <div className={styles.demoExam}>{formatModules.slice(0,2).map(m=><div key={m.title}><span>{m.title}</span><strong>{m.time}</strong><small>{m.questions}</small></div>)}</div>
+              <div className={styles.break}><Coffee size={14} aria-hidden="true"/> 10-minute scheduled break</div>
+              <div className={styles.demoExam}>{formatModules.slice(3).map(m=><div key={m.title}><span>{m.title}</span><strong>{m.time}</strong><small>{m.questions}</small></div>)}</div>
+            </>}
+            {active === "plan" && <>
+              <div className={styles.demoTop}><strong>Example study plan</strong><span role="status">{count} of 3 complete</span></div>
+              <div className={styles.progress} aria-hidden="true"><i style={{width:(count/3*100)+"%"}}/></div>
+              {exampleTasks.map((task,i)=><label className={styles.task} key={task}><input type="checkbox" checked={tasks[i]} onChange={event=>{const checked=event.target.checked;setTasks(previous=>previous.map((value,j)=>j===i?checked:value));}}/><span>{task}</span>{tasks[i]&&<CheckCircle2 size={15} aria-hidden="true"/>}</label>)}
+              <p className={styles.feedback}>This sample checklist is not saved to an account.</p>
+            </>}
+          </div>
+        </div>
+        <div className={styles.previewFoot}><span>Example only · No account needed</span><a href={tools.find(tool=>tool.id===active)!.href}>Explore this tool <ArrowRight size={13} aria-hidden="true"/></a></div>
+      </div>
+    </section>
+  );
+}
+
 export function PublicLandingPage({
   onSignIn,
   onRegister,
@@ -34,18 +98,17 @@ export function PublicLandingPage({
       <a className="public-skip" href="#public-main">Skip to main content</a>
       <PublicWebsiteHeader onSignIn={onSignIn} onRegister={onRegister} />
       <main id="public-main" tabIndex={-1}>
-        <div className="public-home-hero">
-          <section className="public-main public-hero" aria-labelledby="public-hero-title">
-            <div className="public-hero__copy">
-              <p className="public-hero__label">Digital SAT preparation</p>
+        <div className={styles.heroShell}>
+          <section className={"public-main " + styles.hero} aria-labelledby="public-hero-title">
+            <div className={styles.copy}>
+              <p className={styles.eyebrow}><GraduationCap size={16} aria-hidden="true"/> Your Digital SAT workspace</p>
               <h1 id="public-hero-title">
                 Make your next <span>study session count.</span>
               </h1>
               <p>
-                Practice Reading &amp; Writing and Math, learn from missed questions,
-                and build a study plan from your results.
+                Practice smarter, understand your mistakes, and turn each result into a clear next step. One workspace for your SAT preparation.
               </p>
-              <div className="public-hero__actions">
+              <div className={styles.actions}>
                 <button type="button" className="public-button public-button--primary public-button--large" onClick={onRegister}>
                   Create an account <ArrowRight size={18} aria-hidden="true" />
                 </button>
@@ -53,48 +116,48 @@ export function PublicLandingPage({
                   Explore the Digital SAT
                 </a>
               </div>
+              <div className={styles.micro}><span><CheckCircle2 size={15} aria-hidden="true"/> Focused practice</span><span><LockKeyhole size={15} aria-hidden="true"/> Personal study records</span></div>
             </div>
 
-            <div className={styles.heroFrame + " " + styles.homePreview}>
-              <VisualPanel visual={PUBLIC_HEROES.home.visual} />
-              <div className={styles.heroLabel}><span>SAT Studio · Study workspace</span><span>Illustrative preview</span></div>
-            </div>
+            <StudyPreview />
           </section>
         </div>
 
         <div className="public-main">
-          <section className="public-section" id="digital-sat" aria-labelledby="public-digital-title">
-            <div className="public-section__lead">
+          <section className={styles.section} id="digital-sat" aria-labelledby="public-digital-title">
+            <div className={styles.statStrip} aria-label="Digital SAT full practice format">{[["98","Questions"],["4","Timed modules"],["134 min","Testing time"]].map(([value,label])=><div className={styles.stat} key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
+            <div className={styles.lead}>
               <div>
-                <h2 id="public-digital-title">Practice the Digital SAT format</h2>
+                <span className={styles.eyebrow}>01 / Exam format</span><h2 id="public-digital-title">Practice the Digital SAT format</h2>
                 <p>Work through 98 questions across four timed modules with a scheduled break before Math.</p>
               </div>
               <a className="public-text-link" href="/digital-sat">
                 See the exam format <ArrowRight size={17} aria-hidden="true" />
               </a>
             </div>
-            <ol className="public-exam-grid">
-              {formatModules.map(({ icon: Icon, title, questions, time, isBreak }) => (
-                <li className={`public-exam-module${isBreak ? " public-exam-module--break" : ""}`} key={title}>
-                  <div className="public-exam-module__meta">
+            <ol className={styles.exam}>
+              {formatModules.map(({ icon: Icon, title, questions, time, isBreak }, index) => (
+                <li className={isBreak ? styles.breakModule : undefined} key={title}>
+                  <div className={styles.examIndex}>
                     <Icon size={19} aria-hidden="true" />
-                    <strong>{time}</strong>
+                    <span>{isBreak ? "Break" : String(index < 2 ? index + 1 : index).padStart(2, "0")}</span>
                   </div>
+                  <strong>{time}</strong>
                   <h3>{title}</h3>
                   <p>{questions}</p>
                 </li>
               ))}
             </ol>
-            <p className="public-disclaimer">
+            <p className={styles.note}>
               SAT Studio practice results reflect your performance on practice questions.
               Official SAT scores come from College Board.
             </p>
           </section>
 
-          <section className="public-section" id="students" aria-labelledby="public-student-title">
-            <div className="public-section__lead">
+          <section className={styles.section} id="students" aria-labelledby="public-student-title">
+            <div className={styles.lead}>
               <div>
-                <h2 id="public-student-title">From practice to a plan</h2>
+                <span className={styles.eyebrow}>02 / Study tools</span><h2 id="public-student-title">From practice to a plan</h2>
                 <p>Keep your exam attempts, saved questions, lessons, and next steps together.</p>
               </div>
               <a href="/students" className="public-text-link">
@@ -102,33 +165,33 @@ export function PublicLandingPage({
               </a>
             </div>
             <p className={styles.note}>Illustrations are examples, not live student records.</p>
-            <div className={styles.grid}>
-              {HOME_FEATURES.map((feature) => <VisualFeatureCard key={feature.title} {...feature} />)}
+            <div className={styles.bento}>
+              {HOME_FEATURES.map((feature) => <div key={feature.title}><VisualFeatureCard {...feature}/></div>)}
             </div>
           </section>
 
-          <section className="public-section" aria-labelledby="public-audience-title">
-            <div className="public-section__lead">
-              <div><h2 id="public-audience-title">A workspace for everyone supporting your learning</h2><p>Separate tools, connected through approved access.</p></div>
+          <section className={styles.section} aria-labelledby="public-audience-title">
+            <div className={styles.lead}>
+              <div><span className={styles.eyebrow}>03 / Connected learning</span><h2 id="public-audience-title">A workspace for everyone supporting your learning</h2><p>Separate tools, connected through approved access.</p></div>
             </div>
-            <div className={styles.grid + " " + styles.reverse}>
-              <div id="teachers" className={styles.cardSlot}>
+            <div className={styles.audience}>
+              <div id="teachers">
                 <VisualFeatureCard title="For instructors" body="Manage your classrooms, build assignments, and give students feedback." feature={{ category: "Instructor workspace", visual: PUBLIC_HEROES.teachers.visual, action: { label: "Explore instructor tools", href: "/teachers" } }} />
               </div>
-              <div id="families" className={styles.cardSlot}>
+              <div id="families">
                 <VisualFeatureCard title="For parents and learning centers" body="Parents follow student-approved progress. Learning centers coordinate with instructors and manage approved classrooms." feature={{ category: "Connected learning", visual: PUBLIC_HEROES.families.visual, action: { label: "See how access works", href: "/families" } }} />
               </div>
             </div>
           </section>
 
-          <section className="public-end" id="resources" aria-labelledby="public-resources-title">
+          <section className={styles.end} id="resources" aria-labelledby="public-resources-title">
             <div>
               <h2 id="public-resources-title">Study resources and help</h2>
               <p>Find official SAT resources and guides to using SAT Studio.</p>
             </div>
-            <div className="public-end__actions">
-              <a className="public-button public-button--primary" href="/resources">Browse study resources</a>
-              <a className="public-button public-button--outline" href="/help">Search help guides</a>
+            <div className={styles.endLinks}>
+              <a href="/resources"><BookOpen size={18} aria-hidden="true"/><span>Browse study resources</span><ArrowRight size={15} aria-hidden="true"/></a>
+              <a href="/help"><Layers size={18} aria-hidden="true"/><span>Search help guides</span><ArrowRight size={15} aria-hidden="true"/></a>
             </div>
           </section>
         </div>

@@ -249,16 +249,16 @@ export function AuthView({
         </div>
       </header>
       {isSignup&&<nav className="platinum-auth-stepbar" aria-label="Account creation progress" data-step={signupStep+1} data-count={signupSteps.length}>
-        <div className="platinum-step-shell" data-platinum-surface="card">
+        <div className="platinum-step-timeline">
+          <div className="platinum-step-track" aria-hidden="true"><div className="platinum-step-fill" style={{width:(signupStep/(signupSteps.length-1)*100)+"%"}}/></div>
         <ol>
           {signupSteps.map((label,index)=><li key={label} aria-current={signupStep===index?"step":undefined} data-state={index<signupStep?"complete":index===signupStep?"current":"upcoming"}>
             <button type="button" disabled={pending||index>=signupStep} onClick={()=>previousStep(index)} aria-label={index<signupStep?`Return to step ${index+1}: ${label}`:`Step ${index+1}: ${label}`}>
               <span className="platinum-step-number">{index<signupStep?<CheckCircle2 size={19} aria-hidden="true"/>:index+1}</span>
-              <span className="platinum-step-label"><small>Step {String(index+1).padStart(2,"0")}</small><strong>{label}</strong></span>
+              <span className="platinum-step-label"><strong>{label}</strong></span>
             </button>
           </li>)}
         </ol>
-        <div className="platinum-step-track" aria-hidden="true"><div className="platinum-step-fill" style={{width:((signupStep+1)/signupSteps.length*100)+"%"}}/></div>
         </div>
         <span className="platinum-auth-sr-only" role="status">Step {signupStep+1} of {signupSteps.length}: {signupSteps[signupStep]}</span>
       </nav>}

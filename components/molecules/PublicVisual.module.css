@@ -1,5 +1,5 @@
 .section { padding-block: clamp(25px, 4vw, 48px); scroll-margin-top: 100px; }
-.section + .section { border-top: 1px solid var(--public-line, #dce3ef); }
+.section + .section { border-top: 1px solid var(--public-line, var(--studio-border)); }
 .heading { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .heading h2 { margin: 0; font-size: clamp(23px, 3vw, 34px); line-height: 1.2; letter-spacing: -.04em; }
 .number { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 12px; background: var(--platinum-wash); color: var(--studio-ink); font-size: 12px; font-weight: 800; }
@@ -12,12 +12,12 @@
 .violet { --ink: var(--studio-ink); --wash: var(--platinum-wash); --accent: var(--studio-accent); }
 .amber { --ink: var(--studio-ink); --wash: var(--platinum-wash-alt); --accent: var(--studio-accent); }
 .green { --ink: var(--studio-ink); --wash: var(--platinum-wash); --accent: var(--studio-accent); }
-.card, .resource { display: flex; flex-direction: column; min-width: 0; gap: 15px; padding: clamp(17px, 2.3vw, 25px); border-radius: 22px; border: 1px solid var(--public-line, #dce3ef); background: var(--public-surface, var(--studio-surface)); box-shadow: 0 6px 24px var(--platinum-shadow); transition: box-shadow .2s, border-color .2s; }
+.card, .resource { display: flex; flex-direction: column; min-width: 0; gap: 15px; padding: clamp(17px, 2.3vw, 25px); border-radius: 22px; border: 1px solid var(--public-line, var(--studio-border)); background: var(--public-surface, var(--studio-surface)); box-shadow: 0 6px 24px var(--platinum-shadow); transition: box-shadow .2s, border-color .2s; }
 .card:hover, .card:focus-within, .resource:hover { border-color: var(--accent); box-shadow: 0 14px 32px var(--platinum-shadow); }
 .top { display: flex; align-items: center; gap: 10px; }
 .icon { flex: none; display: grid; place-items: center; border-radius: 12px; width: 40px; height: 40px; background: var(--wash); color: var(--ink); }
 .kicker { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--ink); }
-.card h3, .resource h3 { margin: 0 0 6px; font-size: clamp(18px, 2vw, 23px); letter-spacing: -.035em; line-height: 1.2; color: var(--public-navy, #172b4d); }
+.card h3, .resource h3 { margin: 0 0 6px; font-size: clamp(18px, 2vw, 23px); letter-spacing: -.035em; line-height: 1.2; color: var(--public-navy, var(--studio-ink)); }
 .card p, .resource p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--public-muted, var(--studio-muted)); }
 .panel { min-width: 0; display: grid; align-items: center; position: relative; isolation: isolate; overflow: hidden; min-height: 158px; padding: clamp(12px, 2vw, 20px); border-radius: 15px; background: radial-gradient(ellipse at 100% 0%, var(--platinum-shine), transparent 64%), var(--wash); color: var(--ink); }
 .panel::before { content: ""; position: absolute; z-index: -1; width: 160px; aspect-ratio: 1; right: -65px; bottom: -90px; border-radius: 50%; border: 1px solid currentColor; opacity: .13; box-shadow: 0 0 0 22px currentColor, 0 0 0 44px var(--studio-surface); pointer-events: none; }
@@ -68,12 +68,12 @@
 .resource .icon { width: 46px; height: 46px; }
 .resource .action { margin-top: auto; }
 .policyLayout { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: clamp(20px, 4vw, 45px); padding-block: 28px 40px; }
-.policyNav { align-self: start; position: sticky; top: 90px; display: grid; gap: 5px; padding: 15px; border: 1px solid var(--public-line, #dce3ef); background: var(--studio-surface); border-radius: 14px; }
+.policyNav { align-self: start; position: sticky; top: 90px; display: grid; gap: 5px; padding: 15px; border: 1px solid var(--public-line, var(--studio-border)); background: var(--studio-surface); border-radius: 14px; }
 .policyNav strong { padding: 7px; font-size: 12px; }
 .policyNav a { padding: 9px 7px; border-radius: 7px; color: var(--studio-muted); font-size: 13px; line-height: 1.4; text-decoration: none; }
 .policyNav a:hover { background: var(--platinum-wash); text-decoration: underline; }
 .policyContent { min-width: 0; display: grid; gap: 14px; }
-.policy { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 16px; padding: clamp(17px, 3vw, 30px); border: 1px solid var(--public-line, #dce3ef); background: var(--studio-surface); border-radius: 18px; scroll-margin-top: 100px; }
+.policy { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 16px; padding: clamp(17px, 3vw, 30px); border: 1px solid var(--public-line, var(--studio-border)); background: var(--studio-surface); border-radius: 18px; scroll-margin-top: 100px; }
 .policy h2 { font-size: clamp(18px, 2.2vw, 25px); line-height: 1.3; margin: 0 0 9px; letter-spacing: -.025em; }
 .policy p { margin: 0; color: var(--public-muted, var(--studio-muted)); line-height: 1.85; font-size: 14px; }
 .price { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; font-weight: 800; letter-spacing: -.05em; color: var(--ink); }
@@ -113,7 +113,7 @@
 .helpPublic section h2 { font-size: clamp(18px, 2.5vw, 24px); letter-spacing: -.02em; }
 @media (max-width: 760px) { .helpHero.helpHero { grid-template-columns: minmax(0, 1fr); } }
 
-.heroShell.heroShell.heroShell { --hero-wash: var(--wash, var(--platinum-wash)); position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 93% 0%, color-mix(in srgb, var(--hero-wash) 68%, transparent), transparent 68%), linear-gradient(135deg, var(--platinum-glass), transparent); border: 1px solid var(--public-line, #dce3ef); box-shadow: 0 16px 42px var(--platinum-shadow); }
+.heroShell.heroShell.heroShell { --hero-wash: var(--wash, var(--platinum-wash)); position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 93% 0%, color-mix(in srgb, var(--hero-wash) 68%, transparent), transparent 68%), linear-gradient(135deg, var(--platinum-glass), transparent); border: 1px solid var(--public-line, var(--studio-border)); box-shadow: 0 16px 42px var(--platinum-shadow); }
 .heroShell::before { content: ""; position: absolute; z-index: -1; width: 310px; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--platinum-glass-edge); box-shadow: 0 0 0 35px var(--platinum-shadow), 0 0 0 70px var(--platinum-shadow); right: -100px; top: -140px; pointer-events: none; }
 .heroShell .heroCopy .kicker { color: var(--ink, var(--studio-accent)); }
 .heroShell .heroFrame { padding: 10px; background: var(--platinum-glass); border: 1px solid var(--platinum-glass-edge); border-radius: 20px; box-shadow: 0 12px 30px var(--platinum-shadow); }
@@ -161,3 +161,26 @@
 .helpPublic .helpTiles { margin-block: 5px 14px; }
 @media (max-width: 900px) { .heroShell .hero, .helpHero.helpHero { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 640px) { .heroShell.heroShell.heroShell { padding: 17px; } .heroShell .heroCopy h1, .helpHero.helpHero h1 { font-size: clamp(32px,8.5vw,46px); } .heroActions a { flex: 1 1 100%; } .helpHero.helpHero { padding: 17px; } }
+
+
+/* Unified Platinum surfaces: ambient motion is visible through the outer
+   cards; dense diagrams and text retain an opaque reading surface. */
+.card, .resource, .policy, .policyNav, .helpTile {
+  background: var(--platinum-card);
+  border-color: var(--platinum-rim);
+  box-shadow: var(--platinum-elevation);
+}
+.card:hover, .resource:hover, .card:focus-within, .helpTile:hover {
+  border-color: var(--studio-accent);
+}
+.card .panel, .resource .panel, .panel { background: var(--platinum-inset); border-color: var(--platinum-rim); }
+.mock { border-color: var(--platinum-rim); }
+.icon, .number { background: var(--platinum-inset); border: 1px solid var(--platinum-rim); }
+.heroShell.heroShell.heroShell, .helpHero.helpHero {
+  background: linear-gradient(112deg,var(--platinum-card-fill),var(--platinum-glass) 38%,transparent 100%);
+  border-color: var(--platinum-rim);
+  box-shadow: var(--platinum-elevation);
+}
+.heroShell .heroFrame { background: var(--platinum-card); border-color: var(--platinum-rim); }
+.helpPublic .helpTile { background: var(--platinum-card); }
+.helpPublic .helpTile:hover { background: var(--studio-selection); }

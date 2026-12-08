@@ -81,7 +81,7 @@ export function VisualFeatureCard({ title, body, feature }: { title: string; bod
   );
 }
 
-export function PublicHeroVisual({ title, lead, eyebrow, visual, actions, previewLabel = "Illustrative preview" }: { title: string; lead: string; eyebrow: string; visual: Visual; actions?: ReactNode; previewLabel?: string }) {
+export function PublicHeroVisual({ title, lead, eyebrow, visual, actions, preview, previewLabel = "Illustrative preview" }: { title: string; lead: string; eyebrow: string; visual: Visual; actions?: ReactNode; preview?: ReactNode; previewLabel?: string }) {
   const Icon = visual.icon;
   return (
     <section className={"public-detail-hero public-detail-hero--editorial " + styles.heroShell + " " + toneClass(visual.tone)} aria-labelledby="public-detail-title">
@@ -92,10 +92,10 @@ export function PublicHeroVisual({ title, lead, eyebrow, visual, actions, previe
           <p>{lead}</p>
           {actions && <div className={styles.heroActions}>{actions}</div>}
         </div>
-        <div className={styles.heroFrame}>
+        {preview ?? <div className={styles.heroFrame}>
           <VisualPanel visual={visual} />
           <div className={styles.heroLabel}><span>SAT Studio</span><span>{previewLabel}</span></div>
-        </div>
+        </div>}
       </div>
     </section>
   );

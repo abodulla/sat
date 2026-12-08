@@ -710,6 +710,11 @@ export async function runStudentCompletionBrowser({
     await navigate(history, "LEARNING", "SAT Exams");
     const catalog = history.locator(".student-exam-catalog");
     await catalog.getByRole("heading", { name: "SAT Exam Simulator", exact: true }).waitFor();
+    assert.equal(await catalog.locator(".student-exam-format-card").count(), 2);
+    await catalog.getByRole("button", {name:"Browse latest SAT exams",exact:true}).click();
+    await catalog.getByRole("link", {name:"Open official practice tests"}).waitFor();
+    await catalog.getByRole("button", {name:"All exam categories",exact:true}).click();
+    await catalog.getByRole("button", {name:"Open practice tests",exact:true}).click();
     assert.equal(await catalog.locator(".student-exam-format-card").count(), 4);
     assert.equal(await catalog.getByText("Numeric-entry Math practice", { exact: true }).count(), 0);
     for (const name of ["Start 98-question adaptive practice", "Start 98-question practice", "Start adaptive practice", "Start timed mock"]) {

@@ -174,7 +174,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
         accessToken: string;
         exam: MockExamView;
       }>("/api/exams", undefined, { action: "start", format });
-      if (!mounted.current) return;
+      if (!mounted.current) return false;
       setSelectedResult(null);
       queue.current = Promise.resolve();
       failedAnswers.current.clear();
@@ -194,9 +194,11 @@ export function useMockExam({ data, onChange, onToast }: Props) {
         },
       }));
       setExam(result.exam);
+      return true;
     } catch (error) {
       setError((error as Error).message);
       current.current.onToast((error as Error).message, true);
+      return false;
     } finally {
       setBusy(false);
     }

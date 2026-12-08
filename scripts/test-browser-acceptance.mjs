@@ -1034,9 +1034,12 @@ export async function runSatBrowserAcceptance({
 
     // Enter the independent SAT workspace before starting a full-length exam.
     await openDigitalSatExams(student);
+    await student.getByRole("button",{name:"Open practice tests",exact:true}).click();
     await student.getByRole("button", { name: "Start 98-question practice" }).click();
     await student.getByRole("heading",{name:"Before you begin",exact:true}).waitFor();
     await student.getByText("Allow 144 minutes for timed work and the scheduled break.", { exact: false }).waitFor();
+    await student.getByRole("button",{name:"Continue to directions",exact:true}).click();
+    await student.getByRole("button",{name:"Continue to confirmation",exact:true}).click();
     const beginExam=student.getByRole("button",{name:"Begin timed exam",exact:true});
     assert.equal(await beginExam.isDisabled(),true,
       "The exam timer must not start before the learner confirms the rules.");
@@ -1604,10 +1607,13 @@ export async function runSatBrowserAcceptance({
     // Continue with a compact exam to cover the shorter flow, Math tools,
     // results navigation and learning handoffs.
     await student.getByRole("button",{name:"Back to exam catalog",exact:true}).click();
+    await student.getByRole("button",{name:"Open practice tests",exact:true}).click();
     const startCompact=student.getByRole("button",{name:"Start timed mock",exact:true});
     await startCompact.waitFor();
     await startCompact.click();
     await student.getByRole("heading",{name:"Before you begin",exact:true}).waitFor();
+    await student.getByRole("button",{name:"Continue to directions",exact:true}).click();
+    await student.getByRole("button",{name:"Continue to confirmation",exact:true}).click();
     const beginCompact=student.getByRole("button",{name:"Begin timed exam",exact:true});
     await student.getByRole("checkbox",{
       name:/I understand that the timer starts immediately/,
@@ -1655,7 +1661,7 @@ export async function runSatBrowserAcceptance({
 
     // The result can return to the catalog without showing a stale empty session.
     await student.getByRole("button",{name:"Back to exam catalog",exact:true}).click();
-    await student.getByRole("button",{name:"Start timed mock",exact:true}).waitFor();
+    await student.getByRole("button",{name:"Open practice tests",exact:true}).waitFor();
 
     const openLatestResult=async()=>{
       await openDigitalSatExams(student);

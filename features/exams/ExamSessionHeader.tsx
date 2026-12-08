@@ -12,6 +12,7 @@ type Props={
   remaining:number;
   breakRemaining:number;
   showClock:boolean;
+  clockLocked?:boolean;
   onToggleClock:()=>void;
   onMathTool:(tab:ExamToolTab)=>void;
   onInstructions:()=>void;
@@ -26,7 +27,7 @@ function clock(seconds:number){
  * Module timing itself remains enforced by the server exam engine.
  */
 export function ExamSessionHeader({
-  section,title,moduleIndex,totalModules,remaining,breakRemaining,showClock,
+  section,title,moduleIndex,totalModules,remaining,breakRemaining,showClock,clockLocked=false,
   onToggleClock,onMathTool,onInstructions,onExit,
 }:Props){
   const titleText=section==="rw"?"Reading & Writing":
@@ -51,9 +52,9 @@ export function ExamSessionHeader({
         {showClock?clock(seconds):"••:••"}
       </strong>
       <button type="button" className="exam-session-clock-toggle"
-        onClick={onToggleClock} aria-pressed={!showClock}>
+        onClick={onToggleClock} disabled={clockLocked} aria-pressed={!showClock}>
         {showClock?<EyeOff size={14}/>:<Eye size={14}/>}
-        {showClock?"Hide clock":"Show clock"}
+        {clockLocked?"Final 5 minutes":showClock?"Hide clock":"Show clock"}
       </button>
     </div>
     <div className="exam-session-header-actions">

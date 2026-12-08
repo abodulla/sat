@@ -1,125 +1,99 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Clock3, Play, ShieldCheck } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, BookOpen, Calculator, Check, Clock3, Coffee, Flag, ListChecks, Play, ShieldCheck } from "lucide-react";
 import type { ExamFormat } from "@/lib/domain/exam-types";
-import { MOCK_EXAM_MODULES, SAT_BREAK_SECONDS, SAT_PRACTICE_MODULES } from "@/lib/domain/mock-exams";
+import { examModules, SAT_BREAK_SECONDS } from "@/lib/domain/mock-exams";
 
-type Props = {
-  format: ExamFormat;
-  busy: boolean;
-  onStart: () => void;
-  onCancel: () => void;
-};
-
+type Props = { format: ExamFormat; busy: boolean; onStart: () => void; onCancel: () => void };
 const FORMAT_TITLES: Record<ExamFormat, string> = {
-  compact: "Compact SAT-style mock",
-  "sat-practice": "Full-length SAT-style practice",
-  "adaptive-practice": "Compact adaptive-difficulty practice",
-  "sat-adaptive": "Full-length adaptive-difficulty SAT practice",
+  compact: "Compact mock", "sat-practice": "Full-length fixed practice",
+  "adaptive-practice": "Compact adaptive practice", "sat-adaptive": "Full-length adaptive practice",
 };
+const STEPS = ["Exam overview", "Directions & tools", "Ready to start"] as const;
 
-export function ExamLaunchPanel({ format, busy, onStart, onCancel }: Props) {
-  const [confirmed, setConfirmed] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const fullLength = format === "sat-practice" || format === "sat-adaptive";
-  const adaptive = format === "adaptive-practice" || format === "sat-adaptive";
-  const modules = fullLength ? SAT_PRACTICE_MODULES : MOCK_EXAM_MODULES;
-  const questionCount = modules.reduce((sum, module) => sum + module.count, 0);
-  const answerMinutes = Math.round(
-    modules.reduce((sum, module) => sum + module.durationSeconds, 0) / 60,
-  );
-  const breakMinutes = SAT_BREAK_SECONDS / 60;
-
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
-
-  return (
-    <section className="card exam-launch-panel" aria-labelledby="exam-launch-title">
-      <div className="exam-launch-top">
-        <button type="button" className="btn ghost small" onClick={onCancel} disabled={busy}>
-          <ArrowLeft size={15} /> Back to exam formats
-        </button>
-        <span><ShieldCheck size={14} /> BEFORE YOU START</span>
-      </div>
-      <div className="exam-launch-intro">
-        <h2 id="exam-launch-title" ref={heading} tabIndex={-1}>Before you begin</h2>
-        <h3>{FORMAT_TITLES[format]}</h3>
-        <p>
-          {fullLength
-            ? "A complete SAT-length practice session with four timed modules and a scheduled break."
-            : "A shorter four-module practice session to check your skills in a timed format."}
-          {adaptive
-            ? " SAT Studio selects an easier or harder second-module practice set from your first-module accuracy. This is educational difficulty routing, not College Board's official adaptive algorithm."
-            : " This format uses a fixed-difficulty question set."}
-        </p>
-      </div>
-
-      <div className="exam-launch-facts" aria-label="Exam timing summary">
-        <div><strong>{questionCount}</strong><span>Questions</span></div>
-        <div><strong>{modules.length}</strong><span>Modules</span></div>
-        <div><strong>{answerMinutes}</strong><span>Timed minutes</span></div>
-        {fullLength && <div><strong>{breakMinutes} min</strong><span>Scheduled break</span></div>}
-      </div>
-
-      <section className="exam-launch-schedule" aria-labelledby="exam-launch-schedule-title">
-        <h3 id="exam-launch-schedule-title">Your module schedule</h3>
-        <ol>
-          {modules.map((module, index) => (
-            <li key={module.title}>
-              <div>
-                <strong>{index + 1}. {module.title}</strong>
-                <span>{module.count} questions · {module.durationSeconds / 60} minutes</span>
-                {fullLength && module.section === "math" && (
-                  <small>16 multiple-choice · 6 numeric-entry responses</small>
-                )}
-              </div>
-              <Clock3 size={17} aria-hidden="true" />
+export function ExamLaunchPanel({format,busy,onStart,onCancel}:Props) {
+  const [step,setStep]=useState(0);
+  const [confirmed,setConfirmed]=useState(false);
+  const heading=useRef<HTMLHeadingElement>(null);
+  const fullLength=format==="sat-practice"||format==="sat-adaptive";
+  const adaptive=format==="sat-adaptive"||format==="adaptive-practice";
+  const modules=examModules(format);
+  const questionCount=modules.reduce((sum,module)=>sum+module.count,0);
+  const answerMinutes=modules.reduce((sum,module)=>sum+module.durationSeconds,0)/60;
+  const breakMinutes=SAT_BREAK_SECONDS/60;
+  useEffect(()=>{heading.current?.focus();},[step]);
+  return <section className="card exam-launch-panel exam-readiness" aria-labelledby="exam-launch-title">
+    <div className="exam-readiness__top">
+      <button type="button" className="btn ghost small" disabled={busy} onClick={onCancel}><ArrowLeft size={16} aria-hidden="true"/> Back to exam formats</button>
+      <span><ShieldCheck size={17} aria-hidden="true"/> Exam readiness</span>
+    </div>
+    <ol className="exam-readiness__steps" aria-label="Exam preparation steps">
+      {STEPS.map((label,index)=><li key={label} aria-current={step===index?"step":undefined} data-state={index<step?"complete":index===step?"current":"upcoming"}>
+        <span>{index<step?<Check size={15} aria-hidden="true"/>:index+1}</span><strong>{label}</strong>
+      </li>)}
+    </ol>
+    <div className="exam-readiness__body" key={step}>
+      <header className="exam-readiness__heading">
+        <h2 id="exam-launch-title" ref={heading} tabIndex={-1}>{step===0?"Before you begin":step===1?"Directions & tools":"Ready to start?"}</h2>
+        <p>{FORMAT_TITLES[format]}</p>
+      </header>
+      {step===0&&<>
+        <div className="exam-launch-facts" aria-label="Exam timing summary">
+          <div><ListChecks size={19} aria-hidden="true"/><strong>{questionCount}</strong><span>Questions</span></div>
+          <div><Clock3 size={19} aria-hidden="true"/><strong>{answerMinutes} min</strong><span>Testing time</span></div>
+          <div><BookOpen size={19} aria-hidden="true"/><strong>{modules.length}</strong><span>Modules</span></div>
+          {fullLength&&<div><Coffee size={19} aria-hidden="true"/><strong>{breakMinutes} min</strong><span>Scheduled break</span></div>}
+        </div>
+        <section className="exam-launch-schedule" aria-labelledby="exam-launch-schedule-title">
+          <h3 id="exam-launch-schedule-title">Exam sequence</h3>
+          <ol>{modules.map((module,index)=><Fragment key={module.title}>
+            {fullLength&&index===2&&<li className="exam-readiness__break"><span className="exam-readiness__module-icon"><Coffee size={19} aria-hidden="true"/></span><div><strong>Scheduled break</strong><span>10 minutes · Math begins when you continue</span></div></li>}
+            <li><span className="exam-readiness__module-icon">{module.section==="rw"?<BookOpen size={19} aria-hidden="true"/>:<Calculator size={19} aria-hidden="true"/>}</span>
+              <div><strong>{module.title}</strong><span>{module.count} questions · {module.durationSeconds/60} minutes</span></div>
             </li>
-          ))}
-        </ol>
-        {fullLength && (
-          <p className="muted">
-            Allow {answerMinutes + breakMinutes} minutes for timed work and the
-            scheduled break. The break follows Reading &amp; Writing Module 2.
-            The Math timer starts when you continue.
-          </p>
-        )}
-      </section>
-
-      <section className="exam-launch-rules" aria-labelledby="exam-launch-rules-title">
-        <h3 id="exam-launch-rules-title">Important exam rules</h3>
-        <ul>
-          <li>The timer starts immediately when you begin the first module.</li>
-          <li>You can move between questions and flag items within the current module.</li>
-          <li>Submitting a module is final; you cannot return to its questions.</li>
-          <li>Unanswered questions count as incorrect.</li>
-          <li>Answers save individually. Check the server-save indicator and retry any failed saves before leaving.</li>
-          <li>Your result shows accuracy on SAT Studio practice questions, not an official SAT scaled score.</li>
-        </ul>
-      </section>
-
-      <label className="exam-launch-confirmation">
-        <input
-          type="checkbox"
-          checked={confirmed}
-          onChange={(event) => setConfirmed(event.target.checked)}
-          disabled={busy}
-        />
-        <span>I understand that the timer starts immediately and submitted modules cannot be reopened.</span>
-      </label>
-
-      <div className="exam-launch-actions">
-        <button type="button" className="btn ghost" onClick={onCancel} disabled={busy}>
-          Cancel
-        </button>
-        <button type="button" className="btn primary" onClick={onStart}
-          disabled={!confirmed || busy}>
-          <Play size={16} /> {busy ? "Preparing exam…" : "Begin timed exam"}
-        </button>
-      </div>
-      {busy && <p className="muted" role="status">Preparing your exam and reserving its question set…</p>}
-    </section>
-  );
+          </Fragment>)}</ol>
+          {fullLength&&<p className="muted">Allow {answerMinutes+breakMinutes} minutes for timed work and the scheduled break.</p>}
+          <p className="muted">{adaptive?"Module 2 difficulty adapts to Module 1 performance using SAT Studio's independent practice model.":"This exam uses fixed-difficulty question sets."}</p>
+        </section>
+      </>}
+      {step===1&&<>
+        <section className="exam-launch-rules" aria-label="Exam rules">
+          <h3>During the exam</h3>
+          <ul>
+            <li>Each module is timed separately. The timer starts when the module begins and keeps running if you leave the view.</li>
+            <li>Navigate freely within the current module. You cannot reopen a submitted module.</li>
+            <li>Unanswered questions count as incorrect. Review your answers before submitting.</li>
+            <li>Answers save to the server as you work. Resolve any save warnings before leaving.</li>
+          </ul>
+        </section>
+        <section className="exam-readiness__tools" aria-label="Available exam tools">
+          {[
+            ["Timer","Hide the clock until the final five minutes."],
+            ["Mark for review","Flag questions and revisit them using the question map."],
+            ["Option eliminator","Cross out choices without changing your answer."],
+            ["Highlights & notes","Mark text and make temporary notes in this module."],
+            ["Line reader","Use an adjustable reading guide."],
+            ["Math tools","Use SAT Studio's graphing calculator and formula reference in Math."],
+          ].map(([title,detail])=><div key={title}><strong>{title}</strong><p>{detail}</p></div>)}
+        </section>
+        <p className="muted">This independent simulator reports practice accuracy, not official SAT scaled scores. Its calculator is not the official Desmos integration.</p>
+      </>}
+      {step===2&&<div className="exam-readiness__confirm">
+        <span className="exam-readiness__ready-icon"><Flag size={30} aria-hidden="true"/></span>
+        <h3>Start Reading &amp; Writing · Module 1</h3>
+        <p>{modules[0].count} questions · {modules[0].durationSeconds/60} minutes</p>
+        <p>Have a quiet workspace and a reliable internet connection. The first module starts immediately when you begin.</p>
+        <label className="exam-launch-confirmation"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event=>setConfirmed(event.target.checked)}/>
+          <span>I understand that the timer starts immediately and submitted modules cannot be reopened.</span>
+        </label>
+      </div>}
+    </div>
+    <div className="exam-launch-actions">
+      <button type="button" className="btn ghost" disabled={busy} onClick={()=>step===0?onCancel():setStep(previous=>previous-1)}>{step===0?"Cancel":"Back"}</button>
+      {step<2?<button type="button" className="btn primary" onClick={()=>setStep(previous=>previous+1)}>{step===0?"Continue to directions":"Continue to confirmation"}<ArrowRight size={17} aria-hidden="true"/></button>:
+        <button type="button" className="btn primary" onClick={onStart} disabled={!confirmed||busy}><Play size={16} aria-hidden="true"/>{busy?"Preparing exam…":"Begin timed exam"}</button>}
+    </div>
+    {busy&&<p className="muted" role="status">Preparing your exam…</p>}
+  </section>;
 }

@@ -17,8 +17,15 @@ import {
   Sparkles,
   Zap,
   History,
+  CalendarDays,
+  ArrowLeft,
+  Eraser,
+  NotebookPen,
+  Highlighter,
+  Minus,
 } from "lucide-react";
-import { Head, Note } from "@/features/academy/shared";
+import { Note } from "@/features/academy/shared";
+import { useExamAnnotations, HighlightedExamText } from "./ExamAnnotations";
 import type { Data, ReviewItem } from "@/lib/core";
 import { adaptivePracticeRoute, examModules, SAT_BREAK_SECONDS } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
@@ -52,6 +59,8 @@ export function MockExamsPanel(props: Props) {
   const [clockVisible,setClockVisible]=useState(true);
   const [mathTool,setMathTool]=useState<ExamToolTab|null>(null);
   const [launchFormat,setLaunchFormat]=useState<ExamFormat|null>(null);
+  const [catalogSection,setCatalogSection]=useState<"practice"|"latest"|null>(null);
+  const [warningDismissed,setWarningDismissed]=useState(false);
   const [showInstructions,setShowInstructions]=useState(false);
   const [submissionReviewKey,setSubmissionReviewKey]=useState<string|null>(null);
   const submissionHeading=useRef<HTMLHeadingElement>(null);
@@ -90,10 +99,15 @@ export function MockExamsPanel(props: Props) {
     : [];
   const answeredCount = (module?.questions.length ?? 0)-unansweredIndexes.length;
   const moduleKey=module?`${exam?.id}:${exam?.moduleIndex}`:null;
+  const annotations=useExamAnnotations(moduleKey);
+  const finalFive=Boolean(module && remaining>0 && remaining<=300);
+  const questionId=question?.id ?? "";
   useEffect(()=>{
     setNavigatorOpen(false);
     setMathTool(null);
     setShowInstructions(false);
+    setClockVisible(true);
+    setWarningDismissed(false);
   },[moduleKey]);
   useEffect(() => {
     if (!navigatorOpen) return;
@@ -123,7 +137,7 @@ export function MockExamsPanel(props: Props) {
     return (
       <>
         <ExamResultsOverview result={selectedResult}
-          onBack={()=>controller.setSelectedResult(null)}
+          onBack={()=>{controller.setSelectedResult(null);setCatalogSection(null);}}
           onOpenStudentPage={props.onOpenStudentPage}/>
         <div className="exam-module-grid">
           {selectedResult.modules.map((result) => (
@@ -273,7 +287,8 @@ export function MockExamsPanel(props: Props) {
           totalModules={exam?.totalModules??4}
           remaining={remaining}
           breakRemaining={breakRemaining}
-          showClock={clockVisible}
+          showClock={clockVisible||finalFive}
+          clockLocked={finalFive}
           onToggleClock={()=>setClockVisible(value=>!value)}
           onMathTool={setMathTool}
           onInstructions={()=>setShowInstructions(value=>!value)}
@@ -284,6 +299,11 @@ export function MockExamsPanel(props: Props) {
           isBreak={Boolean(exam?.breakUntil && !module)}
           format={exam?.format}
         />
+        {finalFive&&!warningDismissed&&<div className="exam-five-minute-alert" role="status">
+          <Clock3 size={19} aria-hidden="true"/>
+          <span><strong>5 minutes or less remaining</strong><small>Review unanswered questions before this module ends.</small></span>
+          <button type="button" className="exam-header-tool" onClick={()=>setWarningDismissed(true)}>Dismiss</button>
+        </div>}
         {mathTool&&module?.section==="math"&&<ExamMathToolbox
           tab={mathTool} onChange={setMathTool} onClose={()=>setMathTool(null)}/>}
         {showInstructions&&<section className="card exam-session-instructions"
@@ -505,6 +525,17 @@ export function MockExamsPanel(props: Props) {
                   <div><strong>{unansweredIndexes.length}</strong><span>Unanswered</span></div>
                   <div><strong>{flaggedIndexes.length}</strong><span>Flagged</span></div>
                 </div>
+                <div className="exam-review-question-grid" aria-label="Review module questions">
+                  {module.questions.map((q,index)=>{
+                    const answered=isAnsweredExamQuestion(q,visibleAnswers[q.id]);
+                    const marked=flaggedIds.includes(q.id);
+                    return <button type="button" key={q.id} data-answered={answered} data-flagged={marked}
+                      aria-label={`Review question ${index+1}, ${answered?"answered":"unanswered"}${marked?", flagged":""}`}
+                      onClick={()=>{controller.move(index);setSubmissionReviewKey(null);setNavigatorOpen(false);}}>
+                      {index+1}{marked?<Flag size={11} aria-hidden="true"/>:answered?<CheckCircle2 size={11} aria-hidden="true"/>:null}
+                    </button>;
+                  })}
+                </div>
                 {unansweredIndexes.length>0&&
                   <p className="exam-submit-review__note" role="note">Unanswered questions count as incorrect. You can still review them before submitting.</p>}
                 {(saveState.failed>0||saveState.pending>0)&&
@@ -536,10 +567,10 @@ export function MockExamsPanel(props: Props) {
                   </button>
                 </div>
               </section>}
-            {question && (
-              <section className={`card exam-question ${showingSubmitReview?"is-reviewing":""}`}>
+            {question && !showingSubmitReview && (
+              <section className="card exam-question">
                 <div className="exam-question-actions" style={{ justifyContent: "space-between" }}>
-                  <span className="tag">{question.category}</span>
+                  <span className="exam-question-context">Question {questionIndex+1} of {module.questions.length}</span>
                   <button
                     className="btn ghost small"
                     type="button"
@@ -551,18 +582,38 @@ export function MockExamsPanel(props: Props) {
                     {flaggedIds.includes(question.id) ? "Remove review flag" : "Flag for review"}
                   </button>
                 </div>
+                <div className="exam-annotation-toolbar" role="group" aria-label="Question tools">
+                  {question.answerType!=="numeric"&&<button type="button" aria-pressed={annotations.eliminator}
+                    onClick={()=>annotations.setEliminator(value=>!value)}><Eraser size={15} aria-hidden="true"/> Option eliminator</button>}
+                  <button type="button" onMouseDown={event=>event.preventDefault()} onClick={()=>annotations.highlightSelection(questionId)}>
+                    <Highlighter size={15} aria-hidden="true"/> Highlight selection</button>
+                  <button type="button" aria-pressed={annotations.notesOpen} onClick={()=>annotations.setNotesOpen(value=>!value)}>
+                    <NotebookPen size={15} aria-hidden="true"/> Notes</button>
+                  <button type="button" aria-pressed={annotations.lineReader} onClick={()=>annotations.setLineReader(value=>!value)}>
+                    <Minus size={15} aria-hidden="true"/> Line reader</button>
+                  {annotations.hasHighlights(questionId)&&<button type="button" onClick={()=>annotations.clearHighlights(questionId)}>Clear highlights</button>}
+                  {annotations.lineReader&&<label className="exam-line-reader-control">Reading guide
+                    <input type="range" min={0} max={100} value={annotations.guidePosition}
+                      onChange={event=>annotations.setGuidePosition(Number(event.target.value))}/></label>}
+                </div>
+                {annotations.message&&<p className="exam-annotation-message" role="status">{annotations.message}</p>}
+                {annotations.notesOpen&&<label className="exam-question-notes">
+                  <span>Question notes (temporary, this module only)</span>
+                  <textarea value={annotations.notes[questionId]??""} maxLength={2000} rows={3}
+                    onChange={event=>annotations.setNotes(previous=>({...previous,[questionId]:event.target.value}))}/>
+                </label>}
                 <div className={`exam-hybrid-question-layout ${question.passage ? "has-passage" : ""}`}>
                   {question.passage && (
                     <div className="exam-hybrid-passage">
                       <span>TEXT PASSAGE</span>
-                      <p className="passage">{question.passage}</p>
+                      <p className="passage"><HighlightedExamText text={question.passage} id={questionId+":passage"} ranges={annotations.highlights}/></p>
                     </div>
                   )}
                   <div className="exam-hybrid-answer-area">
                     <span className="exam-hybrid-question-number" aria-label={`Question ${questionIndex+1}`}>
                       {questionIndex+1}
                     </span>
-                    <h3 tabIndex={-1} ref={questionHeading}>{question.prompt}</h3>
+                    <h3 tabIndex={-1} ref={questionHeading}><HighlightedExamText text={question.prompt} id={questionId+":prompt"} ranges={annotations.highlights}/></h3>
                 {question.answerType === "numeric" ? (
                   <label className="field">
                     <span>Student-produced Math answer (integer, decimal or fraction)</span>
@@ -582,24 +633,30 @@ export function MockExamsPanel(props: Props) {
                 ) : (
                 <div className="academy-choices">
                   {question.options.map((option, index) => (
+                    <div className="exam-answer-option-row" key={index}>
                     <button
                       type="button"
-                      key={index}
                       aria-pressed={visibleAnswers[question.id] === index}
-                      className={`option ${visibleAnswers[question.id] === index ? "selected" : ""}`}
+                      className={`option ${visibleAnswers[question.id] === index ? "selected" : ""} ${annotations.eliminated[questionId]?.includes(index)?"is-eliminated":""}`}
                       disabled={busy || remaining === 0 || Boolean(recovery)}
                       onClick={() => controller.answer(question.id, index)}
                     >
                       <span className="option-letter">
                         {String.fromCharCode(65 + index)}
                       </span>
-                      {option}
+                      <span className="exam-option-text"><HighlightedExamText text={option} id={questionId+":option:"+index} ranges={annotations.highlights}/></span>
                     </button>
+                    {annotations.eliminator&&<button type="button" className="exam-eliminate-option"
+                      aria-label={`${annotations.eliminated[questionId]?.includes(index)?"Restore":"Eliminate"} option ${String.fromCharCode(65+index)}`}
+                      aria-pressed={Boolean(annotations.eliminated[questionId]?.includes(index))}
+                      onClick={()=>annotations.toggleEliminated(questionId,index)}>{String.fromCharCode(65+index)}</button>}
+                    </div>
                   ))}
                 </div>
                 )}
                   </div>
                 </div>
+                {annotations.lineReader&&<div className="exam-reading-guide" aria-hidden="true" style={{top:`${annotations.guidePosition}%`}}/>}
                 <div className="exam-question-actions exam-session-footer" role="toolbar"
                   aria-label="Exam question controls">
                   <button
@@ -667,18 +724,13 @@ export function MockExamsPanel(props: Props) {
     const selectedFormat = launchFormat;
     return (
       <>
-        <Head
-          title="Exam readiness"
-          description="Review the module schedule and exam rules before the timer starts."
-        />
         {error && <div className="notice" role="alert">{error}</div>}
         <ExamLaunchPanel
           format={selectedFormat}
           busy={busy}
           onCancel={() => setLaunchFormat(null)}
           onStart={async () => {
-            await controller.start(selectedFormat);
-            setLaunchFormat(null);
+            if (await controller.start(selectedFormat)) setLaunchFormat(null);
           }}
         />
       </>
@@ -688,10 +740,33 @@ export function MockExamsPanel(props: Props) {
     <div className="student-exam-catalog">
       <header className="student-exam-catalog__header">
         <h2>SAT Exam Simulator</h2>
-        <p>Choose an exam format to begin.</p>
+        <p>Practice with SAT Studio or explore official SAT resources.</p>
       </header>
       {error && <div className="notice" role="alert">{error}</div>}
-      <div className="exam-catalog-options student-exam-options" aria-label="Exam formats">
+      {!catalogSection&&<div className="exam-catalog-options student-exam-options" aria-label="Exam categories">
+        <article className="card student-exam-format-card" data-tone="blue">
+          <div className="student-exam-format-card__header"><span className="student-exam-format-card__icon"><FileCheck2 size={27} aria-hidden="true"/></span></div>
+          <h3>Practice Tests</h3><p>Full-length and compact timed SAT Studio exams.</p>
+          <button type="button" className="btn primary student-exam-format-card__action" onClick={()=>setCatalogSection("practice")}>
+            <span>Open practice tests</span><ChevronRight size={18} aria-hidden="true"/>
+          </button>
+        </article>
+        <article className="card student-exam-format-card" data-tone="violet">
+          <div className="student-exam-format-card__header"><span className="student-exam-format-card__icon"><CalendarDays size={27} aria-hidden="true"/></span></div>
+          <h3>Latest SAT Exams</h3><p>Official released practice resources and exam materials.</p>
+          <button type="button" className="btn secondary student-exam-format-card__action" onClick={()=>setCatalogSection("latest")}>
+            <span>Browse latest SAT exams</span><ChevronRight size={18} aria-hidden="true"/>
+          </button>
+        </article>
+      </div>}
+      {catalogSection&&<button type="button" className="btn ghost small student-exam-back" onClick={()=>setCatalogSection(null)}><ArrowLeft size={16} aria-hidden="true"/> All exam categories</button>}
+      {catalogSection==="latest"&&<section className="card student-exam-latest" aria-label="Latest SAT Exams">
+        <CalendarDays size={27} aria-hidden="true"/>
+        <h3>Official SAT practice resources</h3>
+        <p>No verified recent official exam papers have been added to SAT Studio yet. Use College Board's current practice tests directly in Bluebook.</p>
+        <a className="btn primary" href="https://satsuite.collegeboard.org/practice/practice-tests/bluebook" target="_blank" rel="noopener noreferrer">Open official practice tests <ExternalLink size={15} aria-hidden="true"/></a>
+      </section>}
+      {catalogSection==="practice"&&<div className="exam-catalog-options student-exam-options" aria-label="Exam formats">
         {([
           { format: "sat-adaptive", title: "Full-length adaptive", description: "Difficulty adjusts after the first module in each section.", action: "Start 98-question adaptive practice", Icon: Sparkles, tone: "blue" },
           { format: "sat-practice", title: "Full-length fixed", description: "Four timed modules with fixed difficulty.", action: "Start 98-question practice", Icon: FileCheck2, tone: "violet" },
@@ -722,7 +797,7 @@ export function MockExamsPanel(props: Props) {
             </article>
           );
         })}
-      </div>
+      </div>}
       <section className="card exam-history student-exam-history" aria-labelledby="student-exam-history-title">
         <div className="student-exam-history__header">
           <History size={21} aria-hidden="true" />
@@ -749,10 +824,7 @@ export function MockExamsPanel(props: Props) {
         ) : <p className="muted student-exam-history__empty">No completed exams yet.</p>}
       </section>
       <p className="student-exam-catalog__footnote">
-        Independent SAT-style practice, not official SAT scoring.{" "}
-        <a href="https://bluebook.collegeboard.org/students/practice" target="_blank" rel="noopener noreferrer">
-          Official Bluebook practice <ExternalLink size={12} aria-hidden="true" />
-        </a>
+        Independent SAT-style practice, not official SAT scoring.
       </p>
     </div>
   );

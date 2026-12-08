@@ -732,6 +732,33 @@ async function run() {
       await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");
       assert.equal(await auth.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(250, 250, 248)");
       assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /linear-gradient/);
+      const checkDetachedStepper = async () => {
+        const geometry = await auth.evaluate(root => {
+          const header = root.querySelector(".platinum-auth-header");
+          const rail = root.querySelector(".platinum-auth-stepbar");
+          const shell = rail?.querySelector(".platinum-step-shell");
+          const form = root.querySelector(".auth-card");
+          if (!header || !rail || !shell || !form) return null;
+          const h=header.getBoundingClientRect(), r=rail.getBoundingClientRect(), s=shell.getBoundingClientRect(), f=form.getBoundingClientRect();
+          return {
+            separate:rail.previousElementSibling===header && !form.contains(rail),
+            railWidth:r.width,
+            pageWidth:root.getBoundingClientRect().width,
+            upperGap:s.top-h.bottom,
+            lowerGap:f.top-s.bottom,
+            leftInset:s.left-r.left,
+            rightInset:r.right-s.right,
+            radius:parseFloat(getComputedStyle(shell).borderTopLeftRadius),
+            glass:getComputedStyle(shell).backgroundImage,
+          };
+        });
+        assert.ok(geometry?.separate,"Stepper must remain independent of the header and form.");
+        assert.ok(Math.abs(geometry.railWidth-geometry.pageWidth)<=1,"Stepper region must span the page.");
+        assert.ok(geometry.upperGap>=12&&geometry.lowerGap>=12,"Visible breathing room above and below the stepper is required.");
+        assert.ok(geometry.leftInset>=10&&geometry.rightInset>=10&&geometry.radius>=12,"Stepper must be a detached rounded panel.");
+        assert.match(geometry.glass,/linear-gradient/);
+      };
+      await checkDetachedStepper();
       await snap(page, "platinum-auth-signup-light");
       await page.getByRole("button", { name: "Switch to dark mode" }).click();
       await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
@@ -744,6 +771,7 @@ async function run() {
       await page.emulateMedia({reducedMotion:"reduce"});
       assert.equal(await auth.locator(".public-ambient__wave--back").evaluate(node=>getComputedStyle(node).animationName),"none");
       await page.emulateMedia({reducedMotion:"no-preference"});
+      await checkDetachedStepper();
       await snap(page,"platinum-auth-signup-dark-mobile");
       await page.setViewportSize(authViewport);
       const stepbar=auth.getByRole("navigation",{name:"Account creation progress"});

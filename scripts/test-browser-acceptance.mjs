@@ -297,7 +297,7 @@ export async function runSatBrowserAcceptance({
     const admin = await openAccount(adminCookie,"admin");
     const parent = await openAccount(parentCookie,"parent");
     const center = await openAccount(centerCookie,"center");
-    await student.getByRole("heading",{name:/Welcome back,/}).waitFor();
+    await student.getByRole("heading",{name:"Your SAT Journey",exact:true}).waitFor();
     await teacher.locator(".teaching-banner").waitFor();
     await admin.getByRole("heading",{name:"Platform control center"}).waitFor();
     await student.getByRole("heading",{name:"Your next focus"}).waitFor();
@@ -1080,6 +1080,45 @@ export async function runSatBrowserAcceptance({
     }, null, { timeout: 20_000, polling: 500 });
     const examOption = student.locator(".exam-question .academy-choices .option").first();
     await examOption.waitFor();
+    assert.equal(await student.locator(".exam-session-journey,.exam-session-statusline,.exam-session-end-actions,.exam-save-status").count(),0,
+      "The live exam must not render redundant panels.");
+    const questionWidth=await student.locator(".exam-question--focused").evaluate(element=>({width:element.getBoundingClientRect().width,viewport:window.innerWidth}));
+    assert.ok(questionWidth.width>=questionWidth.viewport-20,"Question surface should span the viewport");
+    const instructions=student.getByRole("button",{name:"Instructions",exact:true});
+    const beforeInstructions=await student.locator(".exam-question--focused").boundingBox();
+    await instructions.click();
+    await student.getByRole("region",{name:"Exam instructions",exact:true}).waitFor();
+    const afterInstructions=await student.locator(".exam-question--focused").boundingBox();
+    assert.equal(afterInstructions.y,beforeInstructions.y,"Instructions must not push down the question");
+    await instructions.click();
+    await student.getByRole("region",{name:"Exam instructions",exact:true}).waitFor({state:"detached"});
+    assert.equal(await student.getByRole("button",{name:"Highlight",exact:true}).count(),0);
+    const selectExamText=()=>student.locator(".exam-hybrid-answer-area h3 [data-exam-highlight-id]").evaluate(element=>{
+      const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
+      const text=walker.nextNode();
+      if(!text)throw Error("Missing selectable question text");
+      const range=document.createRange();
+      range.setStart(text,0);range.setEnd(text,Math.min(12,text.textContent.length));
+      const selection=window.getSelection();
+      selection.removeAllRanges();selection.addRange(range);
+    });
+    await selectExamText();
+    await student.getByRole("button",{name:"Highlight",exact:true}).click();
+    await student.locator(".exam-hybrid-answer-area h3 mark").waitFor();
+    await selectExamText();
+    await student.getByRole("button",{name:"Add note",exact:true}).click();
+    await student.getByRole("textbox",{name:"Note text",exact:true}).fill("Review this phrase");
+    await student.getByRole("button",{name:"Save note",exact:true}).click();
+    await student.locator(".exam-hybrid-answer-area h3 [data-exam-note-key]").waitFor();
+    await student.locator(".exam-hybrid-answer-area h3 [data-exam-note-key]").first().click();
+    assert.equal(await student.getByRole("textbox",{name:"Note text",exact:true}).inputValue(),"Review this phrase");
+    await student.getByRole("button",{name:"Delete note",exact:true}).click();
+    assert.equal(await student.locator(".exam-hybrid-answer-area h3 [data-exam-note-key]").count(),0);
+    await selectExamText();
+    await student.getByRole("button",{name:"Remove highlight",exact:true}).click();
+    assert.equal(await student.locator(".exam-hybrid-answer-area h3 mark").count(),0);
+    assert.equal(await student.locator(".exam-question .academy-choices .option.selected").count(),0,
+      "Annotations must not select an answer.");
     let examSaveOutage=0;
     await student.route(url=>url.pathname.startsWith("/api/exams/"),async route=>{
       if(route.request().method()==="POST" &&
@@ -1103,7 +1142,7 @@ export async function runSatBrowserAcceptance({
     await saveStatus.getByRole("button",{name:"Retry unsaved answers"}).click();
     assert.equal((await examSaved).status(),200,
       "Retry must confirm the missing SAT answer on the server.");
-    await saveStatus.getByText("Latest answers saved to exam server").waitFor();
+    await saveStatus.getByText("Saved",{exact:true}).waitFor();
     // Capture the genuine, already-verified acknowledgement from the first
     // save. It is the authoritative pre-edit snapshot, without extra requests.
     const savedExamView=await (await examSaved).json();
@@ -1136,7 +1175,7 @@ export async function runSatBrowserAcceptance({
     );
     await saveStatus.getByRole("button",{name:"Retry unsaved answers"}).click();
     await confirmedRetry;
-    await saveStatus.getByText("Latest answers saved to exam server").waitFor();
+    await saveStatus.getByText("Saved",{exact:true}).waitFor();
     await student.unrouteAll({behavior:"ignoreErrors"});
     // Restore the original option to keep later reload assertions deterministic.
     const originalAnswerSaved=student.waitForResponse(response=>
@@ -1147,7 +1186,7 @@ export async function runSatBrowserAcceptance({
     );
     await examOption.click();
     await originalAnswerSaved;
-    await saveStatus.getByText("Latest answers saved to exam server").waitFor();
+    await saveStatus.getByText("Saved",{exact:true}).waitFor();
     // A student can review exactly what will be submitted without
     // immediately ending the current timed module.
     await student.getByRole("button",{name:"Submit module",exact:false}).click();
@@ -1240,6 +1279,7 @@ export async function runSatBrowserAcceptance({
     // The dedicated SAT examination hides ordinary account navigation.
     // Return to the authenticated workspace without discarding the attempt.
     await student.getByRole("button", { name: "Exit exam view" }).click();
+    await student.getByRole("button", { name: "Return to workspace",exact:true }).click();
     await student.getByRole("button", { name: "Sign out" }).click();
     try {
       await student.getByRole("heading", { name: "Welcome back" })
@@ -1574,7 +1614,7 @@ export async function runSatBrowserAcceptance({
       await student.getByLabel("Math student-produced response").fill(value);
       await saved;
       await student.getByRole("status",{name:"Exam answer save status"})
-        .getByText("Latest answers saved to exam server").waitFor();
+        .getByText("Saved",{exact:true}).waitFor();
       return module;
     };
     const firstFullMath=await readActiveMathModule();
@@ -1632,8 +1672,7 @@ export async function runSatBrowserAcceptance({
       }).click();
     };
     await submitCompactModule();
-    await student.locator(".exam-session-statusline__module")
-      .filter({hasText:"Reading & Writing · Module 2"}).waitFor();
+    await student.locator(".exam-session-identity").getByText("Module 2 of 2",{exact:true}).waitFor();
     await submitCompactModule();
     await student.getByRole("button",{name:"Calculator",exact:true}).waitFor();
 

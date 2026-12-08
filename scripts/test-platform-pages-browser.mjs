@@ -516,7 +516,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
               await toggle.click();
             await destination.click();
             await topbar
-              .getByRole("heading", { level: 1, name: label, exact: true })
+              .getByRole("heading", { level: 1, name: role === "student" && label === "Overview" ? "Dashboard" : label, exact: true })
               .waitFor();
             await main.locator("h2:visible, h3:visible").first().waitFor();
             const integrationScreen = role === "admin" && label === "Integrations";

@@ -37,6 +37,8 @@ export function paymobConfiguration(
   const mode = env.PAYMOB_MODE === "live" ? "live" : "test";
   if (env.PAYMOB_MODE !== "test" && env.PAYMOB_MODE !== "live")
     missing.push("PAYMOB_MODE");
+  if (env.SAT_STAGING === "1" && mode === "live")
+    missing.push("PAYMOB_MODE_MUST_BE_TEST_ON_STAGING");
   const read = (name: string) => {
     const value = env[name]?.trim() ?? "";
     if (!value || value.length > 4096) missing.push(name);

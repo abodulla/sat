@@ -956,6 +956,37 @@ test("Paymob configuration is explicit and HTTPS-only outside isolated loopback 
     );
 });
 
+test("staging rejects live Paymob configuration even with matching live keys", () => {
+  const live = {
+    PAYMOB_ENABLED: "1",
+    PAYMOB_MODE: "live",
+    PAYMOB_SECRET_KEY: "egy_sk_live_fixture",
+    PAYMOB_PUBLIC_KEY: "egy_pk_live_fixture",
+    PAYMOB_API_KEY: "fixture-api",
+    PAYMOB_HMAC_SECRET: "fixture-hmac",
+    PAYMOB_INTEGRATION_IDS: "9001",
+    SAT_PUBLIC_BASE_URL: "https://stage.example.test",
+  };
+  assert.equal(paymobConfiguration(live).checkoutAvailable, true);
+
+  const staging = { ...live, SAT_STAGING: "1" };
+  const blocked = paymobConfiguration(staging);
+  assert.equal(blocked.checkoutAvailable, false);
+  assert.equal(blocked.config, null);
+  assert.deepEqual(blocked.missing, ["PAYMOB_MODE_MUST_BE_TEST_ON_STAGING"]);
+
+  const sandbox = {
+    ...staging,
+    PAYMOB_MODE: "test",
+    PAYMOB_SECRET_KEY: "egy_sk_test_fixture",
+    PAYMOB_PUBLIC_KEY: "egy_pk_test_fixture",
+  };
+  assert.equal(paymobConfiguration(sandbox).checkoutAvailable, true);
+  const paused = paymobConfiguration({ ...sandbox, PAYMOB_ENABLED: "0" });
+  assert.equal(paused.checkoutAvailable, false);
+  assert.equal(paused.config?.mode, "test");
+});
+
 test("isolated provider fixture is restricted to loopback/test and replaces all real keys", async () => {
   const env = {
     SAT_PAYMOB_TEST_MODE: "isolated-http-fixture",

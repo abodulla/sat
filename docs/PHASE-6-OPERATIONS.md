@@ -24,6 +24,8 @@ Set `SAT_SUPPORT_EMAIL` to the monitored address approved by the operator. Help 
 
 ## Hosted email verification
 
+See the [staging setup](STAGING-SETUP.md) for branch deployment, isolated storage and initial administrator provisioning.
+
 Configure `RESEND_API_KEY`, `SAT_RESET_EMAIL_FROM` for a verified sender, and `SAT_PUBLIC_BASE_URL` for the staging HTTPS origin. Set `SAT_EMAIL_TEST_RECIPIENT` to the authorized test inbox. Use staging accounts and storage. Integrations reports the effective email mode and whether the public support address is configured.
 
 1. Sign in as the primary administrator and use **Integrations → Send delivery test**. The confirmation reports Resend acceptance. Verify receipt in the configured inbox and check the sender and the Resend delivery event.

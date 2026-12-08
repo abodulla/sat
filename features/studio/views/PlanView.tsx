@@ -263,6 +263,7 @@ export function PlanView({
         data={data} coursework={coursework} cloudConflict={cloudConflict}
         evidenceLoading={examHistoryLoading} evidenceError={examHistoryError}
         onChange={changeData} onToast={showToast} onOpenClassroom={openClassroom}
+        onOpenCalendar={() => navigate("calendar")}
       />
     </div>
 

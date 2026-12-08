@@ -3,10 +3,12 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Building2, CheckCircle2, Eye, EyeOff,
-  GraduationCap, LockKeyhole, Mail, ShieldCheck, Users,
+  GraduationCap, LockKeyhole, Mail, ShieldCheck, Users, Layers, Target, CalendarDays,
 } from "lucide-react";
 import { Toast } from "@/components/ui/StudioUI";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
+import { PublicThemeToggle } from "@/components/organisms/PublicThemeToggle";
+import { PublicAmbientMotion } from "@/components/organisms/PublicAmbientMotion";
 import { request } from "@/lib/client/api";
 import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { StudioViewProps } from "../useStudioController";
@@ -96,10 +98,13 @@ export function AuthView({
   function changeMode(next:"login"|"register"){
     setAuthMode(next);setFlow("standard");setSignupStep(0);setError("");setShowPassword(false);
     setSuccessDetail("");
+    setConfirmPassword("");
+    setAuthInput(a=>({...a,password:""}));
     setMessageDelivery(null);
   }
   function backToLogin(){
-    setFlow("standard");setAuthMode("login");setError("");
+    setFlow("standard");setAuthMode("login");setError("");setShowPassword(false);
+    setAuthInput(a=>({...a,password:""}));
     setNewPassword("");setConfirmPassword("");setResetToken("");setSuccessDetail("");
     setMessageDelivery(null);
   }
@@ -150,7 +155,7 @@ export function AuthView({
   }
   async function submitRegistration(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setError("");
-    if(signupStep<2){setSignupStep(step=>step+1);return;}
+    if(signupStep<2){setShowPassword(false);setSignupStep(step=>step+1);return;}
     if(authInput.password!==confirmPassword){
       setError("Your passwords do not match.");return;
     }
@@ -172,21 +177,45 @@ export function AuthView({
   }
   const isSignup=authMode==="register"&&flow==="standard";
   const recovery=flow!=="standard";
+  const pending=authBusy||busy;
+  const currentRole=ROLE_OPTIONS.find(role=>role.id===onboardingRole)??ROLE_OPTIONS[0];
+  const signupSteps=["Account type","Profile details","Password"];
+  const passwordMatches=confirmPassword.length>0&&authInput.password===confirmPassword;
 
   return <>
-    <div className="auth-page hybrid-auth">
-      <section className="auth-showcase" aria-label="About SAT Studio">
+    <div className="public-landing platinum-auth">
+      <a className="public-skip" href="#auth-main">Skip to account form</a>
+      <header className="platinum-auth-header">
         <a className="hybrid-auth-logo" href="/"><HybridBrand/></a>
-        <div className="hybrid-auth-visual">
-          <p className="hybrid-auth-visual-title">Your SAT Studio account</p>
-          <p>Sign in to your workspace or create a profile for studying, teaching, or supporting a learner.</p>
+        <div className="platinum-auth-header-actions">
+          <a className="public-button public-button--quiet" href="/help#accounts">Account help</a>
+          <PublicThemeToggle/>
         </div>
-        <p className="hybrid-auth-visual-footer">SAT Studio · Independent Digital SAT preparation</p>
-      </section>
+      </header>
+      <div className="auth-page hybrid-auth">
+      <aside className="auth-showcase" aria-label="About SAT Studio">
+        <div className="hybrid-auth-visual">
+          <span className="hybrid-auth-eyebrow"><Layers size={15} aria-hidden="true"/> Your digital SAT workspace</span>
+          <p className="hybrid-auth-visual-title">{recovery?"Get back to your":isSignup?"Make your next":"Pick up where you"} <span>{recovery?"workspace.":isSignup?"study session count.":"left off."}</span></p>
+          <p>{recovery?"Use your account email to verify your identity or recover access.":isSignup?"Choose a profile that fits how you study, teach, or support a learner.":"Return to your personal study tools, classroom activities, or approved connected accounts."}</p>
+          <div className="platinum-auth-preview" aria-label={isSignup?"Selected account type":"Workspace overview"}>
+            <div className="platinum-auth-preview-bar"><span><Layers size={15} aria-hidden="true"/> SAT Studio</span><small>{isSignup?"Account setup":"Account access"}</small></div>
+            {isSignup?<div className="platinum-auth-preview-content">
+              <div className="platinum-auth-preview-role"><span className="hybrid-auth-role-icon" aria-hidden="true">{currentRole.icon}</span><div><strong>{currentRole.title}</strong><p>{currentRole.description}</p></div></div>
+              <div className="platinum-auth-preview-steps">{signupSteps.map((label,index)=><div key={label} data-current={signupStep===index}><span>{signupStep>index?<CheckCircle2 size={15} aria-hidden="true"/>:String(index+1).padStart(2,"0")}</span><strong>{label}</strong></div>)}</div>
+            </div>:<div className="platinum-auth-preview-content">
+              <div className="platinum-auth-feature"><Target size={19} aria-hidden="true"/><div><strong>Practice and review</strong><p>Focused SAT practice and exam history</p></div></div>
+              <div className="platinum-auth-feature"><CalendarDays size={19} aria-hidden="true"/><div><strong>Plan your next step</strong><p>Study plans and classroom work</p></div></div>
+              <div className="platinum-auth-feature"><ShieldCheck size={19} aria-hidden="true"/><div><strong>Permission-based access</strong><p>Your account and approved connections</p></div></div>
+            </div>}
+          </div>
+        </div>
+        <p className="hybrid-auth-visual-footer">Independent Digital SAT preparation</p>
+      </aside>
 
       <main className="auth-form-side" id="auth-main" tabIndex={-1}>
-        <div className="auth-card">
-          {onBackToHome&&<button type="button" className="hybrid-auth-back" onClick={onBackToHome}>
+        <div className="auth-card" data-platinum-surface="card" aria-busy={pending}>
+          {onBackToHome&&<button type="button" className="hybrid-auth-back" disabled={pending} onClick={onBackToHome}>
             <ArrowLeft size={15} aria-hidden="true"/> Back to homepage
           </button>}
 
@@ -300,14 +329,14 @@ export function AuthView({
               :"Open your private SAT Studio workspace."}</p>
             <div className="auth-mode" role="group" aria-label="Account access">
               <button type="button" className={`muted-button ${authMode==="login"?"selected":""}`}
-                aria-pressed={authMode==="login"} onClick={()=>changeMode("login")}>Sign in</button>
+                aria-pressed={authMode==="login"} disabled={pending} onClick={()=>changeMode("login")}>Sign in</button>
               <button type="button" className={`muted-button ${isSignup?"selected":""}`}
-                aria-pressed={isSignup} onClick={()=>changeMode("register")}>Sign up</button>
+                aria-pressed={isSignup} disabled={pending} onClick={()=>changeMode("register")}>Sign up</button>
             </div>
 
             {isSignup&&<div className="hybrid-auth-progress" aria-label={`Signup step ${signupStep+1} of 3`}>
-              {[0,1,2].map(step=><span key={step} className={signupStep>=step?"is-active":""}/>)}
-              <small>Step {signupStep+1} of 3</small>
+              <ol>{signupSteps.map((label,index)=><li key={label} aria-current={signupStep===index?"step":undefined} className={signupStep>=index?"is-active":""}><span>{signupStep>index?<CheckCircle2 size={16} aria-hidden="true"/>:index+1}</span><small>{label}</small></li>)}</ol>
+              <p role="status">Step {signupStep+1} of 3</p>
             </div>}
 
             {isSignup?<form onSubmit={submitRegistration}>
@@ -315,11 +344,12 @@ export function AuthView({
                 <h2>How will you use SAT Studio?</h2>
                 <div className="hybrid-auth-role-options">
                   {ROLE_OPTIONS.map(role=><button key={role.id} type="button"
-                    disabled={!role.available} aria-pressed={onboardingRole===role.id}
+                    disabled={!role.available||pending} aria-pressed={onboardingRole===role.id}
                     className={`hybrid-auth-role-option ${onboardingRole===role.id?"is-selected":""}`}
                     onClick={()=>setOnboardingRole(role.id)}>
                     <span className="hybrid-auth-role-icon" aria-hidden="true">{role.icon}</span>
                     <span><strong>{role.title}</strong><small>{role.description}</small></span>
+                    {onboardingRole===role.id&&<CheckCircle2 className="platinum-auth-selected" size={16} aria-hidden="true"/>}
                     {!role.available&&<em>Planned</em>}
                   </button>)}
                 </div>
@@ -362,6 +392,10 @@ export function AuthView({
                   <input id="auth-confirm" type="password" required minLength={8} maxLength={128}
                     autoComplete="new-password" placeholder="Repeat your password"
                     value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></div>
+                <div className="platinum-auth-password-checks" aria-label="Password requirements">
+                  <span data-met={authInput.password.length>=8}><CheckCircle2 size={15} aria-hidden="true"/> At least 8 characters</span>
+                  <span data-met={passwordMatches}><CheckCircle2 size={15} aria-hidden="true"/> Passwords match</span>
+                </div>
                 <p className="hybrid-auth-info">
                   {onboardingRole==="instructor"
                     ?"Instructor privileges require a separate administrator approval. Your account starts without teaching access."
@@ -376,7 +410,7 @@ export function AuthView({
               {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
               <div className="hybrid-auth-signup-actions">
                 {signupStep>0&&<button type="button" className="btn ghost"
-                  onClick={()=>{setSignupStep(s=>s-1);setError("");}}>
+                  disabled={pending} onClick={()=>{setSignupStep(s=>s-1);setError("");setShowPassword(false);}}>
                   <ArrowLeft size={15}/> Previous
                 </button>}
                 <button type="submit" className="btn primary" disabled={authBusy||!cloudEnabled||(signupStep===2&&mailUnavailable)}>
@@ -401,10 +435,10 @@ export function AuthView({
                 </div></div>
               <div className="hybrid-auth-login-links">
                 <span>Secure sign-in for all active roles</span>
-                <button type="button" onClick={()=>{
+                <button type="button" disabled={pending} onClick={()=>{
                   setFlow("forgot");setEmailForReset(authInput.email);setError("");
                 }}>Forgot password?</button>
-                <button type="button" onClick={()=>{
+                <button type="button" disabled={pending} onClick={()=>{
                   setFlow("verification-sent");setEmailForReset(authInput.email);
                   setSuccessDetail("Request a new one-time verification link for your account.");
                   setError("");
@@ -416,7 +450,7 @@ export function AuthView({
             </form>}
             <p className="hybrid-auth-switch">
               {isSignup?"Already have an account?":"New to SAT Studio?"}{" "}
-              <button type="button" onClick={()=>changeMode(isSignup?"login":"register")}>
+              <button type="button" disabled={pending} onClick={()=>changeMode(isSignup?"login":"register")}>
                 {isSignup?"Sign in":"Create an account"}
               </button>
             </p>
@@ -439,11 +473,14 @@ export function AuthView({
           </p>}
           <p><a className="hybrid-auth-text-link" href="/help#accounts">Account help</a>{" · "}
             <a className="hybrid-auth-text-link" href="/help#contact-support">Support contact</a></p>
-          <p className="auth-footnote">
-            SAT Studio is independent SAT preparation software, not affiliated with or endorsed by College Board.
-          </p>
+          <nav className="platinum-auth-legal" aria-label="Account policies"><a href="/privacy">Privacy</a><span aria-hidden="true">·</span><a href="/terms">Terms of service</a></nav>
         </div>
       </main>
+      </div>
+      <footer className="platinum-auth-footer">
+        <p>SAT Studio is independent SAT preparation software, not affiliated with or endorsed by College Board.</p>
+        <PublicAmbientMotion/>
+      </footer>
     </div>
     {toastMessage&&<Toast {...toastMessage}/>}
   </>;

@@ -1,3 +1,4 @@
+import { PublicAmbientMotion } from "./PublicAmbientMotion";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { LAUNCH_PAGE_KEYS, LAUNCH_PAGES } from "@/features/marketing/launchContent";
 import { PUBLIC_NAVIGATION } from "@/features/marketing/navigation";
@@ -16,6 +17,7 @@ export function PublicWebsiteFooter() {
         Independent SAT preparation software. Not affiliated with or endorsed by College Board.
       </p>
       <span>© {new Date().getFullYear()} SAT Studio</span>
+      <PublicAmbientMotion />
     </footer>
   );
 }

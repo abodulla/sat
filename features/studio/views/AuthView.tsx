@@ -104,6 +104,7 @@ export function AuthView({
     setMessageDelivery(null);
   }
   function backToLogin(){
+    if(busy||authBusy)return;
     setFlow("standard");setAuthMode("login");setError("");setShowPassword(false);
     setAuthInput(a=>({...a,password:""}));
     setNewPassword("");setConfirmPassword("");setResetToken("");setSuccessDetail("");
@@ -250,7 +251,7 @@ export function AuthView({
               disabled={busy||!cloudEnabled||mailUnavailable}>
               {busy?(localDelivery?"Saving…":"Sending…"):"Resend verification link"} <ArrowRight size={16}/>
             </button>
-            <button type="button" className="hybrid-auth-text-link" onClick={backToLogin}>
+            <button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={backToLogin}>
               <ArrowLeft size={15}/> Back to sign in
             </button>
           </>}
@@ -258,7 +259,7 @@ export function AuthView({
             <div className="hybrid-auth-icon is-success"><CheckCircle2 size={22}/></div>
             <h1>Email verified</h1>
             <p role="status">{successDetail||"Your email address is verified. You can now sign in."}</p>
-            <button type="button" className="btn primary wide" onClick={backToLogin}>
+            <button type="button" className="btn primary wide" disabled={pending} onClick={backToLogin}>
               Continue to sign in <ArrowRight size={16}/>
             </button>
           </>}
@@ -280,7 +281,7 @@ export function AuthView({
                 {busy?"Preparing…":localDelivery?"Create recovery link":"Send recovery link"} <ArrowRight size={16}/>
               </button>
             </form>
-            <button type="button" className="hybrid-auth-text-link" onClick={backToLogin}>
+            <button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={backToLogin}>
               <ArrowLeft size={15}/> Back to sign in
             </button>
           </>}
@@ -493,7 +494,7 @@ export function AuthView({
         <p>SAT Studio is independent SAT preparation software, not affiliated with or endorsed by College Board.</p>
         <PublicAmbientMotion/>
       </footer>
-      {toastMessage&&!toastMessage.error&&<Toast {...toastMessage}/>}
+      {toastMessage&&(!toastMessage.error||toastMessage.message!==error)&&<Toast {...toastMessage}/>}
     </div>
   </>;
 }

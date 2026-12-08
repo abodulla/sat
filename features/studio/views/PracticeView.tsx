@@ -1,23 +1,10 @@
 "use client";
-import { useState } from "react";
-import { MathResponsePanel } from "@/features/exams/MathResponsePanel";
-import { satSkills } from "@/lib/domain/sat-skills";
-import { SectionHeading, buttonIcon } from "@/components/ui/StudioUI";
-import { startSetup, type SectionChoice } from "@/features/studio/model";
+import { SectionHeading } from "@/components/ui/StudioUI";
+import { startSetup } from "@/features/studio/model";
+import { PracticeSetBuilder } from "./PracticeSetBuilder";
 import { ReviewPanel } from "@/features/studio/ReviewPanel";
-import { MATH_CATEGORIES, RW_CATEGORIES, formatMinutes } from "@/lib/core";
-import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
-import {
-  ArrowRight,
-  BookOpen,
-  Brain,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Play,
-  Sparkles,
-  Timer,
-} from "lucide-react";
+import { formatMinutes } from "@/lib/core";
+import { CheckCircle2, ChevronLeft, ChevronRight, Timer } from "lucide-react";
 
 import type { StudioViewProps } from "../useStudioController";
 export function PracticeView({
@@ -54,7 +41,6 @@ export function PracticeView({
   | "changeData"
   | "showToast"
 >) {
-  const [numericPracticeOpened, setNumericPracticeOpened] = useState(false);
   return review ? (
     <ReviewPanel
       record={review}
@@ -195,164 +181,14 @@ export function PracticeView({
       </div>
     </>
   ) : (
-    <>
-      <SectionHeading
-        title="Choose your next practice set"
-        description="Choose a focus, set your question count, and practice with SAT-style questions."
-      />
-      {!practice.freshOnly && (
-        <section className="card practice-setup diagnostic-entry" aria-labelledby="practice-diagnostic-title">
-          <h3 id="practice-diagnostic-title">SAT diagnostic</h3>
-          <p className="muted">Answer {DIAGNOSTIC_QUESTION_COUNT} untimed questions across both SAT sections to see where to focus.</p>
-          <button type="button" className="btn secondary" disabled={practiceBusy} onClick={openDiagnostic}>
-            Start SAT diagnostic <ArrowRight size={16} />
-          </button>
-        </section>
-      )}
-      {practice.freshOnly && (
-        <div className="notice" role="status">
-          <strong>New-question review:</strong> This five-question set
-          excludes questions you have reviewed recently. Nothing has started yet.
-          If fewer than five unseen questions are available, the
-          session will not begin with repeats.
-          <button type="button" className="btn ghost small"
-            onClick={() => setPractice(p=>({...p,freshOnly:false}))}>
-            Use all eligible questions
-          </button>
-        </div>
-      )}
-      <section className="card practice-setup">
-        <div className="card-title">
-          <h3>1. Choose your practice section</h3>
-          <span className="tag lime">SAT QUESTION BANK</span>
-        </div>
-        <div className="practice-options">
-          {[
-            { key: "rw", name: "Reading & Writing", Icon: BookOpen },
-            { key: "math", name: "Math", Icon: Brain },
-            { key: "all", name: "Mixed practice", Icon: Sparkles },
-          ].map(({ key, name, Icon }) => (
-            <button
-              key={key}
-              className={`filter-btn ${practice.section === key ? "selected" : ""}`}
-              onClick={() =>
-                setPractice((p) => ({
-                  ...p,
-                  section: key as SectionChoice,
-                  category: "all",
-                  skill: undefined,
-                  freshOnly: false,
-                }))
-              }
-            >
-              <Icon
-                size={15}
-                style={{ verticalAlign: "middle", marginRight: 6 }}
-              />
-              {name}
-            </button>
-          ))}
-        </div>
-        <div className="hr" />
-        <div className="card-title">
-          <h3>2. Focus on a topic</h3>
-          <span className="tag">OPTIONAL</span>
-        </div>
-        <div className="practice-options">
-          {[
-            "all",
-            ...(practice.section === "rw"
-              ? RW_CATEGORIES
-              : practice.section === "math"
-                ? MATH_CATEGORIES
-                : [...RW_CATEGORIES, ...MATH_CATEGORIES]),
-          ].map((c) => (
-            <button
-              key={c}
-              className={`filter-btn ${practice.category === c ? "selected" : ""}`}
-              onClick={() => setPractice((p) => ({ ...p, category: c, skill: undefined, freshOnly: false }))}
-            >
-              {c === "all" ? "All topics" : c}
-            </button>
-          ))}
-        </div>
-        <div className="field" style={{ maxWidth: 380 }}>
-          <label htmlFor="practice-skill">Skill</label>
-          <select id="practice-skill" value={practice.skill ?? "all"} onChange={event =>
-            setPractice(p => ({ ...p, skill: event.target.value, freshOnly: false }))}>
-            <option value="all">All skills</option>
-            {satSkills(practice.section, practice.category).map(skill =>
-              <option key={skill.id} value={skill.id}>{skill.label}</option>,
-            )}
-          </select>
-        </div>
-        <div className="hr" />
-        <div className="card-title">
-          <h3>3. Set your session length</h3>
-        </div>
-        <div className="practice-options">
-          {[5, 8, 10, 12, 20, 27].map((n) => (
-            <button
-              key={n}
-              className={`filter-btn ${practice.count === n ? "selected" : ""}`}
-              onClick={() => setPractice((p) => ({ ...p, count: n, freshOnly: false }))}
-            >
-              {n} questions
-            </button>
-          ))}
-        </div>
-        <div className="hr" />
-        <div className="card-title">
-          <h3>4. Choose difficulty</h3>
-        </div>
-        <div className="practice-options">
-          {(["all", "easy", "medium", "hard"] as const).map((d) => (
-            <button
-              key={d}
-              className={`filter-btn ${practice.difficulty === d ? "selected" : ""}`}
-              onClick={() => setPractice((p) => ({ ...p, difficulty: d, freshOnly: false }))}
-            >
-              {d === "all" ? "All levels" : d[0].toUpperCase() + d.slice(1)}
-            </button>
-          ))}
-        </div>
-        <div className="hr" />
-        <div className="card-title">
-          <h3>5. Session timer</h3>
-        </div>
-        <div className="practice-options">
-          {[0, 15, 25, 32, 35, 60].map((n) => (
-            <button
-              key={n}
-              className={`filter-btn ${practice.timerMinutes === n ? "selected" : ""}`}
-              onClick={() => setPractice((p) => ({ ...p, timerMinutes: n }))}
-            >
-              {n === 0 ? "Untimed" : `${n} min`}
-            </button>
-          ))}
-        </div>
-        <div className="notice">
-          <strong>Practice scores ≠ official SAT scores.</strong> This session grades
-          question accuracy but does not estimate a College Board scaled score.
-        </div>
-        <button
-          className="btn primary wide"
-          onClick={beginPractice}
-          disabled={practiceBusy}
-        >
-          <Play size={18} />{" "}
-          {practiceBusy ? "Preparing questions…" : "Start practice session"}{" "}
-          {buttonIcon(ArrowRight)}
-        </button>
-      </section>
-      {!practice.freshOnly && (
-        <details className="card workspace-disclosure" onToggle={(event) => {
-          if (event.currentTarget.open) setNumericPracticeOpened(true);
-        }}>
-          <summary>Numeric-entry Math practice</summary>
-          {numericPracticeOpened && <MathResponsePanel onChange={changeData} onToast={showToast} />}
-        </details>
-      )}
-    </>
+    <PracticeSetBuilder
+      practice={practice}
+      setPractice={setPractice}
+      practiceBusy={practiceBusy}
+      beginPractice={beginPractice}
+      openDiagnostic={openDiagnostic}
+      changeData={changeData}
+      showToast={showToast}
+    />
   );
 }

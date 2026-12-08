@@ -706,6 +706,24 @@ export async function runStudentCompletionBrowser({
 
     const history = await open(historyCookie, "history-student");
     await navigate(history, "LEARNING", "Practice");
+    const builder=history.locator(".practice-builder");
+    await builder.getByRole("heading",{name:"Choose your next practice set",exact:true}).waitFor();
+    const summary=builder.getByRole("region",{name:"Your session",exact:true});
+    await builder.getByRole("button",{name:"Math",exact:true}).click();
+    assert.equal(await builder.getByRole("button",{name:"Math",exact:true}).getAttribute("aria-pressed"),"true");
+    await builder.getByLabel("Topic",{exact:true}).selectOption("Algebra");
+    await builder.getByRole("button",{name:"12 questions",exact:true}).click();
+    await builder.getByRole("button",{name:"Medium",exact:true}).click();
+    await builder.getByRole("button",{name:"15 min",exact:true}).click();
+    for(const label of ["Math","Algebra","12","Medium","15 min"])await summary.getByText(label,{exact:true}).waitFor();
+    await builder.getByRole("button",{name:"Reading & Writing",exact:true}).click();
+    assert.equal(await builder.getByLabel("Topic",{exact:true}).inputValue(),"all");
+    assert.equal(await builder.getByLabel("Skill",{exact:true}).inputValue(),"all");
+    const originalViewport=history.viewportSize();
+    await history.setViewportSize({width:390,height:844});
+    assert.ok(await builder.evaluate(element=>element.getBoundingClientRect().right<=window.innerWidth+2),
+      "Practice setup must fit a narrow viewport");
+    if(originalViewport)await history.setViewportSize(originalViewport);
     await history.getByText("Numeric-entry Math practice", { exact: true }).waitFor();
     await navigate(history, "LEARNING", "SAT Exams");
     const catalog = history.locator(".student-exam-catalog");

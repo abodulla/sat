@@ -618,6 +618,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
             .evaluate((button) => button.classList.contains("selected")),
         );
         assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");
+        assert.equal(await main.getByLabel("Topic", { exact: true }).inputValue(), "Problem Solving & Data Analysis");
+        const summary=main.getByRole("region",{name:"Your session",exact:true});
+        await summary.getByText("Probability and conditional probability",{exact:true}).waitFor();
+        await summary.getByText("Hard",{exact:true}).waitFor();
       }
       const openFromSearch = async (label) => {
         await page.keyboard.press("Control+k");

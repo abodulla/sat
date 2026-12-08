@@ -119,7 +119,7 @@ function PricingPreview() {
 function PolicyPreview({ pageKey }: { pageKey: Exclude<LaunchPage,"pricing"> }) {
   const page=LAUNCH_PAGES[pageKey];
   return <PlatinumPreviewFrame title="Find the information you need" description="Open any section to read the full policy text." label="Document guide" footer={<><ExampleNote>Full wording below</ExampleNote><Link href="/help#contact-support">Contact support <ArrowRight size={13} aria-hidden="true"/></Link></>}>
-    <div className={styles.previewStack}>{page.sections.map((section,index)=><Link className={styles.previewRow} key={section.title} href={"#policy-"+(index+1)}><FileText size={17} aria-hidden="true"/><strong>{section.title}</strong><ArrowRight size={14} aria-hidden="true"/></Link>)}</div>
+    <div className={styles.previewStack}>{page.sections.map((section,index)=><a className={styles.previewRow} key={section.title} href={"#policy-"+(index+1)}><FileText size={17} aria-hidden="true"/><strong>{section.title}</strong><ArrowRight size={14} aria-hidden="true"/></a>)}</div>
   </PlatinumPreviewFrame>;
 }
 

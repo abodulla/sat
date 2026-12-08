@@ -733,6 +733,7 @@ async function run() {
       assert.equal(await auth.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(250, 250, 248)");
       assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /linear-gradient/);
       const checkOpenTimeline = async () => {
+        await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
         const geometry = await auth.evaluate(root => {
           const header = root.querySelector(".platinum-auth-header");
           const rail = root.querySelector(".platinum-auth-stepbar");
@@ -754,7 +755,8 @@ async function run() {
             pageWidth:root.getBoundingClientRect().width,
             upperGap:t.top-h.bottom,
             lowerGap:f.top-t.bottom,
-            open:transparent(rail)&&transparent(timeline)&&buttons.every(transparent),
+            open:getComputedStyle(rail).backgroundImage==="none"&&transparent(timeline)&&buttons.every(transparent),
+            sticky:getComputedStyle(rail).position==="sticky"&&getComputedStyle(rail).top==="0px",
             aligned:Math.abs(l.left-(first.left+first.width/2))<=1.5 &&
               Math.abs(l.right-(last.left+last.width/2))<=1.5 &&
               nodes.every(node=>{const n=node.getBoundingClientRect();return Math.abs(l.top+l.height/2-(n.top+n.height/2))<=1.5;}),
@@ -767,10 +769,34 @@ async function run() {
         assert.ok(Math.abs(geometry.railWidth-geometry.pageWidth)<=1,"Stepper region must span the page.");
         assert.ok(geometry.upperGap>=12&&geometry.lowerGap>=12,"Visible space above and below the timeline is required.");
         assert.ok(geometry.open,"Design A must not use an enclosing panel or individual card backgrounds.");
+        assert.ok(geometry.sticky,"The open registration timeline must use sticky positioning.");
         assert.ok(geometry.aligned,"The timeline must connect the centers of the first and last circles.");
         assert.equal(geometry.fill,(geometry.step-1)/(geometry.count-1)*100,"Progress must reach the active node.");
       };
+      const checkStickyTimeline = async () => {
+        const initial=await auth.evaluate(root=>{
+          const rail=root.querySelector(".platinum-auth-stepbar");
+          const start=rail.getBoundingClientRect().top+window.scrollY;
+          const max=document.documentElement.scrollHeight-window.innerHeight;
+          const target=Math.min(max,start+80);
+          window.scrollTo({top:target,behavior:"instant"});
+          return {start,target};
+        });
+        assert.ok(initial.target>=initial.start+1,"Test viewport must allow scrolling past the original timeline position.");
+        await page.waitForFunction(()=>Math.abs(document.querySelector(".platinum-auth-stepbar").getBoundingClientRect().top)<=1);
+        const pinned=auth.locator(".platinum-auth-stepbar");
+        await pinned.getByRole("status").waitFor({state:"visible"});
+        assert.ok(await pinned.evaluate(node=>{
+          const r=node.getBoundingClientRect();
+          const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+          return r.bottom<window.innerHeight&&!!hit&&node.contains(hit);
+        }),"Sticky progress must remain visible above the scrolling form.");
+        await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+      };
       await checkOpenTimeline();
+      await page.setViewportSize({width:authViewport.width,height:Math.min(authViewport.height,480)});
+      await checkStickyTimeline();
+      await page.setViewportSize(authViewport);
       await snap(page, "platinum-auth-signup-light");
       await page.getByRole("button", { name: "Switch to dark mode" }).click();
       await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
@@ -784,6 +810,7 @@ async function run() {
       assert.equal(await auth.locator(".public-ambient__wave--back").evaluate(node=>getComputedStyle(node).animationName),"none");
       await page.emulateMedia({reducedMotion:"no-preference"});
       await checkOpenTimeline();
+      await checkStickyTimeline();
       await snap(page,"platinum-auth-signup-dark-mobile");
       await page.setViewportSize(authViewport);
       const stepbar=auth.getByRole("navigation",{name:"Account creation progress"});
@@ -819,6 +846,7 @@ async function run() {
       await checkOpenTimeline();
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       assert.match(await stepbar.locator("[aria-current=step]").innerText(),/Personal details/);
+      assert.match(await stepbar.getByRole("status").innerText(),/Next: SAT goals/);
       await checkOpenTimeline();
       await card.getByLabel("Your name",{exact:true}).fill("");
       await card.getByRole("button",{name:"Continue",exact:true}).click();
@@ -845,6 +873,8 @@ async function run() {
       await snap(page,"platinum-student-study-routine");
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       assert.equal(await stepbar.getAttribute("data-step"),"5");
+      assert.match(await stepbar.getByRole("status").innerText(),/Step 5 of 5: Account security/);
+      assert.doesNotMatch(await stepbar.getByRole("status").innerText(),/Next:/);
       await checkOpenTimeline();
       await page.getByRole("button",{name:"Show password",exact:true}).click();
       assert.equal(await page.locator("#auth-password").getAttribute("type"),"text");

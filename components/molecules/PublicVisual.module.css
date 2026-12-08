@@ -112,3 +112,11 @@
 .helpPublic section { border-radius: 18px; }
 .helpPublic section h2 { font-size: clamp(18px, 2.5vw, 24px); letter-spacing: -.02em; }
 @media (max-width: 760px) { .helpHero.helpHero { grid-template-columns: minmax(0, 1fr); } }
+
+.heroShell.heroShell.heroShell { --hero-wash: var(--wash, #eaf0ff); position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 93% 0%, var(--hero-wash), transparent 68%), linear-gradient(135deg, #fff, #f5f7fd); border: 1px solid var(--public-line, #dce3ef); box-shadow: 0 16px 42px #25396b08; }
+.heroShell::before { content: ""; position: absolute; z-index: -1; width: 310px; aspect-ratio: 1; border-radius: 50%; border: 1px solid #6f86bc20; box-shadow: 0 0 0 35px #6f86bc09, 0 0 0 70px #6f86bc05; right: -100px; top: -140px; pointer-events: none; }
+.heroShell .heroCopy .kicker { color: var(--ink, #4057a2); }
+.heroShell .heroFrame { padding: 10px; background: #ffffffb0; border: 1px solid #ffffff; border-radius: 20px; box-shadow: 0 12px 30px #2037630c; }
+.heroShell .heroLabel { padding-inline: 3px; }
+.heroShell .heroCopy h1 { font-size: clamp(32px, 4.1vw, 58px); line-height: 1.1; }
+@media (max-width: 520px) { .heroShell .heroFrame { padding: 7px; } .heroShell .hero .panel { padding: 10px; } }

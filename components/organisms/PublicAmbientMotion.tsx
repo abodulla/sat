@@ -58,7 +58,7 @@ export function PublicAmbientMotion() {
         </svg>
         <div className="public-ambient__dots" />
       </div>
-      <button type="button" className="public-motion-toggle" aria-pressed={paused} aria-label="Pause background motion" onClick={toggleMotion}>
+      <button type="button" className="public-motion-toggle" aria-label={paused ? "Resume background motion" : "Pause background motion"} onClick={toggleMotion}>
         {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
         {paused ? "Resume motion" : "Pause motion"}
       </button>

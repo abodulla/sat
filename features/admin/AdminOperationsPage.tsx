@@ -365,7 +365,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
       {screen === "content" && <AdminContentGovernancePanel />}
 
       {/* Database Reliability */}
-      {screen === "database" && <AdminDatabaseReliabilityPanel />}
+      {screen === "database" && <AdminDatabaseReliabilityPanel key={accountId} accountId={accountId} />}
 
       {/* Backup & Recovery */}
       {screen === "backups" && <AdminBackupRecoveryPanel />}

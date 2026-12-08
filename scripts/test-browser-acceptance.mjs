@@ -485,6 +485,13 @@ export async function runSatBrowserAcceptance({
           name:route.panelHeading,exact:true,
         }).waitFor({timeout:15000});
       }
+      if (route.label === "Database Reliability") {
+        const panel = admin.getByRole("region", { name: "Database reliability diagnostics" });
+        assert.equal(await panel.getByRole("heading", { name: "Probe results" }).count(), 0);
+        await panel.getByRole("button", { name: "Run probe" }).click();
+        await panel.getByRole("heading", { name: "Probe results" }).waitFor();
+        await panel.getByText("Temporary probe cleaned up", { exact: true }).waitFor();
+      }
     }
     await admin.setViewportSize({width:390,height:844});
     const adminMobileWidths = await admin.evaluate(()=>({

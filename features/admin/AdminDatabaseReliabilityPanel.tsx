@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CheckCircle2, Database, RefreshCcw, ShieldAlert, XCircle } from "lucide-react";
 import { Alert } from "@/components/atoms/Alert";
-import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
+import { request } from "@/lib/client/api";
 
 type DatabaseReport = {
   checkedAt: string;
@@ -32,29 +32,23 @@ const CHECKS: { key: keyof DatabaseReport["probe"]; label: string }[] = [
   { key: "cleanupSucceeded", label: "Temporary probe cleaned up" },
 ];
 
-export function AdminDatabaseReliabilityPanel() {
+export function AdminDatabaseReliabilityPanel({ accountId }: { accountId?: string | null }) {
   const [report, setReport] = useState<DatabaseReport | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
+  async function runProbe() {
+    if (!accountId || loading) return;
     setLoading(true);
     setError("");
-    void dashboardJson<DatabaseReport>("/api/admin/database", controller.signal)
-      .then((value) => {
-        if (!controller.signal.aborted) setReport(value);
-      })
-      .catch((reason) => {
-        if (!controller.signal.aborted)
-          setError(reason instanceof Error ? reason.message : "Database status unavailable.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [revision]);
+    try {
+      setReport(await request<DatabaseReport>("/api/admin/database", "POST", undefined, { accountId }));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Database status unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
@@ -66,9 +60,9 @@ export function AdminDatabaseReliabilityPanel() {
               A short-lived synthetic read/write and concurrency probe against the configured provider.
             </p>
           </div>
-          <button className="btn secondary small" type="button" disabled={loading}
-            onClick={() => setRevision((value) => value + 1)}>
-            <RefreshCcw size={15} /> Refresh
+          <button className="btn secondary small" type="button" disabled={loading || !accountId}
+            onClick={() => void runProbe()}>
+            <RefreshCcw size={15} /> Run probe
           </button>
         </div>
         {error && <Alert>{error}</Alert>}
@@ -96,7 +90,7 @@ export function AdminDatabaseReliabilityPanel() {
               })}
             </div>
             <p className="muted" style={{ marginTop: 14 }}>
-              The probe uses a random, short-lived key and removes it after testing. A failed cleanup is reported rather than hidden.
+              The probe uses a random key with a 60-second expiry and attempts cleanup after testing.
             </p>
             <small className="muted">Checked {new Date(report.checkedAt).toLocaleString()}</small>
           </>

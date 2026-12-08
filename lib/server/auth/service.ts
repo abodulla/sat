@@ -81,7 +81,7 @@ export async function authenticate(
       name,
       email,
       createdAt: new Date().toISOString(),
-      passwordHash: makePasswordHash(password),
+      passwordHash: await makePasswordHash(password),
       role,
       preferredExam,
       emailVerificationRequired: true,
@@ -129,7 +129,7 @@ export async function authenticate(
   }
   const id = await kvGet<string>(`email:${hashToken(email)}`);
   const account = id ? await kvGet<Account>(`user:${id}`) : null;
-  if (!account || !checkPassword(password, account.passwordHash)) {
+  if (!account || !(await checkPassword(password, account.passwordHash))) {
     // IP limits alone are insufficient when attackers rotate addresses.
     // Count ONLY failed credentials per normalized email (hashed at rest).
     // A legitimate student with the correct password is not locked out

@@ -6,6 +6,8 @@ export const canCreateClassroom = isInstructor;
 export const canJoinClassroom = (
   role: AccountRole | null | undefined,
 ): boolean => role === "student";
+export const canUseStudyAgent = (role: AccountRole | null | undefined): boolean =>
+  role === "student" || role === "instructor";
 export function requestedRole(input: unknown): AccountRole | null {
   if (input === undefined || input === "student") return "student";
   if (input === "instructor") return "instructor";

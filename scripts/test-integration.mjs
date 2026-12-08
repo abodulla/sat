@@ -35,12 +35,18 @@ let failNextWorkspaceWrite = false;
 let failNextAccountWrite = false;
 let failNextExamWrite = false;
 let failNextExamHistoryWrite = false;
+let failStorageHealth = false;
 const fixture = createServer(async (req, res) => {
   try {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const commandArgs = JSON.parse(raw);
     const [command, key, value, ...options] = commandArgs;
+    if (failStorageHealth && command === "GET" && key === storagePrefix + "health:auth") {
+      res.writeHead(503);
+      res.end('{"error":"internal health provider fixture detail"}');
+      return;
+    }
     const writeKey = command === "EVAL" ? commandArgs[3] : key;
     if (failNextExamHistoryWrite && (command === "SET" || command === "EVAL") &&
         typeof writeKey === "string" && writeKey.includes(":exam-history-result:")) {
@@ -307,6 +313,7 @@ const app = spawn(
       VERCEL_OIDC_TOKEN: "",
       UPSTASH_REDIS_REST_URL: `http://127.0.0.1:${fixture.address().port}`,
       UPSTASH_REDIS_REST_TOKEN: "integration-fixture-only",
+      SAT_TRUST_PROXY_HEADERS: "1",
       INSTRUCTOR_INVITE_CODE: "integration-instructor-invitation",
       SAT_ADMIN_ACCOUNT_IDS: adminId,
     },
@@ -455,6 +462,21 @@ try {
   }
   const health = await request("/api/health");
   assert.equal(health.storageProvider, "redis");
+  failStorageHealth = true;
+  try {
+    const outage = await request("/api/health", { status: 503 });
+    assert.equal(outage.status, "degraded");
+    assert.equal(outage.storageConnected, false);
+    assert.ok(!JSON.stringify(outage).includes("internal health provider fixture detail"));
+  } finally {
+    failStorageHealth = false;
+  }
+  assert.equal((await request("/api/health")).storageConnected, true);
+  const storageWarning = '"event":"account-storage-unavailable"';
+  for (let attempt = 0; !output.includes(storageWarning) && attempt < 20; attempt++)
+    await delay(50);
+  assert.ok(output.includes(storageWarning), "Storage outage should emit a monitoring event.");
+  assert.ok(!output.includes("internal health provider fixture detail"));
   // Release headers must protect browser accounts, exam access and grading UI.
   const protectedResponse=await fetch(base+"/api/health");
   assert.equal(protectedResponse.headers.get("x-frame-options"),"DENY");
@@ -524,6 +546,13 @@ try {
   });
   await confirmRecovery(expiredReset, 400);
   await confirmRecovery("invalid", 400);
+  const exhaustedResetIp = "198.51.100.239";
+  const resetAttempt = (status) => request("/api/auth/reset-confirm", {
+    method: "POST", ip: exhaustedResetIp, status,
+    body: { token: "invalid", password: recoveredPassword },
+  });
+  for (let attempt = 0; attempt < 20; attempt++) await resetAttempt(400);
+  await resetAttempt(429);
   const firstReset = await issueRecoveryLink();
   const secondReset = await issueRecoveryLink();
   failNextAccountWrite = true;
@@ -862,7 +891,16 @@ try {
   assert.equal(adminHealth.accountRole,"admin");
   assert.equal(adminHealth.canManageAdmins,true);
   assert.equal(typeof adminHealth.services.storageConnected,"boolean");
-  const databaseHealth = await request("/api/admin/database", { user: "admin" });
+  const databaseStatus = await request("/api/admin/database", { user: "admin" });
+  assert.equal(databaseStatus.reachable, true);
+  assert.equal(databaseStatus.probe, undefined);
+  const probeDatabase = (options = {}) =>
+    request("/api/admin/database", { method: "POST", user: "admin", ...options });
+  await probeDatabase({ requestOrigin: "https://outside.example", status: 403 });
+  await probeDatabase({ expectedAccountId: student.user.id, status: 409 });
+  await probeDatabase({ user: "student", status: 403 });
+  await probeDatabase({ user: "guest", status: 401 });
+  const databaseHealth = await probeDatabase({ expectedAccountId: adminId });
   assert.equal(databaseHealth.provider, "redis");
   assert.equal(databaseHealth.configured, true);
   assert.equal(databaseHealth.reachable, true);
@@ -872,6 +910,12 @@ try {
     "finalValueVerified", "cleanupSucceeded",
   ]) assert.equal(databaseHealth.probe[check], true, "Database probe failed: " + check);
   assert.ok(!JSON.stringify(databaseHealth).includes("health:admin-cas:"));
+  assert.ok(![...values.keys()].some(key => key.includes("health:admin-cas:")));
+  for (let attempt = 0; attempt < 5; attempt++) await probeDatabase();
+  await probeDatabase({ status: 429 });
+  const databaseLimitKey = storagePrefix + "throttle:admin-database-probe";
+  values.delete(databaseLimitKey);
+  expirations.delete(databaseLimitKey);
   await request("/api/admin/database", { user: "teacher", status: 403 });
   await request("/api/admin/database", { user: "student", status: 403 });
   await request("/api/admin/database", { user: "guest", status: 401 });
@@ -1588,6 +1632,7 @@ try {
   assert.equal(backupStatus.workspaceRecovery.enabled, true);
   assert.equal(backupStatus.workspaceRecovery.retentionDays, 14);
   assert.equal(backupStatus.workspaceRecovery.storageTtlDays, 15);
+  assert.equal(backupStatus.workspaceRecovery.nativeExpiry, true);
   assert.equal(backupStatus.infrastructureRecovery.status, "not-verified");
   assert.ok(!JSON.stringify(backupStatus).includes("workspace-daily-backup:"));
   assert.ok(!JSON.stringify(backupStatus).includes(student.user.id));
@@ -1620,6 +1665,9 @@ try {
   assert.equal(integrations.services.accountStorage.configured, true);
   assert.equal(integrations.services.accountStorage.reachable, true);
   assert.equal(integrations.services.aiStudyAgent.configured, true);
+  assert.deepEqual(integrations.services.aiTutor, {
+    configured: false, runtimeAvailability: "not-probed",
+  });
   assert.equal(integrations.services.passwordRecoveryEmail.configured, true);
   assert.equal(integrations.services.passwordRecoveryEmail.deliveryStatus, "not-probed");
   assert.equal(integrations.services.passwordRecoveryEmail.mode, "resend");
@@ -2556,6 +2604,12 @@ try {
     },
   });
   assert.equal(tutor.mode, "guided");
+  const guestTutor = await request("/api/tutor", {
+    method: "POST",
+    body: { message: "Help me with my SAT study routine." },
+  });
+  assert.equal(guestTutor.mode, "guided");
+  assert.equal(guestTutor.reason, "learner-account-required");
   for (const context of ["study", "studio", "methodology"]) {
     const chat = await request("/api/tutor", {
       method: "POST",
@@ -2578,6 +2632,14 @@ try {
   assert.equal(followupEmpty.report,null);
   // Adaptive learning paths are private and work without external AI keys.
   await request("/api/agent/path",{status:401});
+  for (const user of ["parent", "center", "admin"]) {
+    await request("/api/agent/path", { user, status: 403 });
+    await request("/api/agent/lesson/followup", { user, status: 403 });
+    await request("/api/agent/lesson", {
+      user, method: "POST", status: 403,
+      body: { action: "start", category: "Algebra" },
+    });
+  }
   const learningPath=await request("/api/agent/path",{user:"student"});
   assert.equal(learningPath.path.basedOn,"original-questions-in-saved-practice");
   assert.ok(Array.isArray(learningPath.path.steps));

@@ -156,7 +156,7 @@ export function WorkspacePageContent({
         <AdminOperationsPage screen="activity" />
       )}
       {accountRole === "admin" && page === "admin-database" && (
-        <AdminOperationsPage screen="database" />
+        <AdminOperationsPage screen="database" accountId={controller.accountId} />
       )}
       {accountRole === "admin" && page === "admin-backups" && (
         <AdminOperationsPage screen="backups" />

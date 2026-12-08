@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { requestAddress } from "@/lib/server/request-address";
 import {
   cloudEnabled,
   cloudProvider,
@@ -71,10 +72,7 @@ export async function POST(
       503,
     );
   try {
-    const ip =
-      req.headers.get("x-real-ip") ||
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      "unknown";
+    const ip = requestAddress(req);
     if (action === "verify-email") {
       const input = await body(req, 1024);
       return json(await confirmEmailVerification(input.token, ip));

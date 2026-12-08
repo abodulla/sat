@@ -12,6 +12,7 @@ type IntegrationReport = {
   services: {
     accountStorage: { configured: boolean; provider: string; reachable: boolean };
     aiStudyAgent: { configured: boolean; runtimeAvailability: "not-probed" };
+    aiTutor: { configured: boolean; runtimeAvailability: "not-probed" };
     passwordRecoveryEmail: {
       configured: boolean;
       provider: string;
@@ -118,6 +119,15 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
                   label={report.services.aiStudyAgent.configured ? "Configured · not tested" : "Not configured"}
                 />
                 <small className="muted">No model request was sent</small>
+              </div>
+            </article>
+            <article className="role-operation-row">
+              <span><BrainCircuit size={18} /> AI Tutor</span>
+              <div className="admin-integration-details">
+                <State
+                  configured={report.services.aiTutor.configured}
+                  label={report.services.aiTutor.configured ? "Configured · not tested" : "Not configured"}
+                />
               </div>
             </article>
             <article className="role-operation-row">

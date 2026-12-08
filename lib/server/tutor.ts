@@ -1,6 +1,7 @@
 import "server-only";
 import { tutorChatProvider } from "../domain/ai-provider";
 import type { ReviewItem } from "../domain/types";
+import { logServiceWarning } from "./service-monitoring";
 import {
   guidedTutorReply,
   tutorMessages,
@@ -49,6 +50,7 @@ export async function createTutorReply(
   } catch {
     // Network/provider details and credentials never appear in a learner response.
   }
+  logServiceWarning("tutor-provider-unavailable");
   return {
     mode: "guided",
     reason: "provider-unavailable",

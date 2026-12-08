@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cloudEnabled, cloudProvider, checkStorage } from "@/lib/cloud";
+import { logServiceWarning } from "@/lib/server/service-monitoring";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET() {
@@ -9,6 +10,7 @@ export async function GET() {
   } catch {
     /* Do not expose provider secrets or internal errors. */
   }
+  if (!storageConnected) logServiceWarning("account-storage-unavailable");
   return NextResponse.json(
     {
       status: storageConnected ? "ok" : "degraded",

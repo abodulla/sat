@@ -7,6 +7,7 @@ import { emailRequestContext, resolveEmailConfiguration } from "@/lib/server/aut
 import { emailDeliveryForRequest, sendConfiguredEmail } from "@/lib/server/auth/email-provider";
 import { cloudEnabled, cloudProvider, checkStorage, rateLimited } from "@/lib/server/storage";
 import { studyAgentProvider } from "@/lib/server/study-agent";
+import { tutorChatProvider } from "@/lib/domain/ai-provider";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +41,10 @@ export async function GET(req: NextRequest) {
         },
         aiStudyAgent: {
           configured: aiConfigured,
+          runtimeAvailability: "not-probed",
+        },
+        aiTutor: {
+          configured: Boolean(tutorChatProvider(process.env)),
           runtimeAvailability: "not-probed",
         },
         passwordRecoveryEmail: {

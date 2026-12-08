@@ -111,7 +111,10 @@ export async function requestPasswordReset(
 export async function confirmPasswordReset(
   tokenInput: unknown,
   passwordInput: unknown,
+  ip: string,
 ) {
+  if (await rateLimited("reset-confirm-ip:" + hashToken(ip), 20, 3600))
+    throw new ApplicationError("Too many recovery attempts. Try again later.", 429);
   const token = String(tokenInput ?? "");
   const password = String(passwordInput ?? "");
   if (!/^[A-Za-z0-9_-]{40,100}$/.test(token))
@@ -136,7 +139,7 @@ export async function confirmPasswordReset(
     if (!account || (account.sessionVersion ?? 0) !== record.sessionVersion)
       throw invalidLink();
 
-    passwordHash ??= makePasswordHash(password);
+    passwordHash ??= await makePasswordHash(password);
     // The account write both redeems every link from this generation and
     // invalidates its sessions. A failed write leaves the link usable.
     if (

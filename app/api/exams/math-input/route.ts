@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { requestAddress } from "@/lib/server/request-address";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 import { gradeMathResponses, mathInputQuestions } from "@/lib/domain/math-response";
 import { mathResponseDrill } from "@/lib/server/sat-math-content";
@@ -13,7 +14,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return fail("Request verification failed.", 403);
-  const address = req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const address = requestAddress(req);
   if (await isMockExamRequestLimited(address, "numeric-public:" + address)) return fail("Too many requests. Try again later.",429);
   try {
     const data = await body(req);

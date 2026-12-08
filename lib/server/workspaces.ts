@@ -8,6 +8,7 @@ import { examHistory } from "./exam-history";
 import { examCompletions } from "./exam-completions";
 import { mergeExamHistory } from "../domain/exam-history";
 import { pruneMockExamHistory } from "../domain/mock-exams";
+import { logServiceWarning } from "./service-monitoring";
 
 const key = (id:string) => `workspace:${id}`;
 async function archiveIfAvailable(userId:string, workspace:Data) {
@@ -16,7 +17,7 @@ async function archiveIfAvailable(userId:string, workspace:Data) {
   } catch {
     // A failed optional snapshot must never report a successful primary
     // workspace save as failed; Settings exposes actual archived dates.
-    console.warn("SAT Studio daily recovery snapshot unavailable.");
+    logServiceWarning("workspace-backup-write-failed");
   }
 }
 export async function getWorkspace(userId: string): Promise<Data> {

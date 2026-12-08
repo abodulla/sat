@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { requestAddress } from "@/lib/server/request-address";
 import { loggedInAccount } from "@/lib/cloud";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 import {
@@ -42,10 +43,7 @@ export async function POST(req: NextRequest) {
     const kind = selectedKind(input.kind);
     if (!kind) return fail("Choose a valid connection type.", 400);
     if (input.action === "request" || input.action === "resend") {
-      const ip =
-        req.headers.get("x-real-ip") ||
-        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-        "unknown";
+      const ip = requestAddress(req);
       return json(
         input.action === "request"
           ? await requestConsent(kind, account, input.email, ip)

@@ -24,6 +24,7 @@ import {
 } from "./email-verification";
 import { submitStaffRequest } from "../staff-requests";
 import { persistRegistration } from "./registration";
+import { studentOnboardingWorkspace } from "../../domain/registration-onboarding";
 import type { EmailRequestContext } from "./email-policy";
 
 export async function authenticate(
@@ -73,6 +74,9 @@ export async function authenticate(
         "Instructor access requests must start from a student account.",
         403,
       );
+    const initialWorkspace = input.studentOnboarding === undefined ? undefined : studentOnboardingWorkspace(input.studentOnboarding, name);
+    if (input.studentOnboarding !== undefined && (role !== "student" || requestedAccessRole || !initialWorkspace))
+      return reject("Invalid student study preferences for this account type.");
     // Never create an account that cannot complete the required ownership check.
     const emailDelivery = assertEmailVerificationConfigured(context);
     const id = randomId();
@@ -92,6 +96,7 @@ export async function authenticate(
         storage,
         `email:${hashToken(email)}`,
         account,
+        initialWorkspace ?? undefined,
       ))
     )
       return reject("This email already has an account. Please sign in.", 409);

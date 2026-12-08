@@ -77,7 +77,7 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
   const email = report?.services.passwordRecoveryEmail;
 
   return (
-    <section className="card" aria-label="System integrations status">
+    <section className="card admin-integrations" aria-label="System integrations status">
       <div className="card-title">
         <div>
           <h3><Activity size={19} /> External service configuration</h3>
@@ -96,7 +96,7 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
           <div style={{ display: "grid", gap: 14 }}>
             <article className="role-operation-row">
               <span><Server size={18} /> Account storage</span>
-              <div style={{ display: "grid", justifyItems: "end", gap: 4 }}>
+              <div className="admin-integration-details">
                 <State
                   configured={report.services.accountStorage.configured}
                   label={
@@ -112,7 +112,7 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
             </article>
             <article className="role-operation-row">
               <span><BrainCircuit size={18} /> AI Study Agent</span>
-              <div style={{ display: "grid", justifyItems: "end", gap: 4 }}>
+              <div className="admin-integration-details">
                 <State
                   configured={report.services.aiStudyAgent.configured}
                   label={report.services.aiStudyAgent.configured ? "Configured · not tested" : "Not configured"}
@@ -122,7 +122,7 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
             </article>
             <article className="role-operation-row">
               <span><Mail size={18} /> Transactional email</span>
-              <div style={{ display: "grid", justifyItems: "end", gap: 4 }}>
+              <div className="admin-integration-details">
                 <State
                   configured={Boolean(email?.configured)}
                   label={email?.mode === "local-outbox" ? "Local mailbox" : email?.mode === "resend" ? "Resend configured" : "Unavailable"}
@@ -140,7 +140,7 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
             {testAccepted && <p className="notice" role="status">Resend accepted the test. Check the configured inbox for delivery.</p>}
             <article className="role-operation-row">
               <span><Mail size={18} /> Customer support</span>
-              <div style={{ display: "grid", justifyItems: "end", gap: 4 }}>
+              <div className="admin-integration-details">
                 <State configured={report.services.customerSupport.configured}
                   label={report.services.customerSupport.configured ? "Contact configured" : "No public contact configured"} />
                 <a href="/help#contact-support">View support contact</a>

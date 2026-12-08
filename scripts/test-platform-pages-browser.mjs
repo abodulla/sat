@@ -317,6 +317,9 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
               .getByRole("heading", { level: 1, name: label, exact: true })
               .waitFor();
             await main.locator("h2:visible, h3:visible").first().waitFor();
+            const integrationScreen = role === "admin" && label === "Integrations";
+            if (integrationScreen)
+              await main.getByRole("button", { name: "Send delivery test" }).waitFor();
             await checkWidth(page, `${role} ${label} ${device} ${theme}`);
             if (label === "My Classrooms" && (role === "student" || role === "instructor")) {
               await main.locator(".directory-panel[aria-busy=false]").waitFor();
@@ -324,9 +327,8 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
             }
             if (label === "Overview") await capture(page, `${role}-overview-${device}-${theme}`);
             if (
-              role === "student" &&
-              label === "Mistake-to-Mastery" &&
-              device === "mobile"
+              device === "mobile" &&
+              (integrationScreen || (role === "student" && label === "Mistake-to-Mastery"))
             ) {
               await page.setViewportSize({ ...sizes.mobile, width: 320 });
               await checkWidth(page, `${role} ${label} at 320px ${theme}`);

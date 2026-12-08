@@ -40,10 +40,10 @@ export function VisualPanel({ visual }: { visual: Visual }) {
         )}
         {visual.graph && (
           <svg viewBox="0 0 220 95" className={styles.graph} role="presentation">
-            <path d="M20 8V78H211M20 55H211M20 32H211M65 8V78M110 8V78M155 8V78M200 8V78" stroke="#dfe5f0" fill="none" strokeWidth="1" />
+            <path d="M20 8V78H211M20 55H211M20 32H211M65 8V78M110 8V78M155 8V78M200 8V78" stroke="var(--studio-border)" fill="none" strokeWidth="1" />
             <path d="M30 70L190 14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-            <circle cx="110" cy="42" r="5" fill="white" stroke="currentColor" strokeWidth="3" />
-            <circle cx="155" cy="26.25" r="5" fill="white" stroke="currentColor" strokeWidth="3" />
+            <circle cx="110" cy="42" r="5" fill="var(--studio-surface)" stroke="currentColor" strokeWidth="3" />
+            <circle cx="155" cy="26.25" r="5" fill="var(--studio-surface)" stroke="currentColor" strokeWidth="3" />
           </svg>
         )}
         {visual.bars && (

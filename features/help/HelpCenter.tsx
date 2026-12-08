@@ -117,7 +117,7 @@ export function HelpCenter({
         </p>
       )}
       {topics.map(({ id, title, guides }) => (
-        <section id={id} key={id}>
+        <section id={id} key={id} data-platinum-surface={isWorkspace ? undefined : "card"}>
           <TopicTitle>{title}</TopicTitle>
           {guides.map(({ question, answer }) => (
             <details key={question}>
@@ -128,7 +128,7 @@ export function HelpCenter({
         </section>
       ))}
       {!isWorkspace && (
-        <section id="contact-support" className="help-center__contact">
+        <section id="contact-support" className="help-center__contact" data-platinum-surface="card">
           <h2 className={styles.helpHeading}><Mail size={21} aria-hidden="true" /> Contact support</h2>
           {supportEmail ? (
             <>

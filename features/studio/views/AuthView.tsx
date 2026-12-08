@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Building2, CheckCircle2, Eye, EyeOff,
-  GraduationCap, LockKeyhole, Mail, ShieldCheck, Users, Layers, Target, CalendarDays,
+  GraduationCap, LockKeyhole, Mail, ShieldCheck, Users, Layers,
 } from "lucide-react";
 import { Toast } from "@/components/ui/StudioUI";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
@@ -48,6 +48,7 @@ export function AuthView({
 }:AuthProps) {
   const [flow,setFlow]=useState<RecoveryFlow>("standard");
   const [signupStep,setSignupStep]=useState(0);
+  const [stepDirection,setStepDirection]=useState<"forward"|"backward">("forward");
   const [emailForReset,setEmailForReset]=useState("");
   const [resetToken,setResetToken]=useState("");
   const [newPassword,setNewPassword]=useState("");
@@ -61,7 +62,8 @@ export function AuthView({
   const mailUnavailable=emailDelivery==="unavailable";
 
   useEffect(() => {
-    document.getElementById("auth-main")?.focus({ preventScroll: true });
+    const target=authMode==="register"&&flow==="standard"?"auth-step-heading":"auth-main";
+    document.getElementById(target)?.focus({ preventScroll: true });
   }, [authMode, signupStep, flow]);
 
   useEffect(()=>{
@@ -97,7 +99,7 @@ export function AuthView({
 
   function changeMode(next:"login"|"register"){
     if(authBusy||busy||(next===authMode&&flow==="standard"))return;
-    setAuthMode(next);setFlow("standard");setSignupStep(0);setError("");setShowPassword(false);
+    setAuthMode(next);setFlow("standard");setStepDirection("forward");setSignupStep(0);setError("");setShowPassword(false);
     setSuccessDetail("");
     setConfirmPassword("");
     setAuthInput(a=>({...a,password:""}));
@@ -162,11 +164,26 @@ export function AuthView({
     const result=await signin(event);
     if(result?.error)setError(result.error);
   }
+  function previousStep(target=signupStep-1){
+    if(authBusy||busy||target<0||target>=signupStep)return;
+    setStepDirection("backward");setError("");setShowPassword(false);setSignupStep(target);
+  }
   async function submitRegistration(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(authBusy||busy)return;
     setError("");
-    if(signupStep<2){setShowPassword(false);setSignupStep(step=>step+1);return;}
+    // The native form constraints apply only to the currently mounted step.
+    // Keep the complete draft in React state; never submit from an intermediate step.
+    if(signupStep===1&&authInput.name.trim().length<2){
+      setError("Enter a name with at least two characters.");return;
+    }
+    if(signupStep<2){setStepDirection("forward");setShowPassword(false);setSignupStep(step=>step+1);return;}
+    if(authInput.name.trim().length<2||!authInput.email.trim()){
+      setError("Complete your personal details before creating your account.");return;
+    }
+    if(authInput.password.length<8||authInput.password.length>128){
+      setError("Choose a password between 8 and 128 characters.");return;
+    }
     if(authInput.password!==confirmPassword){
       setError("Your passwords do not match.");return;
     }
@@ -190,12 +207,11 @@ export function AuthView({
   const isSignup=authMode==="register"&&flow==="standard";
   const recovery=flow!=="standard";
   const pending=authBusy||busy;
-  const currentRole=ROLE_OPTIONS.find(role=>role.id===onboardingRole)??ROLE_OPTIONS[0];
-  const signupSteps=["Account type","Profile details","Password"];
+  const signupSteps=["Account type","Personal details","Account security"];
   const passwordMatches=confirmPassword.length>0&&authInput.password===confirmPassword;
 
   return <>
-    <div className="public-landing platinum-auth">
+    <div className="public-landing platinum-auth" data-auth-mode={isSignup?"register":recovery?"recovery":"login"}>
       <a className="public-skip" href="#auth-main">Skip to account form</a>
       <header className="platinum-auth-header">
         <a className="hybrid-auth-logo" href="/"><HybridBrand/></a>
@@ -204,25 +220,35 @@ export function AuthView({
           <PublicThemeToggle/>
         </div>
       </header>
+      {isSignup&&<nav className="platinum-auth-stepbar" aria-label="Account creation progress" data-step={signupStep+1}>
+        <ol>
+          {signupSteps.map((label,index)=><li key={label} aria-current={signupStep===index?"step":undefined} data-state={index<signupStep?"complete":index===signupStep?"current":"upcoming"}>
+            <button type="button" disabled={pending||index>=signupStep} onClick={()=>previousStep(index)} aria-label={index<signupStep?`Return to step ${index+1}: ${label}`:`Step ${index+1}: ${label}`}>
+              <span className="platinum-step-number">{index<signupStep?<CheckCircle2 size={19} aria-hidden="true"/>:index+1}</span>
+              <span className="platinum-step-label"><small>Step {String(index+1).padStart(2,"0")}</small><strong>{label}</strong></span>
+            </button>
+          </li>)}
+        </ol>
+        <div className="platinum-step-track" aria-hidden="true"><div className="platinum-step-fill" style={{width:((signupStep+1)/signupSteps.length*100)+"%"}}/></div>
+        <span className="platinum-auth-sr-only" role="status">Step {signupStep+1} of {signupSteps.length}: {signupSteps[signupStep]}</span>
+      </nav>}
       <div className="auth-page hybrid-auth">
       <aside className="auth-showcase" aria-label="About SAT Studio">
         <div className="hybrid-auth-visual">
           <span className="hybrid-auth-eyebrow"><Layers size={15} aria-hidden="true"/> Your digital SAT workspace</span>
-          <p className="hybrid-auth-visual-title">{recovery?"Get back to your":isSignup?"Make your next":"Pick up where you"} <span>{recovery?"workspace.":isSignup?"study session count.":"left off."}</span></p>
-          <p>{recovery?"Use your account email to verify your identity or recover access.":isSignup?"Choose a profile that fits how you study, teach, or support a learner.":"Return to your personal study tools, classroom activities, or approved connected accounts."}</p>
-          <div className="platinum-auth-preview" aria-label={isSignup?"Selected account type":"Workspace overview"}>
-            <div className="platinum-auth-preview-bar"><span><Layers size={15} aria-hidden="true"/> SAT Studio</span><small>{isSignup?"Account setup":"Account access"}</small></div>
-            {isSignup?<div className="platinum-auth-preview-content">
-              <div className="platinum-auth-preview-role"><span className="hybrid-auth-role-icon" aria-hidden="true">{currentRole.icon}</span><div><strong>{currentRole.title}</strong><p>{currentRole.description}</p></div></div>
-              <div className="platinum-auth-preview-steps">{signupSteps.map((label,index)=><div key={label} data-current={signupStep===index}><span>{signupStep>index?<CheckCircle2 size={15} aria-hidden="true"/>:String(index+1).padStart(2,"0")}</span><strong>{label}</strong></div>)}</div>
-            </div>:<div className="platinum-auth-preview-content">
-              <div className="platinum-auth-feature"><Target size={19} aria-hidden="true"/><div><strong>Practice and review</strong><p>Focused SAT practice and exam history</p></div></div>
-              <div className="platinum-auth-feature"><CalendarDays size={19} aria-hidden="true"/><div><strong>Plan your next step</strong><p>Study plans and classroom work</p></div></div>
-              <div className="platinum-auth-feature"><ShieldCheck size={19} aria-hidden="true"/><div><strong>Permission-based access</strong><p>Your account and approved connections</p></div></div>
-            </div>}
+          <p className="hybrid-auth-visual-title">{recovery?"Get back to your":isSignup?"Your next chapter.":"Good to"} <span>{recovery?"workspace.":isSignup?"Starts here.":"see you again."}</span></p>
+          <p>{recovery?"Verify your email or recover access to your account.":isSignup?"A dedicated space to learn, practice and move forward.":"Return to your personal study tools, classroom activities, or approved connected accounts."}</p>
+          <div className="platinum-auth-sculpture" aria-hidden="true">
+            <div className="platinum-auth-sculpture-halo"/>
+            <div className="platinum-auth-orbit platinum-auth-orbit--one"/>
+            <div className="platinum-auth-orbit platinum-auth-orbit--two"/>
+            <div className="platinum-auth-orbit platinum-auth-orbit--three"/>
+            <div className="platinum-auth-orb"/>
+            <div className="platinum-auth-satellite"/>
+            <span className="platinum-auth-art-index">SAT / 01</span>
           </div>
         </div>
-        <p className="hybrid-auth-visual-footer">Independent Digital SAT preparation</p>
+        <p className="hybrid-auth-visual-footer"><span>SAT STUDIO / DIGITAL SAT</span><span>Learn. Practice. Improve.</span></p>
       </aside>
 
       <main className="auth-form-side" id="auth-main" tabIndex={-1}>
@@ -334,26 +360,15 @@ export function AuthView({
           </>}
 
           {!recovery&&<>
-            <div className="hybrid-auth-icon">{isSignup?<GraduationCap size={21}/>:<LockKeyhole size={21}/>}</div>
+            <span className="platinum-auth-form-kicker">{isSignup?"Account setup":"Your private workspace"}</span>
             <h1>{isSignup?"Create your SAT Studio profile":"Welcome back"}</h1>
-            <p>{isSignup
-              ?"Select your account type, add your details, and set a password."
-              :"Open your private SAT Studio workspace."}</p>
-            <div className="auth-mode" role="group" aria-label="Account access">
-              <button type="button" className={`muted-button ${authMode==="login"?"selected":""}`}
-                aria-pressed={authMode==="login"} disabled={pending} onClick={()=>changeMode("login")}>Sign in</button>
-              <button type="button" className={`muted-button ${isSignup?"selected":""}`}
-                aria-pressed={isSignup} disabled={pending} onClick={()=>changeMode("register")}>Sign up</button>
-            </div>
-
-            {isSignup&&<div className="hybrid-auth-progress" aria-label={`Signup step ${signupStep+1} of 3`}>
-              <ol>{signupSteps.map((label,index)=><li key={label} aria-current={signupStep===index?"step":undefined} className={signupStep>=index?"is-active":""}><span>{signupStep>index?<CheckCircle2 size={16} aria-hidden="true"/>:index+1}</span><small>{label}</small></li>)}</ol>
-              <p role="status">Step {signupStep+1} of 3</p>
-            </div>}
-
-            {isSignup?<form onSubmit={submitRegistration}>
+            <p>{isSignup?"Make your next step count.":"Enter your details to continue to your workspace."}</p>
+            {isSignup?<form onSubmit={submitRegistration} className="platinum-registration-form">
+              <div className="platinum-registration-viewport">
+              <div key={signupStep} className="platinum-registration-panel" data-direction={stepDirection} data-step={signupStep+1}>
               {signupStep===0&&<>
-                <h2>How will you use SAT Studio?</h2>
+                <h2 id="auth-step-heading" tabIndex={-1}>Choose your workspace.</h2>
+                <p className="hybrid-auth-step-copy">How will you use SAT Studio?</p>
                 <div className="hybrid-auth-role-options">
                   {ROLE_OPTIONS.map(role=><button key={role.id} type="button"
                     disabled={!role.available||pending} aria-pressed={onboardingRole===role.id}
@@ -373,9 +388,7 @@ export function AuthView({
               </>}
 
               {signupStep===1&&<>
-                <h2>{onboardingRole==="instructor"?"Your instructor profile":
-                  onboardingRole==="parent"?"Your parent profile":
-                  onboardingRole==="center"?"Your learning center profile":"Your student profile"}</h2>
+                <h2 id="auth-step-heading" tabIndex={-1}>Tell us about yourself.</h2>
                 <p className="hybrid-auth-step-copy">These details identify your account.
                   You can edit your display name in workspace settings later.</p>
                 <div className="field"><label htmlFor="auth-name">Your name</label>
@@ -389,7 +402,7 @@ export function AuthView({
               </>}
 
               {signupStep===2&&<>
-                <h2>Secure your account</h2>
+                <h2 id="auth-step-heading" tabIndex={-1}>Secure your account.</h2>
                 <p className="hybrid-auth-step-copy">Choose a password you don't use for another service.</p>
                 <div className="field"><label htmlFor="auth-password">Password</label>
                   <div className="hybrid-auth-password">
@@ -419,10 +432,12 @@ export function AuthView({
                 </p>
               </>}
 
+              </div>
+              </div>
               {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
               <div className="hybrid-auth-signup-actions">
                 {signupStep>0&&<button type="button" className="btn ghost"
-                  disabled={pending} onClick={()=>{setSignupStep(s=>s-1);setError("");setShowPassword(false);}}>
+                  disabled={pending} onClick={()=>previousStep()}>
                   <ArrowLeft size={15}/> Previous
                 </button>}
                 <button type="submit" className="btn primary" disabled={authBusy||!cloudEnabled||(signupStep===2&&mailUnavailable)}>
@@ -431,7 +446,7 @@ export function AuthView({
                 </button>
               </div>
             </form>:
-            <form onSubmit={submitLogin}>
+            <form onSubmit={submitLogin} className="platinum-login-form">
               <div className="field"><label htmlFor="auth-email">Email address</label>
                 <input id="auth-email" type="email" autoComplete="email" required maxLength={180}
                   placeholder="you@example.com" value={authInput.email}
@@ -446,7 +461,6 @@ export function AuthView({
                     onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button>
                 </div></div>
               <div className="hybrid-auth-login-links">
-                <span>Secure sign-in for all active roles</span>
                 <button type="button" disabled={pending} onClick={()=>{
                   setFlow("forgot");setEmailForReset(authInput.email);setError("");
                 }}>Forgot password?</button>
@@ -460,6 +474,7 @@ export function AuthView({
               <button type="submit" className="btn primary wide" disabled={authBusy||!cloudEnabled}>
                 {authBusy?"Signing in…":"Sign in to your workspace"} <ArrowRight size={17}/>
               </button>
+              <div className="platinum-auth-security"><ShieldCheck size={16} aria-hidden="true"/> Private, permission-based account access</div>
             </form>}
             <p className="hybrid-auth-switch">
               {isSignup?"Already have an account?":"New to SAT Studio?"}{" "}

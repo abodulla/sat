@@ -8,20 +8,17 @@ import {
   Bookmark,
   Calculator,
   ChartNoAxesCombined,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Eye,
-  EyeOff,
   FileQuestion,
   ListChecks,
   Play,
   RefreshCw,
   Search,
-  Lightbulb,
   X,
 } from "lucide-react";
-import { satSkills, SAT_SKILLS } from "@/lib/domain/sat-skills";
+import { satSkills } from "@/lib/domain/sat-skills";
+import { BankQuestionDrill } from "./BankQuestionDrill";
 import { request } from "@/lib/client/api";
 import type { PublicQuestion } from "@/lib/questions";
 import { RW_CATEGORIES, MATH_CATEGORIES, type Data, type ReviewItem, type Section } from "@/lib/core";
@@ -61,17 +58,11 @@ export function QuestionBankView({
   const searchPending = search !== searchQuery;
   const [skillFilter, setSkillFilter] = useState("all");
   const availableSkills = sectionFilter && categoryFilter ? satSkills(sectionFilter, categoryFilter) : [];
-  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
-  const [explanations, setExplanations] = useState<
-    Record<string, { correct: number; explanation: string }>
-  >({});
-  const [explanationError, setExplanationError] = useState<string | null>(null);
-  const [loadingExplId, setLoadingExplId] = useState<string | null>(null);
 
   const [total, setTotal] = useState(0);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
@@ -82,7 +73,7 @@ export function QuestionBankView({
   const isLoading = Boolean(categoryFilter && (loading || !currentResults || searchPending));
 
   const loadQuestions = useCallback(async (offset = 0) => {
-    if (!sectionFilter || !categoryFilter) return;
+    if (!sectionFilter || !categoryFilter) return false;
     const requestId = ++requestSequence.current;
     setLoading(true);
     setError("");
@@ -99,16 +90,18 @@ export function QuestionBankView({
       const result = await request<{ questions: PublicQuestion[]; total: number; nextOffset: number | null }>(
         `/api/questions?${params}`, "GET", undefined, { timeoutMs: 12000 },
       );
-      if (requestId !== requestSequence.current) return;
+      if (requestId !== requestSequence.current) return false;
       setQuestions((current) => offset > 0 ? [...current, ...result.questions] : result.questions);
       setTotal(result.total);
       setNextOffset(result.nextOffset);
       setLoadedKey(filterKey);
+      return result.questions.length > 0;
     } catch (error) {
       if (requestId === requestSequence.current) {
         setError(error instanceof Error ? error.message : "Could not load the question bank.");
         setLoadedKey(filterKey);
       }
+      return false;
     } finally {
       if (requestId === requestSequence.current) setLoading(false);
     }
@@ -131,8 +124,6 @@ export function QuestionBankView({
     setDifficultyFilter("all");
     setSkillFilter("all");
     setSearchQuery("");
-    setExpandedId(null);
-    setExplanationError(null);
   }
 
   function openSection(next: Section | null) {
@@ -144,64 +135,7 @@ export function QuestionBankView({
     setDifficultyFilter("all");
     setSkillFilter("all");
     setSearchQuery("");
-    setExpandedId(null);
-    setExplanationError(null);
   }
-
-  const revealExplanation = async (q: PublicQuestion) => {
-    if (explanations[q.id]) {
-      // Toggle visibility
-      setExpandedId(expandedId === q.id ? null : q.id);
-      return;
-    }
-
-    const activeRequest = requestSequence.current;
-    setLoadingExplId(q.id);
-    setExplanationError(null);
-    try {
-      const solution = await request<{ correct: number; explanation: string }>(
-        `/api/questions/${encodeURIComponent(q.id)}/explanation`, "GET", undefined, { timeoutMs: 12000 },
-      );
-      setExplanations((previous) => ({ ...previous, [q.id]: solution }));
-      if (activeRequest === requestSequence.current) setExpandedId(q.id);
-    } catch {
-      if (activeRequest === requestSequence.current) setExplanationError(q.id);
-    } finally {
-      setLoadingExplId(null);
-    }
-  };
-
-  const handleBookmark = (q: PublicQuestion) => {
-    if (!onBookmark) return;
-    const expl = explanations[q.id];
-    // Existing bookmarks can always be removed, even before this page has
-    // loaded their saved explanation into local component state.
-    if (!expl && savedQuestionIds.includes(q.id)) {
-      onBookmark({
-        id: q.id, prompt: q.prompt, passage: q.passage ?? "",
-        options: q.options ?? [], selected: -1, correct: -1,
-        isCorrect: false, explanation: "", category: q.category,
-        section: q.section,
-      });
-      return;
-    }
-    // A new bank bookmark is not a learner attempt. Keep it explicitly
-    // unanswered so it cannot be counted as a correct response.
-    if (!expl) return;
-    const reviewItem: ReviewItem = {
-      id: q.id,
-      prompt: q.prompt,
-      passage: q.passage ?? "",
-      options: q.options ?? [],
-      selected: -1,
-      correct: expl.correct,
-      isCorrect: false,
-      explanation: expl.explanation,
-      category: q.category,
-      section: q.section,
-    };
-    onBookmark(reviewItem);
-  };
 
   const attempted = data.practices.reduce((count, practice) => count + practice.total, 0);
   const correct = data.practices.reduce((count, practice) => count + practice.correct, 0);
@@ -266,7 +200,8 @@ export function QuestionBankView({
           </button>)}
         </div>
       ) : <>
-        <section className="card bank-library__filters" aria-label="Question bank filters">
+        <details className="card bank-library__filters bank-library__filter-disclosure" open>
+          <summary>Question filters <ChevronDown size={16} aria-hidden="true"/></summary>
           <div className="bank-library__filter-top">
             <div className="bank-library__field">
               <label htmlFor="question-bank-search">Search question bank</label>
@@ -291,7 +226,7 @@ export function QuestionBankView({
               <label htmlFor="question-bank-difficulty">Difficulty</label>
               <div className="bank-library__select">
                 <select id="question-bank-difficulty" value={difficultyFilter} onChange={event=>{
-                  setDifficultyFilter(event.target.value as PracticeSetup["difficulty"]);setExpandedId(null);
+                  setDifficultyFilter(event.target.value as PracticeSetup["difficulty"]);
                 }}>
                   <option value="all">All difficulties</option>
                   <option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
@@ -301,7 +236,7 @@ export function QuestionBankView({
             <div className="bank-library__field">
               <label htmlFor="question-bank-skill">Skill</label>
               <div className="bank-library__select">
-                <select id="question-bank-skill" value={skillFilter} onChange={event=>{setSkillFilter(event.target.value);setExpandedId(null);}}>
+                <select id="question-bank-skill" value={skillFilter} onChange={event=>setSkillFilter(event.target.value)}>
                   <option value="all">All skills</option>
                   {availableSkills.map(skill=><option key={skill.id} value={skill.id}>{skill.label}</option>)}
                 </select><ChevronDown size={15} aria-hidden="true"/>
@@ -309,103 +244,33 @@ export function QuestionBankView({
             </div>
             <button type="button" className="btn ghost small bank-library__reset" disabled={!hasFilters} onClick={resetFilters}><RefreshCw size={15} aria-hidden="true"/> Reset filters</button>
           </div>
-        </section>
+        </details>
         <div className="bank-library__results-header">
           <h3>{currentResults&&!error?`${total.toLocaleString()} ${total===1?"question":"questions"}`:"Questions"}</h3>
-          {currentResults&&!error&&total>0&&<span role="status">Showing {visibleQuestions.length} of {total}</span>}
+          {currentResults&&!error&&total>0&&<span>One question at a time</span>}
         </div>
         {isLoading && visibleQuestions.length===0 && <div className="card bank-library__state" role="status">
           <RefreshCw size={24} className="bank-library__loading-icon" aria-hidden="true"/><p>Loading questions...</p>
         </div>}
         {currentResults&&error&&<div className="card bank-library__state" role="alert">
-          <p>{error}</p><button type="button" className="btn secondary small" onClick={()=>void loadQuestions()}><RefreshCw size={15} aria-hidden="true"/> Retry</button>
+          <p>{error}</p><button type="button" className="btn secondary small" onClick={()=>void loadQuestions(visibleQuestions.length>0&&nextOffset!==null?nextOffset:0)}><RefreshCw size={15} aria-hidden="true"/> Retry</button>
         </div>}
         {!isLoading&&currentResults&&!error&&visibleQuestions.length===0&&<div className="card bank-library__state">
           <FileQuestion size={31} aria-hidden="true"/><h3>No questions found</h3><p>Try another skill or adjust your filters.</p>
           {hasFilters&&<button type="button" className="btn secondary small" onClick={resetFilters}>Reset filters</button>}
         </div>}
 
-        <div className="bank-library__questions">
-          {visibleQuestions.map((q,index)=>{
-            const expl=explanations[q.id];
-            const isRevealed=Boolean(expl);
-            const isExpanded=expandedId===q.id;
-            const isSaved=savedQuestionIds.includes(q.id);
-            const difficulty=q.difficulty.toLowerCase();
-            const skill=SAT_SKILLS.find(item=>item.id===q.skill)?.label;
-            const correctLetter=expl&&Number.isInteger(expl.correct)&&expl.correct>=0&&expl.correct<q.options.length
-              ?String.fromCharCode(65+expl.correct):null;
-            const promptId=`bank-prompt-${q.id}`;
-            return <article key={q.id} data-question-id={q.id} className="card bank-question bank-question--paper" data-subject={q.section} aria-labelledby={promptId}>
-              <header className="bank-question__header">
-                <div className="bank-question__metadata">
-                  <span className="bank-question__number" aria-label={`Question ${index+1}`}>{String(index+1).padStart(2,"0")}</span>
-                  <div className="bank-question__labels">
-                    <span className="bank-question__topic">{q.category}</span>
-                    {skill&&<span className="bank-question__skill">{skill}</span>}
-                  </div>
-                </div>
-                <div className="bank-question__header-actions">
-                  <span className="bank-question__difficulty" data-level={difficulty}>
-                    <span className="bank-question__difficulty-bars" aria-hidden="true"><i/><i/><i/></span>
-                    {q.difficulty}
-                  </span>
-                  {onBookmark&&<button type="button" className="bank-question__bookmark" aria-pressed={isSaved}
-                    aria-label={isSaved?"Remove saved question":"Save question"} disabled={loadingExplId===q.id||(!isRevealed&&!isSaved)}
-                    onClick={()=>handleBookmark(q)}
-                    title={isSaved?"Remove from saved questions":isRevealed?"Save unanswered question for review":"Reveal the solution before saving"}>
-                    <Bookmark size={19} fill={isSaved?"currentColor":"none"} aria-hidden="true"/>
-                  </button>}
-                </div>
-              </header>
-
-              <div className={`bank-question__body${q.passage?" bank-question__body--passage":""}`}>
-                {q.passage&&<section className="bank-question__passage" aria-label="Reading passage">
-                  <p>{q.passage}</p>
-                </section>}
-                <div className="bank-question__answer">
-                  <h3 id={promptId} className="bank-question__prompt">{q.prompt}</h3>
-                  <ol className="bank-question__options" aria-label="Answer choices">
-                    {q.options.map((option,optIdx)=>{
-                      const isCorrect=isExpanded&&expl?.correct===optIdx;
-                      return <li key={optIdx} className="bank-question__option" data-correct={isCorrect}>
-                        <span className="bank-question__letter">{String.fromCharCode(65+optIdx)}</span>
-                        <span className="bank-question__option-text">{option}</span>
-                        {isCorrect&&<span className="bank-question__correct"><CheckCircle2 size={17} aria-hidden="true"/> Correct</span>}
-                      </li>;
-                    })}
-                  </ol>
-                </div>
-              </div>
-
-              {isExpanded&&expl&&<section id={`bank-solution-${q.id}`} className="bank-question__solution" aria-label="Solution and explanation">
-                <div className="bank-question__solution-header">
-                  <h4><span className="bank-question__solution-icon"><Lightbulb size={19} strokeWidth={1.8} aria-hidden="true"/></span> Solution &amp; Explanation</h4>
-                  {correctLetter&&<span className="bank-question__solution-answer"><CheckCircle2 size={15} aria-hidden="true"/> Answer {correctLetter}</span>}
-                </div>
-                {expl.explanation&&<p>{expl.explanation}</p>}
-              </section>}
-              {explanationError===q.id&&<p className="bank-question__error" role="alert">Couldn’t load the explanation. Try again.</p>}
-              <footer className="bank-question__footer">
-                <button type="button" className="btn secondary small bank-question__reveal" disabled={Boolean(loadingExplId)}
-                  aria-expanded={isExpanded} aria-controls={isExpanded?`bank-solution-${q.id}`:undefined}
-                  onClick={()=>void revealExplanation(q)}>
-                  {isExpanded?<EyeOff size={18} aria-hidden="true"/>:<Eye size={18} aria-hidden="true"/>}
-                  {loadingExplId===q.id?"Loading explanation...":isExpanded?"Hide explanation":isRevealed?"Show explanation":"Reveal answer & explanation"}
-                  <ChevronDown size={15} aria-hidden="true" className="bank-question__reveal-chevron"/>
-                </button>
-                <button type="button" className="btn ghost small bank-question__practice" onClick={()=>onFocusPractice(q.category,5,false,{
-                  section:q.section,skill:q.skill,difficulty:difficulty==="easy"||difficulty==="medium"||difficulty==="hard"?difficulty:"all",
-                })}>Practice skill <ArrowRight size={15} aria-hidden="true"/></button>
-              </footer>
-            </article>;
-          })}
-        </div>
-        {visibleQuestions.length>0&&nextOffset!==null&&<div className="bank-library__pagination">
-          <button type="button" className="btn secondary" disabled={loading||searchPending} onClick={()=>void loadQuestions(nextOffset)}>
-            {loading?"Loading more questions...":"Load more questions"} <ChevronDown size={16} aria-hidden="true"/>
-          </button>
-        </div>}
+        {visibleQuestions.length>0&&<BankQuestionDrill
+          key={filterKey}
+          questions={visibleQuestions}
+          total={total}
+          hasMore={nextOffset!==null}
+          loading={loading||searchPending}
+          onLoadMore={()=>nextOffset===null?Promise.resolve(false):loadQuestions(nextOffset)}
+          savedQuestionIds={savedQuestionIds}
+          onBookmark={onBookmark}
+          onFocusPractice={onFocusPractice}
+        />}
       </>}
     </div>
   );

@@ -196,3 +196,76 @@
   .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-question--paper .bank-question__footer{padding-block:11px}
   .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-question--paper .bank-question__footer .btn{width:100%;justify-content:center}
 }
+
+/* Focused question bank: one live question, a stopwatch and a local answer streak. */
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-library__filter-disclosure{display:block;padding:14px 18px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-library__filter-disclosure>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font-size:13px;font-weight:750;color:var(--v2-foreground)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-library__filter-disclosure>summary::-webkit-details-marker{display:none}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-library__filter-disclosure[open]>summary{margin-bottom:14px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-library__filter-disclosure[open]>summary svg{transform:rotate(180deg)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-library__filter-disclosure .bank-library__filter-bottom{margin-top:12px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper{--bank-paper-inset:clamp(16px,2.6vw,32px);min-height:490px;grid-template-rows:auto auto auto minmax(0,1fr) auto;align-content:start}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__top{display:flex;align-items:center;justify-content:space-between;gap:13px;padding:13px var(--bank-paper-inset);flex-wrap:wrap;background:var(--v2-subtle)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__position{display:flex;align-items:center;gap:9px;color:var(--v2-foreground);font-size:14px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__position svg{color:var(--v2-accent);flex:none}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__position strong span{font-size:12px;color:var(--v2-muted);font-weight:600}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__metrics{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__metric{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:9px;color:var(--v2-muted);font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--v2-surface);border:1px solid var(--v2-border)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__timer{color:var(--v2-accent);min-width:80px;justify-content:center}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__timer span{font-size:14px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__streak[data-active="true"]{color:var(--bank-warm);background:var(--bank-warm-bg);border-color:transparent}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__streak strong{font-size:15px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__score{color:var(--bank-good)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__progress{height:3px;background:var(--v2-border);overflow:hidden}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__progress>span{display:block;height:100%;background:var(--student-gradient,var(--v2-accent));transition:width .2s ease}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-question__header{padding-block:12px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-question__body{min-height:330px;align-items:start}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-question__body--passage{align-items:stretch}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-question__prompt:focus{outline:none}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__option-item{list-style:none;min-width:0;padding:0;margin:0}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__option{width:100%;text-align:left;cursor:pointer;transition:border-color .16s,background .16s;opacity:1;white-space:normal}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__option:not(:disabled):hover{border-color:var(--v2-accent);background:var(--v2-subtle)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__option[aria-pressed="true"][data-correct="false"][data-incorrect="false"]{border-color:var(--v2-accent);background:var(--v2-selection);box-shadow:inset 0 0 0 1px var(--v2-accent)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__option[aria-pressed="true"][data-correct="false"][data-incorrect="false"] .bank-question__letter{background:var(--v2-accent);border-color:var(--v2-accent);color:white}
+.role-layout.role-student[data-workspace-theme="dark"]:not([data-exam-session="active"]) .bank-library .bank-drill__option[aria-pressed="true"][data-correct="false"][data-incorrect="false"] .bank-question__letter{color:#10192e}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__selected-check{color:var(--v2-accent)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__option:disabled{cursor:default;opacity:1}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__option[data-incorrect="true"]{border-color:var(--bank-hard);background:var(--bank-hard-bg)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__option[data-incorrect="true"] .bank-question__letter{background:var(--bank-hard);color:white;border-color:var(--bank-hard)}
+.role-layout.role-student[data-workspace-theme="dark"]:not([data-exam-session="active"]) .bank-library .bank-drill__option[data-incorrect="true"] .bank-question__letter{color:#271321}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__incorrect{display:inline-flex;align-items:center;gap:5px;color:var(--bank-hard);font-size:12px;font-weight:750}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__feedback{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:12px 15px;margin:0 var(--bank-paper-inset) 12px;border-radius:11px;color:var(--v2-accent);background:var(--v2-selection);font-size:13px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__feedback[data-outcome="correct"]{color:var(--bank-good);background:var(--bank-good-bg)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__feedback[data-outcome="incorrect"]{color:var(--bank-hard);background:var(--bank-hard-bg)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__feedback>span{margin-left:auto;font-size:12px;font-weight:600}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__secondary-actions,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__primary-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__primary-actions{justify-content:flex-end;margin-left:auto}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__footer .btn{font-size:12px;min-height:42px;gap:6px}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__footer .btn.primary{min-width:132px;justify-content:center}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill-finished{display:grid;justify-items:center;gap:17px;padding:clamp(23px,4vw,42px);border-radius:20px;background:var(--v2-surface);border:1px solid var(--v2-border);text-align:center}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill-finished__icon{display:grid;place-items:center;width:60px;height:60px;border-radius:16px;background:var(--bank-good-bg);color:var(--bank-good)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill-finished h3{font-size:24px;letter-spacing:-.035em}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill-finished__stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,480px)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill-finished__stats>div{display:grid;gap:5px;padding:12px 7px;border-radius:12px;background:var(--v2-subtle);border:1px solid var(--v2-border)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill-finished__stats strong{font-size:clamp(21px,3vw,28px);font-variant-numeric:tabular-nums}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill-finished__stats span,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill-finished p{font-size:12px;color:var(--v2-muted)}
+@media(max-width:780px){
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__top{gap:8px}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__metrics{gap:6px}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__metric{padding:5px 7px}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__footer{align-items:stretch}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__secondary-actions,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__primary-actions{flex:1 1 100%;justify-content:space-between;margin:0}
+}
+@media(max-width:580px){
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper{--bank-paper-inset:14px;min-height:0}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-question__body{min-height:0}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__top{padding-block:10px}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__metrics{gap:5px}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__metric{font-size:11px}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__option{grid-template-columns:30px minmax(0,1fr)}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__option :is(.bank-drill__selected-check,.bank-drill__incorrect,.bank-question__correct){grid-column:2;justify-self:start}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__footer .btn{width:auto;flex:1 1 auto;white-space:normal}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__primary-actions .btn.primary{min-width:100px}
+}
+@media(prefers-reduced-motion:reduce){.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper :is(.bank-drill__option,.bank-drill__progress>span){transition:none}}

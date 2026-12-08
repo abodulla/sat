@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, ClipboardCheck, CreditCard, LockKeyhole } from "lucide-react";
 import { PublicHeroVisual } from "@/components/molecules/PublicVisual";
 import styles from "@/components/molecules/PublicVisual.module.css";
+import { PlatinumPublicPreview } from "@/components/molecules/PlatinumPublicPreview";
 import { POLICY_ICONS, PUBLIC_HEROES } from "@/features/marketing/publicVisualContent";
 import { PublicWebsiteFooter } from "@/components/organisms/PublicWebsiteFooter";
 import { PublicWebsiteHeader } from "@/components/organisms/PublicWebsiteHeader";
@@ -37,7 +38,7 @@ export default async function Page({ params }: Props) {
       <a className="public-skip" href="#public-main">Skip to main content</a>
       <PublicWebsiteHeader activePath={`/${launchPage}`} />
       <main id="public-main" className="public-main" tabIndex={-1}>
-        <PublicHeroVisual title={page.title} lead={page.intro} {...PUBLIC_HEROES[launchPage]}
+        <PublicHeroVisual title={page.title} lead={page.intro} {...PUBLIC_HEROES[launchPage]} preview={<PlatinumPublicPreview pageKey={launchPage} />}
           previewLabel={launchPage === "pricing" ? "Planned offers" : "Overview"}
           actions={<a className="public-button public-button--outline public-button--large" href={launchPage === "pricing" ? "#planned-passes" : "#policy-contents"}>
             {launchPage === "pricing" ? "Compare planned passes" : "Read full details"} <ArrowRight size={16} aria-hidden="true" />

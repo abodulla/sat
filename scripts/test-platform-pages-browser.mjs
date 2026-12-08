@@ -721,9 +721,34 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       }
       if (role === "student") {
         await openFromSearch("Lessons");
+        const library=main.locator(".lesson-library");
+        await library.getByRole("heading",{name:"SAT Concept Library",exact:true}).waitFor();
+        await library.getByRole("progressbar",{name:"Lessons completed",exact:true}).waitFor();
+        await library.getByRole("button",{name:"Math",exact:true}).click();
+        assert.equal(await library.getByRole("button",{name:"Math",exact:true}).getAttribute("aria-pressed"),"true");
+        assert.equal(await library.locator('.lesson-library__section[data-subject="rw"]').count(),0);
+        await library.getByLabel("Domain",{exact:true}).selectOption("Problem Solving & Data Analysis");
+        await library.getByLabel("Status",{exact:true}).selectOption("unfinished");
+        await library.getByRole("button",{name:"Reset filters",exact:true}).click();
+        assert.equal(await library.getByLabel("Status",{exact:true}).inputValue(),"all");
         await main.getByRole("searchbox", { name: "Search lessons" }).fill("Conditional probability");
         await main.getByRole("button", { name: "Conditional probability", exact: true }).click();
         await main.getByRole("heading", { name: "Conditional probability", exact: true }).waitFor();
+        const reader=main.locator(".lesson-reader");
+        await reader.getByRole("heading",{name:"Worked example",exact:true}).waitFor();
+        const checks=reader.getByRole("region",{name:"Learning checks",exact:true});
+        assert.equal(await checks.locator("fieldset").count(),1,"Learning checks show one question at a time.");
+        await checks.locator(".concept-option").first().click();
+        await checks.getByRole("button",{name:"Next question",exact:true}).click();
+        await checks.getByText("Question 2 of 2",{exact:true}).waitFor();
+        await checks.locator(".concept-option").first().click();
+        await checks.getByRole("button",{name:"Previous",exact:true}).click();
+        assert.equal(await checks.locator(".concept-option").first().getAttribute("aria-pressed"),"true");
+        await checks.getByRole("button",{name:"Next question",exact:true}).click();
+        await checks.getByRole("button",{name:"Check answers",exact:true}).click();
+        await checks.locator(".lesson-check__result").waitFor();
+        await checks.getByRole("button",{name:"Try again",exact:true}).click();
+        assert.equal(await checks.locator(".concept-option.selected").count(),0);
         await main.getByRole("button", { name: "Practice this skill" }).click();
         assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");
       }

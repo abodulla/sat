@@ -956,7 +956,7 @@ test("Paymob configuration is explicit and HTTPS-only outside isolated loopback 
     );
 });
 
-test("staging rejects live Paymob configuration even with matching live keys", () => {
+test("staging rejects live Paymob configuration and keeps its webhook credential out of the buyer return", async () => {
   const live = {
     PAYMOB_ENABLED: "1",
     PAYMOB_MODE: "live",
@@ -980,11 +980,52 @@ test("staging rejects live Paymob configuration even with matching live keys", (
     PAYMOB_MODE: "test",
     PAYMOB_SECRET_KEY: "egy_sk_test_fixture",
     PAYMOB_PUBLIC_KEY: "egy_pk_test_fixture",
+    PAYMOB_STAGING_WEBHOOK_BYPASS: "fixture-webhook-bypass",
   };
-  assert.equal(paymobConfiguration(sandbox).checkoutAvailable, true);
+  const sandboxSettings = paymobConfiguration(sandbox);
+  assert.equal(sandboxSettings.checkoutAvailable, true);
+  assert.equal(
+    paymobConfiguration({ ...sandbox, SAT_STAGING: "0" }).config
+      ?.stagingWebhookBypass,
+    undefined,
+  );
   const paused = paymobConfiguration({ ...sandbox, PAYMOB_ENABLED: "0" });
   assert.equal(paused.checkoutAvailable, false);
   assert.equal(paused.config?.mode, "test");
+
+  const fixture = billingFixture();
+  await fixture.setup();
+  const result = await fixture.service.checkout(student, checkoutInput());
+  const order = await fixture.stored(result.order.id);
+  const provider = createPaymobClient(
+    sandboxSettings.config!,
+    (async (_url, init) => {
+      const payload = JSON.parse(String(init?.body));
+      const callback = new URL(payload.notification_url);
+      const returnUrl = new URL(payload.redirection_url);
+      assert.equal(callback.origin, sandbox.SAT_PUBLIC_BASE_URL);
+      assert.equal(callback.pathname, "/api/billing/paymob/callback");
+      assert.equal(
+        callback.searchParams.get("x-vercel-protection-bypass"),
+        "fixture-webhook-bypass",
+      );
+      assert.equal(returnUrl.searchParams.has("x-vercel-protection-bypass"), false);
+      return Response.json({
+        id: "pi_staging_fixture",
+        intention_order_id: 900,
+        client_secret: "fixture-client",
+      });
+    }) as typeof fetch,
+  );
+  const intention = await provider.createIntention(
+    order,
+    checkoutInput().billing,
+    student.email,
+  );
+  assert.equal(
+    new URL(intention.checkoutUrl).searchParams.has("x-vercel-protection-bypass"),
+    false,
+  );
 });
 
 test("isolated provider fixture is restricted to loopback/test and replaces all real keys", async () => {

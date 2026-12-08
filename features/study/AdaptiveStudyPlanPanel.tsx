@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, ChevronDown } from "lucide-react";
+import { displayDate } from "@/lib/client/format";
 import type { Data } from "@/lib/core";
 import {
   localDateKey,
@@ -76,6 +77,8 @@ export function AdaptiveStudyPlanPanel({
   }, [savedAvailability, data.studyPreferences?.targetDate]);
 
   const today = localDateKey();
+  const validDraft = minutes.every(value => value.trim() !== "" && Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 240);
+  const weeklyBudget = validDraft ? minutes.reduce((sum, value) => sum + Number(value), 0) : null;
   const sourceRevision = studyPlanSourceRevision(data, coursework.items, today);
   const stale = Boolean(proposal && proposal.sourceRevision !== sourceRevision);
   const changes = proposal ? studyPlanChanges(data, proposal) : null;
@@ -190,16 +193,27 @@ export function AdaptiveStudyPlanPanel({
 
   return (
     <section
-      className="card student-adaptive-planner"
+      className="card analytics-card student-adaptive-planner"
       aria-label="Adaptive study planner"
     >
       <div className="card-title">
-        <h3><CalendarClock size={20} aria-hidden="true" /> Plan around your available time</h3>
+        <h3><CalendarClock size={20} aria-hidden="true" /> Adaptive study plan</h3>
       </div>
       <p className="muted">
-        Set your daily study time and preview a seven-day plan.
+        Choose your daily availability, then preview a plan tailored to your study results and classroom commitments. Nothing is scheduled until you approve it.
       </p>
       <form onSubmit={savePreferences}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <strong style={{ fontSize: 12 }}>Set every day:</strong>
+          {[30, 60, 90, 120, 180].map(value => (
+            <button key={value} type="button" className="btn secondary small"
+              disabled={Boolean(cloudConflict) || busy || Boolean(pendingApply)}
+              aria-pressed={minutes.every(item => item.trim() !== "" && Number(item) === value)}
+              onClick={() => setMinutes(weekdays.map(() => String(value)))}>
+              {value} min
+            </button>
+          ))}
+        </div>
         <div
           className="student-availability-grid"
         >
@@ -223,6 +237,10 @@ export function AdaptiveStudyPlanPanel({
             </label>
           ))}
         </div>
+        <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 10, border: "1px solid var(--v2-border)", background: "var(--v2-subtle)", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
+          <span className="muted">Weekly availability (draft)</span>
+          <strong>{weeklyBudget === null ? "Check daily minutes" : Math.floor(weeklyBudget / 60) + "h " + weeklyBudget % 60 + "m"}</strong>
+        </div>
         <label className="field" style={{ marginTop: 12, maxWidth: 320 }}>
           <span>Target SAT date (optional)</span>
           <input
@@ -234,7 +252,7 @@ export function AdaptiveStudyPlanPanel({
           />
         </label>
         <p className="hint">
-          Enter 0 minutes for a rest day.
+          Enter 0 minutes for a rest day. Presets change the draft only; save to use them in your schedule.
         </p>
         <button
           className="btn secondary"
@@ -315,7 +333,7 @@ export function AdaptiveStudyPlanPanel({
       {proposal && (
         <div style={{ marginTop: 18 }} aria-live="polite">
           <div className="card-title">
-            <h3>Proposed study schedule</h3>
+            <h3>Preview your personalized schedule</h3>
             <span className="tag">
               {proposal.startsOn} – {proposal.endsOn}
             </span>
@@ -338,7 +356,31 @@ export function AdaptiveStudyPlanPanel({
               {warning}
             </p>
           ))}
-          <div style={{ overflowX: "auto" }}>
+          <div className="analytics-subjects" style={{ marginTop: 14 }} aria-label="Proposed plan summary">
+            <article className="analytics-subject"><div><h4>Proposed study time</h4><strong>{proposal.days.reduce((sum, day) => sum + day.proposed, 0)} min</strong></div><p>{proposal.tasks.length} proposed study tasks</p></article>
+            <article className="analytics-subject"><div><h4>Available time</h4><strong>{proposal.days.reduce((sum, day) => sum + day.available, 0)} min</strong></div><p>{proposal.days.length} planning days before your target date</p></article>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(155px, 1fr))", gap: 10, marginTop: 14 }}>
+            {proposal.days.map(day => {
+              const free = Math.max(0, day.available - day.reserved - day.proposed);
+              const scale = Math.max(1, day.available, day.reserved + day.proposed);
+              const over = Math.max(0, day.reserved + day.proposed - day.available);
+              return <article key={day.date} style={{ display: "grid", gap: 9, padding: 12, border: "1px solid var(--v2-border)", borderRadius: 12, background: "var(--v2-surface)" }}>
+                <strong>{displayDate(day.date)}</strong>
+                <small className="muted">{day.available} min available</small>
+                <div aria-hidden="true" style={{ display: "flex", height: 8, background: "var(--v2-border)", borderRadius: 8, overflow: "hidden" }}>
+                  <span style={{ width: 100 * day.reserved / scale + "%", background: "var(--analytics-violet)" }} />
+                  <span style={{ width: 100 * day.proposed / scale + "%", background: "var(--v2-accent)" }} />
+                </div>
+                <small style={{ color: "var(--analytics-violet)" }}>{day.reserved} min committed</small>
+                <small style={{ color: "var(--v2-accent)" }}>{day.proposed} min proposed</small>
+                <small className="muted">{free} min unallocated{over > 0 ? " · " + over + " min over budget" : ""}</small>
+              </article>;
+            })}
+          </div>
+          <details className="analytics-trend__data" style={{ marginTop: 14 }}>
+            <summary>View full time budget <ChevronDown size={15} aria-hidden="true" /></summary>
+            <div style={{ overflowX: "auto", marginTop: 8 }}>
             <table className="data-table">
               <caption>Daily time budget in minutes</caption>
               <thead>
@@ -364,7 +406,8 @@ export function AdaptiveStudyPlanPanel({
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </details>
           <div className="academy-stack" style={{ marginTop: 14 }}>
             {proposal.tasks.map((task) => (
               <article className="academy-question" key={task.key}>

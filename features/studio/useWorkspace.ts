@@ -273,8 +273,9 @@ export function useWorkspace({
       showToast(successMessage,staffRequestError);
       return {verificationRequired:false};
     } catch (e) {
-      showToast((e as Error).message, true);
-      return {verificationRequired:false};
+      const error = e instanceof Error ? e.message : "Account access failed. Please try again.";
+      showToast(error, true);
+      return {verificationRequired:false,error};
     } finally {
       setAuthBusy(false);
     }

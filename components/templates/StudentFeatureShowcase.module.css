@@ -84,3 +84,11 @@
   .card, .link svg { transition: none; }
   .link:hover svg { transform: none; }
 }
+
+/* Match the homepage's editorial section rhythm and metallic cards. */
+.section { padding-block: clamp(33px,5.4vw,67px); }
+.heading { margin-bottom: clamp(19px,2.7vw,30px); }
+.heading h2 { font-size: clamp(27px,3.4vw,43px); line-height: 1.16; letter-spacing: -.045em; }
+.step { background: var(--platinum-glass); }
+.card { padding: clamp(17px,2.5vw,29px); }
+.visual { border: 1px solid var(--studio-border); background: linear-gradient(145deg,var(--platinum-wash),var(--platinum-wash-alt)); }

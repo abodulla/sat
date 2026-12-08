@@ -269,10 +269,7 @@ export function AuthView({
           </li>)}
         </ol>
         </div>
-        <p className="platinum-step-summary" role="status" aria-atomic="true">
-          <span>Step {signupStep+1} of {signupSteps.length}: <strong>{signupSteps[signupStep]}</strong></span>
-          {signupStep<lastStep&&<><span aria-hidden="true">·</span><span>Next: <strong>{signupSteps[signupStep+1]}</strong></span></>}
-        </p>
+        <span className="platinum-auth-sr-only" role="status" aria-atomic="true">{signupSteps[signupStep]}</span>
       </nav>}
       <div className="auth-page hybrid-auth">
       <aside className="auth-showcase" aria-label="About SAT Studio">

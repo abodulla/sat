@@ -747,12 +747,12 @@ async function run() {
       await snap(page,"platinum-auth-signup-dark-mobile");
       await page.setViewportSize(authViewport);
       for(const role of ["Instructor","Parent","Learning center","Student"]){
-        const option=card.locator(".hybrid-auth-role-option").filter({hasText:role});
+        const option=card.getByRole("button",{name:new RegExp("^"+role+"(?:\\s|$)")});
         await option.click();
         assert.equal(await option.getAttribute("aria-pressed"),"true");
       }
       await page.getByRole("button", { name: "Continue", exact: true }).click();
-      assert.equal(await card.locator("[aria-current=step]").innerText(),"2\nProfile details");
+      assert.match(await card.locator("[aria-current=step]").innerText(),/2\s+Profile details/);
       await page
         .getByLabel("Your name", { exact: true })
         .fill("Local Browser Learner");

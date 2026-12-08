@@ -173,6 +173,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       const demo=region("Find the information you need");
       const section=demo.locator('a[href="#policy-1"]');
       await section.click();
+      await page.waitForURL(url=>url.hash==="#policy-1");
       assert.equal(new URL(page.url()).hash,"#policy-1");
       await page.locator("#policy-1").waitFor();
     }else if(path==="/help"){

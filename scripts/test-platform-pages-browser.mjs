@@ -103,6 +103,63 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     );
   };
 
+  const testPlatinumEditorial = async (page,path) => {
+    const region = name => page.getByRole("region",{name,exact:true});
+    if(path==="/digital-sat"){
+      const demo=region("Explore the exam");
+      await demo.getByRole("button",{name:"Math",exact:true}).click();
+      await demo.getByText("35 min",{exact:true}).waitFor();
+      await demo.getByRole("button",{name:"Flag for review",exact:true}).click();
+      assert.match(await demo.getByRole("status").innerText(),/marked for review/);
+      await demo.getByRole("button",{name:"Reading & Writing",exact:true}).click();
+      await demo.getByText("32 min",{exact:true}).waitFor();
+      assert.match(await demo.getByRole("status").innerText(),/No example question flagged/);
+    }else if(path==="/students"){
+      const demo=region("Build a study routine");
+      await demo.getByRole("checkbox",{name:"Practice a topic",exact:true}).check();
+      assert.equal(await demo.getByRole("status").innerText(),"1 of 3 complete");
+    }else if(path==="/teachers"){
+      const demo=region("Build a sample assignment");
+      await demo.getByLabel("Practice topic").selectOption("Grammar");
+      await demo.getByLabel("Sample question count").selectOption("15");
+      assert.match(await demo.getByRole("status").innerText(),/Grammar practice[\s\S]*15 questions/);
+    }else if(path==="/families"){
+      const demo=region("Understand approved access");
+      await demo.getByRole("button",{name:"Learning center",exact:true}).click();
+      await demo.getByText("Classroom approval",{exact:true}).waitFor();
+      assert.equal(await demo.getByRole("link",{name:"Permission details"}).getAttribute("href"),"#center-operations");
+    }else if(path==="/resources"){
+      const demo=region("Try a skill check");
+      await demo.getByRole("button",{name:"4",exact:true}).click();
+      assert.match(await demo.getByRole("status").innerText(),/Correct!/);
+      await demo.getByRole("button",{name:"Reading & Writing",exact:true}).click();
+      await demo.getByRole("button",{name:"are",exact:true}).click();
+      assert.match(await demo.getByRole("status").innerText(),/Correct!/);
+    }else if(path==="/about"){
+      const demo=region("Find your workspace");
+      await demo.getByRole("button",{name:"Teachers",exact:true}).click();
+      assert.equal(await demo.getByRole("link",{name:"Explore Teachers",exact:true}).getAttribute("href"),"/teachers");
+    }else if(path==="/pricing"){
+      const demo=region("Explore planned passes");
+      await demo.getByRole("button",{name:"Feedback Pass Plus",exact:true}).click();
+      await demo.getByText("EGP 1,299",{exact:true}).waitFor();
+      await demo.getByText("90 days",{exact:true}).waitFor();
+      await demo.getByText("Checkout remains closed",{exact:true}).waitFor();
+    }else if(["/privacy","/terms","/refunds"].includes(path)){
+      const demo=region("Find the information you need");
+      const section=demo.locator('a[href="#policy-1"]');
+      await section.click();
+      assert.equal(new URL(page.url()).hash,"#policy-1");
+      await page.locator("#policy-1").waitFor();
+    }else if(path==="/help"){
+      const demo=region("Find an answer");
+      await demo.getByRole("button",{name:"Password reset",exact:true}).click();
+      assert.equal(await page.getByRole("searchbox",{name:"Search guides"}).inputValue(),"password reset");
+      await demo.getByText("Accounts and sign-in",{exact:true}).waitFor();
+      await page.getByRole("searchbox",{name:"Search guides"}).fill("");
+    }
+  };
+
   try {
     const { context, page } = await open(sizes.desktop);
     for (const [device, viewport] of Object.entries({
@@ -138,6 +195,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
           assert.equal(await page.getByRole("link", { name: purchaseAction }).count(), 0, "Pricing must not link to checkout before approval");
           assert.equal(await page.getByRole("button", { name: purchaseAction }).count(), 0, "Pricing must not offer live purchases before approval");
         }
+        if (device === "desktop") await testPlatinumEditorial(page,path);
         await checkWidth(page, `public ${path} ${device}`);
         if (["/", "/families", "/pricing", "/privacy", "/terms", "/refunds", "/help"].includes(path))
           await capture(page, `public-${path.slice(1) || "home"}-${device}`);
@@ -165,6 +223,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         assert.equal(await root.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(16, 17, 18)", path);
         assert.equal(await page.locator(".public-ambient__sphere").count(), 3, path);
         assert.equal(await page.locator(".public-ambient__wave").count(), 2, path);
+        if(viewport.width===sizes.desktop.width) await testPlatinumEditorial(page,path);
         await checkWidth(page, `platinum dark ${path} ${viewport.width}`);
       }
     }

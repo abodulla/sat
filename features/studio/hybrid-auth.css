@@ -203,30 +203,39 @@
   width:100%;
   flex:none;
   position:relative;
+  padding:clamp(16px,2.1vw,30px) clamp(12px,2.2vw,32px) 0;
+  background:transparent;
+}
+.platinum-step-shell {
+  width:100%;
+  overflow:hidden;
+  border:1px solid var(--platinum-rim);
+  border-radius:18px;
   background:var(--platinum-card);
-  border-bottom:1px solid var(--platinum-rim);
+  box-shadow:var(--platinum-elevation);
 }
 .platinum-auth-stepbar ol {
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   width:100%;
   margin:0;
-  padding:18px 0;
+  padding:10px;
+  gap:8px;
   list-style:none;
 }
 .platinum-auth-stepbar li {min-width:0;}
-.platinum-auth-stepbar li+li {border-left:1px solid var(--platinum-rim);}
 .platinum-auth-stepbar button {
   display:flex;
   align-items:center;
   justify-content:center;
   gap:12px;
   width:100%;
-  min-height:45px;
-  padding:0 12px;
+  min-height:66px;
+  padding:10px 12px;
   background:transparent;
   color:var(--studio-muted);
-  border:0;
+  border:1px solid transparent;
+  border-radius:12px;
   text-align:left;
   font:inherit;
   cursor:pointer;
@@ -246,7 +255,15 @@
 .platinum-step-label {display:grid;gap:3px;min-width:0;}
 .platinum-step-label small {text-transform:uppercase;font-size:9px;font-weight:750;letter-spacing:.1em;}
 .platinum-step-label strong {font-size:13px;line-height:1.35;font-weight:740;overflow-wrap:anywhere;}
-.platinum-auth-stepbar li[data-state="current"] button {color:var(--studio-ink);}
+.platinum-auth-stepbar li[data-state="current"] button {
+  color:var(--studio-ink);
+  background:var(--platinum-inset);
+  border-color:var(--platinum-rim);
+}
+.platinum-auth-stepbar li[data-state="complete"] button {
+  background:var(--platinum-card-fill);
+  border-color:var(--platinum-rim);
+}
 .platinum-auth-stepbar li[data-state="current"] .platinum-step-number {
   background:var(--studio-accent);color:var(--platinum-button-text);
   border-color:var(--studio-accent);box-shadow:0 0 0 4px var(--studio-selection);
@@ -371,8 +388,8 @@
 }
 @media(max-width:760px) {
   .platinum-auth .auth-page.hybrid-auth {grid-template-columns:minmax(0,1fr);padding-block:22px 30px;}
-  .platinum-auth-stepbar ol {padding:14px 0;}
-  .platinum-auth-stepbar button {flex-direction:column;gap:7px;text-align:center;padding:0 5px;}
+  .platinum-auth-stepbar ol {padding:7px;gap:5px;}
+  .platinum-auth-stepbar button {flex-direction:column;gap:7px;text-align:center;padding:8px 5px;min-height:76px;}
   .platinum-step-label small {display:none;}
   .platinum-step-label strong {font-size:11px;}
   .platinum-step-number {width:30px;height:30px;font-size:12px;}
@@ -381,8 +398,8 @@
 }
 @media(max-width:460px) {
   .platinum-auth-header {padding:13px;}
-  .platinum-auth-stepbar ol {padding:12px 0;}
-  .platinum-auth-stepbar button {min-height:57px;}
+  .platinum-auth-stepbar ol {padding:5px;gap:3px;}
+  .platinum-auth-stepbar button {min-height:77px;border-radius:9px;}
   .platinum-step-label strong {font-size:10px;}
   .hybrid-auth .hybrid-auth-role-options {grid-template-columns:repeat(2,minmax(0,1fr));}
   .hybrid-auth .hybrid-auth-role-option {min-height:130px;padding:10px;gap:7px;}

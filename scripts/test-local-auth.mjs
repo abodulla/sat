@@ -715,6 +715,7 @@ async function run() {
       };
       const { page, context } = await openPage();
       const uiEmail = "local-auth-browser@example.test";
+      await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
       await page.goto("/?entry=register", {
         waitUntil: "domcontentloaded",
         timeout: 90000,
@@ -725,16 +726,50 @@ async function run() {
           exact: true,
         })
         .waitFor();
+      const auth = page.locator(".platinum-auth");
+      const card = auth.locator(".auth-card");
+      const authViewport = page.viewportSize() ?? { width: 1280, height: 900 };
+      await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");
+      assert.equal(await auth.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(250, 250, 248)");
+      assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /linear-gradient/);
+      await snap(page, "platinum-auth-signup-light");
+      await page.getByRole("button", { name: "Switch to dark mode" }).click();
+      await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
+      await page.reload({waitUntil:"domcontentloaded"});
+      await page.getByRole("heading", {name:"Create your SAT Studio profile",exact:true}).waitFor();
+      await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
+      assert.equal(await auth.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(16, 17, 18)");
+      await page.setViewportSize({width:320,height:720});
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2),"Signup must fit a narrow phone.");
+      await page.emulateMedia({reducedMotion:"reduce"});
+      assert.equal(await auth.locator(".public-ambient__wave--back").evaluate(node=>getComputedStyle(node).animationName),"none");
+      await page.emulateMedia({reducedMotion:"no-preference"});
+      await snap(page,"platinum-auth-signup-dark-mobile");
+      await page.setViewportSize(authViewport);
+      for(const role of ["Instructor","Parent","Learning center","Student"]){
+        const option=card.locator(".hybrid-auth-role-option").filter({hasText:role});
+        await option.click();
+        assert.equal(await option.getAttribute("aria-pressed"),"true");
+      }
       await page.getByRole("button", { name: "Continue", exact: true }).click();
+      assert.equal(await card.locator("[aria-current=step]").innerText(),"2\nProfile details");
       await page
         .getByLabel("Your name", { exact: true })
         .fill("Local Browser Learner");
       await page.getByLabel("Email address", { exact: true }).fill(uiEmail);
       await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page.getByRole("button",{name:"Show password",exact:true}).click();
+      assert.equal(await page.locator("#auth-password").getAttribute("type"),"text");
+      await page.getByRole("button",{name:"Hide password",exact:true}).click();
+      assert.equal(await page.locator("#auth-password").getAttribute("type"),"password");
       await page.locator("#auth-password").fill(oldPassword);
+      await page.getByLabel("Confirm password", { exact: true }).fill(oldPassword+"-mismatch");
+      await page.getByRole("button",{name:"Create account",exact:true}).click();
+      await card.getByRole("alert").filter({hasText:"Your passwords do not match."}).waitFor();
       await page
         .getByLabel("Confirm password", { exact: true })
         .fill(oldPassword);
+      assert.equal(await card.locator('.platinum-auth-password-checks > [data-met="true"]').count(),2);
       await page
         .getByRole("button", { name: "Create account", exact: true })
         .click();

@@ -785,6 +785,31 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         page.once("dialog",dialog=>dialog.accept());
         await review.getByRole("button",{name:"Remove Vocab browser fixture",exact:true}).click();
         await vocabulary.getByRole("region",{name:"Vocabulary empty state",exact:true}).waitFor();
+        await openFromSearch("SAT Resources");
+        const guide=main.locator(".sat-guide");
+        await guide.getByRole("heading",{name:"SAT Study Guide",exact:true}).waitFor();
+        assert.equal(await guide.locator(".sat-guide__step").count(),5);
+        assert.equal(await guide.locator(".sat-guide__module").count(),4);
+        await guide.getByRole("region",{name:"Digital SAT format",exact:true}).getByText("10 min",{exact:true}).waitFor();
+        await guide.getByRole("button",{name:"Official resources",exact:true}).click();
+        assert.equal(await guide.locator(".sat-guide__resource").count(),4);
+        for(const [name,href] of [
+          ["Open Bluebook practice","https://satsuite.collegeboard.org/practice/practice-tests/bluebook"],
+          ["Browse practice tests","https://satsuite.collegeboard.org/practice/practice-tests"],
+          ["Open official question bank","https://satsuite.collegeboard.org/practice/student-question-bank"],
+          ["Open Khan Academy","https://www.khanacademy.org/test-prep/digital-sat"],
+        ]){
+          const link=guide.getByRole("link",{name,exact:true});
+          assert.equal(await link.getAttribute("href"),href);
+          assert.equal(await link.getAttribute("target"),"_blank");
+        }
+        await guide.getByRole("button",{name:"Study guide",exact:true}).click();
+        await guide.getByRole("button",{name:"Lessons",exact:true}).click();
+        await main.getByRole("heading",{name:"SAT Concept Library",exact:true}).waitFor();
+        await openFromSearch("SAT Resources");
+        await guide.getByRole("button",{name:"Official resources",exact:true}).click();
+        await guide.getByRole("button",{name:"Open practice",exact:true}).click();
+        await main.getByRole("heading",{name:"Choose your next practice set",exact:true}).waitFor();
       }
       if (role === "instructor") {
         await openFromSearch("Lesson Materials");

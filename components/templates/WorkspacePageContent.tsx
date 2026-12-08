@@ -416,7 +416,7 @@ export function WorkspacePageContent({
         />
       )}
       {page === "methodology" && (
-        <MethodologyPanel onAskTutor={controller.openTutor} />
+        <MethodologyPanel onAskTutor={controller.openTutor} onNavigate={navigate} />
       )}
     </main>
   );

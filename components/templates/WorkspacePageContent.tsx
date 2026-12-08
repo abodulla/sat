@@ -365,6 +365,7 @@ export function WorkspacePageContent({
         <CalendarPanel
           data={data}
           mode={mode}
+          cloudConflict={controller.cloudConflict}
           onOpenClassroom={controller.openClassroom}
           onOpenPlanner={() => navigate("plan")}
           onChange={controller.changeData}

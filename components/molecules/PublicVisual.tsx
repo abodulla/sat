@@ -72,7 +72,7 @@ export function VisualPanel({ visual }: { visual: Visual }) {
 export function VisualFeatureCard({ title, body, feature }: { title: string; body: string; feature: Feature }) {
   const Icon = feature.visual.icon;
   return (
-    <article className={styles.card + " " + toneClass(feature.visual.tone)}>
+    <article className={styles.card + " " + toneClass(feature.visual.tone)} data-platinum-surface="card">
       <div className={styles.top}><span className={styles.icon}><Icon size={21} aria-hidden="true" /></span><span className={styles.kicker}>{feature.category}</span></div>
       <div><h3>{title}</h3><p>{body}</p></div>
       <VisualPanel visual={feature.visual} />
@@ -102,7 +102,7 @@ export function PublicHeroVisual({ title, lead, eyebrow, visual, actions, previe
 }
 
 export function VisualResourceLink({ title, description, href, icon: Icon, tone = "blue" }: { title: string; description: string; href: string; icon: LucideIcon; tone?: Tone }) {
-  return <a className={styles.resource + " " + toneClass(tone)} href={href}>
+  return <a className={styles.resource + " " + toneClass(tone)} data-platinum-surface="card" href={href}>
     <div className={styles.top}><span className={styles.icon}><Icon size={23} aria-hidden="true" /></span><span className={styles.kicker}>External resource</span></div>
     <div><h3>{title}</h3><p>{description}</p></div>
     <span className={styles.action}>Open resource <ExternalLink size={15} aria-hidden="true" /></span>

@@ -11,13 +11,14 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  CircleCheck,
+  Eye,
+  EyeOff,
   FileQuestion,
   ListChecks,
   Play,
   RefreshCw,
   Search,
-  Sparkles,
+  Lightbulb,
   X,
 } from "lucide-react";
 import { satSkills, SAT_SKILLS } from "@/lib/domain/sat-skills";
@@ -332,17 +333,23 @@ export function QuestionBankView({
             const isSaved=savedQuestionIds.includes(q.id);
             const difficulty=q.difficulty.toLowerCase();
             const skill=SAT_SKILLS.find(item=>item.id===q.skill)?.label;
-            return <article key={q.id} data-question-id={q.id} className="card bank-question" data-subject={q.section}>
+            const correctLetter=expl&&Number.isInteger(expl.correct)&&expl.correct>=0&&expl.correct<q.options.length
+              ?String.fromCharCode(65+expl.correct):null;
+            const promptId=`bank-prompt-${q.id}`;
+            return <article key={q.id} data-question-id={q.id} className="card bank-question bank-question--paper" data-subject={q.section} aria-labelledby={promptId}>
               <header className="bank-question__header">
                 <div className="bank-question__metadata">
-                  <span className="bank-question__number">{String(index+1).padStart(2,"0")}</span>
+                  <span className="bank-question__number" aria-label={`Question ${index+1}`}>{String(index+1).padStart(2,"0")}</span>
                   <div className="bank-question__labels">
                     <span className="bank-question__topic">{q.category}</span>
                     {skill&&<span className="bank-question__skill">{skill}</span>}
                   </div>
                 </div>
                 <div className="bank-question__header-actions">
-                  <span className="bank-question__difficulty" data-level={difficulty}><span aria-hidden="true"/>{q.difficulty}</span>
+                  <span className="bank-question__difficulty" data-level={difficulty}>
+                    <span className="bank-question__difficulty-bars" aria-hidden="true"><i/><i/><i/></span>
+                    {q.difficulty}
+                  </span>
                   {onBookmark&&<button type="button" className="bank-question__bookmark" aria-pressed={isSaved}
                     aria-label={isSaved?"Remove saved question":"Save question"} disabled={loadingExplId===q.id||(!isRevealed&&!isSaved)}
                     onClick={()=>handleBookmark(q)}
@@ -353,32 +360,37 @@ export function QuestionBankView({
               </header>
 
               <div className={`bank-question__body${q.passage?" bank-question__body--passage":""}`}>
-                {q.passage&&<div className="bank-question__passage"><p>{q.passage}</p></div>}
+                {q.passage&&<section className="bank-question__passage" aria-label="Reading passage">
+                  <p>{q.passage}</p>
+                </section>}
                 <div className="bank-question__answer">
-                  <p className="bank-question__prompt">{q.prompt}</p>
-                  <div className="bank-question__options">
+                  <h3 id={promptId} className="bank-question__prompt">{q.prompt}</h3>
+                  <ol className="bank-question__options" aria-label="Answer choices">
                     {q.options.map((option,optIdx)=>{
                       const isCorrect=isExpanded&&expl?.correct===optIdx;
-                      return <div key={optIdx} className="bank-question__option" data-correct={isCorrect}>
+                      return <li key={optIdx} className="bank-question__option" data-correct={isCorrect}>
                         <span className="bank-question__letter">{String.fromCharCode(65+optIdx)}</span>
-                        <span>{option}</span>
-                        {isCorrect&&<span className="bank-question__correct"><CheckCircle2 size={16} aria-hidden="true"/> Correct</span>}
-                      </div>;
+                        <span className="bank-question__option-text">{option}</span>
+                        {isCorrect&&<span className="bank-question__correct"><CheckCircle2 size={17} aria-hidden="true"/> Correct</span>}
+                      </li>;
                     })}
-                  </div>
+                  </ol>
                 </div>
               </div>
 
-              {isExpanded&&expl?.explanation&&<div id={`bank-solution-${q.id}`} className="bank-question__solution">
-                <h4><Sparkles size={17} aria-hidden="true"/> Solution &amp; Explanation</h4>
-                <p>{expl.explanation}</p>
-              </div>}
+              {isExpanded&&expl&&<section id={`bank-solution-${q.id}`} className="bank-question__solution" aria-label="Solution and explanation">
+                <div className="bank-question__solution-header">
+                  <h4><span className="bank-question__solution-icon"><Lightbulb size={19} strokeWidth={1.8} aria-hidden="true"/></span> Solution &amp; Explanation</h4>
+                  {correctLetter&&<span className="bank-question__solution-answer"><CheckCircle2 size={15} aria-hidden="true"/> Answer {correctLetter}</span>}
+                </div>
+                {expl.explanation&&<p>{expl.explanation}</p>}
+              </section>}
               {explanationError===q.id&&<p className="bank-question__error" role="alert">Couldn’t load the explanation. Try again.</p>}
               <footer className="bank-question__footer">
                 <button type="button" className="btn secondary small bank-question__reveal" disabled={Boolean(loadingExplId)}
                   aria-expanded={isExpanded} aria-controls={isExpanded?`bank-solution-${q.id}`:undefined}
                   onClick={()=>void revealExplanation(q)}>
-                  <CircleCheck size={17} aria-hidden="true"/>
+                  {isExpanded?<EyeOff size={18} aria-hidden="true"/>:<Eye size={18} aria-hidden="true"/>}
                   {loadingExplId===q.id?"Loading explanation...":isExpanded?"Hide explanation":isRevealed?"Show explanation":"Reveal answer & explanation"}
                   <ChevronDown size={15} aria-hidden="true" className="bank-question__reveal-chevron"/>
                 </button>

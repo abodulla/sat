@@ -143,6 +143,54 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
           await capture(page, `public-${path.slice(1) || "home"}-${device}`);
       }
     }
+    // Platinum Motion acceptance: both public palettes, persistence, actual motion,
+    // manual pause/resume, OS reduced motion and narrow mobile overflow.
+    await page.setViewportSize(sizes.desktop);
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.goto("/students");
+    const root = page.locator(".public-landing");
+    const toggle = page.locator(".public-theme-toggle");
+    await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");
+    assert.equal(await root.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(250, 250, 248)");
+    await toggle.click();
+    await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
+    assert.equal(await root.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(16, 17, 18)");
+    for (const viewport of [sizes.desktop, { width: 320, height: 720 }]) {
+      await page.setViewportSize(viewport);
+      for (const path of publicPaths) {
+        assert.equal((await page.goto(path))?.status(), 200, path);
+        await page.locator("#public-main h1").waitFor();
+        await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
+        assert.equal(await root.evaluate(node => getComputedStyle(node).colorScheme), "dark", path);
+        assert.equal(await root.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(16, 17, 18)", path);
+        assert.equal(await page.locator(".public-ambient__sphere").count(), 3, path);
+        assert.equal(await page.locator(".public-ambient__wave").count(), 2, path);
+        await checkWidth(page, `platinum dark ${path} ${viewport.width}`);
+      }
+    }
+    await page.setViewportSize(sizes.desktop);
+    await page.goto("/students");
+    const wave = page.locator(".public-ambient__wave--back");
+    await page.waitForFunction(() => document.querySelector(".public-ambient__wave--back")?.getAnimations().some(animation => animation.playState === "running"));
+    const initialTime = await wave.evaluate(node => Number(node.getAnimations()[0].currentTime));
+    await page.waitForFunction(time => Number(document.querySelector(".public-ambient__wave--back")?.getAnimations()[0]?.currentTime) > time + 30, initialTime);
+    await page.getByRole("button", { name: "Pause background motion" }).click();
+    assert.equal(await wave.evaluate(node => getComputedStyle(node).animationPlayState), "paused");
+    await page.reload();
+    await page.getByRole("button", { name: "Resume background motion" }).waitFor();
+    assert.equal(await wave.evaluate(node => getComputedStyle(node).animationPlayState), "paused");
+    await page.getByRole("button", { name: "Resume background motion" }).click();
+    assert.equal(await wave.evaluate(node => getComputedStyle(node).animationPlayState), "running");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await wave.evaluate(node => getComputedStyle(node).animationName), "none");
+    assert.equal(await page.locator(".public-motion-toggle").isVisible(), false);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await toggle.click();
+    await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto("/help");
+    await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");
+    console.log("PASS: Platinum public themes, all 12 dark routes, live motion, persistence and reduced-motion controls.");
     await testHelp(page);
     await page.getByRole("link", { name: "Support contact" }).click();
     assert.equal(new URL(page.url()).hash, "#contact-support");

@@ -99,7 +99,7 @@
 .cardSlot { display: flex; min-width: 0; }
 .cardSlot > article { width: 100%; }
 .helpPublic.helpPublic { width: min(100%, 72rem); }
-.helpHero.helpHero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; gap: clamp(18px, 4vw, 40px); padding: clamp(20px, 4vw, 44px); background: radial-gradient(ellipse at 95% 0%, #dfeaff, transparent 65%), #f0f3fb; border-radius: 24px; }
+.helpHero.helpHero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; gap: clamp(18px, 4vw, 40px); padding: clamp(20px, 4vw, 44px); background: radial-gradient(ellipse at 95% 0%, #dfeaff90, transparent 65%), linear-gradient(135deg, #ffffffbf, #f0f3fb50); border-radius: 24px; }
 .helpHero h1 { font-size: clamp(30px, 4vw, 50px); letter-spacing: -.04em; line-height: 1.12; }
 .helpHero .panel { min-height: 215px; }
 .helpHero :global(.help-center__search) { background: #fff; min-height: 48px; }
@@ -113,7 +113,7 @@
 .helpPublic section h2 { font-size: clamp(18px, 2.5vw, 24px); letter-spacing: -.02em; }
 @media (max-width: 760px) { .helpHero.helpHero { grid-template-columns: minmax(0, 1fr); } }
 
-.heroShell.heroShell.heroShell { --hero-wash: var(--wash, #eaf0ff); position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 93% 0%, var(--hero-wash), transparent 68%), linear-gradient(135deg, #fff, #f5f7fd); border: 1px solid var(--public-line, #dce3ef); box-shadow: 0 16px 42px #25396b08; }
+.heroShell.heroShell.heroShell { --hero-wash: var(--wash, #eaf0ff); position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 93% 0%, color-mix(in srgb, var(--hero-wash) 68%, transparent), transparent 68%), linear-gradient(135deg, #ffffffb3, #f5f7fd50); border: 1px solid var(--public-line, #dce3ef); box-shadow: 0 16px 42px #25396b08; }
 .heroShell::before { content: ""; position: absolute; z-index: -1; width: 310px; aspect-ratio: 1; border-radius: 50%; border: 1px solid #6f86bc20; box-shadow: 0 0 0 35px #6f86bc09, 0 0 0 70px #6f86bc05; right: -100px; top: -140px; pointer-events: none; }
 .heroShell .heroCopy .kicker { color: var(--ink, #4057a2); }
 .heroShell .heroFrame { padding: 10px; background: #ffffffb0; border: 1px solid #ffffff; border-radius: 20px; box-shadow: 0 12px 30px #2037630c; }

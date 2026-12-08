@@ -173,11 +173,11 @@ export function StudentFeatureShowcase() {
             {cards.map(({ title: cardTitle, body }) => {
               const feature = features[cardTitle];
               if (!feature) {
-                return <article key={cardTitle} className={styles.card}><h3>{cardTitle}</h3><p>{body}</p></article>;
+                return <article key={cardTitle} className={styles.card} data-platinum-surface="card"><h3>{cardTitle}</h3><p>{body}</p></article>;
               }
               const Icon = feature.icon;
               return (
-                <article key={cardTitle} className={styles.card}>
+                <article key={cardTitle} className={styles.card} data-platinum-surface="card">
                   <div className={styles.top}>
                     <span className={styles.icon}><Icon size={21} strokeWidth={1.8} aria-hidden="true" /></span>
                     <span className={styles.category}>{feature.category}</span>

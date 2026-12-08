@@ -1,18 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { BookOpen, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { Empty, SectionHeading } from "@/components/ui/StudioUI";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  ArrowRight, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3,
+  GraduationCap, Layers, Plus, RotateCcw, Search, Sparkles, Trash2, X,
+} from "lucide-react";
 import type { Data } from "@/lib/domain/types";
 import {
-  MAX_VOCABULARY_CARDS,
-  addStarterVocabulary,
-  createVocabularyCard,
-  dueVocabularyCards,
-  reviewVocabularyCard,
-  todayVocabularyKey,
-  type ReviewRating,
-  type VocabularyCard,
+  MAX_VOCABULARY_CARDS, addStarterVocabulary, createVocabularyCard,
+  dueVocabularyCards, reviewVocabularyCard, todayVocabularyKey,
+  type ReviewRating, type VocabularyCard,
 } from "@/lib/domain/vocabulary";
 
 type Props = {
@@ -20,234 +17,236 @@ type Props = {
   onChange: (update: (previous: Data) => Data) => void;
   onToast: (message: string, error?: boolean) => void;
 };
+type ReviewFilter = "due" | "all";
+type RoundRating = {id:string;rating:ReviewRating};
 
-export function VocabularyPanel({ data, onChange, onToast }: Props) {
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [flipped, setFlipped] = useState(false);
-  const [view, setView] = useState<"due" | "all">("due");
-  const [query, setQuery] = useState("");
-  const [formOpen, setFormOpen] = useState(false);
-  const [term, setTerm] = useState("");
-  const [definition, setDefinition] = useState("");
-  const [example, setExample] = useState("");
-  const cards = data.vocabulary ?? [];
-  const today = todayVocabularyKey();
-  const due = dueVocabularyCards(cards, today);
-  const search = query.trim().toLocaleLowerCase();
-  const visible = (view === "due" ? due : cards).filter((card) =>
-    [card.term, card.definition, card.example].some((part) =>
-      part.toLocaleLowerCase().includes(search),
-    ),
-  );
-  const active = visible.find((card) => card.id === activeId) ?? visible[0];
-  const completed = cards.filter((card) => card.reviews > 0).length;
+const RATINGS = [
+  {id:"again",label:"Again",detail:"Forgot it"},
+  {id:"hard",label:"Hard",detail:"Needed effort"},
+  {id:"good",label:"Good",detail:"Remembered"},
+  {id:"easy",label:"Easy",detail:"Instant recall"},
+] as const;
 
-  function createDeck() {
-    try {
-      const added = addStarterVocabulary(cards, today).length - cards.length;
-      if (!added) {
-        onToast("All starter words are already in your collection.");
-        return;
-      }
-      onChange((previous) => ({
-        ...previous,
-        vocabulary: addStarterVocabulary(previous.vocabulary ?? [], today),
-      }));
-      setView("due");
-      setActiveId(null);
-      setFlipped(false);
+function nextInterval(card:VocabularyCard,rating:ReviewRating,today:string){
+  const next=reviewVocabularyCard(card,rating,today).dueOn;
+  const days=Math.round((Date.parse(next+"T00:00:00Z")-Date.parse(today+"T00:00:00Z"))/86400000);
+  return days===0?"Today":days===1?"1 day":days+" days";
+}
+function dateLabel(day:string){
+  return new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}).format(new Date(day+"T00:00:00Z"));
+}
+
+export function VocabularyPanel({data,onChange,onToast}:Props){
+  const [mode,setMode]=useState<"review"|"collection">("review");
+  const [view,setView]=useState<ReviewFilter>("due");
+  const [query,setQuery]=useState("");
+  const [activeId,setActiveId]=useState<string|null>(null);
+  const [flippedId,setFlippedId]=useState<string|null>(null);
+  const [rated,setRated]=useState<RoundRating[]>([]);
+  const [formOpen,setFormOpen]=useState(false);
+  const [term,setTerm]=useState("");
+  const [definition,setDefinition]=useState("");
+  const [example,setExample]=useState("");
+  const [formError,setFormError]=useState("");
+  const dialog=useRef<HTMLDialogElement>(null);
+  const openFormButton=useRef<HTMLButtonElement>(null);
+  const cards=data.vocabulary??[];
+  const today=todayVocabularyKey();
+  const due=dueVocabularyCards(cards,today);
+  const reviewed=cards.filter(card=>card.reviews>0).length;
+  const reviewedToday=cards.filter(card=>card.lastReviewedAt===today).length;
+  const starterRemaining=addStarterVocabulary(cards,today).length-cards.length;
+  const search=query.trim().toLocaleLowerCase();
+  const visible=(view==="due"?due:[...cards].sort((a,b)=>a.term.localeCompare(b.term)))
+    .filter(card=>!search||[card.term,card.definition,card.example].some(part=>part.toLocaleLowerCase().includes(search)));
+  const ratedIds=new Set(rated.map(item=>item.id));
+  const pending=visible.filter(card=>!ratedIds.has(card.id));
+  const active=pending.find(card=>card.id===activeId)??pending[0];
+  const flipped=Boolean(active&&flippedId===active.id);
+  const activeIndex=active?pending.findIndex(card=>card.id===active.id):-1;
+  const roundTotal=rated.length+pending.length;
+  const recalled=rated.filter(item=>item.rating!=="again").length;
+
+  useEffect(()=>{
+    const node=dialog.current;
+    if(!node)return;
+    if(formOpen&&!node.open)node.showModal();
+    if(!formOpen&&node.open)node.close();
+  },[formOpen]);
+
+  function resetRound(id:string|null=null){
+    setRated([]);setActiveId(id);setFlippedId(null);
+  }
+  function chooseView(next:ReviewFilter){
+    if(next===view)return;
+    setView(next);resetRound();
+  }
+  function changeQuery(next:string){
+    setQuery(next);resetRound();
+  }
+  function createDeck(){
+    try{
+      const added=addStarterVocabulary(cards,today).length-cards.length;
+      if(!added){onToast("All available starter words are already in your collection.");return;}
+      onChange(previous=>({...previous,vocabulary:addStarterVocabulary(previous.vocabulary??[],today)}));
+      setMode("review");setView("due");setQuery("");resetRound();
       onToast(`Added ${added} SAT vocabulary cards. Cloud sync pending.`);
-    } catch (error) {
-      onToast((error as Error).message, true);
-    }
+    }catch(error){onToast((error as Error).message,true);}
   }
-
-  function submitCard(event: FormEvent<HTMLFormElement>) {
+  function submitCard(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    try {
-      if (cards.length >= MAX_VOCABULARY_CARDS) {
-        onToast("The collection is full (120 cards).", true);
-        return;
-      }
-      const card = createVocabularyCard(
-        term,
-        definition,
-        example,
-        crypto.randomUUID(),
-        today,
-      );
-      onChange((previous) => ({
-        ...previous,
-        vocabulary: [...(previous.vocabulary ?? []), card],
-      }));
-      setTerm("");
-      setDefinition("");
-      setExample("");
-      setFormOpen(false);
-      setQuery("");
-      setView("due");
-      setActiveId(card.id);
-      setFlipped(false);
-      onToast("Vocabulary card updated. Cloud sync pending.");
-    } catch (error) {
-      onToast((error as Error).message, true);
-    }
+    try{
+      if(cards.length>=MAX_VOCABULARY_CARDS)throw Error(`The collection is full (${MAX_VOCABULARY_CARDS} cards).`);
+      const card=createVocabularyCard(term,definition,example,crypto.randomUUID(),today);
+      onChange(previous=>({...previous,vocabulary:[...(previous.vocabulary??[]),card]}));
+      setTerm("");setDefinition("");setExample("");setFormError("");setFormOpen(false);
+      setQuery("");setView("due");setMode("review");resetRound(card.id);
+      onToast("Vocabulary card added. Cloud sync pending.");
+    }catch(error){setFormError((error as Error).message);}
   }
-
-  function grade(card: VocabularyCard, rating: ReviewRating) {
-    onChange((previous) => ({
-      ...previous,
-      vocabulary: (previous.vocabulary ?? []).map((item) =>
-        item.id === card.id ? reviewVocabularyCard(item, rating, today) : item,
-      ),
-    }));
-    setFlipped(false);
-    setActiveId(null);
-    onToast(rating === "again" ? "Card kept in today's review. Cloud sync pending." : "Next review scheduled. Cloud sync pending.");
+  function grade(card:VocabularyCard,rating:ReviewRating){
+    if(!flipped||card.id!==active?.id||ratedIds.has(card.id))return;
+    const next=pending.length>1?pending[(activeIndex+1)%pending.length].id:null;
+    onChange(previous=>({...previous,vocabulary:(previous.vocabulary??[]).map(item=>
+      item.id===card.id?reviewVocabularyCard(item,rating,today):item)}));
+    setRated(previous=>previous.some(item=>item.id===card.id)?previous:[...previous,{id:card.id,rating}]);
+    setActiveId(next);setFlippedId(null);
+    onToast(rating==="again"?"Card kept in today's review. Cloud sync pending.":"Next review scheduled. Cloud sync pending.");
   }
-
-  function removeCard(card: VocabularyCard) {
-    if (!window.confirm(`Remove "${card.term}" from your vocabulary collection?`))
-      return;
-    onChange((previous) => ({
-      ...previous,
-      vocabulary: (previous.vocabulary ?? []).filter((item) => item.id !== card.id),
-    }));
-    setActiveId(null);
-    setFlipped(false);
+  function move(direction:number){
+    if(!active||pending.length<2)return;
+    setActiveId(pending[(activeIndex+direction+pending.length)%pending.length].id);
+    setFlippedId(null);
+  }
+  function studyCard(card:VocabularyCard){
+    setMode("review");resetRound(card.id);
+  }
+  function removeCard(card:VocabularyCard){
+    if(!window.confirm(`Remove "${card.term}" from your vocabulary collection?`))return;
+    onChange(previous=>({...previous,vocabulary:(previous.vocabulary??[]).filter(item=>item.id!==card.id)}));
+    setRated(previous=>previous.filter(item=>item.id!==card.id));
+    if(activeId===card.id)setActiveId(null);
+    if(flippedId===card.id)setFlippedId(null);
     onToast("Vocabulary card removed. Cloud sync pending.");
   }
 
-  return (
-    <>
-      <SectionHeading
-        title="SAT Vocabulary"
-        description="Build SAT vocabulary with flashcards and spaced reviews. Your cards and review history stay in your workspace."
-        action={<span className="tag lime">{due.length} DUE TODAY</span>}
-      />
-      <div className="vocab-metrics" aria-label="Vocabulary statistics">
-        <div className="card"><strong>{cards.length}</strong><span>Saved cards</span></div>
-        <div className="card"><strong>{due.length}</strong><span>Ready to review</span></div>
-        <div className="card"><strong>{completed}</strong><span>Practiced at least once</span></div>
+  return <div className="student-vocabulary">
+    <header className="student-vocab__header">
+      <div><h2>SAT Vocabulary</h2><p>Learn words, test your recall, and review them over time.</p></div>
+      <button type="button" ref={openFormButton} className="btn primary" disabled={cards.length>=MAX_VOCABULARY_CARDS} onClick={()=>{setFormError("");setFormOpen(true);}}><Plus size={18} aria-hidden="true"/> Make a card</button>
+    </header>
+
+    <section className="student-vocab__metrics" aria-label="Vocabulary statistics">
+      {[
+        {label:"Saved cards",value:cards.length,Icon:Layers,tone:"blue"},
+        {label:"Due now",value:due.length,Icon:Clock3,tone:"amber"},
+        {label:"Words practiced",value:reviewed,Icon:GraduationCap,tone:"teal"},
+      ].map(({label,value,Icon,tone})=><div key={label} className="card student-vocab__metric" data-tone={tone}>
+        <span className="student-vocab__metric-icon"><Icon size={24} strokeWidth={1.8} aria-hidden="true"/></span>
+        <div><span>{label}</span><strong>{value}</strong></div>
+        {tone==="amber"&&<small>{reviewedToday} reviewed today</small>}
+      </div>)}
+    </section>
+
+    <div className="student-vocab__toolbar">
+      <div className="student-vocab__tabs" role="group" aria-label="Vocabulary view">
+        <button type="button" aria-pressed={mode==="review"} onClick={()=>setMode("review")}><BookOpen size={18} aria-hidden="true"/> Review</button>
+        <button type="button" aria-pressed={mode==="collection"} onClick={()=>setMode("collection")}><Layers size={18} aria-hidden="true"/> Word collection</button>
       </div>
+      <div className="student-vocab__toolbar-actions">
+        <button type="button" className="btn secondary" onClick={createDeck} disabled={starterRemaining===0}><Sparkles size={16} aria-hidden="true"/> Add starter words</button>
+      </div>
+    </div>
+    <section className="card student-vocab__filters" aria-label="Vocabulary controls">
+      <div className="student-vocab__filter-tabs" role="group" aria-label="Review filter">
+        <button type="button" aria-pressed={view==="due"} onClick={()=>chooseView("due")}>Due now <span>{due.length}</span></button>
+        <button type="button" aria-pressed={view==="all"} onClick={()=>chooseView("all")}>All cards <span>{cards.length}</span></button>
+      </div>
+      <div className="student-vocab__search">
+        <label className="student-vocab__sr-only" htmlFor="vocab-search">Search your vocabulary</label>
+        <Search size={18} aria-hidden="true"/>
+        <input id="vocab-search" type="search" value={query} maxLength={150} placeholder="Search words or definitions" onChange={event=>changeQuery(event.target.value)}/>
+        {query&&<button type="button" aria-label="Clear vocabulary search" onClick={()=>changeQuery("")}><X size={16} aria-hidden="true"/></button>}
+      </div>
+    </section>
 
-      <section className="card vocab-toolbar" aria-label="Vocabulary controls">
-        <div className="vocab-controls">
-          <div className="vocab-tab-group" aria-label="Review filter">
-            <button className={`btn small ${view === "due" ? "primary" : "ghost"}`}
-              aria-pressed={view === "due"}
-              onClick={() => { setView("due"); setActiveId(null); setFlipped(false); }}>
-              Due now
-            </button>
-            <button className={`btn small ${view === "all" ? "primary" : "ghost"}`}
-              aria-pressed={view === "all"}
-              onClick={() => { setView("all"); setActiveId(null); setFlipped(false); }}>
-              All cards
-            </button>
-          </div>
-          <button className="btn secondary small" onClick={createDeck} disabled={cards.length >= MAX_VOCABULARY_CARDS}>
-            <BookOpen size={16} /> Add starter words
-          </button>
-          <button className="btn secondary small" onClick={() => setFormOpen((open) => !open)}
-            aria-expanded={formOpen}>
-            <Plus size={16} /> Make a card
-          </button>
+    {mode==="review"&&active?<section className="card student-vocab__review" aria-label="Flashcard review">
+      <div className="student-vocab__review-top">
+        <div><h3>{view==="due"?"Today's review":"Practice your words"}</h3><p>{rated.length} of {roundTotal} cards rated · {pending.length} remaining</p></div>
+        <span className="student-vocab__position">{activeIndex+1} / {pending.length} remaining</span>
+      </div>
+      <progress aria-label="Review round progress" max={Math.max(1,roundTotal)} value={rated.length}/>
+      <div className="student-vocab__card-toolbar">
+        <span>{active.source==="starter"?"SAT starter word":"Your word"}</span>
+        <div><span><Clock3 size={14} aria-hidden="true"/>{active.dueOn<=today?"Due now":`Due ${dateLabel(active.dueOn)}`}</span>
+          <button type="button" className="student-vocab__remove" aria-label={`Remove ${active.term}`} onClick={()=>removeCard(active)}><Trash2 size={17} aria-hidden="true"/></button></div>
+      </div>
+      <button key={active.id} type="button" className="student-vocab__flashcard" data-side={flipped?"definition":"word"}
+        onClick={()=>setFlippedId(flipped?null:active.id)}>
+        <span className="student-vocab__card-side">{flipped?"DEFINITION":"WORD"}</span>
+        {flipped?<div className="student-vocab__definition">
+          <span className="student-vocab__definition-word">{active.term}</span>
+          <strong>{active.definition}</strong>
+          {active.example&&<p><span>IN CONTEXT</span>{active.example}</p>}
+        </div>:<div className="student-vocab__word"><strong>{active.term}</strong><p>Try to recall its meaning.</p></div>}
+        <span className="student-vocab__flip-hint"><RotateCcw size={16} aria-hidden="true"/>{flipped?"Show word":"Reveal definition"}</span>
+      </button>
+      {flipped?<div className="student-vocab__ratings" aria-label="How well did you remember?">
+        <h4>How well did you remember?</h4>
+        <div className="student-vocab__rating-grid">
+          {RATINGS.map(({id,label,detail})=><button type="button" key={id} className="student-vocab__rating" data-rating={id} aria-label={label}
+            onClick={()=>grade(active,id)}><strong>{label}</strong><span>{detail}</span><small>Next: {nextInterval(active,id,today)}</small></button>)}
         </div>
-        <label className="field">
-          <span>Search your vocabulary</span>
-          <input type="search" value={query} placeholder="Search by word or definition"
-            onChange={(event) => { setQuery(event.target.value); setActiveId(null); setFlipped(false); }} />
-        </label>
-        {formOpen && (
-          <form className="vocab-new-card" onSubmit={submitCard}>
-            <label className="field"><span>Word or phrase</span>
-              <input required maxLength={70} value={term} onChange={(event) => setTerm(event.target.value)} />
-            </label>
-            <label className="field"><span>Definition (write it in your own words)</span>
-              <textarea required maxLength={350} value={definition}
-                onChange={(event) => setDefinition(event.target.value)} />
-            </label>
-            <label className="field"><span>Example sentence (optional)</span>
-              <textarea maxLength={300} value={example} onChange={(event) => setExample(event.target.value)} />
-            </label>
-            <button type="submit" className="btn primary">Save vocabulary card</button>
-          </form>
-        )}
-      </section>
+      </div>:<div className="student-vocab__reveal"><button type="button" className="btn primary" onClick={()=>setFlippedId(active.id)}>Reveal definition <RotateCcw size={17} aria-hidden="true"/></button></div>}
+      <footer className="student-vocab__review-footer">
+        <button type="button" className="btn ghost" disabled={pending.length<2} onClick={()=>move(-1)}><ChevronLeft size={17} aria-hidden="true"/> Previous</button>
+        <span>{active.reviews===0?"New word":`${active.reviews} previous review${active.reviews===1?"":"s"}`}</span>
+        <button type="button" className="btn ghost" disabled={pending.length<2} onClick={()=>move(1)}>Next <ChevronRight size={17} aria-hidden="true"/></button>
+      </footer>
+    </section>:mode==="review"&&rated.length>0?<section className="card student-vocab__empty student-vocab__round-complete" aria-label="Review round summary">
+      <span className="student-vocab__empty-icon"><CheckCircle2 size={32} aria-hidden="true"/></span>
+      <h3>Review round complete</h3>
+      <div className="student-vocab__round-stats">
+        <div><strong>{rated.length}</strong><span>Cards rated</span></div>
+        <div><strong>{recalled}</strong><span>Rated hard, good or easy</span></div>
+        <div><strong>{rated.length-recalled}</strong><span>Rated again</span></div>
+      </div>
+      <p>{visible.length>0?"You can review the remaining cards in this view again.":"Your next review dates have been scheduled."}</p>
+      <div className="student-vocab__empty-actions">
+        {visible.length>0?<button type="button" className="btn primary" onClick={()=>resetRound()}>Review again <RotateCcw size={17} aria-hidden="true"/></button>:<button type="button" className="btn primary" onClick={()=>{setView("all");setQuery("");resetRound();}}>Practice all cards <ArrowRight size={16} aria-hidden="true"/></button>}
+        <button type="button" className="btn secondary" onClick={()=>setMode("collection")}>Word collection</button>
+      </div>
+    </section>:mode==="collection"&&visible.length>0?<section className="card student-vocab__collection" aria-label="Word collection">
+      <header><h3>Word collection</h3><span>{visible.length} {visible.length===1?"word":"words"}</span></header>
+      <ul>{visible.map(card=><li key={card.id} className="student-vocab__collection-row">
+        <span className="student-vocab__collection-icon" data-reviewed={card.reviews>0}>{card.reviews>0?<Check size={18} aria-hidden="true"/>:<BookOpen size={18} aria-hidden="true"/>}</span>
+        <div className="student-vocab__collection-copy"><strong>{card.term}</strong><p>{card.definition}</p><small>{card.source==="starter"?"SAT starter":"Personal card"} · {card.reviews===0?"New":`${card.reviews} review${card.reviews===1?"":"s"}`}</small></div>
+        <span className="student-vocab__due-label" data-due={card.dueOn<=today}>{card.dueOn<=today?"Due now":dateLabel(card.dueOn)}</span>
+        <div className="student-vocab__collection-actions"><button type="button" className="btn secondary small" aria-label={`Study ${card.term}`} onClick={()=>studyCard(card)}>Study <ChevronRight size={15} aria-hidden="true"/></button>
+          <button type="button" className="student-vocab__remove" aria-label={`Remove ${card.term}`} onClick={()=>removeCard(card)}><Trash2 size={16} aria-hidden="true"/></button></div>
+      </li>)}</ul>
+    </section>:<section className="card student-vocab__empty" aria-label="Vocabulary empty state">
+      <span className="student-vocab__empty-icon">{cards.length===0?<BookOpen size={32} aria-hidden="true"/>:due.length===0&&view==="due"&&!search?<CheckCircle2 size={32} aria-hidden="true"/>:<Search size={32} aria-hidden="true"/>}</span>
+      <h3>{cards.length===0?"Start your vocabulary collection":due.length===0&&view==="due"&&!search?"All caught up for today":"No matching cards"}</h3>
+      <p>{cards.length===0?"Add the SAT starter deck or create your own word card.":due.length===0&&view==="due"&&!search?"Your next review dates are saved. Practice all cards whenever you want.":"Try another search or select all cards."}</p>
+      <div className="student-vocab__empty-actions">
+        {cards.length===0?<button type="button" className="btn primary" onClick={createDeck}><Sparkles size={17} aria-hidden="true"/> Add starter words</button>:
+          <button type="button" className="btn primary" onClick={()=>{setQuery("");setView("all");resetRound();}}>Show all cards <ArrowRight size={16} aria-hidden="true"/></button>}
+      </div>
+    </section>}
 
-      {!active ? (
-        <section className="card">
-          <Empty
-            title={cards.length === 0 ? "Start your vocabulary collection" :
-              due.length === 0 && view === "due" ? "All caught up for today" : "No matching cards"}
-            detail={cards.length === 0
-              ? "Add the starter deck or create a word card of your own."
-              : due.length === 0 && view === "due"
-                ? "Your next review date is saved on each card. Select All cards to practice more."
-                : "Try another search or review filter."}
-          />
-        </section>
-      ) : (
-        <section className="card vocab-session" aria-label="Flashcard review">
-          <div className="vocab-session-top">
-            <span className="tag">{active.source === "starter" ? "SAT STARTER" : "YOUR CARD"}</span>
-            <span className="muted">Due: {active.dueOn}</span>
-          </div>
-          <button type="button" className="vocab-flashcard" aria-live="polite"
-            onClick={() => setFlipped((value) => !value)}
-            aria-label={flipped ? "Showing definition. Click to show the word." : "Showing word. Click to reveal definition."}>
-            {flipped ? (
-              <div>
-                <span className="vocab-side-label">DEFINITION</span>
-                <strong>{active.definition}</strong>
-                {active.example && <p>{active.example}</p>}
-              </div>
-            ) : (
-              <div>
-                <span className="vocab-side-label">WORD</span>
-                <strong>{active.term}</strong>
-                <p>Think of the definition, then select the card to reveal it.</p>
-              </div>
-            )}
-            <span className="vocab-flip-hint"><RotateCcw size={15} /> Flip card</span>
-          </button>
-          {flipped ? (
-            <div className="vocab-ratings" aria-label="How well did you remember?">
-              <p className="muted">How well did you remember this word?</p>
-              <div className="vocab-rate-actions">
-                {(["again", "hard", "good", "easy"] as const).map((rating) => (
-                  <button type="button" key={rating} className="btn secondary"
-                    onClick={() => grade(active, rating)}>
-                    {rating === "again" ? "Again" : rating === "hard" ? "Hard" :
-                      rating === "good" ? "Good" : "Easy"}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : <p className="muted">Reveal the definition before rating your recall.</p>}
-          <div className="vocab-session-bottom">
-            <span className="muted">{visible.length} card{visible.length === 1 ? "" : "s"} in this view</span>
-            <div className="vocab-pagination">
-              <button type="button" className="btn ghost small"
-                onClick={() => { const i = visible.findIndex((card) => card.id === active.id);
-                  setActiveId(visible[(i - 1 + visible.length) % visible.length].id); setFlipped(false); }}>
-                Previous
-              </button>
-              <button type="button" className="btn ghost small"
-                onClick={() => { const i = visible.findIndex((card) => card.id === active.id);
-                  setActiveId(visible[(i + 1) % visible.length].id); setFlipped(false); }}>
-                Next
-              </button>
-              <button type="button" className="btn ghost small" aria-label={`Remove ${active.term}`}
-                onClick={() => removeCard(active)}><Trash2 size={15} /> Remove</button>
-            </div>
-          </div>
-        </section>
-      )}
-      <p className="muted vocab-disclaimer">
-        Review scheduling uses a simple study heuristic, not a validated memory assessment.
-        Ratings are self-reported; they do not change SAT exam scores.
-      </p>
-    </>
-  );
+    <p className="student-vocab__disclaimer">Review dates use a simple spaced-review heuristic. Recall ratings are self-reported and do not affect SAT scores.</p>
+
+    <dialog ref={dialog} className="student-vocab__dialog" aria-labelledby="vocab-create-title" onClose={()=>{setFormOpen(false);openFormButton.current?.focus();}}
+      onCancel={()=>setFormOpen(false)} onClick={event=>{if(event.target===event.currentTarget)setFormOpen(false);}}>
+      <form onSubmit={submitCard} className="student-vocab__form">
+        <header><div><h3 id="vocab-create-title">Create a word card</h3><p>Add a word to your personal collection.</p></div><button type="button" className="student-vocab__close" aria-label="Close card form" onClick={()=>setFormOpen(false)}><X size={20} aria-hidden="true"/></button></header>
+        <label>Word or phrase<input required maxLength={70} value={term} onChange={event=>setTerm(event.target.value)} placeholder="e.g. substantiate"/></label>
+        <label>Definition (write it in your own words)<textarea required maxLength={350} rows={3} value={definition} onChange={event=>setDefinition(event.target.value)} placeholder="What does the word mean?"/></label>
+        <label>Example sentence (optional)<textarea maxLength={300} rows={3} value={example} onChange={event=>setExample(event.target.value)} placeholder="Use the word in context"/></label>
+        {formError&&<p className="student-vocab__form-error" role="alert">{formError}</p>}
+        <footer><button type="button" className="btn ghost" onClick={()=>setFormOpen(false)}>Cancel</button><button type="submit" className="btn primary">Save vocabulary card <Plus size={17} aria-hidden="true"/></button></footer>
+      </form>
+    </dialog>
+  </div>;
 }

@@ -11,6 +11,10 @@ const publicPaths = [
   "/families",
   "/resources",
   "/about",
+  "/pricing",
+  "/privacy",
+  "/terms",
+  "/refunds",
   "/help",
 ];
 const sizes = {
@@ -126,10 +130,16 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
           if (link.href.startsWith("#"))
             assert.equal(link.targetExists, true, `${path} ${link.href}`);
           if (link.origin === new URL(base).origin)
-            assert.ok(publicPaths.includes(link.path), link.href);
+            assert.ok(publicPaths.includes(link.path), `${path} links to unexpected public route ${link.href}`);
+        }
+        if (path === "/pricing") {
+          await page.getByText("These passes are planned offers. Checkout is in testing and live purchases are closed.", { exact: true }).waitFor();
+          const purchaseAction = /^(?:buy|purchase|checkout|pay now|subscribe)\b/i;
+          assert.equal(await page.getByRole("link", { name: purchaseAction }).count(), 0, "Pricing must not link to checkout before approval");
+          assert.equal(await page.getByRole("button", { name: purchaseAction }).count(), 0, "Pricing must not offer live purchases before approval");
         }
         await checkWidth(page, `public ${path} ${device}`);
-        if (["/", "/families", "/help"].includes(path))
+        if (["/", "/families", "/pricing", "/privacy", "/terms", "/refunds", "/help"].includes(path))
           await capture(page, `public-${path.slice(1) || "home"}-${device}`);
       }
     }

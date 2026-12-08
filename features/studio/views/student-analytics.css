@@ -52,15 +52,18 @@
 .role-layout.role-student[data-workspace-theme] .student-analytics .analytics-delta{color:var(--analytics-amber)!important;margin-left:auto;font-weight:730}
 .role-layout.role-student[data-workspace-theme] .student-analytics .analytics-delta[data-positive="true"]{color:var(--analytics-teal)!important}
 .role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend{min-width:0}
-.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend svg{display:block;width:100%;height:auto;overflow:visible}
-.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend svg text{font-size:12px;fill:var(--v2-muted);font-variant-numeric:tabular-nums}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend>svg{display:block;width:100%;height:auto;overflow:visible}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend>svg text{font-size:12px;fill:var(--v2-muted);font-variant-numeric:tabular-nums}
 .role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__grid{stroke:var(--v2-border);stroke-width:1;stroke-dasharray:4 5}
 .role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__area{fill:var(--v2-selection);animation:sat-chart-area .9s ease-out both}
 .role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__line{stroke:var(--v2-accent);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;fill:none}
 .role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__point{fill:var(--v2-accent);stroke:var(--v2-surface);stroke-width:2}
 .role-layout.role-student[data-workspace-theme] .student-analytics :is(.analytics-trend__data,.analytics-achievements) summary{display:flex;align-items:center;gap:7px;list-style:none;color:var(--v2-muted);font-size:12px;font-weight:730;cursor:pointer;padding-top:8px;border-top:1px solid var(--v2-border)}
 .role-layout.role-student[data-workspace-theme] .student-analytics :is(.analytics-trend__data,.analytics-achievements) summary::-webkit-details-marker{display:none}
-.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data summary svg{margin-left:auto}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data summary{min-height:34px;align-items:center}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data summary>svg{display:block;flex:0 0 15px;width:15px;height:15px;max-width:15px;margin-left:auto;transition:transform .18s ease}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data[open] summary>svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data summary>svg{transition:none}}
 .role-layout.role-student[data-workspace-theme] .student-analytics :is(.analytics-trend__data,.analytics-achievements) ul{list-style:none;display:grid;gap:7px;padding:8px 0 0;margin:0}
 .role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data li{display:flex;justify-content:space-between;gap:10px;font-size:12px;line-height:1.5;color:var(--v2-muted)}
 .role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data li strong{color:var(--v2-foreground);white-space:nowrap}

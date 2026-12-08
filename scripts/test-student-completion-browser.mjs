@@ -781,6 +781,13 @@ export async function runStudentCompletionBrowser({
     await analytics.getByRole("img",{name:/correct, .* correct and .* missed/}).waitFor();
     assert.equal(await analytics.locator(".sat-chart-draw").count(),1);
     assert.equal(await analytics.locator(".sat-chart-arc").count(),1);
+    const trendData=analytics.getByRole("region",{name:"Accuracy trend",exact:true}).locator(".analytics-trend__data");
+    const arrow=await trendData.locator("summary>svg").boundingBox();
+    assert.ok(arrow&&arrow.width<=17&&arrow.height<=17,"The chart data chevron stays compact.");
+    await trendData.locator("summary").click();
+    assert.equal(await trendData.evaluate(el=>el.open),true);
+    await trendData.locator("summary").click();
+    assert.equal(await trendData.evaluate(el=>el.open),false);
     await history.emulateMedia({reducedMotion:"reduce"});
     assert.equal(await analytics.locator(".sat-chart-arc").evaluate(el=>getComputedStyle(el).animationName),"none");
     await history.emulateMedia({reducedMotion:"no-preference"});

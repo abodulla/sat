@@ -99,9 +99,26 @@ async function verifyDiagnosticJourney(page) {
   await page.getByRole("button", { name: "Save test result" }).click();
   await scoreSaved;
   await page.goto("/?view=insights");
-  await page.getByRole("img", { name: "Pie chart showing 88% correct" }).waitFor();
-  await page.getByText("View test scores", { exact: true }).click();
-  await page.locator(".student-chart-data").getByText("1350", { exact: true }).waitFor();
+  const diagnosticAnalytics=page.locator(".student-analytics");
+  await diagnosticAnalytics.getByRole("img",{name:"88% correct, 14 correct and 2 missed",exact:true}).waitFor();
+  const accuracyChartData=diagnosticAnalytics.getByRole("region",{name:"Accuracy trend",exact:true}).locator(".analytics-trend__data");
+  const scoreChartData=diagnosticAnalytics.getByRole("region",{name:"Logged SAT score history",exact:true}).locator(".analytics-trend__data");
+  for(const disclosure of [accuracyChartData,scoreChartData]){
+    const summary=disclosure.locator("summary");
+    const arrow=summary.locator("svg");
+    await summary.waitFor();
+    const dimensions=await arrow.boundingBox();
+    assert.ok(dimensions&&dimensions.width<=17&&dimensions.height<=17,"Chart data arrow must remain icon-sized rather than filling the chart width.");
+    await summary.click();
+    assert.equal(await disclosure.evaluate(el=>el.open),true);
+    await summary.click();
+    assert.equal(await disclosure.evaluate(el=>el.open),false);
+  }
+  await scoreChartData.locator("summary").click();
+  await scoreChartData.getByText("1350",{exact:true}).waitFor();
+  await page.setViewportSize({width:320,height:740});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Analytics fits a narrow phone viewport.");
+  await page.setViewportSize({width:1440,height:900});
   await page.goto("/?view=dashboard");
   await page.getByRole("button", { name: "Start focused practice" }).click();
   assert.ok(await page.getByRole("button", { name: "Algebra", exact: true }).evaluate((button) => button.classList.contains("selected")));

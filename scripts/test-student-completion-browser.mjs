@@ -705,7 +705,16 @@ export async function runStudentCompletionBrowser({
     await screenshot(student, "student-conversation-isolation");
 
     const history = await open(historyCookie, "history-student");
+    await navigate(history, "LEARNING", "Practice");
+    await history.getByText("Numeric-entry Math practice", { exact: true }).waitFor();
     await navigate(history, "LEARNING", "SAT Exams");
+    const catalog = history.locator(".student-exam-catalog");
+    await catalog.getByRole("heading", { name: "SAT Exam Simulator", exact: true }).waitFor();
+    assert.equal(await catalog.locator(".student-exam-format-card").count(), 4);
+    assert.equal(await catalog.getByText("Numeric-entry Math practice", { exact: true }).count(), 0);
+    for (const name of ["Start 98-question adaptive practice", "Start 98-question practice", "Start adaptive practice", "Start timed mock"]) {
+      await catalog.getByRole("button", { name, exact: true }).waitFor();
+    }
     await history.waitForFunction(
       () => document.querySelectorAll(".exam-history-row").length === 26,
       null,

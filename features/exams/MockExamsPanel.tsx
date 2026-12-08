@@ -12,10 +12,15 @@ import {
   CloudAlert,
   LoaderCircle,
   ListChecks,
+  FileCheck2,
+  Layers,
+  Sparkles,
+  Zap,
+  History,
 } from "lucide-react";
 import { Head, Note } from "@/features/academy/shared";
 import type { Data, ReviewItem } from "@/lib/core";
-import { adaptivePracticeRoute } from "@/lib/domain/mock-exams";
+import { adaptivePracticeRoute, examModules, SAT_BREAK_SECONDS } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
 import { ExamSessionHeader } from "./ExamSessionHeader";
 import { ExamJourney } from "./ExamJourney";
@@ -23,7 +28,6 @@ import { ExamResultsOverview,type StudentNextPage } from "./ExamResultsOverview"
 import { ExamMathToolbox, type ExamToolTab } from "./ExamMathToolbox";
 import { ExamLaunchPanel } from "./ExamLaunchPanel";
 import type { ExamFormat } from "@/lib/domain/exam-types";
-import { MathResponsePanel } from "./MathResponsePanel";
 import { examFocusReport,filteredExamReview,type ExamReviewFilter } from "@/lib/domain/exam-insights";
 import { isAnsweredExamQuestion,unansweredExamQuestionIndexes,nextExamReviewIndex } from "@/lib/domain/exam-answer-progress";
 
@@ -681,68 +685,75 @@ export function MockExamsPanel(props: Props) {
     );
   }
   return (
-    <>
-      <Head
-        title="SAT Exam Simulator"
-        description="Choose a full-length or compact timed exam. Review answers and explanations after you finish."
-      />
-      {error && (
-        <div className="notice" role="alert">
-          {error}
-        </div>
-      )}
-      <div className="exam-catalog-options student-exam-options">
+    <div className="student-exam-catalog">
+      <header className="student-exam-catalog__header">
+        <h2>SAT Exam Simulator</h2>
+        <p>Choose an exam format to begin.</p>
+      </header>
+      {error && <div className="notice" role="alert">{error}</div>}
+      <div className="exam-catalog-options student-exam-options" aria-label="Exam formats">
         {([
-          { format: "sat-adaptive", title: "Full-length adaptive practice", time: "98 questions · 134 min", description: "Your first module in each section determines the difficulty of the second.", action: "Start 98-question adaptive practice" },
-          { format: "sat-practice", title: "Full-length fixed practice", time: "98 questions · 134 min", description: "Four fixed-difficulty modules with a break between Reading & Writing and Math.", action: "Start 98-question practice" },
-          { format: "compact", title: "Compact mock", time: "32 questions · 44 min", description: "A shorter timed exam with fixed-difficulty questions.", action: "Start timed mock" },
-          { format: "adaptive-practice", title: "Compact adaptive practice", time: "32 questions · 44 min", description: "A shorter timed exam that adjusts difficulty after the first module in each section.", action: "Start adaptive practice" },
-        ] as const).map(({ format, title, time, description, action }) => (
-          <section key={format} className={`card exam-catalog-card ${format === "sat-adaptive" ? "exam-catalog-card--featured" : ""}`}>
-            <div className="card-title"><h3>{title}</h3></div>
-            <span className="student-exam-time">{time}</span>
-            <p className="muted">{description}</p>
-            <button className={`btn ${format === "sat-adaptive" ? "primary" : "secondary"}`} disabled={busy} onClick={() => setLaunchFormat(format)}>
-              <Play size={16} /> {action}
-            </button>
-          </section>
-        ))}
+          { format: "sat-adaptive", title: "Full-length adaptive", description: "Difficulty adjusts after the first module in each section.", action: "Start 98-question adaptive practice", Icon: Sparkles, tone: "blue" },
+          { format: "sat-practice", title: "Full-length fixed", description: "Four timed modules with fixed difficulty.", action: "Start 98-question practice", Icon: FileCheck2, tone: "violet" },
+          { format: "adaptive-practice", title: "Compact adaptive", description: "Shorter timed practice with adaptive difficulty.", action: "Start adaptive practice", Icon: Zap, tone: "teal" },
+          { format: "compact", title: "Compact mock", description: "Shorter timed practice with fixed difficulty.", action: "Start timed mock", Icon: Layers, tone: "slate" },
+        ] as const).map(({ format, title, description, action, Icon, tone }) => {
+          const modules = examModules(format);
+          const count = modules.reduce((sum, module) => sum + module.count, 0);
+          const minutes = modules.reduce((sum, module) => sum + module.durationSeconds, 0) / 60;
+          const fullLength = format === "sat-adaptive" || format === "sat-practice";
+          return (
+            <article key={format} className="card exam-catalog-card student-exam-format-card" data-tone={tone}>
+              <div className="student-exam-format-card__header">
+                <span className="student-exam-format-card__icon"><Icon size={25} strokeWidth={1.8} aria-hidden="true" /></span>
+                <span className="student-exam-format-card__type">{fullLength ? "Full exam" : "Short exam"}</span>
+              </div>
+              <h3>{title}</h3>
+              <p>{description}</p>
+              <div className="student-exam-format-card__facts">
+                <span><ListChecks size={16} aria-hidden="true" /><strong>{count}</strong> questions</span>
+                <span><Clock3 size={16} aria-hidden="true" /><strong>{minutes}</strong> min</span>
+                {fullLength && <span className="student-exam-format-card__break">+ {SAT_BREAK_SECONDS / 60} min break</span>}
+              </div>
+              <button type="button" className={`btn ${format === "sat-adaptive" ? "primary" : "secondary"} student-exam-format-card__action`}
+                disabled={busy} onClick={() => setLaunchFormat(format)}>
+                <Play size={15} aria-hidden="true" /><span>{action}</span><ChevronRight size={17} aria-hidden="true" />
+              </button>
+            </article>
+          );
+        })}
       </div>
-      <section className="card exam-history">
-        <h3>Previous mock exams</h3>
+      <section className="card exam-history student-exam-history" aria-labelledby="student-exam-history-title">
+        <div className="student-exam-history__header">
+          <History size={21} aria-hidden="true" />
+          <h3 id="student-exam-history-title">Previous mock exams</h3>
+          <span>{(data.mockExams ?? []).length}</span>
+        </div>
         {(data.mockExams ?? []).length ? (
-          <div className="academy-stack">
+          <div className="student-exam-history__list">
             {data.mockExams!.map((result) => (
               <button
+                type="button"
                 className="btn ghost exam-history-row"
                 key={result.id}
                 onClick={() => controller.setSelectedResult(result)}
               >
                 <span>
-                  {new Date(result.completedAt).toLocaleDateString()} ·{" "}
-                  {result.correct}/{result.total} correct · {result.format === "sat-practice" ? "SAT-length" : result.format === "sat-adaptive" ? "SAT-length adaptive" : result.format === "adaptive-practice" ? "Adaptive" : "Compact"}
+                  <strong>{result.format === "sat-practice" ? "Full-length fixed" : result.format === "sat-adaptive" ? "Full-length adaptive" : result.format === "adaptive-practice" ? "Compact adaptive" : "Compact mock"}</strong>
+                  <small>{new Date(result.completedAt).toLocaleDateString()} · {result.correct}/{result.total} correct</small>
                 </span>
-                <span>
-                  Review results <ChevronRight size={16} />
-                </span>
+                <span>Review results <ChevronRight size={16} aria-hidden="true" /></span>
               </button>
             ))}
           </div>
-        ) : (
-          <p className="muted">
-            No completed exams yet.
-          </p>
-        )}
+        ) : <p className="muted student-exam-history__empty">No completed exams yet.</p>}
       </section>
-      <details className="card workspace-disclosure">
-        <summary>Numeric-entry Math practice</summary>
-        <MathResponsePanel onChange={props.onChange} onToast={props.onToast} />
-      </details>
-      <p className="student-exam-resource">
-        <a className="btn ghost small" href="https://bluebook.collegeboard.org/students/practice" target="_blank" rel="noopener noreferrer">
-          Official Bluebook practice <ExternalLink size={15} />
+      <p className="student-exam-catalog__footnote">
+        Independent SAT-style practice, not official SAT scoring.{" "}
+        <a href="https://bluebook.collegeboard.org/students/practice" target="_blank" rel="noopener noreferrer">
+          Official Bluebook practice <ExternalLink size={12} aria-hidden="true" />
         </a>
       </p>
-    </>
+    </div>
   );
 }

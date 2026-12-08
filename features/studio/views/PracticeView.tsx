@@ -1,4 +1,6 @@
 "use client";
+import { useState } from "react";
+import { MathResponsePanel } from "@/features/exams/MathResponsePanel";
 import { satSkills } from "@/lib/domain/sat-skills";
 import { SectionHeading, buttonIcon } from "@/components/ui/StudioUI";
 import { startSetup, type SectionChoice } from "@/features/studio/model";
@@ -32,6 +34,8 @@ export function PracticeView({
   focusPractice,
   navigate,
   openDiagnostic,
+  changeData,
+  showToast,
 }: Pick<
   StudioViewProps,
   | "data"
@@ -47,7 +51,10 @@ export function PracticeView({
   | "focusPractice"
   | "navigate"
   | "openDiagnostic"
+  | "changeData"
+  | "showToast"
 >) {
+  const [numericPracticeOpened, setNumericPracticeOpened] = useState(false);
   return review ? (
     <ReviewPanel
       record={review}
@@ -338,6 +345,14 @@ export function PracticeView({
           {buttonIcon(ArrowRight)}
         </button>
       </section>
+      {!practice.freshOnly && (
+        <details className="card workspace-disclosure" onToggle={(event) => {
+          if (event.currentTarget.open) setNumericPracticeOpened(true);
+        }}>
+          <summary>Numeric-entry Math practice</summary>
+          {numericPracticeOpened && <MathResponsePanel onChange={changeData} onToast={showToast} />}
+        </details>
+      )}
     </>
   );
 }

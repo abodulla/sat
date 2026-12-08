@@ -3,6 +3,9 @@ import {
   ChevronDown,
   ChevronRight,
   FileCheck2,
+  GraduationCap,
+  BookOpen,
+  Target,
   LogOut,
   PanelLeftClose,
 } from "lucide-react";
@@ -112,7 +115,15 @@ export function WorkspaceSidebar({
       }}
     >
       <div className="hybrid-sidebar-brand">
-        <HybridBrand />
+        {accountRole === "student" ? (
+          <div className="student-workspace-brand">
+            <span className="student-workspace-brand__mark" aria-hidden="true">
+              <GraduationCap className="student-brand-light" size={34} strokeWidth={2.1} />
+              <BookOpen className="student-brand-dark" size={32} strokeWidth={2.1} />
+            </span>
+            <span><strong>SAT <b>Studio</b></strong><small>YOUR SAT WORKSPACE</small></span>
+          </div>
+        ) : <HybridBrand />}
         <button
           className="sidebar-desktop-close"
           type="button"
@@ -145,7 +156,10 @@ export function WorkspaceSidebar({
         </span>
         <span className="hybrid-workspace-card__details">
           <strong>{name}</strong>
-          <small>{roleName}</small>
+          <small>{accountRole === "student" ? "SAT Student" : roleName}</small>
+          {accountRole === "student" && (
+            <span className="student-sidebar-target"><Target size={13} aria-hidden="true" /> Target: {data.target}</span>
+          )}
         </span>
         <ChevronRight size={16} aria-hidden="true" />
       </button>
@@ -211,6 +225,13 @@ export function WorkspaceSidebar({
         })}
       </nav>
       <div className="sidebar-bottom">
+        {accountRole === "student" && (
+          <button type="button" className="student-sidebar-goal-card" onClick={() => openDestination("plan")}>
+            <span className="student-sidebar-goal-card__title"><Target size={24} aria-hidden="true" /> <strong>Reach Your<br />Target Score</strong></span>
+            <small>Personalized practice, clear progress, real results.</small>
+            <span className="student-sidebar-goal-card__link">Open study plan <ChevronRight size={15} aria-hidden="true" /></span>
+          </button>
+        )}
         <button
           type="button"
           className={`nav-btn workspace-help-link ${page === "help" ? "active" : ""}`}

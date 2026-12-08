@@ -35,6 +35,7 @@ import "@/features/studio/student-workspace.css";
 import "@/features/help/help.css";
 import "@/features/studio/studio-design.css";
 import "@/features/classrooms/teaching-workspace.css";
+import "@/features/dashboard/student-approved-design.css";
 
 export const metadata: Metadata = {
   applicationName: "SAT Studio",

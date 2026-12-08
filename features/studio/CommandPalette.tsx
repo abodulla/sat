@@ -76,7 +76,7 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
         aria-expanded={open}
         onClick={()=>setOpen(true)}>
         <Search size={17} aria-hidden="true"/>
-        <span>Quick search</span>
+        <span>{role === "student" ? "Search lessons, practice, or topics…" : "Quick search"}</span>
         <kbd>Ctrl K</kbd>
       </button>
       {open&&(

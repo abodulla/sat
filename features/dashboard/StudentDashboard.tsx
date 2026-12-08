@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  ArrowRight, BookOpen, CalendarDays, ChartNoAxesCombined, ClipboardList,
-  FileCheck2, MessageCircle, Sparkles, Target, TrendingUp,
+  ArrowRight, BookOpen, CalendarDays, ClipboardList,
+  FileCheck2, MessageCircle, Sparkles, Target, TrendingUp, PlayCircle, Calculator,
 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { DashboardPanel } from "./components/DashboardPanel";
@@ -14,7 +14,7 @@ import { buildDashboardSnapshot } from "@/lib/domain/dashboard-snapshot";
 import { todaysStudyTasks } from "@/lib/domain/dashboard-tasks";
 import { localDateKey } from "@/lib/domain/study";
 import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
-import { accuracy } from "@/lib/core";
+import { accuracy, sumScore, RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
 import type { StudioViewProps } from "@/features/studio/useStudioController";
 
 /**
@@ -23,7 +23,7 @@ import type { StudioViewProps } from "@/features/studio/useStudioController";
  * scores, target progress, solved questions or classroom memberships.
  */
 export function StudentDashboard({
-  data, navigate, tests, total, current, weakest, totals, accountName,
+  data, navigate, tests, total, weakest, totals, accountName,
   recommendation, focusPractice, openClassroom, toggleTask, openTutor,
   openDiagnostic, practiceBusy, examHistoryLoading, examHistoryError,
 }: StudioViewProps) {
@@ -46,18 +46,79 @@ export function StudentDashboard({
     .sort((a,b) => b.seen - a.seen || a.category.localeCompare(b.category))
     .slice(0,4);
   const tasks = todaysStudyTasks(data.tasks, localDateKey());
+  const completedTasks = data.tasks.filter(task => task.done).length;
+  const taskProgress = data.tasks.length ? Math.round(completedTasks / data.tasks.length * 100) : 0;
+  const previous = tests.at(-2);
+  const scoreChange = total !== null && previous ? total - sumScore(previous) : null;
+  const scoreProgress = total !== null ? Math.max(0, Math.min(100, Math.round(total / Math.max(data.target, 1) * 100))) : 0;
+  const sectionAccuracy = (categories: readonly string[]) => {
+    const counts = categories.reduce((acc, category) => {
+      const result = totals?.[category];
+      return { seen: acc.seen + (result?.seen ?? 0), right: acc.right + (result?.right ?? 0) };
+    }, { seen: 0, right: 0 });
+    return counts.seen ? Math.round(counts.right / counts.seen * 100) : null;
+  };
+  const subjectProgress = [
+    { label: "Reading & Writing", value: sectionAccuracy(RW_CATEGORIES), Icon: BookOpen },
+    { label: "Math", value: sectionAccuracy(MATH_CATEGORIES), Icon: Calculator },
+  ];
   const needsBaseline = !examHistoryLoading && !examHistoryError &&
     !data.practices.length && !data.tests.length && !data.mockExams?.length;
 
   return <div className="dash-page dash-page--student hybrid-student-dashboard">
     <header className="hybrid-student-welcome">
       <div>
-        <h2>Welcome back, {firstName}</h2>
+        <p className="student-welcome-eyebrow">Welcome back, {firstName} <span aria-hidden="true">👋</span></p>
+        <h2>Your SAT Journey</h2>
+        <p>Stay consistent, track your progress, and reach your target score.</p>
       </div>
       <button className="btn primary" type="button" onClick={() => navigate("exams")}>
         <FileCheck2 size={16} /> {snapshot.hasActiveExam ? "Resume exam" : "Launch exam"}
       </button>
     </header>
+
+    <div className="student-score-summary">
+      <DashboardStat tone="blue" icon={<Target size={23}/>} label="Target Score" value={data.target} detail="Your personal SAT goal"/>
+      <DashboardStat tone="violet" icon={<TrendingUp size={23}/>} label="Latest SAT Score" value={total ?? "—"} detail={scoreChange === null ? (total === null ? "Record your first test" : "Latest recorded test") : `${scoreChange > 0 ? "+" : ""}${scoreChange} points since previous test`}/>
+      <DashboardStat tone="lime" icon={<CalendarDays size={23}/>} label="Study this week" value={`${snapshot.weekMinutes} min`} detail={`${activeDays} active ${activeDays === 1 ? "day" : "days"}`}/>
+    </div>
+    <section className="student-score-card" aria-label="Your SAT progress">
+      <div className="student-score-card__heading">
+        <div><h3>Your SAT Progress</h3><div className="student-score-card__number">{total ?? "—"}
+          {scoreChange !== null && <span className="student-score-delta" data-positive={scoreChange >= 0}>{scoreChange > 0 ? "+" : ""}{scoreChange}</span>}
+        </div><p>{total === null ? "Record a practice test to begin tracking your score." : "Latest recorded practice test"}</p></div>
+        <div className="student-score-card__target"><small>Target</small><strong>{data.target}</strong></div>
+      </div>
+      <progress value={scoreProgress} max={100} aria-label={total === null ? "No recorded SAT score yet" : `${scoreProgress}% of target score`} />
+      <button type="button" className="student-score-card__link" onClick={() => navigate(total === null ? "add-test" : "history")}>{total === null ? "Record a test" : "View score history"} <ArrowRight size={15}/></button>
+    </section>
+
+    <section className="dash-panel student-overall-progress" aria-label="Overall progress">
+      <div className="dash-panel__head"><div><h3>Overall Progress</h3><p>Study plan completion and recorded practice accuracy</p></div></div>
+      <div className="student-overall-progress__body">
+        <div className="student-progress-ring" style={{"--student-task-progress": `${taskProgress}%`} as CSSProperties} role="img" aria-label={`${taskProgress}% of study tasks completed`}>
+          <div><strong>{taskProgress}%</strong><small>Study plan<br />complete</small></div>
+        </div>
+        <div className="student-subject-progress">
+          {subjectProgress.map(({label, value, Icon}) => (
+            <div className="student-subject-row" key={label}>
+              <span className="student-subject-row__icon"><Icon size={21} aria-hidden="true"/></span>
+              <div><div className="student-subject-row__label"><strong>{label}</strong><span>{value === null ? "—" : `${value}%`}</span></div>
+                <progress value={value ?? 0} max={100} aria-label={value === null ? `${label}: no recorded practice` : `${label}: ${value}% practice accuracy`} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+    <section className="dash-panel student-quick-actions" aria-label="Quick actions">
+      <div className="dash-panel__head"><div><h3>Quick Actions</h3></div></div>
+      <div className="student-quick-actions__grid">
+        <button type="button" onClick={() => navigate("exams")}><FileCheck2 size={25}/><span>{snapshot.hasActiveExam ? "Resume Exam" : "Take a Practice Test"}</span><ArrowRight size={17}/></button>
+        <button type="button" onClick={() => navigate("plan")}><ClipboardList size={25}/><span>Continue Study Plan</span><ArrowRight size={17}/></button>
+        <button type="button" onClick={() => navigate("concepts")}><PlayCircle size={25}/><span>Continue Learning</span><ArrowRight size={17}/></button>
+      </div>
+    </section>
 
     <section className="hybrid-student-hero" aria-label="Your personalized learning journey">
       <div className="hybrid-student-hero__copy">
@@ -161,8 +222,8 @@ export function StudentDashboard({
         detail="Tasks not yet completed"/>
     </div>
 
-    <div className="dash-grid dash-grid--wide">
-      <DashboardPanel title="Recorded test results" detail="Results from saved practice tests"
+    <div className="dash-grid dash-grid--wide student-performance-grid">
+      <DashboardPanel title="Your Performance" detail="Results from saved practice tests"
         action={<button type="button" className="btn ghost small" onClick={() => navigate("history")}>
           View history <ArrowRight size={14}/>
         </button>}>

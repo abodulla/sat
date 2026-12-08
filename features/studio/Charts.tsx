@@ -100,8 +100,10 @@ export function ScoreChart({
     axisL + (tests.length === 1 ? plotW / 2 : (i / (tests.length - 1)) * plotW);
   const y = (n: number) => top + plotH - ((n - min) / (max - min)) * plotH;
   const draw = (vals: number[], color: string) => (
-    <g>
+    <g key={color+":"+vals.join(",")}>
       <polyline
+        className="sat-chart-draw"
+        pathLength="100"
         fill="none"
         stroke={color}
         strokeWidth="3.5"
@@ -112,6 +114,8 @@ export function ScoreChart({
       {vals.map((n, i) => (
         <circle
           key={i}
+          className="sat-chart-point"
+          style={{animationDelay:Math.min(i*55,500)+"ms"}}
           cx={x(i)}
           cy={y(n)}
           r="4.5"

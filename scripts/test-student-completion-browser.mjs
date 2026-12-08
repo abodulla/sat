@@ -772,6 +772,20 @@ export async function runStudentCompletionBrowser({
       reviewed,
       "The archived fixture should contain a completed Reading & Writing mistake with its passage.",
     );
+    await navigate(history, "MY PROGRESS", "Analytics");
+    const analytics=history.locator(".student-analytics");
+    await analytics.getByRole("heading",{name:"Performance analytics",exact:true}).waitFor();
+    await analytics.getByRole("combobox",{name:"Activity source",exact:true}).selectOption("sat-exam");
+    const metrics=analytics.getByRole("region",{name:"Performance summary"});
+    await metrics.locator(".analytics-metric").filter({hasText:"Completed sessions"}).locator("strong").filter({hasText:/^26$/}).waitFor();
+    await analytics.getByRole("img",{name:/correct, .* correct and .* missed/}).waitFor();
+    assert.equal(await analytics.locator(".sat-chart-draw").count(),1);
+    assert.equal(await analytics.locator(".sat-chart-arc").count(),1);
+    await history.emulateMedia({reducedMotion:"reduce"});
+    assert.equal(await analytics.locator(".sat-chart-arc").evaluate(el=>getComputedStyle(el).animationName),"none");
+    await history.emulateMedia({reducedMotion:"no-preference"});
+    await analytics.getByRole("combobox",{name:"Activity source",exact:true}).selectOption("practice");
+    await metrics.locator(".analytics-metric").filter({hasText:"Completed sessions"}).locator("strong").filter({hasText:/^0$/}).waitFor();
     await navigate(history, "MY PROGRESS", "Mistake-to-Mastery");
     const notebook = history.getByRole("region", {
       name: "Completed mistake review",

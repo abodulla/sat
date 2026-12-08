@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, BookOpenCheck, Calculator, Check,
   CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle,
@@ -232,7 +232,7 @@ export function ConceptLibraryPanel({data,onChange,onToast,onFocus,initialFocus}
     </header>
     <section className="card lesson-library__progress" aria-label="Course progress">
       <div className="lesson-library__progress-main">
-        <div className="lesson-library__progress-ring" role="img" aria-label={`${percent}% of lessons completed`} style={{background:`conic-gradient(var(--v2-accent) ${percent}%,var(--lesson-track) 0)`}}>
+        <div className="lesson-library__progress-ring" role="img" aria-label={`${percent}% of lessons completed`} style={{"--sat-lesson-progress":percent+"%"} as CSSProperties}>
           <div><strong>{percent}%</strong><span>Complete</span></div>
         </div>
         <div className="lesson-library__progress-copy">

@@ -43,6 +43,7 @@ import "@/features/study/student-library-design.css";
 import "@/features/study/student-vocabulary-design.css";
 import "@/features/academy/student-study-guide.css";
 import "@/features/studio/views/mistake-mastery-design.css";
+import "@/features/studio/views/student-analytics.css";
 
 export const metadata: Metadata = {
   applicationName: "SAT Studio",

@@ -2,6 +2,7 @@
 
 import { ArrowRight, Menu } from "lucide-react";
 import { useRef } from "react";
+import { PublicThemeToggle } from "./PublicThemeToggle";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { PUBLIC_NAVIGATION } from "@/features/marketing/navigation";
 
@@ -34,6 +35,7 @@ export function PublicWebsiteHeader({
           {navigation}
         </nav>
         <div className="public-header__actions">
+          <PublicThemeToggle />
           {onSignIn ? (
             <button type="button" className="public-button public-button--quiet" onClick={onSignIn}>
               Sign in

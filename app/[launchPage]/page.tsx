@@ -48,7 +48,7 @@ export default async function Page({ params }: Props) {
             <div className={styles.heading}><CreditCard size={24} aria-hidden="true" /><h2 id="planned-passes-title">Compare planned passes</h2></div>
             <p className={styles.notice}><LockKeyhole size={18} aria-hidden="true" />Checkout is in testing. Live purchases are closed; the prices shown are planned offers.</p>
             <div className={styles.grid}>
-              {page.sections.slice(0, 2).map(({ title, body }, index) => {
+              {LAUNCH_PAGES.pricing.sections.slice(0, 2).map(({ title, body }, index) => {
                 const [name, price] = title.split(" · ");
                 return <article className={styles.card + (index === 1 ? " " + styles.teal : "")} key={title}>
                   <div className={styles.top}><span className={styles.icon}><CreditCard size={22} aria-hidden="true" /></span><span className={styles.kicker}>Prepaid · planned</span></div>
@@ -66,13 +66,13 @@ export default async function Page({ params }: Props) {
               })}
             </div>
             <section className={styles.section} aria-labelledby="review-includes-title">
-              <div className={styles.heading}><ClipboardCheck size={24} aria-hidden="true" /><h2 id="review-includes-title">{page.sections[2].title}</h2></div>
+              <div className={styles.heading}><ClipboardCheck size={24} aria-hidden="true" /><h2 id="review-includes-title">{LAUNCH_PAGES.pricing.sections[2].title}</h2></div>
               <div className={styles.card}>
                 <div className={styles.statGrid}>
                   <div className={styles.stat}><strong>2</strong><span>Skills to focus on</span></div>
                   <div className={styles.stat}><strong>7 days</strong><span>Practice plan</span></div>
                 </div>
-                <p>{page.sections[2].body}</p>
+                <p>{LAUNCH_PAGES.pricing.sections[2].body}</p>
               </div>
             </section>
           </section>

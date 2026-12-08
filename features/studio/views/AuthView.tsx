@@ -249,6 +249,7 @@ export function AuthView({
         </div>
       </header>
       {isSignup&&<nav className="platinum-auth-stepbar" aria-label="Account creation progress" data-step={signupStep+1} data-count={signupSteps.length}>
+        <div className="platinum-step-shell" data-platinum-surface="card">
         <ol>
           {signupSteps.map((label,index)=><li key={label} aria-current={signupStep===index?"step":undefined} data-state={index<signupStep?"complete":index===signupStep?"current":"upcoming"}>
             <button type="button" disabled={pending||index>=signupStep} onClick={()=>previousStep(index)} aria-label={index<signupStep?`Return to step ${index+1}: ${label}`:`Step ${index+1}: ${label}`}>
@@ -258,6 +259,7 @@ export function AuthView({
           </li>)}
         </ol>
         <div className="platinum-step-track" aria-hidden="true"><div className="platinum-step-fill" style={{width:((signupStep+1)/signupSteps.length*100)+"%"}}/></div>
+        </div>
         <span className="platinum-auth-sr-only" role="status">Step {signupStep+1} of {signupSteps.length}: {signupSteps[signupStep]}</span>
       </nav>}
       <div className="auth-page hybrid-auth">

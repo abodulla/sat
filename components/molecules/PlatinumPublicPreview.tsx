@@ -26,7 +26,7 @@ function ExamPreview() {
   const [flagged, setFlagged] = useState(false);
   const reading = section === "rw";
   return <PlatinumPreviewFrame title="Explore the exam" description="Switch sections and try the review flag." footer={<><ExampleNote/><Link href="#exam-workspace">Exam controls <ArrowRight size={13} aria-hidden="true"/></Link></>}>
-    <Choices label="Exam section" items={[{label:"Reading & Writing",value:"rw"},{label:"Math",value:"math"}]} value={section} onChange={setSection}/>
+    <Choices label="Exam section" items={[{label:"Reading & Writing",value:"rw"},{label:"Math",value:"math"}]} value={section} onChange={value=>{setSection(value);setFlagged(false);}}/>
     <div className={styles.previewMetrics}>
       <Metric value={reading ? "27" : "22"} label="Questions per module"/>
       <Metric value={reading ? "32 min" : "35 min"} label="Time per module"/>
@@ -67,7 +67,7 @@ function TeacherPreview() {
 function FamilyPreview() {
   const [role,setRole] = useState("parent");
   const parent = role === "parent";
-  return <PlatinumPreviewFrame title="Understand approved access" description="Explore what each connected role can manage." footer={<><ExampleNote>Illustration · No access is granted</ExampleNote><Link href="#parent-linking">Permission details <ArrowRight size={13} aria-hidden="true"/></Link></>}>
+  return <PlatinumPreviewFrame title="Understand approved access" description="Explore what each connected role can manage." footer={<><ExampleNote>Illustration · No access is granted</ExampleNote><Link href={parent?"#parent-linking":"#center-operations"}>Permission details <ArrowRight size={13} aria-hidden="true"/></Link></>}>
     <Choices label="Connected role" items={[{label:"Parent",value:"parent"},{label:"Learning center",value:"center"}]} value={role} onChange={setRole}/>
     <div className={styles.previewInset}>
       <div className={styles.demoTop}><strong>{parent?"Student approval":"Instructor and classroom approval"}</strong><ShieldCheck size={17} aria-hidden="true"/></div>

@@ -1,4 +1,5 @@
 import { ArrowRight, ExternalLink } from "lucide-react";
+import { StudentFeatureShowcase } from "./StudentFeatureShowcase";
 import { PublicWebsiteHeader } from "@/components/organisms/PublicWebsiteHeader";
 import { PublicWebsiteFooter } from "@/components/organisms/PublicWebsiteFooter";
 import {
@@ -47,7 +48,7 @@ export function PublicInformationPage({ pageKey }: { pageKey: PublicPageKey }) {
             <a href="#frequently-asked-questions">Common questions</a>
           )}
         </nav>
-        {page.sections.map(({ id, title, cards }) => (
+        {pageKey === "students" ? <StudentFeatureShowcase /> : page.sections.map(({ id, title, cards }) => (
           <section
             className="public-detail-section"
             id={id}

@@ -28,25 +28,18 @@ export function ClassroomsPanel(
   }, [mode, classroomFocus?.roomId, classroomFocus?.version]);
   if (mode !== "cloud")
     return (
-      <header className="teaching-banner">
-        <div className="teaching-banner-copy">
-          <span className="teaching-kicker">
-            <GraduationCap size={16} /> Student workspace
-          </span>
-          <h2>My Classrooms</h2>
-          <p>
-            Sign in to join your instructor’s classroom, submit assignments, and
-            read private feedback.
-          </p>
-          <button
-            type="button"
-            className="teaching-banner-action"
-            onClick={props.onSignIn}
-          >
-            Sign in <ArrowRight size={16} />
-          </button>
-        </div>
-      </header>
+      <div className="student-analytics">
+        <header className="analytics-header">
+          <div><h2>My Classrooms</h2><p>Join your instructor’s classroom, access coursework, and read private feedback.</p></div>
+        </header>
+        <section className="card analytics-card">
+          <div className="analytics-card-heading">
+            <span className="analytics-icon"><GraduationCap size={22} aria-hidden="true" /></span>
+            <div><h3>Sign in to your classroom</h3><p>Classroom access requires an approved student membership.</p></div>
+          </div>
+          <button type="button" className="btn primary" onClick={props.onSignIn}>Sign in <ArrowRight size={16} aria-hidden="true" /></button>
+        </section>
+      </div>
     );
   if (activity)
     return <ClassroomAttempt {...controller} {...props} activity={activity} />;

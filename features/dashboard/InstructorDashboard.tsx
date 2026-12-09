@@ -3,7 +3,6 @@ import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 
 import {
   ArrowRight,
-  ArrowUpRight,
   BookOpen,
   CalendarDays,
   ChartNoAxesCombined,
@@ -21,7 +20,10 @@ import {
 } from "@/lib/domain/instructor-priorities";
 import type { ClassroomSection } from "@/features/classrooms/types";
 import type { Page } from "@/features/studio/model";
+import { DashboardGrid } from "./components/DashboardGrid";
+import { DashboardHeader } from "./components/DashboardHeader";
 import { DashboardPanel } from "./components/DashboardPanel";
+import { DashboardShortcut } from "./components/DashboardShortcut";
 import { DashboardStat } from "./components/DashboardStat";
 import {
   dashboardJson,
@@ -143,6 +145,17 @@ export function InstructorDashboard({
   const reviewCount = feedback?.awaitingFeedback ?? 0;
   const attention = pending + reviewCount;
   const priorities = instructorPriorities(rooms, feedback?.rooms ?? [], 6);
+  const toolDetails: Partial<
+    Record<(typeof TEACHING_TOOLS)[number]["id"], string>
+  > = {
+    classrooms: `${rooms.length} ${rooms.length === 1 ? "class" : "classes"}`,
+    students: `${pending} enrollment ${pending === 1 ? "request" : "requests"}`,
+    assignments: `${publishedActivities} published`,
+    bank: `${publishedBank} published`,
+    analytics: feedback
+      ? `${feedback.submittedTotal} ${feedback.submittedTotal === 1 ? "submission" : "submissions"}`
+      : undefined,
+  };
   const statusDescription =
     loading && !data
       ? "Checking your teaching records…"
@@ -153,33 +166,30 @@ export function InstructorDashboard({
           : "No pending enrollments or feedback reviews.";
 
   return (
-    <div className="dash-page dash-page--instructor instructor-overview-v4">
-      <header className="teaching-banner">
-        <div className="teaching-banner-copy">
-          <span className="teaching-kicker">
-            <GraduationCap size={16} /> Instructor workspace
-          </span>
-          <h2>Teaching overview</h2>
-          <p>{statusDescription}</p>
-          <div className="teaching-banner-actions">
+    <div className="dash-page dash-page--instructor instructor-overview-v4 workspace-dashboard">
+      <DashboardHeader
+        title="Teaching overview"
+        description={statusDescription}
+        actions={
+          <>
             <button
               type="button"
-              className="teaching-banner-action"
-              onClick={() => navigate("classrooms")}
-            >
-              Manage classrooms <ArrowRight size={16} />
-            </button>
-            <button
-              type="button"
-              className="teaching-banner-quiet"
+              className="btn secondary"
               disabled={loading}
               onClick={refresh}
             >
-              <RefreshCcw size={15} /> Refresh
+              <RefreshCcw size={15} aria-hidden="true" /> Refresh
             </button>
-          </div>
-        </div>
-      </header>
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => navigate("classrooms")}
+            >
+              Manage classrooms <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </>
+        }
+      />
 
       {loading && (
         <StudioLoading>
@@ -204,9 +214,10 @@ export function InstructorDashboard({
       )}
       {data && (
         <>
-          <div
-            className="dash-stats instructor-overview-stats"
-            aria-label="Verified teaching metrics"
+          <DashboardGrid
+            columns="four"
+            className="dash-stats"
+            label="Teaching metrics"
           >
             <DashboardStat
               tone="blue"
@@ -236,9 +247,9 @@ export function InstructorDashboard({
               value={reviewCount}
               detail="Auto-graded submissions to review"
             />
-          </div>
+          </DashboardGrid>
 
-          <div className="instructor-overview-work">
+          <DashboardGrid columns="split">
             <DashboardPanel
               className="instructor-priorities-panel"
               title="Teaching priorities"
@@ -370,7 +381,7 @@ export function InstructorDashboard({
                 </div>
               )}
             </DashboardPanel>
-          </div>
+          </DashboardGrid>
 
           <DashboardPanel
             className="instructor-rooms-panel"
@@ -390,29 +401,23 @@ export function InstructorDashboard({
               <div className="instructor-room-grid">
                 {rooms.slice(0, 6).map((room) => (
                   <article className="instructor-room-card" key={room.id}>
-                    <div className="instructor-room-card__head">
-                      <span className="instructor-room-card__icon">
-                        <GraduationCap size={19} />
-                      </span>
-                      {(room.pendingRequests ?? 0) > 0 ? (
-                        <span className="instructor-room-card__alert">
-                          {room.pendingRequests} pending
+                    <span className="instructor-room-card__icon">
+                      <GraduationCap size={19} aria-hidden="true" />
+                    </span>
+                    <div>
+                      <h4>{room.name}</h4>
+                      <div className="instructor-room-card__metrics">
+                        <span>
+                          <Users size={14} aria-hidden="true" />{" "}
+                          {room.students ?? 0}{" "}
+                          {room.students === 1 ? "student" : "students"}
                         </span>
-                      ) : (
-                        <span className="instructor-room-card__status">
-                          Active classroom
+                        <span>
+                          <ClipboardCheck size={14} aria-hidden="true" />{" "}
+                          {room.assignments ?? 0}{" "}
+                          {room.assignments === 1 ? "activity" : "activities"}
                         </span>
-                      )}
-                    </div>
-                    <h4>{room.name}</h4>
-                    <div className="instructor-room-card__metrics">
-                      <span>
-                        <Users size={14} /> {room.students ?? 0} students
-                      </span>
-                      <span>
-                        <ClipboardCheck size={14} /> {room.assignments ?? 0}{" "}
-                        activities
-                      </span>
+                      </div>
                     </div>
                     <div className="instructor-room-card__actions">
                       <button
@@ -430,7 +435,8 @@ export function InstructorDashboard({
                             openClassroom(room.id, undefined, "enrollment")
                           }
                         >
-                          Review requests
+                          Review {room.pendingRequests} pending{" "}
+                          {room.pendingRequests === 1 ? "request" : "requests"}
                         </button>
                       )}
                     </div>
@@ -458,44 +464,18 @@ export function InstructorDashboard({
             )}
           </DashboardPanel>
 
-          <DashboardPanel
-            className="instructor-toolkit-panel"
-            title="Teaching tools"
-          >
-            <div className="instructor-toolkit-grid">
-              {TEACHING_TOOLS.map((item) => {
-                const Icon = item.icon;
-                const detail =
-                  item.id === "classrooms" && data
-                    ? `${rooms.length} classes`
-                    : item.id === "students" && data
-                      ? `${pending} requests`
-                      : item.id === "assignments" && data
-                        ? `${publishedActivities} activities`
-                        : item.id === "bank" && data
-                          ? `${publishedBank} published`
-                          : item.id === "analytics" && feedback
-                            ? `${feedback.submittedTotal} submissions`
-                            : null;
-                return (
-                  <button
-                    type="button"
-                    className="instructor-toolkit-action"
-                    key={item.id}
-                    onClick={() => navigate(item.page)}
-                  >
-                    <span className="instructor-toolkit-icon">
-                      <Icon size={19} />
-                    </span>
-                    <strong>{item.label}</strong>
-
-                    <span className="instructor-toolkit-link">
-                      {detail ?? "Open workspace"} <ArrowUpRight size={14} />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+          <DashboardPanel title="Teaching tools">
+            <DashboardGrid columns="three">
+              {TEACHING_TOOLS.map((item) => (
+                <DashboardShortcut
+                  key={item.id}
+                  icon={item.icon}
+                  label={item.label}
+                  detail={toolDetails[item.id]}
+                  onClick={() => navigate(item.page)}
+                />
+              ))}
+            </DashboardGrid>
           </DashboardPanel>
         </>
       )}

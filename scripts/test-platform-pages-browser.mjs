@@ -527,7 +527,39 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
               await main.locator(role === "student" ? ".hybrid-classroom-directory[aria-busy=false]" : ".directory-panel[aria-busy=false]").waitFor();
               await capture(page, `${role}-classrooms-${device}-${theme}`);
             }
-            if (label === "Overview") await capture(page, `${role}-overview-${device}-${theme}`);
+            if (label === "Overview") {
+              const dashboard = main.locator(".workspace-dashboard");
+              await dashboard.locator(".dashboard-heading h2").waitFor();
+              const grid = dashboard.locator(".dashboard-grid").first();
+              if (role !== "parent") {
+                await grid.waitFor();
+                const expectedColumns = device === "mobile" ? 1 : role === "student" || role === "center" ? 3 : 4;
+                const columns = () => grid.evaluate((element) =>
+                  getComputedStyle(element).gridTemplateColumns.split(" ").length,
+                );
+                assert.equal(await columns(), expectedColumns, `${role} overview grid on ${device}`);
+                if (device === "desktop") {
+                  await page.setViewportSize(sizes.tablet);
+                  await checkWidth(page, `${role} Overview tablet ${theme}`);
+                  await page.setViewportSize(sizes.desktop);
+                }
+              }
+              if (role === "student") {
+                const focus = dashboard.getByRole("region", { name: "Your next focus" });
+                const colors = await focus.evaluate((panel) => ({
+                  foreground: getComputedStyle(panel.querySelector("p")).color,
+                  background: getComputedStyle(panel).backgroundColor,
+                }));
+                const luminance = (color) => color.match(/\d+/g).slice(0, 3).reduce((total, channel, index) => {
+                  const value = Number(channel) / 255;
+                  const linear = value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+                  return total + linear * [0.2126, 0.7152, 0.0722][index];
+                }, 0);
+                const levels = [luminance(colors.foreground), luminance(colors.background)].sort((a, b) => b - a);
+                assert.ok((levels[0] + 0.05) / (levels[1] + 0.05) >= 4.5, `Next focus text contrast in ${theme} mode`);
+              }
+              await capture(page, `${role}-overview-${device}-${theme}`);
+            }
             if (
               device === "mobile" &&
               (integrationScreen ||
@@ -647,7 +679,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await questionCard.getByText(/Either tile can be square/).waitFor();
         assert.equal(await questionCard.locator('[data-correct="true"]').count(),1);
         const solution=questionCard.getByRole("region",{name:"Solution and explanation"});
-        await solution.getByText(/^Answer [A-D]$/).waitFor();
+        await solution.getByText("Answer B", { exact: true }).waitFor();
         await questionCard.getByRole("button",{name:"Hide explanation",exact:true}).click();
         assert.equal(await questionCard.locator('[data-correct="true"]').count(),1,"Checked answer feedback stays visible.");
         assert.equal(await solution.count(),0);
@@ -716,7 +748,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await main.getByRole("heading", { name: "Your personalized 60-minute plan" }).waitFor();
         await main.getByRole("button", { name: "Add to checklist" }).first().waitFor();
         await openFromSearch("Score Progress");
-        await main.getByRole("button", { name: "Log a test", exact: true }).click();
+        await main.getByRole("button", { name: "Log a score", exact: true }).click();
         await main.getByLabel("Reading & Writing (200–800)", { exact: true }).waitFor();
       }
       if (role === "student") {

@@ -13,6 +13,11 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { DashboardGrid } from "@/features/dashboard/components/DashboardGrid";
+import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
+import { DashboardPanel } from "@/features/dashboard/components/DashboardPanel";
+import { DashboardShortcut } from "@/features/dashboard/components/DashboardShortcut";
+import { DashboardStat } from "@/features/dashboard/components/DashboardStat";
 import { useConsentLinks } from "@/features/connections/useConsentLinks";
 import type { ConsentLink } from "@/features/connections/types";
 import type { Page } from "@/features/studio/model";
@@ -32,6 +37,19 @@ const TITLE: Record<ParentScreen, string> = {
   calendar: "Study Calendar",
   assignments: "Assignment Overview",
   notifications: "Family Notifications",
+};
+const DESCRIPTION: Record<ParentScreen, string> = {
+  overview: "Follow the SAT progress your learners share with you.",
+  children:
+    "Request a student connection, manage approved links and review invitation status.",
+  progress:
+    "Review saved practice, scores and exam activity shared by the selected learner.",
+  calendar:
+    "See the study dates and task schedule your learner has agreed to share.",
+  assignments:
+    "Review classroom assignments the selected learner has agreed to share separately.",
+  notifications:
+    "Stay informed about connection requests, approvals and family workspace updates.",
 };
 export function ParentWorkspace({
   screen,
@@ -74,49 +92,29 @@ export function ParentWorkspace({
       return;
     void mutate("withdraw", { targetId: link.id });
   }
-  const tracked = connected.reduce(
-    (count, item) => count + (item.progress?.practiceSessions ?? 0),
-    0,
+  const refreshButton = (
+    <button type="button" className="btn secondary" disabled={busy || loading} onClick={refresh}>
+      <RefreshCcw size={16} aria-hidden="true" /> Refresh
+    </button>
   );
   return (
-    <div className="role-operation-page family-workspace">
+    <div className={`role-operation-page family-workspace${screen === "overview" ? " workspace-dashboard" : ""}`}>
+      {screen === "overview" ? (
+        <DashboardHeader
+          title={name ? `Welcome, ${name}` : TITLE.overview}
+          description={DESCRIPTION.overview}
+          actions={refreshButton}
+        />
+      ) : (
       <header className="role-operation-header">
         <div>
           <h2>{TITLE[screen]}</h2>
           <p>
-            {
-              (
-                {
-                  overview:
-                    "Help learners stay organized while respecting their independent SAT study workspace.",
-                  children:
-                    "Request a student connection, manage approved links and review invitation status.",
-                  progress:
-                    "Review saved practice, scores and exam activity shared by the selected learner.",
-                  calendar:
-                    "See the study dates and task schedule your learner has agreed to share.",
-                  assignments:
-                    "Review classroom assignments the selected learner has agreed to share separately.",
-                  notifications:
-                    "Stay informed about connection requests, approvals and family workspace updates.",
-                } satisfies Record<ParentScreen, string>
-              )[screen]
-            }
+            {DESCRIPTION[screen]}
           </p>
         </div>
-        <button
-          type="button"
-          className="btn secondary"
-          disabled={busy || loading}
-          onClick={refresh}
-        >
-          <RefreshCcw size={16} /> Refresh
-        </button>
+        {refreshButton}
       </header>
-      {screen === "overview" && (
-        <section className="family-greeting card">
-          <h3>Welcome, {name || "SAT Studio parent"}</h3>
-        </section>
       )}
       {error && (
         <StudioError title={"Family connections" + (loadFailed ? " unavailable" : " couldn’t update")}
@@ -129,18 +127,6 @@ export function ParentWorkspace({
           screen === "calendar" ||
           screen === "assignments") && (
           <>
-            {screen === "overview" && connected.length > 0 && (
-              <div className="role-operation-metrics family-overview-metrics">
-                <div className="card">
-                  <span><Users size={15} /> Approved learners</span>
-                  <strong>{connected.length}</strong>
-                </div>
-                <div className="card">
-                  <span><BookOpen size={15} /> Saved practice sessions</span>
-                  <strong>{tracked}</strong>
-                </div>
-              </div>
-            )}
             {connected.length > 0 && (
               <div className="card role-operation-select">
                 <label className="field" htmlFor="family-child-selection">
@@ -184,67 +170,38 @@ export function ParentWorkspace({
             )}
             {progress && screen === "overview" && (
               <>
-                <div className="role-operation-section-head">
-                  <div>
-                    <h3>
-                      {child?.name ?? "Connected learner"} · Learning snapshot
-                    </h3>
-                    <p>
-                      Based on the learner's saved SAT activity and refreshed
-                      when this page loads.
-                    </p>
-                  </div>
-                </div>
-                <div className="family-stat-grid">
-                  <div className="card">
-                    <small>Latest recorded test</small>
-                    <strong>{progress.latestScore?.score ?? "—"}</strong>
-                    <span>
-                      {progress.latestScore
-                        ? "Recorded " + progress.latestScore.date
-                        : "No test recorded"}
-                    </span>
-                  </div>
-                  <div className="card">
-                    <small>Questions practiced</small>
-                    <strong>{progress.questionsAttempted}</strong>
-                    <span>{progress.practiceSessions} sessions</span>
-                  </div>
-                  <div className="card">
-                    <small>Open study tasks</small>
-                    <strong>{progress.tasksOpen}</strong>
-                    <span>{progress.tasksCompleted} completed</span>
-                  </div>
-                  <div className="card">
-                    <small>Completed SAT exams</small>
-                    <strong>{progress.completedExams}</strong>
-                    <span>
-                      {progress.examAccuracy === null
-                        ? "No completed exam yet"
-                        : progress.examAccuracy + "% overall answer accuracy"}
-                    </span>
-                  </div>
-                </div>
-                <div className="family-shortcuts">
-                  <button
-                    type="button"
-                    className="card"
-                    onClick={() => navigate("parent-progress")}
-                  >
-                    <ChartNoAxesCombined size={20} />
-                    <span>Progress overview</span>
-                    <ArrowRight size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    className="card"
-                    onClick={() => navigate("parent-calendar")}
-                  >
-                    <CalendarDays size={20} />
-                    <span>Study calendar</span>
-                    <ArrowRight size={16} />
-                  </button>
-                </div>
+                <DashboardPanel title={`${child?.name ?? "Connected learner"} · Learning snapshot`} className="family-overview-metrics">
+                  <DashboardGrid columns="four" className="dashboard-inset-stats">
+                    <DashboardStat
+                      icon={<ChartNoAxesCombined size={19} />}
+                      label="Latest recorded test"
+                      value={progress.latestScore?.score ?? "—"}
+                      detail={progress.latestScore?.date ?? "No test recorded"}
+                    />
+                    <DashboardStat
+                      icon={<BookOpen size={19} />}
+                      label="Questions practiced"
+                      value={progress.questionsAttempted}
+                      detail={`${progress.practiceSessions} practice sessions`}
+                    />
+                    <DashboardStat
+                      icon={<CalendarDays size={19} />}
+                      label="Open study tasks"
+                      value={progress.tasksOpen}
+                      detail={`${progress.tasksCompleted} completed`}
+                    />
+                    <DashboardStat
+                      icon={<GraduationCap size={19} />}
+                      label="Completed SAT exams"
+                      value={progress.completedExams}
+                      detail={progress.examAccuracy === null ? "No completed exam yet" : `${progress.examAccuracy}% answer accuracy`}
+                    />
+                  </DashboardGrid>
+                </DashboardPanel>
+                <DashboardGrid columns="halves" label="Learner tools">
+                  <DashboardShortcut icon={ChartNoAxesCombined} label="Child progress" detail="Review shared scores and practice" onClick={() => navigate("parent-progress")} />
+                  <DashboardShortcut icon={CalendarDays} label="Study calendar" detail="See shared study sessions" onClick={() => navigate("parent-calendar")} />
+                </DashboardGrid>
               </>
             )}
             {progress && screen === "progress" && (

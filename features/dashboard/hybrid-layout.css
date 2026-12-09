@@ -484,7 +484,6 @@
 .role-layout[data-workspace-theme] .dash-workflow__step {border-color:var(--v2-border);}
 .role-layout[data-workspace-theme] .dash-workflow__body strong {color:var(--v2-foreground);}
 .role-layout[data-workspace-theme] .dash-workflow__body p {color:var(--v2-muted);}
-.role-layout[data-workspace-theme] .dash-workflow__number,
 .role-layout[data-workspace-theme] .dash-workflow__action {
   background:var(--v2-subtle);
   border-color:var(--v2-border);

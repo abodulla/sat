@@ -11,7 +11,7 @@ export function StudentResultsPanel({openClassroom}:{
   openClassroom:(roomId:string,assignmentId?:string)=>void;
 }){
   const {data,loading,error,refresh}=useDashboardResource(loadResults);
-  return <DashboardPanel title="My grades & teacher feedback"
+  return <DashboardPanel className="student-results-overview" title="My grades & teacher feedback"
     detail="Only your own submitted SAT classroom assessments"
     action={<button type="button" className="btn ghost small"
       onClick={refresh} disabled={loading}><RefreshCcw size={15}/> Refresh</button>}>

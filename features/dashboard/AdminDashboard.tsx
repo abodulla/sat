@@ -1,6 +1,7 @@
 "use client";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
-import {ArrowRight,Activity,Database,KeyRound,RefreshCcw,ShieldCheck,UserRoundCog,Users} from "lucide-react";
+import {ArrowRight,Activity,Database,KeyRound,RefreshCcw,ShieldCheck,Users} from "lucide-react";
+import {DashboardGrid} from "./components/DashboardGrid";
 import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardStat} from "./components/DashboardStat";
 import {DashboardPanel} from "./components/DashboardPanel";
@@ -46,19 +47,15 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
   const adminAccess=data?.overview.canManageAdmins;
   const approvals=data?.approvals;
   const activity=data?.activity;
-  return <div className="dash-page dash-page--admin">
-    <DashboardHeader tone="admin" eyebrow="ADMIN / SAT STUDIO"
+  return <div className="dash-page dash-page--admin workspace-dashboard">
+    <DashboardHeader
       title="Platform control center"
-      description="Review access requests, manage accounts and check service status."
+      description={data ? (adminAccess ? "Primary administrator · Can approve new administrators" : "Administrator · Can review instructor requests") : undefined}
       actions={<>
-        <button type="button" className="btn primary" onClick={()=>navigate("admin-users")}><Users size={17}/> Manage accounts <ArrowRight size={16}/></button>
-        <button type="button" className="btn ghost" disabled={loading} onClick={refresh}><RefreshCcw size={16}/> Refresh</button>
+        <button type="button" className="btn secondary" disabled={loading} onClick={refresh}><RefreshCcw size={16} aria-hidden="true"/> Refresh</button>
+        <button type="button" className="btn primary" onClick={()=>navigate("admin-users")}><Users size={17} aria-hidden="true"/> Manage accounts</button>
       </>}
-      aside={<div className="dash-feature-kpi"><span>ADMIN ACCESS</span>
-        <strong><ShieldCheck size={32}/></strong>
-        <p>{data?(adminAccess?"Primary administrator":"Authorized administrator"):loading?"Verifying permissions…":"Permissions could not be loaded"}</p>
-        {data && <small>{adminAccess?"You can authorize other administrators":"New administrator approvals are restricted"}</small>}
-      </div>}/>
+    />
     {loading && <StudioLoading>{data ? "Refreshing administration overview…" : "Loading administration overview…"}</StudioLoading>}
     {error && <StudioError
       title={data ? "Administration overview couldn’t refresh" : "Administration overview unavailable"}
@@ -67,14 +64,14 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
       busy={loading}
     />}
     {data && <>
-    <div className="dash-stats">
+    <DashboardGrid columns="four" className="dash-stats" label="Platform metrics">
       <DashboardStat tone="violet" icon={<Users size={20}/>} label="Indexed accounts" value={directory?directory.totalIndexed:"—"} detail="Registered or signed-in users indexed"/>
       <DashboardStat tone="lime" icon={<Database size={20}/>} label="Cloud storage" value={storageStatus(services?.storageConnected)} detail={services?.storageProvider??"Checking connection"}/>
       <DashboardStat tone="blue" icon={<KeyRound size={20}/>} label="Sign-in service" value={configStatus(services?.accountsConfigured)} detail="Account configuration"/>
       <DashboardStat tone="amber" icon={<Activity size={20}/>} label="Staff approvals" value={approvals?approvals.requests.length:"—"}
         detail={approvals?.hasMore?"More requests available in Staff Approvals":"Requests you may review"}/>
-    </div>
-    <div className="dash-grid dash-grid--wide">
+    </DashboardGrid>
+    <DashboardGrid columns="halves">
       <DashboardPanel title="Registered accounts" detail="Recently indexed accounts"
         action={<button className="btn ghost small" type="button" onClick={()=>navigate("admin-users")}>Open manager <ArrowRight size={15}/></button>}>
         {!directory?<StudioError title="Account directory unavailable"
@@ -110,7 +107,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
           },
         ]}/>
       </DashboardPanel>
-    </div>
+    </DashboardGrid>
     <DashboardPanel title="Staff access requests" detail="Review real user requests before granting a teaching or administrator role"
       action={<button type="button" className="btn ghost small"
         onClick={()=>navigate("admin-approvals")}>Open approvals <ArrowRight size={15}/></button>}>

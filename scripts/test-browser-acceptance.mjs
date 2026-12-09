@@ -80,7 +80,23 @@ async function verifyDiagnosticJourney(page) {
   const todayTasks = (await workspace()).tasks.filter(({ scheduledFor }) => scheduledFor === today);
   assert.equal(todayTasks[0].category, "Algebra");
   assert.equal(new Set(todayTasks.map(({ category }) => category)).size, todayTasks.length);
-  await page.getByRole("button", { name: "Open study calendar" }).click();
+  await page.goto("/?view=dashboard");
+  const agenda = page.getByRole("region", { name: "Today’s study plan", exact: true });
+  const dashboardTask = agenda.getByRole("checkbox", { name: todayTasks[0].title, exact: true });
+  await dashboardTask.waitFor();
+  await dashboardTask.focus();
+  const taskCompleted = waitForWrite("/api/workspace", "PUT");
+  await dashboardTask.press("Space");
+  await taskCompleted;
+  await agenda.getByText("Complete", { exact: true }).waitFor();
+  await page.reload();
+  await dashboardTask.waitFor();
+  assert.equal(await dashboardTask.isChecked(), true, "Dashboard task completion survives reload.");
+  const taskReopened = waitForWrite("/api/workspace", "PUT");
+  await dashboardTask.uncheck();
+  await taskReopened;
+
+  await page.getByRole("button", { name: "Study calendar", exact: true }).click();
   await page.getByRole("heading", { name: "Your study calendar" }).waitFor();
   const taskSaved = waitForWrite("/api/workspace", "PUT");
   await page.getByRole("checkbox", { name: "Complete Practice Algebra" }).check();
@@ -92,7 +108,7 @@ async function verifyDiagnosticJourney(page) {
   await session.getByRole("button", { name: "Answers" }).click();
   await page.getByRole("heading", { name: "SAT diagnostic results" }).waitFor();
   await page.goto("/?view=history");
-  await page.getByRole("button", { name: "Log a test" }).click();
+  await page.getByRole("button", { name: "Log a score" }).click();
   await page.getByLabel("Reading & Writing (200–800)").fill("640");
   await page.getByLabel("Math (200–800)").fill("710");
   const scoreSaved = waitForWrite("/api/workspace", "PUT");
@@ -120,6 +136,16 @@ async function verifyDiagnosticJourney(page) {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Analytics fits a narrow phone viewport.");
   await page.setViewportSize({width:1440,height:900});
   await page.goto("/?view=dashboard");
+  const dashboardProgress = page.getByRole("region", { name: "SAT score progress", exact: true });
+  await dashboardProgress.locator("summary").click();
+  await dashboardProgress.getByRole("cell", { name: "1350", exact: true }).waitFor();
+  await dashboardProgress.locator("summary").click();
+  if (artifacts) await page.screenshot({ path: join(artifacts, "student-dashboard-with-progress.png") });
+  await page.setViewportSize({ width: 320, height: 740 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+    "The dashboard fits a 320px phone with saved scores and study tasks.");
+  if (artifacts) await page.screenshot({ path: join(artifacts, "student-dashboard-with-progress-mobile.png"), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "Start focused practice" }).click();
   assert.ok(await page.getByRole("button", { name: "Algebra", exact: true }).evaluate((button) => button.classList.contains("selected")));
   await page.goto("/?view=agent");
@@ -314,8 +340,8 @@ export async function runSatBrowserAcceptance({
     const admin = await openAccount(adminCookie,"admin");
     const parent = await openAccount(parentCookie,"parent");
     const center = await openAccount(centerCookie,"center");
-    await student.getByRole("heading",{name:"Your SAT Journey",exact:true}).waitFor();
-    await teacher.locator(".teaching-banner").waitFor();
+    await student.getByRole("heading",{name:/^Welcome back, /}).waitFor();
+    await teacher.locator(".dashboard-heading").waitFor();
     await admin.getByRole("heading",{name:"Platform control center"}).waitFor();
     await student.getByRole("heading",{name:"Your next focus"}).waitFor();
     assert.equal(await student.getByRole("heading",{name:"Your SAT workflow"}).count(),0,

@@ -1,5 +1,5 @@
 "use client";
-import {LogOut,ShieldCheck,GraduationCap,Save} from "lucide-react";
+import {LogOut,Save} from "lucide-react";
 import type {FormEvent} from "react";
 import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardPanel} from "./components/DashboardPanel";
@@ -17,20 +17,13 @@ export function RoleSettings({accountRole,accountName,onLogout,profileName,onPro
   const label=admin?"Administrator":accountRole==="instructor"?"Instructor":
     accountRole==="parent"?"Parent":"Learning center";
   return <div className={`dash-page dash-page--${accountRole}`}>
-    {accountRole === "instructor" ? <header className="role-operation-header"><div>
-      <span className="role-operation-eyebrow">Instructor workspace</span>
-      <h2>Your workspace settings</h2>
-      <p>Edit your display name, review staff access, and manage your session.</p>
-    </div></header> : <DashboardHeader tone={admin?"admin":"instructor"}
-      eyebrow={accountRole.toUpperCase()+" / ACCOUNT"}
+    <DashboardHeader
       title="Your workspace settings"
-      description="Edit the name on your account and manage your session."
-      aside={<div className="dash-feature-kpi">
-        <span>ACCOUNT TYPE</span>
-        <strong>{admin?<ShieldCheck size={36}/>:<GraduationCap size={36}/>}</strong>
-        <p>{label}</p>
-        <small>{accountName||"Your verified account"}</small>
-      </div>}/>}
+      context={accountName ? `${label} · ${accountName}` : label}
+      description={accountRole === "instructor"
+        ? "Edit your display name, review staff access, and manage your session."
+        : "Edit the name on your account and manage your session."}
+    />
     <div className="dash-grid">
       <DashboardPanel title="Account identity">
         <form onSubmit={onSaveProfile} style={{marginTop:20}}>

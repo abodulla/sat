@@ -1,265 +1,376 @@
 "use client";
 
 import {
-  ArrowRight, BookOpen, CalendarDays, ClipboardList,
-  FileCheck2, MessageCircle, Sparkles, Target, TrendingUp, PlayCircle, Calculator,
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  ChartNoAxesCombined,
+  ClipboardCheck,
+  Compass,
+  FileCheck2,
+  ListChecks,
+  Plus,
+  RotateCcw,
+  Timer,
 } from "lucide-react";
-import type { CSSProperties } from "react";
+import { displayDate } from "@/lib/client/format";
+import { accuracy, sumScore, validScore } from "@/lib/core";
+import { buildDashboardSnapshot } from "@/lib/domain/dashboard-snapshot";
+import { todaysStudyTasks } from "@/lib/domain/dashboard-tasks";
+import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
+import { localDateKey } from "@/lib/domain/study";
+import { ScoreTrend } from "@/features/studio/ScoreTrend";
+import type { StudioViewProps } from "@/features/studio/useStudioController";
+import { DashboardGrid } from "./components/DashboardGrid";
+import { DashboardHeader } from "./components/DashboardHeader";
 import { DashboardPanel } from "./components/DashboardPanel";
+import { DashboardShortcut } from "./components/DashboardShortcut";
 import { DashboardStat } from "./components/DashboardStat";
 import { StudentClassroomActions } from "./StudentClassroomActions";
 import { StudentResultsPanel } from "./StudentResultsPanel";
-import { ScoreChart, TestsTable, MistakeChart } from "@/features/studio/Charts";
-import { buildDashboardSnapshot } from "@/lib/domain/dashboard-snapshot";
-import { todaysStudyTasks } from "@/lib/domain/dashboard-tasks";
-import { localDateKey } from "@/lib/domain/study";
-import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
-import { accuracy, sumScore, RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
-import type { StudioViewProps } from "@/features/studio/useStudioController";
 
-/**
- * The approved Hybrid student overview, connected to live student-owned data.
- * Unlike the static prototype, this intentionally never invents streaks,
- * scores, target progress, solved questions or classroom memberships.
- */
+const weekday = new Intl.DateTimeFormat("en", {
+  weekday: "short",
+  timeZone: "UTC",
+});
+const dashboardDate = new Intl.DateTimeFormat("en", {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
 export function StudentDashboard({
-  data, navigate, tests, total, weakest, totals, accountName,
-  recommendation, focusPractice, openClassroom, toggleTask, openTutor,
-  openDiagnostic, practiceBusy, examHistoryLoading, examHistoryError,
+  data,
+  navigate,
+  tests,
+  weakest,
+  accountName,
+  focusPractice,
+  openClassroom,
+  toggleTask,
+  openDiagnostic,
+  practiceBusy,
+  examHistoryLoading,
+  examHistoryError,
+  cloudConflict,
 }: StudioViewProps) {
-  const snapshot = buildDashboardSnapshot(data, localDateKey());
-  const firstName = (accountName || data.name).trim().split(/\s+/)[0] || "Student";
+  const today = localDateKey();
+  const snapshot = buildDashboardSnapshot(data, today);
+  const firstName = (accountName || data.name).trim().split(/\s+/)[0];
+  const tasks = todaysStudyTasks(data.tasks, today);
+  const scores = tests.filter(
+    (test) =>
+      validScore(test.rw) &&
+      validScore(test.math) &&
+      Number.isFinite(Date.parse(test.date)),
+  );
+  const latest = scores.at(-1);
+  const previous = scores.at(-2);
+  const change =
+    latest && previous ? sumScore(latest) - sumScore(previous) : null;
   const practiceAccuracy = accuracy(data);
-  const correctAnswers = data.practices.reduce((sum, session) => sum + session.correct, 0);
-  const activeDays = snapshot.activeDays;
-  const pendingTasks = data.tasks.filter(task => !task.done).length;
-  const weeklyTarget = snapshot.goalMinutes * 7;
-  const weeklyProgress = weeklyTarget > 0
-    ? Math.min(100, Math.round(snapshot.weekMinutes / weeklyTarget * 100))
-    : 0;
-  const focusAreas = Object.entries(totals ?? {})
-    .filter(([, values]) => values.seen > 0)
-    .map(([category, values]) => ({
-      category, seen: values.seen,
-      percent: Math.round(100 * values.right / Math.max(1, values.seen)),
-    }))
-    .sort((a,b) => b.seen - a.seen || a.category.localeCompare(b.category))
-    .slice(0,4);
-  const tasks = todaysStudyTasks(data.tasks, localDateKey());
-  const completedTasks = data.tasks.filter(task => task.done).length;
-  const taskProgress = data.tasks.length ? Math.round(completedTasks / data.tasks.length * 100) : 0;
-  const previous = tests.at(-2);
-  const scoreChange = total !== null && previous ? total - sumScore(previous) : null;
-  const scoreProgress = total !== null ? Math.max(0, Math.min(100, Math.round(total / Math.max(data.target, 1) * 100))) : 0;
-  const sectionAccuracy = (categories: readonly string[]) => {
-    const counts = categories.reduce((acc, category) => {
-      const result = totals?.[category];
-      return { seen: acc.seen + (result?.seen ?? 0), right: acc.right + (result?.right ?? 0) };
-    }, { seen: 0, right: 0 });
-    return counts.seen ? Math.round(counts.right / counts.seen * 100) : null;
-  };
-  const subjectProgress = [
-    { label: "Reading & Writing", value: sectionAccuracy(RW_CATEGORIES), Icon: BookOpen },
-    { label: "Math", value: sectionAccuracy(MATH_CATEGORIES), Icon: Calculator },
-  ];
-  const needsBaseline = !examHistoryLoading && !examHistoryError &&
-    !data.practices.length && !data.tests.length && !data.mockExams?.length;
+  const maxMinutes = Math.max(
+    snapshot.goalMinutes,
+    ...snapshot.week.map((day) => day.minutes),
+  );
+  const needsBaseline =
+    !examHistoryLoading &&
+    !examHistoryError &&
+    !data.practices.length &&
+    !data.tests.length &&
+    !data.mockExams?.length;
+  const focusTitle = needsBaseline
+    ? "Find your starting point"
+    : weakest || "Build your practice history";
+  const focusDetail = needsBaseline
+    ? `Take a ${DIAGNOSTIC_QUESTION_COUNT}-question diagnostic across Reading & Writing and Math to see what to study first.`
+    : weakest
+      ? "Work through a targeted set to check your understanding of this topic."
+      : "Complete a practice set to see which SAT skills could use more attention.";
 
-  return <div className="dash-page dash-page--student hybrid-student-dashboard">
-    <header className="hybrid-student-welcome">
-      <div>
-        <p className="student-welcome-eyebrow">Welcome back, {firstName} <span aria-hidden="true">👋</span></p>
-        <h2>Your SAT Journey</h2>
-        <p>Stay consistent, track your progress, and reach your target score.</p>
-      </div>
-      <button className="btn primary" type="button" onClick={() => navigate("exams")}>
-        <FileCheck2 size={16} /> {snapshot.hasActiveExam ? "Resume exam" : "Launch exam"}
-      </button>
-    </header>
+  return (
+    <div className="dash-page workspace-dashboard student-dashboard">
+      <DashboardHeader
+        title={firstName ? `Welcome back, ${firstName}` : "Welcome back"}
+        context={
+          <time dateTime={today}>
+            {dashboardDate.format(new Date(today + "T12:00:00Z"))}
+          </time>
+        }
+        actions={
+          <>
+            <button
+              className="btn secondary"
+              type="button"
+              onClick={() => navigate("add-test")}
+            >
+              <Plus size={16} aria-hidden="true" /> Record a score
+            </button>
+            <button
+              className="btn primary"
+              type="button"
+              onClick={() => navigate("exams")}
+            >
+              <FileCheck2 size={16} aria-hidden="true" />
+              {snapshot.hasActiveExam ? "Resume exam" : "SAT exams"}
+            </button>
+          </>
+        }
+      />
 
-    <div className="student-score-summary">
-      <DashboardStat tone="blue" icon={<Target size={23}/>} label="Target Score" value={data.target} detail="Your personal SAT goal"/>
-      <DashboardStat tone="violet" icon={<TrendingUp size={23}/>} label="Latest SAT Score" value={total ?? "—"} detail={scoreChange === null ? (total === null ? "Record your first test" : "Latest recorded test") : `${scoreChange > 0 ? "+" : ""}${scoreChange} points since previous test`}/>
-      <DashboardStat tone="lime" icon={<CalendarDays size={23}/>} label="Study this week" value={`${snapshot.weekMinutes} min`} detail={`${activeDays} active ${activeDays === 1 ? "day" : "days"}`}/>
-    </div>
-    <section className="student-score-card" aria-label="Your SAT progress">
-      <div className="student-score-card__heading">
-        <div><h3>Your SAT Progress</h3><div className="student-score-card__number">{total ?? "—"}
-          {scoreChange !== null && <span className="student-score-delta" data-positive={scoreChange >= 0}>{scoreChange > 0 ? "+" : ""}{scoreChange}</span>}
-        </div><p>{total === null ? "Record a practice test to begin tracking your score." : "Latest recorded practice test"}</p></div>
-        <div className="student-score-card__target"><small>Target</small><strong>{data.target}</strong></div>
-      </div>
-      <progress value={scoreProgress} max={100} aria-label={total === null ? "No recorded SAT score yet" : `${scoreProgress}% of target score`} />
-      <button type="button" className="student-score-card__link" onClick={() => navigate(total === null ? "add-test" : "history")}>{total === null ? "Record a test" : "View score history"} <ArrowRight size={15}/></button>
-    </section>
+      <DashboardGrid
+        columns="three"
+        className="dash-stats"
+        label="Study summary"
+      >
+        <DashboardStat
+          icon={<ChartNoAxesCombined size={19} />}
+          label="Latest SAT score"
+          value={latest ? sumScore(latest) : "—"}
+          detail={
+            change === null
+              ? latest
+                ? `Target: ${data.target}`
+                : `No scores yet · Target: ${data.target}`
+              : `${change > 0 ? "+" : ""}${change} pts vs. previous test`
+          }
+        />
+        <DashboardStat
+          icon={<Timer size={19} />}
+          label="Study time"
+          value={`${snapshot.weekMinutes} min`}
+          detail="Logged in the last 7 days"
+        />
+        <DashboardStat
+          icon={<ClipboardCheck size={19} />}
+          label="Practice accuracy"
+          value={practiceAccuracy === null ? "—" : `${practiceAccuracy}%`}
+          detail={
+            practiceAccuracy === null
+              ? "Complete a practice set to see accuracy"
+              : "Across completed practice sets"
+          }
+        />
+      </DashboardGrid>
 
-    <section className="dash-panel student-overall-progress" aria-label="Overall progress">
-      <div className="dash-panel__head"><div><h3>Overall Progress</h3><p>Study plan completion and recorded practice accuracy</p></div></div>
-      <div className="student-overall-progress__body">
-        <div className="student-progress-ring" style={{"--student-task-progress": `${taskProgress}%`} as CSSProperties} role="img" aria-label={`${taskProgress}% of study tasks completed`}>
-          <div><strong>{taskProgress}%</strong><small>Study plan<br />complete</small></div>
-        </div>
-        <div className="student-subject-progress">
-          {subjectProgress.map(({label, value, Icon}) => (
-            <div className="student-subject-row" key={label}>
-              <span className="student-subject-row__icon"><Icon size={21} aria-hidden="true"/></span>
-              <div><div className="student-subject-row__label"><strong>{label}</strong><span>{value === null ? "—" : `${value}%`}</span></div>
-                <progress value={value ?? 0} max={100} aria-label={value === null ? `${label}: no recorded practice` : `${label}: ${value}% practice accuracy`} />
+      <DashboardGrid columns="split">
+        <DashboardPanel
+          title="Today’s study plan"
+          detail={
+            snapshot.taskDueCount
+              ? `${snapshot.taskDueCount} ${snapshot.taskDueCount === 1 ? "task" : "tasks"} due today or overdue`
+              : undefined
+          }
+          action={
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => navigate("plan")}
+            >
+              Study planner <ArrowRight size={15} aria-hidden="true" />
+            </button>
+          }
+        >
+          {tasks.length ? (
+            <ul className="dashboard-agenda">
+              {tasks.map(({ task, status }) => (
+                <li key={task.id}>
+                  <label data-done={task.done}>
+                    <input
+                      type="checkbox"
+                      checked={task.done}
+                      disabled={Boolean(cloudConflict)}
+                      aria-label={task.title}
+                      onChange={(event) =>
+                        toggleTask(task.id, event.target.checked)
+                      }
+                    />
+                    <span>
+                      <strong>{task.title}</strong>
+                      {task.category && <small>{task.category}</small>}
+                    </span>
+                    <span
+                      className="dashboard-agenda__status"
+                      data-overdue={status === "Overdue"}
+                    >
+                      {status}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="dashboard-empty">
+              <CalendarDays size={21} aria-hidden="true" />
+              <div>
+                <strong>No study tasks due today</strong>
+                <p>Schedule your next session in the study planner.</p>
               </div>
             </div>
-          ))}
-        </div>
-      </div>
-    </section>
-    <section className="dash-panel student-quick-actions" aria-label="Quick actions">
-      <div className="dash-panel__head"><div><h3>Quick Actions</h3></div></div>
-      <div className="student-quick-actions__grid">
-        <button type="button" onClick={() => navigate("exams")}><FileCheck2 size={25}/><span>{snapshot.hasActiveExam ? "Resume Exam" : "Take a Practice Test"}</span><ArrowRight size={17}/></button>
-        <button type="button" onClick={() => navigate("plan")}><ClipboardList size={25}/><span>Continue Study Plan</span><ArrowRight size={17}/></button>
-        <button type="button" onClick={() => navigate("concepts")}><PlayCircle size={25}/><span>Continue Learning</span><ArrowRight size={17}/></button>
-      </div>
-    </section>
-
-    <section className="hybrid-student-hero" aria-label="Your personalized learning journey">
-      <div className="hybrid-student-hero__copy">
-        <h3>Your next focus</h3>
-        <p>{needsBaseline
-          ? `Take a ${DIAGNOSTIC_QUESTION_COUNT}-question diagnostic across Reading & Writing and Math. Use your results to build a study plan.`
-          : weakest
-          ? `${weakest} — revisit the concept, then check your understanding with new questions.`
-          : "Complete a practice set to see which skills may need more attention."}</p>
-        <div className="hybrid-student-hero__actions">
-          {needsBaseline ? <>
-            <button className="btn hybrid-white-btn" type="button" disabled={practiceBusy} onClick={openDiagnostic}>
-              Start SAT diagnostic <ArrowRight size={16}/>
-            </button>
-            <button className="btn hybrid-outline-btn" type="button" onClick={() => navigate("settings")}>
-              Set your SAT goal <Target size={15}/>
-            </button>
-          </> : <>
-            <button className="btn hybrid-white-btn" type="button" onClick={() => weakest ? focusPractice(weakest) : navigate("practice")}>
-              {weakest ? "Start focused practice" : "Open practice"} <ArrowRight size={16}/>
-            </button>
-            <button className="btn hybrid-outline-btn" type="button" onClick={() => openTutor("studio")}>
-              Ask your AI Tutor <MessageCircle size={15}/>
-            </button>
-          </>}
-        </div>
-      </div>
-      <div className="hybrid-student-hero__ring"
-        style={{"--hybrid-week-progress": `${weeklyProgress}%`} as CSSProperties}
-        aria-label={`${weeklyProgress} percent of weekly practice goal completed`}>
-        <span><strong>{weeklyProgress}%</strong><small>Weekly goal</small></span>
-      </div>
-    </section>
-
-    <div className="dash-grid hybrid-student-top-panels">
-      <DashboardPanel title="Today's study plan"
-        action={<button type="button" className="btn ghost small" onClick={() => navigate("daily")}>
-          <ClipboardList size={15}/> View suggested session
-        </button>}>
-        <div className="hybrid-task-list">
-          {tasks.length ? tasks.map(({task, status}) => (
-            <label key={task.id} className={`hybrid-task-row ${task.done ? "is-done" : ""}`}>
-              <input type="checkbox" checked={task.done}
-                onChange={event => toggleTask(task.id, event.target.checked)}/>
-              <span><strong>{task.title}</strong>
-                <small>{task.category}{task.scheduledFor ? ` · ${task.scheduledFor}` : ""}</small>
-              </span>
-              <em>{status}</em>
-            </label>
-          )) : <div className="hybrid-dashboard-empty">
-            <CalendarDays size={22} aria-hidden="true"/>
-            <strong>No tasks due today.</strong>
-            <p>Use your study calendar to schedule your next session.</p>
-          </div>}
-        </div>
-        <div className="hybrid-task-footer">
-          <span>{data.tasks.filter(task => task.done).length}/{data.tasks.length} total study tasks completed</span>
-          <button className="btn ghost small" type="button" onClick={() => navigate("plan")}>
-            Open study planner <ArrowRight size={14}/>
+          )}
+          <button
+            type="button"
+            className="btn ghost small dashboard-agenda__action"
+            onClick={() => navigate("daily")}
+          >
+            <ListChecks size={16} aria-hidden="true" /> View suggested session{" "}
+            <ArrowRight size={14} aria-hidden="true" />
           </button>
-        </div>
-      </DashboardPanel>
-      <DashboardPanel title="Skill performance"
-        action={<button className="btn ghost small" type="button" onClick={() => navigate("insights")}>
-          View all insights
-        </button>}>
-        {focusAreas.length ? <div className="hybrid-focus-bars">
-          {focusAreas.map(({category,percent,seen}) => (
-            <div className="hybrid-focus-bar" key={category}>
-              <div><span>{category}</span><strong>{percent}%</strong></div>
-              <progress max={100} value={percent} aria-label={`${category}: ${percent}% correct from ${seen} attempted questions`}/>
+        </DashboardPanel>
+
+        <DashboardPanel title="Your next focus" className="dashboard-focus">
+          <Compass
+            size={22}
+            className="dashboard-focus__icon"
+            aria-hidden="true"
+          />
+          <strong className="dashboard-focus__title">{focusTitle}</strong>
+          <p>{focusDetail}</p>
+          <div className="dashboard-focus__actions">
+            {needsBaseline ? (
+              <>
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={practiceBusy}
+                  onClick={openDiagnostic}
+                >
+                  Start SAT diagnostic{" "}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  onClick={() => navigate("settings")}
+                >
+                  Set your SAT goal
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() =>
+                  weakest ? focusPractice(weakest) : navigate("practice")
+                }
+              >
+                {weakest ? "Start focused practice" : "Open practice"}{" "}
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </DashboardPanel>
+      </DashboardGrid>
+
+      <DashboardGrid columns="split">
+        <DashboardPanel
+          title="SAT score progress"
+          detail={
+            scores.length > 8
+              ? "Last 8 recorded tests"
+              : "Recorded practice test scores"
+          }
+          action={
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => navigate("history")}
+            >
+              Score history <ArrowRight size={15} aria-hidden="true" />
+            </button>
+          }
+        >
+          {scores.length ? (
+            <ScoreTrend
+              records={scores.slice(-8)}
+              target={data.target}
+              mode="total"
+            />
+          ) : (
+            <div className="dashboard-empty dashboard-empty--chart">
+              <ChartNoAxesCombined size={21} aria-hidden="true" />
+              <div>
+                <strong>No SAT scores recorded yet</strong>
+                <p>Record a practice test score to start your timeline.</p>
+              </div>
             </div>
-          ))}
-        </div> : <div className="hybrid-dashboard-empty">
-          <Target size={22} aria-hidden="true"/>
-          <strong>Your skill profile starts here.</strong>
-          <p>Complete questions to see topic-level accuracy based on your own answers.</p>
-          <button type="button" className="btn ghost small" onClick={() => navigate("practice")}>
-            Start a practice set <ArrowRight size={14}/>
-          </button>
-        </div>}
-        <div className="hybrid-focus-suggestion">
-          <Sparkles size={16} aria-hidden="true"/>
-          <p>{recommendation?.detail || "Your next completed set will help refine this recommendation."}</p>
-        </div>
-      </DashboardPanel>
-    </div>
+          )}
+        </DashboardPanel>
 
-    <div className="dash-stats hybrid-metric-row">
-      <DashboardStat tone="blue" icon={<TrendingUp size={20}/>}
-        label="Active days" value={activeDays}
-        detail="Days with recorded study activity"/>
-      <DashboardStat tone="lime" icon={<BookOpen size={20}/>}
-        label="Correct answers" value={correctAnswers}
-        detail="Across saved practice sessions"/>
-      <DashboardStat tone="violet" icon={<Target size={20}/>}
-        label="Practice accuracy" value={practiceAccuracy === null ? "—" : `${practiceAccuracy}%`}
-        detail={practiceAccuracy === null ? "Complete a set to see your accuracy" : "Based on recorded attempts"}/>
-      <DashboardStat tone="amber" icon={<CalendarDays size={20}/>}
-        label="Open study tasks" value={pendingTasks}
-        detail="Tasks not yet completed"/>
-    </div>
-
-    <div className="dash-grid dash-grid--wide student-performance-grid">
-      <DashboardPanel title="Your Performance" detail="Results from saved practice tests"
-        action={<button type="button" className="btn ghost small" onClick={() => navigate("history")}>
-          View history <ArrowRight size={14}/>
-        </button>}>
-        <ScoreChart tests={tests} onAdd={() => navigate("add-test")}/>
-      </DashboardPanel>
-      <DashboardPanel title="Study activity this week" detail="Minutes logged during completed study activities">
-        <div className="dash-week" role="img" aria-label={snapshot.week.map(day=>`${day.day}: ${day.minutes} minutes`).join("; ")}>
-          {snapshot.week.map(day => <div className="dash-week__day" key={day.day}>
-            <div className="dash-week__column">
-              <span style={{height:`${Math.min(100,day.minutes / Math.max(snapshot.goalMinutes,...snapshot.week.map(d=>d.minutes),1)*100)}%`}}/>
+        <DashboardPanel
+          title="Study activity"
+          detail={`Daily goal: ${snapshot.goalMinutes} min`}
+        >
+          <div className="dashboard-activity">
+            <div
+              className="dashboard-activity__chart"
+              role="img"
+              aria-label={snapshot.week
+                .map(
+                  ({ day, minutes }) =>
+                    `${displayDate(day)}: ${minutes} minutes`,
+                )
+                .join(", ")}
+            >
+              {snapshot.week.map(({ day, minutes, goalMet }) => (
+                <div
+                  key={day}
+                  className="dashboard-activity__day"
+                  data-today={day === today}
+                  aria-hidden="true"
+                  title={`${displayDate(day)} · ${minutes} min`}
+                >
+                  <div className="dashboard-activity__track">
+                    <span
+                      style={{ height: `${(minutes / maxMinutes) * 100}%` }}
+                      data-goal-met={goalMet}
+                    />
+                  </div>
+                  <span>{weekday.format(new Date(day + "T12:00:00Z"))}</span>
+                </div>
+              ))}
             </div>
-            <small>{new Date(day.day+"T12:00:00Z").toLocaleDateString("en",{weekday:"short",timeZone:"UTC"}).slice(0,2)}</small>
-          </div>)}
-        </div>
-        <div className="dash-week__summary">
-          <strong>{snapshot.weekMinutes} min</strong>
-          <span>{activeDays} active {activeDays === 1 ? "day" : "days"} · {snapshot.goalMinutes} min daily goal</span>
-        </div>
-        <button type="button" className="btn ghost small" onClick={() => navigate("calendar")}>
-          <CalendarDays size={15}/> Open study calendar
-        </button>
-      </DashboardPanel>
-    </div>
+            <div className="dashboard-activity__footer">
+              <span>{snapshot.activeDays} of 7 days active</span>
+              <button
+                type="button"
+                className="btn ghost small"
+                onClick={() => navigate("calendar")}
+              >
+                Study calendar <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </DashboardPanel>
+      </DashboardGrid>
 
-    <StudentClassroomActions navigate={navigate} openClassroom={openClassroom}/>
-    <StudentResultsPanel openClassroom={openClassroom}/>
+      <DashboardGrid columns="three" label="Study tools">
+        <DashboardShortcut
+          icon={BookOpen}
+          label="Lessons"
+          detail="Review concepts by topic"
+          onClick={() => navigate("concepts")}
+        />
+        <DashboardShortcut
+          icon={RotateCcw}
+          label="Mistake notebook"
+          detail="Retry missed questions"
+          onClick={() => navigate("mistakes")}
+        />
+        <DashboardShortcut
+          icon={ChartNoAxesCombined}
+          label="Analytics"
+          detail="See practice accuracy by skill"
+          onClick={() => navigate("insights")}
+        />
+      </DashboardGrid>
 
-    <div className="dash-grid">
-      <DashboardPanel title="Recent SAT results"
-        action={<button type="button" className="btn ghost small" onClick={() => navigate("add-test")}>Record a test <ArrowRight size={14}/></button>}>
-        <TestsTable tests={[...tests].reverse().slice(0,4)} compact/>
-      </DashboardPanel>
-      <DashboardPanel title="Reading & Writing insights"
-        detail="Mistakes recorded in your completed work">
-        <MistakeChart totals={totals ?? {}}/>
-      </DashboardPanel>
+      <StudentClassroomActions
+        navigate={navigate}
+        openClassroom={openClassroom}
+      />
+      <StudentResultsPanel openClassroom={openClassroom} />
     </div>
-  </div>;
+  );
 }

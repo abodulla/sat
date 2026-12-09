@@ -13,6 +13,11 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { DashboardGrid } from "@/features/dashboard/components/DashboardGrid";
+import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
+import { DashboardPanel } from "@/features/dashboard/components/DashboardPanel";
+import { DashboardShortcut } from "@/features/dashboard/components/DashboardShortcut";
+import { DashboardStat } from "@/features/dashboard/components/DashboardStat";
 import { useConsentLinks } from "@/features/connections/useConsentLinks";
 import type { ConsentLink } from "@/features/connections/types";
 import type { Page } from "@/features/studio/model";
@@ -38,6 +43,23 @@ const LABELS: Record<CenterScreen, string> = {
   calendar: "Center Calendar",
   reports: "Center Reports",
   notifications: "Notifications",
+};
+const DESCRIPTION: Record<CenterScreen, string> = {
+  overview: "See the classrooms, enrollment and teaching activity shared with your center.",
+  instructors:
+    "Invite instructors and manage permission to view their classroom summaries.",
+  students:
+    "Review authorized student relationships and the aggregate enrollment information shared with your center.",
+  classrooms:
+    "View shared classrooms and manage classes with separate instructor approval.",
+  performance:
+    "See observed teaching activity without exposing student identities or private grades.",
+  calendar:
+    "Review scheduled teaching dates and events from classrooms shared with your center.",
+  reports:
+    "Review and export classroom activity and attendance totals shared with your center.",
+  notifications:
+    "Stay informed about instructor invitations, approvals and center updates.",
 };
 function day(value: string) {
   const milliseconds = Date.parse(value);
@@ -103,61 +125,34 @@ export function CenterWorkspace({
       return;
     void mutate("withdraw", { targetId: link.id });
   }
+  const refreshButton = (
+    <button type="button" className="btn secondary" disabled={loading || busy} onClick={refresh}>
+      <RefreshCcw size={16} aria-hidden="true" /> Refresh
+    </button>
+  );
   return (
-    <div className="role-operation-page center-workspace">
+    <div className={`role-operation-page center-workspace${screen === "overview" ? " workspace-dashboard" : ""}`}>
+      {screen === "overview" ? (
+        <DashboardHeader
+          title={name || LABELS.overview}
+          description={DESCRIPTION.overview}
+          actions={<>
+            {refreshButton}
+            <button className="btn primary" type="button" onClick={() => navigate("center-instructors")}>
+              Manage instructors <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </>}
+        />
+      ) : (
       <header className="role-operation-header">
         <div>
           <h2>{LABELS[screen]}</h2>
           <p>
-            {
-              (
-                {
-                  overview:
-                    "Manage your SAT teaching team from one connected workspace.",
-                  instructors:
-                    "Invite instructors and manage permission to view their classroom summaries.",
-                  students:
-                    "Review authorized student relationships and the aggregate enrollment information shared with your center.",
-                  classrooms:
-                    "View shared classrooms and manage classes with separate instructor approval.",
-                  performance:
-                    "See observed teaching activity without exposing student identities or private grades.",
-                  calendar:
-                    "Review scheduled teaching dates and events from classrooms shared with your center.",
-                  reports:
-                    "Review and export classroom activity and attendance totals shared with your center.",
-                  notifications:
-                    "Stay informed about instructor invitations, approvals and center updates.",
-                } satisfies Record<CenterScreen, string>
-              )[screen]
-            }
+            {DESCRIPTION[screen]}
           </p>
         </div>
-        <button
-          type="button"
-          className="btn secondary"
-          disabled={loading || busy}
-          onClick={refresh}
-        >
-          <RefreshCcw size={16} /> Refresh
-        </button>
+        {refreshButton}
       </header>
-      {screen === "overview" && (
-        <section className="center-welcome card">
-          <span className="role-operation-eyebrow">LEARNING CENTER</span>
-          <h3>{name || "Your learning center"}</h3>
-          <p>
-            Your instructors control their own SAT classrooms. Once they approve
-            your invitation, their class summaries appear here automatically.
-          </p>
-          <button
-            className="btn primary"
-            type="button"
-            onClick={() => navigate("center-instructors")}
-          >
-            Manage instructors <ArrowRight size={16} />
-          </button>
-        </section>
       )}
       {error && (
         <StudioError title={"Learning center records" + (loadFailed ? " unavailable" : " couldn’t update")}
@@ -166,6 +161,22 @@ export function CenterWorkspace({
       {loading && <StudioLoading>Loading your center records…</StudioLoading>}
       {!loading && !loadFailed && (
         <>
+          {screen === "overview" ? (
+            <>
+              <DashboardGrid columns="three" className="dash-stats role-operation-metrics" label="Center metrics">
+                <DashboardStat icon={<Users size={19} />} label="Approved instructors" value={linked.length} detail="Accepted connections" />
+                <DashboardStat icon={<BookOpen size={19} />} label="Shared classrooms" value={classrooms.length} detail="From connected instructors" />
+                <DashboardStat icon={<GraduationCap size={19} />} label="Enrollment seats" value={students} detail="Across shared classrooms" />
+              </DashboardGrid>
+              <DashboardPanel title="Classroom operations">
+                <DashboardGrid columns="three">
+                  <DashboardShortcut icon={BookOpen} label="Center classrooms" detail="View shared classes and manage approved rooms" onClick={() => navigate("center-classrooms")} />
+                  <DashboardShortcut icon={ChartColumnIncreasing} label="Center performance" detail="Review activity across classrooms" onClick={() => navigate("center-performance")} />
+                  <DashboardShortcut icon={CalendarDays} label="Center calendar" detail="See shared classroom events" onClick={() => navigate("center-calendar")} />
+                </DashboardGrid>
+              </DashboardPanel>
+            </>
+          ) : (
           <div className="role-operation-metrics">
             <div className="card">
               <span>
@@ -186,67 +197,6 @@ export function CenterWorkspace({
               <strong>{students}</strong>
             </div>
           </div>
-          {screen === "overview" && (
-            <>
-              <div className="center-highlight-grid">
-                <button
-                  className="card center-action"
-                  type="button"
-                  onClick={() => navigate("center-instructors")}
-                >
-                  <Users size={21} />
-                  <strong>Manage your teaching team</strong>
-                  <p>Invite instructors and track their responses.</p>
-                  <span>
-                    Open instructors <ArrowRight size={15} />
-                  </span>
-                </button>
-                <button
-                  className="card center-action"
-                  type="button"
-                  onClick={() => navigate("center-classrooms")}
-                >
-                  <BookOpen size={21} />
-                  <strong>View approved classrooms</strong>
-                  <p>
-                    Review classroom names, enrollment totals, assignments, and
-                    submissions shared by approved instructors.
-                  </p>
-                  <span>
-                    Open classrooms <ArrowRight size={15} />
-                  </span>
-                </button>
-                <button
-                  className="card center-action"
-                  type="button"
-                  onClick={() => navigate("center-performance")}
-                >
-                  <ChartColumnIncreasing size={21} />
-                  <strong>Teaching activity</strong>
-                  <p>
-                    See combined activity counts without identifying learners.
-                  </p>
-                  <span>
-                    Open performance <ArrowRight size={15} />
-                  </span>
-                </button>
-                <button
-                  className="card center-action"
-                  type="button"
-                  onClick={() => navigate("center-calendar")}
-                >
-                  <CalendarDays size={21} />
-                  <strong>Center calendar</strong>
-                  <p>
-                    See scheduled events from classrooms shared by approved
-                    instructors.
-                  </p>
-                  <span>
-                    Open calendar <ArrowRight size={15} />
-                  </span>
-                </button>
-              </div>
-            </>
           )}
           {screen === "instructors" && (
             <>

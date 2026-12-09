@@ -524,7 +524,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
               await main.getByRole("button", { name: "Send delivery test" }).waitFor();
             await checkWidth(page, `${role} ${label} ${device} ${theme}`);
             if (label === "My Classrooms" && (role === "student" || role === "instructor")) {
-              await main.locator(".directory-panel[aria-busy=false]").waitFor();
+              await main.locator(role === "student" ? ".hybrid-classroom-directory[aria-busy=false]" : ".directory-panel[aria-busy=false]").waitFor();
               await capture(page, `${role}-classrooms-${device}-${theme}`);
             }
             if (label === "Overview") await capture(page, `${role}-overview-${device}-${theme}`);

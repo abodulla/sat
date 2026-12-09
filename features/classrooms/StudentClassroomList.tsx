@@ -63,7 +63,7 @@ export function StudentClassroomList({
   }
 
   return <div className={`student-analytics ${styles.root}`}>
-    <header className={`teaching-banner ${styles.header}`}>
+    <header className={`analytics-header ${styles.header}`} data-student-classrooms-header>
       <div><h2>My Classrooms</h2><p>Find your classes, follow assigned work, and connect with your instructors.</p></div>
       <div className={styles.actions}>
         <button type="button" className="btn secondary" aria-label="Refresh classrooms" disabled={busy || listLoading}

@@ -66,15 +66,15 @@ async function verifyDiagnosticJourney(page) {
   await page.getByRole("button", { name: "Build my study plan" }).click();
   const planner = page.getByRole("region", { name: "Adaptive study planner" });
   const weekday = new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
-  await planner.getByLabel(`${weekday} minutes`, { exact: true }).fill("45");
+  await planner.getByRole("spinbutton", { name: weekday, exact: true }).fill("45");
   const availabilitySaved = waitForWrite("/api/workspace", "PUT");
   await planner.getByRole("button", { name: "Save availability" }).click();
   await availabilitySaved;
-  await planner.getByRole("button", { name: "Preview my next seven days" }).click();
+  await planner.getByRole("button", { name: "Generate my plan" }).click();
   await planner.getByText("0% correct across 2 reviewed questions.", { exact: true }).first().waitFor();
   assert.deepEqual((await workspace()).tasks, []);
   const planSaved = waitForWrite("/api/workspace", "PUT");
-  await planner.getByRole("button", { name: "Apply proposed plan" }).click();
+  await planner.getByRole("button", { name: "Apply study plan" }).click();
   await planSaved;
   const today = new Date().toISOString().slice(0, 10);
   const todayTasks = (await workspace()).tasks.filter(({ scheduledFor }) => scheduledFor === today);
@@ -97,9 +97,9 @@ async function verifyDiagnosticJourney(page) {
   await taskReopened;
 
   await page.getByRole("button", { name: "Study calendar", exact: true }).click();
-  await page.getByRole("heading", { name: "Your study calendar" }).waitFor();
+  await page.getByRole("heading", { name: "Study calendar", level: 2, exact: true }).waitFor();
   const taskSaved = waitForWrite("/api/workspace", "PUT");
-  await page.getByRole("checkbox", { name: "Complete Practice Algebra" }).check();
+  await page.getByRole("checkbox", { name: `Complete: ${todayTasks[0].title}`, exact: true }).check();
   await taskSaved;
   assert.equal((await workspace()).tasks.find(({ id }) => id === todayTasks[0].id).done, true);
 
@@ -147,7 +147,7 @@ async function verifyDiagnosticJourney(page) {
   if (artifacts) await page.screenshot({ path: join(artifacts, "student-dashboard-with-progress-mobile.png"), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "Start focused practice" }).click();
-  assert.ok(await page.getByRole("button", { name: "Algebra", exact: true }).evaluate((button) => button.classList.contains("selected")));
+  assert.equal(await page.getByRole("combobox", { name: "Topic", exact: true }).inputValue(), "Algebra");
   await page.goto("/?view=agent");
   await page.getByRole("button", { name: /Explain my SAT diagnostic/ }).click();
   await page.getByText("I read your saved SAT progress. Approve the drafted task to add it to your plan.", { exact: true }).waitFor();
@@ -176,7 +176,7 @@ export async function runSatBrowserAcceptance({
   await verificationPage.getByRole("button",{name:"Continue to sign in"}).click();
   await verificationPage.getByLabel("Email address").fill(verificationEmail);
   await verificationPage.locator("#auth-password").fill(verificationPassword);
-  await verificationPage.getByRole("button",{name:"Sign in to your workspace"}).click();
+  await verificationPage.getByRole("button",{name:"Sign in",exact:true}).click();
   await verificationPage.getByRole("button",{name:"My Classrooms",exact:true}).waitFor();
   const openAccount = async (cookie, role="student") => {
     assert.match(cookie ?? "", /^sat_session_next=/);
@@ -207,7 +207,7 @@ export async function runSatBrowserAcceptance({
     await page.getByRole("heading", { name: "Welcome back" }).waitFor();
     await page.getByLabel("Email address").fill(email);
     await page.getByLabel("Password",{exact:true}).fill(password);
-    await page.getByRole("button", { name: "Sign in to your workspace" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.getByRole("button", { name: "My Classrooms", exact: true }).waitFor();
     return page;
   };
@@ -275,7 +275,7 @@ export async function runSatBrowserAcceptance({
     await onboarding.getByLabel("Email address").waitFor();
     await onboarding.getByRole("button",{name:"Back to sign in"}).click();
     await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
-    await onboarding.getByRole("button",{name:"Sign up",exact:true}).click();
+    await onboarding.getByRole("button",{name:"Create an account",exact:true}).click();
     await onboarding.getByRole("heading",{name:"Create your SAT Studio profile"}).waitFor();
     const roleOptions=onboarding.locator(".hybrid-auth-role-option");
     assert.equal(await roleOptions.count(),4);
@@ -283,11 +283,11 @@ export async function runSatBrowserAcceptance({
     assert.equal(await roleOptions.filter({hasText:"Learning center"}).isEnabled(),true);
     await roleOptions.filter({hasText:"Parent"}).click();
     await onboarding.getByRole("button",{name:"Continue"}).click();
-    await onboarding.getByRole("heading",{name:"Your parent profile"}).waitFor();
+    await onboarding.getByRole("heading",{name:"Set up your parent profile."}).waitFor();
     await onboarding.getByRole("button",{name:"Previous"}).click();
     await roleOptions.filter({hasText:"Learning center"}).click();
     await onboarding.getByRole("button",{name:"Continue"}).click();
-    await onboarding.getByRole("heading",{name:"Your learning center profile"}).waitFor();
+    await onboarding.getByRole("heading",{name:"Introduce your learning center."}).waitFor();
     await onboarding.getByRole("button",{name:"Previous"}).click();
     await roleOptions.filter({has:onboarding.getByText("Instructor",{exact:true})}).click();
     await onboarding.getByText(/instructor access request/i).first().waitFor();
@@ -295,10 +295,14 @@ export async function runSatBrowserAcceptance({
     await onboarding.getByLabel("Your name").fill("SAT Studio Demo Instructor");
     await onboarding.getByLabel("Email address").fill("presenter@example.test");
     await onboarding.getByRole("button",{name:"Continue"}).click();
+    await onboarding.getByRole("heading", { name: "Prepare your teaching workspace." }).waitFor();
+    await onboarding.locator(".platinum-auth-review").getByRole("checkbox").check();
+    await onboarding.getByRole("button", { name: "Continue", exact: true }).click();
     await onboarding.getByLabel("Confirm password").waitFor();
-    await onboarding.getByRole("button",{name:"Previous"}).click();
+    await onboarding.getByRole("button", { name: "Previous", exact: true }).click();
+    await onboarding.getByRole("button", { name: "Previous", exact: true }).click();
     await onboarding.getByLabel("Your name").waitFor();
-    await onboarding.getByRole("group",{name:"Account access"})
+    await onboarding.locator(".hybrid-auth-switch")
       .getByRole("button",{name:"Sign in",exact:true}).click();
     await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
 
@@ -1447,7 +1451,7 @@ export async function runSatBrowserAcceptance({
     }
     await student.getByLabel("Email address").fill(studentEmail);
     await student.getByLabel("Password",{exact:true}).fill(studentPassword);
-    await student.getByRole("button", { name: "Sign in to your workspace" }).click();
+    await student.getByRole("button", { name: "Sign in", exact: true }).click();
     await student.getByRole("button", { name: "Overview", exact: true }).waitFor();
     await openDigitalSatExams(student);
     await student.locator(".exam-active-header").waitFor();
@@ -1458,6 +1462,7 @@ export async function runSatBrowserAcceptance({
     // Student settings only expose profile fields. Leaving the focused exam
     // view must still preserve the active attempt and its server capability.
     await student.getByRole("button",{name:"Exit exam view"}).click();
+    await student.getByRole("button", { name: "Return to workspace", exact: true }).click();
     await openStudentSettings(student);
     const settings = student.locator("#workspace-main-content");
     await settings.getByRole("heading",{name:"Profile & Settings",exact:true}).waitFor();

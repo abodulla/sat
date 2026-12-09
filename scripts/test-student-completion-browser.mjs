@@ -253,8 +253,10 @@ export async function runStudentCompletionBrowser({
     const student = await open(studentCookie, "student");
     await navigate(student, "MY PROGRESS", "Calendar");
     await student
-      .getByRole("heading", { name: "Your study calendar", exact: true })
+      .getByRole("heading", { name: "Study calendar", level: 2, exact: true })
       .waitFor();
+    const dailyAgenda = student.getByRole("region", { name: "Daily agenda", exact: true });
+    await student.getByRole("button", { name: "Schedule task", exact: true }).click();
     const manualTitle = "Keep my manual algebra review";
     const completedTitle = "Completed personal reading review";
     for (const [title, minutes] of [
@@ -266,18 +268,18 @@ export async function runStudentCompletionBrowser({
         .getByRole("combobox", { name: "Topic", exact: true })
         .selectOption("Algebra");
       await student
-        .getByLabel("Estimated minutes", { exact: true })
+        .getByLabel("Minutes", { exact: true })
         .fill(minutes);
-      await student
-        .getByRole("button", { name: "Schedule task", exact: true })
+      await dailyAgenda
+        .getByRole("button", { name: "Schedule", exact: true })
         .click();
       await student
-        .getByRole("checkbox", { name: "Complete " + title, exact: true })
+        .getByRole("checkbox", { name: "Complete: " + title, exact: true })
         .waitFor();
     }
     await student
       .getByRole("checkbox", {
-        name: "Complete " + completedTitle,
+        name: "Complete: " + completedTitle,
         exact: true,
       })
       .check();
@@ -292,8 +294,8 @@ export async function runStudentCompletionBrowser({
     );
     assert.equal(preservedTasks.length, 2);
     await selectDay(student, dateKey(new Date(session.startsAt)));
-    const sessionCard = student
-      .locator(".study-date-detail article")
+    const sessionCard = dailyAgenda
+      .getByRole("article")
       .filter({ hasText: session.title });
     await sessionCard
       .getByRole("button", { name: "Open classroom", exact: true })
@@ -306,8 +308,8 @@ export async function runStudentCompletionBrowser({
       .waitFor();
     await navigate(student, "MY PROGRESS", "Calendar");
     await selectDay(student, dueOn);
-    const deadlineCard = student
-      .locator(".study-date-detail article")
+    const deadlineCard = dailyAgenda
+      .getByRole("article")
       .filter({ hasText: assignmentTitle });
     await deadlineCard
       .getByRole("button", { name: "Open assignment", exact: true })
@@ -335,7 +337,7 @@ export async function runStudentCompletionBrowser({
     );
     for (let index = 0; index < weekdays.length; index++)
       await planner
-        .getByLabel(weekdays[index] + " minutes", { exact: true })
+        .getByRole("spinbutton", { name: weekdays[index], exact: true })
         .fill(String(availability[index]));
     await planner
       .getByLabel("Target SAT date (optional)", { exact: true })
@@ -357,14 +359,13 @@ export async function runStudentCompletionBrowser({
       "Saving availability must not schedule tasks without approval.",
     );
     await planner
-      .getByRole("button", { name: "Preview my next seven days", exact: true })
+      .getByRole("button", { name: "Generate my plan", exact: true })
       .click();
     await planner
-      .getByRole("heading", { name: "Proposed study schedule", exact: true })
+      .getByRole("heading", { name: "Your personalized schedule", exact: true })
       .waitFor();
-    await planner
-      .getByText("Work on " + assignmentTitle, { exact: true })
-      .waitFor();
+    await planner.getByText("View complete weekly schedule", { exact: true }).click();
+    await planner.getByRole("cell", { name: "Work on " + assignmentTitle, exact: true }).waitFor();
     assert.deepEqual(
       (await api(studentCookie, "/api/workspace")).data.tasks,
       beforePlan.tasks,
@@ -372,7 +373,7 @@ export async function runStudentCompletionBrowser({
     );
     await screenshot(student, "student-planner-preview", true);
     await planner
-      .getByRole("button", { name: "Apply proposed plan", exact: true })
+      .getByRole("button", { name: "Apply study plan", exact: true })
       .click();
     const planned = await savedWorkspace(
       studentCookie,
@@ -412,15 +413,15 @@ export async function runStudentCompletionBrowser({
     for (let index = 0; index < weekdays.length; index++)
       assert.equal(
         await planner
-          .getByLabel(weekdays[index] + " minutes", { exact: true })
+          .getByRole("spinbutton", { name: weekdays[index], exact: true })
           .inputValue(),
         String(availability[index]),
       );
     await planner
-      .getByRole("button", { name: "Preview my next seven days", exact: true })
+      .getByRole("button", { name: "Generate my plan", exact: true })
       .click();
     const alreadyScheduled = planner.getByRole("button", {
-      name: "Plan already scheduled",
+      name: "No changes needed",
       exact: true,
     });
     await alreadyScheduled.waitFor();

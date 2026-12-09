@@ -93,7 +93,7 @@ function QuestionReader({
     {numeric ? <label className={`field ${styles.numeric}`}>
       <span>Your answer</span>
       <input type="text" maxLength={40} placeholder="Enter a number or fraction" disabled={checked}
-        value={checked && typeof selected === "string" ? selected : response}
+        value={checked ? typeof selected === "string" ? selected : "" : response}
         onChange={event => { setResponse(event.target.value); setError(""); }} />
       <small className={styles.muted}>Use an exact value, decimal, or fraction.</small>
     </label> : <div className={styles.optionList} role="group" aria-label="Answer choices">
@@ -166,6 +166,7 @@ export function BookmarksPanel({
   const [query, setQuery] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [attempts, setAttempts] = useState<Map<string, Attempt>>(() => new Map());
+  const [reviewVersion, setReviewVersion] = useState(0);
   const readerRef = useRef<HTMLElement>(null);
   const bookmarks = useMemo(() => data.bookmarks ?? [], [data.bookmarks]);
   const lists = useMemo(() => [...new Set(bookmarks.map(bookmark => bookmark.list))].sort((a, b) => a.localeCompare(b)), [bookmarks]);
@@ -293,7 +294,7 @@ export function BookmarksPanel({
               </button>;
             })}
           </div>
-          <div className={styles.sessionHead}><h3>Review progress</h3><button type="button" className="btn ghost small" disabled={!attempts.size} onClick={() => setAttempts(new Map())}>Reset</button></div>
+          <div className={styles.sessionHead}><h3>Review progress</h3><button type="button" className="btn ghost small" disabled={!attempts.size} onClick={() => { setAttempts(new Map()); setReviewVersion(previous => previous + 1); }}>Reset</button></div>
           <div className={styles.sessionGrid}>
             <div><strong>{answered}</strong><small>Checked</small></div>
             <div><strong>{correct}</strong><small>Correct</small></div>
@@ -310,7 +311,7 @@ export function BookmarksPanel({
             <strong style={{ fontSize: 13 }}>Question {activeIndex + 1} of {filtered.length}</strong>
             <button type="button" className="btn secondary small" aria-label="Next saved question" disabled={activeIndex >= filtered.length - 1} onClick={() => choose(filtered[activeIndex + 1].id, true)}>Next <ChevronRight size={17} aria-hidden="true" /></button>
           </div>
-          <QuestionReader key={active.id} bookmark={active} lists={lists} locked={locked} attempt={attempts.get(active.id)}
+          <QuestionReader key={active.id + ":" + reviewVersion} bookmark={active} lists={lists} locked={locked} attempt={attempts.get(active.id)}
             onAttempt={attempt => setAttempts(previous => { if (previous.has(active.id)) return previous; return new Map(previous).set(active.id, attempt); })}
             onRetry={() => setAttempts(previous => { const next = new Map(previous); next.delete(active.id); return next; })}
             onRemove={() => remove(active.id)} onMove={name => move(active.id, name)}

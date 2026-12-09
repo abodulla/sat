@@ -108,3 +108,319 @@
 @media(max-width: 560px) {
   .detail .detailHero :global(.student-classroom-hero__verified) { margin-left: 0; }
 }
+
+/* Student classroom interiors: shared components used to hard-code navy/lime.
+   Keep these rules inside the approved student classroom, not the instructor
+   workspace or the outer classroom directory. */
+.detail {
+  --classroom-danger: #a43b51;
+  --classroom-danger-bg: #fde9ee;
+}
+:global(.role-layout.role-student[data-workspace-theme="dark"]) .detail {
+  --classroom-danger: #ffb1bf;
+  --classroom-danger-bg: #472738;
+}
+.detail :global(.student-classroom-panel) {
+  background: var(--v2-surface);
+  border-color: var(--v2-border);
+  color: var(--v2-foreground);
+  min-width: 0;
+}
+.detail :global(.student-classroom-panel__head) h3,
+.detail :global(.student-classroom-assignment) h4 {
+  color: var(--v2-foreground);
+}
+.detail :global(.student-classroom-panel__head) p {
+  color: var(--v2-muted);
+}
+.detail :global(.student-classroom-assignment),
+.detail :global(.student-classroom-review),
+.detail :global(.student-classroom-progress-list) > div {
+  background: var(--v2-subtle);
+  border-color: var(--v2-border);
+  color: var(--v2-foreground);
+}
+.detail :global(.student-classroom-review__question) {
+  background: var(--v2-surface);
+  border-color: var(--v2-border);
+}
+.detail :global(.student-classroom-pill.is-closed) {
+  color: var(--classroom-danger);
+  background: var(--classroom-danger-bg);
+}
+.detail :global(.student-classroom-closed-note) {
+  color: var(--classroom-danger);
+}
+.detail :global(.student-classroom-filters) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.detail :global(.student-classroom-filters) button {
+  border: 1px solid var(--v2-border);
+  background: var(--v2-subtle);
+  color: var(--v2-muted);
+  border-radius: 8px;
+}
+.detail :global(.student-classroom-filters) button:global(.is-active) {
+  background: var(--v2-selection);
+  color: var(--v2-accent);
+  border-color: var(--v2-accent);
+}
+
+/* Icons and content surfaces inside each classroom tab. */
+.detail :is(:global(.classroom-attendance-icon), :global(.class-calendar-icon), :global(.class-announcements-symbol)) {
+  background: var(--v2-selection);
+  color: var(--v2-accent);
+  border: 1px solid var(--v2-border);
+}
+.detail :is(:global(.classroom-attendance-heading), :global(.class-calendar-heading), :global(.class-announcements-heading)) h3 {
+  color: var(--v2-foreground);
+}
+.detail :is(:global(.classroom-attendance-heading), :global(.class-calendar-heading), :global(.class-announcements-heading)) :global(.muted) {
+  color: var(--v2-muted);
+}
+
+/* Personal attendance summary and recorded history. */
+.detail :global(.classroom-attendance-personal) {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 9px;
+  margin: 12px 0;
+}
+.detail :global(.classroom-attendance-personal) > div {
+  min-width: 0;
+  background: var(--v2-subtle);
+  border: 1px solid var(--v2-border);
+  border-radius: 11px;
+  padding: 14px;
+  color: var(--v2-foreground);
+}
+.detail :global(.classroom-attendance-personal) strong {
+  font-size: 25px;
+  line-height: 1.2;
+  font-weight: 820;
+  font-variant-numeric: tabular-nums;
+  color: var(--v2-foreground);
+}
+.detail :global(.classroom-attendance-personal) span {
+  color: var(--v2-muted);
+}
+.detail :global(.classroom-attendance-personal) [data-status] > svg {
+  color: var(--v2-accent);
+}
+.detail :global(.classroom-attendance-personal) [data-status="present"] > svg {
+  color: var(--analytics-teal);
+}
+.detail :global(.classroom-attendance-personal) [data-status="late"] > svg {
+  color: var(--analytics-amber);
+}
+.detail :global(.classroom-attendance-personal) [data-status="absent"] > svg {
+  color: var(--classroom-danger);
+}
+.detail :global(.classroom-attendance-history) {
+  border-color: var(--v2-border);
+  background: var(--v2-surface);
+}
+.detail :global(.classroom-attendance-row) {
+  background: var(--v2-surface);
+  border-color: var(--v2-border);
+  color: var(--v2-foreground);
+}
+.detail :global(.classroom-attendance-row):nth-child(even) {
+  background: var(--v2-subtle);
+}
+.detail :global(.classroom-attendance-history) time {
+  color: var(--v2-foreground);
+}
+.detail :global(.classroom-attendance-status) {
+  background: var(--analytics-teal-bg);
+  color: var(--analytics-teal);
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-weight: 700;
+}
+.detail :global(.classroom-attendance-status.absent) {
+  background: var(--classroom-danger-bg);
+  color: var(--classroom-danger);
+}
+.detail :global(.classroom-attendance-status.late) {
+  background: var(--analytics-amber-bg);
+  color: var(--analytics-amber);
+}
+.detail :global(.classroom-attendance-status.excused) {
+  background: var(--v2-selection);
+  color: var(--v2-accent);
+}
+.detail :global(.classroom-attendance-empty) {
+  padding: 19px 14px;
+  border: 1px dashed var(--v2-border);
+  background: var(--v2-subtle);
+  color: var(--v2-muted);
+  border-radius: 10px;
+}
+.detail :global(.classroom-attendance-note) {
+  color: var(--v2-muted);
+}
+
+/* Shared class schedule: actual month cells, agenda, event cards and empty state. */
+.detail :is(:global(.class-calendar-month), :global(.class-calendar-agenda)) {
+  background: var(--v2-surface);
+  border-color: var(--v2-border);
+  color: var(--v2-foreground);
+}
+.detail :global(.class-calendar-month-heading) strong,
+.detail :global(.class-calendar-agenda-heading) h4 {
+  color: var(--v2-foreground);
+}
+.detail :global(.class-calendar-month-heading) span,
+.detail :global(.class-calendar-day-name) {
+  color: var(--v2-muted);
+}
+.detail :global(.class-calendar-arrow) {
+  background: var(--v2-subtle);
+  border-color: var(--v2-border);
+  color: var(--v2-foreground);
+}
+.detail :global(.class-calendar-day) {
+  color: var(--v2-foreground);
+}
+.detail :global(.class-calendar-day.outside) {
+  opacity: .72;
+  color: var(--v2-muted);
+}
+.detail :is(:global(.class-calendar-arrow), :global(.class-calendar-day)):hover {
+  background: var(--v2-selection);
+  color: var(--v2-accent);
+}
+.detail :global(.class-calendar-day.today) {
+  border-color: var(--v2-accent);
+}
+.detail :global(.class-calendar-day.selected) {
+  background: var(--v2-selection);
+  color: var(--v2-accent);
+  border-color: var(--v2-accent);
+  font-weight: 820;
+}
+.detail :global(.class-calendar-dot) {
+  background: var(--v2-accent);
+}
+.detail :global(.class-calendar-agenda-heading) {
+  border-color: var(--v2-border);
+}
+.detail :global(.class-calendar-agenda-heading) > span {
+  color: var(--v2-accent);
+}
+.detail :global(.class-calendar-item) {
+  background: var(--v2-subtle);
+  border-color: var(--v2-border);
+  border-left-color: var(--analytics-violet);
+  color: var(--v2-foreground);
+}
+.detail :global(.class-calendar-item.assignment) {
+  border-left-color: var(--analytics-teal);
+}
+.detail :global(.class-calendar-kind) {
+  color: var(--analytics-violet);
+}
+.detail :global(.class-calendar-item.assignment) :global(.class-calendar-kind) {
+  color: var(--analytics-teal);
+}
+.detail :global(.class-calendar-item) :is(time,p) {
+  color: var(--v2-muted);
+}
+.detail :global(.class-calendar-item) > strong {
+  color: var(--v2-foreground);
+}
+.detail :global(.class-calendar-empty) {
+  color: var(--v2-muted);
+  min-height: 170px;
+}
+.detail :global(.class-calendar-empty) > svg {
+  color: var(--v2-accent);
+}
+.detail :global(.class-calendar-empty) strong {
+  color: var(--v2-foreground);
+}
+
+/* Classroom announcement feed, including pinned posts and empty states. */
+.detail :global(.class-announcement) {
+  background: var(--v2-surface);
+  color: var(--v2-foreground);
+  border-color: var(--v2-border);
+}
+.detail :global(.class-announcement.is-pinned) {
+  background: var(--v2-selection);
+  border-color: var(--v2-border);
+  border-left: 3px solid var(--v2-accent);
+}
+.detail :global(.class-announcement) h4 {
+  color: var(--v2-foreground);
+}
+.detail :global(.class-announcement-meta),
+.detail :global(.class-announcement-text),
+.detail :global(.class-announcement-empty) {
+  color: var(--v2-muted);
+}
+.detail :global(.class-announcement-meta) :global(.class-announcement-pin),
+.detail :global(.class-announcement-empty) svg {
+  color: var(--v2-accent);
+}
+.detail :global(.class-announcement-empty) {
+  background: var(--v2-subtle);
+  border-color: var(--v2-border);
+  padding: 24px 15px;
+}
+.detail :global(.class-announcement-empty) strong {
+  color: var(--v2-foreground);
+}
+
+/* Private rubric results and resource downloads. */
+.detail :global(.classroom-rubric) h3,
+.detail :global(.classroom-rubric-item) strong {
+  color: var(--v2-foreground);
+}
+.detail :global(.classroom-rubric) h3 svg,
+.detail :global(.classroom-file-row) > svg {
+  color: var(--v2-accent);
+}
+.detail :global(.classroom-rubric-item) {
+  background: var(--v2-subtle);
+  border-color: var(--v2-border);
+  color: var(--v2-foreground);
+}
+.detail :global(.classroom-rubric-item) :global(.academy-row) span,
+.detail :global(.classroom-rubric-item) > p {
+  color: var(--v2-muted);
+}
+.detail :global(.classroom-rubric-criteria) > span {
+  background: var(--v2-selection);
+  color: var(--v2-accent);
+}
+.detail :global(.classroom-rubric-total) {
+  color: var(--analytics-teal);
+}
+.detail :global(.classroom-file-row) {
+  border-color: var(--v2-border);
+  color: var(--v2-foreground);
+}
+.detail :global(.classroom-file-meta) small,
+.detail :global(.classroom-empty) {
+  color: var(--v2-muted);
+}
+.detail :global(.classroom-error) {
+  background: var(--classroom-danger-bg);
+  color: var(--classroom-danger);
+  border-color: var(--v2-border);
+}
+.detail :is(:global(.class-calendar), :global(.classroom-attendance), :global(.classroom-rubric), :global(.class-announcements)) :is(button,input,select,textarea):focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 2px;
+}
+@media(max-width: 740px) {
+  .detail :global(.classroom-attendance-personal) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width: 500px) {
+  .detail :is(:global(.classroom-attendance-heading-left), :global(.class-calendar-heading-left), :global(.class-announcements-title)) { min-width: 0; }
+  .detail :global(.classroom-attendance-personal) > div { padding: 11px; }
+  .detail :global(.classroom-attendance-personal) strong { font-size: 22px; }
+}

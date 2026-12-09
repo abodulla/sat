@@ -547,7 +547,11 @@ export async function runSatBrowserAcceptance({
 
     // A student first requests to join; only the owner can approve them.
     await navigateToClassrooms(student);
-    await student.locator(".teaching-banner").getByRole("button", {name: "Join classroom"}).click();
+    const studentDirectoryHeader=student.locator("[data-student-classrooms-header]");
+    await studentDirectoryHeader.waitFor();
+    assert.equal(await student.locator(".teaching-banner").count(),0,"Student classrooms must not inherit the instructor's decorative banner.");
+    assert.equal(await studentDirectoryHeader.evaluate(node=>getComputedStyle(node).backgroundImage),"none","Student classroom directory header must not have a decorative background image.");
+    await studentDirectoryHeader.getByRole("button", {name: "Join classroom"}).click();
     await student.getByPlaceholder("A1B2C3D4E5").fill(joinCode);
     await student.getByRole("button", { name: "Request to join" }).click();
     await student.getByText("Awaiting approval").first().waitFor();
@@ -620,6 +624,12 @@ export async function runSatBrowserAcceptance({
     await enrolledRoomCard.getByRole("progressbar",{name:"Submission progress for "+roomName}).waitFor();
     await openRoom(student);
     await student.getByRole("region",{name:"Classroom submission progress"}).waitFor();
+    const studentRoomHeader=student.locator("[data-student-classroom-header]");
+    await studentRoomHeader.waitFor();
+    assert.equal(await student.locator(".student-room-masthead").count(),0,"Student classroom detail must not inherit the fixed navy masthead.");
+    assert.equal(await studentRoomHeader.evaluate(node=>getComputedStyle(node).backgroundImage),"none");
+    assert.equal(await studentRoomHeader.evaluate(node=>getComputedStyle(node).backgroundColor),
+      await studentRoomHeader.evaluate(node=>{const probe=document.createElement("span");probe.style.backgroundColor="var(--v2-surface)";node.appendChild(probe);const color=getComputedStyle(probe).backgroundColor;probe.remove();return color;}),"Classroom header must follow the active workspace surface color.");
     const classroomGroup=student.getByRole("button",{name:"MY CLASSROOM",exact:true});
     if(await classroomGroup.getAttribute("aria-expanded")==="false") await classroomGroup.click();
     await student.getByRole("button",{name:"Messages",exact:true}).click();

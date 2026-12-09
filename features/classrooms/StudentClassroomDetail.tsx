@@ -13,6 +13,7 @@ import { ClassroomCalendar } from "./ClassroomCalendar";
 import { ClassroomFiles } from "./ClassroomFiles";
 import { ClassroomRubrics } from "./ClassroomRubrics";
 import type { ActivitySummary, ClassroomSection, RoomDetail, StudentSubmission } from "./types";
+import styles from "./StudentClassrooms.module.css";
 
 type Tab = "assignments" | "updates" | "calendar" | "resources" | "progress";
 type Props = {
@@ -57,13 +58,22 @@ export function StudentClassroomDetail({
   const [tab, setTab] = useState<Tab>("assignments");
   const [status, setStatus] = useState<Status>("all");
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"deadline" | "newest">("deadline");
+  const [refreshing, setRefreshing] = useState(false);
   const submissions = useMemo(() =>
     new Map(room.submissions.map(item => [item.assignmentId, item])), [room.submissions]);
   const completed = room.assignments.filter(item => submissions.has(item.id)).length;
   const open = room.assignments.filter(item =>
     !submissions.has(item.id) && !hasExpired(item.dueAt));
-  const next = [...open].filter(item=>item.dueAt)
-    .sort((a,b)=>Date.parse(a.dueAt??"")-Date.parse(b.dueAt??""))[0];
+  const closed = room.assignments.length - completed - open.length;
+  const percent = room.assignments.length ? Math.round(100 * completed / room.assignments.length) : 0;
+  const next = [...open].sort((a,b) => {
+    const deadline = (value:string|null) => {
+      const time = Date.parse(value ?? "");
+      return Number.isFinite(time) ? time : Number.POSITIVE_INFINITY;
+    };
+    return deadline(a.dueAt) - deadline(b.dueAt) || a.createdAt.localeCompare(b.createdAt);
+  })[0];
   const filtered = room.assignments.filter(item=>{
     const submitted = submissions.has(item.id);
     const expired = hasExpired(item.dueAt);
@@ -72,11 +82,21 @@ export function StudentClassroomDetail({
     if(status==="closed" && (submitted || !expired))return false;
     return [item.title,item.description,item.kind,item.section].join(" ")
       .toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+  }).sort((a,b) => {
+    if (sort === "newest") return b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
+    const rank = (item:ActivitySummary) => submissions.has(item.id) ? 2 : hasExpired(item.dueAt) ? 1 : 0;
+    const deadline = (item:ActivitySummary) => {
+      const time = Date.parse(item.dueAt ?? "");
+      return Number.isFinite(time) ? time : Number.POSITIVE_INFINITY;
+    };
+    return rank(a) - rank(b) || deadline(a) - deadline(b) || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
   });
 
   useEffect(()=>{
     if (focusAssignmentId) {
       setTab("assignments");
+      setStatus("all");
+      setQuery("");
       const submission=room.submissions.find(item=>item.assignmentId===focusAssignmentId);
       if(submission)onReview(submission);
       const frame=requestAnimationFrame(()=>
@@ -84,7 +104,8 @@ export function StudentClassroomDetail({
           ?.scrollIntoView({block:"center",behavior:"smooth"}));
       return()=>cancelAnimationFrame(frame);
     }
-    if(focusSection==="calendar")setTab("calendar");
+    if(focusSection==="activities")setTab("assignments");
+    else if(focusSection==="calendar")setTab("calendar");
     else if(focusSection==="resources")setTab("resources");
     else if(focusSection==="feedback"||focusSection==="analytics")setTab("progress");
   },[room.id,focusAssignmentId,focusSection]);
@@ -100,22 +121,26 @@ export function StudentClassroomDetail({
     if(target!=="assignments")onReview(null);
   }
   async function refresh(){
+    if (refreshing || busy) return;
+    setRefreshing(true);
     try{await onRefresh();onToast("Classroom is up to date.");}
     catch(error){onToast(error instanceof Error?error.message:"Could not refresh classroom.",true);}
+    finally{setRefreshing(false);}
   }
 
-  return <div className="student-classroom-detail">
+  return <div className={`student-classroom-detail student-analytics ${styles.detail}`}>
     <div className="student-classroom-backline">
       <button type="button" className="btn ghost" onClick={onBack}>
         <ChevronLeft size={16}/> All classrooms
       </button>
-      <button type="button" className="btn secondary" disabled={busy}
-        onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh</button>
+      <button type="button" className="btn secondary" disabled={busy || refreshing}
+        onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/> {refreshing ? "Refreshing…" : "Refresh"}</button>
     </div>
     <header className="student-classroom-hero room-masthead student-room-masthead"><div>
       <span className="teaching-kicker"><GraduationCap size={16}/> Student classroom</span>
       <h2>{room.name}</h2>
       {room.description && <p>{room.description}</p>}
+      {room.center && <p>Managed by {room.center.name}</p>}
       <div className="student-classroom-hero__teacher">
         <span className="student-classroom-hero__avatar" aria-hidden="true">
           {room.teacherName.slice(0,2).toUpperCase()}
@@ -132,17 +157,46 @@ export function StudentClassroomDetail({
           <div key={label}><span className="class-stat-icon"><Icon size={20}/></span><div><span>{label}</span><strong>{value}</strong></div></div>)}
     </div>
 
-    {next && <section className="student-classroom-next" aria-label="Next assignment">
-      <div>
-        <span className="hybrid-classroom-eyebrow"><Clock3 size={14}/> NEXT DEADLINE</span>
-        <strong>{next.title}</strong>
-        <p>{dueLabel(next.dueAt)} · {next.count} questions · {next.durationMinutes} min</p>
-      </div>
-      <button type="button" className="btn primary" disabled={busy}
-        onClick={()=>onStart(next)}><Play size={16}/> Start assignment</button>
-    </section>}
+    <div className={styles.detailOverview}>
+      <section className={styles.detailCard} aria-label="Classroom submission progress">
+        <h3>Your classroom progress</h3>
+        <div className={styles.ringLayout}>
+          <svg viewBox="0 0 144 144" role="img" aria-label={completed + " of " + room.assignments.length + " published activities submitted"}>
+            <circle cx="72" cy="72" r="57" fill="none" stroke="var(--v2-border)" strokeWidth="12" />
+            {percent > 0 && <circle key={completed + ":" + room.assignments.length} cx="72" cy="72" r="57"
+              fill="none" stroke="var(--v2-accent)" strokeWidth="12" strokeLinecap="round" pathLength="100"
+              strokeDasharray={percent + " 100"} className="sat-chart-arc" transform="rotate(-90 72 72)" />}
+            <text x="72" y="70" fontSize="25" fontWeight="800" textAnchor="middle" fill="var(--v2-foreground)">{room.assignments.length ? percent + "%" : "—"}</text>
+            <text x="72" y="88" fontSize="10" textAnchor="middle" fill="var(--v2-muted)">Submitted</text>
+          </svg>
+          <div className={styles.ringMetrics}>
+            <div><span>Submitted</span><strong>{completed}</strong></div>
+            <div><span>Available to start</span><strong>{open.length}</strong></div>
+            <div><span>Past deadline</span><strong>{closed}</strong></div>
+          </div>
+        </div>
+        <p className={styles.muted}>Based on your own submissions, not an SAT score or class ranking.</p>
+        <button type="button" className="btn secondary small" onClick={()=>selectTab("progress")}>View grades & progress <ArrowRight size={15} aria-hidden="true" /></button>
+      </section>
+      <section className={styles.detailCard} aria-label="Next assignment">
+        <h3>{next?.dueAt ? "Next assignment deadline" : "Your next activity"}</h3>
+        {next ? <>
+          <span className={styles.nextTitle}>{next.title}</span>
+          <p className={styles.nextMeta}>{dueLabel(next.dueAt)} · {next.count} questions · {next.durationMinutes} min</p>
+          <p className={styles.muted}>{next.description || "SAT practice assigned by your instructor."}</p>
+          <div className={styles.nextActions}>
+            <button type="button" className="btn primary" disabled={busy || refreshing} onClick={()=>onStart(next)}><Play size={16} aria-hidden="true" /> Start assignment</button>
+            <button type="button" className="btn secondary" onClick={()=>{selectTab("assignments");setStatus("open");setQuery("");}}>View to-do list</button>
+          </div>
+        </> : <>
+          <strong className={styles.nextTitle}>{room.assignments.length ? "No available assignments" : "No assignments published yet"}</strong>
+          <p className={styles.muted}>{closed > 0 ? "Some unsubmitted assignments have passed their deadlines. Contact your instructor for help." : "Check announcements or your class calendar for updates."}</p>
+          <button type="button" className="btn secondary small" onClick={()=>selectTab("calendar")}>Class calendar <ArrowRight size={14} aria-hidden="true" /></button>
+        </>}
+      </section>
+    </div>
 
-    <nav className="student-classroom-tabs" aria-label="Student classroom sections">
+    <nav className={`student-classroom-tabs ${styles.tabBar}`} aria-label="Student classroom sections">
       {TABS.map(item=>{
         const Icon=item.icon;
         return <button type="button" key={item.id} onClick={()=>selectTab(item.id)}
@@ -150,6 +204,8 @@ export function StudentClassroomDetail({
           className={tab===item.id?"is-active":""}>
           <Icon size={17} aria-hidden="true"/>{item.label}
           {item.id==="assignments"&&open.length>0&&<small>{open.length}</small>}
+          {item.id==="updates"&&room.announcements.length>0&&<small>{room.announcements.length}</small>}
+          {item.id==="resources"&&(room.files?.length??0)>0&&<small>{room.files!.length}</small>}
         </button>;
       })}
     </nav>
@@ -169,8 +225,9 @@ export function StudentClassroomDetail({
       <div className="student-classroom-filters" role="group" aria-label="Filter your assignments">
         {([["all","All"],["open","To do"],["submitted","Submitted"],["closed","Past deadline"]] as const)
           .map(([value,label])=><button key={value} type="button" aria-pressed={status===value}
-            className={status===value?"is-active":""} onClick={()=>setStatus(value)}>{label}</button>)}
+            className={status===value?"is-active":""} onClick={()=>setStatus(value)}>{label} · {value==="all"?room.assignments.length:value==="open"?open.length:value==="submitted"?completed:closed}</button>)}
       </div>
+      <div className={styles.toolbar}><span className={styles.muted}>{filtered.length} of {room.assignments.length} activities</span><label className={styles.sort}>Sort by<select value={sort} onChange={event=>setSort(event.target.value as "deadline" | "newest")}><option value="deadline">To do & deadlines first</option><option value="newest">Newest published</option></select></label></div>
       {filtered.length ? <div className="student-classroom-assignment-grid">
         {filtered.map(activity=>{
           const submission=submissions.get(activity.id);
@@ -223,9 +280,10 @@ export function StudentClassroomDetail({
           <span className={item.isCorrect?"student-classroom-pill is-done":"student-classroom-pill is-open"}>
             {item.isCorrect?"Correct":"Review"} · {item.category}
           </span>
+          {item.passage && <div className={styles.reviewPassage}>{item.passage}</div>}
           <h4>{item.prompt}</h4>
-          <p>Your answer: {item.selected===-1?"Unanswered":item.options[item.selected]??"Unanswered"}</p>
-          <p>Correct answer: {item.options[item.correct]??"Not available"}</p>
+          <p>Your answer: {item.answerType==="numeric" ? item.numericResponse?.trim() || "Unanswered" : item.selected===-1?"Unanswered":item.options[item.selected]??"Unanswered"}</p>
+          <p>Correct answer: {item.answerType==="numeric" ? item.numericAnswer ?? "Not available" : item.options[item.correct]??"Not available"}</p>
           <p className="student-classroom-review__explanation">{item.explanation}</p>
         </article>)}
         {review.teacherFeedback&&<div className="student-classroom-review__feedback">

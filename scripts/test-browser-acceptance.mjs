@@ -630,6 +630,71 @@ export async function runSatBrowserAcceptance({
     assert.equal(await studentRoomHeader.evaluate(node=>getComputedStyle(node).backgroundImage),"none");
     assert.equal(await studentRoomHeader.evaluate(node=>getComputedStyle(node).backgroundColor),
       await studentRoomHeader.evaluate(node=>{const probe=document.createElement("span");probe.style.backgroundColor="var(--v2-surface)";node.appendChild(probe);const color=getComputedStyle(probe).backgroundColor;probe.remove();return color;}),"Classroom header must follow the active workspace surface color.");
+    // Test the inside of an enrolled classroom, not just its directory or header.
+    const innerNav=student.getByRole("navigation",{name:"Student classroom sections"});
+    const assertThemeColor=async(locator,property,token,label)=>{
+      await locator.waitFor();
+      const colors=await locator.evaluate((node,{property,token})=>{
+        const probe=document.createElement("span");
+        probe.style.setProperty(property,"var("+token+")");
+        node.appendChild(probe);
+        const actual=getComputedStyle(node).getPropertyValue(property);
+        const expected=getComputedStyle(probe).getPropertyValue(property);
+        probe.remove();
+        return {actual,expected};
+      },{property,token});
+      assert.equal(colors.actual,colors.expected,label);
+    };
+    await innerNav.getByRole("button",{name:"My progress",exact:true}).click();
+    await student.getByText("No attendance recorded yet.",{exact:false}).waitFor();
+    assert.equal(await student.locator(".classroom-attendance-personal").count(),0,
+      "An empty attendance register must not display four zero-count cards.");
+    // Record one real mark through the instructor API in this isolated test room.
+    await teacher.evaluate(async({roomName,studentName})=>{
+      const list=await fetch("/api/classrooms",{cache:"no-store",headers:{"X-SAT-Request":"1"}});
+      if(!list.ok)throw Error("Cannot load classroom fixture.");
+      const index=await list.json();
+      const owned=index.classrooms.find(item=>item.name===roomName&&item.role==="teacher");
+      if(!owned)throw Error("Classroom fixture missing.");
+      const detail=await fetch("/api/classrooms/"+owned.id,{cache:"no-store",headers:{"X-SAT-Request":"1"}});
+      if(!detail.ok)throw Error("Cannot load enrolled student fixture.");
+      const room=(await detail.json()).room;
+      const member=room.members.find(item=>item.name===studentName);
+      if(!member)throw Error("Approved student fixture missing.");
+      const date=new Date().toISOString().slice(0,10);
+      const response=await fetch("/api/classrooms/"+owned.id+"/attendance",{
+        method:"POST",credentials:"same-origin",
+        headers:{"X-SAT-Request":"1","Content-Type":"application/json"},
+        body:JSON.stringify({studentId:member.id,date,status:"present",note:""}),
+      });
+      if(!response.ok)throw Error("Could not record fixture attendance: "+await response.text());
+    },{roomName,studentName});
+    await student.getByRole("button",{name:"Refresh",exact:true}).click();
+    const attendanceCard=student.locator('.classroom-attendance-personal > [data-status="present"]');
+    await attendanceCard.waitFor();
+    assert.equal(await attendanceCard.locator("strong").innerText(),"1");
+    const studentShell=student.locator(".role-layout.role-student[data-workspace-theme]");
+    const originalTheme=await studentShell.getAttribute("data-workspace-theme");
+    for(const theme of ["light","dark"]){
+      if(await studentShell.getAttribute("data-workspace-theme")!==theme)
+        await student.getByRole("button",{name:"Switch to "+theme+" mode",exact:true}).click();
+      await student.locator('.role-layout.role-student[data-workspace-theme="'+theme+'"]').waitFor();
+      await innerNav.getByRole("button",{name:"My progress",exact:true}).click();
+      await assertThemeColor(attendanceCard,"background-color","--v2-subtle",theme+": attendance metric surface");
+      await assertThemeColor(attendanceCard.locator("strong"),"color","--v2-foreground",theme+": attendance metric count");
+      await assertThemeColor(attendanceCard.locator("span"),"color","--v2-muted",theme+": attendance metric label");
+      await assertThemeColor(student.locator(".classroom-attendance-history .classroom-attendance-row").first(),"background-color","--v2-surface",theme+": attendance history");
+      await innerNav.getByRole("button",{name:"Class calendar",exact:true}).click();
+      await assertThemeColor(student.locator(".class-calendar-month"),"background-color","--v2-surface",theme+": class calendar month");
+      await assertThemeColor(student.locator(".class-calendar-agenda"),"background-color","--v2-surface",theme+": calendar agenda");
+      await innerNav.getByRole("button",{name:"Announcements",exact:true}).click();
+      await assertThemeColor(student.locator(".class-announcements-symbol"),"background-color","--v2-selection",theme+": announcement icon");
+      await innerNav.getByRole("button",{name:"Resources",exact:true}).click();
+      await student.locator(".classroom-files").waitFor();
+    }
+    if(originalTheme&&await studentShell.getAttribute("data-workspace-theme")!==originalTheme)
+      await student.getByRole("button",{name:"Switch to "+originalTheme+" mode",exact:true}).click();
+    await innerNav.getByRole("button",{name:"Assignments",exact:true}).click();
     const classroomGroup=student.getByRole("button",{name:"MY CLASSROOM",exact:true});
     if(await classroomGroup.getAttribute("aria-expanded")==="false") await classroomGroup.click();
     await student.getByRole("button",{name:"Messages",exact:true}).click();

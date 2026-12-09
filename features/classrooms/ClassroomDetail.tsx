@@ -107,6 +107,7 @@ export function ClassroomDetail(props: Props) {
   const back = () => {
     setRoom(null);
     setReview(null);
+    if (room.role === "student") void props.syncList();
   };
   if (room.role === "student")
     return (

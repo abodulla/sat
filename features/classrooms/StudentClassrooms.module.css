@@ -1,5 +1,14 @@
 /* Student-only classroom surfaces; use the workspace's light/dark tokens. */
-.root, .detail { min-width: 0; }
+.root, .detail {
+  min-width: 0;
+  --class-surface: var(--v2-surface);
+  --class-ink: var(--v2-foreground);
+  --class-muted: var(--v2-muted);
+  --class-line: var(--v2-border);
+  --class-soft: var(--v2-subtle);
+  --class-selected: var(--v2-selection);
+  --class-accent: var(--v2-accent);
+}
 .root .header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 4px 0; background: transparent; border: 0; box-shadow: none; min-height: 0; border-radius: 0; color: var(--v2-foreground); }
 .root .header::before, .root .header::after { display: none; }
 .header h2 { font-size: clamp(27px, 3vw, 38px); font-weight: 840; letter-spacing: -.045em; line-height: 1.2; margin: 0; color: var(--v2-foreground); }
@@ -86,3 +95,16 @@
 .detail .detailHero :global(.student-classroom-hero__verified) { background: var(--analytics-teal-bg); color: var(--analytics-teal); }
 .root .header :is(button,input):focus-visible { outline-color: var(--v2-accent); }
 .root .roomCard { grid-template-rows: auto auto auto; }
+.detailEyebrow { display: inline-flex; align-items: center; gap: 7px; color: var(--v2-muted); font-size: 12px; font-weight: 700; }
+.detail .detailHero { background-image: none; }
+.detail .detailHero > div { max-width: none; }
+.detail .detailHero :global(.student-classroom-hero__teacher) { border-top-color: var(--v2-border); margin-top: 15px; padding-top: 13px; }
+.detail .detailHero :global(.student-classroom-hero__teacher) > div span { color: var(--v2-muted); }
+.detail .detailHero :global(.student-classroom-hero__verified) { border: 1px solid var(--v2-border); border-radius: 8px; }
+.detail .tabBar button small { background: var(--v2-selection); color: var(--v2-accent); }
+.detail :global(.student-classroom-pill.is-done) { background: var(--analytics-teal-bg); color: var(--analytics-teal); border-color: transparent; }
+.detail :global(.student-classroom-pill.is-open), .detail :global(.student-classroom-pill.is-closed) { background: var(--analytics-amber-bg); color: var(--analytics-amber); border-color: transparent; }
+.detail :global(.student-classroom-closed-note) { color: var(--analytics-amber); }
+@media(max-width: 560px) {
+  .detail .detailHero :global(.student-classroom-hero__verified) { margin-left: 0; }
+}

@@ -6,8 +6,19 @@
   font-display: swap;
 }
 
-/* Shared teaching surfaces and the student's classroom pages. */
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"]) {
+/* Instructor-specific shell palette. Student classrooms inherit the normal student workspace. */
+.role-layout.role-student {
+  --teaching-serif: inherit;
+  --teaching-orange: var(--v2-accent);
+  --teaching-orange-soft: var(--v2-selection);
+  --teaching-green: #1d634f;
+  --teaching-green-soft: #e5f2ec;
+}
+.role-layout.role-student[data-workspace-theme="dark"] {
+  --teaching-green: #b0e2cd;
+  --teaching-green-soft: #203e37;
+}
+.role-layout.role-instructor {
   --teaching-serif: "Baskervville", Georgia, serif;
   --v2-background: #f6f6f2;
   --v2-surface: #fff;
@@ -23,10 +34,7 @@
   --teaching-green: #1d634f;
   --teaching-green-soft: #e5f2ec;
 }
-.role-layout:is(
-    .role-instructor,
-    .role-student[data-page="classrooms"]
-  )[data-workspace-theme="dark"] {
+.role-layout.role-instructor[data-workspace-theme="dark"] {
   --v2-background: #101a24;
   --v2-surface: #192633;
   --v2-subtle: #202f3d;
@@ -40,13 +48,13 @@
   --teaching-green: #b0e2cd;
   --teaching-green-soft: #203e37;
 }
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+.role-layout.role-instructor
   .content {
   width: 100%;
   max-width: 1440px;
   min-width: 0;
 }
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+.role-layout.role-instructor
   .content
   .btn.primary {
   background: #244662;
@@ -54,12 +62,12 @@
   color: white;
   box-shadow: none;
 }
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+.role-layout.role-instructor
   .content
   .btn.primary:hover {
   background: #17364d;
 }
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+.role-layout.role-instructor
   .hybrid-brand__mark {
   background: #172b40;
   color: #ffb782;
@@ -69,29 +77,29 @@
     serif;
   border-radius: 9px;
 }
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+.role-layout.role-instructor
   .hybrid-brand__wordmark
   strong {
   font-size: 19px;
   letter-spacing: -0.8px;
 }
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+.role-layout.role-instructor
   .sidebar
   .nav-btn.active {
   background: var(--v2-selection);
   color: var(--v2-foreground);
   box-shadow: inset 3px 0 #de8853;
 }
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+.role-layout.role-instructor
   .hybrid-workspace-card__avatar,
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+.role-layout.role-instructor
   .topbar
   .hybrid-topbar-avatar {
   border-radius: 50%;
   background: var(--teaching-orange-soft);
   color: var(--teaching-orange);
 }
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+.role-layout.role-instructor
   .topbar
   .hybrid-topbar-title
   > div {
@@ -99,7 +107,7 @@
   align-items: center;
   gap: 10px;
 }
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+.role-layout.role-instructor
   .hybrid-topbar-title
   p {
   order: -1;
@@ -108,14 +116,14 @@
   align-items: center;
   gap: 10px;
 }
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+.role-layout.role-instructor
   .hybrid-topbar-title
   p::after {
   content: "/";
   color: var(--v2-muted);
   opacity: 0.7;
 }
-.role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+.role-layout.role-instructor
   .content
   :is(button, a, select, input, textarea):focus-visible {
   outline: 3px solid var(--v2-accent);
@@ -798,7 +806,7 @@
   min-width: 0;
 }
 @media (max-width: 900px) {
-  .role-layout:is(.role-instructor, .role-student[data-page="classrooms"])
+  .role-layout.role-instructor
     .hybrid-topbar-title
     p {
     display: none;
@@ -908,7 +916,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .role-layout:is(.role-instructor, .role-student[data-page="classrooms"]) * {
+  .role-layout.role-instructor * {
     scroll-behavior: auto;
   }
 }

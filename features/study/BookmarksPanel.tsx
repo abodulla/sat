@@ -1,266 +1,322 @@
 "use client";
 
-import { useState } from "react";
-import { BookmarkCheck, BookOpen, MessageCircle, Trash2 } from "lucide-react";
-import { Empty, SectionHeading } from "@/components/ui/StudioUI";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowRight, BookmarkCheck, BookOpen, CheckCircle2, ChevronLeft, ChevronRight,
+  CircleHelp, Eye, FolderOpen, Layers, MessageCircle, RotateCcw, Search, Trash2,
+} from "lucide-react";
 import type { Bookmark } from "@/lib/domain/types";
+import { MAX_BOOKMARK_BYTES, MAX_BOOKMARKS } from "@/lib/domain/study";
+import {
+  filterSavedQuestions, gradeSavedRetry, savedOutcome,
+  type SavedOutcome, type SavedSort,
+} from "@/lib/domain/saved-questions";
 import type { StudyPanelProps } from "./useStudyCalendar";
+import styles from "./BookmarksPanel.module.css";
 
-type BookmarksProps = StudyPanelProps & { onTutor?: (id: string) => void };
+type BookmarksProps = StudyPanelProps & {
+  onTutor?: (id: string) => void;
+  onOpenPractice?: () => void;
+  onOpenBank?: () => void;
+  cloudConflict?: string | null;
+};
+type Attempt = { response: number | string | null; result: "correct" | "incorrect" | "revealed" };
+const outcomeLabels: Record<SavedOutcome, string> = {
+  correct: "Previously correct", incorrect: "Previously incorrect", skipped: "Previously skipped",
+};
+const sectionLabel = (section: string) => section === "rw" ? "Reading & Writing" : "Math";
+const letter = (index: number) => String.fromCharCode(65 + index);
+const savedDate = (date: string) => new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+const selectValue = (value: string | null) => value === null ? "" : "value:" + value;
+const selectFilter = (value: string) => value.startsWith("value:") ? value.slice(6) : null;
 
-function SavedQuestion({
-  bookmark,
-  onRemove,
-  onMove,
-  onFocus,
-  onTutor,
+function QuestionReader({
+  bookmark, lists, attempt, locked, onAttempt, onRetry, onRemove, onMove, onFocus, onTutor,
 }: {
   bookmark: Bookmark;
+  lists: string[];
+  attempt?: Attempt;
+  locked: boolean;
+  onAttempt: (attempt: Attempt) => void;
+  onRetry: () => void;
   onRemove: () => void;
-  onMove: (list: string) => void;
+  onMove: (list: string) => boolean;
   onFocus: () => void;
   onTutor?: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const [list, setList] = useState(bookmark.list);
   const question = bookmark.question;
-  return (
-    <article className="card study-bookmark-card">
-      <div className="study-bookmark-heading">
-        <div className="study-bookmark-tags">
-          <span className="tag">
-            {question.section === "rw" ? "READING & WRITING" : "MATH"}
+  const numeric = question.answerType === "numeric";
+  const [selection, setSelection] = useState<number | null>(null);
+  const [response, setResponse] = useState("");
+  const [listName, setListName] = useState(bookmark.list);
+  const [error, setError] = useState("");
+  const selected = attempt ? attempt.response : numeric ? response : selection;
+  const checked = Boolean(attempt);
+  const correctAnswer = numeric ? question.numericAnswer : letter(question.correct) + ". " + question.options[question.correct];
+  const originalAnswer = numeric ? question.numericResponse?.trim() || "Unanswered" : question.selected < 0 ? "Unanswered" : letter(question.selected) + ". " + question.options[question.selected];
+
+  useEffect(() => setListName(bookmark.list), [bookmark.list]);
+
+  function checkAnswer() {
+    if (checked) return;
+    const result = gradeSavedRetry(question, numeric ? response : selection);
+    if (result === null) {
+      setError(numeric ? "Enter a valid number, decimal, or fraction." : "Choose an answer first.");
+      return;
+    }
+    setError("");
+    onAttempt({ response: numeric ? response : selection, result: result ? "correct" : "incorrect" });
+  }
+
+  function resetAnswer() {
+    setSelection(null);
+    setResponse("");
+    setError("");
+    onRetry();
+  }
+
+  return <div className={styles.questionBody}>
+    <div className={styles.questionTop}>
+      <div>
+        <div className={styles.chips}>
+          <span className={styles.chip} data-tone={question.section}>{sectionLabel(question.section)}</span>
+          <span className={styles.chip}>{question.category}</span>
+          <span className={styles.chip}>{numeric ? "Numeric response" : "Multiple choice"}</span>
+        </div>
+        <p className={styles.muted}>Saved {savedDate(bookmark.savedAt)} · {bookmark.list}</p>
+      </div>
+      <span className={styles.chip} data-tone={savedOutcome(question)}>{outcomeLabels[savedOutcome(question)]}</span>
+    </div>
+    {question.passage && <div className={styles.passage} aria-label="Reading passage">{question.passage}</div>}
+    <h3 className={styles.prompt}>{question.prompt}</h3>
+
+    {numeric ? <label className={`field ${styles.numeric}`}>
+      <span>Your answer</span>
+      <input type="text" maxLength={40} placeholder="Enter a number or fraction" disabled={checked}
+        value={checked && typeof selected === "string" ? selected : response}
+        onChange={event => { setResponse(event.target.value); setError(""); }} />
+      <small className={styles.muted}>Use an exact value, decimal, or fraction.</small>
+    </label> : <div className={styles.optionList} role="group" aria-label="Answer choices">
+      {question.options.map((option, index) => {
+        const correct = checked && index === question.correct;
+        const incorrect = checked && attempt?.result === "incorrect" && attempt.response === index;
+        return <button type="button" key={index} disabled={checked}
+          className={styles.option} data-selected={!checked && selection === index}
+          data-result={correct ? "correct" : incorrect ? "incorrect" : undefined}
+          aria-pressed={selected === index} onClick={() => { setSelection(index); setError(""); }}>
+          <span className={styles.letter}>{letter(index)}</span>
+          <span className={styles.optionText}>{option}
+            {correct && <span className={styles.optionMeta} data-tone="correct"><CheckCircle2 size={14} aria-hidden="true" /> Correct answer</span>}
+            {incorrect && <span className={styles.optionMeta} data-tone="incorrect">Your retry answer</span>}
           </span>
-          <span className="pill">{question.category}</span>
-        </div>
-        <button
-          className="text-btn danger"
-          aria-label={`Remove bookmark: ${question.prompt}`}
-          onClick={onRemove}
-        >
-          <Trash2 size={17} />
-        </button>
+        </button>;
+      })}
+    </div>}
+    {error && <p role="alert" className="notice">{error}</p>}
+    {!attempt ? <div className={styles.actions}>
+      <button type="button" className="btn secondary" onClick={() => { setError(""); onAttempt({ response: null, result: "revealed" }); }}><Eye size={16} aria-hidden="true" /> Show answer and explanation</button>
+      <button type="button" className="btn primary" disabled={numeric ? !response.trim() : selection === null} onClick={checkAnswer}>Check answer <ArrowRight size={16} aria-hidden="true" /></button>
+    </div> : <>
+      <section className={styles.result} data-tone={attempt.result} aria-live="polite">
+        <h4>{attempt.result === "correct" ? <CheckCircle2 size={19} aria-hidden="true" /> : <CircleHelp size={19} aria-hidden="true" />}
+          {attempt.result === "correct" ? "Correct!" : attempt.result === "incorrect" ? "Not quite — review the explanation" : "Answer revealed"}
+        </h4>
+        <p className={styles.answerText}><strong>Correct answer:</strong> {correctAnswer}</p>
+        <p className={styles.answerText}>{question.explanation}</p>
+        <details className={styles.original}>
+          <summary>View original answer from your completed session</summary>
+          <p>Your original response: {originalAnswer}</p>
+          <p>{outcomeLabels[savedOutcome(question)]}</p>
+        </details>
+      </section>
+      <div className={styles.actions}>
+        <button type="button" className="btn secondary small" onClick={resetAnswer}><RotateCcw size={15} aria-hidden="true" /> Try again</button>
+        <button type="button" className="btn ghost small" onClick={onFocus}><BookOpen size={15} aria-hidden="true" /> Practice topic</button>
+        {onTutor && <button type="button" className="btn ghost small" onClick={onTutor}><MessageCircle size={15} aria-hidden="true" /> Ask tutor</button>}
       </div>
-      {question.passage && <div className="passage">{question.passage}</div>}
-      <h3>{question.prompt}</h3>
-      <p className="muted study-saved-date">
-        Saved{" "}
-        {new Date(bookmark.savedAt).toLocaleDateString(undefined, {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        })}{" "}
-        ·{" "}
-        {question.isCorrect
-          ? "Answered correctly"
-          : (question.answerType === "numeric" ? !question.numericResponse : question.selected === -1)
-            ? "Previously skipped"
-            : "Needs another look"}
-      </p>
-      <button
-        className="btn secondary small"
-        aria-expanded={expanded}
-        onClick={() => setExpanded((previous) => !previous)}
-      >
-        {expanded
-          ? "Hide answer and explanation"
-          : "Show answer and explanation"}
-      </button>
-      {expanded && (
-        <div className="study-bookmark-review">
-          {question.answerType === "numeric" ? (
-            <div className="answer-feedback">
-              <strong>Your response: {question.numericResponse || "Unanswered"}</strong>
-              <p>Correct response: {question.numericAnswer}</p>
-            </div>
-          ) : question.options.map((option, index) => (
-            <div
-              key={index}
-              className={`option review-option ${index === question.correct ? "correct" : index === question.selected ? "incorrect" : ""}`}
-            >
-              <span className="option-letter">
-                {String.fromCharCode(65 + index)}
-              </span>
-              <span>{option}</span>
-              {index === question.correct && (
-                <BookmarkCheck aria-label="Correct answer" size={18} />
-              )}
-            </div>
-          ))}
-          <div className="answer-feedback">
-            {question.answerType !== "numeric" && (
-              <strong>Correct answer: {String.fromCharCode(65 + question.correct)}</strong>
-            )}
-            <p>{question.explanation}</p>
-          </div>
-        </div>
-      )}
-      <div className="study-bookmark-footer">
-        <form
-          className="study-inline-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onMove(list);
-          }}
-        >
-          <label className="field">
-            <span>Review list</span>
-            <input
-              maxLength={60}
-              value={list}
-              onChange={(event) => setList(event.target.value)}
-              aria-label={`Review list for ${question.id}`}
-            />
+    </>}
+
+    <div className={styles.manage}>
+      <div className={styles.toolbar}>
+        <p className={styles.muted}>Collection: <strong>{bookmark.list}</strong></p>
+        <button type="button" className="text-btn danger" disabled={locked} onClick={onRemove} aria-label="Remove this saved question"><Trash2 size={16} aria-hidden="true" /> Remove</button>
+      </div>
+      <details className={styles.original}>
+        <summary>Move to a review list</summary>
+        <form className={styles.moveForm} onSubmit={event => { event.preventDefault(); if (onMove(listName)) setListName(listName.trim()); }}>
+          <label className="field"><span>Existing or new list name</span>
+            <input list="saved-question-list-names" maxLength={60} required disabled={locked} value={listName} onChange={event => setListName(event.target.value)} />
           </label>
-          <button className="btn ghost small" type="submit">
-            Move to list
-          </button>
+          <datalist id="saved-question-list-names">{lists.map(name => <option key={name} value={name} />)}</datalist>
+          <button type="submit" className="btn secondary small" disabled={locked || !listName.trim() || listName.trim() === bookmark.list}>Move to list</button>
         </form>
-        <div className="study-task-actions">
-          <button className="btn ghost small" onClick={onFocus}>
-            <BookOpen size={15} /> Practice topic
-          </button>
-          {onTutor && (
-            <button className="btn ghost small" onClick={onTutor}>
-              <MessageCircle size={15} /> Ask tutor
-            </button>
-          )}
-        </div>
-      </div>
-    </article>
-  );
+      </details>
+    </div>
+  </div>;
 }
 
 export function BookmarksPanel({
-  data,
-  onChange,
-  onToast,
-  onFocus,
-  onTutor,
+  data, onChange, onToast, onFocus, onTutor, onOpenPractice, onOpenBank, cloudConflict,
 }: BookmarksProps) {
-  const [list, setList] = useState("all");
-  const [category, setCategory] = useState("all");
+  const [list, setList] = useState<string | null>(null);
+  const [section, setSection] = useState<"rw" | "math" | null>(null);
+  const [category, setCategory] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<SavedOutcome | null>(null);
+  const [sort, setSort] = useState<SavedSort>("recent");
   const [query, setQuery] = useState("");
-  const bookmarks = data.bookmarks ?? [];
-  const lists = [...new Set(bookmarks.map((bookmark) => bookmark.list))].sort();
-  const categories = [
-    ...new Set(bookmarks.map((bookmark) => bookmark.question.category)),
-  ].sort();
-  const search = query.trim().toLocaleLowerCase();
-  const filtered = bookmarks.filter(
-    (bookmark) =>
-      (list === "all" || bookmark.list === list) &&
-      (category === "all" || bookmark.question.category === category) &&
-      (!search ||
-        [
-          bookmark.question.prompt,
-          bookmark.question.passage,
-          bookmark.question.category,
-          bookmark.list,
-        ].some((value) => value.toLocaleLowerCase().includes(search))),
-  );
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [attempts, setAttempts] = useState<Map<string, Attempt>>(() => new Map());
+  const readerRef = useRef<HTMLElement>(null);
+  const bookmarks = useMemo(() => data.bookmarks ?? [], [data.bookmarks]);
+  const lists = useMemo(() => [...new Set(bookmarks.map(bookmark => bookmark.list))].sort((a, b) => a.localeCompare(b)), [bookmarks]);
+  const categories = useMemo(() => [...new Set(bookmarks.filter(bookmark => section === null || bookmark.question.section === section).map(bookmark => bookmark.question.category))].sort((a, b) => a.localeCompare(b)), [bookmarks, section]);
+  const filtered = useMemo(() => filterSavedQuestions(bookmarks, { list, section, category, outcome, query, sort }), [bookmarks, list, section, category, outcome, query, sort]);
+  const active = filtered.find(bookmark => bookmark.id === activeId) ?? filtered[0];
+  const activeIndex = active ? filtered.findIndex(bookmark => bookmark.id === active.id) : -1;
+  const incorrectCount = bookmarks.filter(bookmark => savedOutcome(bookmark.question) === "incorrect").length;
+  const skippedCount = bookmarks.filter(bookmark => savedOutcome(bookmark.question) === "skipped").length;
+  const readingCount = bookmarks.filter(bookmark => bookmark.question.section === "rw").length;
+  const filteredAttempts = filtered.flatMap(bookmark => attempts.has(bookmark.id) ? [attempts.get(bookmark.id)!] : []);
+  const answered = filteredAttempts.filter(attempt => attempt.result !== "revealed").length;
+  const correct = filteredAttempts.filter(attempt => attempt.result === "correct").length;
+  const revealed = filteredAttempts.filter(attempt => attempt.result === "revealed").length;
+  const locked = Boolean(cloudConflict);
+  const hasFilters = list !== null || section !== null || category !== null || outcome !== null || Boolean(query.trim());
+
+  function choose(id: string, focus = false) {
+    setActiveId(id);
+    if (focus) requestAnimationFrame(() => {
+      readerRef.current?.scrollIntoView({ block: "nearest", behavior: "auto" });
+      readerRef.current?.focus({ preventScroll: true });
+    });
+  }
+
+  function resetFilters() {
+    setList(null); setSection(null); setCategory(null); setOutcome(null); setQuery(""); setSort("recent");
+  }
 
   function remove(id: string) {
-    onChange((previous) => ({
-      ...previous,
-      bookmarks: (previous.bookmarks ?? []).filter(
-        (bookmark) => bookmark.id !== id,
-      ),
-    }));
+    if (locked || !window.confirm("Remove this question from your saved collection? Your original completed session will remain unchanged.")) return;
+    onChange(previous => ({ ...previous, bookmarks: (previous.bookmarks ?? []).filter(bookmark => bookmark.id !== id) }));
+    setAttempts(previous => { const next = new Map(previous); next.delete(id); return next; });
+    if (activeId === id) setActiveId(null);
     onToast("Question removed from saved reviews. Cloud sync pending.");
   }
 
   function move(id: string, nextList: string) {
+    if (locked) return false;
     const clean = nextList.trim();
-    if (!clean || clean.length > 60)
-      return onToast("Name your review list using 1–60 characters.", true);
-    onChange((previous) => ({
-      ...previous,
-      bookmarks: (previous.bookmarks ?? []).map((bookmark) =>
-        bookmark.id === id ? { ...bookmark, list: clean } : bookmark,
-      ),
-    }));
-    if (list !== "all") setList(clean);
-    onToast(`Question moved to ${clean}. Cloud sync pending.`);
+    if (!clean || clean.length > 60) { onToast("Name your review list using 1–60 characters.", true); return false; }
+    const moveItems = (items: readonly Bookmark[]) => items.map(bookmark => bookmark.id === id ? { ...bookmark, list: clean } : bookmark);
+    const fits = (items: Bookmark[]) => new TextEncoder().encode(JSON.stringify(items)).byteLength <= MAX_BOOKMARK_BYTES;
+    if (!fits(moveItems(bookmarks))) { onToast("Your saved-question storage is full. Use a shorter list name or remove a saved question.", true); return false; }
+    onChange(previous => {
+      const next = moveItems(previous.bookmarks ?? []);
+      return fits(next) ? { ...previous, bookmarks: next } : previous;
+    });
+    if (list !== null) setList(clean);
+    setActiveId(id);
+    onToast("Review list change requested. Check your workspace save status.");
+    return true;
   }
 
-  return (
-    <>
-      <SectionHeading
-        title="Saved questions & review lists"
-        description="Keep useful questions from completed sessions and organize them for a focused review."
-        action={<span className="tag lime">{bookmarks.length} SAVED</span>}
-      />
-      <section className="card study-bookmark-controls">
-        <label className="field">
-          <span>Review list</span>
-          <select
-            aria-label="Filter review list"
-            value={list}
-            onChange={(event) => setList(event.target.value)}
-          >
-            <option value="all">All lists</option>
-            {[...new Set([...lists, ...(list === "all" ? [] : [list])])].map(
-              (value) => (
-                <option key={value}>{value}</option>
-              ),
-            )}
-          </select>
-        </label>
-        <label className="field">
-          <span>Topic</span>
-          <select
-            aria-label="Filter saved question topic"
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-          >
-            <option value="all">All topics</option>
-            {categories.map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
-        </label>
-        <label className="field study-bookmark-search">
-          <span>Search saved questions</span>
-          <input
-            type="search"
-            value={query}
-            placeholder="Search questions, topics, or lists"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-      </section>
-      {filtered.length > 0 ? (
-        <div className="study-bookmark-list">
-          {filtered.map((bookmark) => (
-            <SavedQuestion
-              key={bookmark.id}
-              bookmark={bookmark}
-              onRemove={() => remove(bookmark.id)}
-              onMove={(nextList) => move(bookmark.id, nextList)}
-              onFocus={() => onFocus(bookmark.question.category)}
-              onTutor={
-                onTutor ? () => onTutor(bookmark.question.id) : undefined
-              }
-            />
-          ))}
+  return <div className={`student-analytics ${styles.root}`}>
+    <header className="analytics-header">
+      <div><h2>Saved questions</h2><p>Keep useful questions organized and retry them whenever you need a refresher.</p></div>
+      <div className={styles.headerActions}>
+        {onOpenBank && <button type="button" className="btn secondary" onClick={onOpenBank}><Layers size={16} aria-hidden="true" /> Question bank</button>}
+        {onOpenPractice && <button type="button" className="btn primary" onClick={onOpenPractice}><BookOpen size={16} aria-hidden="true" /> Start practice</button>}
+      </div>
+    </header>
+    <section className="analytics-metrics" aria-label="Saved question summary">
+      {[
+        { label: "Saved questions", value: bookmarks.length, detail: bookmarks.length + " / " + MAX_BOOKMARKS + " question limit", Icon: BookmarkCheck, tone: "violet" },
+        { label: "Reading & Writing", value: readingCount, detail: "Saved reading and writing questions", Icon: BookOpen, tone: "teal" },
+        { label: "Math", value: bookmarks.length - readingCount, detail: "Saved math questions", Icon: Layers, tone: "teal" },
+        { label: "Needs another look", value: incorrectCount + skippedCount, detail: incorrectCount + " incorrect · " + skippedCount + " skipped", Icon: RotateCcw, tone: "amber" },
+      ].map(({ label, value, detail, Icon, tone }) => <article key={label} className="card analytics-metric" data-tone={tone}>
+        <span className="analytics-icon"><Icon size={22} strokeWidth={1.8} aria-hidden="true" /></span>
+        <div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>
+      </article>)}
+    </section>
+    {cloudConflict && <p className="notice" role="alert">Resolve the workspace sync conflict before removing or moving saved questions. You can still review them.</p>}
+
+    {bookmarks.length === 0 ? <section className="card analytics-card">
+      <div className={styles.empty}><BookmarkCheck size={36} aria-hidden="true" /><h3>Build your personal review collection</h3>
+        <p className={styles.muted}>After checking answers in a practice session, use Save question. Your saved questions and their explanations will appear here.</p>
+        {onOpenPractice && <button type="button" className="btn primary" onClick={onOpenPractice}>Start a practice set <ArrowRight size={16} aria-hidden="true" /></button>}
+        {onOpenBank && <button type="button" className="btn secondary" onClick={onOpenBank}>Explore question bank</button>}
+      </div>
+    </section> : <>
+      <section className="card analytics-card" aria-label="Saved question filters">
+        <div className={styles.collectionHead}><h3><FolderOpen size={17} aria-hidden="true" /> Review lists</h3><span className={styles.muted}>{lists.length} {lists.length === 1 ? "list" : "lists"}</span></div>
+        <div className={styles.listNav} role="group" aria-label="Filter by review list">
+          <button type="button" className={styles.listButton} aria-pressed={list === null} onClick={() => setList(null)}>All saved <span className={styles.listCount}>{bookmarks.length}</span></button>
+          {[...new Set([...lists, ...(list === null ? [] : [list])])].map(name => <button key={name} type="button" className={styles.listButton} aria-pressed={list === name} onClick={() => setList(name)}>
+            {name}<span className={styles.listCount}>{bookmarks.filter(bookmark => bookmark.list === name).length}</span>
+          </button>)}
         </div>
-      ) : (
-        <section className="card">
-          <Empty
-            title={
-              bookmarks.length
-                ? "No saved questions match"
-                : "Build your personal review collection"
-            }
-            detail={
-              bookmarks.length
-                ? "Try another topic, review list, or search term."
-                : "After finishing practice, use Save question in your answer review or Mistake Notebook. You can save teacher-written questions too."
-            }
-          />
+        <div className={styles.toolbar}>
+          <label className={styles.search}><Search size={17} aria-hidden="true" />
+            <input type="search" aria-label="Search saved questions" placeholder="Search questions, topics or lists" value={query} onChange={event => setQuery(event.target.value)} />
+          </label>
+          <div className="analytics-segment" role="group" aria-label="Filter by SAT section">
+            {([null, "rw", "math"] as const).map(value => <button key={value ?? "all"} type="button" aria-pressed={section === value}
+              onClick={() => { setSection(value); setCategory(null); }}>{value === null ? "All sections" : sectionLabel(value)}</button>)}
+          </div>
+        </div>
+        <div className={styles.filters}>
+          <label className="field"><span>Topic</span><select aria-label="Filter saved question topic" value={selectValue(category)} onChange={event => setCategory(selectFilter(event.target.value))}>
+            <option value="">All topics</option>{[...new Set([...categories, ...(category === null ? [] : [category])])].map(name => <option key={name} value={selectValue(name)}>{name}</option>)}
+          </select></label>
+          <label className="field"><span>Original result</span><select value={outcome ?? ""} onChange={event => setOutcome(event.target.value ? event.target.value as SavedOutcome : null)}>
+            <option value="">All results</option><option value="incorrect">Incorrect</option><option value="skipped">Skipped</option><option value="correct">Correct</option>
+          </select></label>
+          <label className="field"><span>Sort by</span><select value={sort} onChange={event => setSort(event.target.value as SavedSort)}>
+            <option value="recent">Recently saved</option><option value="oldest">Oldest saved</option><option value="mistakes">Mistakes first</option>
+          </select></label>
+          <button type="button" className="btn ghost small" disabled={!hasFilters && sort === "recent"} onClick={resetFilters}>Clear filters</button>
+        </div>
+      </section>
+      {!active ? <section className="card analytics-card"><div className={styles.empty}><Search size={30} aria-hidden="true" /><h3>No saved questions match</h3><p className={styles.muted}>Try another list, section, topic, or search term.</p><button type="button" className="btn secondary" onClick={resetFilters}>Clear filters</button></div></section> : <div className={styles.layout}>
+        <aside className={`card analytics-card ${styles.collection}`} aria-label="Saved question collection">
+          <div className={styles.collectionHead}><h3>Question collection</h3><span className={styles.muted}>{filtered.length} of {bookmarks.length}</span></div>
+          <div className={styles.questionList} role="group" aria-label="Select a saved question">
+            {filtered.map((bookmark, index) => {
+              const question = bookmark.question;
+              const retry = attempts.get(bookmark.id);
+              return <button key={bookmark.id} type="button" className={styles.questionRow} aria-pressed={bookmark.id === active.id}
+                aria-label={"Question " + (index + 1) + ": " + question.prompt} onClick={() => choose(bookmark.id, true)}>
+                <span className={styles.rowMeta}><span>#{index + 1} · {sectionLabel(question.section)}</span>{retry && <span>{retry.result === "revealed" ? "Revealed" : retry.result === "correct" ? "Retry correct" : "Retry incorrect"}</span>}</span>
+                <span className={styles.rowTitle}>{question.prompt}</span>
+                <span className={styles.chips}><span className={styles.chip}>{question.category}</span><span className={styles.chip} data-tone={savedOutcome(question)}>{outcomeLabels[savedOutcome(question)]}</span></span>
+              </button>;
+            })}
+          </div>
+          <div className={styles.sessionHead}><h3>Review progress</h3><button type="button" className="btn ghost small" disabled={!attempts.size} onClick={() => setAttempts(new Map())}>Reset</button></div>
+          <div className={styles.sessionGrid}>
+            <div><strong>{answered}</strong><small>Checked</small></div>
+            <div><strong>{correct}</strong><small>Correct</small></div>
+            <div><strong>{revealed}</strong><small>Revealed</small></div>
+          </div>
+          <div className={styles.progress} role="progressbar" aria-label="Filtered collection reviewed" aria-valuemin={0} aria-valuemax={filtered.length} aria-valuenow={filteredAttempts.length}>
+            <span key={filteredAttempts.length + ":" + filtered.length} style={{ width: 100 * filteredAttempts.length / filtered.length + "%" }} />
+          </div>
+          <p className={styles.muted}>{filteredAttempts.length} of {filtered.length} reviewed in this filtered collection. Retry results are temporary for this visit and do not change your original answers, scores or practice analytics.</p>
+        </aside>
+        <section ref={readerRef} tabIndex={-1} className={`card analytics-card ${styles.reader}`} aria-label="Saved question review">
+          <div className={styles.nav}>
+            <button type="button" className="btn secondary small" aria-label="Previous saved question" disabled={activeIndex === 0} onClick={() => choose(filtered[activeIndex - 1].id, true)}><ChevronLeft size={17} aria-hidden="true" /> Previous</button>
+            <strong style={{ fontSize: 13 }}>Question {activeIndex + 1} of {filtered.length}</strong>
+            <button type="button" className="btn secondary small" aria-label="Next saved question" disabled={activeIndex >= filtered.length - 1} onClick={() => choose(filtered[activeIndex + 1].id, true)}>Next <ChevronRight size={17} aria-hidden="true" /></button>
+          </div>
+          <QuestionReader key={active.id} bookmark={active} lists={lists} locked={locked} attempt={attempts.get(active.id)}
+            onAttempt={attempt => setAttempts(previous => { if (previous.has(active.id)) return previous; return new Map(previous).set(active.id, attempt); })}
+            onRetry={() => setAttempts(previous => { const next = new Map(previous); next.delete(active.id); return next; })}
+            onRemove={() => remove(active.id)} onMove={name => move(active.id, name)}
+            onFocus={() => onFocus(active.question.category)} onTutor={onTutor ? () => onTutor(active.question.id) : undefined} />
         </section>
-      )}
-    </>
-  );
+      </div>}
+    </>}
+  </div>;
 }

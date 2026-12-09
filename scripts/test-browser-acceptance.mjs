@@ -687,14 +687,14 @@ export async function runSatBrowserAcceptance({
       await innerNav.getByRole("button",{name:"Class calendar",exact:true}).click();
       await assertThemeColor(student.locator(".class-calendar-month"),"background-color","--v2-surface",theme+": class calendar month");
       await assertThemeColor(student.locator(".class-calendar-agenda"),"background-color","--v2-surface",theme+": calendar agenda");
-      await innerNav.getByRole("button",{name:"Announcements",exact:true}).click();
+      await innerNav.getByRole("button",{name:/^Announcements(?:\s+\d+)?$/}).click();
       await assertThemeColor(student.locator(".class-announcements-symbol"),"background-color","--v2-selection",theme+": announcement icon");
-      await innerNav.getByRole("button",{name:"Resources",exact:true}).click();
+      await innerNav.getByRole("button",{name:/^Resources(?:\s+\d+)?$/}).click();
       await student.locator(".classroom-files").waitFor();
     }
     if(originalTheme&&await studentShell.getAttribute("data-workspace-theme")!==originalTheme)
       await student.getByRole("button",{name:"Switch to "+originalTheme+" mode",exact:true}).click();
-    await innerNav.getByRole("button",{name:"Assignments",exact:true}).click();
+    await innerNav.getByRole("button",{name:/^Assignments(?:\s+\d+)?$/}).click();
     const classroomGroup=student.getByRole("button",{name:"MY CLASSROOM",exact:true});
     if(await classroomGroup.getAttribute("aria-expanded")==="false") await classroomGroup.click();
     await student.getByRole("button",{name:"Messages",exact:true}).click();

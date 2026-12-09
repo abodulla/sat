@@ -403,7 +403,7 @@ export async function runSatBrowserAcceptance({
     if(await classroomGroupForRouteSmoke.getAttribute("aria-expanded")==="false") await classroomGroupForRouteSmoke.click();
     // The approved prototype uses direct working pages, not a numbered stepper.
     await studentNav.getByRole("button",{name:"Assignments",exact:true}).click();
-    await student.locator(".role-operation-header h2").getByText("My Assignments",{exact:true}).waitFor();
+    await student.locator("[data-student-assignments-page]").getByRole("heading",{name:"My Assignments",exact:true}).waitFor();
     await studentNav.getByRole("button",{name:"Overview",exact:true}).click();
     const teacherNav=teacher.getByRole("navigation",{name:"Main navigation"});
     const adminNav=admin.getByRole("navigation",{name:"Main navigation"});
@@ -772,6 +772,33 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("button", { name: /Unread \(0\)/ }).waitFor();
     await student.getByRole("button", { name: /Unread \(0\)/ }).click();
     await student.getByRole("heading", { name: "You're all caught up!", exact: true }).waitFor();
+
+    // The dedicated assignment page must use the same authorized activity links.
+    const assignmentGroup=studentNav.getByRole("button",{name:"MY CLASSROOM",exact:true});
+    if(await assignmentGroup.getAttribute("aria-expanded")==="false")await assignmentGroup.click();
+    await studentNav.getByRole("button",{name:"Assignments",exact:true}).click();
+    const assignmentPage=student.locator("[data-student-assignments-page]");
+    await assignmentPage.getByRole("heading",{name:"My Assignments",exact:true}).waitFor();
+    const assignmentSearch=assignmentPage.getByRole("searchbox",{name:"Search assignments"});
+    await assignmentSearch.fill(quizTitle);
+    const assignmentRow=assignmentPage.locator("[data-assignment-id]").filter({hasText:quizTitle});
+    await assignmentRow.getByRole("button",{name:"Open assignment",exact:true}).waitFor();
+    await assignmentPage.getByRole("group",{name:"Assignment status"}).getByRole("button",{name:"To do",exact:true}).click();
+    await assignmentRow.waitFor();
+    await assignmentPage.getByRole("group",{name:"Assignment status"}).getByRole("button",{name:"Submitted",exact:true}).click();
+    await assignmentPage.getByRole("heading",{name:"No matching assignments"}).waitFor();
+    await assignmentPage.getByRole("group",{name:"Assignment status"}).getByRole("button",{name:"To do",exact:true}).click();
+    await assignmentRow.getByRole("button",{name:"Open assignment",exact:true}).click();
+    await student.locator(".student-classroom-assignment").filter({hasText:quizTitle}).waitFor();
+    const assignmentApiRole=await teacher.evaluate(async()=>(
+      await fetch("/api/dashboard/student-assignments",{cache:"no-store",headers:{"X-SAT-Request":"1"}})
+    ).status);
+    assert.equal(assignmentApiRole,403,"The assignment directory is restricted to student accounts.");
+    await studentNav.getByRole("button",{name:"Assignments",exact:true}).click();
+    await student.locator("[data-student-assignments-page]").getByRole("heading",{name:"My Assignments",exact:true}).waitFor();
+    await student.setViewportSize({width:390,height:844});
+    assert.ok(await student.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),"Assignment directory must fit mobile width.");
+    await student.setViewportSize({width:1440,height:900});
 
     // Dashboard action must open the exact authorized classroom assignment.
     await studentNav.getByRole("button",{name:"Overview",exact:true}).click();

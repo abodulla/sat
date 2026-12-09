@@ -1,0 +1,75 @@
+/* Student-only classroom surfaces; use the workspace's light/dark tokens. */
+.root, .detail { min-width: 0; }
+.root .header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 4px 0; background: transparent; border: 0; box-shadow: none; min-height: 0; border-radius: 0; color: var(--v2-foreground); }
+.root .header::before, .root .header::after { display: none; }
+.header h2 { font-size: clamp(27px, 3vw, 38px); font-weight: 840; letter-spacing: -.045em; line-height: 1.2; margin: 0; color: var(--v2-foreground); }
+.header p, .muted { margin: 5px 0 0; color: var(--v2-muted); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.toolbar, .actions, .heading, .meta, .progressLabel, .cardHead { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.toolbar, .heading, .progressLabel, .cardHead { justify-content: space-between; }
+.heading h3, .heading h4 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.025em; }
+.actions { justify-content: flex-end; }
+.joinPanel { display: grid; gap: 14px; animation: enter .22s ease-out both; }
+.joinPanel[hidden] { display: none !important; }
+.joinLayout { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 14px; align-items: start; }
+.joinForm, .joinInfo { display: grid; gap: 10px; min-width: 0; border-radius: 12px; padding: 14px; border: 1px solid var(--v2-border); background: var(--v2-subtle); }
+.joinForm .field { margin: 0; }
+.joinForm input { font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.joinInfo ol { padding-left: 18px; margin: 0; display: grid; gap: 8px; color: var(--v2-muted); font-size: 12px; line-height: 1.5; }
+.joinInfo strong { color: var(--v2-foreground); }
+.search { flex: 1 1 220px; display: flex; align-items: center; gap: 8px; padding: 0 11px; border: 1px solid var(--v2-border); border-radius: 10px; color: var(--v2-muted); background: var(--v2-surface); min-width: 0; }
+.search input { padding: 10px 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; margin: 0 !important; width: 100%; min-width: 0; color: var(--v2-foreground); }
+.search:focus-within { outline: 2px solid var(--v2-accent); outline-offset: 2px; }
+.sort { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--v2-muted); font-weight: 700; }
+.sort select { margin: 0 !important; width: auto; max-width: 100%; min-height: 38px; font-size: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; min-width: 0; }
+.grid > article { min-width: 0; }
+.root .roomCard { display: grid; align-content: start; gap: 13px; padding: 16px; border: 1px solid var(--v2-border); background: var(--v2-surface); border-radius: 14px; box-shadow: none; }
+.roomCard[data-pending="true"] { background: var(--v2-subtle); }
+.roomIcon { display: grid; place-items: center; width: 43px; height: 43px; flex: 0 0 43px; border-radius: 11px; background: var(--analytics-violet-bg); color: var(--analytics-violet); }
+.roomCard h4 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.025em; line-height: 1.35; overflow-wrap: anywhere; }
+.description { margin: 0; color: var(--v2-muted); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.roomCard details summary { font-size: 11px; color: var(--v2-accent); cursor: pointer; font-weight: 700; }
+.status { display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 7px; font-size: 10px; font-weight: 750; color: var(--analytics-teal); background: var(--analytics-teal-bg); }
+.status[data-pending="true"] { color: var(--analytics-amber); background: var(--analytics-amber-bg); }
+.teacher { display: flex; gap: 9px; align-items: center; min-width: 0; }
+.avatar { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; background: var(--v2-selection); color: var(--v2-accent); font-size: 11px; font-weight: 800; }
+.teacher > div { min-width: 0; }
+.teacher strong, .teacher small { display: block; overflow-wrap: anywhere; }
+.teacher strong { font-size: 12px; line-height: 1.45; }
+.teacher small { font-size: 10px; color: var(--v2-muted); }
+.center { display: flex; gap: 6px; align-items: flex-start; color: var(--v2-muted); font-size: 11px; overflow-wrap: anywhere; }
+.center svg { flex: none; }
+.roomProgress { display: grid; gap: 7px; border-top: 1px solid var(--v2-border); padding-top: 12px; }
+.progressLabel { font-size: 11px; color: var(--v2-muted); }
+.progressLabel strong { color: var(--v2-foreground); }
+.progress { display: flex; height: 8px; border-radius: 8px; background: var(--v2-border); overflow: hidden; }
+.progress > span { background: var(--v2-accent); height: 100%; border-radius: inherit; transform-origin: left; animation: fill .7s ease both; }
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.roomCard > button { width: 100%; justify-content: space-between; min-height: 40px; margin-top: auto; }
+.notice { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; padding: 12px; border: 1px solid var(--v2-border); border-radius: 10px; background: var(--v2-subtle); color: var(--v2-muted); font-size: 12px; line-height: 1.5; }
+.notice > svg { flex: none; }
+.notice > p { flex: 1 1 150px; margin: 0; overflow-wrap: anywhere; }
+.empty { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 26px 14px; color: var(--v2-foreground); }
+.empty > svg { color: var(--v2-accent); }
+.empty h4 { font-size: 17px; margin: 0; }
+.empty p { max-width: 400px; }
+.detail .detailOverview { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap: 12px; align-items: stretch; }
+.detail .detailCard { display: grid; gap: 10px; align-content: start; background: var(--v2-surface); border: 1px solid var(--v2-border); border-radius: 15px; padding: 16px; color: var(--v2-foreground); }
+.detailCard h3 { font-size: 16px; font-weight: 800; letter-spacing: -.025em; margin: 0; }
+.ringLayout { display: grid; grid-template-columns: minmax(90px,115px) minmax(0,1fr); align-items: center; gap: 12px; }
+.ringLayout svg { width: 100%; height: auto; display: block; }
+.ringMetrics { display: grid; gap: 9px; }
+.ringMetrics > div { display: flex; gap: 8px; justify-content: space-between; font-size: 12px; color: var(--v2-muted); }
+.ringMetrics strong { color: var(--v2-foreground); }
+.detailCard .nextTitle { font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+.detailCard .nextMeta { font-size: 12px; color: var(--v2-muted); line-height: 1.55; margin: 0; }
+.detailCard .nextActions { display: flex; gap: 8px; flex-wrap: wrap; }
+.detail .tabBar { background: var(--v2-surface); border: 1px solid var(--v2-border); border-radius: 12px; padding: 5px; gap: 4px; }
+.detail .tabBar button { color: var(--v2-muted); border-radius: 8px; white-space: normal; }
+.detail .tabBar button[aria-current="page"] { background: var(--v2-selection); color: var(--v2-accent); }
+.detail .reviewPassage { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--v2-border); background: var(--v2-subtle); padding: 12px; border-radius: 9px; font-size: 13px; line-height: 1.65; }
+.root :is(button,input,select,summary):focus-visible, .detail :is(button,input,select,summary):focus-visible { outline: 2px solid var(--v2-accent); outline-offset: 2px; }
+@media (max-width: 760px) { .joinLayout, .detail .detailOverview { grid-template-columns: minmax(0,1fr); } .actions { justify-content: flex-start; } }
+@media (max-width: 440px) { .sort { width: 100%; } .sort select { flex: 1; min-width: 0; } .roomCard { padding: 13px; } }
+@media (prefers-reduced-motion: reduce) { .joinPanel, .progress > span { animation: none; } }

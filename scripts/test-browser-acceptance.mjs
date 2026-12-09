@@ -551,6 +551,10 @@ export async function runSatBrowserAcceptance({
     await student.getByPlaceholder("A1B2C3D4E5").fill(joinCode);
     await student.getByRole("button", { name: "Request to join" }).click();
     await student.getByText("Awaiting approval").first().waitFor();
+    const pendingRoomCard = student.locator(".hybrid-classroom-card").filter({hasText:roomName});
+    await pendingRoomCard.getByText("Awaiting approval",{exact:true}).waitFor();
+    assert.equal(await pendingRoomCard.getByRole("button",{name:"Open classroom"}).count(),0,"Pending enrollment must not expose classroom entry.");
+    assert.equal(await pendingRoomCard.getByRole("progressbar").count(),0,"Pending enrollment must not display private activity progress.");
 
     await navigateToClassrooms(teacher);
     await openRoom(teacher);
@@ -612,7 +616,10 @@ export async function runSatBrowserAcceptance({
     await instructorMessages.locator(".classroom-messages-thread").getByRole("article").getByText(teacherMessage,{exact:true}).waitFor();
 
     await student.getByRole("button", { name: "Refresh classrooms", exact: true }).click();
+    const enrolledRoomCard = student.locator(".hybrid-classroom-card").filter({hasText:roomName});
+    await enrolledRoomCard.getByRole("progressbar",{name:"Submission progress for "+roomName}).waitFor();
     await openRoom(student);
+    await student.getByRole("region",{name:"Classroom submission progress"}).waitFor();
     const classroomGroup=student.getByRole("button",{name:"MY CLASSROOM",exact:true});
     if(await classroomGroup.getAttribute("aria-expanded")==="false") await classroomGroup.click();
     await student.getByRole("button",{name:"Messages",exact:true}).click();

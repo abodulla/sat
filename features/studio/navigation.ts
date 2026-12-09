@@ -1,84 +1,695 @@
 import {
-  BookMarked, BookOpen, Calculator, CalendarDays, Bookmark, Languages,
-  LibraryBig, FileCheck2, Lightbulb, ChartColumn, ClipboardList, History,
-  LayoutDashboard, MessageCircle, BrainCircuit, School, Settings, ShieldCheck, Target,
+  BookMarked,
+  BookOpen,
+  CalendarDays,
+  Bookmark,
+  Languages,
+  LibraryBig,
+  FileCheck2,
+  Lightbulb,
+  ChartColumn,
+  ClipboardList,
+  History,
+  LayoutDashboard,
+  MessageCircle,
+  BrainCircuit,
+  School,
+  Settings,
+  ShieldCheck,
+  Target,
+  Users,
+  CalendarCheck,
+  ClipboardCheck,
+  BarChart3,
+  ListChecks,
+  Library,
+  UserCheck,
+  Activity,
+  LockKeyhole,
+  Building2,
+  UserRoundCheck,
+  HeartHandshake,
+  UserRoundPlus,
+  BookUser,
+  ChartPie,
+  Bell,
+  MessageSquare,
+  Database,
+  FileSpreadsheet,
+  Layers,
+  CreditCard,
+  Gift,
+  CircleHelp,
   type LucideIcon,
 } from "lucide-react";
 import type { Page } from "./model";
-export type ExamWorkspace = "sat";
 import type { AccountRole } from "@/lib/roles";
+import { isBillingOrderId } from "../../lib/domain/billing.ts";
 
-export type NavigationItem = {id:Page; label:string; icon:LucideIcon; keywords?:string};
-export type NavigationGroup = {label:string; items:readonly NavigationItem[]};
-
-export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
-  { label:"WORKSPACE", items:[
-    {id:"dashboard",label:"Overview",icon:LayoutDashboard,keywords:"home scores"},
-    {id:"classrooms",label:"Classrooms",icon:School,keywords:"teachers assignments"},
-    {id:"settings",label:"Settings",icon:Settings,keywords:"profile account"},
-  ]},
-  { label:"SAT TESTS", items:[
-    {id:"exams",label:"SAT Exams",icon:FileCheck2,keywords:"SAT 98 questions full test"},
-  ]},
-  { label:"LEARNING", items:[
-    {id:"practice",label:"SAT Practice",icon:BookOpen,keywords:"SAT questions drills"},
-    {id:"agent",label:"AI Study Agent",icon:BrainCircuit,keywords:"personalized tutoring"},
-  ]},
-  // Optional tools stay accessible, without cluttering the primary sidebar
-  // or deleting their stored lessons, tests, saved questions or task history.
-  { label:"MORE TOOLS", items:[
-    {id:"daily",label:"Today's Plan",icon:Target,keywords:"recommendations"},
-    {id:"mistakes",label:"Mistake Notebook",icon:BookMarked,keywords:"incorrect missed"},
-    {id:"insights",label:"Analytics",icon:ChartColumn,keywords:"progress"},
-    {id:"calendar",label:"Study Calendar",icon:CalendarDays,keywords:"schedule deadlines"},
-    {id:"history",label:"Test History",icon:History,keywords:"scores"},
-    {id:"plan",label:"Study Planner",icon:ClipboardList,keywords:"goals"},
-    {id:"concepts",label:"Concept Library",icon:LibraryBig,keywords:"grammar mathematics lessons"},
-    {id:"vocabulary",label:"Vocabulary Lab",icon:Languages,keywords:"flashcards words"},
-    {id:"bookmarks",label:"Saved Questions",icon:Bookmark,keywords:"review"},
-    {id:"tutor",label:"SAT Tutor",icon:MessageCircle,keywords:"explanations"},
-    {id:"calculator",label:"Math Graphing Lab",icon:Calculator,keywords:"graphs"},
-    {id:"methodology",label:"Methodology",icon:Lightbulb,keywords:"scoring"},
-  ]},
-];
-export const NAVIGATION_ITEMS = NAVIGATION_GROUPS.flatMap(group=>group.items);
-export const PAGE_LABELS: Record<Page,string> = {
-  dashboard:"Overview","admin-users":"Manage accounts",practice:"Practice Lab",history:"Test History",
-  plan:"Study Plan",settings:"Settings","add-test":"Log a test",
-  classrooms:"Classrooms",mistakes:"Mistake Notebook",insights:"Analytics",
-  daily:"Today's Plan",tutor:"SAT Tutor",agent:"AI Study Agent",calculator:"Math Graphing Lab",
-  calendar:"Study Calendar",bookmarks:"Saved Questions",
-  vocabulary:"Vocabulary Lab",concepts:"Concept Library",
-  exams:"SAT Exams",
-  methodology:"Methodology",
+export type ExamWorkspace = "sat";
+export type NavigationItem = {
+  id: Page;
+  label: string;
+  icon: LucideIcon;
+  keywords?: string;
 };
-/** One global account, but a separate navigation flow for each selected exam. */
+export type NavigationGroup = {
+  label: string;
+  items: readonly NavigationItem[];
+};
+
+/** The approved Hybrid student navigation with full SAT educational destinations. */
+export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
+  {
+    label: "LEARNING",
+    items: [
+      {
+        id: "dashboard",
+        label: "Overview",
+        icon: LayoutDashboard,
+        keywords: "dashboard home student goals",
+      },
+      {
+        id: "exams",
+        label: "SAT Exams",
+        icon: FileCheck2,
+        keywords:
+          "digital sat 98 questions full length mock test exam simulator",
+      },
+      {
+        id: "practice",
+        label: "Practice",
+        icon: BookOpen,
+        keywords: "reading writing math drills practice",
+      },
+      {
+        id: "question-bank",
+        label: "Question Bank",
+        icon: Layers,
+        keywords: "sat question bank explorer filter search questions",
+      },
+      {
+        id: "concepts",
+        label: "Lessons",
+        icon: LibraryBig,
+        keywords: "grammar math courses lesson library",
+      },
+      {
+        id: "vocabulary",
+        label: "Vocabulary",
+        icon: Languages,
+        keywords: "word review flashcards vocabulary studio",
+      },
+      {
+        id: "methodology",
+        label: "SAT Resources",
+        icon: Lightbulb,
+        keywords: "official sat guidance strategies resources",
+      },
+    ],
+  },
+  {
+    label: "MY PROGRESS",
+    items: [
+      {
+        id: "mistakes",
+        label: "Mistake-to-Mastery",
+        icon: BookMarked,
+        keywords: "incorrect review recovery mastery engine",
+      },
+      {
+        id: "insights",
+        label: "Analytics",
+        icon: ChartColumn,
+        keywords: "skills accuracy performance trends analytics",
+      },
+      {
+        id: "history",
+        label: "Score Progress",
+        icon: History,
+        keywords: "sat scores past practice results score trend",
+      },
+      {
+        id: "plan",
+        label: "Study Planner",
+        icon: ClipboardList,
+        keywords: "study tasks plans goals planner",
+      },
+      {
+        id: "calendar",
+        label: "Calendar",
+        icon: CalendarDays,
+        keywords: "study schedule due dates events",
+      },
+      {
+        id: "bookmarks",
+        label: "Saved Questions",
+        icon: Bookmark,
+        keywords: "saved review bookmarks questions",
+      },
+    ],
+  },
+  {
+    label: "MY CLASSROOM",
+    items: [
+      {
+        id: "classrooms",
+        label: "My Classrooms",
+        icon: School,
+        keywords: "instructors enrollment class courses",
+      },
+      {
+        id: "student-assignments",
+        label: "Assignments",
+        icon: ClipboardCheck,
+        keywords: "classroom homework quiz feedback grades assignments",
+      },
+      {
+        id: "student-teachers",
+        label: "My Teachers",
+        icon: Users,
+        keywords: "teachers instructors instructors list contacts",
+      },
+      {
+        id: "student-messages",
+        label: "Messages",
+        icon: MessageSquare,
+        keywords: "announcements teacher messages updates",
+      },
+    ],
+  },
+  {
+    label: "PERSONAL",
+    items: [
+      {
+        id: "tutor",
+        label: "AI Study Tutor",
+        icon: MessageCircle,
+        keywords: "explanations tutoring chat tutor",
+      },
+      {
+        id: "agent",
+        label: "AI Study Agent",
+        icon: BrainCircuit,
+        keywords: "study advice personal lessons agent",
+      },
+      {
+        id: "student-notifications",
+        label: "Notifications",
+        icon: Bell,
+        keywords: "alerts feedback updates notifications",
+      },
+      {
+        id: "student-parent-access",
+        label: "Parent Connections",
+        icon: HeartHandshake,
+        keywords: "privacy student consent approval revoke parents",
+      },
+      {
+        id: "billing",
+        label: "Plans & Billing",
+        icon: CreditCard,
+        keywords: "payment plans pass subscription egypt egp paymob",
+      },
+      {
+        id: "settings",
+        label: "Profile & Settings",
+        icon: Settings,
+        keywords: "profile backups account settings",
+      },
+    ],
+  },
+];
+
+export const NAVIGATION_ITEMS = NAVIGATION_GROUPS.flatMap(
+  (group) => group.items,
+);
+
+export const PAGE_LABELS: Record<Page, string> = {
+  dashboard: "Overview",
+  help: "Help & guides",
+  // Student
+  "question-bank": "Question Bank",
+  exams: "SAT Exams",
+  practice: "Practice",
+  concepts: "Lessons",
+  vocabulary: "Vocabulary",
+  methodology: "SAT Resources",
+  mistakes: "Mistake-to-Mastery",
+  insights: "Analytics",
+  history: "Score Progress",
+  plan: "Study Planner",
+  calendar: "Calendar",
+  bookmarks: "Saved Questions",
+  classrooms: "My Classrooms",
+  "student-assignments": "Assignments",
+  "student-teachers": "My Teachers",
+  "student-messages": "Messages",
+  tutor: "AI Study Tutor",
+  agent: "AI Study Agent",
+  "student-notifications": "Notifications",
+  "student-parent-access": "Parent Connections",
+  "add-test": "Record SAT Score",
+  daily: "Today's Study Plan",
+  settings: "Profile & Settings",
+  billing: "Plans & Billing",
+
+  // Instructor
+  "instructor-students": "My Students",
+  "instructor-assignments": "Assignments & Quizzes",
+  "instructor-question-bank": "Question Bank Builder",
+  "instructor-gradebook": "Gradebook",
+  "instructor-feedback": "Feedback",
+  "instructor-analytics": "Class Analytics",
+  "instructor-lessons": "Lesson Materials",
+  "instructor-calendar": "Sessions & Calendar",
+  "instructor-messages": "Messages",
+  "instructor-centers": "Center Invitations",
+
+  // Parent
+  "parent-children": "My Children",
+  "parent-progress": "Child Progress",
+  "parent-calendar": "Study Calendar",
+  "parent-assignments": "Assignment Overview",
+  "parent-notifications": "Notifications",
+
+  // Center
+  "center-instructors": "Instructors",
+  "center-students": "Students & Relationships",
+  "center-classrooms": "Center Classrooms",
+  "center-performance": "Center Performance",
+  "center-calendar": "Calendar",
+  "center-reports": "Reports",
+  "center-notifications": "Notifications",
+
+  // Admin
+  "admin-users": "User Management",
+  "admin-roles": "Role Permissions",
+  "admin-approvals": "Staff Approvals",
+  "admin-centers": "Learning Centers",
+  "admin-classrooms": "Classroom Directory",
+  "admin-content": "Content Governance",
+  "admin-security": "Security Center",
+  "admin-activity": "Permission Activity",
+  "admin-database": "Database Reliability",
+  "admin-backups": "Backup & Recovery",
+  "admin-analytics": "Platform Analytics",
+  "admin-integrations": "Integrations",
+  "admin-billing": "Billing & Plans",
+};
+
+/** Presentation labels do not grant access: authorization remains server-side. */
 export function navigationForRole(
-  role:AccountRole|null,workspace:ExamWorkspace|null="sat",
+  role: AccountRole | null,
+  workspace: ExamWorkspace | null = "sat",
 ): readonly NavigationGroup[] {
-  if(role==="admin")return [
-    {label:"ADMINISTRATION",items:[
-      {id:"dashboard",label:"Platform overview",icon:ShieldCheck,keywords:"admin services health"},
-      {id:"admin-users",label:"Manage accounts",icon:School,keywords:"users students instructors approval permissions"},
-    ]},
-    {label:"ACCOUNT",items:[{id:"settings",label:"My settings",icon:Settings,keywords:"profile"}]},
-  ];
-  if(role==="instructor")return [
-    {label:"TEACHING",items:[
-      {id:"dashboard",label:"Instructor home",icon:LayoutDashboard,keywords:"teacher overview"},
-      {id:"classrooms",label:"Classrooms",icon:School,keywords:"assignments quizzes question bank students"},
-    ]},
-    {label:"ACCOUNT",items:[{id:"settings",label:"Settings",icon:Settings,keywords:"profile"}]},
-  ];
-  // All student controls are SAT-only; historical EST/ACT records remain safe.
+  void workspace;
+  if (role === "admin")
+    return [
+      {
+        label: "ADMINISTRATION",
+        items: [
+          {
+            id: "dashboard",
+            label: "Overview",
+            icon: LayoutDashboard,
+            keywords: "admin overview health",
+          },
+          {
+            id: "admin-users",
+            label: "User Management",
+            icon: Users,
+            keywords: "users directory accounts",
+          },
+          {
+            id: "admin-roles",
+            label: "Role Permissions",
+            icon: UserCheck,
+            keywords: "roles permissions staff promotion",
+          },
+          {
+            id: "admin-approvals",
+            label: "Staff Approvals",
+            icon: UserRoundCheck,
+            keywords: "instructor approvals admin approvals staff access requests",
+          },
+          {
+            id: "admin-centers",
+            label: "Learning Centers",
+            icon: Building2,
+            keywords: "centers organizations partnerships",
+          },
+          {
+            id: "admin-classrooms",
+            label: "Classroom Directory",
+            icon: School,
+            keywords: "directory classrooms inspect courses",
+          },
+          {
+            id: "admin-content",
+            label: "Content Governance",
+            icon: Library,
+            keywords: "content questions licenses bank governance",
+          },
+          {
+            id: "admin-security",
+            label: "Security Center",
+            icon: LockKeyhole,
+            keywords: "services privacy status encryption",
+          },
+          {
+            id: "admin-activity",
+            label: "Permission Activity",
+            icon: Activity,
+            keywords: "audit changes history logs",
+          },
+          {
+            id: "admin-database",
+            label: "Database Reliability",
+            icon: Database,
+            keywords: "database reliability integrity store",
+          },
+          {
+            id: "admin-backups",
+            label: "Backup & Recovery",
+            icon: ShieldCheck,
+            keywords: "backups recovery archives restore",
+          },
+          {
+            id: "admin-analytics",
+            label: "Platform Analytics",
+            icon: BarChart3,
+            keywords: "platform metrics analytics usage",
+          },
+          {
+            id: "admin-integrations",
+            label: "Integrations",
+            icon: Layers,
+            keywords: "integrations vercel resend blob redis ai",
+          },
+          {
+            id: "admin-billing",
+            label: "Billing & Plans",
+            icon: CreditCard,
+            keywords: "payments plans prices paymob egypt egp refunds",
+          },
+        ],
+      },
+      {
+        label: "ACCOUNT",
+        items: [
+          {
+            id: "settings",
+            label: "Settings",
+            icon: Settings,
+            keywords: "profile",
+          },
+        ],
+      },
+    ];
+  if (role === "instructor")
+    return [
+      {
+        label: "WORKSPACE",
+        items: [
+          {
+            id: "dashboard",
+            label: "Overview",
+            icon: LayoutDashboard,
+            keywords: "teacher overview command center",
+          },
+          {
+            id: "classrooms",
+            label: "My Classrooms",
+            icon: School,
+            keywords: "create join approvals courses",
+          },
+        ],
+      },
+      {
+        label: "TEACHING",
+        items: [
+          {
+            id: "instructor-students",
+            label: "My Students",
+            icon: Users,
+            keywords: "members rosters enrollment students",
+          },
+          {
+            id: "instructor-assignments",
+            label: "Assignments & Quizzes",
+            icon: ClipboardCheck,
+            keywords: "homework quizzes assessments",
+          },
+          {
+            id: "instructor-question-bank",
+            label: "Question Bank Builder",
+            icon: Library,
+            keywords: "questions publish original bank author",
+          },
+          {
+            id: "instructor-lessons",
+            label: "Lesson Materials",
+            icon: LibraryBig,
+            keywords: "lessons courses classroom materials upload download files",
+          },
+        ],
+      },
+      {
+        label: "INSIGHTS & GRADING",
+        items: [
+          {
+            id: "instructor-gradebook",
+            label: "Gradebook",
+            icon: ListChecks,
+            keywords: "submissions grading scores",
+          },
+          {
+            id: "instructor-feedback",
+            label: "Feedback",
+            icon: FileCheck2,
+            keywords: "feedback reviews rubrics comments",
+          },
+          {
+            id: "instructor-analytics",
+            label: "Class Analytics",
+            icon: BarChart3,
+            keywords: "performance learning metrics insights",
+          },
+        ],
+      },
+      {
+        label: "COMMUNICATION & SCHEDULE",
+        items: [
+          {
+            id: "instructor-calendar",
+            label: "Sessions & Calendar",
+            icon: CalendarCheck,
+            keywords: "schedule events live sessions timetable",
+          },
+          {
+            id: "instructor-messages",
+            label: "Messages",
+            icon: MessageSquare,
+            keywords: "announcements class updates communications",
+          },
+          {
+            id: "instructor-centers",
+            label: "Center Invitations",
+            icon: Building2,
+            keywords: "accept decline center access partnerships",
+          },
+        ],
+      },
+      {
+        label: "ACCOUNT",
+        items: [
+          {
+            id: "settings",
+            label: "Settings",
+            icon: Settings,
+            keywords: "profile",
+          },
+        ],
+      },
+    ];
+  if (role === "parent")
+    return [
+      {
+        label: "FAMILY",
+        items: [
+          {
+            id: "dashboard",
+            label: "Overview",
+            icon: LayoutDashboard,
+            keywords: "home children overview",
+          },
+          {
+            id: "parent-children",
+            label: "My Children",
+            icon: BookUser,
+            keywords: "link invitations approval children connection requests",
+          },
+          {
+            id: "parent-progress",
+            label: "Child Progress",
+            icon: ChartPie,
+            keywords: "practice tests accuracy progress",
+          },
+          {
+            id: "parent-calendar",
+            label: "Study Calendar",
+            icon: CalendarDays,
+            keywords: "scheduled tasks dates consistency",
+          },
+          {
+            id: "parent-assignments",
+            label: "Assignment Overview",
+            icon: ClipboardCheck,
+            keywords: "homework quizzes completion status",
+          },
+          {
+            id: "parent-notifications",
+            label: "Notifications",
+            icon: Bell,
+            keywords: "requests alerts status consent",
+          },
+          {
+            id: "billing",
+            label: "Plans & Gifts",
+            icon: Gift,
+            keywords: "parent gifts payment plans children paymob egp",
+          },
+        ],
+      },
+      {
+        label: "ACCOUNT",
+        items: [
+          {
+            id: "settings",
+            label: "Settings",
+            icon: Settings,
+            keywords: "profile settings",
+          },
+        ],
+      },
+    ];
+  if (role === "center")
+    return [
+      {
+        label: "CENTER MANAGEMENT",
+        items: [
+          {
+            id: "dashboard",
+            label: "Overview",
+            icon: LayoutDashboard,
+            keywords: "organization center overview",
+          },
+          {
+            id: "center-instructors",
+            label: "Instructors",
+            icon: UserRoundPlus,
+            keywords: "invite teacher instructor team",
+          },
+          {
+            id: "center-students",
+            label: "Students & Relationships",
+            icon: Users,
+            keywords: "authorized student relationships seats",
+          },
+          {
+            id: "center-classrooms",
+            label: "Center Classrooms",
+            icon: School,
+            keywords: "shared classrooms courses sections",
+          },
+          {
+            id: "center-performance",
+            label: "Center Performance",
+            icon: BarChart3,
+            keywords: "submissions aggregate metrics kpis",
+          },
+          {
+            id: "center-calendar",
+            label: "Calendar",
+            icon: CalendarDays,
+            keywords: "sessions lessons events timetable",
+          },
+          {
+            id: "center-reports",
+            label: "Reports",
+            icon: FileSpreadsheet,
+            keywords: "attendance export compliance reports",
+          },
+          {
+            id: "center-notifications",
+            label: "Notifications",
+            icon: Bell,
+            keywords: "invitations approvals alerts",
+          },
+        ],
+      },
+      {
+        label: "ACCOUNT",
+        items: [
+          {
+            id: "settings",
+            label: "Settings",
+            icon: Settings,
+            keywords: "profile center settings",
+          },
+        ],
+      },
+    ];
   return NAVIGATION_GROUPS;
 }
+
+export const HELP_NAVIGATION: NavigationItem = {
+  id: "help",
+  label: PAGE_LABELS.help,
+  icon: CircleHelp,
+  keywords: "support guides verification recovery privacy permissions",
+};
+
 export function searchNavigation(
-  query:string,role:AccountRole|null=null,workspace:ExamWorkspace|null="sat",
+  query: string,
+  role: AccountRole | null = null,
+  workspace: ExamWorkspace | null = "sat",
 ): NavigationItem[] {
-  const entries=navigationForRole(role,workspace).flatMap(group=>group.items);
-  const q=query.trim().toLocaleLowerCase();
-  if(!q)return [...entries];
-  return entries.filter(item=>
-    [item.label,item.id,item.keywords??""].some(text=>text.toLocaleLowerCase().includes(q)));
+  const entries = [
+    ...navigationForRole(role, workspace).flatMap((group) => group.items),
+    HELP_NAVIGATION,
+  ];
+  const q = query.trim().toLocaleLowerCase();
+  if (!q) return [...entries];
+  return entries.filter((item) =>
+    [item.label, item.id, item.keywords ?? ""].some((text) =>
+      text.toLocaleLowerCase().includes(q),
+    ),
+  );
+}
+
+/** Role menus improve discovery. The API still enforces every permission. */
+export function mayOpenPage(role: AccountRole | null, page: Page): boolean {
+  if (!role) return false;
+  if (page === "help") return true;
+  if (page === "add-test" || page === "daily") return role === "student";
+  return navigationForRole(role).some((group) =>
+    group.items.some((item) => item.id === page),
+  );
+}
+
+export function workspacePageFromUrl(
+  search: URLSearchParams,
+  role: AccountRole,
+): Page {
+  const view = search.get("view");
+  if (view !== null) {
+    const page = view as Page;
+    return mayOpenPage(role, page) ? page : "dashboard";
+  }
+  const orderId = search.get("billingOrder");
+  return mayOpenPage(role, "billing") && isBillingOrderId(orderId)
+    ? "billing"
+    : "dashboard";
 }

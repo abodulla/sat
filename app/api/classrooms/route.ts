@@ -4,9 +4,11 @@ import {
   createClassroom,
   joinClassroom,
   userClassrooms,
+  previewClassroomJoin,
 } from "@/lib/classrooms";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 import { canCreateClassroom, canJoinClassroom } from "@/lib/roles";
+import { ApplicationError } from "@/lib/server/errors";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET() {
@@ -34,10 +36,21 @@ export async function POST(req: NextRequest) {
       );
       return json({ id: room.id, code: room.code }, 201);
     }
+    if (input.action === "join-preview") {
+      if (!canJoinClassroom(user.role))
+        return fail("Only students can preview classroom enrollment.", 403);
+      return json({
+        preview: await previewClassroomJoin(user, String(input.code ?? "")),
+      });
+    }
     if (input.action === "join") {
       if (!canJoinClassroom(user.role))
         return fail("Only students can join classrooms.", 403);
-      const room = await joinClassroom(user, String(input.code ?? ""));
+      const room = await joinClassroom(
+        user,
+        String(input.code ?? ""),
+        input.centerConsent,
+      );
       return json(
         {
           id: room.id,
@@ -52,7 +65,7 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     return fail(
       e instanceof Error ? e.message : "Unable to save classroom.",
-      400,
+      e instanceof ApplicationError ? e.status : 400,
     );
   }
 }

@@ -1,0 +1,547 @@
+/*
+ * Instructor command center v4. Presentation only: values and actions come
+ * from the same authorized endpoints as the original instructor dashboard.
+ * Variables keep the approved Midnight Intelligence light/dark theme intact.
+ */
+.role-layout[data-workspace-theme] .instructor-overview-v4{
+  --teacher-surface:var(--v2-surface);
+  --teacher-soft:var(--v2-subtle);
+  --teacher-selection:var(--v2-selection);
+  --teacher-text:var(--v2-foreground);
+  --teacher-muted:var(--v2-muted);
+  --teacher-line:var(--v2-border);
+  --teacher-accent:var(--v2-accent);
+  display:grid;
+  gap:20px;
+  min-width:0;
+}
+.role-layout[data-workspace-theme] .instructor-overview-v4 .dash-header--instructor{
+  background:
+    radial-gradient(ellipse at 75% 14%,#496eab49,transparent 45%),
+    linear-gradient(115deg,#192b4a 0%,#233e69 62%,#284879 100%);
+  border:1px solid #52709d;
+  box-shadow:0 19px 50px #122a4f25;
+  min-height:266px;
+  border-radius:21px;
+}
+.role-layout[data-workspace-theme] .instructor-overview-v4 .dash-header--instructor h2{
+  font-size:clamp(30px,3.3vw,43px);
+  line-height:1.12;
+  letter-spacing:-1.2px;
+  max-width:580px;
+  color:#fff;
+}
+.role-layout[data-workspace-theme] .instructor-overview-v4 .dash-header__content>p{
+  font-size:13px;
+  line-height:1.8;
+  max-width:570px;
+  color:#dbe7f8;
+}
+.role-layout[data-workspace-theme] .instructor-overview-v4 .dash-eyebrow{
+  color:#c1dbff;
+}
+.role-layout[data-workspace-theme] .instructor-overview-v4 .dash-header__actions{
+  margin-top:25px;
+}
+.role-layout[data-workspace-theme] .instructor-overview-v4 .dash-header__actions .btn.ghost{
+  background:#ffffff12;
+  border-color:#ffffff42;
+  color:#f4f8ff;
+}
+.role-layout[data-workspace-theme] .instructor-overview-v4 .dash-header__actions .btn.ghost:hover{
+  background:#ffffff26;
+  border-color:#ffffff76;
+}
+.instructor-hero-attention{
+  display:grid;
+  justify-items:start;
+  align-content:center;
+  width:100%;
+  min-height:200px;
+  border:1px solid #ffffff36;
+  border-radius:16px;
+  padding:23px;
+  color:#fff;
+  background:linear-gradient(140deg,#ffffff18,#ffffff08);
+  backdrop-filter:blur(6px);
+}
+.instructor-hero-attention__eyebrow{
+  display:flex;align-items:center;gap:8px;
+  letter-spacing:1.2px;font-size:10px;font-weight:800;
+  color:#c1d9ff;
+}
+.instructor-pulse{
+  width:7px;height:7px;border-radius:50%;
+  background:#78e7bb;
+  box-shadow:0 0 0 4px #78e7bb22;
+}
+.instructor-pulse.is-pending{
+  background:#f8bd73;
+  box-shadow:0 0 0 4px #f8bd7326;
+}
+.instructor-hero-attention>strong{
+  margin-top:9px;font-size:51px;font-weight:850;
+  line-height:1.2;letter-spacing:-2px;color:#fff;
+}
+.instructor-hero-attention>p{
+  font-size:11px;line-height:1.65;color:#dce9fb;
+  min-height:38px;
+}
+.instructor-hero-attention>button{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#ffffff15;border:1px solid #ffffff3a;
+  color:#fff;font-weight:750;font-size:11px;
+  margin-top:15px;padding:10px 12px;
+  min-height:38px;border-radius:9px;
+}
+.instructor-hero-attention>button:not(:disabled):hover{background:#ffffff30;}
+.instructor-hero-attention>button:disabled{opacity:.55;cursor:default;}
+.role-layout[data-workspace-theme] .instructor-overview-stats{
+  gap:13px;
+}
+.role-layout[data-workspace-theme] .instructor-overview-stats .dash-stat{
+  box-shadow:none;border-radius:15px;
+  min-height:133px;padding:18px 19px;
+  transition:border-color .15s ease,transform .15s ease;
+}
+.role-layout[data-workspace-theme] .instructor-overview-stats .dash-stat__label{
+  font-size:11px;font-weight:720;
+}
+.role-layout[data-workspace-theme] .instructor-overview-stats .dash-stat__number{
+  font-size:31px;line-height:1.2;letter-spacing:-.7px;
+}
+.role-layout[data-workspace-theme] .instructor-overview-stats .dash-stat p{
+  color:var(--teacher-muted);font-weight:550;font-size:10px;
+}
+.role-layout[data-workspace-theme] .instructor-overview-work{
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(340px,.92fr);
+  align-items:stretch;gap:17px;
+}
+.role-layout[data-workspace-theme] .instructor-overview-v4 .dash-panel{
+  box-shadow:none;
+  border-radius:16px;
+  padding:clamp(18px,2vw,24px);
+}
+.role-layout[data-workspace-theme] .instructor-overview-v4 .dash-panel__head h3{
+  font-size:17px;line-height:1.3;font-weight:820;
+}
+.role-layout[data-workspace-theme] .instructor-overview-v4 .dash-panel__head p{
+  line-height:1.7;font-size:11px;
+}
+.instructor-priority-list{
+  margin:0;padding:0;list-style:none;
+  display:grid;
+}
+.instructor-priority-list>li{
+  display:grid;
+  grid-template-columns:41px minmax(0,1fr) auto;
+  gap:12px;align-items:center;
+  padding:15px 0;
+  border-top:1px solid var(--teacher-line);
+  min-width:0;
+}
+.instructor-priority-list>li:first-child{border-top:0;padding-top:2px;}
+.instructor-priority-icon{
+  display:grid;place-items:center;
+  width:40px;height:40px;border-radius:12px;
+  background:var(--teacher-selection);color:var(--teacher-accent);
+}
+.instructor-priority-icon--enrollment{background:#fff1dd;color:#a56a20;}
+.instructor-priority-icon--feedback{background:#e9edff;color:#5766c9;}
+.instructor-priority-icon--publish{background:#e6f5ef;color:#277c65;}
+.role-layout[data-workspace-theme="dark"] .instructor-priority-icon--enrollment{background:#4d3824;color:#f2bd76;}
+.role-layout[data-workspace-theme="dark"] .instructor-priority-icon--feedback{background:#2d365f;color:#bec9ff;}
+.role-layout[data-workspace-theme="dark"] .instructor-priority-icon--publish{background:#244c44;color:#8bdcb7;}
+.instructor-priority-details{
+  display:grid;min-width:0;gap:5px;
+}
+.instructor-priority-kicker{
+  font-size:10px;font-weight:820;letter-spacing:.6px;
+  color:var(--teacher-muted);
+  overflow-wrap:anywhere;
+}
+.instructor-priority-details strong{
+  font-size:13px;color:var(--teacher-text);
+  font-weight:810;line-height:1.35;
+}
+.instructor-priority-details p{
+  color:var(--teacher-muted);font-size:11px;line-height:1.6;
+}
+.instructor-priority-list .btn{white-space:nowrap;}
+.instructor-priorities-note{
+  border-top:1px solid var(--teacher-line);
+  padding-top:12px;
+  color:var(--teacher-muted);font-size:10px;line-height:1.6;
+}
+.instructor-priorities-empty{
+  display:flex;align-items:center;gap:15px;
+  flex-wrap:wrap;padding:22px 15px;
+  border-radius:12px;
+  border:1px dashed var(--teacher-line);
+  background:var(--teacher-soft);
+}
+.instructor-priorities-empty>svg{color:#299875;flex:none;}
+.instructor-priorities-empty>div{flex:1 1 215px;min-width:0;}
+.instructor-priorities-empty strong{font-size:13px;font-weight:830;color:var(--teacher-text);}
+.instructor-priorities-empty p{color:var(--teacher-muted);font-size:11px;line-height:1.65;margin-top:5px;}
+.instructor-priorities-empty .btn{flex:none;}
+.instructor-toolkit-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+.instructor-toolkit-action{
+  display:grid;align-content:start;justify-items:start;
+  gap:9px;text-align:left;min-width:0;min-height:164px;
+  padding:16px;
+  background:var(--teacher-soft);
+  border:1px solid var(--teacher-line);
+  border-radius:12px;
+  color:var(--teacher-text);
+  transition:background .15s ease,border-color .15s ease;
+}
+.instructor-toolkit-action:hover{
+  background:var(--teacher-selection);
+  border-color:var(--teacher-accent);
+}
+.instructor-toolkit-icon{
+  display:grid;place-items:center;
+  width:35px;height:35px;border-radius:10px;
+  background:var(--teacher-selection);color:var(--teacher-accent);
+}
+.instructor-toolkit-action strong{
+  color:var(--teacher-text);font-size:12px;
+  line-height:1.35;font-weight:830;
+}
+.instructor-toolkit-action p{
+  color:var(--teacher-muted);font-size:10.5px;line-height:1.55;
+}
+.instructor-toolkit-link{
+  display:inline-flex;align-items:center;gap:5px;
+  margin-top:auto;
+  color:var(--teacher-accent);font-size:10px;font-weight:800;
+}
+.instructor-toolkit-panel .dash-subtext{
+  display:flex;align-items:flex-start;gap:7px;
+  color:var(--teacher-muted);font-size:10px;
+  padding-top:14px;
+}
+.instructor-toolkit-panel .dash-subtext svg{flex:none;margin-top:2px;}
+.instructor-room-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+.instructor-room-card{
+  display:grid;align-content:start;gap:13px;
+  border:1px solid var(--teacher-line);
+  border-radius:13px;background:var(--teacher-soft);
+  padding:19px;min-width:0;
+}
+.instructor-room-card__head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.instructor-room-card__icon{
+  display:grid;place-items:center;width:39px;height:39px;
+  border-radius:11px;
+  background:var(--teacher-selection);color:var(--teacher-accent);
+}
+.instructor-room-card__alert,.instructor-room-card__status{
+  border-radius:999px;border:1px solid #efce9c;
+  background:#fff1da;color:#99651f;
+  font-size:10px;font-weight:750;padding:6px 10px;
+}
+.instructor-room-card__status{
+  background:var(--teacher-surface);
+  color:var(--teacher-muted);border-color:var(--teacher-line);
+}
+.role-layout[data-workspace-theme="dark"] .instructor-room-card__alert{
+  background:#493827;color:#f6c17d;border-color:#6e532e;
+}
+.instructor-room-card h4{
+  color:var(--teacher-text);
+  font-size:16px;font-weight:820;line-height:1.4;
+  overflow-wrap:anywhere;
+}
+.instructor-room-card__metrics{
+  display:flex;flex-wrap:wrap;gap:9px 13px;
+  color:var(--teacher-muted);font-size:11px;
+}
+.instructor-room-card__metrics span{
+  display:inline-flex;align-items:center;gap:6px;
+}
+.instructor-room-card__actions{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin-top:auto;padding-top:10px;border-top:1px solid var(--teacher-line);
+}
+.instructor-quiet-link{
+  border:0;background:none;padding:7px 0;
+  font-size:11px;font-weight:750;color:var(--teacher-accent);
+}
+.instructor-quiet-link:hover{text-decoration:underline;text-underline-offset:3px;}
+.instructor-feedback-rows{
+  display:grid;gap:0;
+}
+.instructor-feedback-row{
+  display:grid;align-items:center;
+  grid-template-columns:40px minmax(0,1fr) auto;
+  gap:13px;padding:15px 0;
+  border-top:1px solid var(--teacher-line);
+}
+.instructor-feedback-row:first-child{border-top:0;padding-top:0;}
+.instructor-feedback-row__icon{
+  display:grid;place-items:center;width:38px;height:38px;border-radius:11px;
+  background:var(--teacher-selection);color:var(--teacher-accent);
+}
+.instructor-feedback-row>div{display:grid;gap:5px;}
+.instructor-feedback-row strong{font-size:12px;font-weight:820;color:var(--teacher-text);}
+.instructor-feedback-row p{font-size:11px;line-height:1.5;color:var(--teacher-muted);}
+.instructor-feedback-clear{
+  display:flex;align-items:center;gap:10px;
+  padding:16px;border:1px dashed var(--teacher-line);
+  background:var(--teacher-soft);border-radius:12px;
+  color:var(--teacher-muted);font-size:12px;line-height:1.6;
+}
+.instructor-feedback-clear svg{flex:none;color:#2a9a73;}
+.instructor-feedback-disclaimer{
+  padding-top:13px;border-top:1px solid var(--teacher-line);
+  font-size:10px;line-height:1.65;color:var(--teacher-muted);
+}
+.instructor-overview-v4 :is(button):focus-visible{
+  outline:3px solid var(--teacher-accent);
+  outline-offset:3px;
+}
+@media(max-width:1260px){
+  .role-layout[data-workspace-theme] .instructor-overview-work{
+    grid-template-columns:minmax(0,1fr) minmax(315px,.88fr);
+  }
+  .instructor-room-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:1080px){
+  .role-layout[data-workspace-theme] .instructor-overview-work{
+    grid-template-columns:1fr;
+  }
+  .instructor-toolkit-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+@media(max-width:740px){
+  .instructor-room-grid{grid-template-columns:1fr;}
+  .instructor-toolkit-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:560px){
+  .instructor-toolkit-grid{grid-template-columns:1fr;}
+  .instructor-toolkit-action{min-height:118px;}
+  .instructor-priority-list>li,
+  .instructor-feedback-row{
+    grid-template-columns:40px minmax(0,1fr);
+  }
+  .instructor-priority-list .btn,
+  .instructor-feedback-row .btn{
+    grid-column:2;justify-self:start;
+  }
+  .role-layout[data-workspace-theme] .instructor-overview-v4 .dash-header--instructor{
+    padding:24px 18px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .instructor-toolkit-action,.instructor-overview-stats .dash-stat{
+    transition:none;
+  }
+}
+
+/* Professional instructor role pages: teaching hierarchy and context.
+   Other roles and the SAT exam remain outside this scope. */
+.role-layout.role-instructor .role-operation-page .role-operation-header{
+  border:1px solid #5373a2;
+  border-radius:18px;
+  background:linear-gradient(113deg,#192e52 0%,#294c7e 100%);
+  box-shadow:0 13px 35px #193a6421;
+  padding:27px 30px;
+}
+.role-layout.role-instructor .role-operation-page .role-operation-header h2{
+  color:#fff;letter-spacing:-.8px;font-weight:850;
+  font-size:clamp(25px,2.8vw,32px);
+}
+.role-layout.role-instructor .role-operation-page .role-operation-header p{
+  color:#d5e4fa;font-size:13px;line-height:1.75;
+}
+.role-layout.role-instructor .role-operation-page .role-operation-eyebrow{
+  color:#b0d9ff;font-weight:850;
+}
+.role-layout.role-instructor .role-operation-page .role-operation-header>.btn.secondary{
+  background:#ffffff1c;border:1px solid #ffffff47;
+  color:#fff;
+}
+.role-layout.role-instructor .role-operation-page .role-operation-header>.btn.secondary:hover{
+  background:#ffffff2a;
+}
+.role-layout.role-instructor .role-operation-page .instructor-operations-nav{
+  margin:0;
+  padding:7px;border:1px solid var(--v2-border);
+  border-radius:12px;box-shadow:none;
+  background:var(--v2-surface);
+}
+.role-layout.role-instructor .instructor-operations-nav button.is-active{
+  background:var(--v2-selection);
+  box-shadow:inset 0 -2px 0 var(--v2-accent);
+}
+.role-layout.role-instructor .role-operation-select{
+  border:1px solid var(--v2-border);
+  border-radius:13px;
+  background:var(--v2-surface);
+  box-shadow:none;
+  padding:17px 20px;
+}
+.role-layout.role-instructor .role-operation-select .field span{
+  font-weight:760;color:var(--v2-foreground);
+}
+.role-layout.role-instructor .role-operation-content{
+  gap:19px;
+}
+.role-layout.role-instructor .instructor-operation-metrics{
+  display:grid;grid-template-columns:minmax(160px,1.65fr) repeat(4,minmax(105px,1fr));
+  gap:11px;
+}
+.role-layout.role-instructor .instructor-operation-metrics>.card{
+  min-height:113px;
+  background:var(--v2-surface);
+  border:1px solid var(--v2-border);
+  box-shadow:none;
+  border-radius:13px;
+  padding:17px;
+  gap:9px;
+}
+.role-layout.role-instructor .instructor-operation-metrics .card span{
+  font-size:10px;font-weight:710;color:var(--v2-muted);
+}
+.role-layout.role-instructor .instructor-operation-metrics .card strong{
+  font-size:clamp(20px,2vw,26px);
+  color:var(--v2-foreground);font-weight:850;
+  line-height:1.3;
+}
+.role-layout.role-instructor .instructor-operation-metrics .instructor-operation-classroom-card{
+  background:var(--v2-selection);
+  border-color:var(--v2-border);
+}
+.role-layout.role-instructor .instructor-operation-metrics .instructor-operation-classroom-card strong{
+  font-size:clamp(13px,1.65vw,17px);letter-spacing:-.2px;
+}
+.role-layout.role-instructor .instructor-operation-attention{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:14px;flex-wrap:wrap;
+  padding:15px 18px;
+  border-radius:12px;border:1px solid #e0b87d;
+  background:#fff7ea;color:#774e1f;
+}
+.role-layout[data-workspace-theme="dark"].role-instructor .instructor-operation-attention{
+  background:#463829;color:#ffdcaa;border-color:#765d38;
+}
+.role-layout.role-instructor .instructor-operation-attention>div{
+  display:grid;gap:5px;flex:1 1 240px;
+}
+.role-layout.role-instructor .instructor-operation-attention strong{font-size:12px;font-weight:800;}
+.role-layout.role-instructor .instructor-operation-attention p{
+  font-size:11px;line-height:1.6;
+}
+.role-layout.role-instructor .role-operation-section-head{
+  padding-bottom:10px;border-bottom:1px solid var(--v2-border);
+}
+.role-layout.role-instructor .role-operation-section-head h3{
+  font-size:18px;letter-spacing:-.3px;font-weight:850;
+}
+.role-layout.role-instructor .instructor-student-record{
+  background:var(--v2-surface);
+  border:1px solid var(--v2-border);
+  border-radius:12px;
+  box-shadow:none;
+}
+.role-layout.role-instructor .instructor-student-record__identity{
+  flex:1 1 180px!important;
+}
+.role-layout.role-instructor .instructor-student-record__performance{
+  display:grid;gap:4px;flex:0 1 102px!important;
+  min-width:88px;
+}
+.role-layout.role-instructor .instructor-student-record__performance strong{
+  color:var(--v2-foreground);font-size:17px;
+  font-weight:850;line-height:1.25;
+}
+.role-layout.role-instructor .instructor-student-record__performance small{
+  font-size:10px;line-height:1.45;color:var(--v2-muted);
+}
+.role-layout.role-instructor .instructor-operation-filter-row{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;
+}
+.role-layout.role-instructor .instructor-operation-filter-row>.role-operation-search{
+  flex:1 1 220px;
+}
+.role-layout.role-instructor .instructor-operation-filters{
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+  padding:5px;
+  border:1px solid var(--v2-border);
+  border-radius:10px;background:var(--v2-subtle);
+}
+.role-layout.role-instructor .instructor-operation-filters button{
+  border:0;min-height:33px;
+  padding:6px 10px;border-radius:7px;
+  font-size:11px;font-weight:760;
+  color:var(--v2-muted);background:transparent;
+}
+.role-layout.role-instructor .instructor-operation-filters button.is-active{
+  color:var(--v2-accent);background:var(--v2-surface);
+  box-shadow:0 1px 6px #11243f16;
+}
+.role-layout.role-instructor .instructor-operation-filters button:hover{
+  color:var(--v2-foreground);
+}
+.role-layout.role-instructor .instructor-assignment-records .role-operation-assignment{
+  border-radius:13px;border:1px solid var(--v2-border);
+  background:var(--v2-surface);box-shadow:none;
+  gap:11px;
+}
+.role-layout.role-instructor .instructor-assignment-records .role-operation-assignment>.btn{
+  justify-self:start;
+}
+.role-layout.role-instructor .instructor-sidebar-shortcut{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:43px;
+  padding:11px 12px;
+  background:linear-gradient(105deg,#263e6b,#3656a0);
+  border:1px solid #536ba3;border-radius:11px;
+  color:#fff;text-align:left;font-size:11px;font-weight:810;
+}
+.role-layout.role-instructor .instructor-sidebar-shortcut>span{flex:1;min-width:0;}
+.role-layout.role-instructor .instructor-sidebar-shortcut:hover{
+  background:linear-gradient(105deg,#324f87,#4768b5);
+}
+.role-layout.role-instructor .instructor-sidebar-shortcut:focus-visible,
+.role-layout.role-instructor .instructor-operation-filters button:focus-visible{
+  outline:3px solid var(--v2-accent);outline-offset:2px;
+}
+@media(max-width:1150px){
+  .role-layout.role-instructor .instructor-operation-metrics{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
+@media(max-width:780px){
+  .role-layout.role-instructor .instructor-operation-metrics{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:530px){
+  .role-layout.role-instructor .role-operation-page .role-operation-header{
+    padding:22px 17px;
+  }
+  .role-layout.role-instructor .instructor-operation-metrics{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .role-layout.role-instructor .instructor-operation-metrics .instructor-operation-classroom-card{
+    grid-column:1/-1;
+  }
+  .role-layout.role-instructor .instructor-operation-filters{
+    width:100%;justify-content:space-between;
+  }
+  .role-layout.role-instructor .instructor-operation-filters button{
+    flex:1;min-width:0;
+  }
+}

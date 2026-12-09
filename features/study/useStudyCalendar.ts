@@ -56,7 +56,7 @@ export function useStudyCalendar({ data, onChange, onToast }: StudyPanelProps) {
       ],
     }));
     setTitle("");
-    onToast("Study task scheduled.");
+    onToast("Study task scheduled. Cloud sync pending.");
   }
 
   function saveGoal() {
@@ -64,7 +64,7 @@ export function useStudyCalendar({ data, onChange, onToast }: StudyPanelProps) {
     if (!validStudyGoal(value))
       return onToast("Choose a daily practice goal of 5–240 minutes.", true);
     onChange((previous) => ({ ...previous, studyGoalMinutes: value }));
-    onToast("Daily practice goal saved.");
+    onToast("Daily practice goal updated. Cloud sync pending.");
   }
 
   function toggleTask(id: string, done: boolean) {
@@ -84,7 +84,9 @@ export function useStudyCalendar({ data, onChange, onToast }: StudyPanelProps) {
       tasks: previous.tasks.map((task) => {
         if (task.id !== id) return task;
         const { scheduledFor: _previousDate, ...rest } = task;
-        return date ? { ...rest, scheduledFor: date } : rest;
+        const moved = { ...rest, ...(task.generatedPlan
+          ? { generatedPlan: { ...task.generatedPlan, userScheduled: true as const } } : {}) };
+        return date ? { ...moved, scheduledFor: date } : moved;
       }),
     }));
   }
@@ -94,7 +96,7 @@ export function useStudyCalendar({ data, onChange, onToast }: StudyPanelProps) {
       ...previous,
       tasks: previous.tasks.filter((task) => task.id !== id),
     }));
-    onToast("Study task removed.");
+    onToast("Study task removed. Cloud sync pending.");
   }
 
   function goToToday() {

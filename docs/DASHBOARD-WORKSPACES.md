@@ -14,14 +14,20 @@ The admin home loads `GET /api/admin/overview` and `GET /api/admin/directory?pag
 
 Admin management is handled by `GET/POST /api/admin/users`. The authorized admin may grant or remove instructor roles and update student/staff profiles. Only the **primary admin** may grant, modify or revoke administrator roles; permission checks are enforced on the server.
 
+## Parent and learning center
+
+An approved parent connection can view the learner's shared SAT progress and study activity. The student separately chooses whether to share classroom assignment summaries. They can revoke either form of access.
+
+A center can review classroom summaries once an instructor accepts the connection. Managing an individual classroom requires separate classroom approval and the existing enrollment disclosure. Approved management includes enrollment, scheduling and attendance. Revocation preserves teaching and learner records.
+
 ## Authorization and migration
 
-- Public registration → `student` only, SAT by default.
+- Public registration offers Student, Parent and Learning center accounts. An Instructor request starts with student access and requires staff approval after email verification. Administrator access requires separate authorization.
 - Administrative authorization → server-only primary UUID from `SAT_ADMIN_ACCOUNT_IDS`, or `SAT_PRIMARY_ADMIN_ACCOUNT_ID` when multiple UUIDs are provisioned.
 - Promoted admins cannot approve other admins.
 - Instructor approval and admin edits produce audit records.
 - Historic EST/ACT storage is untouched; the now-retired exam APIs and UI are removed. A later retention policy may address old data in a separate, reviewed migration.
-- No guest/demo entry point. Authenticated cloud storage required.
+- Private workspaces require an authenticated account. Local development can use the file backend described in [Local development](LOCAL-DEVELOPMENT.md).
 - Pages share design components, but not elevated permissions or access to another account's records.
 
 ## Current limitations
@@ -82,12 +88,34 @@ changing older backups or changing the private storage retention period.
 
 ## Staff request review identity and concurrency
 
-Each new instructor/admin access request now has a unique request ID. Declining
-a request requires the role, timestamp and request ID from the admin's current
-review queue. The server verifies these against the live record and again
-within the atomic compare-and-set retry loop. An old approval queue row cannot
-decline a newer request after the applicant cancels or changes the request;
-a non-primary administrator cannot decline a newly requested admin role.
-Older pending records without request IDs are still reviewable using their
-role and timestamp. Account role changes remain separately authorized.
+Each new instructor/admin access request has a unique request ID. Both queue
+decisions require the role, timestamp and request ID from the reviewed row.
+The decision and any associated role change share a conditional account write,
+so competing reviews or applicant cancellation cannot produce conflicting
+outcomes. Older pending requests are read from their existing records and are
+reviewable using their role and timestamp. Direct role management remains
+available under the existing administrator permissions.
 
+
+
+## Content, navigation and acceptance
+
+The public site explains what learners and staff can do today, including the separate approvals for assignment sharing and center classroom management. The eight public destinations include the searchable `/help` page. The same guides are available from the sidebar, topbar and page search in each role. Workspace shortcuts lead only to destinations available to the signed-in role. Pricing, contact and legal pages require confirmed launch details before publication.
+
+The student planner puts the checklist and next actions first. The mistake notebook comes before supporting skill analysis. A Question Bank practice session starts with the selected section, topic and difficulty. My Teachers groups classrooms using a viewer-scoped identifier, so instructors with matching names are displayed separately without exposing their account IDs.
+
+The browser-enabled isolated integration suite includes a page sweep at desktop and narrow mobile widths in both workspace themes. It also visits the public pages at 320, 360, 820 and 1440 pixels. Run it with Playwright and Chromium available:
+
+```sh
+npm run build
+SAT_BROWSER_TESTS=1 SAT_TEST_ARTIFACT_DIR="$(mktemp -d)" npm run test:integration
+```
+
+The broader acceptance scripts cover completed and resumed exams, private exam assets, classroom work, consent, account recovery and payment fixtures. These fixtures run without real learner accounts. Hosted email delivery, live payment confirmation, production configuration and provider-backed AI need separate validation before launch. Checkout should remain closed until the owner confirms pass prices and benefits and opens it.
+
+Cloud validation used Node.js 24 and Chromium 156. Type checking, the source
+audit, all 449 unit tests, local verification and recovery with browser
+coverage, the production build, the private exam-bank asset scan, and the
+isolated API and Chromium suites passed. The exam checks exercised both the
+full 98-question simulation and the compact exam. The Cloud proxy blocked
+direct checks of College Board links.

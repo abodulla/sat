@@ -1,5 +1,5 @@
 "use client";
-import { AlertTriangle, CloudDownload, Download, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CloudDownload, Download } from "lucide-react";
 import { fileDownload } from "@/lib/client/download";
 import type { Data } from "@/lib/core";
 
@@ -15,14 +15,14 @@ export function CloudRecoveryBanner({
   onReload: () => void;
 }) {
   return (
-    <section className="cloud-recovery-banner" role="alert" aria-label="Cloud save requires attention">
+    <section className="cloud-recovery-banner" role="alert" aria-label="Saved work needs attention">
       <div className="cloud-recovery-symbol"><AlertTriangle size={22}/></div>
       <div className="cloud-recovery-body">
-        <h2>Cloud sync paused — your work is protected</h2>
+        <h2>Saving paused</h2>
         <p>{message}</p>
         <p className="cloud-recovery-note">
-          Changes in this tab will not overwrite the cloud version until you resolve this.
-          Export your unsaved work before loading the latest cloud copy.
+          Changes in this tab will not overwrite the saved version until you resolve this.
+          Export your unsaved work before loading the latest saved version.
           If this browser has an unfinished SAT exam, SAT Studio will first
           verify its session with the exam server and preserve the resume
           link when possible. The emergency unsaved-copy download may contain
@@ -36,10 +36,9 @@ export function CloudRecoveryBanner({
             <Download size={16}/> Download unsaved copy
           </button>
           <button type="button" className="btn secondary" disabled={busy} onClick={onReload}>
-            <CloudDownload size={16}/> {busy ? "Loading…" : "Load latest cloud version"}
+            <CloudDownload size={16}/> {busy ? "Loading…" : "Load latest saved version"}
           </button>
         </div>
-        <div className="cloud-recovery-assurance"><ShieldCheck size={15}/> Nothing has been forced over newer cloud data.</div>
       </div>
     </section>
   );

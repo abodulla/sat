@@ -6,27 +6,41 @@ import { createWriteQueue } from "@/lib/client/write-queue";
 import type { Data } from "@/lib/core";
 import { parseImport, validTarget } from "@/lib/core";
 import { mergeRestoredWorkspaceKeepingActiveExam } from "@/lib/domain/workspace-backups";
+import { reconcileVerifiedExam } from "@/lib/domain/exam-workspace-recovery";
+import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
+import { validAccountName, type StudentProfile } from "@/lib/domain/account-profile";
+import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { AccountRole } from "@/lib/roles";
+import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 type Dependencies = {
   showToast: (message: string, error?: boolean) => void;
-  onDashboard: (role: AccountRole | null) => void;
+  onAccountReady: (role: AccountRole) => void;
   onLogout: () => void;
 };
 /** Owns account lifecycle and local/cloud workspace persistence. */
 export function useWorkspace({
   showToast,
-  onDashboard,
+  onAccountReady,
   onLogout,
 }: Dependencies) {
   const [mode, setMode] = useState<Mode>("loading");
+  const [sessionLoadAttempt, setSessionLoadAttempt] = useState(0);
+  const retrySessionLoad = () => {
+    setMode("loading");
+    setSessionLoadAttempt(attempt => attempt + 1);
+  };
   const [cloudEnabled, setCloudEnabled] = useState(false);
   const [storageProvider,setStorageProvider]=useState("");
+  const [emailDelivery,setEmailDelivery]=useState<EmailDeliveryMode>("unavailable");
   const [accountRole, setAccountRole] = useState<AccountRole | null>(null);
   const [accountName, setAccountName] = useState("");
   const [data, setData] = useState<Data | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  // Public signup is student-only; an instructor choice creates a student
+  // account and submits a separate admin-reviewed access request.
+  const [onboardingRole, setOnboardingRole] = useState<"student"|"instructor"|"parent"|"center">("student");
   const [authInput, setAuthInput] = useState<{
     name: string;
     email: string;
@@ -38,6 +52,7 @@ export function useWorkspace({
   });
   const [authBusy, setAuthBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
   const [cloudSaveError, setCloudSaveError] = useState<string | null>(null);
   const [cloudConflict, setCloudConflict] = useState<string | null>(null);
   const [cloudRecoveryBusy, setCloudRecoveryBusy] = useState(false);
@@ -45,7 +60,13 @@ export function useWorkspace({
   const restoreLock=useRef(false);
   const [profileName, setProfileName] = useState("");
   const [profileTarget, setProfileTarget] = useState("1500");
-  const cloudSkip = useRef(true);
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileConflict, setProfileConflict] = useState(false);
+  const profileLock = useRef(false);
+  const [historyRevision, setHistoryRevision] = useState(0);
+  const confirmedCloudData = useRef<Data | null>(null);
+  const signingOut = useRef(false);
   const revisionRef = useRef<string | null>(null);
   const cloudAccountId = useRef<string | null>(null);
   const cloudBlocked = useRef(false);
@@ -65,6 +86,7 @@ export function useWorkspace({
           data: snapshot, expectedRevision,
         });
         revisionRef.current = result.revision;
+        confirmedCloudData.current = snapshot;
         setCloudSaveError(null);
         if (latestCloudData.current === snapshot && cloudAccountId.current) {
           try { localStorage.removeItem(recoveryKey(cloudAccountId.current)); } catch {}
@@ -73,17 +95,16 @@ export function useWorkspace({
         if (error instanceof ApiError && error.status === 409) {
           cloudBlocked.current = true;
           setCloudSaveError(null);
-          setCloudConflict("Your cloud workspace changed in another tab or device. Your unsaved changes are still here. Download a copy before loading the latest cloud version.");
+          setCloudConflict(error.message);
         }
         throw error;
       }
     });
   }
 
-  function hydrateCloudAccount(userId: string, serverData: Data, revision: string | undefined) {
+  function hydrateCloudAccount(userId: string, serverData: Data, revision: string | undefined, verifiedName: string) {
     cloudAccountId.current = userId;
     revisionRef.current = revision ?? null;
-    cloudSkip.current = true;
     cloudBlocked.current = false;
     setCloudConflict(null);
     setCloudSaveError(null);
@@ -106,10 +127,13 @@ export function useWorkspace({
       setCloudConflict("An unsaved workspace copy was recovered from this browser. Download it before loading the latest cloud version.");
     }
     const selected = candidate ?? serverData;
+    confirmedCloudData.current = serverData;
     setData(selected);
     setMode("cloud");
-    setProfileName(selected.name);
+    setProfileName(verifiedName);
     setProfileTarget(String(selected.target));
+    setProfileError(null);
+    setProfileConflict(false);
   }
 
   useEffect(() => {
@@ -121,49 +145,42 @@ export function useWorkspace({
           data?: Data;
           cloudEnabled?: boolean;
           storageProvider?: string;
+          emailDelivery?: EmailDeliveryMode;
           revision?: string;
-        }>("/api/auth/me");
+        }>("/api/auth/me", "GET", undefined, { timeoutMs: 15000 });
         if (!live) return;
-        if (result.user && result.data) {
+        if (result.user === undefined || (result.user && (!result.data || !result.revision)))
+          throw new Error("Could not confirm the current session.");
+        setStorageProvider(result.storageProvider??"");
+        setEmailDelivery(result.emailDelivery??"unavailable");
+        const entry = new URLSearchParams(window.location.search).get("entry");
+        if (result.user && result.data && entry !== "reset" && entry !== "verify") {
           setCloudEnabled(true);
           setAccountRole(result.user.role);
           setAccountName(result.user.name);
-          hydrateCloudAccount(result.user.id, result.data, result.revision);
-          onDashboard(result.user.role);
+          onAccountReady(result.user.role);
+          hydrateCloudAccount(result.user.id, result.data, result.revision, result.user.name);
           return;
         }
         setCloudEnabled(Boolean(result.cloudEnabled));
-        setStorageProvider(result.storageProvider??"");
       } catch {
-        /* Authentication status may be temporarily unavailable. */
+        if (live) setMode("unavailable");
+        return;
       }
-      if (!live) return;
       setMode("auth");
     })();
     return () => {
       live = false;
     };
-  }, []);
+  }, [sessionLoadAttempt]);
   useEffect(() => {
-    if (!data || !["local", "demo"].includes(mode)) return;
-    localStorage.setItem("sat-studio-mode-v2", mode);
-    localStorage.setItem(
-      mode === "demo" ? "sat-studio-demo-v2" : "sat-studio-local-v2",
-      JSON.stringify(data),
-    );
-  }, [mode, data]);
-  useEffect(() => {
-    if (mode !== "cloud" || !data) return;
-    if (cloudSkip.current) {
-      cloudSkip.current = false;
-      return;
-    }
+    if (mode !== "cloud" || !data || data === confirmedCloudData.current) return;
     if (cloudAccountId.current) {
       try {
         // Keep a recovery copy until the matching snapshot is confirmed by the server.
         localStorage.setItem(recoveryKey(cloudAccountId.current), recoveryPayload(data));
       } catch {
-        showToast("Browser recovery storage is unavailable. Export a JSON backup.", true);
+        showToast("Browser recovery storage is unavailable. Keep this tab open until syncing finishes.", true);
       }
     }
     if (cloudBlocked.current) {
@@ -172,6 +189,7 @@ export function useWorkspace({
     }
     setSaving(true);
     const timer = setTimeout(() => {
+      if (signingOut.current) return; // Sign-out flushes the current snapshot.
       cloudWriteQueue.current!
         .enqueue(data)
         .then(() => {
@@ -183,7 +201,7 @@ export function useWorkspace({
             // Persistent recovery banner replaces repeated disappearing error toasts.
             return;
           }
-          setCloudSaveError("Your SAT progress has not been confirmed by cloud storage. Check your connection and retry syncing. Export a backup if the problem continues.");
+          setCloudSaveError("Your SAT progress has not been confirmed by cloud storage. Check your connection and retry syncing.");
           showToast(`Cloud save failed: ${e.message}`, true);
         });
     }, 650);
@@ -202,47 +220,104 @@ export function useWorkspace({
     return () => window.removeEventListener("beforeunload", warnOnExit);
   }, [mode, saving, cloudConflict]);
   function changeData(update: (previous: Data) => Data) {
+    if (signingOut.current) return;
     setData((prev) => (prev ? update(prev) : prev));
   }
-  const signin = async (e: FormEvent<HTMLFormElement>) => {
+  const signin = async (e: FormEvent<HTMLFormElement>, studentOnboarding?: StudentOnboarding) => {
     e.preventDefault();
     setAuthBusy(true);
     try {
       const result = await req<{
-        user: { id: string; name: string; role: AccountRole };
-        data: Data;
+        verificationRequired?:boolean;email?:string;emailSent?:boolean;
+        emailDelivery?:EmailDeliveryMode;emailSavedLocally?:boolean;
+        staffRequestSubmitted?:boolean;
+        user?: { id: string; name: string; role: AccountRole };
+        data?: Data;
         revision?: string;
-      }>(`/api/auth/${authMode}`, "POST", authInput);
+      }>(`/api/auth/${authMode}`, "POST",
+        authMode === "register"
+          ? {...authInput,role:onboardingRole==="instructor"?"student":onboardingRole,
+              requestedRole:onboardingRole==="instructor"?"instructor":undefined,
+              ...(onboardingRole==="student"&&studentOnboarding?{studentOnboarding}:{})}
+          : authInput);
+      if(result.verificationRequired) {
+        setAuthInput({name:"",email:result.email??authInput.email,password:""});
+        if(result.emailDelivery)setEmailDelivery(result.emailDelivery);
+        return {
+          verificationRequired:true,email:result.email??authInput.email,
+          emailSent:Boolean(result.emailSent),emailDelivery:result.emailDelivery??emailDelivery,
+          emailSavedLocally:Boolean(result.emailSavedLocally),
+        };
+      }
+      if(!result.user||!result.data)
+        throw new Error("Your account response was incomplete. Please try signing in again.");
+      let successMessage = result.staffRequestSubmitted
+        ? "Welcome back. Your instructor access request is pending administrator approval."
+        : authMode === "register"
+        ? (onboardingRole==="parent"?"Parent account created.":
+            onboardingRole==="center"?"Learning center account created.":"Account created.")
+        : "Welcome back!";
+      let staffRequestError = false;
+      if (authMode === "register" && onboardingRole === "instructor") {
+        try {
+          await req("/api/access-requests", "POST", {role:"instructor"});
+          successMessage = "Account created. Your instructor request is pending administrator approval.";
+        } catch {
+          staffRequestError = true;
+          successMessage = "Account created as a student. The instructor request could not be submitted; request instructor access from your workspace.";
+        }
+      }
       setAccountRole(result.user.role);
       setAccountName(result.user.name);
-      hydrateCloudAccount(result.user.id, result.data, result.revision);
-      onDashboard(result.user.role);
-      localStorage.removeItem("sat-studio-mode-v2");
-      showToast(authMode === "register" ? "Account created!" : "Welcome back!");
+      onAccountReady(result.user.role);
+      hydrateCloudAccount(result.user.id, result.data, result.revision, result.user.name);
+      setAuthInput({name:"",email:"",password:""});
+      showToast(successMessage,staffRequestError);
+      return {verificationRequired:false};
     } catch (e) {
-      showToast((e as Error).message, true);
+      const error = e instanceof Error ? e.message : "Account access failed. Please try again.";
+      showToast(error, true);
+      return {verificationRequired:false,error};
     } finally {
       setAuthBusy(false);
     }
   };
   const logout = async () => {
+    if (signingOut.current) return;
+    if (profileLock.current || restoreLock.current || cloudRecoveryBusy) {
+      showToast("Wait for the workspace update to finish before signing out.", true);
+      return;
+    }
     if (mode === "cloud") {
       if (cloudBlocked.current) {
         showToast("Cloud changes need attention. Download your local copy, then load the cloud version before signing out.", true);
         return;
       }
+      signingOut.current = true;
+      setLogoutBusy(true);
       try {
-        // Persist the latest state, even when the 650 ms debounce has not fired.
-        // The queue also waits for any older request to complete first.
-        if (data) await cloudWriteQueue.current!.enqueue(data);
-        await req("/api/auth/logout", "POST", {});
+        await cloudWriteQueue.current!.idle();
+        const snapshot = latestCloudData.current;
+        if (snapshot && snapshot !== confirmedCloudData.current)
+          await cloudWriteQueue.current!.enqueue(snapshot);
+        await req("/api/auth/logout", "POST", {}, {
+          accountId: cloudAccountId.current ?? undefined,
+        });
       } catch (e) {
+        if (latestCloudData.current !== confirmedCloudData.current)
+          setCloudSaveError("Your latest changes still need to sync. Retry saving or export a backup.");
+        setSaving(false);
         showToast(`Could not safely sign out: ${(e as Error).message}`, true);
         return;
+      } finally {
+        signingOut.current = false;
+        setLogoutBusy(false);
       }
-    } else localStorage.removeItem("sat-studio-mode-v2");
+    }
     setMode("auth");
+    setSaving(false);
     revisionRef.current = null;
+    confirmedCloudData.current = null;
     cloudAccountId.current = null;
     cloudBlocked.current = false;
     setCloudConflict(null);
@@ -250,7 +325,10 @@ export function useWorkspace({
     setData(null);
     setAccountRole(null);
     setAccountName("");
+    setProfileError(null);
+    setProfileConflict(false);
     setAuthMode("login");
+    setOnboardingRole("student");
     setAuthInput({
       name: "",
       email: "",
@@ -260,63 +338,60 @@ export function useWorkspace({
     showToast("You have signed out.");
   };
   const recoverLatestCloud = async () => {
-    if (!cloudConflict || cloudRecoveryBusy || mode !== "cloud") return;
+    const accountId = cloudAccountId.current;
+    if (!accountId || !cloudConflict || cloudRecoveryBusy || mode !== "cloud" || profileLock.current) return;
     if (!confirm("This will replace the on-screen unsaved version with the latest cloud data. Download a JSON backup first if you need those edits. Continue?")) return;
     setCloudRecoveryBusy(true);
     try {
       // Wait for any older in-flight writes before unpausing the queue.
       await cloudWriteQueue.current!.idle();
-      const result = await req<{data: Data; revision: string}>("/api/workspace");
+      const result = await req<{data: Data; revision: string}>(
+        "/api/workspace", "GET", undefined, { accountId },
+      );
       if (!result.revision || !result.data)
         throw new Error("The latest cloud workspace could not be verified.");
       let restored = result.data;
       let confirmedRevision = result.revision;
-      // A cloud conflict can involve an unfinished exam capability that
-      // exists only in the protected browser copy. Unlike a stale score or
-      // plan, an active server session is independently verifiable.
-      const localExam = data?.activeExam;
-      if (localExam && !restored.activeExam &&
-          /^[a-zA-Z0-9-]{10,100}$/.test(localExam.id)) {
-        const response = await fetch("/api/exams/"+encodeURIComponent(localExam.id),{
+      // Exam answers live on a separate, independently verified service.
+      // A cloud workspace can be behind it even when it already contains the
+      // active-exam pointer. Verify BOTH the recovered browser pointer and
+      // the pointer present in the latest cloud workspace.
+      const checkpoint = restored.activeExam ?? data?.activeExam;
+      if (checkpoint && /^[a-zA-Z0-9-]{10,100}$/.test(checkpoint.id)) {
+        const response = await fetch("/api/exams/"+encodeURIComponent(checkpoint.id),{
           headers:{
             "X-SAT-Request":"1",
-            "X-Exam-Token":localExam.accessToken,
+            "X-Exam-Token":checkpoint.accessToken,
           },
           cache:"no-store",
           signal:AbortSignal.timeout(8000),
         });
         if (response.ok) {
-          const verified = await response.json() as {
-            id:string;moduleIndex:number;result?:unknown;
-            module?:{answers:Record<string,number|string>}|null;
-          };
-          if(verified.id===localExam.id && !verified.result){
-            // Restore only the verified session pointer and server-confirmed
-            // answers. All other progress comes from the latest cloud copy.
-            restored={...restored,activeExam:{
-              ...localExam,
-              moduleIndex:verified.moduleIndex,
-              answers:verified.module?.answers??{},
-            }};
+          const verified = await response.json() as Pick<
+            import("@/lib/domain/exam-types").MockExamView,
+            "id"|"moduleIndex"|"module"|"result"
+          >;
+          const reconciled = reconcileVerifiedExam(restored,data?.activeExam,verified);
+          if(reconciled!==restored){
             const saved=await req<{revision:string}>("/api/workspace","PUT",{
-              data:restored,expectedRevision:result.revision,
+              data:reconciled,expectedRevision:result.revision,
             });
+            restored=reconciled;
             confirmedRevision=saved.revision;
           }
         }else if(response.status>=500){
-          // Do not discard a recoverable browser exam if verification is
-          // temporarily unavailable; keep the conflict and offer retry.
+          // Do not discard a recoverable exam on a temporary service error.
           throw Error("Could not verify your active SAT exam. Retry cloud recovery after the exam service responds.");
         }
       }
       if (cloudAccountId.current) {
         try { localStorage.removeItem(recoveryKey(cloudAccountId.current)); } catch {}
       }
-      cloudSkip.current = true;
+      confirmedCloudData.current = restored;
       revisionRef.current = confirmedRevision;
       cloudBlocked.current = false;
       setData(restored);
-      setProfileName(restored.name);
+      setProfileName(accountName || restored.name);
       setProfileTarget(String(restored.target));
       setCloudConflict(null);
       setCloudSaveError(null);
@@ -348,32 +423,98 @@ export function useWorkspace({
         setSaving(false);
         return; // Conflict banner has the explicit recovery options.
       }
-      setCloudSaveError("Cloud save failed again. Your edits remain in this browser. Check your connection or export a backup.");
+      setCloudSaveError("Cloud save failed again. Your edits remain in this browser. Check your connection and retry syncing.");
       setSaving(false);
       showToast(`Cloud retry failed: ${(e as Error).message}`,true);
     }
   };
-  const updateProfile = (e: FormEvent<HTMLFormElement>) => {
+  const refreshProfile = async () => {
+    if (mode !== "cloud" || profileLock.current || !cloudAccountId.current) return;
+    const accountId = cloudAccountId.current;
+    profileLock.current = true;
+    setProfileBusy(true);
+    setProfileError(null);
+    try {
+      const result = await req<{ user: { id: string; name: string; role: AccountRole } }>(
+        "/api/account/profile", "GET", undefined, { timeoutMs: 15000, accountId },
+      );
+      if (cloudAccountId.current !== accountId || result.user?.id !== accountId)
+        throw new Error("Your account changed. Sign in again to edit this profile.");
+      setAccountName(result.user.name);
+      setAccountRole(result.user.role);
+      setProfileName(result.user.name);
+      setProfileConflict(false);
+      showToast("Current account name loaded. Review it before saving another change.");
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : "Could not load your current profile.");
+    } finally {
+      profileLock.current = false;
+      setProfileBusy(false);
+    }
+  };
+  const updateProfile = async (e: FormEvent<HTMLFormElement>, studentProfile?: StudentProfile) => {
     e.preventDefault();
+    if (profileLock.current) return;
+    setProfileError(null);
     const name = profileName.trim(),
       target = Number(profileTarget);
-    if (name.length < 2 || name.length > 60) {
-      showToast("Your name must have 2–60 characters.", true);
+    const studentWorkspace = mode !== "cloud" || accountRole === "student";
+    if (!validAccountName(profileName)) {
+      setProfileError("Your name must contain 2–60 characters without line breaks.");
       return;
     }
-    if (!validTarget(target)) {
-      showToast("Target must be 400–1600 in 10-point increments.", true);
+    if (studentWorkspace && !validTarget(target)) {
+      setProfileError("Target must be 400–1600 in 10-point increments.");
       return;
     }
-    changeData((d) => ({ ...d, name, target }));
-    showToast(mode === "cloud"
-      ? "Profile updated locally. Cloud sync will confirm when saving finishes."
-      : "Profile and target saved.");
+    const profileUpdate = studentProfile ? { studentProfile: Object.keys(studentProfile).length ? studentProfile : undefined } : {};
+    if (mode !== "cloud") {
+      changeData((d) => ({ ...d, ...profileUpdate, name, target }));
+      setProfileName(name);
+      showToast("Profile and target saved.");
+      return;
+    }
+    if (studentWorkspace && (cloudBlocked.current || cloudRecoveryBusy || restoreLock.current || cloudSaveError)) {
+      setProfileError("Finish syncing or resolving your workspace changes before saving this profile.");
+      return;
+    }
+    const accountId = cloudAccountId.current;
+    if (!accountId) {
+      setProfileError("Sign in again before changing your account profile.");
+      return;
+    }
+    profileLock.current = true;
+    setProfileBusy(true);
+    setProfileConflict(false);
+    try {
+      const result = await req<{ user: { id: string; name: string; role: AccountRole } }>(
+        "/api/account/profile", "PUT", { name, expectedName: accountName }, { timeoutMs: 15000, accountId },
+      );
+      if (cloudAccountId.current !== accountId || result.user?.id !== accountId)
+        throw new Error("Your account changed. Sign in again to edit this profile.");
+      setAccountName(result.user.name);
+      setAccountRole(result.user.role);
+      setProfileName(result.user.name);
+      if (studentWorkspace && result.user.role === "student") {
+        // The account update and workspace revision are independent. Preserve
+        // all current study data and let the existing serialized queue sync it.
+        changeData((previous) => ({ ...previous, ...profileUpdate, name: result.user.name, target }));
+        showToast(cloudBlocked.current
+          ? "Account name saved. Your workspace profile still needs sync recovery."
+          : "Account name saved. Your SAT goal and workspace profile are syncing.");
+      } else showToast("Account name saved.");
+    } catch (error) {
+      setProfileConflict(error instanceof ApiError && error.status === 409);
+      setProfileError(error instanceof Error ? error.message : "Could not save your profile.");
+    } finally {
+      profileLock.current = false;
+      setProfileBusy(false);
+    }
   };
   const restoreDailyBackup=async(date:string,expectedBackupRevision:string):Promise<void>=>{
     if(mode!=="cloud" || accountRole!=="student")
       throw Error("Sign in to your private SAT student workspace before restoring.");
-    if(restoreLock.current || saving || cloudRecoveryBusy ||
+    if(profileLock.current || restoreLock.current || saving || cloudRecoveryBusy ||
        cloudBlocked.current || cloudSaveError)
       throw Error("Finish syncing or resolving your cloud changes before restoring. Export any unsaved work first.");
     if(data?.activeExam)
@@ -385,6 +526,7 @@ export function useWorkspace({
     const startingData=data;
     restoreLock.current=true;
     setRestoreBusy(true);
+    let restoreAttempted=false;
     try {
       // Drain any previously queued writes; never race recovery with this
       // browser's own pending autosave pipeline.
@@ -392,15 +534,16 @@ export function useWorkspace({
       if(cloudBlocked.current || latestCloudData.current!==startingData ||
          revisionRef.current!==expectedRevision)
         throw Error("Your workspace changed during recovery. Review the newest data before trying again.");
+      restoreAttempted=true;
       const result=await req<{data:Data;revision:string;restoredDate:string}>(
         "/api/workspace/backups","POST",{date,expectedRevision,expectedBackupRevision},
       );
       if(!result.revision || !result.data)
         throw Error("The server did not confirm the restored workspace.");
       revisionRef.current=result.revision;
-      cloudSkip.current=true; // The server has already committed this exact snapshot.
+      confirmedCloudData.current=result.data;
       setData(result.data);
-      setProfileName(result.data.name);
+      setProfileName(accountName || result.data.name);
       setProfileTarget(String(result.data.target));
       setCloudSaveError(null);
       setCloudConflict(null);
@@ -416,46 +559,80 @@ export function useWorkspace({
       }
       throw e;
     }finally{
+      // A response can be lost after archive writes succeeded. Re-read the
+      // authoritative history even when the overall restore did not confirm.
+      if(restoreAttempted)setHistoryRevision(value=>value+1);
       restoreLock.current=false;
       setRestoreBusy(false);
     }
   };
   const loadBackup = async (file: File | undefined) => {
-    if (!file) return;
+    const accountId = cloudAccountId.current;
+    if (!file || !accountId) return;
+    let archiveAttempted=false;
     try {
+      if(profileLock.current)
+        throw Error("Finish your account profile update before importing a backup.");
       if(restoreLock.current)
         throw Error("Finish restoring your daily snapshot before importing another backup.");
       if (mode === "cloud" && cloudBlocked.current)
         throw Error("Resolve your cloud sync conflict before importing another backup. Export your unsaved copy first.");
-      if (file.size > 2 * 1024 * 1024)
-        throw Error("Backup is too large (max 2 MiB).");
+      if (file.size > 20 * 1024 * 1024)
+        throw Error("Backup is too large (max 20 MiB).");
       const imported = parseImport(JSON.parse(await file.text()));
       if (!confirm(
         "Replace your saved progress with this backup? This keeps any current unfinished SAT exam, but may replace newer scores and study tasks. Download your current JSON backup first if needed.",
       )) return;
-      const restored = mode === "cloud"
-        ? mergeRestoredWorkspaceKeepingActiveExam(imported,data)
-        : imported;
+      if (accountRole === "student" && imported.mockExams?.length) {
+        // Confirm permanent storage before shrinking the recent workspace cache.
+        let batch: NonNullable<Data["mockExams"]> = [];
+        let bytes = 20;
+        for (const result of imported.mockExams) {
+          const size = new TextEncoder().encode(JSON.stringify(result)).length + 1;
+          if (size > 1_900_000) throw Error("An exam result exceeds the safe import size. Keep your original backup.");
+          if (batch.length && (bytes + size > 1_900_000 || batch.length >= 20)) {
+            archiveAttempted=true;
+            await req("/api/exams/history", "POST", { records: batch }, { accountId });
+            batch = []; bytes = 20;
+          }
+          batch.push(result); bytes += size;
+        }
+        if (batch.length) {
+          archiveAttempted=true;
+          await req("/api/exams/history", "POST", { records: batch }, { accountId });
+        }
+        imported.mockExams = pruneMockExamHistory(imported.mockExams);
+      }
+      if (cloudAccountId.current !== accountId || signingOut.current)
+        throw Error("The signed-in account changed. Open the correct account before importing.");
+      const restored = mergeRestoredWorkspaceKeepingActiveExam(imported,data);
       setData(restored);
-      setProfileName(restored.name);
+      setProfileName(accountName || restored.name);
       setProfileTarget(String(restored.target));
-      showToast(mode === "cloud"
-        ? "Backup loaded in this browser. Cloud sync is pending—wait for Cloud synced before leaving."
-        : "Backup restored successfully.");
+      showToast("Backup loaded in this browser. Cloud sync is pending.");
     } catch (e) {
       showToast((e as Error).message, true);
+    } finally {
+      // Older imports can leave the same recent-cache IDs. Partial batch
+      // failures can still add durable records, so refresh after any attempt.
+      if(archiveAttempted)setHistoryRevision(value=>value+1);
     }
   };
   return {
     mode,
+    retrySessionLoad,
     cloudEnabled,
     storageProvider,
+    emailDelivery,
     accountRole,
+    accountId: cloudAccountId.current,
     accountName,
     data,
     setData,
     authMode,
     setAuthMode,
+    onboardingRole,
+    setOnboardingRole,
     authInput,
     setAuthInput,
     authBusy,
@@ -471,9 +648,15 @@ export function useWorkspace({
     setProfileName,
     profileTarget,
     setProfileTarget,
+    profileBusy,
+    profileError,
+    profileConflict,
+    refreshProfile,
+    historyRevision,
     changeData,
     signin,
     logout,
+    logoutBusy,
     updateProfile,
     loadBackup,
   };

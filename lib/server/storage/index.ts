@@ -2,8 +2,9 @@ import "server-only";
 import { RedisStore } from "./redis";
 import { BlobStore } from "./blob";
 import { UnconfiguredStore } from "./unconfigured";
-import {LocalFileStore} from "./local-file";
+import { LocalFileStore } from "./local-file";
 import type { KeyValueStore } from "./types";
+import { isHostedEnvironment } from "../auth/email-policy";
 const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
 const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 const useRedis = Boolean(redisUrl && redisToken);
@@ -12,8 +13,12 @@ const useBlob = Boolean(
   (process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN),
 );
 // Never use local-file storage in a production server, even with an env flag.
-const useLocalFile=process.env.NODE_ENV==="development" &&
-  process.env.SAT_DEV_LOCAL_STORAGE!=="0" && !useRedis && !useBlob;
+const useLocalFile =
+  process.env.NODE_ENV === "development" &&
+  process.env.SAT_DEV_LOCAL_STORAGE !== "0" &&
+  !isHostedEnvironment(process.env) &&
+  !useRedis &&
+  !useBlob;
 export const cloudEnabled = useRedis || useBlob || useLocalFile;
 export const cloudProvider = useRedis
   ? "redis"

@@ -1,9 +1,10 @@
 import "server-only";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { kvGet, kvSet, kvSetNX, kvDel, type Account } from "./cloud";
 import { kvCompareAndSet } from "./server/storage";
 import { AtomicConflictError, retryAtomicUpdate } from "./domain/atomic-update";
-import { questions, publicQuestion } from "./questions";
+import { accountBucket, ACCOUNT_INDEX_BUCKETS } from "./domain/account-directory";
+import { activeQuestions, questions, publicQuestion } from "./questions";
 import { gradePractice } from "./scoring";
 import {
   classLeaderboard,
@@ -14,6 +15,7 @@ import {
   type ClassroomSubmission,
   type Difficulty,
   type AssignmentKind,
+  type CenterClassroomManagement,
 } from "./academy";
 import type { Question } from "./core";
 import { canCreateClassroom, canJoinClassroom } from "./roles";
@@ -23,6 +25,11 @@ import {
   requireClassroomOwner,
 } from "./server/classroom-access";
 import { ApplicationError } from "./server/errors";
+import {
+  centerJoinConsent,
+  hasCenterEnrollmentConsent,
+  type CenterJoinPreview,
+} from "./domain/center-management";
 import { validateTeacherFeedback } from "./domain/teacher-feedback";
 import { announcementDraft, orderedAnnouncements, pinAnnouncement, publishAnnouncement, type ClassroomAnnouncement } from "./domain/classroom-announcements";
 import { classroomEventDraft, upsertClassroomEvent, type ClassroomEvent } from "./domain/classroom-events";
@@ -38,6 +45,8 @@ import {
 } from "./domain/classroom-attempt-timing";
 
 const indexKey = (uid: string) => `academy-index:${uid}`;
+const adminClassroomIndexKey = (bucket: string) => `academy-admin-directory:v1:${bucket}`;
+type AdminClassroomRef = { id: string; teacherId: string; createdAt: string };
 const roomKey = (id: string) => `academy-room:${id}`;
 const attemptKey = (room: string, assignment: string, uid: string) =>
   `academy-attempt:${room}:${assignment}:${uid}`;
@@ -70,11 +79,80 @@ export async function editClassroom<T>(
     throw error;
   }
 }
+async function indexClassroomForAdmin(room: Classroom) {
+  const key = adminClassroomIndexKey(accountBucket(room.id));
+  const entry: AdminClassroomRef = {
+    id: room.id,
+    teacherId: room.teacherId,
+    createdAt: room.createdAt,
+  };
+  await retryAtomicUpdate<AdminClassroomRef[], null>(
+    () => kvGet<AdminClassroomRef[]>(key),
+    (current) => current?.some((item) => item.id === room.id)
+      ? { result: null }
+      : { next: [...(current ?? []), entry].slice(-500), result: null },
+    (previous, next) => previous === null
+      ? kvSetNX(key, next)
+      : kvCompareAndSet(key, previous, next),
+  );
+}
+
+/** Admin overview only: classroom metadata and aggregate counts, never student records. */
+export async function listAdminClassrooms(page: number, limit = 10) {
+  const shards = await Promise.all(
+    ACCOUNT_INDEX_BUCKETS.map((bucket) =>
+      kvGet<AdminClassroomRef[]>(adminClassroomIndexKey(bucket)),
+    ),
+  );
+  const refs = shards.flatMap((shard) => shard ?? [])
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+  const selected = refs.slice(page * limit, (page + 1) * limit);
+  const rows = await Promise.all(selected.map(async (ref) => {
+    const [room, teacher] = await Promise.all([
+      kvGet<Classroom>(roomKey(ref.id)),
+      kvGet<Account>("user:" + ref.teacherId),
+    ]);
+    if (!room) return null;
+    return {
+      id: room.id,
+      name: room.name,
+      instructorName: room.teacherName,
+      instructorEmail: teacher?.email ?? null,
+      createdAt: room.createdAt,
+      approvedStudents: room.members.length,
+      pendingEnrollments: room.pendingMembers?.length ?? 0,
+      activities: room.assignments.length,
+      submissionCount: room.submissions.length,
+    };
+  }));
+  return {
+    classrooms: rows.filter((row) => row !== null),
+    page,
+    limit,
+    hasMore: refs.length > (page + 1) * limit,
+    totalIndexed: refs.length,
+    note: "Only indexed classrooms are shown. Existing classrooms are added when their instructor next opens the classroom workspace. Student identities, grades, answers, files, and private messages are excluded.",
+  };
+}
+
 export async function userClassrooms(user: Account) {
   const ids = (await kvGet<string[]>(indexKey(user.id))) ?? [];
   const rooms = await Promise.all(
     ids.slice(0, 40).map((id) => kvGet<Classroom>(roomKey(id))),
   );
+  if (user.role === "instructor") {
+    await Promise.all(
+      rooms
+        .filter(
+          (room): room is Classroom => !!room && room.teacherId === user.id,
+        )
+        .map((room) =>
+          indexClassroomForAdmin(room).catch((error) => {
+            console.warn("Admin classroom indexing skipped:", error);
+          }),
+        ),
+    );
+  }
   return rooms.flatMap((room) => {
     if (!room) return [];
     const status = classroomMembershipStatus(room, user);
@@ -87,6 +165,18 @@ export async function userClassrooms(user: Account) {
         description: room.description,
         code: owner ? room.code : null,
         teacherName: room.teacherName,
+        ...(user.role === "student" ? {
+          // Group a student's classrooms without disclosing the instructor's account ID.
+          instructorGroup: createHash("sha256")
+            .update(JSON.stringify([user.id, room.teacherId]))
+            .digest("hex"),
+        } : {}),
+        center: room.centerManagement
+          ? {
+              id: room.centerManagement.centerId,
+              name: room.centerManagement.centerName,
+            }
+          : null,
         role: owner ? "teacher" : "student",
         status,
         students: status === "approved" ? room.members.length : 0,
@@ -106,12 +196,19 @@ async function addIndex(userId: string, id: string) {
   try {
     await retryAtomicUpdate(
       () => kvGet<string[]>(indexKey(userId)),
-      (current) => current?.includes(id)
-        ? { result: null }
-        : { next: [...(current ?? []), id].slice(-40), result: null },
-      (current, next) => current === null
-        ? kvSetNX(indexKey(userId), next)
-        : kvCompareAndSet(indexKey(userId), current, next),
+      (current) => {
+        if (current?.includes(id)) return { result: null };
+        if ((current?.length ?? 0) >= 40)
+          throw new ApplicationError(
+            "This account has reached its 40-classroom limit. Existing classrooms have been preserved.",
+            400,
+          );
+        return { next: [...(current ?? []), id], result: null };
+      },
+      (current, next) =>
+        current === null
+          ? kvSetNX(indexKey(userId), next)
+          : kvCompareAndSet(indexKey(userId), current, next),
     );
   } catch (error) {
     if (error instanceof AtomicConflictError)
@@ -123,12 +220,36 @@ export async function createClassroom(
   user: Account,
   name: string,
   description: string,
+  context?: { id: string; centerManagement: CenterClassroomManagement },
 ) {
   if (!canCreateClassroom(user.role))
     throw Error("Only instructor accounts can create classrooms.");
   if (name.length < 3 || name.length > 85)
     throw Error("Classroom name must be 3–85 characters.");
-  const id = randomUUID();
+  const id = context?.id ?? randomUUID();
+  if (context) {
+    if (!/^[a-f\d-]{36}$/i.test(id))
+      throw new ApplicationError("Invalid classroom proposal.", 400);
+    const prior = await kvGet<Classroom>(roomKey(id));
+    if (prior) {
+      if (
+        prior.teacherId !== user.id ||
+        prior.centerManagement?.proposalId !==
+          context.centerManagement.proposalId ||
+        prior.centerManagement.centerId !== context.centerManagement.centerId
+      )
+        throw new ApplicationError(
+          "This classroom identity is already in use.",
+          409,
+        );
+      await addIndex(user.id, id);
+      return prior;
+    }
+  }
+  // Reserve an index slot before creation so simultaneous requests cannot commit
+  // an undiscoverable classroom after the account's final slot is consumed.
+  // Stable proposal identities also repair interrupted institutional creation.
+  await addIndex(user.id, id);
   let code = "";
   let reserved = false;
   for (let i = 0; i < 8; i++) {
@@ -155,9 +276,36 @@ export async function createClassroom(
     attendance: [],
     assignments: [],
     submissions: [],
+    ...(context ? { centerManagement: context.centerManagement } : {}),
   };
-  await kvSet(roomKey(id), room);
+  if (!(await kvSetNX(roomKey(id), room))) {
+    try {
+      await kvDel("academy-code:" + code);
+    } catch {}
+    const existing = await kvGet<Classroom>(roomKey(id));
+    if (
+      context &&
+      existing?.teacherId === user.id &&
+      existing.centerManagement?.proposalId ===
+        context.centerManagement.proposalId &&
+      existing.centerManagement.centerId === context.centerManagement.centerId
+    ) {
+      await addIndex(user.id, id);
+      return existing;
+    }
+    throw new ApplicationError(
+      "Classroom creation conflicted. Try again.",
+      409,
+    );
+  }
   await addIndex(user.id, id);
+  try {
+    await indexClassroomForAdmin(room);
+  } catch (error) {
+    // Directory indexing is best-effort; it must never make a committed
+    // classroom creation appear to have failed. The next owner read retries it.
+    console.warn("Admin classroom indexing skipped:", error);
+  }
   return room;
 }
 /** Only the owning instructor can annotate a submitted attempt. */
@@ -230,7 +378,7 @@ export async function saveSubmissionRubric(
     return {changed:true,result:{id:submissionId,teacherRubric:saved}};
   });
 }
-export async function joinClassroom(user: Account, rawCode: string) {
+async function classroomForJoinCode(user: Account, rawCode: string) {
   if (!canJoinClassroom(user.role))
     throw Error("Only student accounts can join classrooms.");
   const code = rawCode.toUpperCase().replace(/\s/g, "");
@@ -238,20 +386,83 @@ export async function joinClassroom(user: Account, rawCode: string) {
     throw Error("Enter a valid 10-character classroom code.");
   const id = await kvGet<string>("academy-code:" + code);
   if (!id) throw Error("Classroom code not found.");
+  const room = await kvGet<Classroom>(roomKey(id));
+  if (!room || room.code !== code) throw Error("Classroom code not found.");
+  return room;
+}
+export async function previewClassroomJoin(
+  user: Account,
+  rawCode: string,
+): Promise<CenterJoinPreview> {
+  const room = await classroomForJoinCode(user, rawCode);
+  return {
+    id: room.id,
+    name: room.name,
+    instructorName: room.teacherName,
+    center: room.centerManagement
+      ? {
+          id: room.centerManagement.centerId,
+          name: room.centerManagement.centerName,
+          disclosureVersion: 1,
+        }
+      : null,
+  };
+}
+export async function joinClassroom(
+  user: Account,
+  rawCode: string,
+  centerConsent?: unknown,
+) {
+  const candidate = await classroomForJoinCode(user, rawCode);
+  const id = candidate.id;
+  const memberships = await kvGet<string[]>(indexKey(user.id));
+  if (!memberships?.includes(id) && (memberships?.length ?? 0) >= 40)
+    throw new ApplicationError(
+      "This account has reached its 40-classroom limit. Existing enrollments have been preserved.",
+      400,
+    );
   const room = await editClassroom(id, (room) => {
     if (room.teacherId === user.id)
       throw Error("You already own this classroom.");
     if (room.members.some((member) => member.id === user.id))
       return { result: room, changed: false };
+    let acknowledgment: ReturnType<typeof centerJoinConsent>;
+    try {
+      acknowledgment = centerJoinConsent(
+        room,
+        centerConsent,
+        new Date().toISOString(),
+      );
+    } catch (error) {
+      throw new ApplicationError((error as Error).message, 428);
+    }
     if (room.members.length >= 200) throw Error("Classroom is full.");
     const pending = room.pendingMembers ?? [];
-    if (pending.some((member) => member.id === user.id))
+    const prior = pending.find((member) => member.id === user.id);
+    if (prior) {
+      if (acknowledgment && !hasCenterEnrollmentConsent(room, prior)) {
+        room.pendingMembers = pending.map((member) =>
+          member.id === user.id
+            ? { ...member, centerConsent: acknowledgment }
+            : member,
+        );
+        return { result: room, changed: true };
+      }
       return { result: room, changed: false };
+    }
     if (pending.length >= 200)
-      throw Error("Classroom request limit reached. Ask the instructor to review requests.");
-    room.pendingMembers = [...pending, {
-      id: user.id, name: user.name, joinedAt: new Date().toISOString(),
-    }];
+      throw Error(
+        "Classroom request limit reached. Ask the instructor to review requests.",
+      );
+    room.pendingMembers = [
+      ...pending,
+      {
+        id: user.id,
+        name: user.name,
+        joinedAt: new Date().toISOString(),
+        ...(acknowledgment ? { centerConsent: acknowledgment } : {}),
+      },
+    ];
     return { result: room, changed: true };
   });
   await addIndex(user.id, id);
@@ -300,6 +511,12 @@ export function safeRoom(
     name: room.name,
     description: room.description,
     teacherName: room.teacherName,
+    center: room.centerManagement
+      ? {
+          id: room.centerManagement.centerId,
+          name: room.centerManagement.centerName,
+        }
+      : null,
     createdAt: room.createdAt,
     role,
     code: role === "teacher" ? room.code : null,
@@ -308,7 +525,10 @@ export function safeRoom(
     files: room.files ?? [],
     announcements: orderedAnnouncements(room.announcements ?? []),
     events: room.events ?? [],
-    attendance: role === "teacher" ? (room.attendance ?? []) : (room.attendance ?? []).filter(mark => mark.studentId === uid),
+    attendance:
+      role === "teacher"
+        ? (room.attendance ?? [])
+        : (room.attendance ?? []).filter((mark) => mark.studentId === uid),
     assignments: room.assignments.map((a) => ({
       ...sanitizeAssignment(a),
       questions: [],
@@ -478,7 +698,7 @@ export async function addAssignment(
     throw Error(
       "Confirm content is original or you have redistribution rights.",
     );
-  const pool = questions.filter(
+  const pool = activeQuestions.filter(
     (q) =>
       (section === "all" || q.section === section) &&
       (difficulty === "all" || q.difficulty.toLowerCase() === difficulty),

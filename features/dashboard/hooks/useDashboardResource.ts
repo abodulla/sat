@@ -22,8 +22,22 @@ export function useDashboardResource<T>(
   return {data,error,loading,refresh:()=>setVersion(n=>n+1)};
 }
 export async function dashboardJson<T>(url:string,signal:AbortSignal):Promise<T>{
-  const response=await fetch(url,{cache:"no-store",signal,credentials:"same-origin"});
-  const result=await response.json() as T&{error?:string};
+  const deadline = AbortSignal.timeout(15_000);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.any([signal, deadline]),
+      credentials: "same-origin",
+    });
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new Error(deadline.aborted
+      ? "The request took too long. Try refreshing."
+      : "Check your connection and try refreshing.");
+  }
+  const result = await response.json().catch(() => null) as (T & { error?: string }) | null;
+  if (!result) throw new Error("Dashboard data is unavailable.");
   if(!response.ok)throw new Error(result.error??"Dashboard data is unavailable.");
   return result;
 }

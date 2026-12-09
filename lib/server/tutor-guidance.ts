@@ -18,7 +18,7 @@ export type TutorQuestion = {
 export type TutorReply = {
   mode: "ai" | "guided";
   message: string;
-  reason?: "not-configured" | "provider-unavailable";
+  reason?: "not-configured" | "provider-unavailable" | "learner-account-required";
 };
 
 /** Only conversational user/assistant turns are accepted; server instructions stay server-owned. */
@@ -95,14 +95,32 @@ function* savedReviewCandidates(data: Data): Generator<ReviewItem> {
   for (const bookmark of data.bookmarks ?? []) yield bookmark.question;
 }
 function isUsableReview(review: ReviewItem): boolean {
+  if (
+    !review ||
+    typeof review.id !== "string" ||
+    !review.id ||
+    typeof review.prompt !== "string" ||
+    !review.prompt.trim() ||
+    typeof review.passage !== "string" ||
+    typeof review.category !== "string" ||
+    typeof review.explanation !== "string" ||
+    !review.explanation.trim() ||
+    !Array.isArray(review.options)
+  ) return false;
+
+  if (review.answerType === "numeric") {
+    return review.section === "math" &&
+      review.options.length === 0 &&
+      review.selected === -1 &&
+      review.correct === -1 &&
+      typeof review.numericResponse === "string" &&
+      review.numericResponse.length <= 40 &&
+      typeof review.numericAnswer === "string" &&
+      review.numericAnswer.trim().length > 0 &&
+      review.numericAnswer.length <= 40;
+  }
+
   return (
-    !!review &&
-    typeof review.id === "string" &&
-    typeof review.prompt === "string" &&
-    typeof review.passage === "string" &&
-    typeof review.category === "string" &&
-    typeof review.explanation === "string" &&
-    Array.isArray(review.options) &&
     review.options.length >= 2 &&
     review.options.length <= 8 &&
     review.options.every((option) => typeof option === "string") &&
@@ -156,9 +174,11 @@ export function tutorMessages(
       ? {
           explanation: review.explanation.slice(0, 6000),
           selectedAnswer:
-            review.selected === -1
-              ? "unanswered"
-              : (review.options[review.selected]?.slice(0, 1000) ?? "unknown"),
+            review.answerType === "numeric"
+              ? (review.numericResponse?.trim().slice(0, 60) || "unanswered")
+              : review.selected === -1
+                ? "unanswered"
+                : (review.options[review.selected]?.slice(0, 1000) ?? "unknown"),
         }
       : null,
   };

@@ -1,5 +1,6 @@
 "use client";
-import { isRW, startSetup, type Page } from "@/features/studio/model";
+import { useExamHistory } from "@/features/exams/useExamHistory";
+import { isRW, startSetup, type Page, type PracticeSetup } from "@/features/studio/model";
 import { dateToday } from "@/lib/client/format";
 import { toggleBookmark, setTaskCompletion } from "@/lib/domain/study";
 import type { MistakeReason } from "@/lib/domain/mistakes";
@@ -19,9 +20,9 @@ import type { FormEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
-import type { ExamWorkspace } from "./navigation";
-import type { AccountRole } from "@/lib/roles";
-export function useStudioController() {
+import { mayOpenPage, workspacePageFromUrl } from "./navigation";
+import type { ClassroomSection } from "@/features/classrooms/types";
+export function useStudioController(onSignedOut: () => void) {
   const [tutorQuestion, setTutorQuestion] = useState<string | null>(null);
   const [agentFocus, setAgentFocus] = useState<{questionId: string; version: number} | null>(null);
   const [conceptFocus,setConceptFocus]=useState<{lessonId:string;version:number}|null>(null);
@@ -30,10 +31,11 @@ export function useStudioController() {
   >("study");
 
   const [page, setPage] = useState<Page>("dashboard");
+  const [classroomsVisit, setClassroomsVisit] = useState(0);
+  const currentPage = useRef<Page>("dashboard");
   const [classroomFocus,setClassroomFocus]=useState<{
-    roomId:string;assignmentId?:string;section?:"gradebook";version:number;
+    roomId:string;assignmentId?:string;section?:ClassroomSection;version:number;
   }|null>(null);
-  const [activeTrack,setActiveTrack]=useState<ExamWorkspace|null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<{
     message: string;
@@ -65,14 +67,19 @@ export function useStudioController() {
   }, []);
   const {
     mode,
+    retrySessionLoad,
     cloudEnabled,
     storageProvider,
+    emailDelivery,
     accountRole,
+    accountId,
     accountName,
-    data,
+    data: workspaceData,
     setData,
     authMode,
     setAuthMode,
+    onboardingRole,
+    setOnboardingRole,
     authInput,
     setAuthInput,
     authBusy,
@@ -86,33 +93,44 @@ export function useStudioController() {
     setProfileName,
     profileTarget,
     setProfileTarget,
+    profileBusy,
+    profileError,
+    profileConflict,
+    refreshProfile,
+    historyRevision,
     changeData,
     signin,
-    logout,
+    logout: logoutWorkspace,
+    logoutBusy,
     updateProfile,
     loadBackup,
     restoreBusy,
     restoreDailyBackup,
   } = useWorkspace({
     showToast,
-    onDashboard: (role: AccountRole | null) => {
-      if (role === "admin" || role === "instructor") {
-        setActiveTrack(null);
-        setPage("dashboard");
-      } else {
-        // Three-dashboard release focuses on SAT; historic exam data is retained.
-        setActiveTrack("sat");
-        setPage("dashboard");
-      }
+    onAccountReady: role => {
+      const view = workspacePageFromUrl(new URLSearchParams(window.location.search), role);
+      currentPage.current = view;
+      setPage(view);
     },
     onLogout: () => {
-      setReview(null);
-      setPractice(startSetup());
-      setActiveTrack(null);
+      clearPracticeAccount();
       setPage("dashboard");
+      currentPage.current = "dashboard";
       setClassroomFocus(null);
+      setTutorQuestion(null);
+      setAgentFocus(null);
+      setConceptFocus(null);
+      setMobileOpen(false);
+      const url = new URL(window.location.href);
+      window.history.replaceState(null, "", url.pathname);
+      onSignedOut();
     },
   });
+  const history = useExamHistory(accountId, mode === "cloud" && accountRole === "student", workspaceData?.mockExams, historyRevision);
+  const data = useMemo(() => workspaceData && history.records.length
+    ? { ...workspaceData, mockExams: history.records } : workspaceData,
+  [workspaceData, history.records]);
   const {
     practice,
     setPractice,
@@ -121,9 +139,49 @@ export function useStudioController() {
     review,
     setReview,
     beginPractice,
+    beginDiagnostic,
     finishPractice,
-  } = usePracticeSession({ changeData, showToast, data });
+    resetPractice,
+    clearPracticeAccount,
+  } = usePracticeSession({
+    changeData, showToast, data,
+    studentId: accountRole === "student" ? accountId : null,
+  });
 
+  useEffect(() => {
+    if (mode !== "cloud" || !accountRole) return;
+    const role = accountRole;
+    function restoreView() {
+      const url = new URL(window.location.href);
+      const next = workspacePageFromUrl(url.searchParams, role);
+      if (url.searchParams.has("view") && url.searchParams.get("view") !== next) {
+        url.searchParams.set("view", next);
+        window.history.replaceState(null, "", url);
+      }
+      const changed = currentPage.current !== next;
+      currentPage.current = next;
+      setPage(next);
+      return changed;
+    }
+    function onPopState() {
+      if (!restoreView()) return;
+      setClassroomFocus(null);
+      setMobileOpen(false);
+      resetPractice();
+    }
+    restoreView();
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [accountRole, mode, resetPractice]);
+
+  const visiblePage = mayOpenPage(accountRole, page) ? page : "dashboard";
+  const logout = async () => {
+    if (practiceBusy) {
+      showToast("Wait for the practice request to finish before signing out.", true);
+      return;
+    }
+    return logoutWorkspace();
+  };
   const tests = useMemo(() => (data ? progressTests(data.tests) : []), [data]);
   const current = tests.at(-1),
     previous = tests.at(-2);
@@ -139,37 +197,32 @@ export function useStudioController() {
   );
   const completed = data?.tasks.filter((t) => t.done).length ?? 0;
   const navigate = (to: Page) => {
-    if(accountRole==="instructor" && !["dashboard","classrooms","settings"].includes(to)) {
-      showToast("This is part of the private student SAT workspace.",true);
+    if(!mayOpenPage(accountRole,to)){
+      showToast("This screen is not available to your account role.",true);
       return;
     }
-    if(accountRole!=="admin" && to==="admin-users") {
-      showToast("Administrator access required.",true);
-      return;
+    const url = new URL(window.location.href);
+    if (to !== visiblePage) {
+      url.searchParams.delete("entry");
+      url.searchParams.set("view", to);
+      url.hash = "";
+      window.history.pushState(null, "", url);
     }
-    if(accountRole==="admin" && to!=="dashboard" && to!=="admin-users" && to!=="settings") {
-      showToast("This page belongs to the student or instructor workspace.",true);
-      return;
-    }
-    if(!["classrooms","settings","admin-users"].includes(to)){
-      setActiveTrack("sat");
-    }
+    currentPage.current = to;
     setPage(to);
-    if(to!=="classrooms")setClassroomFocus(null);
+    setClassroomFocus(null);
+    if(to === "classrooms") setClassroomsVisit(value => value + 1);
     setMobileOpen(false);
-    if (to !== "practice") {
-      setPractice(startSetup());
-      setReview(null);
-    }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (to !== "practice") resetPractice();
+    window.scrollTo({ top: 0 });
   };
 
   /** Only account-authorized classrooms can be opened; API checks membership. */
-  const openClassroom=(roomId:string,assignmentId?:string,section?:"gradebook")=>{
+  const openClassroom=(roomId:string,assignmentId?:string,section?:ClassroomSection)=>{
     if(accountRole!=="student"&&accountRole!=="instructor")return;
     if(!/^[a-f0-9-]{36}$/i.test(roomId))return;
-    setClassroomFocus({roomId,assignmentId,section,version:Date.now()});
     navigate("classrooms");
+    setClassroomFocus({roomId,assignmentId,section,version:Date.now()});
   };
   const saveTest = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -214,12 +267,12 @@ export function useStudioController() {
       mistakes: Object.fromEntries(RW_CATEGORIES.map((c) => [c, "0"])),
     });
     navigate("history");
-    showToast("Practice test added to your history.");
+    showToast("Score added to your history. Cloud sync pending.");
   };
   const deleteTest = (id: string) => {
     if (!confirm("Delete this test result? This cannot be undone.")) return;
     changeData((d) => ({ ...d, tests: d.tests.filter((t) => t.id !== id) }));
-    showToast("Test removed.");
+    showToast("Test removed from this view. Cloud sync pending.");
   };
   const addTask = (title: string, category = "General") => {
     const value = title.trim();
@@ -244,7 +297,7 @@ export function useStudioController() {
         ...d.tasks,
       ],
     }));
-    showToast("Task added to your study plan.");
+    showToast("Task added to your study plan. Cloud sync pending.");
   };
   const toggleTask = (id: string, done: boolean) =>
     changeData((d) => ({
@@ -256,8 +309,7 @@ export function useStudioController() {
 
   const openReview = (record: PracticeRecord) => {
     if (record.review?.length) {
-      setReview(record);
-      setPractice(startSetup());
+      resetPractice();
       navigate("practice");
       setReview(record);
     } else
@@ -266,20 +318,29 @@ export function useStudioController() {
         true,
       );
   };
-  const focusPractice = (cat: string, count = 8, freshOnly = false) => {
+  const focusPractice = (
+    cat: string,
+    count = 8,
+    freshOnly = false,
+    filters?: Pick<PracticeSetup, "section" | "difficulty" | "skill">,
+  ) => {
+    const section = isRW(cat) ? "rw" : MATH_CATEGORIES.some((c) => c === cat) ? "math" : "all";
     setPractice({
       ...startSetup(),
-      section: isRW(cat)
-        ? "rw"
-        : MATH_CATEGORIES.some((c) => c === cat)
-          ? "math"
-          : "all",
+      section: filters?.section ?? section,
+      difficulty: filters?.difficulty ?? "all",
+      skill: filters?.skill,
       category: [...RW_CATEGORIES,...MATH_CATEGORIES].includes(cat as never) ? cat : "all",
       count: count === 5 ? 5 : 8,
       freshOnly,
     });
     setReview(null);
     navigate("practice");
+  };
+
+  const openDiagnostic = () => {
+    navigate("practice");
+    void beginDiagnostic();
   };
 
   const openTutor = (
@@ -325,12 +386,13 @@ export function useStudioController() {
       (bookmark) => bookmark.question.id === question.id,
     );
     try {
-      const next = toggleBookmark(data, question);
-      changeData(() => next);
+      // Work on the bounded workspace; archived review data is read-only.
+      toggleBookmark(data, question); // Validate before scheduling the updater.
+      changeData(previous => toggleBookmark(previous, question));
       showToast(
         alreadySaved
-          ? "Question removed from saved questions."
-          : "Question saved. Open Saved Questions to organize your review lists.",
+          ? "Question removed from this view. Cloud sync pending."
+          : "Question added to Saved Questions. Cloud sync pending.",
       );
     } catch (error) {
       showToast(
@@ -340,7 +402,7 @@ export function useStudioController() {
     }
   };
   return {
-    activeTrack,
+    activeTrack: accountRole === "student" ? "sat" as const : null,
     openAgentForMistake,
     agentFocus,
     openLessonForMistake,
@@ -350,27 +412,37 @@ export function useStudioController() {
     saveBookmark,
     tagMistake,
     mode,
+    retrySessionLoad,
     data,
+    examHistoryLoading: history.loading,
+    examHistoryError: history.error,
+    retryExamHistory: history.retry,
     authMode,
     setAuthMode,
+    onboardingRole,
+    setOnboardingRole,
     signin,
     authInput,
     setAuthInput,
     authBusy,
     cloudEnabled,
     storageProvider,
+    emailDelivery,
     toastMessage,
     mobileOpen,
     setMobileOpen,
-    page,
+    page: visiblePage,
     navigate,
+    classroomsVisit,
     classroomFocus,
     openClassroom,
     total,
     gap,
     accountRole,
+    accountId,
     accountName,
     logout,
+    logoutBusy,
     saving,
     cloudSaveError,
     retryCloudSave,
@@ -407,11 +479,16 @@ export function useStudioController() {
     practiceBusy,
     finishPractice,
     beginPractice,
+    openDiagnostic,
     showToast,
     changeData,
     setTutorQuestion,
     tutorQuestion,
     updateProfile,
+    profileBusy,
+    profileError,
+    profileConflict,
+    refreshProfile,
     profileName,
     setProfileName,
     profileTarget,

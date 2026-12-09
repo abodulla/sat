@@ -1,129 +1,165 @@
 "use client";
-import { BookOpen, Brain, MessageCircle, Target } from "lucide-react";
-import { Head, Note } from "./shared";
+
+import { useState } from "react";
+import {
+  ArrowRight, BookOpen, Calculator, ChartNoAxesCombined, Clock3,
+  ExternalLink, FileCheck2, GraduationCap, CalendarDays, ListChecks,
+  MessageCircle, RotateCcw, Target, Coffee, BookOpenCheck, Compass,
+} from "lucide-react";
+import type { Page } from "@/features/studio/model";
+import { SAT_PRACTICE_MODULES, SAT_BREAK_SECONDS } from "@/lib/domain/mock-exams";
 
 const learningSteps = [
   {
-    title: "Set a baseline",
-    detail:
-      "Take an official practice test in Bluebook, then record the Reading & Writing and Math scores in Test History. Use the score report to choose one or two topics to work on.",
+    title:"Set a baseline", Icon:Target,
+    detail:"Take an official Bluebook practice test. Record your Reading & Writing and Math scores, then use the report to choose one or two skills to improve.",
+    actions:[{label:"Score Progress",page:"history"}],
   },
   {
-    title: "Practice with a purpose",
-    detail:
-      "Choose a topic in Practice Lab. Explain why an answer works before checking the review. Accuracy and the quality of your reasoning matter more than finishing quickly.",
+    title:"Practice with a purpose", Icon:BookOpenCheck,
+    detail:"Learn the concept, work through an example, and practice a targeted skill at the right difficulty. Explain your reasoning before checking the answer.",
+    actions:[{label:"Lessons",page:"concepts"},{label:"Practice",page:"practice"}],
   },
   {
-    title: "Turn errors into a review list",
-    detail:
-      "Read the explanation, identify the step you missed, and save the question. Group saved questions into your own review lists and revisit them after a few days.",
+    title:"Review your mistakes", Icon:RotateCcw,
+    detail:"Read the explanation, identify the step you missed, and save questions worth revisiting. Return to them after a few days.",
+    actions:[{label:"Mistake-to-Mastery",page:"mistakes"},{label:"Saved Questions",page:"bookmarks"}],
   },
   {
-    title: "Space your work",
-    detail:
-      "Schedule small sessions in Study Calendar. Set a realistic daily goal, alternate topics, and compare the practice time you actually complete with your goal.",
+    title:"Space your study sessions", Icon:CalendarDays,
+    detail:"Plan short, regular study sessions. Alternate topics, set a realistic daily goal, and compare your completed work with your plan.",
+    actions:[{label:"Study Planner",page:"plan"},{label:"Calendar",page:"calendar"}],
   },
   {
-    title: "Build pacing gradually",
-    detail:
-      "Use the timed mock to practice moving between modules. These compact mocks use original Studio questions; official Bluebook tests are the place to practice the complete digital SAT experience.",
+    title:"Build exam pacing", Icon:Clock3,
+    detail:"Use compact practice for timed modules, then take a full-length SAT Studio exam with a scheduled break. Try adaptive practice or use Bluebook for official tests.",
+    actions:[{label:"SAT Exam Simulator",page:"exams"}],
   },
-];
-export function MethodologyPanel({
-  onAskTutor,
-}: {
-  onAskTutor: (context: "studio" | "methodology") => void;
-}) {
-  return (
-    <>
-      <Head
-        title="Study Methodology"
-        description="A practical learning routine, with help when a concept or a Studio feature is unclear."
-      />
-      <div className="academy-two">
-        <section className="card">
-          <div className="card-title">
-            <h3>
-              <Brain size={19} /> Learn, review, repeat
-            </h3>
-          </div>
-          <div className="academy-stack">
-            {learningSteps.map((step, index) => (
-              <article className="academy-planner-item" key={step.title}>
-                <span className="academy-plan-number">{index + 1}</span>
-                <div>
-                  <h4>{step.title}</h4>
-                  <p className="muted">{step.detail}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-          <button
-            className="btn primary"
-            onClick={() => onAskTutor("methodology")}
-          >
-            <MessageCircle size={17} /> Ask about study methodology
-          </button>
-        </section>
-        <div className="academy-stack">
-          <section className="card">
-            <div className="card-title">
-              <h3>
-                <Target size={18} /> Understand your results
-              </h3>
-            </div>
-            <p className="muted">
-              Practice and mock results show the percentage of questions
-              answered correctly. They are not official SAT scores. Record a
-              scaled SAT score only from an official test report.
-            </p>
-            <Note>
-              Review a mistake by asking: What was the question testing? Which
-              evidence or calculation supports the answer? What will I do
-              differently next time?
-            </Note>
-          </section>
-          <section className="card">
-            <div className="card-title">
-              <h3>
-                <BookOpen size={18} /> Real SAT practice
-              </h3>
-            </div>
-            <p className="muted">
-              Use College Board’s official resources for real SAT practice
-              tests. Studio’s included question bank is independently written.
-            </p>
-            <div className="academy-stack">
-              <a
-                className="btn secondary"
-                href="https://bluebook.collegeboard.org/students"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Official Bluebook practice
-              </a>
-              <a
-                className="btn ghost"
-                href="https://satsuite.collegeboard.org/practice/practice-tests"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Official practice tests and paper resources
-              </a>
-            </div>
-          </section>
-          <section className="card">
-            <h3>Need help using Studio?</h3>
-            <p className="muted">
-              Ask how to save questions, plan study time, request classroom
-              access, or review your results.
-            </p>
-            <button className="btn ghost" onClick={() => onAskTutor("studio")}>
-              <MessageCircle size={16} /> Ask about Studio
-            </button>
-          </section>
+] satisfies {title:string;Icon:typeof Target;detail:string;actions:{label:string;page:Page}[]}[];
+
+const officialResources = [
+  {
+    title:"Bluebook", provider:"College Board", Icon:FileCheck2, tone:"blue",
+    description:"Take official digital SAT practice tests in the official testing application.",
+    type:"Digital practice tests",
+    href:"https://satsuite.collegeboard.org/practice/practice-tests/bluebook",
+    action:"Open Bluebook practice",
+  },
+  {
+    title:"Official practice tests", provider:"College Board", Icon:BookOpen, tone:"violet",
+    description:"Explore College Board's official practice test materials, including paper practice resources.",
+    type:"Practice materials",
+    href:"https://satsuite.collegeboard.org/practice/practice-tests",
+    action:"Browse practice tests",
+  },
+  {
+    title:"Student Question Bank", provider:"College Board", Icon:ListChecks, tone:"teal",
+    description:"Find official SAT practice questions to focus on a particular section or skill.",
+    type:"Question practice",
+    href:"https://satsuite.collegeboard.org/practice/student-question-bank",
+    action:"Open official question bank",
+  },
+  {
+    title:"Official SAT Prep", provider:"Khan Academy", Icon:GraduationCap, tone:"amber",
+    description:"Study digital SAT concepts and practice skills with Khan Academy's SAT preparation materials.",
+    type:"Lessons and practice",
+    href:"https://www.khanacademy.org/test-prep/digital-sat",
+    action:"Open Khan Academy",
+  },
+] as const;
+
+function OfficialResourceLink({resource}:{resource:typeof officialResources[number]}){
+  const Icon=resource.Icon;
+  return <article className="card sat-guide__resource" data-tone={resource.tone}>
+    <div className="sat-guide__resource-top">
+      <span className="sat-guide__resource-icon"><Icon size={25} strokeWidth={1.8} aria-hidden="true"/></span>
+      <span className="sat-guide__resource-type">{resource.type}</span>
+    </div>
+    <div><span className="sat-guide__provider">{resource.provider}</span><h3>{resource.title}</h3></div>
+    <p>{resource.description}</p>
+    <a className="btn secondary" href={resource.href} target="_blank" rel="noopener noreferrer">{resource.action}<ExternalLink size={16} aria-hidden="true"/></a>
+  </article>;
+}
+
+function ExamStructure({onNavigate}:{onNavigate:(page:Page)=>void}){
+  const questionCount=SAT_PRACTICE_MODULES.reduce((total,item)=>total+item.count,0);
+  const testMinutes=SAT_PRACTICE_MODULES.reduce((total,item)=>total+item.durationSeconds,0)/60;
+  const breakMinutes=SAT_BREAK_SECONDS/60;
+  return <section className="card sat-guide__structure" aria-labelledby="sat-guide-format">
+    <div className="sat-guide__card-title"><span className="sat-guide__section-icon"><Clock3 size={21} strokeWidth={1.8} aria-hidden="true"/></span><h3 id="sat-guide-format">Digital SAT format</h3></div>
+    <div className="sat-guide__format-metrics">
+      <div><strong>{questionCount}</strong><span>Questions</span></div>
+      <div><strong>{testMinutes} min</strong><span>Testing time</span></div>
+    </div>
+    <div className="sat-guide__sequence">
+      {SAT_PRACTICE_MODULES.map((module,index)=><div key={module.title}>
+        {index===2&&<div className="sat-guide__break"><Coffee size={16} aria-hidden="true"/><span>Scheduled break</span><strong>{breakMinutes} min</strong></div>}
+        <div className="sat-guide__module" data-section={module.section}>
+          <span className="sat-guide__module-icon">{module.section==="rw"?<BookOpen size={17} aria-hidden="true"/>:<Calculator size={17} aria-hidden="true"/>}</span>
+          <div><strong>{module.title}</strong><span>{module.count} questions</span></div>
+          <small>{module.durationSeconds/60} min</small>
         </div>
+      </div>)}
+    </div>
+    <button type="button" className="btn secondary" onClick={()=>onNavigate("exams")}>Open SAT Exam Simulator <ArrowRight size={16} aria-hidden="true"/></button>
+  </section>;
+}
+
+export function MethodologyPanel({onAskTutor,onNavigate}:{
+  onAskTutor:(context:"studio"|"methodology")=>void;
+  onNavigate:(page:Page)=>void;
+}){
+  const [view,setView]=useState<"guide"|"resources">("guide");
+  return <div className="sat-guide">
+    <header className="sat-guide__header">
+      <h2>SAT Study Guide</h2>
+      <p>Study effectively, understand the exam, and find reliable preparation resources.</p>
+    </header>
+    <div className="sat-guide__tabs" role="group" aria-label="SAT study resources view">
+      <button type="button" aria-pressed={view==="guide"} onClick={()=>setView("guide")}><Compass size={19} aria-hidden="true"/> Study guide</button>
+      <button type="button" aria-pressed={view==="resources"} onClick={()=>setView("resources")}><BookOpen size={19} aria-hidden="true"/> Official resources</button>
+    </div>
+    {view==="guide"?<div className="sat-guide__layout">
+      <div className="sat-guide__main">
+        <section className="card sat-guide__steps" aria-labelledby="sat-guide-routine">
+          <div className="sat-guide__card-title"><span className="sat-guide__section-icon"><Target size={22} strokeWidth={1.8} aria-hidden="true"/></span><div><h3 id="sat-guide-routine">Learn, review, repeat</h3><p>A practical study routine</p></div></div>
+          <ol>
+            {learningSteps.map(({title,Icon,detail,actions},index)=><li key={title} className="sat-guide__step">
+              <span className="sat-guide__step-number" aria-hidden="true">{String(index+1).padStart(2,"0")}</span>
+              <div className="sat-guide__step-content">
+                <h4><Icon size={19} strokeWidth={1.8} aria-hidden="true"/>{title}</h4>
+                <p>{detail}</p>
+                <div className="sat-guide__step-actions">
+                  {actions.map(action=><button type="button" key={action.page} className="btn ghost small" onClick={()=>onNavigate(action.page)}>{action.label}<ArrowRight size={14} aria-hidden="true"/></button>)}
+                  {index===0&&<button type="button" className="btn ghost small" onClick={()=>setView("resources")}>Official practice tests <ArrowRight size={14} aria-hidden="true"/></button>}
+                </div>
+              </div>
+            </li>)}
+          </ol>
+        </section>
+        <section className="card sat-guide__results" aria-labelledby="sat-guide-results">
+          <div className="sat-guide__card-title"><span className="sat-guide__section-icon"><ChartNoAxesCombined size={21} strokeWidth={1.8} aria-hidden="true"/></span><h3 id="sat-guide-results">Understand your results</h3></div>
+          <p>SAT Studio practice and mock-exam results report accuracy, not official SAT scores. Log scaled scores only from official test reports.</p>
+          <button type="button" className="btn secondary" onClick={()=>onNavigate("insights")}>View practice analytics <ArrowRight size={16} aria-hidden="true"/></button>
+        </section>
       </div>
-    </>
-  );
+      <aside className="sat-guide__aside">
+        <ExamStructure onNavigate={onNavigate}/>
+        <section className="card sat-guide__tutor" aria-labelledby="sat-guide-tutor-title">
+          <div className="sat-guide__card-title"><span className="sat-guide__section-icon"><MessageCircle size={21} strokeWidth={1.8} aria-hidden="true"/></span><h3 id="sat-guide-tutor-title">Need help?</h3></div>
+          <p>Get help choosing a study routine or using SAT Studio's learning tools.</p>
+          <button type="button" className="btn primary" onClick={()=>onAskTutor("methodology")}>Ask about your study routine <ArrowRight size={16} aria-hidden="true"/></button>
+          <button type="button" className="btn ghost" onClick={()=>onAskTutor("studio")}>Ask about SAT Studio <ArrowRight size={16} aria-hidden="true"/></button>
+        </section>
+      </aside>
+    </div>:<div className="sat-guide__official" aria-label="Official SAT preparation resources">
+      <div className="sat-guide__official-header"><div><h3>Official SAT resources</h3><p>Practice with College Board and Khan Academy. Links open in a new tab.</p></div><span className="sat-guide__official-mark"><ExternalLink size={15} aria-hidden="true"/> External resources</span></div>
+      <div className="sat-guide__resources-grid">{officialResources.map(resource=><OfficialResourceLink key={resource.href} resource={resource}/>)}</div>
+      <section className="card sat-guide__studio" aria-label="Practice in SAT Studio">
+        <span className="sat-guide__section-icon"><BookOpenCheck size={23} strokeWidth={1.8} aria-hidden="true"/></span>
+        <div><h3>Practice in SAT Studio</h3><p>Our original SAT-style questions and timed practice complement official materials.</p></div>
+        <button type="button" className="btn primary" onClick={()=>onNavigate("practice")}>Open practice <ArrowRight size={16} aria-hidden="true"/></button>
+      </section>
+    </div>}
+  </div>;
 }

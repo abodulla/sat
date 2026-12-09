@@ -1,0 +1,896 @@
+/** Real browser completion checks against loopback, example.test fixtures only. */
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { chromium } from "playwright";
+
+const delay = (milliseconds) =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
+function deferred() {
+  let resolve;
+  const promise = new Promise((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+async function timeout(promise, label, milliseconds = 15000) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error(label)), milliseconds);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+const dateKey = (date) => date.toISOString().slice(0, 10);
+function dayAfter(offset) {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + offset);
+  return dateKey(date);
+}
+
+export async function runStudentCompletionBrowser({
+  base,
+  studentCookie,
+  instructorCookie,
+  historyCookie,
+  studentId,
+}) {
+  const origin = new URL(base);
+  assert.ok(
+    origin.protocol === "http:" &&
+      ["127.0.0.1", "localhost"].includes(origin.hostname),
+    "Completion tests must use the isolated loopback server.",
+  );
+  for (const cookie of [studentCookie, instructorCookie, historyCookie])
+    assert.match(cookie ?? "", /^sat_session_next=/);
+  const api = async (
+    cookie,
+    path,
+    { method = "GET", body, status = 200 } = {},
+  ) => {
+    const response = await fetch(new URL(path, base), {
+      method,
+      headers: {
+        Cookie: cookie,
+        Origin: origin.origin,
+        "X-SAT-Request": "1",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const result = await response.json();
+    assert.equal(
+      response.status,
+      status,
+      `${method} ${path}: ${JSON.stringify(result)}`,
+    );
+    return result;
+  };
+  const profiles = await Promise.all(
+    [studentCookie, instructorCookie, historyCookie].map((cookie) =>
+      api(cookie, "/api/account/profile"),
+    ),
+  );
+  assert.ok(
+    profiles.every((result) => result.user.email.endsWith("@example.test")),
+    "Browser test accounts must be isolated fixtures.",
+  );
+  assert.equal(profiles[0].user.id, studentId);
+  assert.equal(profiles[0].user.role, "student");
+  assert.equal(profiles[1].user.role, "instructor");
+  assert.equal(profiles[2].user.role, "student");
+
+  const rooms = (await api(studentCookie, "/api/classrooms")).classrooms;
+  const managed =
+    rooms.find(
+      (room) =>
+        room.name === "Managed fixture classroom" && room.status === "approved",
+    ) ??
+    rooms.find(
+      (room) =>
+        room.center && room.status === "approved" && room.role === "student",
+    );
+  assert.ok(
+    managed,
+    "The managed student must have an approved center classroom.",
+  );
+  const roomDetail = (await api(studentCookie, `/api/classrooms/${managed.id}`))
+    .room;
+  const session = roomDetail.events.find(
+    (event) => Date.parse(event.endsAt ?? event.startsAt) > Date.now(),
+  );
+  assert.ok(
+    session,
+    "The managed fixture must contain an upcoming class session.",
+  );
+  const dueOn = dayAfter(2),
+    targetDate = dayAfter(6);
+  const assignmentTitle = "Browser planner deadline";
+  const assignment = await api(
+    instructorCookie,
+    `/api/classrooms/${managed.id}/assignments`,
+    {
+      method: "POST",
+      status: 201,
+      body: {
+        title: assignmentTitle,
+        description: "Original isolated browser scheduling fixture",
+        kind: "quiz",
+        section: "math",
+        difficulty: "all",
+        count: 2,
+        durationMinutes: 20,
+        dueAt: `${dueOn}T18:00:00.000Z`,
+        materialsDeclaration: "original",
+        customQuestions: [],
+        bankQuestionIds: [],
+      },
+    },
+  );
+  const secondRoomName = "Browser second conversation " + studentId.slice(0, 8);
+  const second = await api(instructorCookie, "/api/classrooms", {
+    method: "POST",
+    status: 201,
+    body: {
+      action: "create",
+      name: secondRoomName,
+      description: "Isolated delayed-conversation regression fixture",
+    },
+  });
+  await api(studentCookie, "/api/classrooms", {
+    method: "POST",
+    body: { action: "join", code: second.code },
+  });
+  await api(instructorCookie, `/api/classrooms/${second.id}/members`, {
+    method: "POST",
+    body: { action: "approve", studentId },
+  });
+  const firstMessage = "Managed classroom private greeting for this fixture.";
+  const secondMessage = "Second classroom private greeting for this fixture.";
+  for (const [roomId, body] of [
+    [managed.id, firstMessage],
+    [second.id, secondMessage],
+  ])
+    await api(instructorCookie, `/api/classrooms/${roomId}/messages`, {
+      method: "POST",
+      status: 201,
+      body: { studentId, body },
+    });
+
+  const browser = await chromium.launch({ headless: true });
+  const contexts = [],
+    pages = [],
+    issues = [],
+    releaseGates = [];
+  const artifactDir = process.env.SAT_TEST_ARTIFACT_DIR;
+  if (artifactDir) await mkdir(artifactDir, { recursive: true });
+  const screenshot = async (page, name, fullPage = false) => {
+    if (artifactDir)
+      await page.screenshot({
+        path: join(artifactDir, name + ".png"),
+        fullPage,
+      });
+  };
+  const open = async (cookie, label) => {
+    const [name, value] = cookie.split(";")[0].split("=");
+    const context = await browser.newContext({
+      baseURL: base,
+      locale: "en-US",
+      timezoneId: "UTC",
+      viewport: { width: 1440, height: 1000 },
+      acceptDownloads: true,
+    });
+    contexts.push(context);
+    await context.addCookies([
+      { name, value, url: base, httpOnly: true, sameSite: "Lax" },
+    ]);
+    const page = await context.newPage();
+    pages.push({ page, label });
+    page.setDefaultTimeout(15000);
+    page.on("pageerror", (error) => issues.push(`${label}: ${error.message}`));
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.getByRole("navigation", { name: "Main navigation" }).waitFor();
+    await page
+      .getByRole("button", { name: "My Classrooms", exact: true })
+      .waitFor();
+    return page;
+  };
+  const navigate = async (page, group, label) => {
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    const toggle = nav.getByRole("button", { name: group, exact: true });
+    if (
+      (await toggle.count()) &&
+      (await toggle.getAttribute("aria-expanded")) === "false"
+    )
+      await toggle.click();
+    await nav.getByRole("button", { name: label, exact: true }).click();
+  };
+  const savedWorkspace = async (cookie, predicate, description) => {
+    let latest;
+    const deadline = Date.now() + 20000;
+    do {
+      latest = (await api(cookie, "/api/workspace")).data;
+      if (predicate(latest)) return latest;
+      await delay(200);
+    } while (Date.now() < deadline);
+    throw Error(
+      `Workspace did not persist ${description}. Task titles: ${JSON.stringify(latest?.tasks?.map((task) => task.title))}`,
+    );
+  };
+  const selectDay = async (page, key) => {
+    await page.getByRole("button", { name: "Today", exact: true }).click();
+    const today = new Date(),
+      selected = new Date(key + "T12:00:00Z");
+    const months =
+      (selected.getUTCFullYear() - today.getUTCFullYear()) * 12 +
+      selected.getUTCMonth() -
+      today.getUTCMonth();
+    for (let index = 0; index < Math.abs(months); index++)
+      await page
+        .getByRole("button", {
+          name: months > 0 ? "Next month" : "Previous month",
+        })
+        .click();
+    const label = selected.toLocaleDateString("en-US", {
+      timeZone: "UTC",
+      weekday: "long",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    await page
+      .getByRole("button", { name: new RegExp("^" + escaped + ",") })
+      .click();
+  };
+
+  try {
+    const student = await open(studentCookie, "student");
+    await navigate(student, "MY PROGRESS", "Calendar");
+    await student
+      .getByRole("heading", { name: "Your study calendar", exact: true })
+      .waitFor();
+    const manualTitle = "Keep my manual algebra review";
+    const completedTitle = "Completed personal reading review";
+    for (const [title, minutes] of [
+      [manualTitle, "10"],
+      [completedTitle, "5"],
+    ]) {
+      await student.getByLabel("Study task", { exact: true }).fill(title);
+      await student
+        .getByRole("combobox", { name: "Topic", exact: true })
+        .selectOption("Algebra");
+      await student
+        .getByLabel("Estimated minutes", { exact: true })
+        .fill(minutes);
+      await student
+        .getByRole("button", { name: "Schedule task", exact: true })
+        .click();
+      await student
+        .getByRole("checkbox", { name: "Complete " + title, exact: true })
+        .waitFor();
+    }
+    await student
+      .getByRole("checkbox", {
+        name: "Complete " + completedTitle,
+        exact: true,
+      })
+      .check();
+    const beforePlan = await savedWorkspace(
+      studentCookie,
+      (data) =>
+        data.tasks.some((task) => task.title === completedTitle && task.done),
+      "manual calendar tasks",
+    );
+    const preservedTasks = beforePlan.tasks.filter((task) =>
+      [manualTitle, completedTitle].includes(task.title),
+    );
+    assert.equal(preservedTasks.length, 2);
+    await selectDay(student, dateKey(new Date(session.startsAt)));
+    const sessionCard = student
+      .locator(".study-date-detail article")
+      .filter({ hasText: session.title });
+    await sessionCard
+      .getByRole("button", { name: "Open classroom", exact: true })
+      .waitFor();
+    await sessionCard
+      .getByRole("button", { name: "Open classroom", exact: true })
+      .click();
+    await student
+      .getByRole("heading", { name: "Class calendar", exact: true })
+      .waitFor();
+    await navigate(student, "MY PROGRESS", "Calendar");
+    await selectDay(student, dueOn);
+    const deadlineCard = student
+      .locator(".study-date-detail article")
+      .filter({ hasText: assignmentTitle });
+    await deadlineCard
+      .getByRole("button", { name: "Open assignment", exact: true })
+      .waitFor();
+    assert.match(await deadlineCard.innerText(), /Due /);
+    await screenshot(student, "student-classroom-calendar", true);
+
+    await navigate(student, "MY PROGRESS", "Study Planner");
+    const planner = student.getByRole("region", {
+      name: "Adaptive study planner",
+    });
+    await planner.waitFor();
+    const weekdays = [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+    ];
+    const restDay = new Date(dayAfter(1) + "T12:00:00Z").getUTCDay();
+    const availability = weekdays.map((_, index) =>
+      index === restDay ? 0 : 120,
+    );
+    for (let index = 0; index < weekdays.length; index++)
+      await planner
+        .getByLabel(weekdays[index] + " minutes", { exact: true })
+        .fill(String(availability[index]));
+    await planner
+      .getByLabel("Target SAT date (optional)", { exact: true })
+      .fill(targetDate);
+    await planner
+      .getByRole("button", { name: "Save availability", exact: true })
+      .click();
+    const savedPreferences = await savedWorkspace(
+      studentCookie,
+      (data) =>
+        data.studyPreferences?.targetDate === targetDate &&
+        JSON.stringify(data.studyPreferences.weekdayMinutes) ===
+          JSON.stringify(availability),
+      "weekly study availability",
+    );
+    assert.deepEqual(
+      savedPreferences.tasks,
+      beforePlan.tasks,
+      "Saving availability must not schedule tasks without approval.",
+    );
+    await planner
+      .getByRole("button", { name: "Preview my next seven days", exact: true })
+      .click();
+    await planner
+      .getByRole("heading", { name: "Proposed study schedule", exact: true })
+      .waitFor();
+    await planner
+      .getByText("Work on " + assignmentTitle, { exact: true })
+      .waitFor();
+    assert.deepEqual(
+      (await api(studentCookie, "/api/workspace")).data.tasks,
+      beforePlan.tasks,
+      "Previewing an adaptive plan must not write tasks.",
+    );
+    await screenshot(student, "student-planner-preview", true);
+    await planner
+      .getByRole("button", { name: "Apply proposed plan", exact: true })
+      .click();
+    const planned = await savedWorkspace(
+      studentCookie,
+      (data) =>
+        data.tasks.some(
+          (task) => task.generatedPlan?.assignmentId === assignment.id,
+        ),
+      "the approved study proposal",
+    );
+    for (const task of preservedTasks)
+      assert.deepEqual(
+        planned.tasks.find((item) => item.id === task.id),
+        task,
+        "Applying generated work must preserve manual and completed tasks.",
+      );
+    const generated = planned.tasks.filter((task) => task.generatedPlan);
+    assert.ok(generated.length > 0);
+    assert.ok(generated.every((task) => task.scheduledFor < targetDate));
+    assert.ok(
+      generated.every(
+        (task) =>
+          new Date(task.scheduledFor + "T12:00:00Z").getUTCDay() !== restDay,
+      ),
+    );
+    assert.ok(
+      generated.find(
+        (task) => task.generatedPlan.assignmentId === assignment.id,
+      ).scheduledFor <= dueOn,
+    );
+    await student.reload({ waitUntil: "domcontentloaded" });
+    await navigate(student, "MY PROGRESS", "Study Planner");
+    await planner.waitFor();
+    assert.equal(
+      await planner.getByLabel("Target SAT date (optional)").inputValue(),
+      targetDate,
+    );
+    for (let index = 0; index < weekdays.length; index++)
+      assert.equal(
+        await planner
+          .getByLabel(weekdays[index] + " minutes", { exact: true })
+          .inputValue(),
+        String(availability[index]),
+      );
+    await planner
+      .getByRole("button", { name: "Preview my next seven days", exact: true })
+      .click();
+    const alreadyScheduled = planner.getByRole("button", {
+      name: "Plan already scheduled",
+      exact: true,
+    });
+    await alreadyScheduled.waitFor();
+    assert.equal(await alreadyScheduled.isDisabled(), true);
+    assert.deepEqual(
+      (await api(studentCookie, "/api/workspace")).data.tasks,
+      planned.tasks,
+      "A repeat preview must not duplicate an applied plan.",
+    );
+    await student.setViewportSize({ width: 390, height: 844 });
+    assert.ok(
+      await student.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 2,
+      ),
+      "The adaptive planner must fit the mobile viewport.",
+    );
+    await screenshot(student, "student-planner-mobile");
+    await student.setViewportSize({ width: 1440, height: 1000 });
+
+    await navigate(student, "PERSONAL", "Profile & Settings");
+    const studentName = "Managed Learner Browser Update";
+    await student.getByLabel("Display name", { exact: true }).fill(studentName);
+    await student
+      .getByLabel("Target SAT score", { exact: true })
+      .fill("1540");
+    await student
+      .getByRole("button", { name: "Save profile", exact: true })
+      .click();
+    await savedWorkspace(
+      studentCookie,
+      (data) => data.name === studentName && data.target === 1540,
+      "student profile and SAT target",
+    );
+    assert.equal(
+      (await api(studentCookie, "/api/account/profile")).user.name,
+      studentName,
+    );
+    await student.reload({ waitUntil: "domcontentloaded" });
+    await navigate(student, "PERSONAL", "Profile & Settings");
+    assert.equal(
+      await student.getByLabel("Display name", { exact: true }).inputValue(),
+      studentName,
+    );
+    assert.equal(
+      await student.getByLabel("Target SAT score").inputValue(),
+      "1540",
+    );
+    await screenshot(student, "student-profile-saved", true);
+
+    // A second device's rename must leave the local name/target drafts visible.
+    await student
+      .getByLabel("Display name", { exact: true })
+      .fill("Unsaved learner name draft");
+    await student.getByLabel("Target SAT score").fill("1550");
+    await api(studentCookie, "/api/account/profile", {
+      method: "PUT",
+      body: { name: "Remote fixture name", expectedName: studentName },
+    });
+    await student
+      .getByRole("button", { name: "Save profile", exact: true })
+      .click();
+    await student
+      .getByRole("alert")
+      .filter({ hasText: "Your account name changed elsewhere" })
+      .waitFor();
+    assert.equal(
+      await student.getByLabel("Display name", { exact: true }).inputValue(),
+      "Unsaved learner name draft",
+    );
+    assert.equal(
+      await student
+        .getByRole("button", { name: "Save profile", exact: true })
+        .isDisabled(),
+      true,
+    );
+    await screenshot(student, "student-profile-conflict");
+    await student
+      .getByRole("button", { name: "Load current name", exact: true })
+      .click();
+    await student.waitForFunction(
+      () =>
+        document.querySelector("#profile-name")?.value ===
+        "Remote fixture name",
+    );
+    assert.equal(
+      await student.getByLabel("Target SAT score").inputValue(),
+      "1550",
+    );
+    await student.getByLabel("Display name", { exact: true }).fill(studentName);
+    await student
+      .getByRole("button", { name: "Save profile", exact: true })
+      .click();
+    await savedWorkspace(
+      studentCookie,
+      (data) => data.name === studentName && data.target === 1550,
+      "the explicitly reviewed profile conflict",
+    );
+
+    const instructor = await open(instructorCookie, "instructor");
+    await navigate(instructor, "ACCOUNT", "Settings");
+    await instructor
+      .getByLabel("Your display name", { exact: true })
+      .fill("Managed Instructor Browser Update");
+    await instructor
+      .getByRole("button", { name: "Save account name", exact: true })
+      .click();
+    await instructor
+      .getByText("Account name saved.", { exact: true })
+      .waitFor();
+    await instructor.reload({ waitUntil: "domcontentloaded" });
+    await navigate(instructor, "ACCOUNT", "Settings");
+    assert.equal(
+      await instructor
+        .getByLabel("Your display name", { exact: true })
+        .inputValue(),
+      "Managed Instructor Browser Update",
+    );
+    await screenshot(instructor, "instructor-profile-saved", true);
+
+    // Hold real responses after the server processes them, then switch rooms.
+    await student.bringToFront();
+    await navigate(student, "MY CLASSROOM", "Messages");
+    await student
+      .getByRole("heading", { name: "Instructor messages", exact: true })
+      .waitFor();
+    const conversations = student.getByRole("navigation", {
+      name: "Instructor conversations",
+    });
+    const firstRoom = conversations
+      .getByRole("button")
+      .filter({ hasText: managed.name });
+    const secondRoom = conversations
+      .getByRole("button")
+      .filter({ hasText: secondRoomName });
+    const thread = student.locator(".student-private-messages-thread");
+    const editor = student.getByLabel("Write a private message", {
+      exact: true,
+    });
+    await firstRoom.click();
+    await thread
+      .getByRole("article")
+      .getByText(firstMessage, { exact: true })
+      .waitFor();
+    const firstDraft = "My first-room draft is private to the first room.";
+    const secondDraft = "My second-room draft stays with the second room.";
+    await editor.fill(firstDraft);
+    const getReady = deferred(),
+      getRelease = deferred(),
+      getFinished = deferred();
+    releaseGates.push(getRelease.resolve);
+    let heldGet = false;
+    const secondRoute = (url) =>
+      url.pathname === `/api/classrooms/${second.id}/messages` && !url.search;
+    const getHandler = async (route) => {
+      if (route.request().method() !== "GET" || heldGet)
+        return route.continue();
+      heldGet = true;
+      try {
+        const response = await route.fetch();
+        getReady.resolve();
+        await getRelease.promise;
+        await route.fulfill({ response }).catch(() => {}); // A switched-away fetch is intentionally aborted.
+      } finally {
+        getFinished.resolve();
+      }
+    };
+    await student.route(secondRoute, getHandler);
+    await secondRoom.click();
+    await timeout(
+      getReady.promise,
+      "Second-room response was not intercepted.",
+    );
+    await thread.getByText("Loading conversation…", { exact: true }).waitFor();
+    assert.equal(
+      await thread.getByRole("article").count(),
+      0,
+      "The first thread must not appear under the second room while loading.",
+    );
+    await editor.fill(secondDraft);
+    await firstRoom.click();
+    assert.equal(await editor.inputValue(), firstDraft);
+    getRelease.resolve();
+    await timeout(
+      getFinished.promise,
+      "Delayed second-room response did not finish.",
+    );
+    await student.unroute(secondRoute, getHandler);
+    await thread
+      .getByRole("article")
+      .getByText(firstMessage, { exact: true })
+      .waitFor();
+    assert.equal(
+      await thread
+        .getByRole("article")
+        .getByText(secondMessage, { exact: true })
+        .count(),
+      0,
+    );
+    await secondRoom.click();
+    await thread
+      .getByRole("article")
+      .getByText(secondMessage, { exact: true })
+      .waitFor();
+    assert.equal(await editor.inputValue(), secondDraft);
+
+    const postReady = deferred(),
+      postRelease = deferred(),
+      postFinished = deferred();
+    releaseGates.push(postRelease.resolve);
+    let heldPost = false;
+    const firstRoute = (url) =>
+      url.pathname === `/api/classrooms/${managed.id}/messages` && !url.search;
+    const postHandler = async (route) => {
+      if (route.request().method() !== "POST" || heldPost)
+        return route.continue();
+      heldPost = true;
+      try {
+        const response = await route.fetch();
+        assert.equal(response.status(), 201);
+        postReady.resolve();
+        await postRelease.promise;
+        await route.fulfill({ response });
+      } finally {
+        postFinished.resolve();
+      }
+    };
+    await student.route(firstRoute, postHandler);
+    await firstRoom.click();
+    await thread
+      .getByRole("article")
+      .getByText(firstMessage, { exact: true })
+      .waitFor();
+    await student.getByRole("button", { name: "Send", exact: true }).click();
+    await timeout(
+      postReady.promise,
+      "First-room send response was not intercepted.",
+    );
+    await secondRoom.click();
+    assert.equal(await editor.inputValue(), secondDraft);
+    await firstRoom.click();
+    const newerFirstDraft = "A newer unsent follow-up in the first room.";
+    await editor.fill(newerFirstDraft);
+    await secondRoom.click();
+    postRelease.resolve();
+    await timeout(
+      postFinished.promise,
+      "Delayed first-room send response did not finish.",
+    );
+    await student.unroute(firstRoute, postHandler);
+    await firstRoom.getByText(firstDraft, { exact: true }).waitFor();
+    assert.equal(
+      await editor.inputValue(),
+      secondDraft,
+      "A send completing in another room must not clear this room's draft.",
+    );
+    assert.equal(
+      await thread
+        .getByRole("article")
+        .getByText(firstDraft, { exact: true })
+        .count(),
+      0,
+    );
+    await firstRoom.click();
+    await thread
+      .getByRole("article")
+      .getByText(firstDraft, { exact: true })
+      .waitFor();
+    assert.equal(
+      await editor.inputValue(),
+      newerFirstDraft,
+      "A delayed success must not clear a newer draft in its own room.",
+    );
+    const secondThread = await api(
+      studentCookie,
+      `/api/classrooms/${second.id}/messages?preview=1`,
+    );
+    assert.ok(
+      !secondThread.thread.messages.some(
+        (message) => message.body === firstDraft,
+      ),
+    );
+    await screenshot(student, "student-conversation-isolation");
+
+    const history = await open(historyCookie, "history-student");
+    await navigate(history, "LEARNING", "Practice");
+    const builder=history.locator(".practice-builder");
+    await builder.getByRole("heading",{name:"Choose your next practice set",exact:true}).waitFor();
+    const summary=builder.getByRole("region",{name:"Your session",exact:true});
+    await builder.getByRole("button",{name:"Math",exact:true}).click();
+    assert.equal(await builder.getByRole("button",{name:"Math",exact:true}).getAttribute("aria-pressed"),"true");
+    await builder.getByLabel("Topic",{exact:true}).selectOption("Algebra");
+    await builder.getByRole("button",{name:"12 questions",exact:true}).click();
+    await builder.getByRole("button",{name:"Medium",exact:true}).click();
+    await builder.getByRole("button",{name:"15 min",exact:true}).click();
+    for(const label of ["Math","Algebra","12","Medium","15 min"])await summary.getByText(label,{exact:true}).waitFor();
+    await builder.getByRole("button",{name:"Reading & Writing",exact:true}).click();
+    assert.equal(await builder.getByLabel("Topic",{exact:true}).inputValue(),"all");
+    assert.equal(await builder.getByLabel("Skill",{exact:true}).inputValue(),"all");
+    const originalViewport=history.viewportSize();
+    await history.setViewportSize({width:390,height:844});
+    assert.ok(await builder.evaluate(element=>element.getBoundingClientRect().right<=window.innerWidth+2),
+      "Practice setup must fit a narrow viewport");
+    if(originalViewport)await history.setViewportSize(originalViewport);
+    await history.getByText("Numeric-entry Math practice", { exact: true }).waitFor();
+    await navigate(history, "LEARNING", "SAT Exams");
+    const catalog = history.locator(".student-exam-catalog");
+    await catalog.getByRole("heading", { name: "SAT Exam Simulator", exact: true }).waitFor();
+    assert.equal(await catalog.locator(".student-exam-format-card").count(), 2);
+    await catalog.getByRole("button", {name:"Browse latest SAT exams",exact:true}).click();
+    const demoCard=catalog.locator(".latest-sat-form-card").filter({hasText:"SAT Studio Demo · Form A"});
+    await demoCard.getByText("Demo for testing · Original SAT Studio questions",{exact:true}).waitFor();
+    await demoCard.getByRole("button",{name:"Open exam",exact:true}).click();
+    const formDialog=history.getByRole("dialog",{name:"SAT Studio Demo · Form A"});
+    await formDialog.getByRole("button",{name:"Start Full Exam",exact:true}).waitFor();
+    assert.equal(await formDialog.locator(".sat-form-module-card").count(),4);
+    await formDialog.getByRole("button",{name:"Start Math · Module 2",exact:true}).click();
+    await history.getByRole("heading",{name:"Before you begin",exact:true}).waitFor();
+    await history.getByRole("button",{name:"Back to exam formats",exact:true}).click();
+    await catalog.getByRole("button", {name:"All exam categories",exact:true}).click();
+    await catalog.getByRole("button", {name:"Open practice tests",exact:true}).click();
+    assert.equal(await catalog.locator(".student-exam-format-card").count(), 4);
+    assert.equal(await catalog.getByText("Numeric-entry Math practice", { exact: true }).count(), 0);
+    for (const name of ["Start 98-question adaptive practice", "Start 98-question practice", "Start adaptive practice", "Start timed mock"]) {
+      await catalog.getByRole("button", { name, exact: true }).waitFor();
+    }
+    await history.waitForFunction(
+      () => document.querySelectorAll(".exam-history-row").length === 26,
+      null,
+      { timeout: 30000 },
+    );
+    await screenshot(history, "student-archived-history", true);
+    await history.locator(".exam-history-row").last().click();
+    await history
+      .getByRole("heading", { name: "Your exam results", exact: true })
+      .waitFor();
+    await history.locator(".exam-review details summary").first().click();
+    assert.equal(
+      (
+        await history.locator(".exam-review .passage").first().textContent()
+      ).trim(),
+      "Archive fixture passage 0\nSecond paragraph.",
+    );
+    const allHistory = await api(historyCookie, "/api/exams/history?limit=50");
+    assert.equal(allHistory.total, 26);
+    const reviewed = allHistory.records[0].modules
+      .flatMap((module) => module.review)
+      .find((item) => item.prompt === "Archived reading fixture question 25");
+    assert.ok(
+      reviewed,
+      "The archived fixture should contain a completed Reading & Writing mistake with its passage.",
+    );
+    await navigate(history, "MY PROGRESS", "Analytics");
+    const analytics=history.locator(".student-analytics");
+    await analytics.getByRole("heading",{name:"Performance analytics",exact:true}).waitFor();
+    await analytics.getByRole("combobox",{name:"Activity source",exact:true}).selectOption("sat-exam");
+    const metrics=analytics.getByRole("region",{name:"Performance summary"});
+    await metrics.locator(".analytics-metric").filter({hasText:"Completed sessions"}).locator("strong").filter({hasText:/^26$/}).waitFor();
+    await analytics.getByRole("img",{name:/correct, .* correct and .* missed/}).waitFor();
+    assert.equal(await analytics.locator(".sat-chart-draw").count(),1);
+    assert.equal(await analytics.locator(".sat-chart-arc").count(),1);
+    const trendData=analytics.getByRole("region",{name:"Accuracy trend",exact:true}).locator(".analytics-trend__data");
+    const arrow=await trendData.locator("summary>svg").boundingBox();
+    assert.ok(arrow&&arrow.width<=17&&arrow.height<=17,"The chart data chevron stays compact.");
+    await trendData.locator("summary").click();
+    assert.equal(await trendData.evaluate(el=>el.open),true);
+    await trendData.locator("summary").click();
+    assert.equal(await trendData.evaluate(el=>el.open),false);
+    await history.emulateMedia({reducedMotion:"reduce"});
+    assert.equal(await analytics.locator(".sat-chart-arc").evaluate(el=>getComputedStyle(el).animationName),"none");
+    await history.emulateMedia({reducedMotion:"no-preference"});
+    await analytics.getByRole("combobox",{name:"Activity source",exact:true}).selectOption("practice");
+    await metrics.locator(".analytics-metric").filter({hasText:"Completed sessions"}).locator("strong").filter({hasText:/^0$/}).waitFor();
+    await navigate(history, "MY PROGRESS", "Mistake-to-Mastery");
+    const notebook = history.getByRole("region", {
+      name: "Completed mistake review",
+    });
+    await notebook
+      .getByRole("combobox", { name: "SAT section", exact: true })
+      .selectOption("rw");
+    await notebook
+      .getByRole("combobox", { name: "Source", exact: true })
+      .selectOption("sat-exam");
+    await notebook
+      .getByLabel("Search question", { exact: true })
+      .fill(reviewed.prompt);
+    await notebook.getByRole("status").filter({ hasText: "Showing 1–1 of 1 mistakes" }).waitFor();
+    const result = notebook.getByRole("article");
+    await result.getByRole("heading", { name: reviewed.prompt, exact: true }).waitFor();
+    const passage = result.locator('[aria-label="Question passage"]');
+    assert.equal((await passage.textContent()).trim(), reviewed.passage.trim());
+    assert.equal(
+      await passage.evaluate((element) => getComputedStyle(element).whiteSpace),
+      "pre-wrap",
+    );
+    assert.equal(await notebook.getByRole("article").count(),1,"Only one completed mistake should render.");
+    await result.getByRole("button",{name:"Explain this mistake",exact:true}).click();
+    await result.getByRole("region",{name:"Mistake explanation",exact:true}).waitFor();
+    await result.getByRole("button",{name:"Hide explanation",exact:true}).click();
+    assert.equal(await result.getByRole("region",{name:"Mistake explanation",exact:true}).count(),0);
+    assert.equal(await result.getByRole("button",{name:"Next mistake",exact:true}).isDisabled(),true);
+    await screenshot(history, "student-mistake-passage");
+    await history.setViewportSize({ width: 390, height: 844 });
+    assert.ok(
+      await history.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 2,
+      ),
+      "Mistake review must fit a mobile screen.",
+    );
+    await screenshot(history, "student-mistake-mobile");
+    await history.setViewportSize({ width: 1440, height: 1000 });
+    await history.getByRole("button",{name:"Mastery & recovery",exact:true}).click();
+    const recovery=history.getByRole("region",{name:"Mistake-to-Mastery practice verification",exact:true});
+    await recovery.waitFor();
+    assert.ok(await recovery.locator(".mastery-topic").count()>0);
+    await recovery.getByRole("button",{name:"Verified",exact:true}).click();
+    assert.equal(await recovery.locator('.mastery-topic[data-verified="false"]').count(),0);
+    await recovery.getByRole("button",{name:"In recovery",exact:true}).click();
+    assert.ok(await recovery.locator('.mastery-topic[data-verified="false"]').count()>0);
+    await recovery.getByRole("button",{name:"Start fresh-question recovery",exact:true}).first().click();
+    await history.getByRole("heading",{name:"Choose your next practice set",exact:true}).waitFor();
+    await history.getByText("New-question review",{exact:true}).waitFor();
+    await navigate(history, "PERSONAL", "Profile & Settings");
+    assert.equal(await history.getByRole("button", { name: "Export JSON backup", exact: true }).count(), 0);
+    const saved = await api(historyCookie, "/api/workspace");
+    assert.equal(saved.data.mockExams.length, 0,
+      "Browsing hydrated history must not repopulate the bounded workspace cache.");
+    const oldest = [...allHistory.records].sort((left, right) =>
+      left.completedAt.localeCompare(right.completedAt),
+    )[0];
+    const olderResult = {
+      ...structuredClone(oldest),
+      id: "history-browser-older-27",
+      startedAt: new Date(Date.parse(oldest.startedAt) - 86400000).toISOString(),
+      completedAt: new Date(Date.parse(oldest.completedAt) - 86400000).toISOString(),
+    };
+    await api(historyCookie, "/api/exams/history", {
+      method: "POST",
+      body: { records: [olderResult] },
+    });
+    const refreshedHistory = await api(historyCookie, "/api/exams/history?limit=50");
+    assert.equal(refreshedHistory.total, 27);
+    assert.ok(refreshedHistory.records.some((record) => record.id === olderResult.id));
+    await history.reload();
+    await navigate(history, "LEARNING", "SAT Exams");
+    await history.waitForFunction(
+      () => document.querySelectorAll(".exam-history-row").length === 27,
+      null,
+      { timeout: 30000 },
+    );
+    await screenshot(history, "student-imported-older-history", true);
+    assert.equal((await api(historyCookie, "/api/workspace")).data.mockExams.length, 0,
+      "Loading 27 archived exams must keep the workspace cache bounded.");
+    assert.deepEqual(
+      issues,
+      [],
+      "Browser completion flows must not emit uncaught React/runtime errors.",
+    );
+    console.log(
+      "PASS: student planner preview/apply/persistence, preserved manual work, real classroom calendar, profile conflict/reload, isolated delayed conversations, archived reviews, and older-history imports.",
+    );
+  } catch (error) {
+    for (const { page, label } of pages) {
+      await screenshot(page, `student-completion-failure-${label}`).catch(
+        () => {},
+      );
+    }
+    throw error;
+  } finally {
+    for (const release of releaseGates) release();
+    for (const context of contexts) await context.close().catch(() => {});
+    await browser.close();
+  }
+}

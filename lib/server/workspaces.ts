@@ -1,9 +1,14 @@
 import "server-only";
 import { emptyData, type Data } from "../core";
 import { kvGet, kvSetNX, kvCompareAndSet } from "./storage";
-import { workspaceRevision } from "../domain/workspace-revisions";
+import { accountWorkspaceRevision, workspaceRevisionStatus } from "../domain/workspace-revisions";
 import { ApplicationError } from "./errors";
 import { archiveDailyWorkspace } from "./workspace-backups";
+import { examHistory } from "./exam-history";
+import { examCompletions } from "./exam-completions";
+import { mergeExamHistory } from "../domain/exam-history";
+import { pruneMockExamHistory } from "../domain/mock-exams";
+import { logServiceWarning } from "./service-monitoring";
 
 const key = (id:string) => `workspace:${id}`;
 async function archiveIfAvailable(userId:string, workspace:Data) {
@@ -12,15 +17,35 @@ async function archiveIfAvailable(userId:string, workspace:Data) {
   } catch {
     // A failed optional snapshot must never report a successful primary
     // workspace save as failed; Settings exposes actual archived dates.
-    console.warn("SAT Studio daily recovery snapshot unavailable.");
+    logServiceWarning("workspace-backup-write-failed");
   }
 }
 export async function getWorkspace(userId: string): Promise<Data> {
-  return (await kvGet<Data>(key(userId))) ?? emptyData();
+  await examCompletions.recover(userId);
+  const data = (await kvGet<Data>(key(userId))) ?? emptyData();
+  await examHistory.archiveWorkspace(userId, data.mockExams ?? []);
+  const archived = await examHistory.all(userId);
+  return archived.length ? { ...data, mockExams: mergeExamHistory(archived, data.mockExams ?? []) } : data;
 }
 export async function getWorkspaceVersioned(userId: string) {
-  const data = await getWorkspace(userId);
-  return {data, revision:workspaceRevision(data)};
+  await examCompletions.recover(userId);
+  // Authentication and cloud revisions use the bounded stored workspace.
+  // Learning services use getWorkspace; the browser loads history separately.
+  const data = (await kvGet<Data>(key(userId))) ?? emptyData();
+  await examHistory.archiveWorkspace(userId, data.mockExams ?? []);
+  return {data, revision:accountWorkspaceRevision(userId, data)};
+}
+export function assertWorkspaceRevisionAccount(userId: string, revision: unknown): asserts revision is string {
+  switch (workspaceRevisionStatus(userId, revision)) {
+    case "valid":
+      return;
+    case "legacy":
+      throw new ApplicationError("This SAT Studio tab is outdated. Export unsaved work, then reload before saving.", 428);
+    case "different-account":
+      throw new ApplicationError("The signed-in account changed. Export unsaved work, then reopen the workspace for the correct account.", 409);
+    case "invalid":
+      throw new ApplicationError("Invalid workspace revision.", 400);
+  }
 }
 /** Public cloud writes always require a revision to prevent a stale device
  * from overwriting newer progress. Authenticated callers may not bypass CAS
@@ -29,30 +54,37 @@ export async function getWorkspaceVersioned(userId: string) {
 export async function saveWorkspaceVersioned(
   userId: string, workspace: Data, expectedRevision: string,
 ) {
-  if (!/^[a-f0-9]{64}$/.test(expectedRevision))
-    throw new ApplicationError("Invalid workspace revision.",400);
+  assertWorkspaceRevisionAccount(userId, expectedRevision);
   const prior = await kvGet<Data>(key(userId));
   const current = prior ?? emptyData();
-  // Retries of an already-applied snapshot are idempotent: this can happen when
-  // the network response is lost after a successful conditional write.
-  const currentRevision = workspaceRevision(current);
-  if (currentRevision === workspaceRevision(workspace)) {
-    await archiveIfAvailable(userId,workspace);
-    return currentRevision;
-  }
-  if (currentRevision !== expectedRevision)
+  const persisted = workspace.mockExams
+    ? { ...workspace, mockExams: pruneMockExamHistory(workspace.mockExams) }
+    : workspace;
+  const currentRevision = accountWorkspaceRevision(userId, current);
+  const nextRevision = accountWorkspaceRevision(userId, persisted);
+  if (currentRevision !== expectedRevision && currentRevision !== nextRevision)
     throw new ApplicationError(
       "Your workspace changed on another device. Download any unsaved data, then refresh before editing to avoid replacing newer work.",
       409,
     );
+  // Preserve both sides before a restore, import, or recent-cache reduction.
+  // A failed archive prevents the primary write; retry safely repairs indexes.
+  const candidates = mergeExamHistory(current.mockExams ?? [], workspace.mockExams ?? []);
+  await examHistory.archiveWorkspace(userId, candidates);
+  // Retries of an already-applied snapshot are idempotent: this can happen when
+  // the network response is lost after a successful conditional write.
+  if (currentRevision === nextRevision) {
+    await archiveIfAvailable(userId,persisted);
+    return currentRevision;
+  }
   const saved = prior
-    ? await kvCompareAndSet(key(userId),prior,workspace)
-    : await kvSetNX(key(userId),workspace);
+    ? await kvCompareAndSet(key(userId),prior,persisted)
+    : await kvSetNX(key(userId),persisted);
   if (!saved)
     throw new ApplicationError(
       "Your workspace was updated elsewhere during saving. Refresh before editing again.",
       409,
     );
-  await archiveIfAvailable(userId,workspace);
-  return workspaceRevision(workspace);
+  await archiveIfAvailable(userId,persisted);
+  return accountWorkspaceRevision(userId, persisted);
 }

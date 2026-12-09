@@ -2,6 +2,7 @@ import { json } from "@/lib/http";
 import { getWorkspace, loggedInAccount } from "@/lib/cloud";
 import { questions } from "@/lib/questions";
 import { buildAdaptiveLearningPath } from "@/lib/domain/agent-learning-path";
+import { canUseStudyAgent } from "@/lib/roles";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,6 +12,8 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const user=await loggedInAccount();
   if(!user)return json({error:"Sign in to view your personalized learning path."},401);
+  if(!canUseStudyAgent(user.role))
+    return json({error:"Student or instructor workspace required."},403);
   try {
     const workspace=await getWorkspace(user.id);
     return json({path:buildAdaptiveLearningPath(workspace,questions)});

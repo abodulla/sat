@@ -1,0 +1,127 @@
+import type { Classroom, ClassroomMember } from "../academy.ts";
+import type { AccountRole } from "../roles.ts";
+
+export type CenterClassroomProposal = {
+  id: string;
+  centerId: string;
+  centerName: string;
+  instructorId: string;
+  instructorName: string;
+  name: string;
+  description: string;
+  createdAt: string;
+  status: "pending" | "approved" | "declined" | "withdrawn";
+  decidedAt?: string;
+};
+export type CenterProposalView = CenterClassroomProposal & {
+  connectionApproved: boolean;
+  management?: { status: "active" | "revoked"; revision: string };
+};
+export type CenterJoinPreview = {
+  id: string;
+  name: string;
+  instructorName: string;
+  center: { id: string; name: string; disclosureVersion: 1 } | null;
+};
+export const CENTER_ENROLLMENT_DISCLOSURE =
+  "The center can view your name, enrollment and attendance, approve enrollment requests, and manage the classroom schedule. Your answers, grades, private messages and instructor feedback stay with your instructor.";
+
+export function canManageCenterClassroom(
+  room: Classroom,
+  actor: { id: string; role?: AccountRole },
+): boolean {
+  return (
+    actor.role === "center" &&
+    room.centerManagement?.centerId === actor.id &&
+    room.centerManagement.status === "active"
+  );
+}
+export function hasCenterEnrollmentConsent(
+  room: Classroom,
+  member: ClassroomMember,
+): boolean {
+  return Boolean(
+    room.centerManagement &&
+    member.centerConsent?.centerId === room.centerManagement.centerId &&
+    member.centerConsent.version === 1 &&
+    Number.isFinite(Date.parse(member.centerConsent.acknowledgedAt)),
+  );
+}
+export function centerJoinConsent(
+  room: Classroom,
+  input: unknown,
+  at: string,
+): ClassroomMember["centerConsent"] {
+  if (!room.centerManagement) return undefined;
+  const consent =
+    input && typeof input === "object" && !Array.isArray(input)
+      ? (input as Record<string, unknown>)
+      : null;
+  if (
+    consent?.centerId !== room.centerManagement.centerId ||
+    consent?.version !== 1
+  )
+    throw new Error(
+      "Review and accept the center's enrollment and attendance access before requesting to join this classroom.",
+    );
+  return {
+    centerId: room.centerManagement.centerId,
+    version: 1,
+    acknowledgedAt: at,
+  };
+}
+
+/** Deliberately excludes submissions, questions, files, private messages and attendance notes. */
+export function managedClassroomProjection(
+  room: Classroom,
+  actor: { id: string; role?: AccountRole },
+  revision: string,
+) {
+  if (!canManageCenterClassroom(room, actor))
+    throw new Error("Center classroom management is not authorized.");
+  const visible = (member: ClassroomMember) => ({
+    id: member.id,
+    name: member.name,
+    joinedAt: member.joinedAt,
+    acknowledgedAt: member.centerConsent!.acknowledgedAt,
+  });
+  const members = room.members.filter((member) =>
+    hasCenterEnrollmentConsent(room, member),
+  );
+  const memberIds = new Set(members.map((member) => member.id));
+  return {
+    id: room.id,
+    name: room.name,
+    description: room.description,
+    teacherName: room.teacherName,
+    code: room.code,
+    revision,
+    management: {
+      status: room.centerManagement!.status,
+      instructorApprovedAt: room.centerManagement!.instructorApprovedAt,
+    },
+    members: members.map(visible),
+    pendingMembers: (room.pendingMembers ?? [])
+      .filter((member) => hasCenterEnrollmentConsent(room, member))
+      .map(visible),
+    events: (room.events ?? []).map((event) => ({
+      id: event.id,
+      title: event.title,
+      description: event.description,
+      kind: event.kind,
+      startsAt: event.startsAt,
+      endsAt: event.endsAt,
+    })),
+    attendance: (room.attendance ?? [])
+      .filter((mark) => memberIds.has(mark.studentId))
+      .map((mark) => ({
+        studentId: mark.studentId,
+        date: mark.date,
+        status: mark.status,
+        updatedAt: mark.updatedAt,
+      })),
+  };
+}
+export type ManagedClassroomView = ReturnType<
+  typeof managedClassroomProjection
+>;

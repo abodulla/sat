@@ -133,7 +133,7 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
       </div>)}</div>}
     {selectedIds.length>0 && <p className="academy-answer good" role="status">
       {selectedIds.length} saved SAT question(s) selected for the next classroom activity.
-      Set the question count to at least {selectedIds.length}, then publish the activity below.
+      Set the question count to at least {selectedIds.length}, when publishing the activity.
     </p>}
     {open && <form className="academy-compose academy-stack" onSubmit={save} style={{marginTop:18}}>
       <div className="academy-row"><h4>{editing?"Edit saved question":"Create saved question"}</h4>

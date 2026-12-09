@@ -1,0 +1,659 @@
+import "server-only";
+import { kvGet, kvSetNX, kvCompareAndSet, rateLimited } from "./storage";
+import { hashToken } from "./auth/credentials";
+import { retryAtomicUpdate } from "../domain/atomic-update";
+import { ApplicationError } from "./errors";
+import {
+  canApproveConsent,
+  canRequestConsent,
+  MAX_LINKS,
+  nextConsentStatus,
+  parentProgressSummary,
+  consentReminderAvailableAt,
+  reserveConsentReminder,
+  updateAssignmentSharing,
+  type ConsentIndexEntry,
+  type ConsentKind,
+  type ConsentRecord,
+} from "../domain/consent-links";
+import { resolvedAccountRole, type Account } from "./auth/accounts";
+import { platformLoginUrl, sendPlatformEmail } from "./auth/email-verification";
+import { getWorkspace } from "./workspaces";
+import { getRoomForUser, userClassrooms } from "../classrooms";
+import {
+  centerRoomSummary,
+  parentAssignmentSummaries,
+  type ParentAssignmentSummary,
+  type CenterRoomSummary,
+} from "../domain/consent-summaries";
+
+const key = (kind: ConsentKind, targetId: string) =>
+  "consent-links:v1:" + kind + ":" + targetId;
+const indexKey = (kind: ConsentKind, actorId: string) =>
+  "consent-requests:v1:" + kind + ":" + actorId;
+const allowedId = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f-]{27,36}$/i.test(value);
+const normalizeEmail = (value: unknown) =>
+  typeof value === "string" ? value.trim().toLowerCase() : "";
+const validEmail = (value: string) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 180;
+function isRequester(kind: ConsentKind, role: string) {
+  return kind === "parent" ? role === "parent" : role === "center";
+}
+function isTarget(kind: ConsentKind, role: string) {
+  return canApproveConsent(kind, role);
+}
+async function updateList<T, R>(
+  keyName: string,
+  change: (items: T[]) => { next?: T[]; result: R },
+) {
+  return retryAtomicUpdate<T[], R>(
+    () => kvGet<T[]>(keyName),
+    (old) => change(old ?? []),
+    (old, next) =>
+      old === null
+        ? kvSetNX(keyName, next)
+        : kvCompareAndSet(keyName, old, next),
+  );
+}
+async function accountForId(id: string): Promise<Account | null> {
+  const account = await kvGet<Account>("user:" + id);
+  return account
+    ? { ...account, role: await resolvedAccountRole(account) }
+    : null;
+}
+async function approvedLink(
+  kind: ConsentKind,
+  targetId: string,
+  actorId: string,
+) {
+  return Boolean(await approvedRecord(kind, targetId, actorId));
+}
+async function approvedRecord(
+  kind: ConsentKind,
+  targetId: string,
+  actorId: string,
+) {
+  const [list, target, actor] = await Promise.all([
+    kvGet<ConsentRecord[]>(key(kind, targetId)),
+    accountForId(targetId),
+    accountForId(actorId),
+  ]);
+  if (
+    !target ||
+    !actor ||
+    !canRequestConsent(kind, actor.role ?? "", target.role ?? "")
+  )
+    return null;
+  return (
+    list?.find(
+      (item) => item.actorId === actorId && item.status === "approved",
+    ) ?? null
+  );
+}
+/** Authorization only: callers receive no learner data or sharing details. */
+export async function hasApprovedParentConsent(
+  parentId: string,
+  studentId: string,
+): Promise<boolean> {
+  if (!allowedId(parentId) || !allowedId(studentId)) return false;
+  return Boolean(await approvedRecord("parent", studentId, parentId));
+}
+/** Minimal recipient picker for consent-scoped gifting; no learning data is loaded. */
+export async function listApprovedParentRecipients(
+  parentId: string,
+): Promise<{ id: string; name: string }[]> {
+  if (!allowedId(parentId)) return [];
+  const parent = await accountForId(parentId);
+  if (parent?.role !== "parent") return [];
+  const entries =
+    (await kvGet<ConsentIndexEntry[]>(indexKey("parent", parentId))) ?? [];
+  const ids = [
+    ...new Set(
+      entries.flatMap((entry) => (entry.targetId ? [entry.targetId] : [])),
+    ),
+  ];
+  const recipients = await Promise.all(
+    ids.map(async (id) => {
+      const student = await accountForId(id);
+      if (!student || !(await approvedRecord("parent", id, parentId)))
+        return null;
+      return { id: student.id, name: student.name };
+    }),
+  );
+  return recipients.flatMap((recipient) => (recipient ? [recipient] : []));
+}
+export async function hasApprovedCenterConsent(
+  centerId: string,
+  instructorId: string,
+): Promise<boolean> {
+  if (!allowedId(centerId) || !allowedId(instructorId)) return false;
+  return Boolean(await approvedRecord("center", instructorId, centerId));
+}
+async function sendConsentInvitation(
+  kind: ConsentKind,
+  target: Account,
+  ip: string,
+) {
+  const link = platformLoginUrl();
+  const isCenter = kind === "center";
+  const subject = isCenter
+    ? "A learning center requested access on SAT Studio"
+    : "A parent requested SAT progress access";
+  const description = isCenter
+    ? "A learning center requested permission to view aggregate classroom summaries."
+    : "A parent requested permission to view your SAT progress summary. Assignment details are shared only if you separately allow them.";
+  await sendPlatformEmail(
+    {
+      to: target.email,
+      subject,
+      text: `${description} Sign in to review or decline this request: ${link} No access is granted until you approve it.`,
+      html: `<p>${description}</p><p><a href="${link}">Sign in to review or decline</a></p><p>No access is granted until you approve it.</p>`,
+    },
+    ip,
+  );
+}
+
+/** Requester can only address a registered account by email, not by guessed id.
+ * On an unknown email we give the same neutral response and keep no target id.
+ */
+export async function requestConsent(
+  kind: ConsentKind,
+  actor: Account,
+  rawEmail: unknown,
+  ip = "unknown",
+) {
+  if (!isRequester(kind, actor.role ?? ""))
+    throw new ApplicationError(
+      "This account cannot send that invitation.",
+      403,
+    );
+  const email = normalizeEmail(rawEmail);
+  if (!validEmail(email))
+    throw new ApplicationError("Enter a valid email address.", 400);
+  if (email === actor.email.toLowerCase())
+    throw new ApplicationError("You cannot invite your own account.", 400);
+  if (await rateLimited("consent-request:" + kind + ":" + actor.id, 12, 86400))
+    throw new ApplicationError("Too many requests. Try again later.", 429);
+  const targetId = await kvGet<string>("email:" + hashToken(email));
+  const target = targetId ? await accountForId(targetId) : null;
+  const active = Boolean(
+    target && canRequestConsent(kind, actor.role ?? "", target.role ?? ""),
+  );
+  const at = new Date().toISOString();
+  await updateList<ConsentIndexEntry, null>(indexKey(kind, actor.id), (old) => {
+    const prior = old.find((item) => item.requestedEmail === email);
+    // If an invitation was sent before this address had an account,
+    // an explicit retry may link it after the account is registered.
+    // No approval is implied by updating the request index.
+    if (prior && active && !prior.targetId)
+      return {
+        next: old.map((item) =>
+          item.requestedEmail === email
+            ? { ...item, targetId: target!.id, requestedAt: at }
+            : item,
+        ),
+        result: null,
+      };
+    if (prior) return { result: null };
+    if (old.length >= MAX_LINKS[kind])
+      throw new ApplicationError("Your invitation list is full.", 400);
+    return {
+      next: [
+        ...old,
+        {
+          requestedEmail: email,
+          requestedAt: at,
+          ...(active ? { targetId: target!.id } : {}),
+        },
+      ],
+      result: null,
+    };
+  });
+  let created = false;
+  if (active) {
+    created = await updateList<ConsentRecord, boolean>(
+      key(kind, target!.id),
+      (old) => {
+        const prior = old.find((item) => item.actorId === actor.id);
+        // A target's refusal is authoritative; sending another request does not
+        // undo their decline, revocation or withdrawal.
+        if (prior) return { result: false };
+        if (old.length >= 50)
+          throw new ApplicationError(
+            "This account is not accepting new invitations.",
+            400,
+          );
+        return {
+          next: [
+            ...old,
+            {
+              actorId: actor.id,
+              status: "pending",
+              requestedAt: at,
+              updatedAt: at,
+              lastEmailAttemptAt: at,
+            },
+          ],
+          result: true,
+        };
+      },
+    );
+  }
+  if (active && created) {
+    try {
+      await sendConsentInvitation(kind, target!, ip);
+    } catch {
+      // Delivery is best-effort. The request remains visible in the target
+      // workspace and an email failure must never alter consent state.
+      console.warn("Consent invitation email was not delivered.");
+    }
+  }
+  return {
+    message:
+      "If that account can receive requests, the invitation will appear in its workspace.",
+  };
+}
+
+/** Pending-only, requester-owned reminders. CAS reserves the attempt before delivery. */
+export async function resendConsent(
+  kind: ConsentKind,
+  actor: Account,
+  targetId: unknown,
+  ip = "unknown",
+) {
+  if (!isRequester(kind, actor.role ?? ""))
+    throw new ApplicationError(
+      "Only the requester may resend an invitation.",
+      403,
+    );
+  if (!allowedId(targetId))
+    throw new ApplicationError("Choose a valid invitation.", 400);
+  const index = await kvGet<ConsentIndexEntry[]>(indexKey(kind, actor.id));
+  if (!index?.some((entry) => entry.targetId === targetId))
+    throw new ApplicationError("Invitation not found.", 404);
+  const target = await accountForId(targetId);
+  if (!target || !canRequestConsent(kind, actor.role ?? "", target.role ?? ""))
+    throw new ApplicationError("This invitation is no longer available.", 409);
+  if (await rateLimited("consent-reminder:" + kind + ":" + actor.id, 12, 86400))
+    throw new ApplicationError(
+      "Too many reminder attempts. Try again tomorrow.",
+      429,
+    );
+  const at = new Date().toISOString();
+  await updateList<ConsentRecord, null>(key(kind, targetId), (old) => {
+    const prior = old.find((item) => item.actorId === actor.id);
+    if (!prior) throw new ApplicationError("Invitation not found.", 404);
+    if (prior.status !== "pending")
+      throw new ApplicationError(
+        "Only pending invitations can be resent.",
+        409,
+      );
+    let next: ConsentRecord;
+    try {
+      next = reserveConsentReminder(prior, at);
+    } catch {
+      throw new ApplicationError(
+        "Wait at least one minute before resending this invitation.",
+        429,
+      );
+    }
+    return {
+      next: old.map((item) => (item.actorId === actor.id ? next : item)),
+      result: null,
+    };
+  });
+  const current = (await kvGet<ConsentRecord[]>(key(kind, targetId)))?.find(
+    (item) => item.actorId === actor.id,
+  );
+  if (current?.status !== "pending")
+    throw new ApplicationError(
+      "This invitation has changed. Refresh to see the current decision.",
+      409,
+    );
+  try {
+    await sendConsentInvitation(kind, target, ip);
+    return {
+      emailSent: true,
+      message:
+        "Invitation reminder sent. The recipient must still approve access.",
+    };
+  } catch {
+    console.warn("Consent reminder email was not delivered.");
+    return {
+      emailSent: false,
+      message:
+        "The reminder email could not be sent. The pending request is still available in the recipient's workspace.",
+    };
+  }
+}
+
+/** Only the student may expand or reduce assignment sharing on an approved parent link. */
+export async function setParentAssignmentSharing(
+  actor: Account,
+  requesterId: unknown,
+  share: unknown,
+) {
+  if (actor.role !== "student")
+    throw new ApplicationError(
+      "Only the student can change assignment sharing.",
+      403,
+    );
+  if (!allowedId(requesterId) || typeof share !== "boolean")
+    throw new ApplicationError(
+      "Choose a valid parent and sharing preference.",
+      400,
+    );
+  if (!(await approvedRecord("parent", actor.id, requesterId)))
+    throw new ApplicationError(
+      "This approved parent connection is no longer available.",
+      409,
+    );
+  await updateList<ConsentRecord, null>(key("parent", actor.id), (old) => {
+    const prior = old.find((item) => item.actorId === requesterId);
+    if (!prior || prior.status !== "approved")
+      throw new ApplicationError(
+        "This connection has changed. Refresh and try again.",
+        409,
+      );
+    const next = updateAssignmentSharing(
+      prior,
+      share,
+      new Date().toISOString(),
+    );
+    return {
+      next: old.map((item) => (item.actorId === requesterId ? next : item)),
+      result: null,
+    };
+  });
+  return {
+    message: share
+      ? "Assignment summaries are now shared with this parent."
+      : "Assignment sharing is off. Your aggregate progress is still shared.",
+  };
+}
+
+/** Unknown-email invitations disclose no account identity. They can be
+ * discarded only by the requester who saved the pending address.
+ */
+export async function forgetUnavailableConsent(
+  kind: ConsentKind,
+  actor: Account,
+  rawEmail: unknown,
+) {
+  if (!isRequester(kind, actor.role ?? ""))
+    throw new ApplicationError("Access denied.", 403);
+  const email = normalizeEmail(rawEmail);
+  if (!validEmail(email))
+    throw new ApplicationError("Enter a valid email address.", 400);
+  return updateList<ConsentIndexEntry, boolean>(
+    indexKey(kind, actor.id),
+    (old) => {
+      const pending = old.find(
+        (item) => item.requestedEmail === email && !item.targetId,
+      );
+      if (!pending) return { result: false };
+      return { next: old.filter((item) => item !== pending), result: true };
+    },
+  );
+}
+
+/** Remove an inactive request from the sender's list; retain the target's decision. */
+export async function forgetInactiveConsent(
+  kind: ConsentKind,
+  actor: Account,
+  targetId: unknown,
+) {
+  if (!isRequester(kind, actor.role ?? ""))
+    throw new ApplicationError("Access denied.", 403);
+  if (!allowedId(targetId))
+    throw new ApplicationError("Choose a valid connection.", 400);
+  const current = (await kvGet<ConsentRecord[]>(key(kind, targetId)))?.find(
+    (item) => item.actorId === actor.id,
+  );
+  if (!current) throw new ApplicationError("Connection not found.", 404);
+  if (current.status === "pending" || current.status === "approved")
+    throw new ApplicationError(
+      "Withdraw this invitation or connection before removing it from the list.",
+      409,
+    );
+  return updateList<ConsentIndexEntry, boolean>(
+    indexKey(kind, actor.id),
+    (old) => ({
+      next: old.filter((item) => item.targetId !== targetId),
+      result: old.some((item) => item.targetId === targetId),
+    }),
+  );
+}
+
+/** Target approval and withdrawal both use the same authoritative per-target
+ * CAS record. A parent/center can never send an approve instruction.
+ */
+export async function decideConsent(
+  kind: ConsentKind,
+  actor: Account,
+  input: {
+    action: "approve" | "decline" | "revoke" | "withdraw";
+    requesterId?: unknown;
+    targetId?: unknown;
+    shareAssignments?: unknown;
+  },
+) {
+  const fromTarget = input.action !== "withdraw";
+  if (fromTarget && !isTarget(kind, actor.role ?? ""))
+    throw new ApplicationError(
+      "Only the invited student or instructor can decide this request.",
+      403,
+    );
+  if (!fromTarget && !isRequester(kind, actor.role ?? ""))
+    throw new ApplicationError(
+      "Only the requester may withdraw this connection.",
+      403,
+    );
+  const targetId = fromTarget ? actor.id : input.targetId;
+  const requesterId = fromTarget ? input.requesterId : actor.id;
+  if (!allowedId(targetId) || !allowedId(requesterId))
+    throw new ApplicationError("Choose a valid connection.", 400);
+  if (fromTarget) {
+    const requester = await accountForId(requesterId);
+    if (!requester || !isRequester(kind, requester.role ?? ""))
+      throw new ApplicationError("The requester is no longer eligible.", 403);
+  }
+  return updateList<ConsentRecord, string>(key(kind, targetId), (old) => {
+    const prior = old.find((item) => item.actorId === requesterId);
+    if (!prior) throw new ApplicationError("Connection was not found.", 404);
+    let next: ConsentRecord;
+    try {
+      next = nextConsentStatus(
+        prior,
+        input.action,
+        new Date().toISOString(),
+        fromTarget,
+      );
+    } catch {
+      throw new ApplicationError(
+        "This invitation has changed. Refresh before trying again.",
+        409,
+      );
+    }
+    if (kind === "parent" && input.action === "approve")
+      next.shareAssignments = input.shareAssignments === true;
+    return {
+      next: old.map((item) => (item.actorId === requesterId ? next : item)),
+      result: next.status,
+    };
+  });
+}
+export type ParentSummary = ReturnType<typeof parentProgressSummary>;
+export type { CenterRoomSummary } from "../domain/consent-summaries";
+export type ConsentView = {
+  id: string;
+  email: string;
+  name?: string;
+  status: string;
+  requestedAt: string;
+  updatedAt?: string;
+  resendAvailableAt?: string | null;
+  shareAssignments?: boolean;
+  progress?: ParentSummary;
+  classrooms?: CenterRoomSummary[];
+  assignments?: ParentAssignmentSummary[];
+};
+/** Retain a deliberately small aggregate surface for center management. No
+ * grades, student names, responses, classroom codes or files are included.
+ */
+async function visibleCenterRooms(
+  teacher: Account,
+  centerId: string,
+): Promise<CenterRoomSummary[]> {
+  const list = (await userClassrooms(teacher)).filter(
+    (item) => item.role === "teacher",
+  );
+  const details = await Promise.all(
+    list.map(async (item) => {
+      try {
+        const { room, role } = await getRoomForUser(item.id, teacher);
+        if (role !== "teacher") return null;
+        return centerRoomSummary(room, teacher.name);
+      } catch (error) {
+        if (
+          (error instanceof ApplicationError && error.status === 403) ||
+          (error instanceof Error &&
+            ["Classroom not found.", "Invalid classroom."].includes(
+              error.message,
+            ))
+        )
+          return null;
+        throw error;
+      }
+    }),
+  );
+  // Always recheck permission after gathering aggregate data. A revoked
+  // instructor consent must never leave a stale response visible.
+  if (!(await approvedLink("center", teacher.id, centerId))) return [];
+  return details.flatMap((item) => (item ? [item] : []));
+}
+
+async function visibleParentAssignments(
+  student: Account,
+): Promise<ParentAssignmentSummary[]> {
+  const rooms = (await userClassrooms(student)).filter(
+    (item) => item.role === "student",
+  );
+  const details = await Promise.all(
+    rooms.map(async (entry) => {
+      try {
+        const { room, role } = await getRoomForUser(entry.id, student);
+        return role === "student" ? room : null;
+      } catch (error) {
+        if (
+          (error instanceof ApplicationError && error.status === 403) ||
+          (error instanceof Error &&
+            ["Classroom not found.", "Invalid classroom."].includes(
+              error.message,
+            ))
+        )
+          return null;
+        throw error;
+      }
+    }),
+  );
+  return parentAssignmentSummaries(
+    details.flatMap((room) => (room ? [room] : [])),
+    student.id,
+  );
+}
+
+export async function listConsent(kind: ConsentKind, user: Account) {
+  if (isTarget(kind, user.role ?? "")) {
+    const list = (await kvGet<ConsentRecord[]>(key(kind, user.id))) ?? [];
+    const links = await Promise.all(
+      list.slice(-50).map(async (item) => {
+        const account = await accountForId(item.actorId);
+        if (!account || !isRequester(kind, account.role ?? "")) return null;
+        return {
+          id: account.id,
+          email: account.email,
+          name: account.name,
+          status: item.status,
+          requestedAt: item.requestedAt,
+          updatedAt: item.updatedAt,
+          ...(kind === "parent"
+            ? {
+                shareAssignments:
+                  item.status === "approved" && item.shareAssignments === true,
+              }
+            : {}),
+        } satisfies ConsentView;
+      }),
+    );
+    return {
+      view: "incoming" as const,
+      kind,
+      links: links.flatMap((item) => (item ? [item] : [])),
+    };
+  }
+  if (!isRequester(kind, user.role ?? ""))
+    throw new ApplicationError(
+      "This connection workspace is not available to your role.",
+      403,
+    );
+  const list =
+    (await kvGet<ConsentIndexEntry[]>(indexKey(kind, user.id))) ?? [];
+  const links = await Promise.all(
+    list.map(async (entry) => {
+      if (!entry.targetId)
+        return {
+          id: "",
+          email: entry.requestedEmail,
+          status: "unavailable",
+          requestedAt: entry.requestedAt,
+        } satisfies ConsentView;
+      const target = await accountForId(entry.targetId);
+      if (!target || !isTarget(kind, target.role ?? "")) return null;
+      const current = (
+        await kvGet<ConsentRecord[]>(key(kind, target.id))
+      )?.find((item) => item.actorId === user.id);
+      if (!current) return null;
+      const base = {
+        id: target.id,
+        email: entry.requestedEmail,
+        status: current.status,
+        requestedAt: current.requestedAt,
+        updatedAt: current.updatedAt,
+        ...(current.status === "pending"
+          ? { resendAvailableAt: consentReminderAvailableAt(current) }
+          : {}),
+      };
+      if (current.status !== "approved") return base satisfies ConsentView;
+      if (kind === "parent") {
+        const [data, assignments] = await Promise.all([
+          getWorkspace(target.id),
+          current.shareAssignments === true
+            ? visibleParentAssignments(target)
+            : Promise.resolve(undefined),
+        ]);
+        // A different browser might have revoked the consent during the read.
+        const fresh = await approvedRecord(kind, target.id, user.id);
+        if (!fresh) return null;
+        const shareAssignments =
+          current.shareAssignments === true && fresh.shareAssignments === true;
+        return {
+          ...base,
+          name: target.name,
+          progress: parentProgressSummary(data),
+          shareAssignments,
+          ...(shareAssignments ? { assignments } : {}),
+        } satisfies ConsentView;
+      }
+      const classrooms = await visibleCenterRooms(target, user.id);
+      if (!(await approvedLink(kind, target.id, user.id))) return null;
+      return { ...base, name: target.name, classrooms } satisfies ConsentView;
+    }),
+  );
+  return {
+    view: "outgoing" as const,
+    kind,
+    links: links.flatMap((item) => (item ? [item] : [])),
+  };
+}

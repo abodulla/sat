@@ -5,7 +5,9 @@ import type {
   MockExamResult,
   MockExamModuleResult,
   ExamFormat,
+  PublishedSatAttempt,
 } from "./exam-types.ts";
+import { isSatFormModuleIndex, normalizePublishedSatAttempt } from "./published-sat-forms.ts";
 
 export const MOCK_EXAM_MODULES = [
   {
@@ -24,7 +26,7 @@ export const MOCK_EXAM_MODULES = [
   { title: "Math · Module 2", section: "math", count: 8, durationSeconds: 720 },
 ] as const;
 
-/** SAT-length, original multiple-choice practice only: no calibrated score or official adaptivity. */
+/** SAT-length multiple-choice practice selection; it is not an official SAT score or routing model. */
 export const SAT_PRACTICE_MODULES = [
   { title: "Reading & Writing · Module 1", section: "rw", count: 27, durationSeconds: 32 * 60 },
   { title: "Reading & Writing · Module 2", section: "rw", count: 27, durationSeconds: 32 * 60 },
@@ -51,7 +53,11 @@ export function breakCanResume(breakUntil: string, now = Date.now()) {
   return Number.isFinite(Date.parse(breakUntil)) && now >= Date.parse(breakUntil);
 }
 
-export function examModules(format: ExamFormat = "compact") {
+export function examModules(format: ExamFormat = "compact", standaloneModule?: number) {
+  if(standaloneModule!==undefined){
+    if(format!=="sat-practice"||!isSatFormModuleIndex(standaloneModule))throw Error("Invalid standalone SAT module.");
+    return [SAT_PRACTICE_MODULES[standaloneModule]];
+  }
   return format === "sat-practice" || format === "sat-adaptive" ? SAT_PRACTICE_MODULES : MOCK_EXAM_MODULES;
 }
 
@@ -87,6 +93,119 @@ export function createExamQuestionSets(
   });
 }
 
+export {
+  SAT_RW_MODULE_1_DOMAIN_QUOTAS,
+  SAT_RW_MODULE_2_DOMAIN_QUOTAS,
+  SAT_MATH_CHOICE_MODULE_1_DOMAIN_QUOTAS,
+  SAT_MATH_CHOICE_MODULE_2_DOMAIN_QUOTAS,
+  SAT_MATH_NUMERIC_DOMAIN_QUOTAS,
+} from "./sat-domain-blueprint.ts";
+import {
+  SAT_RW_MODULE_1_DOMAIN_QUOTAS,
+  SAT_RW_MODULE_2_DOMAIN_QUOTAS,
+  SAT_MATH_CHOICE_MODULE_1_DOMAIN_QUOTAS,
+  SAT_MATH_CHOICE_MODULE_2_DOMAIN_QUOTAS,
+  SAT_MATH_NUMERIC_DOMAIN_QUOTAS,
+} from "./sat-domain-blueprint.ts";
+
+type DomainQuotas = Readonly<Record<string, number>>;
+
+function shuffleByRandom<T>(items: readonly T[], random: () => number): T[] {
+  const result = [...items];
+  for (let index = result.length - 1; index > 0; index--) {
+    const swap = Math.floor(random() * (index + 1));
+    [result[index], result[swap]] = [result[swap], result[index]];
+  }
+  return result;
+}
+
+function selectByDomainQuotas<T extends { id: string; category: string; difficulty?: string }>(
+  bank: readonly T[],
+  quotas: DomainQuotas,
+  alreadyAssigned: readonly string[],
+  random: () => number,
+  mixDifficulties = false,
+): string[] {
+  const excluded = new Set(alreadyAssigned);
+  const selected: string[] = [];
+  for (const [category, count] of Object.entries(quotas)) {
+    const pool = shuffleByRandom(
+      bank.filter((item) => item.category === category && !excluded.has(item.id)),
+      random,
+    );
+    if (pool.length < count)
+      throw Error(`Not enough questions in ${category} for a domain-balanced SAT module.`);
+    if (mixDifficulties) {
+      // Take a representative easy/medium/hard mix while leaving both ends
+      // of the difficulty range available for the second module.
+      const initial = [2, 1, 3].flatMap(rank =>
+        pool.filter(item => difficultyRank(item.difficulty) === rank)
+          .slice(0, Math.floor(count / 3)),
+      );
+      const used = new Set(initial.map(item => item.id));
+      const remaining = pool.filter(item => !used.has(item.id))
+        .sort((a, b) => Math.abs(difficultyRank(a.difficulty) - 2) -
+          Math.abs(difficultyRank(b.difficulty) - 2));
+      selected.push(...[...initial, ...remaining].slice(0, count).map(item => item.id));
+    } else {
+      selected.push(...pool.slice(0, count).map(item => item.id));
+    }
+  }
+  if (new Set(selected).size !== selected.length)
+    throw Error("A domain-balanced module contains duplicate questions.");
+  return shuffleByRandom(selected, random);
+}
+
+/**
+ * Reserve enough non-hard numeric items for a foundation route and enough
+ * hard items for a challenge route after Math Module 1. Without this balanced
+ * first-module selection, random sampling can consume the only easy items in
+ * a domain before the adaptive route is chosen.
+ */
+function selectInitialAdaptiveNumericQuestions(
+  bank: readonly MathInputQuestion[],
+  quotas: DomainQuotas,
+  random: () => number,
+): string[] {
+  const selected: string[] = [];
+  let remainingChallengeItems = 0;
+  for (const [category, count] of Object.entries(quotas)) {
+    const pool = shuffleByRandom(
+      bank.filter((item) => item.category === category),
+      random,
+    );
+    const foundationPool = pool
+      .filter((item) => difficultyRank(item.difficulty) < 3)
+      .sort((a, b) => difficultyRank(a.difficulty) - difficultyRank(b.difficulty));
+    const challengePool = pool.filter((item) => difficultyRank(item.difficulty) === 3);
+    const hardToUse = Math.max(1, 2 * count - foundationPool.length);
+    const foundationToUse = count - hardToUse;
+    if (
+      hardToUse > challengePool.length ||
+      foundationToUse < 0 ||
+      foundationPool.length - foundationToUse < count
+    ) {
+      throw Error(
+        `The adaptive numeric bank cannot preserve both foundation and challenge routes for ${category}.`,
+      );
+    }
+    remainingChallengeItems += challengePool.length - hardToUse;
+    selected.push(
+      ...shuffleByRandom(challengePool, random)
+        .slice(0, hardToUse)
+        .map((item) => item.id),
+      ...shuffleByRandom(foundationPool, random)
+        .slice(0, foundationToUse)
+        .map((item) => item.id),
+    );
+  }
+  if (remainingChallengeItems < 1)
+    throw Error("The adaptive numeric bank cannot preserve a challenge route after Math Module 1.");
+  if (new Set(selected).size !== selected.length)
+    throw Error("The initial adaptive numeric module contains duplicate questions.");
+  return shuffleByRandom(selected, random);
+}
+
 export const NUMERIC_MATH_PER_MODULE = 6;
 export const CHOICE_MATH_PER_MODULE = 16;
 const numericPositions = new Set([3, 7, 11, 15, 19, 21]);
@@ -102,26 +221,51 @@ export function mixMathItems(choices: string[], numeric: string[]): string[] {
   return result;
 }
 
-/** Only newly started SAT-length sessions use these mixed question sets. */
+/** Only newly started SAT-length sessions use domain-balanced mixed question sets. */
 export function createMixedExamQuestionSets(
   bank: Question[], numericBank: readonly MathInputQuestion[],
   random = Math.random,
   format: "sat-practice" | "sat-adaptive" = "sat-practice",
 ): string[][] {
-  if (numericBank.length < 12) throw Error("Not enough original numeric Math items.");
-  const sets = createExamQuestionSets(bank, random, format);
-  const ids = numericBank.map(q => q.id);
+  const ids = numericBank.map((question) => question.id);
+  if (ids.length < 12) throw Error("Not enough available numeric Math questions.");
   if (new Set(ids).size !== ids.length ||
-      ids.some(id => bank.some(q => q.id === id)))
+      ids.some((id) => bank.some((question) => question.id === id)))
     throw Error("Math item IDs must be unique.");
-  for (let i = ids.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-  }
-  sets[2] = mixMathItems(sets[2].slice(0, 16), ids.slice(0, 6));
-  if (format === "sat-practice")
-    sets[3] = mixMathItems(sets[3].slice(0, 16), ids.slice(6, 12));
-  return sets;
+
+  const rwPool = bank.filter((question) => question.section === "rw");
+  const mathPool = bank.filter((question) => question.section === "math");
+  const adaptive = format === "sat-adaptive";
+  const rw1 = selectByDomainQuotas(rwPool, SAT_RW_MODULE_1_DOMAIN_QUOTAS, [], random, adaptive);
+  const mathChoice1 = selectByDomainQuotas(
+    mathPool, SAT_MATH_CHOICE_MODULE_1_DOMAIN_QUOTAS, [], random, adaptive,
+  );
+  const mathNumeric1 = format === "sat-adaptive"
+    ? selectInitialAdaptiveNumericQuestions(
+        numericBank, SAT_MATH_NUMERIC_DOMAIN_QUOTAS, random,
+      )
+    : selectByDomainQuotas(
+        numericBank, SAT_MATH_NUMERIC_DOMAIN_QUOTAS, [], random,
+      );
+
+  if (format === "sat-adaptive")
+    return [rw1, [], mixMathItems(mathChoice1, mathNumeric1), []];
+
+  const rw2 = selectByDomainQuotas(
+    rwPool, SAT_RW_MODULE_2_DOMAIN_QUOTAS, rw1, random,
+  );
+  const mathChoice2 = selectByDomainQuotas(
+    mathPool, SAT_MATH_CHOICE_MODULE_2_DOMAIN_QUOTAS, mathChoice1, random,
+  );
+  const mathNumeric2 = selectByDomainQuotas(
+    numericBank, SAT_MATH_NUMERIC_DOMAIN_QUOTAS, mathNumeric1, random,
+  );
+  return [
+    rw1,
+    rw2,
+    mixMathItems(mathChoice1, mathNumeric1),
+    mixMathItems(mathChoice2, mathNumeric2),
+  ];
 }
 
 /**
@@ -136,9 +280,39 @@ function difficultyRank(value: string | undefined): number {
   return value?.toLowerCase() === "hard" ? 3 : value?.toLowerCase() === "easy" ? 1 : 2;
 }
 
+function selectAdaptiveByDomainQuotas<T extends {
+  id: string; category: string; difficulty?: string;
+}>(
+  bank: readonly T[],
+  quotas: DomainQuotas,
+  alreadyAssigned: readonly string[],
+  correct: number,
+  total: number,
+  random: () => number,
+): string[] {
+  const excluded = new Set(alreadyAssigned);
+  const challenge = adaptivePracticeRoute(correct, total) === "challenge";
+  const selected: string[] = [];
+  for (const [category, count] of Object.entries(quotas)) {
+    const pool = shuffleByRandom(
+      bank.filter((item) => item.category === category && !excluded.has(item.id)),
+      random,
+    );
+    pool.sort((a, b) => challenge
+      ? difficultyRank(b.difficulty) - difficultyRank(a.difficulty)
+      : difficultyRank(a.difficulty) - difficultyRank(b.difficulty));
+    if (pool.length < count)
+      throw Error(`Not enough unseen ${category} questions for the adaptive SAT module.`);
+    selected.push(...pool.slice(0, count).map((item) => item.id));
+  }
+  if (new Set(selected).size !== selected.length)
+    throw Error("An adaptive domain-balanced module contains duplicate questions.");
+  return shuffleByRandom(selected, random);
+}
+
 /** Route unseen numeric Math items by difficulty, just like choice Math items.
  * Legacy numeric items without difficulty labels are treated as medium.
- * The original question bank remains unmodified; returned IDs are unique.
+ * The source question bank remains unmodified; returned IDs are unique.
  */
 export function selectAdaptiveNumericMathQuestions(
   numericBank: readonly MathInputQuestion[],
@@ -146,7 +320,13 @@ export function selectAdaptiveNumericMathQuestions(
   correct: number,
   total: number,
   count = NUMERIC_MATH_PER_MODULE,
+  random = Math.random,
 ): string[] {
+  if (count === NUMERIC_MATH_PER_MODULE)
+    return selectAdaptiveByDomainQuotas(
+      numericBank, SAT_MATH_NUMERIC_DOMAIN_QUOTAS,
+      alreadyAssigned, correct, total, random,
+    );
   const excluded = new Set(alreadyAssigned);
   const challenge = adaptivePracticeRoute(correct, total) === "challenge";
   const available = numericBank
@@ -165,10 +345,11 @@ export function selectAdaptiveNumericMathQuestions(
 export function selectAdaptiveMixedMathQuestions(
   bank: Question[], numericBank: readonly MathInputQuestion[],
   assigned: readonly string[], correct: number, total: number,
+  random = Math.random,
 ): string[] {
-  const choice = selectAdaptiveQuestions(bank, "math", assigned, correct, total, 16);
+  const choice = selectAdaptiveQuestions(bank, "math", assigned, correct, total, 16, random);
   const numeric = selectAdaptiveNumericMathQuestions(
-    numericBank, assigned, correct, total, NUMERIC_MATH_PER_MODULE,
+    numericBank, assigned, correct, total, NUMERIC_MATH_PER_MODULE, random,
   );
   return mixMathItems(choice, numeric);
 }
@@ -183,13 +364,26 @@ export function selectAdaptiveQuestions(
   correct: number,
   total: number,
   count = 8,
+  random = Math.random,
 ): string[] {
+  if (section === "rw" && count === 27)
+    return selectAdaptiveByDomainQuotas(
+      bank.filter((question) => question.section === "rw"),
+      SAT_RW_MODULE_2_DOMAIN_QUOTAS,
+      alreadyAssigned, correct, total, random,
+    );
+  if (section === "math" && count === CHOICE_MATH_PER_MODULE)
+    return selectAdaptiveByDomainQuotas(
+      bank.filter((question) => question.section === "math"),
+      SAT_MATH_CHOICE_MODULE_2_DOMAIN_QUOTAS,
+      alreadyAssigned, correct, total, random,
+    );
   const excluded = new Set(alreadyAssigned);
   const advanced = adaptivePracticeRoute(correct, total) === "challenge";
   const pool = bank
     .filter(q => q.section === section && !excluded.has(q.id))
     .sort((a,b) => (advanced ? difficultyRank(b.difficulty) - difficultyRank(a.difficulty) : difficultyRank(a.difficulty) - difficultyRank(b.difficulty)) || a.id.localeCompare(b.id));
-  if (pool.length < count) throw Error("Not enough original questions for adaptive practice.");
+  if (pool.length < count) throw Error("Not enough available questions for adaptive practice.");
   return pool.slice(0, count).map(q => q.id);
 }
 
@@ -230,8 +424,9 @@ export function gradeExamModule(
   timedOut: boolean,
   format: ExamFormat = "compact",
   numericBank: readonly MathInputQuestion[] = [],
+  standaloneModule?: number,
 ): MockExamModuleResult {
-  const module = examModules(format)[index];
+  const module = examModules(format,standaloneModule)[index];
   if (!module) throw Error("Invalid exam module.");
   const review: ReviewItem[] = ids.map((id) => {
     const numeric = numericBank.find(q => q.id === id);
@@ -282,9 +477,11 @@ export function completeExam(
   completedAt: string,
   modules: MockExamModuleResult[],
   format: ExamFormat = "compact",
+  publishedForm?: PublishedSatAttempt,
 ): MockExamResult {
   return {
     ...(format !== "compact" ? { format } : {}),
+    ...(publishedForm ? { publishedForm } : {}),
     id,
     startedAt,
     completedAt,
@@ -297,7 +494,7 @@ export function completeExam(
 
 export const MAX_MOCK_HISTORY_COUNT = 20;
 export const MAX_MOCK_HISTORY_BYTES = 800_000;
-/** Most recent reviews first, with a serialized budget to keep workspace saves bounded. */
+/** Recent workspace cache only. Callers must archive every omitted result first. */
 export function pruneMockExamHistory(
   records: MockExamResult[],
   maxBytes = MAX_MOCK_HISTORY_BYTES,
@@ -382,7 +579,7 @@ function normalizeReview(value: unknown): ReviewItem | null {
   };
 }
 
-/** Accept old workspaces while bounding imported histories and rejecting forged structure. */
+/** Validate imported history without silently removing valid completed attempts. */
 export function normalizeExamData(input: Record<string, unknown>): {
   mockExams?: MockExamResult[];
   activeExam?: ActiveMockExam;
@@ -392,21 +589,22 @@ export function normalizeExamData(input: Record<string, unknown>): {
     activeExam?: ActiveMockExam;
   } = {};
   if (Array.isArray(input.mockExams))
-    normalized.mockExams = pruneMockExamHistory(
-      input.mockExams.slice(0, 100).flatMap((value) => {
+    normalized.mockExams = input.mockExams.flatMap((value) => {
         const record = object(value);
         if (
           !record ||
           typeof record.id !== "string" ||
           !date(record.startedAt) ||
           !date(record.completedAt) ||
-          !Array.isArray(record.modules) ||
-          record.modules.length !== 4
+          !Array.isArray(record.modules)
         )
           return [];
 
         const format: ExamFormat = record.format === "sat-practice" || record.format === "adaptive-practice" || record.format === "sat-adaptive" ? record.format : "compact";
-        const definitions = examModules(format);
+        const publishedForm=record.publishedForm===undefined?undefined:normalizePublishedSatAttempt(record.publishedForm);
+        if(record.publishedForm!==undefined&&(!publishedForm||format!=="sat-practice"))return [];
+        const definitions = examModules(format,publishedForm?.moduleIndex);
+        if(record.modules.length!==definitions.length)return [];
         const modules: MockExamModuleResult[] = [];
         for (let index = 0; index < definitions.length; index++) {
           const raw = object(record.modules[index]);
@@ -440,10 +638,10 @@ export function normalizeExamData(input: Record<string, unknown>): {
             String(record.completedAt),
             modules,
             format,
+            publishedForm??undefined,
           ),
         ];
-      }),
-    );
+      }).filter((record, index, records) => records.findIndex(item => item.id === record.id) === index);
   const active = object(input.activeExam);
   if (
     active &&

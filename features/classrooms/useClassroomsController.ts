@@ -2,23 +2,35 @@
 import type { AssignmentKind, Difficulty } from "@/lib/academy";
 import { confirmedClassroomAnswerSave } from "@/lib/domain/classroom-answer-drafts";
 import { request as api } from "@/lib/client/api";
+import { requestClassroomEnrollment } from "@/lib/client/classroom-join";
 import {
   classroomSubmissionWindowClosed, classroomSubmitRetryDelay,
 } from "@/lib/domain/classroom-attempt-timing";
 import type { Data, ReviewItem } from "@/lib/core";
 import type { AccountRole } from "@/lib/roles";
-import type { FormEvent } from "react";
+import type { Dispatch, FormEvent, SetStateAction } from "react";
 import { useEffect, useRef, useState } from "react";
 import type {
+  ClassroomSection,
   ActivitySummary,
   Attempt,
   RoomDetail,
   RoomSummary,
   StudentSubmission,
 } from "./types";
-export type ClassroomsProps = {
+export type BankSelection = {
+  bankQuestionIds: string[];
+  setBankQuestionIds: Dispatch<SetStateAction<string[]>>;
+};
+export function toggleBankSelection(selection: BankSelection, id: string) {
+  selection.setBankQuestionIds(current => current.includes(id)
+    ? current.filter(item => item !== id)
+    : current.length < 40 ? [...current, id] : current);
+}
+export type ClassroomsProps = BankSelection & {
+  onSelectRoom: (id: string) => void;
   mode: string;
-  classroomFocus?:{roomId:string;assignmentId?:string;section?:"gradebook";version:number}|null;
+  classroomFocus?:{roomId:string;assignmentId?:string;section?:ClassroomSection;version:number}|null;
   accountRole: AccountRole | null;
   data: Data;
   onRecord: (record: {
@@ -33,13 +45,14 @@ export type ClassroomsProps = {
 export function useClassroomsController({
   mode,
   accountRole,
+  bankQuestionIds, setBankQuestionIds, onSelectRoom,
   onRecord,
   onToast,
 }: ClassroomsProps) {
   const [rooms, setRooms] = useState<RoomSummary[]>([]),
     [room, setRoom] = useState<RoomDetail | null>(null),
     [busy, setBusy] = useState(false),
-    [listLoading, setListLoading] = useState(false),
+    [listLoading, setListLoading] = useState(mode === "cloud"),
     [listError, setListError] = useState(""),
     [membershipBusyId, setMembershipBusyId] = useState<string | null>(null),
     [newName, setNewName] = useState(""),
@@ -60,8 +73,7 @@ export function useClassroomsController({
   const failedQuizAnswers = useRef(new Map<string, number>());
   const autoSubmitKey = useRef("");
   const submitting = useRef(false);
-  const [bankQuestionIds, setBankQuestionIds] = useState<string[]>([]);
-  const toggleBankQuestion = (id: string) => setBankQuestionIds(prev => prev.includes(id) ? prev.filter(x=>x!==id) : prev.length >= 40 ? prev : [...prev,id]);
+  const toggleBankQuestion = (id: string) => toggleBankSelection({bankQuestionIds, setBankQuestionIds}, id);
   const [title, setTitle] = useState(""),
     [description, setDescription] = useState(""),
     [kind, setKind] = useState<AssignmentKind>("quiz"),
@@ -144,7 +156,7 @@ export function useClassroomsController({
     try {
       const res = await api<{ room: RoomDetail }>(`/api/classrooms/${roomId}`);
       setRoom(res.room);
-      setBankQuestionIds([]);
+      onSelectRoom(roomId);
       setReview(null);
       setActivity(null);
     } catch (e) {
@@ -158,7 +170,7 @@ export function useClassroomsController({
     const result = await api<{ room: RoomDetail }>(
       `/api/classrooms/${room.id}`,
     );
-    setRoom(result.room);
+    setRoom(current => current?.id === result.room.id ? result.room : current);
   };
   const resolveMember = async (
     studentId: string,
@@ -235,14 +247,8 @@ export function useClassroomsController({
     }
     setBusy(true);
     try {
-      const res = await api<{ id: string; status?: "pending" | "approved" }>(
-        "/api/classrooms",
-        "POST",
-        {
-          action: "join",
-          code: joinCode,
-        },
-      );
+      const res = await requestClassroomEnrollment(joinCode, (message) => window.confirm(message));
+      if (!res) return;
       setCode("");
       await syncList();
       if (res.status === "approved") {
@@ -250,9 +256,10 @@ export function useClassroomsController({
         onToast("Welcome back to your classroom!");
       } else {
         onToast(
-          "Enrollment requested. Your instructor must approve it before you can enter.",
+          "Enrollment requested. Classroom approval is required before you can enter.",
         );
       }
+      return true;
     } catch (e) {
       onToast((e as Error).message, true);
     } finally {
@@ -321,6 +328,7 @@ export function useClassroomsController({
       setDueAt("");
       onToast("Activity published to your students.");
       await refreshRoom();
+      return true;
     } catch (e) {
       onToast((e as Error).message, true);
     } finally {

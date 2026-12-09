@@ -5,19 +5,34 @@ import {
   ChevronLeft,
   ChevronRight,
   Play,
-  ExternalLink,
   CheckCircle2,
   Flag,
   Cloud,
   CloudAlert,
   LoaderCircle,
+  ListChecks,
+  FileCheck2,
+  Layers,
+  Sparkles,
+  Zap,
+  History,
+  CalendarDays,
+  ArrowLeft,
+  Eraser,
+  Minus,
 } from "lucide-react";
-import { Head, Note } from "@/features/academy/shared";
+import { Note } from "@/features/academy/shared";
+import { useExamAnnotations, HighlightedExamText, ExamSelectionTools } from "./ExamAnnotations";
 import type { Data, ReviewItem } from "@/lib/core";
-import { MOCK_EXAM_MODULES, SAT_PRACTICE_MODULES, adaptivePracticeRoute } from "@/lib/domain/mock-exams";
+import { adaptivePracticeRoute, examModules, SAT_BREAK_SECONDS } from "@/lib/domain/mock-exams";
 import { useMockExam } from "./useMockExam";
-import { ExamBlueprintPanel } from "./ExamBlueprintPanel";
-import { MathResponsePanel } from "./MathResponsePanel";
+import { ExamSessionHeader } from "./ExamSessionHeader";
+import { ExamBreakScreen } from "./ExamBreakScreen";
+import { ExamResultsOverview,type StudentNextPage } from "./ExamResultsOverview";
+import { ExamMathToolbox, type ExamToolTab } from "./ExamMathToolbox";
+import { ExamLaunchPanel } from "./ExamLaunchPanel";
+import type { ExamFormat, PublishedSatAttempt } from "@/lib/domain/exam-types";
+import { LatestSatForms } from "./LatestSatForms";
 import { examFocusReport,filteredExamReview,type ExamReviewFilter } from "@/lib/domain/exam-insights";
 import { isAnsweredExamQuestion,unansweredExamQuestionIndexes,nextExamReviewIndex } from "@/lib/domain/exam-answer-progress";
 
@@ -27,17 +42,46 @@ type Props = {
   onToast: (message: string, error?: boolean) => void;
   onBookmark?: (review: ReviewItem) => void;
   savedQuestionIds?: string[];
+  /** Leave the focused exam screen without discarding the saved attempt. */
+  onLeaveExamView?: () => void;
+  onOpenStudentPage?: (page:StudentNextPage)=>void;
+  onFocusPractice?: (category:string)=>void;
+  onAddStudyTask?: (category:string)=>void;
 };
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 export function MockExamsPanel(props: Props) {
   const { data } = props;
   const [reviewFilter,setReviewFilter]=useState<ExamReviewFilter>("all");
+  const [navigatorOpen,setNavigatorOpen]=useState(false);
+  const [clockVisible,setClockVisible]=useState(true);
+  const [mathTool,setMathTool]=useState<ExamToolTab|null>(null);
+  const [launchFormat,setLaunchFormat]=useState<ExamFormat|null>(null);
+  const [launchForm,setLaunchForm]=useState<PublishedSatAttempt|null>(null);
+  const [catalogSection,setCatalogSection]=useState<"practice"|"latest"|null>(null);
+  const [warningDismissed,setWarningDismissed]=useState(false);
   const [submissionReviewKey,setSubmissionReviewKey]=useState<string|null>(null);
   const submissionHeading=useRef<HTMLHeadingElement>(null);
+  const questionHeading=useRef<HTMLHeadingElement>(null);
+  const mapToggle=useRef<HTMLButtonElement>(null);
   const controller = useMockExam(props);
   const { exam, busy, error, remaining, breakRemaining, selectedResult, recovery, saveState } = controller;
   const module = exam?.module;
+  const leaveKeepingAttempt = () => {
+    if (saveState.pending > 0 || saveState.failed > 0) {
+      props.onToast(
+        "Your latest answer edits have not been confirmed. Retry saving before leaving the exam.",
+        true,
+      );
+      return;
+    }
+    props.onLeaveExamView?.();
+  };
+  // The exam service is authoritative when there is no unresolved browser
+  // recovery choice. The workspace snapshot may lag a confirmed answer.
+  const visibleAnswers = recovery
+    ? data.activeExam?.answers ?? {}
+    : module?.answers ?? data.activeExam?.answers ?? {};
   const focusReport = selectedResult ? examFocusReport(selectedResult) : null;
   const questionIndex = Math.min(
     data.activeExam?.questionIndex ?? 0,
@@ -49,13 +93,39 @@ export function MockExamsPanel(props: Props) {
     flaggedIds.includes(q.id) ? [index] : [],
   ) ?? [];
   const unansweredIndexes = module
-    ? unansweredExamQuestionIndexes(module.questions,data.activeExam?.answers)
+    ? unansweredExamQuestionIndexes(module.questions,visibleAnswers)
     : [];
   const answeredCount = (module?.questions.length ?? 0)-unansweredIndexes.length;
   const moduleKey=module?`${exam?.id}:${exam?.moduleIndex}`:null;
+  const finalFive=Boolean(module && remaining>0 && remaining<=300);
+  const questionId=question?.id ?? "";
   const showingSubmitReview=moduleKey!==null &&
     submissionReviewKey===moduleKey && remaining>0;
+  const annotations=useExamAnnotations(moduleKey,questionId,
+    Boolean(moduleKey&&questionId&&remaining>0&&!showingSubmitReview&&!recovery&&!mathTool&&!navigatorOpen));
+  useEffect(()=>{
+    setNavigatorOpen(false);
+    setMathTool(null);
+    setClockVisible(true);
+    setWarningDismissed(false);
+  },[moduleKey]);
+  useEffect(() => {
+    if (!navigatorOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setNavigatorOpen(false);
+        mapToggle.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [navigatorOpen]);
   const resultItems=selectedResult?.modules.flatMap(item=>item.review)??[];
+  useEffect(() => {
+    if (!moduleKey || recovery || showingSubmitReview) return;
+    const frame = requestAnimationFrame(() => questionHeading.current?.focus({preventScroll:true}));
+    return () => cancelAnimationFrame(frame);
+  }, [moduleKey, questionIndex, recovery, showingSubmitReview]);
   useEffect(()=>{
     if(!showingSubmitReview)return;
     const frame=requestAnimationFrame(()=>submissionHeading.current?.focus());
@@ -64,31 +134,9 @@ export function MockExamsPanel(props: Props) {
   if (selectedResult)
     return (
       <>
-        <Head
-          title="Mock exam results"
-          description="Review accuracy across all four practice modules. These are original practice questions, not official SAT scaled scores."
-        />
-        <section className="card exam-result-summary">
-          <div>
-            <span className="muted">{selectedResult.format === "sat-practice" ? "SAT-length practice accuracy" : selectedResult.format === "sat-adaptive" ? "SAT-length adaptive accuracy" : selectedResult.format === "adaptive-practice" ? "Adaptive practice accuracy" : "Compact mock accuracy"}</span>
-            <h3>
-              {Math.round(
-                (selectedResult.correct / selectedResult.total) * 100,
-              )}
-              %
-            </h3>
-            <p>
-              {selectedResult.correct} of {selectedResult.total} correct ·{" "}
-              {clock(selectedResult.seconds)} spent answering
-            </p>
-          </div>
-          <button
-            className="btn ghost"
-            onClick={() => controller.setSelectedResult(null)}
-          >
-            Back to mock exams
-          </button>
-        </section>
+        <ExamResultsOverview result={selectedResult}
+          onBack={()=>{controller.setSelectedResult(null);setCatalogSection(null);}}
+          onOpenStudentPage={props.onOpenStudentPage}/>
         <div className="exam-module-grid">
           {selectedResult.modules.map((result) => (
             <article className="card" key={result.index}>
@@ -117,11 +165,11 @@ export function MockExamsPanel(props: Props) {
         </div>
         <section className="card" aria-labelledby="exam-focus-title">
           <div className="card-title">
-            <h3 id="exam-focus-title">Your exam focus report</h3>
+            <h3 id="exam-focus-title">Exam results and review</h3>
             <span className="tag lime">OBSERVED PRACTICE</span>
           </div>
           <p className="muted">
-            Based only on the original practice questions in this attempt. Review
+            Based only on the questions in this attempt. Review
             categories with enough questions to identify a helpful starting point;
             this is not a calibrated score prediction.
           </p>
@@ -134,6 +182,20 @@ export function MockExamsPanel(props: Props) {
                   <p>{skill.correct}/{skill.total} correct ({Math.round(100 * skill.accuracy)}%)</p>
                   <p className="muted">Next step: revisit these answer explanations, then
                     practice similar questions in Practice Lab.</p>
+                  <div className="exam-focus-actions">
+                    {props.onFocusPractice&&(
+                      <button type="button" className="btn secondary small"
+                        onClick={()=>props.onFocusPractice?.(skill.category)}>
+                        Practice this skill
+                      </button>
+                    )}
+                    {props.onAddStudyTask&&(
+                      <button type="button" className="btn ghost small"
+                        onClick={()=>props.onAddStudyTask?.(skill.category)}>
+                        Add to study plan
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -213,13 +275,39 @@ export function MockExamsPanel(props: Props) {
         })}
       </>
     );
-  if (data.activeExam)
+  if (data.activeExam || (exam && !exam.result))
     return (
-      <>
-        <Head
-          title={module?.title ?? (exam?.breakUntil ? "SAT-style scheduled break" : "Resume mock exam")}
-          description="Your answers save as you work. Each module has its own server-enforced deadline."
+      <div className={`exam-session-v3${!module&&exam?.breakUntil?" exam-session-v3--break":""}`}>
+        <ExamSessionHeader
+          breakActive={Boolean(!module&&exam?.breakUntil)}
+          section={module?.section ?? null}
+          title={module?.title??"Resume practice"}
+          moduleIndex={exam?.publishedForm?.moduleIndex??exam?.moduleIndex??0}
+          standalone={exam?.publishedForm?.moduleIndex!==undefined}
+          remaining={remaining}
+          breakRemaining={breakRemaining}
+          showClock={clockVisible||finalFive}
+          clockLocked={finalFive}
+          onToggleClock={()=>setClockVisible(value=>!value)}
+          onMathTool={setMathTool}
+          onExit={leaveKeepingAttempt}
+          onDiscard={controller.discard}
+          saveIndicator={module&&<div className="exam-compact-save" data-state={saveState.failed>0?"failed":saveState.pending>0?"pending":"ready"}
+            role="status" aria-label="Exam answer save status" aria-live="polite">
+            {saveState.failed>0?<CloudAlert size={16} aria-hidden="true"/>:saveState.pending>0?<LoaderCircle size={16} className="exam-save-status__spinner" aria-hidden="true"/>:<Cloud size={16} aria-hidden="true"/>}
+            <span title={saveState.failed>0?"Some answer changes are not confirmed by the server.":saveState.pending>0?"Keep this tab open until saving finishes.":saveState.lastConfirmedAt!==null?"Latest answers saved to exam server":"Answers save automatically."}>
+              {saveState.failed>0?"Save failed":saveState.pending>0?"Saving…":saveState.lastConfirmedAt!==null||answeredCount>0?"Saved":"Autosave on"}
+            </span>
+            {saveState.failed>0&&remaining>0&&!busy&&!recovery&&<button type="button" className="exam-header-tool" onClick={controller.retryUnsavedAnswers}>Retry unsaved answers</button>}
+          </div>}
         />
+        {finalFive&&!warningDismissed&&<div className="exam-five-minute-alert" role="status">
+          <Clock3 size={19} aria-hidden="true"/>
+          <span><strong>5 minutes or less remaining</strong><small>Review unanswered questions before this module ends.</small></span>
+          <button type="button" className="exam-header-tool" onClick={()=>setWarningDismissed(true)}>Dismiss</button>
+        </div>}
+        {mathTool&&module?.section==="math"&&<ExamMathToolbox
+          tab={mathTool} onChange={setMathTool} onClose={()=>setMathTool(null)}/>}
         {error && (
           <div className="notice" role="alert">
             {error}
@@ -253,37 +341,8 @@ export function MockExamsPanel(props: Props) {
           </section>
         )}
         {!module && exam?.breakUntil ? (
-          <section className="card exam-question" aria-label="Scheduled exam break">
-            <span className="tag lime">READING & WRITING COMPLETE</span>
-            <h3>10-minute break before Math</h3>
-            <p className="muted">
-              Your Reading & Writing modules are submitted. Math questions are
-              locked during the break. Your 35-minute Math timer will begin
-              only after you choose Continue to Math.
-            </p>
-            <strong className="exam-time" aria-label="Break remaining">
-              <Clock3 size={18} />
-              {clock(breakRemaining)}
-            </strong>
-            <div className="exam-question-actions">
-              <button
-                className="btn primary"
-                disabled={busy || breakRemaining > 0}
-                onClick={() => void controller.resumeAfterBreak()}
-              >
-                <Play size={16} />
-                {busy ? "Starting Math…" : "Continue to Math"}
-              </button>
-            </div>
-            <Note>
-              {breakRemaining > 0
-                ? "The break is enforced by the server. You can safely reload this page."
-                : "The break is complete. Continue when you are ready; your Math clock has not started yet."}
-            </Note>
-            <button className="btn-link" onClick={controller.discard}>
-              Leave this mock exam
-            </button>
-          </section>
+          <ExamBreakScreen remaining={breakRemaining} busy={busy}
+            onContinue={()=>void controller.resumeAfterBreak()}/>
         ) : !module ? (
           <section className="card">
             <p>
@@ -297,27 +356,12 @@ export function MockExamsPanel(props: Props) {
           </section>
         ) : (
           <>
-            <section className="card exam-active-header">
-              <span className="tag">
-                Module {(exam?.moduleIndex ?? 0) + 1} of {exam?.totalModules}
-              </span>
-              <strong
-                className={remaining < 60 ? "exam-time danger" : "exam-time"}
-                aria-label="Time remaining"
-              >
-                <Clock3 size={18} />
-                {clock(remaining)}
-              </strong>
-              <span>
-                {answeredCount}/
-                {module.questions.length} answered · {flaggedIndexes.length} flagged
-              </span>
-            </section>
-            <section className="exam-navigation-panel" aria-label="Question progress and navigation">
+            {navigatorOpen&&<section id="exam-question-map"
+              className="exam-navigation-panel" aria-label="Question progress and navigation">
               <div className="exam-navigation-panel__heading">
                 <div>
                   <strong>Question {questionIndex+1} of {module.questions.length}</strong>
-                  <p>Choose any question below. The save indicator confirms when edits reach the server.</p>
+
                 </div>
                 <span className="exam-navigation-panel__count">
                   {answeredCount} answered · {unansweredIndexes.length} unanswered
@@ -335,13 +379,13 @@ export function MockExamsPanel(props: Props) {
               aria-label="Exam questions"
             >
               {module.questions.map((q, index) => {
-                const answered=isAnsweredExamQuestion(q,data.activeExam?.answers[q.id]);
+                const answered=isAnsweredExamQuestion(q,visibleAnswers[q.id]);
                 const flagged=flaggedIds.includes(q.id);
                 return <button type="button" key={q.id}
                   aria-label={`Question ${index+1}, ${answered?"answered":"not answered"}${flagged?", flagged for review":""}`}
                   aria-current={questionIndex===index?"step":undefined}
                   className={`filter-btn exam-nav-question ${questionIndex===index?"selected":""} ${answered?"exam-nav-answered":""} ${flagged?"exam-nav-flagged":""}`}
-                  onClick={()=>controller.move(index)}
+                  onClick={()=>{controller.move(index);setNavigatorOpen(false);}}
                 >
                   <span>{index+1}</span>
                   {answered&&<CheckCircle2 size={11} aria-hidden="true"/>}
@@ -356,7 +400,7 @@ export function MockExamsPanel(props: Props) {
                 disabled={!unansweredIndexes.length}
                 onClick={() => {
                   const index=nextExamReviewIndex(unansweredIndexes,questionIndex);
-                  if(index!==null)controller.move(index);
+                  if(index!==null){controller.move(index);setNavigatorOpen(false);}
                 }}
               >
                 Review unanswered ({unansweredIndexes.length})
@@ -367,41 +411,13 @@ export function MockExamsPanel(props: Props) {
                 disabled={!flaggedIndexes.length}
                 onClick={() => {
                   const index=nextExamReviewIndex(flaggedIndexes,questionIndex);
-                  if(index!==null)controller.move(index);
+                  if(index!==null){controller.move(index);setNavigatorOpen(false);}
                 }}
               >
                 <Flag size={14} /> Review flagged ({flaggedIndexes.length})
               </button>
             </div>
-            </section>
-            <div className={`exam-save-status ${saveState.failed>0?"exam-save-status--failed":""}`}
-              role="status" aria-label="Exam answer save status" aria-live="polite">
-              <span className="exam-save-status__icon" aria-hidden="true">
-                {saveState.failed>0?<CloudAlert size={18}/>:
-                  saveState.pending>0?<LoaderCircle size={18} className="exam-save-status__spinner"/>:
-                  <Cloud size={18}/>}
-              </span>
-              <div className="exam-save-status__copy">
-                <strong>{saveState.failed>0
-                  ? `${saveState.failed} answer change${saveState.failed===1?"":"s"} not confirmed`
-                  : saveState.pending>0
-                  ? `Saving ${saveState.pending} answer change${saveState.pending===1?"":"s"}…`
-                  : saveState.lastConfirmedAt!==null
-                  ? "Latest answers saved to exam server"
-                  : answeredCount>0?"Saved exam answers loaded":"Ready to save your answers"}</strong>
-                <p>{saveState.failed>0
-                  ? remaining>0
-                    ? "These edits are still in this browser. Retry before the timer ends."
-                    : "Time has expired. Only answers saved before the deadline count."
-                  : saveState.pending>0?"Keep this tab open until saving finishes."
-                  : "The question map shows browser answers; this indicator tracks server confirmation."}</p>
-              </div>
-              {saveState.failed>0&&remaining>0&&!busy&&!recovery&&
-                <button className="btn secondary small" type="button"
-                  onClick={controller.retryUnsavedAnswers}>
-                  Retry unsaved answers
-                </button>}
-            </div>
+            </section>}
             {showingSubmitReview&&
               <section className="card exam-submit-review" role="region"
                 aria-label="Review module before submission">
@@ -414,6 +430,17 @@ export function MockExamsPanel(props: Props) {
                   <div><strong>{answeredCount}</strong><span>Answered</span></div>
                   <div><strong>{unansweredIndexes.length}</strong><span>Unanswered</span></div>
                   <div><strong>{flaggedIndexes.length}</strong><span>Flagged</span></div>
+                </div>
+                <div className="exam-review-question-grid" aria-label="Review module questions">
+                  {module.questions.map((q,index)=>{
+                    const answered=isAnsweredExamQuestion(q,visibleAnswers[q.id]);
+                    const marked=flaggedIds.includes(q.id);
+                    return <button type="button" key={q.id} data-answered={answered} data-flagged={marked}
+                      aria-label={`Review question ${index+1}, ${answered?"answered":"unanswered"}${marked?", flagged":""}`}
+                      onClick={()=>{controller.move(index);setSubmissionReviewKey(null);setNavigatorOpen(false);}}>
+                      {index+1}{marked?<Flag size={11} aria-hidden="true"/>:answered?<CheckCircle2 size={11} aria-hidden="true"/>:null}
+                    </button>;
+                  })}
                 </div>
                 {unansweredIndexes.length>0&&
                   <p className="exam-submit-review__note" role="note">Unanswered questions count as incorrect. You can still review them before submitting.</p>}
@@ -446,25 +473,31 @@ export function MockExamsPanel(props: Props) {
                   </button>
                 </div>
               </section>}
-            {question && (
-              <section className="card exam-question">
-                <div className="exam-question-actions" style={{ justifyContent: "space-between" }}>
-                  <span className="tag">{question.category}</span>
-                  <button
-                    className="btn ghost small"
-                    type="button"
-                    aria-pressed={flaggedIds.includes(question.id)}
-                    disabled={remaining === 0 || busy || Boolean(recovery)}
-                    onClick={() => controller.toggleFlag(question.id)}
-                  >
-                    <Flag size={15} />
-                    {flaggedIds.includes(question.id) ? "Remove review flag" : "Flag for review"}
-                  </button>
-                </div>
-                {question.passage && (
-                  <p className="passage">{question.passage}</p>
-                )}
-                <h3>{question.prompt}</h3>
+            {question && !showingSubmitReview && (
+              <section className="card exam-question exam-question--focused" onClickCapture={annotations.onNoteAnchorClick}>
+                <div className={`exam-hybrid-question-layout ${question.passage ? "has-passage" : ""}`}>
+                  {question.passage && (
+                    <div className="exam-hybrid-passage">
+                      <p className="passage"><HighlightedExamText text={question.passage} id={questionId+":passage"} ranges={annotations.highlights} notes={annotations.notes}/></p>
+                    </div>
+                  )}
+                  <div className="exam-hybrid-answer-area">
+                    <div className="exam-question-toolbar">
+                      <span className="exam-hybrid-question-number" aria-label={`Question ${questionIndex+1}`}>{questionIndex+1}</span>
+                      <button className="exam-header-tool exam-flag-control" type="button" aria-pressed={flaggedIds.includes(question.id)}
+                        disabled={remaining===0||busy||Boolean(recovery)} onClick={()=>controller.toggleFlag(question.id)}>
+                        <Flag size={16} aria-hidden="true"/>{flaggedIds.includes(question.id)?"Remove review flag":"Flag for review"}
+                      </button>
+                      <div className="exam-question-utilities" role="group" aria-label="Question tools">
+                        {question.answerType!=="numeric"&&<button type="button" className="exam-header-tool" aria-label="Option eliminator" title="Option eliminator" aria-pressed={annotations.eliminator} onClick={()=>annotations.setEliminator(value=>!value)}><Eraser size={17} aria-hidden="true"/></button>}
+                        <button type="button" className="exam-header-tool" aria-label="Line reader" title="Line reader" aria-pressed={annotations.lineReader} onClick={()=>annotations.setLineReader(value=>!value)}><Minus size={18} aria-hidden="true"/></button>
+                      </div>
+                    </div>
+                    {annotations.lineReader&&<label className="exam-line-reader-control">Reading guide
+                      <input type="range" min={0} max={100} value={annotations.guidePosition}
+                        onChange={event=>annotations.setGuidePosition(Number(event.target.value))}/>
+                    </label>}
+                    <h3 tabIndex={-1} ref={questionHeading}><HighlightedExamText text={question.prompt} id={questionId+":prompt"} ranges={annotations.highlights} notes={annotations.notes}/></h3>
                 {question.answerType === "numeric" ? (
                   <label className="field">
                     <span>Student-produced Math answer (integer, decimal or fraction)</span>
@@ -475,8 +508,8 @@ export function MockExamsPanel(props: Props) {
                       maxLength={40}
                       aria-label="Math student-produced response"
                       placeholder="e.g. 3/4 or 0.75"
-                      value={typeof data.activeExam?.answers[question.id] === "string"
-                        ? data.activeExam.answers[question.id] as string : ""}
+                      value={typeof visibleAnswers[question.id] === "string"
+                        ? visibleAnswers[question.id] as string : ""}
                       disabled={busy || remaining === 0 || Boolean(recovery)}
                       onChange={event => controller.answer(question.id, event.target.value)}
                     />
@@ -484,21 +517,36 @@ export function MockExamsPanel(props: Props) {
                 ) : (
                 <div className="academy-choices">
                   {question.options.map((option, index) => (
+                    <div className="exam-answer-option-row" key={index}>
                     <button
-                      key={index}
-                      className={`option ${data.activeExam?.answers[question.id] === index ? "selected" : ""}`}
+                      type="button"
+                      aria-pressed={visibleAnswers[question.id] === index}
+                      className={`option ${visibleAnswers[question.id] === index ? "selected" : ""} ${annotations.eliminated[questionId]?.includes(index)?"is-eliminated":""}`}
                       disabled={busy || remaining === 0 || Boolean(recovery)}
-                      onClick={() => controller.answer(question.id, index)}
+                      onClick={(event) => {
+                        if (event.detail>0&&annotations.hasTextSelection()) return;
+                        controller.answer(question.id,index);
+                      }}
                     >
                       <span className="option-letter">
                         {String.fromCharCode(65 + index)}
                       </span>
-                      {option}
+                      <span className="exam-option-text"><HighlightedExamText text={option} id={questionId+":option:"+index} ranges={annotations.highlights} notes={annotations.notes}/></span>
                     </button>
+                    {annotations.eliminator&&<button type="button" className="exam-eliminate-option"
+                      aria-label={`${annotations.eliminated[questionId]?.includes(index)?"Restore":"Eliminate"} option ${String.fromCharCode(65+index)}`}
+                      aria-pressed={Boolean(annotations.eliminated[questionId]?.includes(index))}
+                      onClick={()=>annotations.toggleEliminated(questionId,index)}>{String.fromCharCode(65+index)}</button>}
+                    </div>
                   ))}
                 </div>
                 )}
-                <div className="exam-question-actions">
+                  </div>
+                </div>
+                {annotations.lineReader&&<div className="exam-reading-guide" aria-hidden="true" style={{top:`${annotations.guidePosition}%`}}/>}
+                <ExamSelectionTools annotations={annotations}/>
+                <div className="exam-question-actions exam-session-footer" role="toolbar"
+                  aria-label="Exam question controls">
                   <button
                     className="btn ghost"
                     disabled={questionIndex === 0}
@@ -506,6 +554,11 @@ export function MockExamsPanel(props: Props) {
                   >
                     <ChevronLeft size={16} />
                     Previous
+                  </button>
+                  <button type="button" ref={mapToggle} className="btn ghost exam-session-footer-map exam-session-map-toggle"
+                    aria-label="Question map" aria-expanded={navigatorOpen} aria-controls={navigatorOpen?"exam-question-map":undefined}
+                    onClick={()=>setNavigatorOpen(value=>!value)}>
+                    <ListChecks size={16}/> Question {questionIndex+1} / {module.questions.length}
                   </button>
                   {questionIndex < module.questions.length - 1 && (
                     <button
@@ -521,14 +574,14 @@ export function MockExamsPanel(props: Props) {
                     disabled={busy || Boolean(recovery)}
                     onClick={()=>{
                       if(remaining===0)void controller.submit(true);
-                      else setSubmissionReviewKey(moduleKey);
+                      else {setNavigatorOpen(false);setSubmissionReviewKey(moduleKey);}
                     }}
                   >
                     {busy
                       ? "Saving…"
                       : remaining === 0
                         ? "Retry timed submission"
-                        : (exam?.moduleIndex ?? 0) === 3
+                        : (exam?.moduleIndex ?? 0) === (exam?.totalModules??4)-1
                           ? "Finish exam"
                           : "Submit module"}
                     <CheckCircle2 size={16} />
@@ -543,191 +596,112 @@ export function MockExamsPanel(props: Props) {
                 submission if the connection was interrupted.
               </Note>
             )}
-            <button className="btn-link" onClick={controller.discard}>
-              Leave this mock exam
-            </button>
           </>
         )}
+      </div>
+    );
+  if (launchFormat) {
+    const selectedFormat = launchFormat;
+    return (
+      <>
+        {error && <div className="notice" role="alert">{error}</div>}
+        <ExamLaunchPanel
+          format={selectedFormat}
+          busy={busy}
+          publishedForm={launchForm??undefined}
+          onCancel={() => {setLaunchFormat(null);setLaunchForm(null);}}
+          onStart={async () => {
+            if (await controller.start(selectedFormat,launchForm??undefined)) {setLaunchFormat(null);setLaunchForm(null);}
+          }}
+        />
       </>
     );
+  }
   return (
-    <>
-      <Head
-        title="Timed mock exams"
-        description="Choose a quick 32-question mock or a 98-question SAT-length practice. Both use original questions and include answer review."
-      />
-      {error && (
-        <div className="notice" role="alert">
-          {error}
+    <div className="student-exam-catalog">
+      <header className="student-exam-catalog__header">
+        <h2>SAT Exam Simulator</h2>
+        <p>Choose a practice test or a published SAT exam form.</p>
+      </header>
+      {error && <div className="notice" role="alert">{error}</div>}
+      {!catalogSection&&<div className="exam-catalog-options student-exam-options" aria-label="Exam categories">
+        <article className="card student-exam-format-card" data-tone="blue">
+          <div className="student-exam-format-card__header"><span className="student-exam-format-card__icon"><FileCheck2 size={27} aria-hidden="true"/></span></div>
+          <h3>Practice Tests</h3><p>Full-length and compact timed SAT Studio exams.</p>
+          <button type="button" className="btn primary student-exam-format-card__action" onClick={()=>setCatalogSection("practice")}>
+            <span>Open practice tests</span><ChevronRight size={18} aria-hidden="true"/>
+          </button>
+        </article>
+        <article className="card student-exam-format-card" data-tone="violet">
+          <div className="student-exam-format-card__header"><span className="student-exam-format-card__icon"><CalendarDays size={27} aria-hidden="true"/></span></div>
+          <h3>Latest SAT Exams</h3><p>Browse published SAT forms by date and region.</p>
+          <button type="button" className="btn secondary student-exam-format-card__action" onClick={()=>setCatalogSection("latest")}>
+            <span>Browse latest SAT exams</span><ChevronRight size={18} aria-hidden="true"/>
+          </button>
+        </article>
+      </div>}
+      {catalogSection&&<button type="button" className="btn ghost small student-exam-back" onClick={()=>setCatalogSection(null)}><ArrowLeft size={16} aria-hidden="true"/> All exam categories</button>}
+      {catalogSection==="latest"&&<LatestSatForms onStart={attempt=>{setLaunchForm(attempt);setLaunchFormat("sat-practice");}}/>}
+      {catalogSection==="practice"&&<div className="exam-catalog-options student-exam-options" aria-label="Exam formats">
+        {([
+          { format: "sat-adaptive", title: "Full-length adaptive", description: "Difficulty adjusts after the first module in each section.", action: "Start 98-question adaptive practice", Icon: Sparkles, tone: "blue" },
+          { format: "sat-practice", title: "Full-length fixed", description: "Four timed modules with fixed difficulty.", action: "Start 98-question practice", Icon: FileCheck2, tone: "violet" },
+          { format: "adaptive-practice", title: "Compact adaptive", description: "Shorter timed practice with adaptive difficulty.", action: "Start adaptive practice", Icon: Zap, tone: "teal" },
+          { format: "compact", title: "Compact mock", description: "Shorter timed practice with fixed difficulty.", action: "Start timed mock", Icon: Layers, tone: "slate" },
+        ] as const).map(({ format, title, description, action, Icon, tone }) => {
+          const modules = examModules(format);
+          const count = modules.reduce((sum, module) => sum + module.count, 0);
+          const minutes = modules.reduce((sum, module) => sum + module.durationSeconds, 0) / 60;
+          const fullLength = format === "sat-adaptive" || format === "sat-practice";
+          return (
+            <article key={format} className="card exam-catalog-card student-exam-format-card" data-tone={tone}>
+              <div className="student-exam-format-card__header">
+                <span className="student-exam-format-card__icon"><Icon size={25} strokeWidth={1.8} aria-hidden="true" /></span>
+                <span className="student-exam-format-card__type">{fullLength ? "Full exam" : "Short exam"}</span>
+              </div>
+              <h3>{title}</h3>
+              <p>{description}</p>
+              <div className="student-exam-format-card__facts">
+                <span><ListChecks size={16} aria-hidden="true" /><strong>{count}</strong> questions</span>
+                <span><Clock3 size={16} aria-hidden="true" /><strong>{minutes}</strong> min</span>
+                {fullLength && <span className="student-exam-format-card__break">+ {SAT_BREAK_SECONDS / 60} min break</span>}
+              </div>
+              <button type="button" className={`btn ${format === "sat-adaptive" ? "primary" : "secondary"} student-exam-format-card__action`}
+                disabled={busy} onClick={() => {setLaunchForm(null);setLaunchFormat(format);}}>
+                <Play size={15} aria-hidden="true" /><span>{action}</span><ChevronRight size={17} aria-hidden="true" />
+              </button>
+            </article>
+          );
+        })}
+      </div>}
+      <section className="card exam-history student-exam-history" aria-labelledby="student-exam-history-title">
+        <div className="student-exam-history__header">
+          <History size={21} aria-hidden="true" />
+          <h3 id="student-exam-history-title">Previous mock exams</h3>
+          <span>{(data.mockExams ?? []).length}</span>
         </div>
-      )}
-      <section className="card">
-        <div className="card-title">
-          <h3>Compact SAT-style mock</h3>
-          <span className="tag lime">32 ORIGINAL QUESTIONS</span>
-        </div>
-        <p className="muted">
-          Two Reading & Writing modules and two Math modules. This is a compact,
-          nonadaptive practice format with 44 minutes of answer time, not an
-          official full-length SAT or score prediction.
-        </p>
-        <div className="exam-module-grid">
-          {MOCK_EXAM_MODULES.map((module, index) => (
-            <div className="exam-module-description" key={module.title}>
-              <strong>
-                {index + 1}. {module.title}
-              </strong>
-              <p>
-                {module.count} questions · {module.durationSeconds / 60} minutes
-              </p>
-            </div>
-          ))}
-        </div>
-        <button
-          className="btn primary"
-          disabled={busy}
-          onClick={() => void controller.start()}
-        >
-          <Play size={16} />
-          {busy ? "Preparing exam…" : "Start timed mock"}
-        </button>
-        <Note>
-          The next module starts when you submit the current one. Progress
-          survives page reloads. Without cloud storage, an attempt is tied to
-          one running server instance and becomes unavailable if it restarts;
-          finish it within 24 hours.
-        </Note>
-      </section>
-      <section className="card">
-        <div className="card-title">
-          <h3>Full-length SAT-style practice</h3>
-          <span className="tag lime">98 QUESTIONS · 134 MINUTES</span>
-        </div>
-        <p className="muted">
-          Practice with 54 Reading &amp; Writing and 44 Math questions across
-          four timed modules. This is an <strong>independently written,
-          nonadaptive</strong> SAT-length exercise.
-          New attempts contain six student-produced Math responses per Math module.
-          It does not include College Board scaled scoring. For authentic adaptive practice, use Bluebook below.
-        </p>
-        <div className="exam-module-grid">
-          {SAT_PRACTICE_MODULES.map((item, index) => (
-            <div className="exam-module-description" key={item.title}>
-              <strong>{index + 1}. {item.title}</strong>
-              <p>{item.count} questions · {item.durationSeconds / 60} minutes</p>
-            </div>
-          ))}
-        </div>
-        <button
-          className="btn primary"
-          disabled={busy}
-          onClick={() => void controller.start("sat-practice")}
-        >
-          <Play size={16} />
-          {busy ? "Preparing SAT-length practice…" : "Start 98-question practice"}
-        </button>
-        <Note>
-          Questions do not repeat within one attempt. New SAT-length attempts
-          include a server-enforced 10-minute break after Reading & Writing;
-          the Math timer starts only after you resume. Your result reports
-          accuracy, not a predicted SAT score. Saved attempts expire after 24 hours.
-        </Note>
-      </section>
-      <section className="card">
-        <div className="card-title">
-          <h3>Full-length adaptive-difficulty SAT practice</h3>
-          <span className="tag lime">98 QUESTIONS · 134 MINUTES</span>
-        </div>
-        <p className="muted">
-          Complete four SAT-length modules (27/27/22/22). After the first
-          module of each section, the server selects easier or harder fresh
-          questions for the second module based on accuracy. A 10-minute
-          break separates Reading &amp; Writing from Math. This is original,
-          independent practice—not official adaptive routing or calibrated
-          SAT scoring. New attempts contain six numeric-entry Math questions per module. Both the multiple-choice and numeric-entry Math difficulty routes respond to Math Module 1 accuracy.
-        </p>
-        <button className="btn primary" disabled={busy}
-          onClick={() => void controller.start("sat-adaptive")}>
-          <Play size={16} />
-          {busy ? "Preparing adaptive exam…" : "Start 98-question adaptive practice"}
-        </button>
-      </section>
-      <section className="card">
-        <div className="card-title">
-          <h3>Adaptive difficulty practice</h3>
-          <span className="tag lime">32 QUESTIONS</span>
-        </div>
-        <p className="muted">
-          Four original practice modules. After each first module, your accuracy
-          chooses a fresh easier or harder second-module question set. This is
-          an educational difficulty exercise, not official digital SAT
-          adaptive routing or score calibration.
-        </p>
-        <button className="btn secondary" disabled={busy}
-          onClick={() => void controller.start("adaptive-practice")}>
-          <Play size={16} />
-          {busy ? "Preparing adaptive practice…" : "Start adaptive practice"}
-        </button>
-      </section>
-      <section className="card exam-history">
-        <h3>Previous mock exams</h3>
         {(data.mockExams ?? []).length ? (
-          <div className="academy-stack">
+          <div className="student-exam-history__list">
             {data.mockExams!.map((result) => (
               <button
+                type="button"
                 className="btn ghost exam-history-row"
                 key={result.id}
                 onClick={() => controller.setSelectedResult(result)}
               >
                 <span>
-                  {new Date(result.completedAt).toLocaleDateString()} ·{" "}
-                  {result.correct}/{result.total} correct · {result.format === "sat-practice" ? "SAT-length" : result.format === "sat-adaptive" ? "SAT-length adaptive" : result.format === "adaptive-practice" ? "Adaptive" : "Compact"}
+                  <strong>{result.publishedForm?result.publishedForm.form.title+(result.publishedForm.moduleIndex!==undefined?" · "+examModules("sat-practice",result.publishedForm.moduleIndex)[0].title:""):result.format === "sat-practice" ? "Full-length fixed" : result.format === "sat-adaptive" ? "Full-length adaptive" : result.format === "adaptive-practice" ? "Compact adaptive" : "Compact mock"}</strong>
+                  <small>{new Date(result.completedAt).toLocaleDateString()} · {result.correct}/{result.total} correct</small>
                 </span>
-                <span>
-                  Review results <ChevronRight size={16} />
-                </span>
+                <span>Review results <ChevronRight size={16} aria-hidden="true" /></span>
               </button>
             ))}
           </div>
-        ) : (
-          <p className="muted">
-            Completed mock exams and their reviews appear here. Up to 20 recent
-            results are retained within the workspace storage limit.
-          </p>
-        )}
+        ) : <p className="muted student-exam-history__empty">No completed exams yet.</p>}
       </section>
-      <MathResponsePanel onChange={props.onChange} onToast={props.onToast} />
-      <ExamBlueprintPanel />
-      <section className="card exam-official-resources">
-        <h3>Real SAT practice from College Board</h3>
-        <p className="muted">
-          Use the official sources below for authentic released exams. These
-          links open College Board resources; official exam content is not
-          copied into SAT Studio.
-        </p>
-        <a
-          className="btn secondary"
-          href="https://bluebook.collegeboard.org/students/practice"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Official Bluebook practice
-          <ExternalLink size={16} />
-        </a>
-        <a
-          className="btn ghost"
-          href="https://satsuite.collegeboard.org/practice/practice-tests/paper"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Official downloadable practice tests
-          <ExternalLink size={16} />
-        </a>
-        <p className="muted">
-          Instructors can share their own or licensed exam materials privately
-          in their classrooms.
-        </p>
-      </section>
-    </>
+      <p className="student-exam-catalog__footnote">
+        Independent SAT-style practice, not official SAT scoring.
+      </p>
+    </div>
   );
 }

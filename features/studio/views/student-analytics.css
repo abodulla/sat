@@ -1,0 +1,133 @@
+/* Student analytics and shared chart animations, with no changes to other roles. */
+@property --student-task-progress {syntax:"<percentage>";inherits:false;initial-value:0%}
+@property --hybrid-week-progress {syntax:"<percentage>";inherits:false;initial-value:0%}
+@property --sat-lesson-progress {syntax:"<percentage>";inherits:false;initial-value:0%}
+.role-layout.role-student[data-workspace-theme] .student-progress-ring{animation:sat-task-fill .95s cubic-bezier(.2,.8,.2,1) backwards;transition:--student-task-progress .7s ease}
+.role-layout.role-student[data-workspace-theme] .hybrid-student-hero__ring{animation:sat-week-fill .95s cubic-bezier(.2,.8,.2,1) backwards;transition:--hybrid-week-progress .7s ease}
+.role-layout.role-student[data-workspace-theme] .lesson-library__progress-ring{background:conic-gradient(var(--v2-accent) var(--sat-lesson-progress),var(--lesson-track) 0);animation:sat-lesson-fill .95s cubic-bezier(.2,.8,.2,1) backwards;transition:--sat-lesson-progress .7s ease}
+@keyframes sat-task-fill{from{--student-task-progress:0%}}
+@keyframes sat-week-fill{from{--hybrid-week-progress:0%}}
+@keyframes sat-lesson-fill{from{--sat-lesson-progress:0%}}
+@keyframes sat-chart-draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes sat-chart-point{from{opacity:0}to{opacity:1}}
+@keyframes sat-chart-arc{from{stroke-dasharray:0 100}}
+@keyframes sat-chart-area{from{opacity:0}to{opacity:1}}
+.role-layout.role-student[data-workspace-theme] .sat-chart-draw{stroke-dasharray:100;stroke-dashoffset:0;animation:sat-chart-draw 1.05s cubic-bezier(.2,.65,.25,1) both}
+.role-layout.role-student[data-workspace-theme] .sat-chart-point{animation:sat-chart-point .45s ease-out .2s both}
+.role-layout.role-student[data-workspace-theme] .sat-chart-arc{animation:sat-chart-arc 1s cubic-bezier(.2,.75,.3,1) both}
+.role-layout.role-student[data-workspace-theme] .student-analytics{--analytics-teal:#087a76;--analytics-teal-bg:#e1f5ef;--analytics-violet:#7354be;--analytics-violet-bg:#eee9ff;--analytics-amber:#95601f;--analytics-amber-bg:#fff0d9;--analytics-missed:#e2a0ad;--analytics-missed-muted:#f2dbe1;display:grid;gap:17px;width:100%;max-width:1320px;margin-inline:auto;min-width:0;color:var(--v2-foreground)}
+.role-layout.role-student[data-workspace-theme="dark"] .student-analytics{--analytics-teal:#6bdfcd;--analytics-teal-bg:#153b43;--analytics-violet:#c1acff;--analytics-violet-bg:#302951;--analytics-amber:#f2c481;--analytics-amber-bg:#3b3024;--analytics-missed:#99536e;--analytics-missed-muted:#513048}
+.role-layout.role-student[data-workspace-theme] .student-analytics .card{margin:0;min-width:0;border:1px solid var(--v2-border);border-radius:19px;background:var(--student-card,var(--v2-surface));box-shadow:var(--v2-shadow);color:var(--v2-foreground)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:4px 0 2px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-header h2{font-size:clamp(27px,3vw,38px);font-weight:840;letter-spacing:-.045em;line-height:1.2;margin:0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-header p{margin:7px 0 0;color:var(--v2-muted);font-size:13px;line-height:1.5}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-header .btn{min-height:42px;border-radius:11px;white-space:normal}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-segment{display:flex;gap:4px;max-width:100%;width:fit-content;padding:4px;border-radius:12px;border:1px solid var(--v2-border);background:var(--v2-subtle)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-segment button{min-height:35px;padding:7px 13px;font-size:12px;font-weight:730;line-height:1.35;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--v2-muted);white-space:normal}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-segment button[aria-pressed="true"]{background:var(--v2-surface);color:var(--v2-accent);border-color:var(--v2-border)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-source{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:740;color:var(--v2-muted)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-source>span:last-child{position:relative}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-source select{appearance:none;width:180px;max-width:100%;height:42px;margin:0;padding:8px 33px 8px 12px;border:1px solid var(--v2-border);border-radius:10px;background:var(--v2-surface);color:var(--v2-foreground);font-size:12px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-source svg{position:absolute;right:11px;top:50%;transform:translateY(-50%);pointer-events:none}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-metric{display:flex;gap:10px;align-items:flex-start;padding:16px 13px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-icon{width:41px;height:41px;display:grid;place-items:center;flex:none;border-radius:12px;color:var(--v2-accent);background:var(--v2-selection)}
+.role-layout.role-student[data-workspace-theme] .student-analytics [data-tone="teal"] .analytics-icon,.role-layout.role-student[data-workspace-theme] .student-analytics [data-subject="math"] .analytics-icon{color:var(--analytics-teal);background:var(--analytics-teal-bg)}
+.role-layout.role-student[data-workspace-theme] .student-analytics [data-tone="violet"] .analytics-icon{color:var(--analytics-violet);background:var(--analytics-violet-bg)}
+.role-layout.role-student[data-workspace-theme] .student-analytics [data-tone="amber"] .analytics-icon{color:var(--analytics-amber);background:var(--analytics-amber-bg)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-metric>div{display:grid;min-width:0;gap:4px;flex:1}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-metric>div>span,.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-metric small{color:var(--v2-muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-metric strong{font-size:clamp(23px,2.5vw,31px);font-weight:830;line-height:1.15;letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-chart-grid,.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-detail-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:15px;align-items:start}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-chart-grid{align-items:stretch}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-card{display:grid;align-content:start;gap:15px;padding:clamp(16px,2.3vw,23px)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-card-heading{display:flex;align-items:center;gap:10px;min-width:0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-card-heading>div{min-width:0;flex:1}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-card-heading h3{font-size:17px;font-weight:800;letter-spacing:-.025em;line-height:1.3;margin:0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-card-heading p{font-size:11px;line-height:1.45;color:var(--v2-muted);margin:4px 0 0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__summary{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__summary>strong{font-size:31px;letter-spacing:-.05em;line-height:1.2;font-weight:830}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__summary>span{font-size:11px;color:var(--v2-muted)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-delta{color:var(--analytics-amber)!important;margin-left:auto;font-weight:730}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-delta[data-positive="true"]{color:var(--analytics-teal)!important}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend{min-width:0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend>svg{display:block;width:100%;height:auto;overflow:visible}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend>svg text{font-size:12px;fill:var(--v2-muted);font-variant-numeric:tabular-nums}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__grid{stroke:var(--v2-border);stroke-width:1;stroke-dasharray:4 5}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__area{fill:var(--v2-selection);animation:sat-chart-area .9s ease-out both}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__line{stroke:var(--v2-accent);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__point{fill:var(--v2-accent);stroke:var(--v2-surface);stroke-width:2}
+.role-layout.role-student[data-workspace-theme] .student-analytics :is(.analytics-trend__data,.analytics-achievements) summary{display:flex;align-items:center;gap:7px;list-style:none;color:var(--v2-muted);font-size:12px;font-weight:730;cursor:pointer;padding-top:8px;border-top:1px solid var(--v2-border)}
+.role-layout.role-student[data-workspace-theme] .student-analytics :is(.analytics-trend__data,.analytics-achievements) summary::-webkit-details-marker{display:none}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data summary{min-height:34px;align-items:center}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data summary>svg{display:block;flex:0 0 15px;width:15px;height:15px;max-width:15px;margin-left:auto;transition:transform .18s ease}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data[open] summary>svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data summary>svg{transition:none}}
+.role-layout.role-student[data-workspace-theme] .student-analytics :is(.analytics-trend__data,.analytics-achievements) ul{list-style:none;display:grid;gap:7px;padding:8px 0 0;margin:0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data li{display:flex;justify-content:space-between;gap:10px;font-size:12px;line-height:1.5;color:var(--v2-muted)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend__data li strong{color:var(--v2-foreground);white-space:nowrap}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut-layout{display:grid;grid-template-columns:minmax(0,158px) minmax(0,1fr);align-items:center;gap:12px;min-height:218px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut{width:100%;max-width:180px;display:block}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__track{stroke:var(--analytics-missed-muted)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__arc{stroke:var(--v2-accent)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__number{font-size:28px;font-weight:830;letter-spacing:-1.2px;fill:var(--v2-foreground)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__label{font-size:11px;fill:var(--v2-muted)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__legend{display:grid;gap:11px;margin:0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__legend>div{display:flex;justify-content:space-between;align-items:center;gap:7px;font-size:12px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__legend dt{display:flex;align-items:center;gap:6px;color:var(--v2-muted);line-height:1.4}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__legend dd{font-size:14px;margin:0;font-weight:780;white-space:nowrap}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__legend i{display:block;width:9px;height:9px;flex:none;border-radius:3px;background:var(--v2-accent)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__legend i[data-tone="missed"]{background:var(--analytics-missed-muted);border:1px solid var(--analytics-missed)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__legend>div:last-child{padding-top:10px;border-top:1px solid var(--v2-border)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-subjects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-subject{display:grid;gap:12px;min-width:0;padding:15px;border-radius:13px;border:1px solid var(--v2-border);background:var(--v2-surface)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-subject>div{display:flex;align-items:center;gap:10px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-subject h4{flex:1;min-width:0;font-size:14px;font-weight:770;line-height:1.4;margin:0;overflow-wrap:anywhere}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-subject strong{font-size:24px;font-weight:820;letter-spacing:-.04em}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-subject p{margin:0;font-size:12px;color:var(--v2-muted)}
+.role-layout.role-student[data-workspace-theme] .student-analytics progress{appearance:none;width:100%;height:8px;display:block;border:0;border-radius:7px;overflow:hidden;background:var(--student-track,var(--v2-border))}
+.role-layout.role-student[data-workspace-theme] .student-analytics progress::-webkit-progress-bar{background:var(--student-track,var(--v2-border))}
+.role-layout.role-student[data-workspace-theme] .student-analytics progress::-webkit-progress-value{background:var(--student-gradient,var(--v2-accent));border-radius:7px}
+.role-layout.role-student[data-workspace-theme] .student-analytics progress::-moz-progress-bar{background:var(--student-gradient,var(--v2-accent));border-radius:7px}
+.role-layout.role-student[data-workspace-theme] .student-analytics [data-subject="math"] progress::-webkit-progress-value{background:var(--analytics-teal)}
+.role-layout.role-student[data-workspace-theme] .student-analytics [data-subject="math"] progress::-moz-progress-bar{background:var(--analytics-teal)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-topic-filter{width:100%}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-topic-filter button{flex:1;padding-inline:6px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-topics{display:grid;gap:12px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-topic{display:grid;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--v2-border)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-topic:last-child{padding-bottom:0;border-bottom:0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-topic>div,.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-topic footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-topic>div strong{font-size:13px;font-weight:740;overflow-wrap:anywhere}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-topic>div span{font-size:12px;color:var(--v2-muted);white-space:nowrap}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-topic footer small{font-size:11px;color:var(--v2-muted)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-topic footer .btn{min-height:28px;padding:3px 6px;color:var(--v2-accent);font-size:11px;white-space:normal}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-aside{display:grid;gap:15px;min-width:0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-focus{display:flex;align-items:center;gap:8px;text-align:left;width:100%;min-width:0;padding:11px;border:1px solid var(--v2-border);border-radius:11px;background:var(--v2-subtle);color:var(--v2-foreground);white-space:normal}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-focus:hover{border-color:var(--v2-accent)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-focus>div{display:grid;gap:4px;flex:1;min-width:0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-focus strong{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-focus small{font-size:11px;color:var(--v2-muted)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-focus>span{font-size:12px;font-weight:750;color:var(--analytics-amber)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-focus svg{flex:none;color:var(--v2-accent)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-wide,.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-score .btn{min-height:39px;justify-content:space-between;border-radius:10px;white-space:normal;font-size:12px;color:var(--v2-accent);background:var(--v2-selection);border-color:var(--v2-border)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-streak{display:flex;align-items:baseline;gap:8px;padding:12px;border-radius:11px;background:var(--analytics-amber-bg);color:var(--analytics-amber)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-streak strong{font-size:31px;font-weight:820;letter-spacing:-.04em}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-streak span{font-size:12px;font-weight:740}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-achievements summary>span{margin-left:auto}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-achievements li{display:flex;gap:8px;align-items:center;color:var(--v2-muted);padding:5px 0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-achievements li svg{flex:none}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-achievements .earned{color:var(--analytics-amber)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-achievements li>div{display:grid;gap:3px;font-size:12px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-achievements li strong{color:var(--v2-foreground);font-weight:730}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-achievements li small{font-size:11px}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-score .analytics-trend{max-width:800px;width:100%;margin-inline:auto}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-note,.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-chart-empty p{font-size:12px;line-height:1.55;color:var(--v2-muted);margin:0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-chart-empty{min-height:190px;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;color:var(--v2-accent)}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-empty-banner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 15px;border:1px solid var(--v2-border);border-radius:11px;background:var(--v2-subtle);color:var(--v2-muted);font-size:12px;margin:0}
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-empty-banner .btn{color:var(--v2-accent)}
+.role-layout.role-student[data-workspace-theme] .student-analytics :is(button,select,summary):focus-visible{outline:2px solid var(--v2-accent);outline-offset:2px}
+@media(max-width:1250px){.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut-layout{grid-template-columns:minmax(0,1fr);justify-items:center;min-height:0}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut{max-width:143px}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__legend{width:100%}}
+@media(max-width:960px){.role-layout.role-student[data-workspace-theme] .student-analytics :is(.analytics-chart-grid,.analytics-detail-grid){grid-template-columns:minmax(0,1fr)}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut-layout{grid-template-columns:minmax(0,160px) minmax(0,1fr);justify-items:stretch}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut{max-width:160px}}
+@media(max-width:580px){.role-layout.role-student[data-workspace-theme] .student-analytics{gap:12px}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-metrics{gap:8px}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-metric{padding:12px 9px;gap:7px;display:grid}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-metric .analytics-icon{width:34px;height:34px}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-metric strong{font-size:25px}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-subjects{grid-template-columns:minmax(0,1fr)}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-card{padding:14px;gap:12px}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-source{width:100%}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-source>span:last-child{flex:1}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-source select{width:100%}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut-layout{grid-template-columns:minmax(0,112px) minmax(0,1fr);gap:8px}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-donut__legend>div{font-size:11px}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-score .analytics-card-heading{flex-wrap:wrap}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-score .analytics-card-heading>.btn{width:100%}.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-topic-filter button{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.role-layout.role-student[data-workspace-theme] :is(.sat-chart-draw,.sat-chart-point,.sat-chart-arc,.analytics-trend__area,.student-progress-ring,.hybrid-student-hero__ring,.lesson-library__progress-ring){animation:none!important;transition:none!important}}

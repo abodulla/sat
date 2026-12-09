@@ -35,7 +35,17 @@
 .notebook-toolbar{margin-bottom:18px;align-items:center}
 .notebook-toolbar p{font-size:12px;line-height:1.6}
 .notebook-item-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px}
-.notebook-item-actions .btn{margin:0}
+.notebook-item-actions .btn {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.notebook-item-actions .btn svg {
+  flex-shrink: 0;
+}
 .notebook-pagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:14px;margin-top:20px}
 .notebook-pagination .btn{margin:0}
 

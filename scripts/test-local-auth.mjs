@@ -1,0 +1,1211 @@
+/**
+ * Isolated local-development authentication regression.
+ * Run: node --experimental-strip-types scripts/test-local-auth.mjs
+ * Add --require-browser to fail instead of skipping an unavailable Chromium.
+ * Only source and dependencies are reused: accounts, mail, and Next output live
+ * in a disposable directory. No .env files or external credentials are copied.
+ */
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import {
+  access,
+  chmod,
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+} from "node:fs/promises";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const source = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const secrets = new Set();
+const requireBrowser = process.argv.includes("--require-browser");
+const oldPassword = "isolated-local-old-password";
+const newPassword = "isolated-local-new-password";
+secrets.add(oldPassword);
+secrets.add(newPassword);
+const safeError = (error) => {
+  let message = error instanceof Error ? error.message : String(error);
+  for (const value of secrets)
+    message = message.replaceAll(value, "[redacted]");
+  return message
+    .replace(
+      /(?:https?:\/\/[^\s]*[?#])token=[^\s"'<>]+/g,
+      "[private local link]",
+    )
+    .replace(/sat_session_next=[^;\s"']+/g, "sat_session_next=[redacted]");
+};
+
+function cleanEnvironment(extra = {}) {
+  // Deliberately do not spread process.env: parent credentials, deployment
+  // markers, Node preload options, proxies, and provider endpoints stay out.
+  return {
+    PATH: process.env.PATH ?? "/usr/bin:/bin",
+    ...(process.env.HOME ? { HOME: process.env.HOME } : {}),
+    ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+    LANG: "C.UTF-8",
+    TZ: "UTC",
+    NODE_ENV: "development",
+    NEXT_TELEMETRY_DISABLED: "1",
+    SAT_DEV_LOCAL_STORAGE: "1",
+    ...extra,
+  };
+}
+
+async function capture(command, args, options) {
+  const child = spawn(command, args, {
+    ...options,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let stdout = "",
+    stderr = "";
+  child.stdout.on("data", (chunk) => {
+    stdout += chunk;
+  });
+  child.stderr.on("data", (chunk) => {
+    stderr += chunk;
+  });
+  const timer = setTimeout(() => child.kill("SIGKILL"), 15000);
+  try {
+    const [code] = await once(child, "close");
+    return { code, stdout, stderr };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function copyProject(directory) {
+  for (const name of ["app", "components", "features", "lib", "public"])
+    await cp(join(source, name), join(directory, name), { recursive: true });
+  for (const name of [
+    "package.json",
+    "package-lock.json",
+    "next.config.ts",
+    "tsconfig.json",
+    "next-env.d.ts",
+  ])
+    await cp(join(source, name), join(directory, name));
+  await mkdir(join(directory, "scripts"));
+  await cp(
+    join(source, "scripts/local-mail.mjs"),
+    join(directory, "scripts/local-mail.mjs"),
+  );
+  await symlink(
+    join(source, "node_modules"),
+    join(directory, "node_modules"),
+    process.platform === "win32" ? "junction" : "dir",
+  );
+  assert.ok(
+    !(await readdir(directory)).some((name) => name.startsWith(".env")),
+    "The isolated app must not receive project environment files.",
+  );
+}
+
+async function checkPolicy(directory, base) {
+  const {
+    resolveEmailConfiguration,
+    hostedEnvironmentMarkers,
+    cloudStorageCredentials,
+  } = await import(
+    pathToFileURL(join(directory, "lib/server/auth/email-policy.ts")).href
+  );
+  const environment = { NODE_ENV: "development", SAT_DEV_LOCAL_STORAGE: "1" };
+  const context = {
+    url: base + "/api/auth/register",
+    host: new URL(base).host,
+    origin: base,
+  };
+  let cases = 0;
+  const denied = (
+    name,
+    env = environment,
+    provider = "local-file-dev",
+    request = context,
+  ) => {
+    assert.throws(
+      () => resolveEmailConfiguration(env, provider, request),
+      undefined,
+      name + " must not enable the local mailbox.",
+    );
+    cases++;
+  };
+  assert.equal(
+    resolveEmailConfiguration(environment, "local-file-dev", context).delivery,
+    "local-outbox",
+  );
+  cases++;
+  denied("Missing request context", environment, "local-file-dev", null);
+  denied("Missing Host header", environment, "local-file-dev", {
+    url: context.url,
+  });
+  for (const nodeEnv of ["production", "test"])
+    denied(nodeEnv + " runtime", { ...environment, NODE_ENV: nodeEnv });
+  denied("Explicit storage disable", {
+    ...environment,
+    SAT_DEV_LOCAL_STORAGE: "0",
+  });
+  for (const provider of ["redis", "private-blob", "not-configured"])
+    denied(provider + " storage", environment, provider);
+  for (const marker of hostedEnvironmentMarkers)
+    denied(marker + " hosted marker", {
+      ...environment,
+      [marker]: "fixture-only",
+    });
+  for (const credential of cloudStorageCredentials)
+    denied(credential + " cloud configuration", {
+      ...environment,
+      [credential]: "fixture-only",
+    });
+  for (const partial of [
+    { RESEND_API_KEY: "fixture-only" },
+    { SAT_RESET_EMAIL_FROM: "SAT Studio <mail@example.test>" },
+    { SAT_PUBLIC_BASE_URL: "https://outside.example.test" },
+    { SAT_EMAIL_TEST_MODE: "isolated-http-fixture" },
+    { SAT_EMAIL_FIXTURE_URL: "http://127.0.0.1:9/emails" },
+  ])
+    denied("Partial or conflicting mail configuration", {
+      ...environment,
+      ...partial,
+    });
+  for (const override of [
+    {
+      url: "http://outside.example.test/api/auth/register",
+      host: "outside.example.test",
+    },
+    { host: "outside.example.test" },
+    { origin: "https://outside.example.test" },
+    { forwarded: "for=127.0.0.1" },
+    { forwardedHost: "outside.example.test" },
+    { forwardedProto: "https" },
+    { forwardedPort: "1" },
+    { forwardedFor: "192.0.2.10" },
+    { realIp: "192.0.2.10" },
+    { forwardedFor: "127.0.0.1, 192.0.2.10" },
+  ])
+    denied("Nonlocal or ambiguous routing", environment, "local-file-dev", {
+      ...context,
+      ...override,
+    });
+  const configuredProvider = resolveEmailConfiguration(
+    {
+      NODE_ENV: "production",
+      RESEND_API_KEY: "fixture-only-never-used",
+      SAT_RESET_EMAIL_FROM: "SAT Studio <mail@example.test>",
+      SAT_PUBLIC_BASE_URL: "https://mail.example.test",
+    },
+    "redis",
+  );
+  assert.equal(
+    configuredProvider.delivery,
+    "resend",
+    "A fully configured provider must keep the normal provider path.",
+  );
+  cases++;
+  console.log(
+    `PASS: ${cases} local-mail policy cases, including provider, production, hosted, storage and loopback guards.`,
+  );
+}
+
+async function run() {
+  const directory = await mkdtemp(join(tmpdir(), "sat-studio-local-auth-"));
+  await chmod(directory, 0o700);
+  let app, browser;
+  let appOutput = "";
+  const authBodies = [],
+    browserIssues = [],
+    observedRequestUrls = [];
+  const artifactDir = process.env.SAT_TEST_ARTIFACT_DIR;
+  try {
+    await copyProject(directory);
+    const reservation = createServer();
+    reservation.listen(0, "127.0.0.1");
+    await once(reservation, "listening");
+    const port = reservation.address().port;
+    await new Promise((done, reject) =>
+      reservation.close((error) => (error ? reject(error) : done())),
+    );
+    const base = `http://127.0.0.1:${port}`;
+    await checkPolicy(directory, base);
+    const environment = cleanEnvironment();
+    app = spawn(
+      process.execPath,
+      [
+        join(source, "node_modules/next/dist/bin/next"),
+        "dev",
+        "--hostname",
+        "127.0.0.1",
+        "--port",
+        String(port),
+      ],
+      {
+        cwd: directory,
+        env: environment,
+        detached: process.platform !== "win32",
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
+    for (const stream of [app.stdout, app.stderr])
+      stream.on("data", (chunk) => {
+        appOutput = (appOutput + chunk).slice(-60000);
+      });
+    const readyDeadline = Date.now() + 150000;
+    let ready = false;
+    while (Date.now() < readyDeadline) {
+      if (app.exitCode !== null)
+        throw Error("The isolated Next dev server exited before readiness.");
+      try {
+        const response = await fetch(base + "/api/auth/me", {
+          signal: AbortSignal.timeout(10000),
+        });
+        if (response.ok) {
+          ready = true;
+          break;
+        }
+      } catch {
+        /* Dev compilation and port startup are asynchronous. */
+      }
+      await delay(250);
+    }
+    assert.ok(ready, "The isolated Next dev server must become ready.");
+
+    const assertSafeBody = (text, description) => {
+      authBodies.push(text);
+      assert.ok(
+        !/https?:\/\/|#token=|"(?:token|verificationToken|resetToken|verificationUrl|resetUrl)"/i.test(
+          text,
+        ),
+        description + " must not expose a one-time token or private link.",
+      );
+      for (const secret of secrets)
+        assert.ok(
+          !text.includes(secret),
+          description + " must not expose a credential.",
+        );
+    };
+    const http = async (
+      path,
+      { method = "GET", body, status = 200, cookie = "", headers = {} } = {},
+    ) => {
+      const response = await fetch(base + path, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          "X-SAT-Request": "1",
+          Origin: base,
+          ...(cookie ? { Cookie: cookie } : {}),
+          ...headers,
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        signal: AbortSignal.timeout(45000),
+      });
+      const text = await response.text();
+      assertSafeBody(text, `${method} ${path}`);
+      const expected = Array.isArray(status) ? status : [status];
+      assert.ok(
+        expected.includes(response.status),
+        `${method} ${path} returned ${response.status}; expected ${expected.join(" or ")}.`,
+      );
+      assert.ok(
+        /no-store/i.test(response.headers.get("cache-control") ?? ""),
+        "Authentication responses must not be cached.",
+      );
+      const session = response.headers
+        .getSetCookie()
+        .find((value) => value.startsWith("sat_session_next="))
+        ?.split(";")[0];
+      if (session) secrets.add(session);
+      return { result: JSON.parse(text), session };
+    };
+    const mailDirectory = join(directory, ".sat-studio-local/mail");
+    const allMail = async () => {
+      let names;
+      try {
+        names = await readdir(mailDirectory);
+      } catch (error) {
+        if (error.code === "ENOENT") return [];
+        throw error;
+      }
+      return Promise.all(
+        names
+          .filter((name) => name.endsWith(".json"))
+          .map(async (name) => {
+            const path = join(mailDirectory, name);
+            if (process.platform !== "win32")
+              assert.equal(
+                (await stat(path)).mode & 0o077,
+                0,
+                "Mailbox files must be private to their owner.",
+              );
+            const message = JSON.parse(await readFile(path, "utf8"));
+            assert.equal(message.version, 1);
+            assert.equal(message.delivery, "local-outbox");
+            assert.ok(
+              message.to.endsWith("@example.test"),
+              "Only isolated test recipients may be used.",
+            );
+            assert.ok(
+              Date.parse(message.expiresAt) > Date.parse(message.createdAt),
+              "A local message must carry an explicit expiry.",
+            );
+            return message;
+          }),
+      );
+    };
+    const latestMail = async (email, purpose, excludedIds = []) => {
+      const matches = (await allMail()).filter(
+        (message) =>
+          message.to === email &&
+          message.purpose === purpose &&
+          !excludedIds.includes(message.id),
+      );
+      assert.ok(
+        matches.length > 0,
+        "The requested one-time message must exist in the private local mailbox.",
+      );
+      return matches.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    };
+    const privateLink = (message, entry) => {
+      const linkText = message.text.match(/https?:\/\/[^\s]+/)?.[0];
+      assert.ok(linkText, "Local mail must contain its actual one-time link.");
+      const link = new URL(linkText);
+      assert.equal(
+        link.origin,
+        base,
+        "Private local mail must point only to this isolated server.",
+      );
+      assert.equal(link.searchParams.get("entry"), entry);
+      assert.equal(
+        link.searchParams.get("token"),
+        null,
+        "One-time credentials must stay out of query strings.",
+      );
+      const token = new URLSearchParams(link.hash.slice(1)).get("token");
+      assert.ok(
+        /^[A-Za-z0-9_-]{40,100}$/.test(token ?? ""),
+        "The private fragment must contain a valid one-time token.",
+      );
+      secrets.add(token);
+      secrets.add(link.href);
+      return { href: link.href, token };
+    };
+    const sessionAbsent = (response) =>
+      assert.equal(
+        response.session,
+        undefined,
+        "Pending registration and verification must not establish a login session.",
+      );
+    const email = "local-auth-student@example.test";
+    const pendingEmail = "local-auth-pending@example.test";
+    const unknownEmail = "local-auth-unknown@example.test";
+    const guest = await http("/api/auth/me");
+    assert.equal(guest.result.user, null);
+    assert.equal(guest.result.storageProvider, "local-file-dev");
+    assert.equal(guest.result.emailDelivery, "local-outbox");
+    const registered = await http("/api/auth/register", {
+      method: "POST",
+      status: 202,
+      body: {
+        name: "Isolated Local Learner",
+        email,
+        password: oldPassword,
+        role: "student",
+      },
+    });
+    assert.equal(registered.result.verificationRequired, true);
+    assert.equal(registered.result.emailDelivery, "local-outbox");
+    assert.equal(registered.result.emailSent, false);
+    assert.equal(registered.result.emailSavedLocally, true);
+    sessionAbsent(registered);
+    const blocked = await http("/api/auth/login", {
+      method: "POST",
+      status: 403,
+      body: { email, password: oldPassword },
+    });
+    sessionAbsent(blocked);
+    assert.ok(
+      /verify/i.test(blocked.result.error),
+      "Pending account login must explain verification.",
+    );
+    assert.equal((await http("/api/auth/me")).result.user, null);
+    await http("/api/workspace", { status: 401 });
+    const verification = privateLink(
+      await latestMail(email, "verification"),
+      "verify",
+    );
+    if (process.platform !== "win32") {
+      for (const path of [join(directory, ".sat-studio-local"), mailDirectory])
+        assert.equal(
+          (await stat(path)).mode & 0o077,
+          0,
+          "Account and mailbox directories must be private.",
+        );
+    }
+    const cli = await capture(
+      process.execPath,
+      ["scripts/local-mail.mjs", "--email=" + email],
+      { cwd: directory, env: environment },
+    );
+    assert.equal(
+      cli.code,
+      0,
+      "The local mailbox CLI must successfully read the isolated mailbox.",
+    );
+    assert.ok(
+      /local/i.test(cli.stdout) &&
+        /no email (?:was |is )?sent|not (?:actually )?sent/i.test(cli.stdout),
+      "The CLI must describe local delivery without claiming that an email was sent.",
+    );
+    assert.ok(
+      cli.stdout.includes(verification.href),
+      "The private CLI must expose the usable fragment link.",
+    );
+    assert.ok(
+      cli.stdout.includes(email),
+      "The CLI must identify its requested test recipient.",
+    );
+    // CLI output intentionally contains the private link and is never printed.
+    sessionAbsent(
+      await http("/api/auth/verify-email", {
+        method: "POST",
+        body: { token: verification.token },
+      }),
+    );
+    await http("/api/auth/verify-email", {
+      method: "POST",
+      status: 400,
+      body: { token: verification.token },
+    });
+    const signedIn = await http("/api/auth/login", {
+      method: "POST",
+      body: { email, password: oldPassword },
+    });
+    assert.ok(signedIn.session, "A verified learner must be able to sign in.");
+    assert.equal(
+      (await http("/api/auth/me", { cookie: signedIn.session })).result.user
+        .email,
+      email,
+    );
+    console.log(
+      "PASS: pending registration, denied pre-verification access, private local mail/CLI, one-time verification and login.",
+    );
+
+    await http("/api/auth/register", {
+      method: "POST",
+      status: 202,
+      body: {
+        name: "Pending Local Learner",
+        email: pendingEmail,
+        password: oldPassword,
+        role: "student",
+      },
+    });
+    const beforeResend = (await allMail()).map((message) => message.id);
+    const resendPending = await http("/api/auth/resend-verification", {
+      method: "POST",
+      body: { email: pendingEmail },
+    });
+    const resentMail = await latestMail(
+      pendingEmail,
+      "verification",
+      beforeResend,
+    );
+    privateLink(resentMail, "verify");
+    const afterResendCount = (await allMail()).length;
+    const resendUnknown = await http("/api/auth/resend-verification", {
+      method: "POST",
+      body: { email: unknownEmail },
+    });
+    const resendVerified = await http("/api/auth/resend-verification", {
+      method: "POST",
+      body: { email },
+    });
+    assert.deepEqual(
+      resendPending.result,
+      resendUnknown.result,
+      "Resend responses must not reveal whether an account exists.",
+    );
+    assert.deepEqual(
+      resendPending.result,
+      resendVerified.result,
+      "Resend responses must not reveal whether an account is already verified.",
+    );
+    assert.equal(resendPending.result.emailDelivery, "local-outbox");
+    assert.equal(
+      (await allMail()).length,
+      afterResendCount,
+      "Unknown and already verified accounts must not create verification mail.",
+    );
+    const reset = await http("/api/auth/reset-request", {
+      method: "POST",
+      body: { email },
+    });
+    const recovery = privateLink(
+      await latestMail(email, "password-reset"),
+      "reset",
+    );
+    const beforeUnknownReset = (await allMail()).length;
+    const resetUnknown = await http("/api/auth/reset-request", {
+      method: "POST",
+      body: { email: unknownEmail },
+    });
+    assert.deepEqual(
+      reset.result,
+      resetUnknown.result,
+      "Password recovery responses must not reveal whether an account exists.",
+    );
+    assert.equal(reset.result.emailDelivery, "local-outbox");
+    assert.equal((await allMail()).length, beforeUnknownReset);
+    await http("/api/auth/reset-confirm", {
+      method: "POST",
+      body: { token: recovery.token, password: newPassword },
+    });
+    await http("/api/auth/reset-confirm", {
+      method: "POST",
+      status: 400,
+      body: { token: recovery.token, password: oldPassword },
+    });
+    assert.equal(
+      (await http("/api/auth/me", { cookie: signedIn.session })).result.user,
+      null,
+      "Changing a password must invalidate the pre-existing session.",
+    );
+    await http("/api/workspace", { status: 401, cookie: signedIn.session });
+    await http("/api/auth/login", {
+      method: "POST",
+      status: 401,
+      body: { email, password: oldPassword },
+    });
+    assert.ok(
+      (
+        await http("/api/auth/login", {
+          method: "POST",
+          body: { email, password: newPassword },
+        })
+      ).session,
+      "The new password must work after recovery.",
+    );
+    console.log(
+      "PASS: private resend without account enumeration, one-time password reset, session invalidation and changed credentials.",
+    );
+
+    const beforeGuards = (await allMail()).length;
+    for (const headers of [
+      { Host: "outside.example.test", Origin: "http://outside.example.test" },
+      { "X-Forwarded-Host": "outside.example.test" },
+    ]) {
+      assert.equal(
+        (await http("/api/auth/me", { headers })).result.emailDelivery,
+        "unavailable",
+        "A nonloopback or proxied request must not advertise a usable local mailbox.",
+      );
+    }
+    await http("/api/auth/register", {
+      // Next can reject the altered authority at its same-origin boundary
+      // before the local-mail policy is reached. Both paths must fail closed.
+      method: "POST",
+      status: [403, 503],
+      headers: {
+        Host: "outside.example.test",
+        Origin: "http://outside.example.test",
+      },
+      body: {
+        name: "Rejected Remote Learner",
+        email: "local-auth-blocked@example.test",
+        password: oldPassword,
+      },
+    });
+    await http("/api/auth/register", {
+      method: "POST",
+      status: 403,
+      headers: { Origin: "http://outside.example.test" },
+      body: {
+        name: "Rejected Origin Learner",
+        email: "local-auth-origin@example.test",
+        password: oldPassword,
+      },
+    });
+    assert.equal(
+      (await allMail()).length,
+      beforeGuards,
+      "Rejected routing must not write a local verification message.",
+    );
+    console.log(
+      "PASS: actual HTTP Host, forwarded-host and cross-origin guards leave local mail unchanged.",
+    );
+
+    let chromium;
+    try {
+      ({ chromium } = await import("playwright"));
+    } catch (error) {
+      if (
+        error.code !== "ERR_MODULE_NOT_FOUND" &&
+        error.code !== "MODULE_NOT_FOUND"
+      )
+        throw error;
+    }
+    if (chromium) {
+      try {
+        await access(chromium.executablePath());
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+        chromium = undefined;
+      }
+    }
+    if (!chromium) {
+      assert.ok(
+        !requireBrowser,
+        "Playwright and its existing Chromium are required for this invocation.",
+      );
+      console.log(
+        "SKIP: browser subcase; Playwright Chromium is not installed. No browser was downloaded.",
+      );
+    } else {
+      browser = await chromium.launch({ headless: true });
+      const contexts = [];
+      const responseChecks = [];
+      const openPage = async () => {
+        const context = await browser.newContext({
+          baseURL: base,
+          viewport: { width: 1365, height: 950 },
+        });
+        contexts.push(context);
+        await context.route("**/*", (route) => {
+          const url = new URL(route.request().url());
+          if (url.origin === base) return route.continue();
+          return route.abort(); // No external browser services are permitted.
+        });
+        const page = await context.newPage();
+        page.setDefaultTimeout(30000);
+        page.on("pageerror", (error) => browserIssues.push(safeError(error)));
+        page.on("request", (request) =>
+          observedRequestUrls.push(request.url()),
+        );
+        page.on("response", (response) => {
+          if (!new URL(response.url()).pathname.startsWith("/api/auth/"))
+            return;
+          responseChecks.push(
+            response
+              .text()
+              .then((text) => {
+                assertSafeBody(text, "Browser authentication response");
+              })
+              .catch((error) => {
+                browserIssues.push(safeError(error));
+              }),
+          );
+        });
+        return { page, context };
+      };
+      const snap = async (page, name) => {
+        if (!artifactDir) return;
+        await mkdir(artifactDir, { recursive: true });
+        await page.screenshot({
+          path: join(artifactDir, name + ".png"),
+          fullPage: true,
+        });
+      };
+      const { page, context } = await openPage();
+      const uiEmail = "local-auth-browser@example.test";
+      await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+      await page.goto("/?entry=register", {
+        waitUntil: "domcontentloaded",
+        timeout: 90000,
+      });
+      await page
+        .getByRole("heading", {
+          name: "Create your SAT Studio profile",
+          exact: true,
+        })
+        .waitFor();
+      const auth = page.locator(".platinum-auth");
+      const card = auth.locator(".auth-card");
+      const authViewport = page.viewportSize() ?? { width: 1280, height: 900 };
+      await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");
+      assert.equal(await auth.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(250, 250, 248)");
+      assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /linear-gradient/);
+      const checkOpenTimeline = async () => {
+        await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+        const geometry = await auth.evaluate(root => {
+          const header = root.querySelector(".platinum-auth-header");
+          const rail = root.querySelector(".platinum-auth-stepbar");
+          const timeline = rail?.querySelector(".platinum-step-timeline");
+          const line = timeline?.querySelector(".platinum-step-track");
+          const form = root.querySelector(".auth-card");
+          const nodes = Array.from(timeline?.querySelectorAll(".platinum-step-number") ?? []);
+          const buttons = Array.from(timeline?.querySelectorAll("li button") ?? []);
+          if (!header || !rail || !timeline || !line || !form || nodes.length < 2) return null;
+          const h=header.getBoundingClientRect(), r=rail.getBoundingClientRect(), t=timeline.getBoundingClientRect(), f=form.getBoundingClientRect(), l=line.getBoundingClientRect();
+          const first=nodes[0].getBoundingClientRect(), last=nodes[nodes.length-1].getBoundingClientRect();
+          const transparent = element => {
+            const style=getComputedStyle(element);
+            return style.backgroundImage==="none" && style.backgroundColor==="rgba(0, 0, 0, 0)" && parseFloat(style.borderTopWidth)===0;
+          };
+          return {
+            separate:rail.previousElementSibling===header && !form.contains(rail),
+            railWidth:r.width,
+            pageWidth:root.getBoundingClientRect().width,
+            upperGap:t.top-h.bottom,
+            lowerGap:f.top-t.bottom,
+            open:transparent(rail)&&getComputedStyle(rail).backdropFilter==="none"&&transparent(timeline)&&buttons.every(transparent),
+            sticky:getComputedStyle(rail).position==="sticky"&&getComputedStyle(rail).top==="0px",
+            aligned:Math.abs(l.left-(first.left+first.width/2))<=1.5 &&
+              Math.abs(l.right-(last.left+last.width/2))<=1.5 &&
+              nodes.every(node=>{const n=node.getBoundingClientRect();return Math.abs(l.top+l.height/2-(n.top+n.height/2))<=1.5;}),
+            count:nodes.length,
+            step:Number(rail.dataset.step),
+            fill:parseFloat(line.firstElementChild.style.width),
+          };
+        });
+        assert.ok(geometry?.separate,"Stepper must remain independent of the header and form.");
+        assert.ok(Math.abs(geometry.railWidth-geometry.pageWidth)<=1,"Stepper region must span the page.");
+        assert.ok(geometry.upperGap>=12&&geometry.lowerGap>=12,"Visible space above and below the timeline is required.");
+        assert.ok(geometry.open,"Design A must not use an enclosing panel or individual card backgrounds.");
+        assert.ok(geometry.sticky,"The open registration timeline must use sticky positioning.");
+        assert.ok(geometry.aligned,"The timeline must connect the centers of the first and last circles.");
+        assert.equal(geometry.fill,(geometry.step-1)/(geometry.count-1)*100,"Progress must reach the active node.");
+      };
+      const checkStickyTimeline = async () => {
+        const initial=await auth.evaluate(root=>{
+          const rail=root.querySelector(".platinum-auth-stepbar");
+          const start=rail.getBoundingClientRect().top+window.scrollY;
+          const max=document.documentElement.scrollHeight-window.innerHeight;
+          const target=Math.min(max,start+80);
+          window.scrollTo({top:target,behavior:"instant"});
+          return {start,target};
+        });
+        assert.ok(initial.target>=initial.start+1,"Test viewport must allow scrolling past the original timeline position.");
+        await page.waitForFunction(()=>Math.abs(document.querySelector(".platinum-auth-stepbar").getBoundingClientRect().top)<=1);
+        const pinned=auth.locator(".platinum-auth-stepbar");
+        await pinned.locator(".platinum-step-timeline").waitFor({state:"visible"});
+        assert.equal(await pinned.locator(".platinum-step-summary").count(),0,"No visible progress summary should be rendered.");
+        assert.ok(await pinned.evaluate(node=>{
+          const r=node.getBoundingClientRect();
+          const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+          return r.bottom<window.innerHeight&&!!hit&&node.contains(hit);
+        }),"Sticky progress must remain visible above the scrolling form.");
+        await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+      };
+      await checkOpenTimeline();
+      await page.setViewportSize({width:authViewport.width,height:Math.min(authViewport.height,480)});
+      await checkStickyTimeline();
+      await page.setViewportSize(authViewport);
+      await snap(page, "platinum-auth-signup-light");
+      await page.getByRole("button", { name: "Switch to dark mode" }).click();
+      await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
+      await page.reload({waitUntil:"domcontentloaded"});
+      await page.getByRole("heading", {name:"Create your SAT Studio profile",exact:true}).waitFor();
+      await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
+      assert.equal(await auth.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(16, 17, 18)");
+      await page.setViewportSize({width:320,height:720});
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2),"Signup must fit a narrow phone.");
+      await page.emulateMedia({reducedMotion:"reduce"});
+      assert.equal(await auth.locator(".public-ambient__wave--back").evaluate(node=>getComputedStyle(node).animationName),"none");
+      await page.emulateMedia({reducedMotion:"no-preference"});
+      await checkOpenTimeline();
+      await checkStickyTimeline();
+      await snap(page,"platinum-auth-signup-dark-mobile");
+      await page.setViewportSize(authViewport);
+      const stepbar=auth.getByRole("navigation",{name:"Account creation progress"});
+      assert.equal(await stepbar.evaluate(node=>node.previousElementSibling?.classList.contains("platinum-auth-header")),true);
+      assert.ok(await stepbar.evaluate(node=>Math.abs(node.getBoundingClientRect().width-node.parentElement.getBoundingClientRect().width)<=1),"Stepper must span the full page.");
+      for(const [role,profileLabel,guide] of [
+        ["Instructor","Your name","Prepare your teaching workspace."],
+        ["Parent","Your name","Connect with your learner."],
+        ["Learning center","Learning center name","Set up your learning center."],
+      ]){
+        const option=card.getByRole("button",{name:new RegExp("^"+role+"(?:\\s|$)")});
+        await option.click();
+        assert.equal(await option.getAttribute("aria-pressed"),"true");
+        assert.equal(await stepbar.locator("li").count(),4);
+        await checkOpenTimeline();
+        assert.equal(await stepbar.locator('li[data-state="upcoming"] button:disabled').count(),3);
+        await card.getByRole("button",{name:"Continue",exact:true}).click();
+        await card.getByLabel(profileLabel,{exact:true}).fill("Local Browser Learner");
+        await card.getByLabel("Email address",{exact:true}).fill(uiEmail);
+        await card.getByRole("button",{name:"Continue",exact:true}).click();
+        await card.getByRole("heading",{name:guide,exact:true}).waitFor();
+        assert.equal(await card.getByLabel("Target SAT score",{exact:true}).count(),0);
+        await card.getByRole("button",{name:"Continue",exact:true}).click();
+        await card.getByRole("heading",{name:guide,exact:true}).waitFor();
+        await card.getByRole("checkbox").check();
+        await card.getByRole("button",{name:"Continue",exact:true}).click();
+        await card.getByRole("heading",{name:"Secure your account.",exact:true}).waitFor();
+        await stepbar.getByRole("button",{name:"Return to step 1: Account type",exact:true}).click();
+        assert.equal(await card.locator(".platinum-registration-panel").getAttribute("data-direction"),"backward");
+      }
+      await card.getByRole("button",{name:/^Student(?:\s|$)/}).click();
+      assert.equal(await stepbar.locator("li").count(),5);
+      await checkOpenTimeline();
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      assert.match(await stepbar.locator("[aria-current=step]").innerText(),/Personal details/);
+      assert.equal(await stepbar.getByRole("status").textContent(),"Personal details");
+      await checkOpenTimeline();
+      await card.getByLabel("Your name",{exact:true}).fill("");
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      assert.equal(await stepbar.getAttribute("data-step"),"2");
+      await card.getByLabel("Your name",{exact:true}).fill("Local Browser Learner");
+      await card.getByLabel("Email address",{exact:true}).fill(uiEmail);
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      assert.equal(await card.locator(".platinum-registration-panel").getAttribute("data-direction"),"forward");
+      await card.getByLabel("Target SAT score",{exact:true}).fill("1350");
+      await card.getByRole("button",{name:"Previous",exact:true}).click();
+      assert.equal(await card.getByLabel("Your name",{exact:true}).inputValue(),"Local Browser Learner");
+      assert.equal(await card.getByLabel("Email address",{exact:true}).inputValue(),uiEmail);
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      assert.equal(await card.getByLabel("Target SAT score",{exact:true}).inputValue(),"1350");
+      await card.getByLabel("Planned SAT date (optional)",{exact:true}).fill("2090-03-10");
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      await card.getByRole("heading",{name:"Design your study routine.",exact:true}).waitFor();
+      await card.getByRole("button",{name:"45 min",exact:true}).click();
+      await card.getByRole("button",{name:"Sat",exact:true}).click();
+      await card.getByText("270 min / week",{exact:true}).waitFor();
+      await page.emulateMedia({reducedMotion:"reduce"});
+      assert.equal(await card.locator(".platinum-registration-panel").evaluate(node=>getComputedStyle(node).animationName),"none");
+      await page.emulateMedia({reducedMotion:"no-preference"});
+      await snap(page,"platinum-student-study-routine");
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      assert.equal(await stepbar.getAttribute("data-step"),"5");
+      assert.equal(await stepbar.getByRole("status").textContent(),"Account security");
+      await checkOpenTimeline();
+      await page.getByRole("button",{name:"Show password",exact:true}).click();
+      assert.equal(await page.locator("#auth-password").getAttribute("type"),"text");
+      await page.getByRole("button",{name:"Hide password",exact:true}).click();
+      assert.equal(await page.locator("#auth-password").getAttribute("type"),"password");
+      await page.locator("#auth-password").fill(oldPassword);
+      await page.getByLabel("Confirm password", { exact: true }).fill(oldPassword+"-mismatch");
+      await page.getByRole("button",{name:"Create account",exact:true}).click();
+      await card.getByRole("alert").filter({hasText:"Your passwords do not match."}).waitFor();
+      await page
+        .getByLabel("Confirm password", { exact: true })
+        .fill(oldPassword);
+      assert.equal(await card.locator('.platinum-auth-password-checks > [data-met="true"]').count(),2);
+      await page
+        .getByRole("button", { name: "Create account", exact: true })
+        .click();
+      await page
+        .getByRole("heading", {
+          name: "Verify your local account",
+          exact: true,
+        })
+        .waitFor();
+      const signupCopy = await page.locator("#auth-main").innerText();
+      assert.ok(
+        signupCopy.includes("saved to the local development mailbox"),
+        "Local signup must explain where its verification message was saved.",
+      );
+      assert.ok(
+        signupCopy.includes("npm run mail:local"),
+        "Local signup must provide the actual mailbox-reading command.",
+      );
+      assert.ok(
+        /no email was sent/i.test(signupCopy) &&
+          !/we sent a one-time/i.test(signupCopy),
+        "Local signup must not claim external email delivery.",
+      );
+      assert.ok(
+        !(await context.cookies()).some(
+          (cookie) => cookie.name === "sat_session_next",
+        ),
+        "Browser signup must remain signed out before verification.",
+      );
+      await snap(page, "local-auth-verification-mailbox");
+      const uiVerification = privateLink(
+        await latestMail(uiEmail, "verification"),
+        "verify",
+      );
+      await page.goto(uiVerification.href, { waitUntil: "domcontentloaded" });
+      await page
+        .getByRole("heading", { name: "Email verified", exact: true })
+        .waitFor();
+      assert.equal(
+        new URL(page.url()).hash,
+        "",
+        "Consumed verification fragments must leave the address bar.",
+      );
+      assert.equal(new URL(page.url()).searchParams.get("token"), null);
+      await http("/api/auth/verify-email", {
+        method: "POST",
+        status: 400,
+        body: { token: uiVerification.token },
+      });
+      await page
+        .getByRole("button", { name: "Continue to sign in", exact: true })
+        .click();
+      await page.getByLabel("Email address", { exact: true }).fill(uiEmail);
+      await page.locator("#auth-password").fill(oldPassword);
+      await page
+        .getByRole("button", { name: "Sign in", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "My Classrooms", exact: true })
+        .waitFor();
+      const uiSession = (await context.cookies()).find(
+        (cookie) => cookie.name === "sat_session_next",
+      );
+      assert.ok(
+        uiSession,
+        "Verified browser signup must support a real login.",
+      );
+      const oldUiCookie = uiSession.name + "=" + uiSession.value;
+      secrets.add(oldUiCookie);
+      const initializedWorkspace=(await http("/api/workspace",{cookie:oldUiCookie})).result.data;
+      assert.equal(initializedWorkspace.target,1350,"The chosen target must persist in the real workspace.");
+      assert.deepEqual(initializedWorkspace.studyPreferences,{weekdayMinutes:[0,45,45,45,45,45,45],targetDate:"2090-03-10"});
+      assert.deepEqual(initializedWorkspace.tests,[],"Signup must never fabricate a diagnostic or test history.");
+      const { page: recoveryPage } = await openPage();
+      await recoveryPage.goto("/?entry=login", {
+        waitUntil: "domcontentloaded",
+      });
+      await recoveryPage
+        .getByRole("button", { name: "Forgot password?", exact: true })
+        .click();
+      await recoveryPage
+        .getByLabel("Email address", { exact: true })
+        .fill(uiEmail);
+      await recoveryPage
+        .getByRole("button", { name: "Create recovery link", exact: true })
+        .click();
+      await recoveryPage
+        .getByRole("heading", {
+          name: "Check your local development mailbox",
+          exact: true,
+        })
+        .waitFor();
+      const resetCopy = await recoveryPage.locator("#auth-main").innerText();
+      assert.ok(
+        resetCopy.includes("npm run mail:local") &&
+          /local development mailbox/i.test(resetCopy),
+        "Local password recovery must describe the local mailbox and its CLI.",
+      );
+      assert.ok(
+        !/check your (?:email|inbox|spam)|we(?:'ve| have)? sent/i.test(
+          resetCopy,
+        ),
+        "Local recovery must not tell the developer to wait for external email.",
+      );
+      await snap(recoveryPage, "local-auth-password-mailbox");
+      const uiReset = privateLink(
+        await latestMail(uiEmail, "password-reset"),
+        "reset",
+      );
+      // Open the recovery link in a browser that already has an active session.
+      await recoveryPage.context().addCookies([uiSession]);
+      await recoveryPage.goto(uiReset.href, { waitUntil: "domcontentloaded" });
+      await recoveryPage
+        .getByRole("heading", { name: "Choose a new password", exact: true })
+        .waitFor();
+      assert.equal(
+        new URL(recoveryPage.url()).hash,
+        "",
+        "Reset fragments must leave the address bar before form submission.",
+      );
+      await recoveryPage
+        .getByLabel("New password", { exact: true })
+        .fill(newPassword);
+      await recoveryPage
+        .getByLabel("Confirm new password", { exact: true })
+        .fill(newPassword);
+      await recoveryPage
+        .getByRole("button", { name: "Set new password", exact: true })
+        .click();
+      await recoveryPage
+        .getByRole("heading", {
+          name: "Password reset successful",
+          exact: true,
+        })
+        .waitFor();
+      await http("/api/auth/reset-confirm", {
+        method: "POST",
+        status: 400,
+        body: { token: uiReset.token, password: oldPassword },
+      });
+      assert.equal(
+        (await http("/api/auth/me", { cookie: oldUiCookie })).result.user,
+        null,
+      );
+      await http("/api/auth/login", {
+        method: "POST",
+        status: 401,
+        body: { email: uiEmail, password: oldPassword },
+      });
+      await recoveryPage
+        .getByRole("button", { name: "Sign in with new password", exact: true })
+        .click();
+      await recoveryPage
+        .getByLabel("Email address", { exact: true })
+        .fill(uiEmail);
+      await recoveryPage.locator("#auth-password").fill(newPassword);
+      await recoveryPage
+        .getByRole("button", { name: "Sign in", exact: true })
+        .click();
+      await recoveryPage
+        .getByRole("button", { name: "My Classrooms", exact: true })
+        .waitFor();
+      // Restore the signed-in session through an outage and retry from the same URL.
+      await recoveryPage.route(
+        "**/api/auth/me",
+        (route) =>
+          route.fulfill({
+            status: 503,
+            json: { error: "Isolated workspace outage." },
+          }),
+        { times: 1 },
+      );
+      await recoveryPage.reload();
+      await recoveryPage
+        .getByRole("heading", { name: "Workspace temporarily unavailable" })
+        .waitFor();
+      assert.equal(await recoveryPage.locator(".role-layout").count(), 0);
+      await recoveryPage
+        .getByRole("button", { name: "Retry session check" })
+        .click();
+      await recoveryPage
+        .getByRole("button", { name: "Overview", exact: true })
+        .waitFor();
+      // A second session has saved newer progress since this clean tab loaded.
+      // Sign-out must not issue a stale workspace write or destroy that state.
+      const secondSession = await http("/api/auth/login", {
+        method: "POST",
+        body: { email: uiEmail, password: newPassword },
+      });
+      const latestWorkspace = (
+        await http("/api/workspace", { cookie: secondSession.session })
+      ).result;
+      const taskTitle = "Study task saved in another session";
+      await http("/api/workspace", {
+        method: "PUT",
+        cookie: secondSession.session,
+        body: {
+          expectedRevision: latestWorkspace.revision,
+          data: {
+            ...latestWorkspace.data,
+            tasks: [
+              {
+                id: "session-persistence-fixture",
+                title: taskTitle,
+                category: "General",
+                done: false,
+                createdAt: new Date().toISOString(),
+              },
+            ],
+          },
+        },
+      });
+      const signOutResponse = recoveryPage.waitForResponse(
+        (response) => new URL(response.url()).pathname === "/api/auth/logout",
+      );
+      await recoveryPage
+        .getByRole("button", { name: "Sign out", exact: true })
+        .click();
+      assert.equal((await signOutResponse).status(), 200);
+      await recoveryPage
+        .getByRole("heading", { name: "Welcome back", exact: true })
+        .waitFor();
+      await recoveryPage.goto("/?view=admin-users");
+      await recoveryPage
+        .getByRole("button", { name: "Sign in", exact: true })
+        .first()
+        .waitFor();
+      assert.equal(await recoveryPage.locator(".role-layout").count(), 0);
+      const latest = (
+        await http("/api/workspace", { cookie: secondSession.session })
+      ).result;
+      assert.ok(latest.data.tasks.some((task) => task.title === taskTitle));
+      await Promise.all(responseChecks);
+      assert.equal(
+        browserIssues.length,
+        0,
+        "The local browser flow must not emit runtime errors or leak auth credentials.",
+      );
+      for (const url of observedRequestUrls) {
+        assert.equal(
+          new URL(url).searchParams.get("token"),
+          null,
+          "Browser HTTP request paths must not expose one-time credentials.",
+        );
+        assert.equal(
+          new URL(url).hash,
+          "",
+          "Fragments must never be sent in HTTP request URLs.",
+        );
+      }
+      for (const context of contexts) await context.close();
+      await browser.close();
+      browser = undefined;
+      console.log(
+        "PASS: Chromium signup and reset show truthful local-mail instructions; fragment verification, login, reset and session invalidation succeed.",
+      );
+    }
+
+    const storageFiles = (
+      await readdir(join(directory, ".sat-studio-local"))
+    ).filter((name) => /^[a-f0-9]{64}\.json$/.test(name));
+    const stored = await Promise.all(
+      storageFiles.map((name) =>
+        readFile(join(directory, ".sat-studio-local", name), "utf8"),
+      ),
+    );
+    for (const secret of secrets) {
+      assert.ok(
+        authBodies.every((body) => !body.includes(secret)),
+        "No authentication response may contain a password or private one-time credential.",
+      );
+      assert.ok(
+        !appOutput.includes(secret),
+        "The development server must not log private credentials or links.",
+      );
+      assert.ok(
+        stored.every((record) => !record.includes(secret)),
+        "Account/token records must store hashes, not raw passwords or one-time links.",
+      );
+    }
+    console.log(
+      "PASS: private credentials remain outside HTTP responses, access URLs, server logs and account records; all data was disposable.",
+    );
+  } catch (error) {
+    // Never print raw assertions, CLI output, mail contents, tokens or URLs.
+    console.error("FAIL: " + safeError(error));
+    const diagnostic = appOutput
+      .split("\n")
+      .filter((line) => /error|failed|ready|compiled/i.test(line));
+    if (diagnostic.length)
+      console.error(
+        "Isolated server diagnostics: " +
+          safeError(diagnostic.slice(-8).join("\n")),
+      );
+    process.exitCode = 1;
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    if (app && app.exitCode === null) {
+      const closed = once(app, "close").catch(() => {});
+      try {
+        if (process.platform === "win32") app.kill("SIGTERM");
+        else process.kill(-app.pid, "SIGTERM");
+      } catch {
+        /* Already stopped. */
+      }
+      await Promise.race([closed, delay(5000)]);
+      if (app.exitCode === null && app.signalCode === null) {
+        try {
+          if (process.platform === "win32") app.kill("SIGKILL");
+          else process.kill(-app.pid, "SIGKILL");
+        } catch {
+          /* Already stopped. */
+        }
+        await Promise.race([closed, delay(2000)]);
+      }
+    }
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+await run();

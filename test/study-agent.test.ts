@@ -6,6 +6,7 @@ import {
   type AgentModelMessage, type AgentToolCall,
 } from "../lib/domain/study-agent.ts";
 import { emptyData } from "../lib/domain/workspace.ts";
+import { parseImport } from "../lib/domain/backups.ts";
 import type { Data, ReviewItem } from "../lib/domain/types.ts";
 
 const student = ():Data => ({
@@ -81,6 +82,25 @@ test("agent's real progress snapshot never sends freeform profile notes or inven
   const open=agentOpenTasks(data);
   assert.equal(open.tasks[0].title,"Review punctuation");
   assert.equal(open.openTaskCount,1);
+});
+
+test("agent uses the newest practice evidence and preserves diagnostic results through a workspace import", () => {
+  const data = student();
+  const base = data.practices[0];
+  const diagnostic = {
+    ...base, id: "diagnostic", kind: "diagnostic" as const, section: "all" as const,
+    date: "2026-12-05T10:00:00Z", category: "Mixed", correct: 2, total: 4,
+    categoryStats: { Algebra: { correct: 0, total: 2 }, "Craft & Structure": { correct: 2, total: 2 } },
+  };
+  data.practices = [diagnostic, ...Array.from({ length: 25 }, (_, index) => ({
+    ...base, id: `old-${index}`,
+    date: `2026-11-${String(index + 1).padStart(2, "0")}T08:00:00Z`,
+  }))];
+  const snapshot = agentProgressSnapshot(parseImport(data));
+  assert.deepEqual(snapshot.skillAccuracy.find(({ category }) => category === "Algebra"),
+    { category: "Algebra", correct: 0, total: 2, accuracy: 0 });
+  assert.deepEqual(snapshot.latestDiagnostic?.sections.map(({ section, correct, total }) =>
+    [section, correct, total]), [["rw", 2, 2], ["math", 0, 2]]);
 });
 
 test("agent mistakes tool reads only completed/reviewed wrong questions, never active exam answers",()=>{

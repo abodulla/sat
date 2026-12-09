@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { appendAdminAudit,makeAdminAuditEntry } from "@/lib/domain/admin-audit";
 import { indexAccountForAdmin } from "@/lib/server/account-directory";
-import {readStaffRequest,markStaffRequest} from "@/lib/server/staff-requests";
+import {accountStaffRequest} from "@/lib/server/staff-requests";
+import {canRequestStaffRole,decideStaffRequest,matchesReviewedStaffRequest,parseStaffRequestReview} from "@/lib/domain/staff-requests";
 import { loggedInAccount, kvGet, kvSet, hashToken } from "@/lib/cloud";
 import { kvCompareAndSet } from "@/lib/server/storage";
 import { publicAccount, resolvedAccountRole, type Account } from "@/lib/server/auth/accounts";
@@ -69,11 +70,23 @@ export async function POST(req:NextRequest) {
       return fail("Only SAT workspaces are currently available.",400);
     const requestedFinalRole=changingRole
       ? input.role as "student"|"instructor"|"admin" : originalRole;
+    const staffRequest=changingRole?await accountStaffRequest(target):null;
+    if(input.staffReview!==undefined){
+      const expected=parseStaffRequestReview(input.staffReview);
+      if(!expected||expected.role!==requestedFinalRole||!changingRole)
+        return fail("Refresh the queue and select the exact staff request.",428);
+      if(input.targetAccountId!==target.id||!canRequestStaffRole(originalRole,expected.role)||
+        !matchesReviewedStaffRequest(staffRequest,expected))
+        return fail("This staff request changed since review. Refresh the approval queue.",409);
+    }
     const next:Account={...target};
     if(input.name!==undefined)next.name=(input.name as string).trim();
     if(input.preferredExam!==undefined)next.preferredExam=parseExamTrack(input.preferredExam)!;
     if(changingRole && input.role!==originalRole)
       next.role=input.role==="instructor"?"instructor":"student";
+    const changedAt=new Date().toISOString();
+    if(staffRequest?.status==="pending"&&staffRequest.role===requestedFinalRole)
+      next.staffRequest=decideStaffRequest(staffRequest,"approved",changedAt,actor.id);
     // Every primary-admin promotion or revocation advances the account's
     // privilege generation. Any old or delayed grant then fails validation.
     const promote=changingRole && requestedFinalRole==="admin" && originalRole!=="admin";
@@ -84,7 +97,7 @@ export async function POST(req:NextRequest) {
     if(next.name!==target.name)changedFields.push("name");
     if(requestedFinalRole!==originalRole)changedFields.push("role");
     if(changedFields.length)next.adminAudit=appendAdminAudit(target.adminAudit,
-      makeAdminAuditEntry(randomUUID(),new Date().toISOString(),actor.id,
+      makeAdminAuditEntry(randomUUID(),changedAt,actor.id,
         originalRole,requestedFinalRole,changedFields));
     // Write the new grant FIRST, while it cannot yet authorize the account:
     // the account record still lacks the matching nonce. A failed account CAS
@@ -102,11 +115,6 @@ export async function POST(req:NextRequest) {
     // remain in storage but no longer matches the account's nonce. Avoid a
     // delayed delete that could erase a newer, independently approved grant.
     const role=await resolvedAccountRole(next);
-    const staffRequest=await readStaffRequest(next.id);
-    if(staffRequest?.status==="pending"&&staffRequest.role===role){
-      try{await markStaffRequest(next.id,"approved",actor.id);}
-      catch{console.warn("Role granted, but request history could not be updated.");}
-    }
     try {await indexAccountForAdmin(next);}catch{}
     return json({user:publicAccount(next,role),audit:next.adminAudit??[],canManageAdmins:primary});
   } catch {

@@ -12,7 +12,7 @@
 .joinPanel[hidden] { display: none !important; }
 .joinLayout { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 14px; align-items: start; }
 .joinForm, .joinInfo { display: grid; gap: 10px; min-width: 0; border-radius: 12px; padding: 14px; border: 1px solid var(--v2-border); background: var(--v2-subtle); }
-.joinForm .field { margin: 0; }
+.joinForm :global(.field) { margin: 0; }
 .joinForm input { font-variant-numeric: tabular-nums; letter-spacing: .08em; }
 .joinInfo ol { padding-left: 18px; margin: 0; display: grid; gap: 8px; color: var(--v2-muted); font-size: 12px; line-height: 1.5; }
 .joinInfo strong { color: var(--v2-foreground); }
@@ -73,3 +73,16 @@
 @media (max-width: 760px) { .joinLayout, .detail .detailOverview { grid-template-columns: minmax(0,1fr); } .actions { justify-content: flex-start; } }
 @media (max-width: 440px) { .sort { width: 100%; } .sort select { flex: 1; min-width: 0; } .roomCard { padding: 13px; } }
 @media (prefers-reduced-motion: reduce) { .joinPanel, .progress > span { animation: none; } }
+
+/* Use the student workspace's visual language inside an approved classroom. */
+.detail .detailHero { padding: clamp(16px, 2.5vw, 25px); background: var(--v2-surface); color: var(--v2-foreground); border: 1px solid var(--v2-border); border-radius: 16px; }
+.detail .detailHero::before, .detail .detailHero::after { display: none; }
+.detail .detailHero h2 { color: var(--v2-foreground); font: 800 clamp(25px, 3vw, 37px)/1.2 var(--studio-font, sans-serif); letter-spacing: -.04em; margin: 7px 0; }
+.detail .detailHero :global(.teaching-kicker) { color: var(--v2-muted); }
+.detail .detailHero > div > p { color: var(--v2-muted); max-width: 70ch; overflow-wrap: anywhere; }
+.detail .detailHero :global(.student-classroom-hero__teacher) { color: var(--v2-foreground); flex-wrap: wrap; }
+.detail .detailHero :global(.student-classroom-hero__teacher) > div :is(span,strong) { color: var(--v2-foreground); }
+.detail .detailHero :global(.student-classroom-hero__avatar) { background: var(--v2-selection); color: var(--v2-accent); }
+.detail .detailHero :global(.student-classroom-hero__verified) { background: var(--analytics-teal-bg); color: var(--analytics-teal); }
+.root .header :is(button,input):focus-visible { outline-color: var(--v2-accent); }
+.root .roomCard { grid-template-rows: auto auto auto; }

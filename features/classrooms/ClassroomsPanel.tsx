@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { ClassroomAttempt } from "./ClassroomAttempt";
 import { ClassroomDetail } from "./ClassroomDetail";
 import { ClassroomList } from "./ClassroomList";
+import { StudentClassroomList } from "./StudentClassroomList";
 import {
   useClassroomsController,
   type ClassroomsProps,
@@ -68,5 +69,6 @@ export function ClassroomsPanel(
         }
       />
     );
+  if (props.accountRole === "student") return <StudentClassroomList {...controller} />;
   return <ClassroomList {...controller} {...props} />;
 }

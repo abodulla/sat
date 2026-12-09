@@ -42,9 +42,9 @@ const TABS: readonly {id: Tab;label:string;icon: typeof BookOpen}[] = [
   {id:"progress",label:"My progress",icon:GraduationCap},
 ];
 
-function hasExpired(date: string | null): boolean {
+function hasExpired(date: string | null, now: number): boolean {
   const deadline = Date.parse(date ?? "");
-  return Number.isFinite(deadline) && Date.now() > deadline;
+  return Number.isFinite(deadline) && now > deadline;
 }
 function dueLabel(value:string|null):string {
   return value ? `Due ${fmtDate(value)}` : "No deadline";
@@ -62,9 +62,10 @@ export function StudentClassroomDetail({
   const [refreshing, setRefreshing] = useState(false);
   const submissions = useMemo(() =>
     new Map(room.submissions.map(item => [item.assignmentId, item])), [room.submissions]);
+  const now = Date.now();
   const completed = room.assignments.filter(item => submissions.has(item.id)).length;
   const open = room.assignments.filter(item =>
-    !submissions.has(item.id) && !hasExpired(item.dueAt));
+    !submissions.has(item.id) && !hasExpired(item.dueAt, now));
   const closed = room.assignments.length - completed - open.length;
   const percent = room.assignments.length ? Math.round(100 * completed / room.assignments.length) : 0;
   const next = [...open].sort((a,b) => {
@@ -76,7 +77,7 @@ export function StudentClassroomDetail({
   })[0];
   const filtered = room.assignments.filter(item=>{
     const submitted = submissions.has(item.id);
-    const expired = hasExpired(item.dueAt);
+    const expired = hasExpired(item.dueAt, now);
     if(status==="open" && (submitted || expired))return false;
     if(status==="submitted" && !submitted)return false;
     if(status==="closed" && (submitted || !expired))return false;
@@ -84,7 +85,7 @@ export function StudentClassroomDetail({
       .toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   }).sort((a,b) => {
     if (sort === "newest") return b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
-    const rank = (item:ActivitySummary) => submissions.has(item.id) ? 2 : hasExpired(item.dueAt) ? 1 : 0;
+    const rank = (item:ActivitySummary) => submissions.has(item.id) ? 2 : hasExpired(item.dueAt, now) ? 1 : 0;
     const deadline = (item:ActivitySummary) => {
       const time = Date.parse(item.dueAt ?? "");
       return Number.isFinite(time) ? time : Number.POSITIVE_INFINITY;
@@ -136,7 +137,7 @@ export function StudentClassroomDetail({
       <button type="button" className="btn secondary" disabled={busy || refreshing}
         onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/> {refreshing ? "Refreshing…" : "Refresh"}</button>
     </div>
-    <header className="student-classroom-hero room-masthead student-room-masthead"><div>
+    <header className={`student-classroom-hero room-masthead student-room-masthead ${styles.detailHero}`}><div>
       <span className="teaching-kicker"><GraduationCap size={16}/> Student classroom</span>
       <h2>{room.name}</h2>
       {room.description && <p>{room.description}</p>}
@@ -149,13 +150,6 @@ export function StudentClassroomDetail({
         <span className="student-classroom-hero__verified"><ShieldCheck size={15}/> Approved member</span>
       </div>
     </div></header>
-
-    <div className="class-summary" aria-label="Your classroom activity">
-      {[{label: "Ready to work on", value: open.length, Icon: ClipboardList},
-        {label: "Completed", value: completed, Icon: CheckCircle2},
-        {label: "Shared resources", value: (room.files ?? []).length, Icon: FileText}].map(({label, value, Icon}) =>
-          <div key={label}><span className="class-stat-icon"><Icon size={20}/></span><div><span>{label}</span><strong>{value}</strong></div></div>)}
-    </div>
 
     <div className={styles.detailOverview}>
       <section className={styles.detailCard} aria-label="Classroom submission progress">
@@ -204,7 +198,7 @@ export function StudentClassroomDetail({
           className={tab===item.id?"is-active":""}>
           <Icon size={17} aria-hidden="true"/>{item.label}
           {item.id==="assignments"&&open.length>0&&<small>{open.length}</small>}
-          {item.id==="updates"&&room.announcements.length>0&&<small>{room.announcements.length}</small>}
+          {item.id==="updates"&&(room.announcements?.length??0)>0&&<small>{room.announcements.length}</small>}
           {item.id==="resources"&&(room.files?.length??0)>0&&<small>{room.files!.length}</small>}
         </button>;
       })}
@@ -225,13 +219,13 @@ export function StudentClassroomDetail({
       <div className="student-classroom-filters" role="group" aria-label="Filter your assignments">
         {([["all","All"],["open","To do"],["submitted","Submitted"],["closed","Past deadline"]] as const)
           .map(([value,label])=><button key={value} type="button" aria-pressed={status===value}
-            className={status===value?"is-active":""} onClick={()=>setStatus(value)}>{label} · {value==="all"?room.assignments.length:value==="open"?open.length:value==="submitted"?completed:closed}</button>)}
+            className={status===value?"is-active":""} onClick={()=>setStatus(value)}>{label}<small aria-hidden="true"> · {value==="all"?room.assignments.length:value==="open"?open.length:value==="submitted"?completed:closed}</small></button>)}
       </div>
       <div className={styles.toolbar}><span className={styles.muted}>{filtered.length} of {room.assignments.length} activities</span><label className={styles.sort}>Sort by<select value={sort} onChange={event=>setSort(event.target.value as "deadline" | "newest")}><option value="deadline">To do & deadlines first</option><option value="newest">Newest published</option></select></label></div>
       {filtered.length ? <div className="student-classroom-assignment-grid">
         {filtered.map(activity=>{
           const submission=submissions.get(activity.id);
-          const expired=hasExpired(activity.dueAt);
+          const expired=hasExpired(activity.dueAt, now);
           return <article className="student-classroom-assignment" key={activity.id}
             id={"student-classroom-activity-"+activity.id}>
             <div className="student-classroom-assignment__head">

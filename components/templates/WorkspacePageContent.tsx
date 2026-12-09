@@ -17,6 +17,7 @@ import { AdminOperationsPage } from "@/features/admin/AdminOperationsPage";
 import { AdminBillingPanel } from "@/features/admin/AdminBillingPanel";
 import { BillingWorkspace } from "@/features/billing/BillingWorkspace";
 import { ClassroomWorkspacePage, type ClassroomScreen } from "@/features/classrooms/ClassroomWorkspacePage";
+import { StudentAssignmentsPage } from "@/features/classrooms/StudentAssignmentsPage";
 import { TeacherQuestionBankPage } from "@/features/classrooms/TeacherQuestionBankPage";
 import { IncomingConnections } from "@/features/connections/IncomingConnections";
 import { ParentWorkspace } from "@/features/parent/ParentWorkspace";
@@ -294,14 +295,16 @@ export function WorkspacePageContent({
 
       {/* STUDENT WORKSPACE */}
       {page === "student-assignments" && accountRole === "student" && (
-        <ClassroomWorkspacePage
-          screen="my-assignments"
-          selectedId={selectedId} onSelectRoom={onSelectRoom}
-          role="student"
+        mode === "cloud" && controller.accountId ? <StudentAssignmentsPage
+          key={controller.accountId}
+          accountId={controller.accountId}
           openClassroom={controller.openClassroom}
-          onToast={controller.showToast}
           onOpenClassroomList={() => navigate("classrooms")}
-        />
+          onOpenCalendar={() => navigate("calendar")}
+        /> : <div className="student-analytics">
+          <header className="analytics-header"><div><h2>My Assignments</h2><p>Find teacher-assigned SAT work and your private results.</p></div></header>
+          <section className="card analytics-card"><h3>Sign in to view your assignments</h3><p className="muted">Classroom work is available to approved students.</p><button type="button" className="btn primary" onClick={onSignIn}>Sign in</button></section>
+        </div>
       )}
       {page === "student-teachers" && accountRole === "student" && (
         <StudentTeachersView

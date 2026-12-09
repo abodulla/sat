@@ -375,6 +375,9 @@ export function WorkspacePageContent({
       )}
       {page === "bookmarks" && (
         <BookmarksPanel
+          cloudConflict={controller.cloudConflict}
+          onOpenPractice={() => navigate("practice")}
+          onOpenBank={() => navigate("question-bank")}
           onTutor={(id) => controller.openTutor("study", id)}
           data={data}
           onChange={controller.changeData}

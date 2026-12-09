@@ -137,8 +137,8 @@ export function StudentClassroomDetail({
       <button type="button" className="btn secondary" disabled={busy || refreshing}
         onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/> {refreshing ? "Refreshing…" : "Refresh"}</button>
     </div>
-    <header className={`student-classroom-hero room-masthead student-room-masthead ${styles.detailHero}`}><div>
-      <span className="teaching-kicker"><GraduationCap size={16}/> Student classroom</span>
+    <header className={styles.detailHero} data-student-classroom-header><div>
+      <span className={styles.detailEyebrow}><GraduationCap size={16} aria-hidden="true"/> Student classroom</span>
       <h2>{room.name}</h2>
       {room.description && <p>{room.description}</p>}
       {room.center && <p>Managed by {room.center.name}</p>}

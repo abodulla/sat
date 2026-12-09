@@ -490,7 +490,7 @@ test("demo uses 98 unique original questions, six numeric items per Math module 
   assert.equal(new Set(DEMO_SAT_FORM.questionSets.flat()).size,98);
   const originals=new Set([...choices,...numeric].filter(q=>q.rights==="original").map(q=>q.id));
   assert.ok(DEMO_SAT_FORM.questionSets.flat().every(id=>originals.has(id)));
-  const numbers=new Set(numeric.map(q=>q.id));
+  const numbers=new Set(numeric.map((q: { id: string })=>q.id));
   assert.deepEqual(DEMO_SAT_FORM.questionSets.map(set=>set.filter(id=>numbers.has(id)).length),[0,0,6,6]);
   const attempt=normalizePublishedSatAttempt({form:DEMO_SAT_FORM,moduleIndex:3});
   assert.equal(attempt?.form.demo,true);

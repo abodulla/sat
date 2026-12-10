@@ -176,6 +176,11 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     await page.waitForURL("/?view=plan");
     await drawer.waitFor({ state: "hidden" });
     await page.waitForFunction(() => document.activeElement?.id === "workspace-main-content");
+    // The compact AI topbar must keep the workspace control discoverable.
+    await switchStudentWorkspace(page, "ai");
+    assert.equal(await page.getByRole("button", { name: "Switch workspace", exact: true }).isVisible(), true,
+      "AI Workspace exposes switching at 360px");
+    await switchStudentWorkspace(page, "dynamic");
     await page.setViewportSize(viewports.desktop);
   }
 

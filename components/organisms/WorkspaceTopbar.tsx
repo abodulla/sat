@@ -125,6 +125,7 @@ export function WorkspaceTopbar({
             onClick={onSwitchWorkspace}
           >
             <PanelsTopLeft size={18} aria-hidden="true" />
+            <span className="workspace-experience-switch__label">Workspace</span>
           </button>
         )}
         <WorkspaceThemeToggle theme={theme} onToggle={onToggleTheme} />

@@ -303,3 +303,20 @@
   .role-layout .sidebar,
   .role-layout .dash-stat {transition:none;animation:none;}
 }
+
+/* The workspace picker is a primary student preference, including on phones.
+   Older compact-topbar rules hid all .hybrid-topbar-help actions at 920px. */
+.role-layout.role-student[data-workspace-variant="ai"] .workspace-experience-switch {
+  min-height: 40px;
+  white-space: nowrap;
+}
+@media (max-width: 920px) {
+  .role-layout.role-student[data-workspace-variant="ai"] .workspace-experience-switch {
+    display: inline-flex;
+    min-width: 40px;
+    justify-content: center;
+  }
+  .role-layout.role-student[data-workspace-variant="ai"] .workspace-experience-switch__label {
+    display: none;
+  }
+}

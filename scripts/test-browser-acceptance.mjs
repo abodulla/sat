@@ -6,7 +6,18 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
+
+async function waitForPageData(page, predicate, argument, message) {
+  const deadline=Date.now()+20_000;
+  // A Promise is truthy before it settles, so waitForFunction would finish after one request.
+  do {
+    if (await page.evaluate(predicate,argument)) return;
+    await delay(250);
+  } while (Date.now()<deadline);
+  throw Error(message);
+}
 
 async function verifyDiagnosticJourney(page) {
   const workspace = () => page.evaluate(async () => {
@@ -761,7 +772,7 @@ export async function runSatBrowserAcceptance({
 
     // Verify the persisted thread state before asserting its derived UI alert.
     // This separates a messaging-state failure from a notification-rendering delay.
-    const unreadPreviewReady = await student.waitForFunction(async (expectedRoomName) => {
+    await waitForPageData(student, async (expectedRoomName) => {
       const roomsResponse = await fetch("/api/classrooms", { cache: "no-store" });
       if (!roomsResponse.ok) return false;
       const roomsData = await roomsResponse.json();
@@ -774,8 +785,7 @@ export async function runSatBrowserAcceptance({
       if (!previewResponse.ok) return false;
       const preview = await previewResponse.json();
       return Number(preview.unreadCount ?? 0) > 0;
-    }, roomName, { timeout: 20000 });
-    assert.ok(unreadPreviewReady, "The follow-up instructor message must remain unread for the student.");
+    }, roomName, "The follow-up instructor message must remain unread for the student.");
     // An unread private message must create a durable, actionable notification.
     const personalGroup = student.getByRole("button", { name: "PERSONAL", exact: true });
     if (await personalGroup.getAttribute("aria-expanded") === "false")
@@ -910,7 +920,7 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("heading", { name: "Your answer review" }).waitFor();
     // Confirm a different browser session can recover the completed work.
     // A PUT response alone doesn't guarantee the correct revision was saved.
-    await student.waitForFunction(async quizTitle => {
+    await waitForPageData(student, async quizTitle => {
       const response = await fetch("/api/workspace", {
         cache: "no-store", headers: { "X-SAT-Request": "1" },
       });
@@ -918,7 +928,7 @@ export async function runSatBrowserAcceptance({
       const stored = await response.json();
       return stored.data?.practices?.some(item =>
         item.category === "Classroom · " + quizTitle);
-    }, quizTitle, { timeout: 20_000, polling: 500 });
+    }, quizTitle, "The completed quiz practice must be available from the saved workspace.");
 
     // Instructor dashboard opens the own gradebook without scanning room cards.
     await teacherNav.getByRole("button",{name:"Overview",exact:true}).click();
@@ -1241,7 +1251,7 @@ export async function runSatBrowserAcceptance({
     await mapToggle.click();
     assert.equal(await mapToggle.getAttribute("aria-expanded"),"false");
     await student.setViewportSize({width:1280,height:900});
-    await student.waitForFunction(async () => {
+    await waitForPageData(student, async () => {
       const response = await fetch("/api/workspace", {
         cache: "no-store", headers: { "X-SAT-Request": "1" },
       });
@@ -1249,7 +1259,7 @@ export async function runSatBrowserAcceptance({
       const stored = await response.json();
       return typeof stored.data?.activeExam?.id === "string" &&
         stored.data.activeExam.id.length > 0;
-    }, null, { timeout: 20_000, polling: 500 });
+    }, null, "The active exam must be available from the saved workspace.");
     const examOption = student.locator(".exam-question .academy-choices .option").first();
     await examOption.waitFor();
     assert.equal(await student.locator(".exam-session-journey,.exam-session-statusline,.exam-session-end-actions,.exam-save-status").count(),0,
@@ -1538,8 +1548,9 @@ export async function runSatBrowserAcceptance({
     // Keyboard-friendly text search and one-step reset remain usable.
     await notebook.getByRole("searchbox",{name:"Search question"})
       .fill("a question that is not in the completed history");
-    await notebook.getByRole("heading",{name:"No mistakes match your filters",exact:true}).waitFor();
-    await notebook.getByRole("button",{name:"Clear filters"}).click();
+    const filteredEmptyState=notebook.locator(".mastery-workspace__empty");
+    await filteredEmptyState.getByRole("heading",{name:"No mistakes match your filters",exact:true}).waitFor();
+    await filteredEmptyState.getByRole("button",{name:"Clear filters",exact:true}).click();
     await practiceQuestion.waitFor();
     await practiceQuestion.getByRole("button",{name:"Explain this mistake"}).click();
     assert.equal(await practiceQuestion.getByRole("button",{
@@ -1547,14 +1558,14 @@ export async function runSatBrowserAcceptance({
     }).getAttribute("aria-expanded"),"true");
     await practiceQuestion.getByRole("button",{name:"Hide explanation"}).click();
     await practiceQuestion.getByText(/Practice session/).waitFor();
-    await practiceQuestion.getByRole("button",{
+    await notebook.getByRole("button",{
       name:"Study lesson: Words in context",
     }).click();
     await restorePage.getByRole("heading",{name:"Words in context",exact:true}).waitFor();
     await restorePage.getByRole("button",{name:"Concept Library",exact:true}).waitFor();
     await restorePage.getByRole("heading",{name:"Worked example",exact:true}).waitFor();
     await restorePage.getByRole("button",{name:"Mistake-to-Mastery",exact:true}).click();
-    await practiceQuestion.getByRole("button",{
+    await notebook.getByRole("button",{
       name:/Investigate this completed mistake with AI/,
     }).click();
     await restorePage.getByText(
@@ -1639,8 +1650,8 @@ export async function runSatBrowserAcceptance({
     assert.match(liveExam,/^[a-f0-9-]{36}$/i);
     let interruptedTimedSubmit=0;
     let clientClockExpired=false;
-    await student.route(url=>url.pathname.startsWith("/api/exams/") &&
-      /^[a-f0-9-]{36}$/i.test(url.pathname.slice("/api/exams/".length)),async route=>{
+    const activeExamPath=`/api/exams/${liveExam}`;
+    await student.route(url=>url.pathname===activeExamPath,async route=>{
       const request=route.request();
       if(request.method()==="GET" && !clientClockExpired){
         // Test the actual browser timeout/retry path without expiring the
@@ -1670,25 +1681,17 @@ export async function runSatBrowserAcceptance({
     });
     // The client receives a zero-second timer and must submit without a
     // button press; the first POST is interrupted and then retried.
+    const confirmedTimedRetry=student.waitForResponse(response=>
+      new URL(response.url()).pathname===activeExamPath &&
+      response.request().method()==="POST" &&
+      response.request().postData()?.includes('"action":"submit"') && response.ok(),
+    );
+    await student.reload({waitUntil:"domcontentloaded"});
     await openDigitalSatExams(student);
-    // The server module advances only when the browser retry succeeds.
-    await student.waitForFunction(async()=>{
-      const response=await fetch("/api/workspace",{
-        cache:"no-store",headers:{"X-SAT-Request":"1"},
-      });
-      if(!response.ok)return false;
-      const exam=(await response.json()).data?.activeExam;
-      return exam?.moduleIndex===1;
-    },null,{timeout:30000,polling:500});
+    const timedRetryResponse=await confirmedTimedRetry;
     assert.equal(clientClockExpired,true,"The browser must receive an expired deadline.");
-    // A failure must not cause the timer to remain stuck at zero.
-    // The server independently advances an already-expired exam module.
-    // Under long-running browser suites, it can finish that transition
-    // before the intercepted browser POST is observed. Either route must
-    // reach the same server-confirmed next module, which was checked above.
-    // If a client submit was intercepted, it must be the first one only.
-    assert.ok(interruptedTimedSubmit===0||interruptedTimedSubmit===1,
-      "No more than one automatic submit may be interrupted.");
+    assert.equal(interruptedTimedSubmit,1,"The browser must retry after one interrupted automatic submission.");
+    assert.equal((await timedRetryResponse.json()).moduleIndex,1,"The server confirms that the retry advances to Reading and Writing module 2.");
     // Still inside the distraction-free exam. The general sidebar is hidden;
     // the exam runner advances in place after the server confirms the retry.
     await student.locator(".exam-active-header").waitFor();
@@ -1772,7 +1775,7 @@ export async function runSatBrowserAcceptance({
       }))};
     });
     const waitForActiveMathModule=async(expectedIndex)=>{
-      await student.waitForFunction(async expectedIndex=>{
+      await waitForPageData(student, async expectedIndex=>{
         const workspaceResponse=await fetch("/api/workspace",{
           cache:"no-store",headers:{"X-SAT-Request":"1"},
         });
@@ -1786,7 +1789,7 @@ export async function runSatBrowserAcceptance({
         const view=await response.json();
         return view.moduleIndex===expectedIndex&&view.module?.section==="math"&&
           view.module.questions.length===22;
-      },expectedIndex,{timeout:20000,polling:250});
+      },expectedIndex,`The saved SAT exam must advance to Math module ${expectedIndex-1}.`);
       return readActiveMathModule();
     };
     await waitForActiveMathModule(2);

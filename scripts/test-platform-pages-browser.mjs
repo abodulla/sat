@@ -298,7 +298,11 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await checkPlatinumSurfaces(page, "loader " + theme, true);
         await capture(page, "platinum-loader-" + theme);
         await page.emulateMedia({ reducedMotion: "reduce" });
-        assert.equal(await loader.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
+        await page.waitForFunction(() => {
+          const screen = document.querySelector(".public-landing[aria-busy=true]");
+          return matchMedia("(prefers-reduced-motion: reduce)").matches &&
+            screen?.getAnimations({ subtree: true }).length === 0;
+        });
       } finally {
         releaseSession();
         await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -342,8 +346,11 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     await page.getByRole("button", { name: "Resume background motion" }).click();
     assert.equal(await wave.evaluate(node => getComputedStyle(node).animationPlayState), "running");
     await page.emulateMedia({ reducedMotion: "reduce" });
-    assert.equal(await wave.evaluate(node => getComputedStyle(node).animationName), "none");
-    assert.equal(await page.locator(".public-motion-toggle").isVisible(), false);
+    await page.waitForFunction(() => {
+      const element = document.querySelector(".public-ambient__wave--back");
+      return element && getComputedStyle(element).animationName === "none";
+    });
+    await page.locator(".public-motion-toggle").waitFor({ state: "hidden" });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await toggle.click();
     await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");

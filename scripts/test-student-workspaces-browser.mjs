@@ -272,8 +272,19 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
       const combinations = [
         ["ai", "light"], ["ai", "dark"], ["dynamic", "light"], ["dynamic", "dark"],
       ];
+      const reportLabels = {
+        exams: "Full SAT Exams",
+        "exam-library": "Latest SAT Exams",
+        "exam-launch": "Exam setup",
+        "question-drill": "Question Bank drill",
+        methodology: "SAT Study Guide",
+        "sat-resources": "Official SAT Resources",
+        "adaptive-study-plan": "Adaptive Study Plan",
+        "add-test": "Log a score",
+        daily: "Daily Study Plan",
+      };
       const rows = [...new Set(results.map(check => check.page))].map(id => {
-        const label = destinations.find(([pageId]) => pageId === id)?.[1]
+        const label = reportLabels[id] ?? destinations.find(([pageId]) => pageId === id)?.[1]
           ?? id.replaceAll("-", " ");
         const summaries = combinations.map(([variant, theme]) => {
           const checks = results.filter(check =>

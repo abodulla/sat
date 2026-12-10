@@ -32,8 +32,6 @@ jobs:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev-compined-workspaces'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      SAT_TEST_ARTIFACT_DIR: ${{ runner.temp }}/sat-browser-artifacts
     permissions:
       contents: read
     steps:
@@ -51,11 +49,14 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
       # Exercise the no-credentials local setup as well as the provider fixture.
       - run: npm run test:local-auth -- --require-browser
+        env:
+          SAT_TEST_ARTIFACT_DIR: ${{ runner.temp }}/sat-browser-artifacts
       - run: npm run build
       - run: npm run verify:exam-bank-client
       - run: npm run test:integration
         env:
           SAT_BROWSER_TESTS: "1"
+          SAT_TEST_ARTIFACT_DIR: ${{ runner.temp }}/sat-browser-artifacts
       - name: Upload student workspace verification
         if: always()
         uses: actions/upload-artifact@v4

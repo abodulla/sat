@@ -282,6 +282,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     }
     // Hold the real session request to inspect the genuine full-page loader.
     const checkHomepage = async (theme) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
       let releaseSession;
       const sessionGate = new Promise(resolve => { releaseSession = resolve; });
       await page.route("**/api/auth/me", async route => {
@@ -295,14 +296,13 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await page.waitForFunction(expected => document.documentElement.dataset.publicTheme === expected, theme);
         assert.equal(await loader.evaluate(node => getComputedStyle(node).colorScheme), theme);
         assert.equal(await loader.getByText("SAT Studio", { exact: true }).count(), 1);
-        await checkPlatinumSurfaces(page, "loader " + theme, true);
-        await capture(page, "platinum-loader-" + theme);
-        await page.emulateMedia({ reducedMotion: "reduce" });
         await page.waitForFunction(() => {
           const screen = document.querySelector(".public-landing[aria-busy=true]");
           return matchMedia("(prefers-reduced-motion: reduce)").matches &&
             screen?.getAnimations({ subtree: true }).length === 0;
         });
+        await checkPlatinumSurfaces(page, "loader " + theme, true);
+        await capture(page, "platinum-loader-" + theme);
       } finally {
         releaseSession();
         await page.emulateMedia({ reducedMotion: "no-preference" });

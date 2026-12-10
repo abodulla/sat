@@ -3561,6 +3561,16 @@ try {
   assert.notEqual(teacherGrouping.get(roomByNamesake.id).instructorGroup, studentInstructorGroup);
   assert.equal(teacherGrouping.get(secondRoomByTeacher.id).instructorGroup, studentInstructorGroup);
 
+  const { data: workspaceBeforePromotion } = await request("/api/workspace", { user: "student" });
+  if (process.env.SAT_BROWSER_TESTS === "1") {
+    const { conceptProgress, vocabulary, ...originalRecords } = workspaceBeforePromotion;
+    assert.deepEqual(originalRecords, workspace);
+    assert.deepEqual(vocabulary, []);
+    assert.deepEqual(conceptProgress?.map(({ lessonId, attempts, bestScore }) =>
+      [lessonId, attempts, bestScore]), [["sat-probability", 1, 1]]);
+  } else {
+    assert.deepEqual(workspaceBeforePromotion, workspace);
+  }
   await request("/api/auth/activate-instructor", {
     method: "POST", user: "student",status:403,
     body: { instructorCode: "integration-instructor-invitation" },
@@ -3570,7 +3580,7 @@ try {
   });
   const upgraded = await request("/api/auth/me", { user: "student" });
   assert.equal(upgraded.user.role, "instructor");
-  assert.deepEqual(upgraded.data, workspace);
+  assert.deepEqual(upgraded.data, workspaceBeforePromotion);
   await request("/api/auth/logout", {
     method: "POST",
     user: "student",
@@ -3584,7 +3594,7 @@ try {
   });
   assert.deepEqual(
     (await request("/api/workspace", { user: "student" })).data,
-    workspace,
+    workspaceBeforePromotion,
   );
   console.log(
     "PASS: per-instructor workspaces, owner-only classrooms, pending approval/rejection, private files and size/type limits, assignments/grading, study data round-trip, tutor contexts, resumable mock modules, duplicate rejection, sessions and admin-approved instructor access (isolated Redis fixture).",

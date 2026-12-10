@@ -239,6 +239,27 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
             await main.getByRole("button", { name: /^Math / }).click();
             await main.getByRole("button", { name: /^Problem Solving & Data Analysis / }).click();
             await main.getByRole("timer", { name: "Question timer", exact: true }).waitFor();
+            // The student may switch presentation during a drill. The selected
+            // answer and active question must remain mounted in either design.
+            if (theme === "light") {
+              const drill = main.locator(".bank-drill");
+              const questionId = await drill.getAttribute("data-question-id");
+              assert.ok(questionId, "Question Bank provides an active question ID");
+              const firstAnswer = drill.locator(".bank-question__option").first();
+              await firstAnswer.click();
+              assert.equal(await firstAnswer.getAttribute("aria-pressed"), "true");
+              const alternative = variant === "ai" ? "dynamic" : "ai";
+              await switchStudentWorkspace(page, alternative);
+              assert.equal(await drill.getAttribute("data-question-id"), questionId,
+                "Switching workspace design preserves the active question");
+              assert.equal(await firstAnswer.getAttribute("aria-pressed"), "true",
+                "Switching workspace design preserves an unsubmitted answer");
+              await switchStudentWorkspace(page, variant);
+              assert.equal(await drill.getAttribute("data-question-id"), questionId,
+                "Switching back preserves the question");
+              assert.equal(await firstAnswer.getAttribute("aria-pressed"), "true",
+                "Switching back preserves the selected answer");
+            }
             await fitPage("question-drill", variant, theme);
           }
           if (id === "methodology") {

@@ -214,7 +214,7 @@
   background:transparent;
 }
 .platinum-auth-stepbar[data-count="4"] {--step-count:4;}
-.platinum-auth-stepbar[data-count="5"] {--step-count:5;}
+.platinum-auth-stepbar[data-count="6"] {--step-count:6;}
 /* Open timeline: no enclosing glass panel, card border or tile fills. */
 .platinum-step-timeline {position:relative;width:100%;background:transparent;}
 .platinum-auth-stepbar ol {
@@ -374,6 +374,7 @@
 .platinum-registration-viewport {overflow:hidden;min-width:0;padding:4px 4px 5px;margin-inline:-4px;}
 .platinum-registration-panel {min-height:clamp(285px,27vw,345px);min-width:0;animation:platinum-step-forward .46s cubic-bezier(.22,.8,.24,1) both;}
 .platinum-registration-panel[data-direction="backward"] {animation-name:platinum-step-backward;}
+.platinum-registration-panel[data-layout-choice] {min-height:0;}
 .platinum-registration-panel h2:focus {outline:none;}
 @keyframes platinum-step-forward {
   from {opacity:0;transform:translate3d(26px,0,0);}
@@ -453,9 +454,9 @@
 .platinum-auth-review {display:flex;align-items:flex-start;gap:9px;margin-top:14px;padding:12px;border:1px solid var(--auth-border);border-radius:10px;background:var(--platinum-inset);color:var(--auth-ink);font-size:12px;line-height:1.55;cursor:pointer;}
 .platinum-auth-review input {flex:none;width:17px;height:17px;margin:1px 0 0;accent-color:var(--studio-accent);}
 @media(max-width:460px) {
-  .platinum-auth-stepbar[data-count="5"] .platinum-step-label strong {font-size:9px;}
-  .platinum-auth-stepbar[data-count="5"] {--step-node-size:27px;}
-  .platinum-auth-stepbar[data-count="5"] .platinum-step-number svg {width:16px;height:16px;}
+  .platinum-auth-stepbar[data-count="6"] .platinum-step-label strong {font-size:9px;}
+  .platinum-auth-stepbar[data-count="6"] {--step-node-size:27px;}
+  .platinum-auth-stepbar[data-count="6"] .platinum-step-number svg {width:16px;height:16px;}
   .platinum-auth-stepbar button {padding-inline:3px;}
   .platinum-auth-duration {grid-template-columns:repeat(3,minmax(0,1fr));}
   .platinum-auth-days {gap:3px;}

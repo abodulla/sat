@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
+import { switchStudentWorkspace, visitStudentWorkspacePages } from "./test-student-workspaces-browser.mjs";
 
 const publicPaths = [
   "/",
@@ -186,6 +187,26 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
   };
 
   try {
+    if (cookies.student) {
+      const student = await open(sizes.desktop, cookies.student);
+      try {
+        await student.page.goto("/", { waitUntil: "domcontentloaded" });
+        await student.page.locator(".role-layout.role-student").waitFor();
+        await visitStudentWorkspacePages(student.page, {
+          artifactDir,
+          reopen: async verify => {
+            const fresh = await open(sizes.desktop, cookies.student);
+            try {
+              await verify(fresh.page);
+            } finally {
+              await fresh.context.close();
+            }
+          },
+        });
+      } finally {
+        await student.context.close();
+      }
+    }
     const { context, page } = await open(sizes.desktop);
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     for (const [device, viewport] of Object.entries({
@@ -458,6 +479,8 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       if (role === "student") {
         assert.equal(await sidebar.getByRole("button", { name: "Hide sidebar", exact: true }).count(), 0, "Student desktop navigation has no duplicate close control");
         await heading("Dashboard").waitFor();
+      } else {
+        assert.equal(await page.getByRole("button", { name: "Switch workspace", exact: true }).count(), 0);
       }
       await topbar.getByRole("button", { name: "Collapse navigation" }).click();
       await sidebar.waitFor({ state: "hidden" });
@@ -612,6 +635,16 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await drill.getByRole("button",{name:"Check answer",exact:true}).click();
         await drill.locator(".bank-drill__feedback[data-outcome='correct']").waitFor();
         assert.match(await drill.getByRole("status",{name:"Correct answer streak"}).innerText(),/1\s*streak/);
+        await switchStudentWorkspace(page, "dynamic");
+        await main.locator('[data-question-id="studio-math-038"]').waitFor();
+        assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");
+        assert.match(await drill.getByRole("status", { name: "Correct answer streak" }).innerText(), /1\s*streak/);
+        assert.equal(await drill.locator('[data-correct="true"]').count(), 1);
+        await checkWidth(page, "Dynamic question drill at 390px");
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await capture(page, "workspaces-question-drill-dynamic-mobile");
+        await switchStudentWorkspace(page, "ai");
+        await main.locator('[data-question-id="studio-math-038"]').waitFor();
         await drill.getByRole("button",{name:"Next question",exact:true}).click();
         await main.locator('[data-question-id="studio-math-055"]').waitFor();
         await drill.locator(".bank-question__option").nth(1).click();
@@ -643,11 +676,12 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         const questionTimer=questionCard.getByRole("timer",{name:"Question timer"});
         await questionTimer.getByText(/^00:0[1-9]$|^00:[1-5][0-9]$|^0[1-9]:[0-5][0-9]$/).waitFor();
         await questionCard.locator(".bank-question__option").nth(1).click();
-        await questionCard.getByRole("button",{name:"Check answer",exact:true}).click();
+        await questionCard.getByRole("button",{name:"Check answer",exact:true}).press("Enter");
         await questionCard.getByText(/Either tile can be square/).waitFor();
         assert.equal(await questionCard.locator('[data-correct="true"]').count(),1);
         const solution=questionCard.getByRole("region",{name:"Solution and explanation"});
         await solution.getByText(/^Answer [A-D]$/).waitFor();
+        await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Solution & Explanation");
         await questionCard.getByRole("button",{name:"Hide explanation",exact:true}).click();
         assert.equal(await questionCard.locator('[data-correct="true"]').count(),1,"Checked answer feedback stays visible.");
         assert.equal(await solution.count(),0);
@@ -716,7 +750,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await main.getByRole("heading", { name: "Your personalized 60-minute plan" }).waitFor();
         await main.getByRole("button", { name: "Add to checklist" }).first().waitFor();
         await openFromSearch("Score Progress");
-        await main.getByRole("button", { name: "Log a test", exact: true }).click();
+        await main.getByRole("button", { name: "Log a score", exact: true }).click();
         await main.getByLabel("Reading & Writing (200–800)", { exact: true }).waitFor();
       }
       if (role === "student") {

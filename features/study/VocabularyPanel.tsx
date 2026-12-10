@@ -50,6 +50,9 @@ export function VocabularyPanel({data,onChange,onToast}:Props){
   const [formError,setFormError]=useState("");
   const dialog=useRef<HTMLDialogElement>(null);
   const openFormButton=useRef<HTMLButtonElement>(null);
+  const flashcard=useRef<HTMLButtonElement>(null);
+  const roundHeading=useRef<HTMLHeadingElement>(null);
+  const focusReview=useRef(false);
   const cards=data.vocabulary??[];
   const today=todayVocabularyKey();
   const due=dueVocabularyCards(cards,today);
@@ -73,6 +76,12 @@ export function VocabularyPanel({data,onChange,onToast}:Props){
     if(formOpen&&!node.open)node.showModal();
     if(!formOpen&&node.open)node.close();
   },[formOpen]);
+
+  useEffect(()=>{
+    if(!focusReview.current)return;
+    focusReview.current=false;
+    (flashcard.current??roundHeading.current)?.focus();
+  },[active?.id,flipped,mode]);
 
   function resetRound(id:string|null=null){
     setRated([]);setActiveId(id);setFlippedId(null);
@@ -110,6 +119,7 @@ export function VocabularyPanel({data,onChange,onToast}:Props){
     onChange(previous=>({...previous,vocabulary:(previous.vocabulary??[]).map(item=>
       item.id===card.id?reviewVocabularyCard(item,rating,today):item)}));
     setRated(previous=>previous.some(item=>item.id===card.id)?previous:[...previous,{id:card.id,rating}]);
+    focusReview.current=true;
     setActiveId(next);setFlippedId(null);
     onToast(rating==="again"?"Card kept in today's review. Cloud sync pending.":"Next review scheduled. Cloud sync pending.");
   }
@@ -119,6 +129,7 @@ export function VocabularyPanel({data,onChange,onToast}:Props){
     setFlippedId(null);
   }
   function studyCard(card:VocabularyCard){
+    focusReview.current=true;
     setMode("review");resetRound(card.id);
   }
   function removeCard(card:VocabularyCard){
@@ -181,7 +192,7 @@ export function VocabularyPanel({data,onChange,onToast}:Props){
         <div><span><Clock3 size={14} aria-hidden="true"/>{active.dueOn<=today?"Due now":`Due ${dateLabel(active.dueOn)}`}</span>
           <button type="button" className="student-vocab__remove" aria-label={`Remove ${active.term}`} onClick={()=>removeCard(active)}><Trash2 size={17} aria-hidden="true"/></button></div>
       </div>
-      <button key={active.id} type="button" className="student-vocab__flashcard" data-side={flipped?"definition":"word"}
+      <button key={active.id} type="button" ref={flashcard} className="student-vocab__flashcard" data-side={flipped?"definition":"word"}
         onClick={()=>setFlippedId(flipped?null:active.id)}>
         <span className="student-vocab__card-side">{flipped?"DEFINITION":"WORD"}</span>
         {flipped?<div className="student-vocab__definition">
@@ -197,7 +208,7 @@ export function VocabularyPanel({data,onChange,onToast}:Props){
           {RATINGS.map(({id,label,detail})=><button type="button" key={id} className="student-vocab__rating" data-rating={id} aria-label={label}
             onClick={()=>grade(active,id)}><strong>{label}</strong><span>{detail}</span><small>Next: {nextInterval(active,id,today)}</small></button>)}
         </div>
-      </div>:<div className="student-vocab__reveal"><button type="button" className="btn primary" onClick={()=>setFlippedId(active.id)}>Reveal definition <RotateCcw size={17} aria-hidden="true"/></button></div>}
+      </div>:<div className="student-vocab__reveal"><button type="button" className="btn primary" onClick={()=>{focusReview.current=true;setFlippedId(active.id);}}>Reveal definition <RotateCcw size={17} aria-hidden="true"/></button></div>}
       <footer className="student-vocab__review-footer">
         <button type="button" className="btn ghost" disabled={pending.length<2} onClick={()=>move(-1)}><ChevronLeft size={17} aria-hidden="true"/> Previous</button>
         <span>{active.reviews===0?"New word":`${active.reviews} previous review${active.reviews===1?"":"s"}`}</span>
@@ -205,7 +216,7 @@ export function VocabularyPanel({data,onChange,onToast}:Props){
       </footer>
     </section>:mode==="review"&&rated.length>0?<section className="card student-vocab__empty student-vocab__round-complete" aria-label="Review round summary">
       <span className="student-vocab__empty-icon"><CheckCircle2 size={32} aria-hidden="true"/></span>
-      <h3>Review round complete</h3>
+      <h3 ref={roundHeading} tabIndex={-1}>Review round complete</h3>
       <div className="student-vocab__round-stats">
         <div><strong>{rated.length}</strong><span>Cards rated</span></div>
         <div><strong>{recalled}</strong><span>Rated hard, good or easy</span></div>

@@ -1,0 +1,45 @@
+.dialog {
+  width: min(42rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  overflow: auto;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border: 1px solid #c9d4df;
+  border-radius: 12px;
+  color: #172436;
+  background: #fff;
+  box-shadow: 0 16px 64px #09193242;
+}
+
+.dialog[data-dark="true"] {
+  border-color: #435369;
+  color: #edf4fc;
+  background: #172230;
+  color-scheme: dark;
+}
+
+.dialog::backdrop { background: #0b1627a8; }
+.dialog[open] { animation: enter 160ms ease-out; }
+.dialog h2 { margin: 0; font-size: 1.4rem; line-height: 1.25; }
+.dialog p { margin: .5rem 0 1rem; }
+.dialog :focus-visible { outline: 2px solid #2877c8; outline-offset: 3px; }
+.dialog[data-dark="true"] :focus-visible { outline-color: #84c4ff; }
+.dialog .error { color: #ae2739; }
+.dialog[data-dark="true"] .error { color: #ffadbb; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .5rem;
+  margin-top: 1.25rem;
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] { animation: none; }
+}

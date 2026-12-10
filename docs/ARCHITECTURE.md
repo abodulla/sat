@@ -15,7 +15,13 @@ The `dev-v2-dashboard` branch serves student, instructor, parent, learning cente
 - `features/academy/`: SAT tutoring, AI agent and mistake-to-mastery tools.
 - `features/study/`: concept library, schedule, bookmarks, goals and vocabulary.
 
-See [dashboard contracts](DASHBOARD-WORKSPACES.md) for role boundaries and data sources.
+### Student workspace experiences
+
+AI Workspace is the inherited student layout and the default for existing accounts. Dynamic Workspace has a separate navigation shell and page presentation, with a compact area rail, adaptive content layouts, and exam and break surfaces. Both use the same student destinations, controller, API routes, and academic components. The application swaps shell components around stable page content, so switching design does not reset a loaded question drill, classroom, or form.
+
+Registration records a student's selected experience. The authenticated switcher and Profile & Settings update the same account field through `/api/account/workspace-experience`. Requests bind to the account displayed by the browser. The server authenticates the session, checks student role, and conditionally writes the expected preference to the existing account record. This field lives outside academic revisions, exports, and restores. Existing account records resolve to the AI default automatically. The browser stores light and dark as a separate appearance preference.
+
+See [student workspace verification](STUDENT-WORKSPACE-VERIFICATION.md) for the rendered page matrix and screenshots. See [dashboard contracts](DASHBOARD-WORKSPACES.md) for role boundaries and data sources.
 
 ## Domain and backend
 

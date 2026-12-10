@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, ArrowRight, CalendarClock, CalendarDays, ChevronDown, Clock3, ListChecks, Plus, Trash2 } from "lucide-react";
 import { MATH_CATEGORIES, RW_CATEGORIES, type StudyTask } from "@/lib/core";
 import { spacedReviewSchedule } from "@/lib/domain/revision";
@@ -53,6 +53,8 @@ export function PlanView({
   const [taskDate, setTaskDate] = useState(today);
   const [taskMinutes, setTaskMinutes] = useState("20");
   const plannerRef = useRef<HTMLDivElement>(null);
+  const checklistHeading = useRef<HTMLHeadingElement>(null);
+  const focusChecklist = useRef(false);
   const calendar = useStudyCalendar({ data, onChange: changeData, onToast: showToast, onFocus: focusPractice });
   const preferences = studyPreferences(data);
   const locked = Boolean(cloudConflict);
@@ -89,6 +91,12 @@ export function PlanView({
     : id === "upcoming" ? upcomingTasks.length : id === "overdue" ? overdue.length
     : id === "unscheduled" ? unscheduled.length : id === "completed" ? data.tasks.filter(t => t.done).length : data.tasks.length;
 
+  useEffect(() => {
+    if (!focusChecklist.current) return;
+    focusChecklist.current = false;
+    checklistHeading.current?.focus();
+  }, [filter]);
+
   function selectDay(day: string) {
     setSelectedDay(day);
     setTaskDate(day);
@@ -121,7 +129,10 @@ export function PlanView({
       <div><h2>Study planner</h2><p>Organize your next seven days around your SAT goal, study time and classroom work.</p></div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn secondary" onClick={() => navigate("calendar")}><CalendarDays size={16} aria-hidden="true" /> Calendar</button>
-        <button type="button" className="btn primary" onClick={() => plannerRef.current?.scrollIntoView({ block: "start" })}><CalendarClock size={16} aria-hidden="true" /> Build study plan</button>
+        <button type="button" className="btn primary" onClick={() => {
+          plannerRef.current?.focus({ preventScroll: true });
+          plannerRef.current?.scrollIntoView({ block: "start" });
+        }}><CalendarClock size={16} aria-hidden="true" /> Build study plan</button>
       </div>
     </header>
 
@@ -172,7 +183,7 @@ export function PlanView({
       <section className="card analytics-card planner-checklist" aria-label="Study tasks">
         <div className="analytics-card-heading">
           <span className="analytics-icon"><ListChecks size={21} aria-hidden="true" /></span>
-          <div><h3>{filter === "day" ? selectedDay === today ? "Today's study tasks" : displayDate(selectedDay) : filters.find(item => item.id === filter)?.label}</h3>
+          <div><h3 ref={checklistHeading} tabIndex={-1}>{filter === "day" ? selectedDay === today ? "Today's study tasks" : displayDate(selectedDay) : filters.find(item => item.id === filter)?.label}</h3>
             <p>{visibleTasks.length} {visibleTasks.length === 1 ? "task" : "tasks"} · {visibleTasks.filter(t => t.done).length} complete</p></div>
         </div>
         <label className="analytics-source"><span>Show</span><span><select value={filter} onChange={event => setFilter(event.target.value as TaskFilter)} aria-label="Study task filter">
@@ -198,7 +209,8 @@ export function PlanView({
         {visibleTasks.length === 0 ? <div className="analytics-chart-empty" style={{ minHeight: 120 }}><ListChecks size={27} aria-hidden="true" /><p>{filter === "day" ? "Nothing scheduled for this day. Add a task or build a study plan." : "No tasks in this view."}</p></div> :
           <div style={{ display: "grid", gap: 8 }}>
             {visibleTasks.map(task => {
-              const assignment = task.generatedPlan?.kind === "assignment" && task.generatedPlan.roomId;
+              const assignment = task.generatedPlan?.kind === "assignment" ? task.generatedPlan : null;
+              const roomId = assignment?.roomId;
               const late = !task.done && Boolean(task.scheduledFor && task.scheduledFor < today);
               return <article key={task.id} className="analytics-topic" style={{ padding: 12, border: "1px solid var(--v2-border)", borderRadius: 11, background: "var(--v2-surface)" }}>
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
@@ -216,13 +228,13 @@ export function PlanView({
                     Move to date
                     <input type="date" aria-label={"Move " + task.title + " to date"} min="1900-01-01" max="2200-12-31" disabled={locked} value={task.scheduledFor ?? ""} onChange={event => calendar.rescheduleTask(task.id, event.target.value)} />
                   </label>
-                  <button type="button" className="btn ghost small" onClick={() => assignment && task.generatedPlan?.roomId
-                    ? openClassroom(task.generatedPlan.roomId, task.generatedPlan.assignmentId, "activities")
+                  <button type="button" className="btn ghost small" onClick={() => roomId
+                    ? openClassroom(roomId, assignment.assignmentId, "activities")
                     : focusPractice(task.category)}>
-                    {assignment ? "Open assignment" : "Practice topic"} <ArrowRight size={14} aria-hidden="true" />
+                    {roomId ? "Open assignment" : "Practice topic"} <ArrowRight size={14} aria-hidden="true" />
                   </button>
                 </div>}
-                {task.done && assignment && task.generatedPlan?.roomId && <button type="button" className="btn ghost small" onClick={() => openClassroom(task.generatedPlan!.roomId!, undefined, "activities")}>Open classroom activity <ArrowRight size={14} aria-hidden="true" /></button>}
+                {task.done && roomId && <button type="button" className="btn ghost small" onClick={() => openClassroom(roomId, assignment.assignmentId, "activities")}>Open classroom activity <ArrowRight size={14} aria-hidden="true" /></button>}
               </article>;
             })}
           </div>}
@@ -240,7 +252,13 @@ export function PlanView({
             </svg>
             <p className="analytics-note">{weekTasks.length ? (weekTasks.length - weekDone) + " scheduled tasks left" : "Schedule tasks to start tracking your week."}</p>
           </div>
-          <button type="button" className="btn secondary analytics-wide" onClick={() => { setFilter("unscheduled"); }}>Unscheduled tasks ({unscheduled.length}) <ArrowRight size={15} aria-hidden="true" /></button>
+          <button type="button" className="btn secondary analytics-wide" onClick={() => {
+            if (filter === "unscheduled") checklistHeading.current?.focus();
+            else {
+              focusChecklist.current = true;
+              setFilter("unscheduled");
+            }
+          }}>Unscheduled tasks ({unscheduled.length}) <ArrowRight size={15} aria-hidden="true" /></button>
         </section>
 
         <section className="card analytics-card student-planner-deadlines" aria-label="Classroom commitments">
@@ -258,7 +276,7 @@ export function PlanView({
       </aside>
     </div>
 
-    <div ref={plannerRef} style={{ scrollMarginTop: 90 }}>
+    <div ref={plannerRef} tabIndex={-1} role="group" aria-label="Plan setup" style={{ scrollMarginTop: 90 }}>
       <AdaptiveStudyPlanPanel
         data={data} coursework={coursework} cloudConflict={cloudConflict}
         evidenceLoading={examHistoryLoading} evidenceError={examHistoryError}

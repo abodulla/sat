@@ -61,7 +61,7 @@
   display:block;
 }
 /* Rich educational surfaces should read as one coherent product. */
-.role-layout.role-student:not([data-exam-session="active"]) .content>.section-head{
+.role-layout.role-student:not([data-exam-session="active"]) .content > .dynamic-page > .section-head{
   margin-bottom:22px;
 }
 .role-layout.role-student:not([data-exam-session="active"]) .content .section-head h2{

@@ -1,0 +1,1356 @@
+/* Shared feature controls stay mounted while Dynamic supplies its own page layouts. */
+.dynamic-page:not([data-dynamic-page]),
+.dynamic-page[data-dynamic-exam="true"] {
+  display: contents;
+}
+
+.role-layout.role-student[data-workspace-theme][data-workspace-variant="dynamic"]:not(
+    [data-exam-session="active"]
+  )
+  .dynamic-page[data-dynamic-page] {
+  --dynamic-space: clamp(12px, 1.55vw, 24px);
+  --dynamic-pad: clamp(12px, 2vw, 26px);
+  --student-gradient: var(--dynamic-accent);
+  --student-track: var(--dynamic-line);
+  color: var(--dynamic-ink);
+  min-width: 0;
+
+  & :is(.card, .dash-panel) {
+    border: 1px solid var(--dynamic-line);
+    border-radius: var(--dynamic-radius);
+    background: var(--dynamic-surface);
+    box-shadow: none;
+    color: var(--dynamic-ink);
+  }
+
+  & .btn:not(.icon) {
+    border-radius: 6px;
+  }
+  & .btn.primary {
+    color: var(--dynamic-canvas);
+    background: var(--dynamic-accent);
+    border-color: var(--dynamic-accent);
+    box-shadow: none;
+  }
+  & .btn.primary:not(:disabled):hover {
+    background: color-mix(
+      in srgb,
+      var(--dynamic-accent) 88%,
+      var(--dynamic-ink)
+    );
+  }
+  & .btn.secondary {
+    background: var(--dynamic-surface-raised);
+    color: var(--dynamic-ink);
+    border-color: var(--dynamic-line);
+  }
+  & :is(button, a, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--dynamic-focus);
+    outline-offset: 3px;
+  }
+  &
+    :is(
+      .analytics-header,
+      .role-operation-header,
+      .student-vocab__header,
+      .lesson-library__header,
+      .sat-guide__header,
+      .mastery-workspace__header,
+      .student-exam-catalog__header,
+      .practice-builder__header,
+      .bank-library__header
+    ) {
+    color: var(--dynamic-ink);
+    padding: 0 0 var(--dynamic-space);
+    border: 0;
+    border-bottom: 1px solid var(--dynamic-line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  &
+    :is(
+      .analytics-header,
+      .role-operation-header,
+      .student-vocab__header,
+      .lesson-library__header,
+      .sat-guide__header,
+      .mastery-workspace__header,
+      .student-exam-catalog__header,
+      .practice-builder__header,
+      .bank-library__header
+    )
+    h2 {
+    color: var(--dynamic-ink);
+    font-size: clamp(1.45rem, 2.2vw, 2rem);
+    font-weight: 710;
+    letter-spacing: -0.045em;
+    line-height: 1.16;
+  }
+  &
+    :is(
+      .analytics-header,
+      .role-operation-header,
+      .student-vocab__header,
+      .lesson-library__header,
+      .sat-guide__header,
+      .mastery-workspace__header,
+      .student-exam-catalog__header,
+      .practice-builder__header,
+      .bank-library__header
+    )
+    p {
+    color: var(--dynamic-muted);
+    max-width: 65ch;
+  }
+
+  &
+    :is(
+      .analytics-metrics,
+      .student-vocab__metrics,
+      .mastery-workspace__metrics
+    ) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    border: 1px solid var(--dynamic-line);
+    border-radius: var(--dynamic-radius);
+    background: var(--dynamic-surface);
+  }
+  &
+    :is(
+      .analytics-metrics,
+      .student-vocab__metrics,
+      .mastery-workspace__metrics
+    )
+    > article {
+    flex: 1 1 145px;
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  &
+    :is(
+      .analytics-metrics,
+      .student-vocab__metrics,
+      .mastery-workspace__metrics
+    )
+    > article
+    + article {
+    border-inline-start: 1px solid var(--dynamic-line);
+  }
+  &
+    :is(
+      .analytics-icon,
+      .student-vocab__metric-icon,
+      .mastery-workspace__metric-icon
+    ) {
+    color: var(--dynamic-accent);
+    background: var(--dynamic-accent-soft);
+    border-radius: 6px;
+  }
+  & :is(.analytics-segment, .student-classroom-filters) {
+    padding: 3px;
+    border-radius: 7px;
+    border: 1px solid var(--dynamic-line);
+    background: var(--dynamic-surface-raised);
+  }
+  &
+    :is(.analytics-segment, .student-classroom-filters)
+    button[aria-pressed="true"] {
+    border-radius: 4px;
+    color: var(--dynamic-accent);
+    background: var(--dynamic-accent-soft);
+    box-shadow: none;
+  }
+}
+
+/* Overview puts work in front of aggregate metrics and groups account progress to the side. */
+.dynamic-overview-header {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(7px, 1vw, 16px) 0 var(--dynamic-space);
+  margin-bottom: var(--dynamic-space);
+  border-bottom: 1px solid var(--dynamic-line);
+}
+.dynamic-overview-header time {
+  color: var(--dynamic-accent);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.dynamic-overview-header h2 {
+  font-size: clamp(1.7rem, 2.65vw, 2.4rem);
+  letter-spacing: -0.055em;
+  line-height: 1.15;
+  font-weight: 720;
+  margin: 5px 0;
+  color: var(--dynamic-ink);
+}
+.dynamic-overview-header p {
+  margin: 0;
+  color: var(--dynamic-muted);
+  overflow-wrap: anywhere;
+}
+.dynamic-overview-exam {
+  gap: 8px;
+}
+
+.role-layout.role-student[data-workspace-theme][data-workspace-variant="dynamic"]:not(
+    [data-exam-session="active"]
+  )
+  .dynamic-page[data-dynamic-page="dashboard"] {
+  & .hybrid-student-dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: flex-start;
+    gap: var(--dynamic-space);
+    max-width: none;
+  }
+  & .hybrid-student-dashboard > * {
+    min-width: 0;
+    grid-column: 1 / -1;
+  }
+  & .hybrid-student-dashboard > .hybrid-student-hero {
+    grid-row: 1;
+    grid-column: 1;
+    margin: 0;
+    padding: var(--dynamic-pad);
+    min-height: auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    justify-content: space-between;
+    color: var(--dynamic-ink);
+    background: var(--dynamic-surface);
+    border: 1px solid var(--dynamic-line);
+    border-inline-start: 4px solid var(--dynamic-accent);
+    border-radius: var(--dynamic-radius);
+    box-shadow: none;
+  }
+  & .hybrid-student-hero::before,
+  & .hybrid-student-hero::after {
+    display: none;
+  }
+  & .hybrid-student-hero h3 {
+    color: var(--dynamic-ink);
+    font-size: clamp(1.15rem, 1.65vw, 1.55rem);
+    font-weight: 710;
+    letter-spacing: -0.035em;
+  }
+  & .hybrid-student-hero p {
+    color: var(--dynamic-muted);
+  }
+  & .hybrid-student-hero .hybrid-white-btn {
+    background: var(--dynamic-accent);
+    border: 1px solid var(--dynamic-accent);
+    color: var(--dynamic-canvas);
+  }
+  & .hybrid-student-hero .hybrid-outline-btn {
+    background: var(--dynamic-surface-raised);
+    border: 1px solid var(--dynamic-line);
+    color: var(--dynamic-ink);
+  }
+  & .hybrid-student-hero__ring {
+    position: static;
+    inset: auto;
+    align-self: center;
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 91px;
+    height: 91px;
+    border: 0;
+    background: conic-gradient(
+      var(--dynamic-accent) var(--hybrid-week-progress),
+      var(--dynamic-line) 0
+    );
+    box-shadow: none;
+  }
+  & .hybrid-student-hero__ring > span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
+    background: var(--dynamic-surface);
+    color: var(--dynamic-ink);
+    border-radius: 50%;
+  }
+  & .hybrid-student-hero__ring strong {
+    color: var(--dynamic-ink);
+    font-size: 1.1rem;
+  }
+  & .hybrid-student-hero__ring small {
+    color: var(--dynamic-muted);
+    font-size: 0.6rem;
+  }
+  & .hybrid-student-dashboard > .student-score-card {
+    grid-row: 1;
+    grid-column: 2;
+    color: var(--dynamic-ink);
+    background: var(--dynamic-accent-soft);
+    border: 1px solid var(--dynamic-line);
+    border-radius: var(--dynamic-radius);
+    padding: var(--dynamic-pad);
+    margin: 0;
+    box-shadow: none;
+  }
+  &
+    .student-score-card
+    :is(
+      h3,
+      .student-score-card__number,
+      .student-score-card__target strong,
+      .student-score-card__link
+    ) {
+    color: var(--dynamic-ink);
+  }
+  & .student-score-card :is(p, .student-score-card__target small) {
+    color: var(--dynamic-muted);
+  }
+  & .student-score-card__target,
+  & .student-score-card__link {
+    background: transparent;
+  }
+  & .student-score-card__number {
+    font-size: clamp(1.55rem, 2.5vw, 2.5rem);
+  }
+  & .hybrid-student-dashboard > .hybrid-student-top-panels {
+    grid-row: 2;
+    grid-column: 1;
+    gap: var(--dynamic-space);
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+  }
+  & .hybrid-student-dashboard > .student-quick-actions {
+    grid-row: 2;
+    grid-column: 2;
+    margin: 0;
+  }
+  & .student-quick-actions__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  & .student-quick-actions__grid button {
+    display: grid;
+    grid-template-columns: 17px minmax(0, 1fr) 17px;
+    grid-template-rows: auto;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    border: 0;
+    border-bottom: 1px solid var(--dynamic-line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--dynamic-ink);
+    min-height: 46px;
+    padding: 6px 0;
+  }
+  & .student-quick-actions__grid button > svg:first-child {
+    grid-column: auto;
+  }
+  & .student-quick-actions__grid button:hover {
+    background: var(--dynamic-accent-soft);
+    transform: none;
+  }
+  & .student-quick-actions__grid button:last-child {
+    border-bottom: 0;
+  }
+  & .student-quick-actions__grid button > svg {
+    width: 17px;
+    height: 17px;
+    color: var(--dynamic-accent);
+  }
+  & .hybrid-student-dashboard > .student-overall-progress {
+    margin: 0;
+  }
+  & .student-overall-progress__body {
+    grid-template-columns: minmax(90px, 120px) minmax(0, 1fr);
+    justify-content: flex-start;
+  }
+  & .student-progress-ring {
+    background: conic-gradient(
+      var(--dynamic-accent) var(--student-task-progress),
+      var(--dynamic-line) 0
+    );
+    width: 100%;
+    max-width: 112px;
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
+/* Exam catalog is a register of sittings; the shared runner remains a dedicated surface. */
+.role-layout.role-student[data-workspace-theme][data-workspace-variant="dynamic"]:not(
+    [data-exam-session="active"]
+  )
+  .dynamic-page[data-dynamic-page="exams"] {
+  & .student-exam-catalog {
+    gap: var(--dynamic-space);
+  }
+  & .student-exam-options {
+    display: block;
+    overflow: hidden;
+    background: var(--dynamic-surface);
+    border: 1px solid var(--dynamic-line);
+    border-radius: var(--dynamic-radius);
+  }
+  & .student-exam-options > .student-exam-format-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "signal title launch" "signal detail launch" ". facts facts";
+    gap: 4px 18px;
+    border: 0;
+    border-bottom: 1px solid var(--dynamic-line);
+    border-radius: 0;
+    padding: var(--dynamic-pad);
+    min-height: 0;
+    background: transparent;
+  }
+  & .student-exam-options > .student-exam-format-card:last-child {
+    border-bottom: 0;
+  }
+  & .student-exam-format-card__header {
+    grid-area: signal;
+    align-self: start;
+    min-width: 0;
+  }
+  & .student-exam-format-card__header .student-exam-format-card__type {
+    display: none;
+  }
+  & .student-exam-format-card h3 {
+    grid-area: title;
+    margin: 0;
+    align-self: end;
+  }
+  & .student-exam-format-card p {
+    grid-area: detail;
+    margin: 0;
+  }
+  & .student-exam-format-card__icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    background: var(--dynamic-accent-soft);
+    color: var(--dynamic-accent);
+  }
+  & .student-exam-format-card__action {
+    grid-area: launch;
+    width: auto;
+    align-self: center;
+    margin: 0;
+  }
+  & .student-exam-format-card__facts {
+    grid-area: facts;
+    margin: 6px 0 0;
+    opacity: 0.94;
+  }
+  & .student-exam-history {
+    margin: 0;
+  }
+  & .student-exam-history__list {
+    gap: 0;
+  }
+  & .student-exam-history__list .exam-history-row {
+    border-radius: 0;
+    border-width: 0 0 1px;
+  }
+  & .latest-sat-library {
+    padding-top: var(--dynamic-pad);
+    border-top: 3px solid var(--dynamic-accent);
+  }
+  & .latest-sat-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  & .latest-sat-form-card {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    grid-template-areas: "icon title action" "icon metadata action" ". size action";
+    align-items: center;
+    gap: 4px 14px;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+  & .latest-sat-form-icon {
+    grid-area: icon;
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+  }
+  & .latest-sat-form-card h4 {
+    grid-area: title;
+    overflow-wrap: anywhere;
+  }
+  & .latest-sat-form-card p {
+    grid-area: metadata;
+    overflow-wrap: anywhere;
+  }
+  & .latest-sat-form-card small {
+    grid-area: size;
+  }
+  & .latest-sat-form-card .btn {
+    grid-area: action;
+    justify-self: end;
+  }
+  & .sat-form-dialog {
+    border-radius: var(--dynamic-radius);
+  }
+  & .sat-form-dialog::backdrop {
+    backdrop-filter: none;
+  }
+  & .exam-results-heading {
+    border-inline-start: 3px solid var(--dynamic-accent);
+    border-radius: var(--dynamic-radius);
+    background: var(--dynamic-surface-raised);
+    box-shadow: none;
+  }
+  & .exam-results-metrics {
+    gap: 0;
+    border: 1px solid var(--dynamic-line);
+    border-radius: var(--dynamic-radius);
+    background: var(--dynamic-surface);
+  }
+  & .exam-results-metric {
+    border: 0;
+    border-inline-start: 1px solid var(--dynamic-line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  & .exam-results-metric:first-child {
+    border-inline-start: 0;
+  }
+  & .exam-readiness {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+}
+
+/* Practice keeps settings in a workbench and the actual launch controls within reach. */
+.role-layout.role-student[data-workspace-theme][data-workspace-variant="dynamic"]:not(
+    [data-exam-session="active"]
+  )
+  .dynamic-page[data-dynamic-page="practice"] {
+  & .practice-builder__layout {
+    gap: var(--dynamic-space);
+  }
+  & .practice-builder__main {
+    background: var(--dynamic-surface);
+    border: 1px solid var(--dynamic-line);
+    border-radius: var(--dynamic-radius);
+    gap: 0;
+  }
+  & .practice-builder__main > .practice-builder__card {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  &
+    .practice-builder__main
+    > .practice-builder__card
+    + .practice-builder__card {
+    border-top: 1px solid var(--dynamic-line);
+  }
+  &
+    :is(
+      .practice-builder__subject,
+      .practice-builder__choice,
+      .practice-builder__summary-subject,
+      .practice-builder__summary-metrics > div
+    ) {
+    border-radius: 6px;
+    background: var(--dynamic-surface-raised);
+    box-shadow: none;
+  }
+  & :is(.practice-builder__subject, .practice-builder__choice).selected {
+    background: var(--dynamic-accent-soft);
+    border-color: var(--dynamic-accent);
+  }
+  & .practice-builder__summary {
+    border-top: 3px solid var(--dynamic-accent);
+  }
+  & .practice-builder__numeric > summary {
+    border-radius: var(--dynamic-radius);
+  }
+}
+
+/* Question bank keeps query controls and the selected drill visible together on wide screens. */
+.role-layout.role-student[data-workspace-theme][data-workspace-variant="dynamic"]:not(
+    [data-exam-session="active"]
+  )
+  .dynamic-page[data-dynamic-page="question-bank"] {
+  & .bank-library {
+    gap: var(--dynamic-space);
+  }
+  & .bank-library__subjects,
+  & .bank-library__domains {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border: 1px solid var(--dynamic-line);
+    border-radius: var(--dynamic-radius);
+    background: var(--dynamic-surface);
+    overflow: hidden;
+  }
+  & :is(.bank-library__subject, .bank-library__domain) {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    grid-template-areas: "icon title action" "icon description action";
+    align-items: center;
+    gap: 4px 14px;
+    min-height: 73px;
+    margin: 0;
+    padding: 12px var(--dynamic-pad);
+    border: 0;
+    border-bottom: 1px solid var(--dynamic-line);
+    border-radius: 0;
+    text-align: left;
+    background: var(--dynamic-surface);
+    box-shadow: none;
+    color: var(--dynamic-ink);
+  }
+  & :is(.bank-library__subject, .bank-library__domain)::before,
+  & :is(.bank-library__subject, .bank-library__domain)::after,
+  & :is(.bank-library__subject-art, .bank-library__domain-count) {
+    display: none;
+  }
+  & :is(.bank-library__subject, .bank-library__domain):last-child {
+    border-bottom: 0;
+  }
+  & :is(.bank-library__subject, .bank-library__domain):hover {
+    color: var(--dynamic-ink);
+    background: var(--dynamic-accent-soft);
+    transform: none;
+  }
+  & .bank-library__domain-top {
+    display: contents;
+  }
+  & :is(.bank-library__subject, .bank-library__domain) > strong {
+    grid-area: title;
+    font-size: 1rem;
+    color: var(--dynamic-ink);
+  }
+  & :is(.bank-library__subject-details, .bank-library__domain-description) {
+    grid-area: description;
+    color: var(--dynamic-muted);
+    font-size: 0.83rem;
+  }
+  & :is(.bank-library__subject-open, .bank-library__domain-open) {
+    grid-area: action;
+    color: var(--dynamic-accent);
+    background: transparent;
+    padding: 0;
+    border: 0;
+    margin: 0;
+  }
+  & .bank-library__subject-icon {
+    grid-area: icon;
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    color: var(--dynamic-accent);
+    background: var(--dynamic-accent-soft);
+  }
+  & .bank-library__subject-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  & .bank-library__stats {
+    gap: 0;
+  }
+  & .bank-library__stat:hover {
+    transform: none;
+  }
+  & .bank-drill .bank-question__option {
+    border-radius: 5px;
+  }
+  & .bank-drill .bank-question__passage {
+    border-radius: 0;
+    border-inline-start: 3px solid var(--dynamic-accent);
+  }
+  & .bank-drill__top {
+    background: var(--dynamic-surface-raised);
+  }
+}
+
+.role-layout.role-student[data-workspace-theme][data-workspace-variant="dynamic"]:not(
+    [data-exam-session="active"]
+  )
+  .dynamic-page {
+  /* Analytics keeps its filters and measures together. Score progress emphasizes the history. */
+  &[data-dynamic-page="insights"] {
+    & .analytics-controls[aria-label="Analytics filters"] {
+      position: sticky;
+      top: 66px;
+      z-index: 2;
+      padding: 9px 12px;
+      background: var(--dynamic-surface-raised);
+      border: 1px solid var(--dynamic-line);
+      border-radius: var(--dynamic-radius);
+    }
+    & .analytics-detail-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(215px, 0.42fr);
+      gap: var(--dynamic-space);
+    }
+    & .analytics-topics {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    & .analytics-topic {
+      border: 0;
+      border-bottom: 1px solid var(--dynamic-line);
+      border-radius: 0;
+      background: transparent;
+    }
+    & .analytics-topic:last-child {
+      border-bottom: 0;
+    }
+    & .analytics-score {
+      border-top: 3px solid var(--dynamic-accent);
+    }
+  }
+  &[data-dynamic-page="history"] {
+    & .analytics-chart-grid {
+      gap: 0;
+      border: 1px solid var(--dynamic-line);
+      border-radius: var(--dynamic-radius);
+      background: var(--dynamic-surface);
+    }
+    & .analytics-chart-grid > section {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    & [aria-label="SAT target progress"] {
+      border-inline-start: 1px solid var(--dynamic-line);
+      background: var(--dynamic-accent-soft);
+    }
+    & [aria-label="Score and activity history"] {
+      gap: 12px;
+    }
+    & .data-table th {
+      background: var(--dynamic-accent-soft);
+      color: var(--dynamic-ink);
+    }
+    & .data-table td {
+      border-color: var(--dynamic-line);
+    }
+  }
+  &[data-dynamic-page="add-test"] {
+    & .card {
+      border-top: 3px solid var(--dynamic-accent);
+      padding: var(--dynamic-pad);
+      margin-inline: auto;
+    }
+  }
+
+  /* Planning uses a shared weekly strip and an operational checklist next to commitments. */
+  &[data-dynamic-page="plan"] {
+    & .student-planner-grid {
+      gap: var(--dynamic-space);
+    }
+    & [aria-label="Next seven days"] .analytics-focus {
+      min-height: 94px !important;
+      border-radius: 0;
+      border-width: 0 0 2px;
+    }
+    & [aria-label="Next seven days"] .analytics-focus[aria-pressed="true"] {
+      color: var(--dynamic-accent);
+    }
+    & .planner-checklist article.analytics-topic {
+      border-radius: 0 !important;
+    }
+    & .student-adaptive-planner {
+      border-top: 3px solid var(--dynamic-accent);
+    }
+    & .workspace-disclosure {
+      background: var(--dynamic-surface-raised);
+    }
+  }
+  &[data-dynamic-page="calendar"] {
+    &
+      .student-calendar
+      .analytics-card:has([role="group"][aria-label="Calendar view"]) {
+      padding: 12px;
+    }
+    &
+      .student-calendar
+      :is(
+        [aria-label="Monthly study calendar"],
+        [aria-label="Weekly study calendar"]
+      ) {
+      border-radius: 6px 0 0 6px;
+    }
+    & #calendar-daily-agenda {
+      border-inline-start: 3px solid var(--dynamic-accent);
+    }
+    & .student-calendar button[data-today] {
+      border-radius: 2px;
+    }
+    & .student-calendar button[data-today="true"] {
+      border-color: var(--dynamic-accent);
+    }
+    & .student-calendar [data-kind] {
+      border-radius: 2px;
+    }
+  }
+  &[data-dynamic-page="daily"] {
+    & .card {
+      border-inline-start: 3px solid var(--dynamic-accent);
+      padding: var(--dynamic-pad);
+    }
+  }
+
+  /* Learning tools use reference rows and focused reading surfaces. */
+  &[data-dynamic-page="concepts"] {
+    & .lesson-library__progress {
+      background: var(--dynamic-accent-soft);
+      border-inline-start: 3px solid var(--dynamic-accent);
+    }
+    & .lesson-library__subjects {
+      gap: 0;
+      border-bottom: 1px solid var(--dynamic-line);
+    }
+    & .lesson-library__subject {
+      border: 0;
+      border-bottom: 3px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    & .lesson-library__subject[aria-pressed="true"] {
+      border-bottom-color: var(--dynamic-accent);
+      background: var(--dynamic-surface);
+    }
+    & .lesson-library__subject-selection {
+      border-radius: 3px;
+    }
+    & .lesson-library__units {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    & .lesson-library__unit {
+      padding: var(--dynamic-pad) 0;
+      border: 0;
+      border-top: 1px solid var(--dynamic-line);
+      border-radius: 0;
+      background: transparent;
+    }
+    & .lesson-library__unit ul {
+      gap: 0;
+    }
+    & .lesson-library__lesson {
+      border: 0;
+      border-bottom: 1px solid var(--dynamic-line);
+      border-radius: 0;
+      background: transparent;
+    }
+    & .lesson-library__lesson:hover {
+      background: var(--dynamic-accent-soft);
+      transform: none;
+    }
+    & .lesson-reader__header {
+      border-inline-start: 3px solid var(--dynamic-accent);
+    }
+    & .lesson-reader__section {
+      max-width: 77ch;
+    }
+    & .lesson-reader__aside {
+      position: sticky;
+      top: 80px;
+    }
+  }
+  &[data-dynamic-page="vocabulary"] {
+    & .student-vocab__metrics > .student-vocab__metric {
+      flex: 1 1 145px;
+      min-width: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    &
+      .student-vocab__metrics
+      > .student-vocab__metric
+      + .student-vocab__metric {
+      border-inline-start: 1px solid var(--dynamic-line);
+    }
+    & :is(.student-vocab__tabs, .student-vocab__filter-tabs) {
+      border-radius: 6px;
+    }
+    & .student-vocab__review {
+      max-width: 760px;
+      width: 100%;
+      margin-inline: auto;
+      border-top: 3px solid var(--dynamic-accent);
+      padding: var(--dynamic-pad);
+    }
+    & .student-vocab__flashcard {
+      background: var(--dynamic-accent-soft);
+      border-radius: var(--dynamic-radius);
+    }
+    & .student-vocab__collection {
+      max-width: 1040px;
+      width: 100%;
+      margin-inline: auto;
+    }
+  }
+  &[data-dynamic-page="methodology"] {
+    & .sat-guide__steps ol {
+      gap: 0;
+    }
+    & .sat-guide__step {
+      padding-block: 13px;
+      border: 0;
+      border-bottom: 1px solid var(--dynamic-line);
+      border-radius: 0;
+      background: transparent;
+    }
+    & .sat-guide__step:last-child {
+      border-bottom: 0;
+    }
+    & .sat-guide__step-number {
+      background: transparent;
+      border-inline-start: 2px solid var(--dynamic-accent);
+      border-radius: 0;
+      color: var(--dynamic-accent);
+    }
+    & .sat-guide__resources-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    & .sat-guide__resource {
+      border-width: 0 0 1px;
+      border-radius: 0;
+    }
+    & .sat-guide__structure {
+      border-top: 3px solid var(--dynamic-accent);
+    }
+  }
+  &[data-dynamic-page="bookmarks"] {
+    &
+      :is(
+        [aria-label="Saved question collection"],
+        [aria-label="Saved question review"]
+      ) {
+      padding: var(--dynamic-pad);
+    }
+    & [aria-label="Saved question collection"] button[aria-pressed] {
+      border-radius: 3px;
+    }
+    & [aria-label="Saved question review"] {
+      border-top: 3px solid var(--dynamic-accent);
+    }
+  }
+  &[data-dynamic-page="mistakes"] {
+    & .mastery-workspace__review {
+      gap: var(--dynamic-space);
+    }
+    & .mastery-question {
+      border-inline-start: 3px solid var(--dynamic-accent);
+    }
+    & .mastery-question__solution {
+      box-shadow: none;
+      border-inline-start: 2px solid var(--dynamic-accent);
+      border-radius: 0;
+    }
+    & :is(.mastery-workspace__reflection, .mastery-workspace__next) {
+      background: var(--dynamic-surface-raised);
+    }
+    & .mastery-topic {
+      border-radius: 4px;
+      box-shadow: none;
+    }
+  }
+
+  /* Coursework uses institutional rows, including when individual activities are opened. */
+  &[data-dynamic-page="classrooms"] {
+    & .hybrid-classroom-directory {
+      padding: var(--dynamic-pad);
+    }
+    &
+      .hybrid-classroom-directory:has(.hybrid-classroom-card)
+      > div:has(> .hybrid-classroom-card) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    & .hybrid-classroom-directory .hybrid-classroom-card {
+      border: 0;
+      border-top: 1px solid var(--dynamic-line);
+      border-radius: 0;
+      padding: 14px 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    & [data-student-classroom-header] {
+      border-inline-start: 3px solid var(--dynamic-accent);
+      border-radius: var(--dynamic-radius);
+      background: var(--dynamic-surface);
+    }
+    & .student-classroom-assignment-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    & .student-classroom-assignment {
+      border: 0;
+      border-bottom: 1px solid var(--dynamic-line);
+      border-radius: 0;
+      background: transparent;
+    }
+    & .student-classroom-assignment:last-child {
+      border-bottom: 0;
+    }
+  }
+  &[data-dynamic-page="student-assignments"] {
+    & [aria-label="Assigned coursework"] {
+      padding: var(--dynamic-pad);
+      border-top: 3px solid var(--dynamic-accent);
+    }
+    & [aria-label="Assignment results"] {
+      gap: 0;
+    }
+    & article[data-assignment-id] {
+      border: 0;
+      border-bottom: 1px solid var(--dynamic-line);
+      border-radius: 0;
+      background: transparent;
+    }
+    & article[data-assignment-id]:last-child {
+      border-bottom: 0;
+    }
+    & [aria-label="Next assignment"] {
+      border-inline-start: 3px solid var(--dynamic-accent);
+    }
+  }
+  &[data-dynamic-page="student-teachers"] {
+    & .role-operation-page {
+      max-width: 950px;
+      margin-inline: auto;
+    }
+    & .role-operation-page article.card {
+      border-inline-start: 3px solid var(--dynamic-accent);
+    }
+  }
+  &[data-dynamic-page="student-messages"] {
+    & .student-private-messages-layout {
+      gap: 0;
+      align-items: stretch;
+    }
+    & .student-private-messages-list {
+      background: var(--dynamic-surface-raised);
+      border-radius: 0;
+      border-inline-end: 1px solid var(--dynamic-line);
+    }
+    & .student-private-messages-thread {
+      border: 0;
+      border-radius: 0;
+      background: var(--dynamic-surface);
+    }
+  }
+  &[data-dynamic-page="student-notifications"] {
+    & .role-operation-page {
+      max-width: 830px;
+      margin-inline: auto;
+    }
+    & .role-operation-page article.card {
+      border-width: 0 0 1px;
+      border-radius: 0;
+      background: transparent;
+    }
+  }
+  &[data-dynamic-page="student-parent-access"] {
+    & .role-operation-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .consent-safety-intro {
+      border-inline-start: 3px solid var(--dynamic-accent);
+    }
+    & .consent-link-card {
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+
+  /* Conversation, approvals, and settings keep their existing account actions. */
+  &[data-dynamic-page="tutor"] {
+    & .tutor-chat {
+      max-width: 980px;
+      margin-inline: auto;
+      padding: var(--dynamic-pad);
+    }
+    & .tutor-conversation {
+      background: var(--dynamic-surface-raised);
+      border-radius: 0;
+    }
+    & .tutor-conversation .tutor-message {
+      border-radius: 6px;
+    }
+    & .tutor-composer {
+      border-top: 1px solid var(--dynamic-line);
+    }
+  }
+  &[data-dynamic-page="agent"] {
+    & .study-agent-panel {
+      max-width: 980px;
+      margin-inline: auto;
+      padding: var(--dynamic-pad);
+    }
+    & .study-agent-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    & .study-agent-action {
+      flex: 1 1 200px;
+      min-width: 0;
+      border-radius: 5px;
+    }
+    & .study-agent-output {
+      border-inline-start: 3px solid var(--dynamic-accent);
+    }
+    & .study-agent-approval {
+      border-radius: var(--dynamic-radius);
+    }
+  }
+  &[data-dynamic-page="settings"] {
+    & .student-settings {
+      max-width: 1000px;
+      margin-inline: auto;
+    }
+    & .student-settings-form {
+      gap: var(--dynamic-space);
+    }
+    & .student-profile-card {
+      padding: var(--dynamic-pad);
+    }
+    & .student-profile-goal {
+      background: var(--dynamic-accent-soft);
+    }
+    & .student-settings-account {
+      border-top: 3px solid var(--dynamic-accent);
+    }
+  }
+  &[data-dynamic-page="billing"] {
+    & > .cards-spaced {
+      max-width: 1020px;
+      margin-inline: auto;
+    }
+    & [aria-label="Saved checkout attempt"] {
+      border-inline-start: 3px solid var(--dynamic-accent);
+    }
+  }
+  &[data-dynamic-page="help"] {
+    & .help-center {
+      max-width: 960px;
+      margin-inline: auto;
+    }
+    & .help-center__header {
+      padding: 0 0 var(--dynamic-space);
+      border: 0;
+      border-bottom: 1px solid var(--dynamic-line);
+      border-radius: 0;
+      background: transparent;
+    }
+    & .help-center__topics {
+      border-inline-start: 3px solid var(--dynamic-accent);
+      padding-inline-start: 12px;
+    }
+    & .help-center details {
+      border-radius: 5px;
+    }
+  }
+}
+
+@media (min-width: 1140px) {
+  .role-layout.role-student[data-workspace-theme][data-workspace-variant="dynamic"]:not(
+      [data-exam-session="active"]
+    )
+    .dynamic-page {
+    &[data-dynamic-page="practice"] .practice-builder__aside {
+      position: sticky;
+      top: 78px;
+    }
+    &[data-dynamic-page="question-bank"]
+      .bank-library:has(.bank-library__filters) {
+      display: grid;
+      grid-template-columns: minmax(195px, 0.34fr) minmax(0, 1fr);
+      grid-template-rows: auto auto auto 1fr;
+      align-items: flex-start;
+      column-gap: var(--dynamic-space);
+      & :is(.bank-library__breadcrumbs, .bank-library__header) {
+        grid-column: 1 / -1;
+      }
+      & .bank-library__filters {
+        grid-column: 1;
+        grid-row: 3 / 5;
+        position: sticky;
+        top: 76px;
+        min-width: 0;
+      }
+      &
+        .bank-library__filters
+        :is(.bank-library__filter-top, .bank-library__filter-bottom) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      & .bank-library__filters .bank-library__reset {
+        justify-self: start;
+      }
+      &
+        :is(
+          .bank-library__results-header,
+          .bank-library__state,
+          .bank-drill,
+          .bank-drill-finished
+        ) {
+        grid-column: 2;
+        min-width: 0;
+      }
+    }
+  }
+}
+
+@media (max-width: 1060px) {
+  .role-layout.role-student[data-workspace-theme][data-workspace-variant="dynamic"]:not(
+      [data-exam-session="active"]
+    )
+    .dynamic-page {
+    &[data-dynamic-page="dashboard"] .hybrid-student-dashboard {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    &[data-dynamic-page="dashboard"]
+      .hybrid-student-dashboard
+      > :is(
+        .hybrid-student-hero,
+        .student-score-card,
+        .hybrid-student-top-panels,
+        .student-quick-actions
+      ) {
+      grid-column: auto;
+      grid-row: auto;
+    }
+    &[data-dynamic-page="insights"] .analytics-detail-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    &[data-dynamic-page="history"] [aria-label="SAT target progress"] {
+      border-inline-start: 0;
+      border-top: 1px solid var(--dynamic-line);
+    }
+    &[data-dynamic-page="concepts"] .lesson-reader__aside {
+      position: static;
+    }
+  }
+}
+
+@media (max-width: 650px) {
+  .role-layout.role-student[data-workspace-theme][data-workspace-variant="dynamic"]:not(
+      [data-exam-session="active"]
+    )
+    .dynamic-page {
+    &
+      :is(
+        .analytics-metrics,
+        .student-vocab__metrics,
+        .mastery-workspace__metrics
+      )
+      > :is(article, .student-vocab__metric) {
+      flex-basis: 50%;
+      padding: 10px;
+    }
+    &
+      :is(
+        .analytics-metrics,
+        .student-vocab__metrics,
+        .mastery-workspace__metrics
+      )
+      > :nth-child(odd) {
+      border-inline-start: 0;
+    }
+    &
+      :is(
+        .analytics-metrics,
+        .student-vocab__metrics,
+        .mastery-workspace__metrics
+      )
+      > :nth-child(n + 3) {
+      border-top: 1px solid var(--dynamic-line);
+    }
+    &[data-dynamic-page="dashboard"]
+      .hybrid-student-dashboard
+      > .hybrid-student-hero {
+      align-items: flex-start;
+    }
+    &[data-dynamic-page="dashboard"] .hybrid-student-hero__ring {
+      width: 66px;
+      height: 66px;
+    }
+    &[data-dynamic-page="dashboard"] .hybrid-student-hero__ring small {
+      font-size: 0.52rem;
+    }
+    &[data-dynamic-page="exams"]
+      .student-exam-options
+      > .student-exam-format-card {
+      grid-template-columns: 35px minmax(0, 1fr);
+      grid-template-areas: "signal title" ". detail" ". facts" ". launch";
+      gap: 8px 10px;
+    }
+    &[data-dynamic-page="exams"] .student-exam-format-card__action {
+      justify-self: start;
+      max-width: 100%;
+      white-space: normal;
+    }
+    &[data-dynamic-page="exams"] .student-exam-format-card__icon {
+      width: 34px;
+      height: 34px;
+    }
+    &[data-dynamic-page="exams"] .latest-sat-form-card {
+      padding: var(--dynamic-pad);
+      grid-template-columns: 38px minmax(0, 1fr);
+      grid-template-areas: "icon title" ". metadata" ". size" ". action";
+    }
+    &[data-dynamic-page="exams"] .latest-sat-form-card .btn {
+      justify-self: start;
+    }
+    &[data-dynamic-page="exams"] .exam-results-metric:nth-child(odd) {
+      border-inline-start: 0;
+    }
+    &[data-dynamic-page="exams"] .exam-results-metric:nth-child(n + 3) {
+      border-top: 1px solid var(--dynamic-line);
+    }
+    &[data-dynamic-page="question-bank"]
+      :is(.bank-library__subject, .bank-library__domain) {
+      grid-template-columns: 34px minmax(0, 1fr);
+      grid-template-areas: "icon title" "icon description" ". action";
+      gap: 4px 10px;
+    }
+    &[data-dynamic-page="question-bank"]
+      :is(.bank-library__subject-open, .bank-library__domain-open) {
+      font-size: 0.75rem;
+    }
+    &[data-dynamic-page="insights"]
+      .analytics-controls[aria-label="Analytics filters"] {
+      position: static;
+    }
+    &[data-dynamic-page="student-messages"] .student-private-messages-list {
+      border-inline-end: 0;
+      border-bottom: 1px solid var(--dynamic-line);
+    }
+  }
+}
+
+/* Preserve the point of focus during inline disclosures and eliminate decorative travel in reduced-motion mode. */
+@media (prefers-reduced-motion: reduce) {
+  .role-layout[data-workspace-variant="dynamic"]
+    [data-dynamic-page]
+    :is(.sat-chart-arc, .sat-chart-draw, .sat-chart-point, details, summary) {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

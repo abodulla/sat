@@ -7,7 +7,7 @@ import {
   hashToken,
 } from "./credentials";
 import {
-  publicAccount,
+  publicSessionAccount,
   ensureAccountRole,
   resolvedAccountRole,
   type Account,
@@ -25,6 +25,7 @@ import {
 import { submitStaffRequest } from "../staff-requests";
 import { persistRegistration } from "./registration";
 import { studentOnboardingWorkspace } from "../../domain/registration-onboarding";
+import { isWorkspaceExperience } from "../../domain/workspace-experience";
 import type { EmailRequestContext } from "./email-policy";
 
 export async function authenticate(
@@ -77,6 +78,9 @@ export async function authenticate(
     const initialWorkspace = input.studentOnboarding === undefined ? undefined : studentOnboardingWorkspace(input.studentOnboarding, name);
     if (input.studentOnboarding !== undefined && (role !== "student" || requestedAccessRole || !initialWorkspace))
       return reject("Invalid student study preferences for this account type.");
+    const experience = input.workspaceExperience;
+    if (experience !== undefined && (role !== "student" || requestedAccessRole || !isWorkspaceExperience(experience)))
+      return reject("Choose a valid workspace for a student account.");
     // Never create an account that cannot complete the required ownership check.
     const emailDelivery = assertEmailVerificationConfigured(context);
     const id = randomId();
@@ -88,6 +92,7 @@ export async function authenticate(
       passwordHash: await makePasswordHash(password),
       role,
       preferredExam,
+      ...(isWorkspaceExperience(experience) ? { workspaceExperience: experience } : {}),
       emailVerificationRequired: true,
       ...(requestedAccessRole ? { requestedAccessRole } : {}),
     };
@@ -174,7 +179,7 @@ export async function authenticate(
   const latest = await kvGet<Account>(`user:${upgraded.id}`);
   if (!latest || (latest.sessionVersion ?? 0) !== authenticatedVersion)
     return reject("Your password changed while signing in. Try again.", 401);
-  const user = publicAccount(latest, await resolvedAccountRole(latest));
+  const user = publicSessionAccount(latest, await resolvedAccountRole(latest));
   await establishSession(upgraded.id, authenticatedVersion);
   await recordPlatformActivity("sign-in").catch(() => {
     console.warn("Platform activity counter unavailable for sign-in.");

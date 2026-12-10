@@ -1,0 +1,304 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
+const viewports = {
+  desktop: { width: 1440, height: 900 },
+  laptop: { width: 1100, height: 768 },
+  tablet: { width: 820, height: 1024 },
+  mobile: { width: 360, height: 800 },
+};
+
+const destinations = [
+  ["dashboard", "Overview", "Your SAT Journey"],
+  ["exams", "SAT Exams", "SAT Exam Simulator"],
+  ["practice", "Practice", "Choose your next practice set"],
+  ["question-bank", "Question Bank", "Question Bank"],
+  ["concepts", "Lessons", "SAT Concept Library"],
+  ["vocabulary", "Vocabulary", "SAT Vocabulary"],
+  ["methodology", "SAT Resources", "SAT Study Guide"],
+  ["mistakes", "Mistake-to-Mastery", "Mistake-to-Mastery"],
+  ["insights", "Analytics", "Performance analytics"],
+  ["history", "Score Progress", /score progress/i],
+  ["plan", "Study Planner", /study planner/i],
+  ["calendar", "Calendar", /study calendar/i],
+  ["bookmarks", "Saved Questions", /saved questions/i],
+  ["classrooms", "My Classrooms", "My Classrooms"],
+  ["student-assignments", "Assignments", "My Assignments"],
+  ["student-teachers", "My Teachers", "My Teachers"],
+  ["student-messages", "Messages", "Instructor messages"],
+  ["tutor", "AI Study Tutor", "SAT Tutor"],
+  ["agent", "AI Study Agent", "AI Study Agent"],
+  ["student-notifications", "Notifications", "Notifications Center"],
+  ["student-parent-access", "Parent Connections", "Parent Connections"],
+  ["billing", "Plans & Billing", "Plans & billing"],
+  ["settings", "Profile & Settings", "Personal information"],
+  ["help", "Help & guides", "What do you need help with?"],
+  ["add-test", null, "Log your SAT result"],
+  ["daily", null, "Your personalized 60-minute plan"],
+];
+
+const exampleScreens = new Set([
+  "dashboard", "exams", "exam-library", "exam-launch", "practice", "question-bank",
+  "question-drill", "concepts", "vocabulary", "sat-resources", "insights", "history", "plan", "calendar",
+  "classrooms", "student-assignments", "settings",
+]);
+
+const shell = page => page.locator(".role-layout.role-student");
+const themeAttribute = "data-workspace-theme";
+const variantAttribute = "data-workspace-variant";
+const rootSelector = (name, value) => `.role-layout.role-student[${name}="${value}"]`;
+
+export async function switchStudentWorkspace(page, experience) {
+  const root = shell(page);
+  await root.waitFor();
+  if (await root.getAttribute(variantAttribute) === experience) return;
+  const currentView = new URL(page.url()).searchParams.get("view");
+  const currentTheme = await root.getAttribute(themeAttribute);
+  await page.getByRole("button", { name: "Switch workspace", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Switch workspace", exact: true });
+  const name = experience === "dynamic" ? "Dynamic Workspace" : "AI Workspace";
+  await dialog.getByText(name, { exact: true }).click();
+  assert.equal(await dialog.getByRole("radio", { name, exact: true }).isChecked(), true);
+  await dialog.getByRole("button", { name: "Apply workspace", exact: true }).click();
+  await page.locator(rootSelector(variantAttribute, experience)).waitFor();
+  await dialog.waitFor({ state: "hidden" });
+  await page.waitForFunction(() => document.activeElement?.id === "workspace-experience-switch");
+  assert.equal(new URL(page.url()).searchParams.get("view"), currentView, "Switching preserves the current view");
+  assert.equal(await root.getAttribute(themeAttribute), currentTheme, "Switching preserves the current appearance");
+}
+
+export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) {
+  const root = shell(page);
+  const main = page.locator("#workspace-main-content");
+  const results = [];
+  const issues = [];
+  let checkpoint;
+  let failure;
+  const observeError = error => issues.push(error.message);
+  page.on("pageerror", observeError);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  if (artifactDir) await mkdir(artifactDir, { recursive: true });
+
+  async function openPage(id, label) {
+    if (label) {
+      await page.keyboard.press("Control+k");
+      const palette = page.getByRole("dialog", { name: "Quick navigation", exact: true });
+      await palette.getByRole("searchbox").fill(label);
+      await palette.getByRole("button", { name: label, exact: true }).click();
+    } else {
+      const response = await page.goto("/?view=" + id, { waitUntil: "domcontentloaded" });
+      assert.equal(response?.status(), 200);
+    }
+    await page.locator(`.role-layout.role-student[data-page="${id}"]`).waitFor();
+    await page.waitForURL(url => (url.searchParams.get("view") ?? "dashboard") === id);
+  }
+
+  async function fitPage(id, variant, theme) {
+    for (const [device, viewport] of Object.entries(viewports)) {
+      await page.setViewportSize(viewport);
+      const dimensions = await main.evaluate(element => ({
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth,
+        main: element.clientWidth,
+        content: element.scrollWidth,
+      }));
+      const fits = dimensions.document <= dimensions.viewport + 2 &&
+        dimensions.content <= dimensions.main + 2;
+      if (id === "dashboard" && variant === "dynamic" && viewport.width <= 1060) {
+        const cards = await main.locator(".hybrid-student-dashboard > :is(.hybrid-student-hero, .student-score-card, .hybrid-student-top-panels, .student-quick-actions)")
+          .evaluateAll(nodes => nodes.map(node => {
+            const { left, top, bottom, width } = node.getBoundingClientRect();
+            return { left, top, bottom, width };
+          }));
+        assert.equal(cards.length, 4);
+        for (const [index, card] of cards.entries()) {
+          assert.ok(Math.abs(card.left - cards[0].left) <= 2 && Math.abs(card.width - cards[0].width) <= 2,
+            `Dynamic ${theme} ${device} overview panels share the same column`);
+          if (index > 0) assert.ok(card.top >= cards[index - 1].bottom - 2,
+            `Dynamic ${theme} ${device} overview panels do not overlap`);
+        }
+      }
+      const screenshot = artifactDir && exampleScreens.has(id) &&
+        (device === "desktop" || device === "mobile")
+        ? `workspaces-${id}-${variant}-${theme}-${device}.png`
+        : null;
+      if (screenshot) {
+        await page.evaluate(pageId => {
+          const drill = pageId === "question-drill" ? document.querySelector(".bank-drill") : null;
+          const top = drill ? drill.getBoundingClientRect().top + window.scrollY - 105 : 0;
+          window.scrollTo({ top, behavior: "instant" });
+        }, id);
+        await page.screenshot({
+          path: join(artifactDir, screenshot),
+          animations: "disabled",
+        });
+      }
+      results.push({ page: id, variant, theme, device, viewport, fits, dimensions, screenshot });
+    }
+  }
+
+  async function verifyDynamicNavigation() {
+    const sidebar = page.locator("#workspace-navigation");
+    const areas = sidebar.getByRole("tablist", { name: "Student areas" });
+    const study = areas.getByRole("tab", { name: "Study", exact: true });
+    const plan = areas.getByRole("tab", { name: "Plan", exact: true });
+    await study.click();
+    await study.press("ArrowRight");
+    assert.equal(await plan.getAttribute("aria-selected"), "true");
+    assert.ok(await plan.evaluate(element => element === document.activeElement));
+    await sidebar.getByRole("tabpanel", { name: "Plan", exact: true })
+      .getByRole("button", { name: "Calendar", exact: true }).click();
+    await page.waitForURL("/?view=calendar");
+    await page.setViewportSize(viewports.mobile);
+    const toggle = page.locator("#workspace-mobile-toggle");
+    await toggle.click();
+    const drawer = page.getByRole("dialog", { name: "Workspace navigation", exact: true });
+    const close = drawer.getByRole("button", { name: "Close menu", exact: true });
+    await close.waitFor();
+    assert.equal(await drawer.evaluate(element => getComputedStyle(element).animationName), "none");
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Close menu");
+    if (artifactDir) {
+      const theme = await root.getAttribute(themeAttribute);
+      await page.screenshot({ path: join(artifactDir, `workspaces-navigation-dynamic-${theme}-mobile.png`) });
+    }
+    await close.press("Shift+Tab");
+    const brand = drawer.getByRole("button", { name: "SAT Studio overview", exact: true });
+    assert.ok(await brand.evaluate(element => element === document.activeElement));
+    await brand.press("Shift+Tab");
+    assert.ok(await drawer.getByRole("button", { name: "Sign out", exact: true })
+      .evaluate(element => element === document.activeElement));
+    await page.keyboard.press("Escape");
+    await drawer.waitFor({ state: "hidden" });
+    await page.waitForFunction(() => document.activeElement?.id === "workspace-mobile-toggle");
+    await toggle.click();
+    await drawer.getByRole("button", { name: "Study Planner", exact: true }).click();
+    await page.waitForURL("/?view=plan");
+    await drawer.waitFor({ state: "hidden" });
+    await page.waitForFunction(() => document.activeElement?.id === "workspace-main-content");
+    await page.setViewportSize(viewports.desktop);
+  }
+
+  try {
+    assert.equal(await root.getAttribute(variantAttribute), "ai", "Existing students start in the AI Workspace");
+    for (const variant of ["ai", "dynamic"]) {
+      await page.setViewportSize(viewports.desktop);
+      await switchStudentWorkspace(page, variant);
+      if (variant === "dynamic") {
+        await verifyDynamicNavigation();
+        await reopen(async freshPage => {
+          await freshPage.goto("/?view=calendar", { waitUntil: "domcontentloaded" });
+          await freshPage.locator(rootSelector(variantAttribute, variant)).waitFor();
+          await freshPage.locator("#workspace-main-content").getByRole("heading", { name: /study calendar/i, exact: true }).waitFor();
+        });
+      }
+      for (const theme of ["light", "dark"]) {
+        if (await root.getAttribute(themeAttribute) !== theme) {
+          await page.getByRole("button", { name: `Switch to ${theme} mode`, exact: true }).click();
+        }
+        if (variant === "dynamic") {
+          const palette = await root.evaluate(element => {
+            const style = getComputedStyle(element);
+            return {
+              surface: style.getPropertyValue("--v2-surface").trim(),
+              dynamicSurface: style.getPropertyValue("--dynamic-surface-raised").trim(),
+              scheme: style.colorScheme,
+            };
+          });
+          assert.ok(palette.dynamicSurface);
+          assert.equal(palette.surface, palette.dynamicSurface, "Dynamic controls use their own surface token");
+          assert.equal(palette.scheme, theme, "Native controls use the Dynamic appearance setting");
+        }
+        for (const [id, label, heading] of destinations) {
+          checkpoint = { page: id, variant, theme };
+          await page.setViewportSize(viewports.desktop);
+          await openPage(id, label);
+          await page.locator(rootSelector(variantAttribute, variant)).waitFor();
+          assert.equal(await root.getAttribute(themeAttribute), theme);
+          const expectedHeading = variant === "dynamic" && id === "dashboard" ? "Study overview" : heading;
+          await main.getByRole("heading", { name: expectedHeading, exact: true }).first().waitFor();
+          await fitPage(id, variant, theme);
+          if (id === "exams") {
+            await page.setViewportSize(viewports.desktop);
+            await main.getByRole("button", { name: "Browse latest SAT exams", exact: true }).click();
+            await main.getByRole("region", { name: "Latest SAT Exams", exact: true }).waitFor();
+            await fitPage("exam-library", variant, theme);
+            await page.setViewportSize(viewports.desktop);
+            await main.getByRole("button", { name: "All exam categories", exact: true }).click();
+            await main.getByRole("button", { name: "Open practice tests", exact: true }).click();
+            await main.getByRole("button", { name: "Start 98-question practice", exact: true }).click();
+            await main.getByRole("heading", { name: "Before you begin", exact: true }).waitFor();
+            await fitPage("exam-launch", variant, theme);
+          }
+          if (id === "plan") {
+            await main.getByRole("heading", { name: "Adaptive study plan", exact: true }).waitFor();
+            await fitPage("adaptive-study-plan", variant, theme);
+          }
+          if (id === "question-bank") {
+            await page.setViewportSize(viewports.desktop);
+            await main.getByRole("button", { name: /^Math / }).click();
+            await main.getByRole("button", { name: /^Problem Solving & Data Analysis / }).click();
+            await main.getByRole("timer", { name: "Question timer", exact: true }).waitFor();
+            await fitPage("question-drill", variant, theme);
+          }
+          if (id === "methodology") {
+            await page.setViewportSize(viewports.desktop);
+            const guide = main.locator(".sat-guide");
+            await guide.getByRole("button", { name: "Official resources", exact: true }).click();
+            await guide.getByRole("link", { name: "Open Bluebook practice", exact: true }).waitFor();
+            await fitPage("sat-resources", variant, theme);
+          }
+        }
+      }
+    }
+
+    const layoutIssues = results.filter(result => !result.fits)
+      .map(result => ({
+        page: result.page, variant: result.variant, theme: result.theme,
+        device: result.device, dimensions: result.dimensions,
+      }));
+    assert.deepEqual(layoutIssues, [], "Student workspace pages fit each tested viewport");
+    assert.deepEqual(issues, [], "Both student workspaces render without uncaught browser exceptions");
+    await page.setViewportSize(viewports.desktop);
+    await switchStudentWorkspace(page, "ai");
+    console.log(`PASS: student workspace matrix recorded ${results.length} browser viewport checks across both designs and themes.`);
+  } catch (error) {
+    failure = { ...checkpoint, message: error.message };
+    if (artifactDir) await page.screenshot({ path: join(artifactDir, "workspaces-matrix-failure.png") }).catch(() => {});
+    throw error;
+  } finally {
+    page.off("pageerror", observeError);
+    if (artifactDir) {
+      const combinations = [
+        ["ai", "light"], ["ai", "dark"], ["dynamic", "light"], ["dynamic", "dark"],
+      ];
+      const rows = [...new Set(results.map(check => check.page))].map(id => {
+        const label = destinations.find(([pageId]) => pageId === id)?.[1]
+          ?? id.replaceAll("-", " ");
+        const summaries = combinations.map(([variant, theme]) => {
+          const checks = results.filter(check =>
+            check.page === id && check.variant === variant && check.theme === theme);
+          return checks.length ? `${checks.filter(check => check.fits).length}/${Object.keys(viewports).length}` : "—";
+        });
+        return `| ${label} | ${summaries.join(" | ")} |`;
+      });
+      const report = [
+        "# Student workspace layout checks",
+        "",
+        "Each cell counts passing viewport checks across desktop, laptop, tablet, and mobile. The JSON includes exact dimensions and screenshot filenames.",
+        "",
+        "| Page | AI Light | AI Dark | Dynamic Light | Dynamic Dark |",
+        "| --- | --- | --- | --- | --- |",
+        ...rows,
+        "",
+        failure ? "The run stopped early. See the failure details in the JSON." : "All recorded layout checks passed.",
+        "",
+      ].join("\n");
+      await Promise.all([
+        writeFile(join(artifactDir, "student-workspace-matrix.json"),
+          JSON.stringify({ checks: results, browserErrors: issues, failure }, null, 2) + "\n"),
+        writeFile(join(artifactDir, "student-workspace-matrix.md"), report),
+      ]);
+    }
+  }
+}

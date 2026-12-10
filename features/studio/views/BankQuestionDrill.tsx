@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ArrowRight, Bookmark, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, Eye, EyeOff, Flame, Lightbulb, ListChecks, X } from "lucide-react";
 import { request } from "@/lib/client/api";
 import type { PublicQuestion } from "@/lib/questions";
@@ -46,7 +46,10 @@ export function BankQuestionDrill({questions,total,hasMore,loading,onLoadMore,sa
   const activeClock=useRef<{id:string;started:number}|null>(null);
   const actionLock=useRef(false);
   const questionHeading=useRef<HTMLHeadingElement>(null);
+  const summaryHeading=useRef<HTMLHeadingElement>(null);
+  const solutionHeading=useRef<HTMLHeadingElement>(null);
   const focusOnMove=useRef(false);
+  const keyboardAnswerButton=useRef<HTMLButtonElement|null>(null);
   const q=questions[Math.min(index,questions.length-1)];
   const id=q?.id??"";
   const attempt=progress.attempts[id];
@@ -65,7 +68,10 @@ export function BankQuestionDrill({questions,total,hasMore,loading,onLoadMore,sa
     if(!id||locked||pending||moving||finished)return;
     const clock={id,started:performance.now()};
     activeClock.current=clock;
-    const tick=()=>setDisplayTime({id,seconds:Math.max(0,Math.floor(((elapsedMs.current[id]??0)+performance.now()-clock.started)/1000))});
+    const tick=()=>{
+      const seconds=elapsedFor(id);
+      setDisplayTime(previous=>previous.id===id&&previous.seconds===seconds?previous:{id,seconds});
+    };
     tick();
     const interval=window.setInterval(tick,250);
     return ()=>{
@@ -78,16 +84,30 @@ export function BankQuestionDrill({questions,total,hasMore,loading,onLoadMore,sa
   useEffect(()=>{
     setSolutionOpen(true);
     setError("");
-    if(focusOnMove.current){
-      focusOnMove.current=false;
-      questionHeading.current?.focus({preventScroll:true});
-      questionHeading.current?.closest("article")?.scrollIntoView({block:"nearest",behavior:"auto"});
-    }
   },[id]);
 
-  async function checkOrReveal(reveal:boolean){
+  useEffect(()=>{
+    if(focusOnMove.current){
+      focusOnMove.current=false;
+      const heading=finished?summaryHeading.current:questionHeading.current;
+      heading?.focus({preventScroll:true});
+      heading?.scrollIntoView({block:"nearest"});
+    }
+  },[id,finished]);
+
+  useEffect(()=>{
+    const button=keyboardAnswerButton.current;
+    if(pending||!button)return;
+    keyboardAnswerButton.current=null;
+    if(document.activeElement!==button&&document.activeElement!==document.body)return;
+    if(attempt)solutionHeading.current?.focus();
+    else button.focus();
+  },[attempt,pending]);
+
+  async function checkOrReveal(reveal:boolean,event:MouseEvent<HTMLButtonElement>){
     if(!q||locked||busy||actionLock.current||(!reveal&&selected===null))return;
     actionLock.current=true;
+    keyboardAnswerButton.current=event.detail===0?event.currentTarget:null;
     const seconds=elapsedFor(id);
     const answer=reveal?null:selected;
     setPending(true);
@@ -110,7 +130,7 @@ export function BankQuestionDrill({questions,total,hasMore,loading,onLoadMore,sa
       });
       setSolutionOpen(true);
     }catch{
-      setError("Couldn’t check this question. Your selection is still saved here. Please try again.");
+      setError(reveal?"Couldn’t reveal the answer. Please try again.":"Couldn’t check this question. Your selection is still saved here. Please try again.");
     }finally{
       actionLock.current=false;
       setPending(false);
@@ -131,6 +151,7 @@ export function BankQuestionDrill({questions,total,hasMore,loading,onLoadMore,sa
     if(busy||actionLock.current)return;
     if(atEnd){
       skipIfUnanswered();
+      focusOnMove.current=true;
       setFinished(true);
       return;
     }
@@ -182,14 +203,14 @@ export function BankQuestionDrill({questions,total,hasMore,loading,onLoadMore,sa
 
   if(finished)return <section className="card bank-drill-finished" aria-label="Question bank session summary">
     <span className="bank-drill-finished__icon"><CheckCircle2 size={30} aria-hidden="true"/></span>
-    <h3>Set complete</h3>
+    <h3 ref={summaryHeading} tabIndex={-1}>Set complete</h3>
     <div className="bank-drill-finished__stats">
       <div><strong>{progress.correct}/{progress.checked}</strong><span>Correct / checked</span></div>
       <div><strong>{progress.best}</strong><span>Best streak</span></div>
       <div><strong>{Object.keys(progress.attempts).length}/{total}</strong><span>Reviewed</span></div>
     </div>
-    <button type="button" className="btn secondary" onClick={()=>{setFinished(false);}}>Review questions <ArrowRight size={16} aria-hidden="true"/></button>
-    <p>These results are for this browsing session only.</p>
+    <button type="button" className="btn secondary" onClick={()=>{focusOnMove.current=true;setIndex(0);setFinished(false);}}>Review questions <ArrowRight size={16} aria-hidden="true"/></button>
+    <p>Results from this drill stay in the Question Bank session.</p>
   </section>;
 
   return <article data-question-id={id} className="card bank-question bank-question--paper bank-drill" data-subject={q.section} aria-labelledby={promptId}>
@@ -260,8 +281,8 @@ export function BankQuestionDrill({questions,total,hasMore,loading,onLoadMore,sa
     </div>}
     {attempt&&solutionOpen&&<section id={solutionId} className="bank-question__solution" aria-label="Solution and explanation">
       <div className="bank-question__solution-header">
-        <h4><span className="bank-question__solution-icon"><Lightbulb size={19} strokeWidth={1.8} aria-hidden="true"/></span> Solution &amp; Explanation</h4>
-        <span className="bank-question__solution-answer"><CheckCircle2 size={15} aria-hidden="true"/> Answer {String.fromCharCode(65+attempt.solution.correct)}</span>
+        <h4 ref={solutionHeading} tabIndex={-1}><span className="bank-question__solution-icon"><Lightbulb size={19} strokeWidth={1.8} aria-hidden="true"/></span> Solution &amp; Explanation</h4>
+        <span className="bank-question__solution-answer"><CheckCircle2 size={15} aria-hidden="true"/><span>{`Answer ${String.fromCharCode(65+attempt.solution.correct)}`}</span></span>
       </div>
       <p>{attempt.solution.explanation}</p>
     </section>}
@@ -271,7 +292,7 @@ export function BankQuestionDrill({questions,total,hasMore,loading,onLoadMore,sa
         <button type="button" className="btn ghost small" disabled={busy||index===0} onClick={previousQuestion}><ChevronLeft size={17} aria-hidden="true"/> Previous</button>
         {attempt?<button type="button" className="btn ghost small bank-question__reveal" aria-expanded={solutionOpen} aria-controls={solutionOpen?solutionId:undefined} onClick={()=>setSolutionOpen(value=>!value)}>
           {solutionOpen?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{solutionOpen?"Hide explanation":"Show explanation"} <ChevronDown size={14} aria-hidden="true"/>
-        </button>:<button type="button" className="btn ghost small bank-question__reveal" disabled={busy} onClick={()=>void checkOrReveal(true)}>
+        </button>:<button type="button" className="btn ghost small bank-question__reveal" disabled={busy} onClick={event=>void checkOrReveal(true,event)}>
           <Eye size={17} aria-hidden="true"/> Reveal answer
         </button>}
       </div>
@@ -279,7 +300,7 @@ export function BankQuestionDrill({questions,total,hasMore,loading,onLoadMore,sa
         <button type="button" className="btn ghost small bank-question__practice" onClick={()=>onFocusPractice(q.category,5,false,{
           section:q.section,skill:q.skill,difficulty:difficulty==="easy"||difficulty==="medium"||difficulty==="hard"?difficulty:"all",
         })} disabled={busy}>Practice skill <ArrowRight size={15} aria-hidden="true"/></button>
-        {!locked&&<button type="button" className="btn primary" disabled={selected===null||busy} onClick={()=>void checkOrReveal(false)}>
+        {!locked&&<button type="button" className="btn primary" disabled={selected===null||busy} onClick={event=>void checkOrReveal(false,event)}>
           <Check size={18} aria-hidden="true"/>{pending?"Checking…":"Check answer"}
         </button>}
         <button type="button" className={`btn ${locked?"primary":"secondary"}`} disabled={busy} onClick={()=>void nextQuestion()}>

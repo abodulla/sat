@@ -447,7 +447,8 @@ export async function runCenterCompletionBrowser({
 
     // Cancellation writes no pending enrollment. Acceptance includes the exact disclosed center.
     await navigate(student, "My Classrooms");
-    await student.locator(".teaching-banner").getByRole("button", {name: "Join classroom"}).click();
+    await student.locator("[data-student-classrooms-header]")
+      .getByRole("button", { name: "Join classroom", exact: true }).click();
     await student
       .getByLabel("Classroom join code", { exact: true })
       .fill(newCode);

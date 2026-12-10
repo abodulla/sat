@@ -17,6 +17,7 @@ import { AdminOperationsPage } from "@/features/admin/AdminOperationsPage";
 import { AdminBillingPanel } from "@/features/admin/AdminBillingPanel";
 import { BillingWorkspace } from "@/features/billing/BillingWorkspace";
 import { ClassroomWorkspacePage, type ClassroomScreen } from "@/features/classrooms/ClassroomWorkspacePage";
+import { DynamicPage } from "@/features/dynamic/DynamicPage";
 import { StudentAssignmentsPage } from "@/features/classrooms/StudentAssignmentsPage";
 import { TeacherQuestionBankPage } from "@/features/classrooms/TeacherQuestionBankPage";
 import { IncomingConnections } from "@/features/connections/IncomingConnections";
@@ -52,9 +53,11 @@ export function WorkspacePageContent({
   controller,
   data,
   onSignIn,
+  dynamic,
 }: {
   controller: StudioController;
   onSignIn: () => void;
+  dynamic: boolean;
   data: NonNullable<StudioController["data"]>;
 }) {
   const {
@@ -77,6 +80,7 @@ export function WorkspacePageContent({
 
   return (
     <main id="workspace-main-content" className="content" tabIndex={-1}>
+      <DynamicPage active={dynamic} page={page} data={data} navigate={navigate} accountName={controller.accountName}>
       {accountRole === "student" && controller.examHistoryError && (
         <StudioError
           title="Some saved exam history could not be loaded"
@@ -425,6 +429,7 @@ export function WorkspacePageContent({
       {page === "methodology" && (
         <MethodologyPanel onAskTutor={controller.openTutor} onNavigate={navigate} />
       )}
+      </DynamicPage>
     </main>
   );
 }

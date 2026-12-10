@@ -1,0 +1,454 @@
+"use client";
+
+import {
+  ArrowRight,
+  ArrowRightLeft,
+  BookOpen,
+  CalendarDays,
+  ChevronRight,
+  FileCheck2,
+  GraduationCap,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  School,
+  UserRound,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { WorkspaceThemeToggle } from "@/components/molecules/WorkspaceThemeToggle";
+import type { WorkspaceTheme } from "@/features/dashboard/workspaceTheme";
+import { CommandPalette } from "@/features/studio/CommandPalette";
+import type { Page } from "@/features/studio/model";
+import {
+  HELP_NAVIGATION,
+  navigationForRole,
+  PAGE_LABELS,
+} from "@/features/studio/navigation";
+import type { useStudioController } from "@/features/studio/useStudioController";
+import "./dynamic-shell.css";
+
+type Controller = ReturnType<typeof useStudioController>;
+
+type Destination = "study" | "plan" | "classroom" | "account";
+
+const destinations: Record<
+  Destination,
+  { label: string; icon: typeof BookOpen; pages: Page[] }
+> = {
+  study: {
+    label: "Study",
+    icon: BookOpen,
+    pages: [
+      "dashboard",
+      "exams",
+      "practice",
+      "question-bank",
+      "concepts",
+      "vocabulary",
+      "methodology",
+      "tutor",
+      "agent",
+    ],
+  },
+  plan: {
+    label: "Plan",
+    icon: CalendarDays,
+    pages: ["plan", "calendar", "insights", "history", "mistakes", "bookmarks"],
+  },
+  classroom: {
+    label: "Classroom",
+    icon: School,
+    pages: [
+      "classrooms",
+      "student-assignments",
+      "student-teachers",
+      "student-messages",
+      "student-notifications",
+    ],
+  },
+  account: {
+    label: "Account",
+    icon: UserRound,
+    pages: ["settings", "student-parent-access", "billing"],
+  },
+};
+const destinationIds = Object.keys(destinations) as Destination[];
+
+function destinationFor(page: Page): Destination {
+  const match = destinationIds.find((id) =>
+    destinations[id].pages.includes(page),
+  );
+  if (match) return match;
+  if (page === "add-test" || page === "daily") return "plan";
+  return "account";
+}
+
+export function DynamicWorkspaceSidebar({
+  controller,
+  data,
+}: {
+  controller: Controller;
+  data: NonNullable<Controller["data"]>;
+}) {
+  const {
+    accountRole,
+    activeTrack,
+    mobileOpen,
+    setMobileOpen,
+    navigate,
+    page,
+    logout,
+  } = controller;
+  const [exploring, setExploring] = useState<{
+    page: Page;
+    area: Destination;
+  } | null>(null);
+  const area = exploring?.page === page ? exploring.area : destinationFor(page);
+  const allowed = navigationForRole(accountRole, activeTrack).flatMap(
+    (group) => group.items,
+  );
+  const links = allowed
+    .filter((item) => destinationFor(item.id) === area)
+    .sort(
+      (a, b) =>
+        destinations[area].pages.indexOf(a.id) -
+        destinations[area].pages.indexOf(b.id),
+    );
+  const drawer = useRef<HTMLElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const tabRefs = useRef<
+    Partial<Record<Destination, HTMLButtonElement | null>>
+  >({});
+  const HelpIcon = HELP_NAVIGATION.icon;
+
+  useEffect(() => {
+    setExploring(null);
+  }, [page]);
+
+  useEffect(() => {
+    if (mobileOpen) close.current?.focus();
+  }, [mobileOpen]);
+
+  function open(destination: Page) {
+    setExploring(null);
+    navigate(destination);
+    requestAnimationFrame(() =>
+      document
+        .getElementById("workspace-main-content")
+        ?.focus({ preventScroll: true }),
+    );
+  }
+
+  function closeDrawer() {
+    setMobileOpen(false);
+    requestAnimationFrame(() =>
+      document.getElementById("workspace-mobile-toggle")?.focus(),
+    );
+  }
+
+  function onDrawerKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (!mobileOpen) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeDrawer();
+    }
+    if (event.key === "Tab") {
+      const controls = Array.from(
+        drawer.current?.querySelectorAll<HTMLElement>("button, a[href], [tabindex]") ?? [],
+      ).filter(
+        (control) =>
+          control.tabIndex >= 0 && !control.matches(":disabled") &&
+          control.getClientRects().length > 0,
+      );
+      const first = controls.at(0);
+      const last = controls.at(-1);
+      if (document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    }
+  }
+
+  function onTabKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    current: Destination,
+  ) {
+    const index = destinationIds.indexOf(current);
+    let next: Destination;
+    switch (event.key) {
+      case "ArrowLeft":
+        next =
+          destinationIds[
+            (index + destinationIds.length - 1) % destinationIds.length
+          ];
+        break;
+      case "ArrowRight":
+        next = destinationIds[(index + 1) % destinationIds.length];
+        break;
+      case "Home":
+        next = destinationIds[0];
+        break;
+      case "End":
+        next = destinationIds[destinationIds.length - 1];
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setExploring({ page, area: next });
+    tabRefs.current[next]?.focus();
+  }
+
+  return (
+    <aside
+      className="dynamic-sidebar"
+      data-open={mobileOpen || undefined}
+      id="workspace-navigation"
+      ref={drawer}
+      role={mobileOpen ? "dialog" : undefined}
+      aria-modal={mobileOpen || undefined}
+      aria-label={mobileOpen ? "Workspace navigation" : "Workspace sidebar"}
+      onKeyDown={onDrawerKeyDown}
+    >
+      <div className="dynamic-sidebar__masthead">
+        <button
+          className="dynamic-wordmark"
+          type="button"
+          onClick={() => open("dashboard")}
+          aria-label="SAT Studio overview"
+        >
+          <span className="dynamic-wordmark__mark">
+            <GraduationCap size={21} aria-hidden="true" />
+          </span>
+          <span>
+            <strong>SAT Studio</strong>
+            <small>Dynamic Workspace</small>
+          </span>
+        </button>
+        <button
+          className="dynamic-icon-button dynamic-sidebar__close"
+          ref={close}
+          type="button"
+          onClick={closeDrawer}
+          aria-label="Close menu"
+        >
+          <X size={19} aria-hidden="true" />
+        </button>
+      </div>
+      <nav className="dynamic-sidebar__navigation" aria-label="Main navigation">
+        <div
+          className="dynamic-sidebar__tabs"
+          role="tablist"
+          aria-label="Student areas"
+        >
+          {destinationIds.map((id) => {
+            const { label, icon: Icon } = destinations[id];
+            return (
+              <button
+                key={id}
+                type="button"
+                ref={(element) => {
+                  tabRefs.current[id] = element;
+                }}
+                id={"dynamic-area-" + id}
+                className="dynamic-sidebar__tab"
+                role="tab"
+                aria-selected={area === id}
+                aria-controls={"dynamic-links-" + id}
+                tabIndex={area === id ? 0 : -1}
+                onKeyDown={(event) => onTabKeyDown(event, id)}
+                onClick={() => setExploring({ page, area: id })}
+              >
+                <Icon size={17} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="dynamic-sidebar__panels">
+          {destinationIds.map((id) => (
+            <div
+              key={id}
+              id={"dynamic-links-" + id}
+              className="dynamic-sidebar__panel"
+              role="tabpanel"
+              aria-labelledby={"dynamic-area-" + id}
+              hidden={area !== id}
+            >
+              {area === id &&
+                links.map(({ id: destination, label, icon: Icon }) => (
+                  <button
+                    type="button"
+                    className="dynamic-nav-link"
+                    key={destination}
+                    aria-current={page === destination ? "page" : undefined}
+                    onClick={() => open(destination)}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+            </div>
+          ))}
+        </div>
+      </nav>
+      {data.activeExam && (
+        <div className="dynamic-sidebar__resume">
+          <button
+            className="dynamic-nav-link"
+            type="button"
+            onClick={() => open("exams")}
+          >
+            <FileCheck2 size={16} aria-hidden="true" />
+            <span>Resume SAT exam</span>
+            <ArrowRight size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      <div className="dynamic-sidebar__footer">
+        <button
+          type="button"
+          className="dynamic-nav-link"
+          aria-current={page === HELP_NAVIGATION.id ? "page" : undefined}
+          onClick={() => open(HELP_NAVIGATION.id)}
+        >
+          <HelpIcon size={16} aria-hidden="true" />
+          <span>{HELP_NAVIGATION.label}</span>
+        </button>
+        <button type="button" className="dynamic-nav-link" onClick={logout}>
+          <LogOut size={16} aria-hidden="true" />
+          <span>Sign out</span>
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+export function DynamicWorkspaceTopbar({
+  controller,
+  sidebarExpanded,
+  onToggleSidebar,
+  theme,
+  onToggleTheme,
+  onSwitchWorkspace,
+}: {
+  controller: Controller;
+  sidebarExpanded: boolean;
+  onToggleSidebar: () => void;
+  theme: WorkspaceTheme;
+  onToggleTheme: () => void;
+  onSwitchWorkspace?: () => void;
+}) {
+  const {
+    accountName,
+    activeTrack,
+    data,
+    page,
+    accountRole,
+    mobileOpen,
+    setMobileOpen,
+    navigate,
+    saving,
+    cloudConflict,
+    cloudSaveError,
+    storageProvider,
+  } = controller;
+  if (page === "exams" && data?.activeExam) return null;
+  const title = PAGE_LABELS[page];
+  const name = accountName || data?.name || "Student";
+  const saveStatus = cloudConflict
+    ? "Sync paused"
+    : cloudSaveError
+      ? "Save failed"
+      : saving
+        ? "Saving…"
+        : storageProvider === "local-file-dev"
+          ? "Saved locally"
+          : "Cloud synced";
+  const SidebarIcon = sidebarExpanded ? PanelLeftClose : PanelLeftOpen;
+
+  return (
+    <header className="dynamic-topbar">
+      <div className="dynamic-topbar__identity">
+        <button
+          type="button"
+          className="dynamic-icon-button dynamic-topbar__desktop-menu"
+          id="workspace-desktop-toggle"
+          aria-controls="workspace-navigation"
+          aria-expanded={sidebarExpanded}
+          aria-label={
+            sidebarExpanded ? "Collapse navigation" : "Open navigation"
+          }
+          onClick={onToggleSidebar}
+        >
+          <SidebarIcon size={18} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="dynamic-icon-button dynamic-topbar__mobile-menu"
+          id="workspace-mobile-toggle"
+          aria-controls="workspace-navigation"
+          aria-expanded={mobileOpen}
+          aria-label="Open navigation"
+          onClick={() => setMobileOpen(true)}
+        >
+          <Menu size={19} aria-hidden="true" />
+        </button>
+        <div className="dynamic-topbar__title">
+          <span aria-hidden="true">
+            {destinations[destinationFor(page)].label}
+            <ChevronRight size={12} />
+          </span>
+          <h1>{title}</h1>
+        </div>
+      </div>
+      <div className="dynamic-topbar__tools">
+        {!mobileOpen && (
+          <CommandPalette
+            onNavigate={navigate}
+            role={accountRole}
+            workspace={activeTrack}
+          />
+        )}
+        <span
+          className="dynamic-topbar__sync"
+          role="status"
+          data-warning={Boolean(cloudConflict || cloudSaveError) || undefined}
+          data-saving={saving || undefined}
+          title={saveStatus}
+        >
+          <span>{saveStatus}</span>
+        </span>
+        {onSwitchWorkspace && (
+          <button
+            className="dynamic-icon-button dynamic-topbar__switch"
+            id="workspace-experience-switch"
+            type="button"
+            aria-label="Switch workspace"
+            aria-haspopup="dialog"
+            title="Switch workspace"
+            onClick={onSwitchWorkspace}
+          >
+            <ArrowRightLeft size={16} aria-hidden="true" />
+            <span>Workspace</span>
+          </button>
+        )}
+        <WorkspaceThemeToggle theme={theme} onToggle={onToggleTheme} />
+        <button
+          className="dynamic-icon-button dynamic-topbar__avatar"
+          type="button"
+          onClick={() => navigate("settings")}
+          aria-label={`Open settings for ${name}`}
+        >
+          {data?.studentProfile?.photo ? (
+            <img src={data.studentProfile.photo} alt="" />
+          ) : (
+            name.slice(0, 2).toUpperCase()
+          )}
+        </button>
+      </div>
+    </header>
+  );
+}

@@ -14,6 +14,8 @@ import { validTarget } from "@/lib/domain/scores";
 import { validAccountName } from "@/lib/domain/account-profile";
 import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
+import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
+import { WorkspaceExperiencePicker } from "../WorkspaceExperiencePicker";
 import type { StudioViewProps } from "../useStudioController";
 
 type AuthProps = Pick<StudioViewProps,
@@ -35,7 +37,7 @@ const ROLE_OPTIONS:readonly {
 ];
 
 const ROLE_STEPS: Record<RoleOption, readonly string[]> = {
-  student: ["Account type","Personal details","SAT goals","Study routine","Account security"],
+  student: ["Account type","Personal details","SAT goals","Study routine","Layout","Account security"],
   instructor: ["Account type","Instructor profile","Teaching access","Account security"],
   parent: ["Account type","Parent profile","Learner connection","Account security"],
   center: ["Account type","Center profile","Center setup","Account security"],
@@ -70,6 +72,7 @@ export function AuthView({
   const [studyMinutes,setStudyMinutes]=useState(30);
   const [studyDays,setStudyDays]=useState<boolean[]>([false,true,true,true,true,true,false]);
   const [roleReviewed,setRoleReviewed]=useState(false);
+  const [workspaceExperience, setWorkspaceExperience] = useState<WorkspaceExperience>("ai");
   const [emailForReset,setEmailForReset]=useState("");
   const [resetToken,setResetToken]=useState("");
   const [newPassword,setNewPassword]=useState("");
@@ -225,7 +228,7 @@ export function AuthView({
       setError("Account creation is unavailable until verification delivery is configured.");return;
     }
     const preferences:StudentOnboarding|undefined=onboardingRole==="student"?{target:Number(targetScore),...(targetDate?{targetDate}:{}),weekdayMinutes:studyDays.map(day=>day?studyMinutes:0)}:undefined;
-    const result=await signin(event,preferences);
+    const result=await signin(event, preferences, onboardingRole === "student" ? workspaceExperience : undefined);
     if(result?.error){setError(result.error);return;}
     if(result?.verificationRequired){
       setEmailForReset(result.email??authInput.email);
@@ -244,6 +247,7 @@ export function AuthView({
   const pending=authBusy||busy;
   const signupSteps=ROLE_STEPS[onboardingRole];
   const lastStep=signupSteps.length-1;
+  const isWorkspaceChoice = onboardingRole === "student" && signupStep === 4;
   const roleGuide=onboardingRole==="student"?null:ROLE_GUIDES[onboardingRole];
   const passwordMatches=confirmPassword.length>0&&authInput.password===confirmPassword;
 
@@ -404,9 +408,10 @@ export function AuthView({
             <p>{isSignup?"Make your next step count.":"Enter your details to continue to your workspace."}</p>
             {isSignup?<form onSubmit={submitRegistration} className="platinum-registration-form">
               <div className="platinum-registration-viewport">
-              <div key={signupStep} className="platinum-registration-panel" data-direction={stepDirection} data-step={signupStep+1}>
+              <div key={signupStep} className="platinum-registration-panel" data-direction={stepDirection} data-step={signupStep+1}
+                data-layout-choice={isWorkspaceChoice ? "" : undefined}>
               {signupStep===0&&<>
-                <h2 id="auth-step-heading" tabIndex={-1}>Choose your workspace.</h2>
+                <h2 id="auth-step-heading" tabIndex={-1}>Choose your account type.</h2>
                 <p className="hybrid-auth-step-copy">How will you use SAT Studio?</p>
                 <div className="hybrid-auth-role-options">
                   {ROLE_OPTIONS.map(role=><button key={role.id} type="button"
@@ -459,6 +464,11 @@ export function AuthView({
                   {[15,30,45,60,90,120,180].map(minutes=><button key={minutes} type="button" aria-pressed={studyMinutes===minutes} onClick={()=>setStudyMinutes(minutes)}>{minutes} min</button>)}
                 </div></fieldset>
                 <div className="platinum-auth-routine-summary" role="status"><strong>{studyDays.filter(Boolean).length*studyMinutes} min / week</strong><span>{studyDays.filter(Boolean).length} study days × {studyMinutes} minutes</span></div>
+              </>}
+              {isWorkspaceChoice && <>
+                <h2 id="auth-step-heading" tabIndex={-1}>Choose your student workspace.</h2>
+                <p className="hybrid-auth-step-copy">Both layouts use the same SAT study tools. You can switch in Profile &amp; Settings.</p>
+                <WorkspaceExperiencePicker value={workspaceExperience} onChange={setWorkspaceExperience} disabled={pending} />
               </>}
               {signupStep===2&&roleGuide&&<>
                 <h2 id="auth-step-heading" tabIndex={-1}>{roleGuide.title}</h2>

@@ -6,6 +6,7 @@ import { legacyRole, parseExamTrack, type AccountRole, type ExamTrack } from "..
 import { effectiveAccountRole } from "../../domain/admin-access";
 import type { AdminAuditEntry } from "../../domain/admin-audit";
 import type { StaffAccessRequest } from "../../domain/staff-requests";
+import { defaultWorkspaceExperience, type WorkspaceExperience } from "../../domain/workspace-experience";
 export type Account = {
   id: string;
   email: string;
@@ -14,6 +15,7 @@ export type Account = {
   createdAt: string;
   role?: AccountRole;
   preferredExam?: ExamTrack;
+  workspaceExperience?: WorkspaceExperience;
   adminAudit?: AdminAuditEntry[];
   /** Matches the currently issued admin grant; a revocation invalidates old grants. */
   adminGrantNonce?: string;
@@ -37,6 +39,17 @@ export function publicAccount(account: Account, verifiedRole?: AccountRole): Pub
     id, email, name, createdAt,
     role: verifiedRole ?? effectiveAccountRole(account.id, account.role, process.env.SAT_ADMIN_ACCOUNT_IDS),
     preferredExam: parseExamTrack(account.preferredExam),
+  };
+}
+
+/** The signed-in student's presentation preference is private to self-service APIs. */
+export function publicSessionAccount(account: Account, verifiedRole?: AccountRole) {
+  const user = publicAccount(account, verifiedRole);
+  return {
+    ...user,
+    ...(user.role === "student"
+      ? { workspaceExperience: defaultWorkspaceExperience(account.workspaceExperience) }
+      : {}),
   };
 }
 /** Always revalidate a stored admin grant; an account's mutable role field alone cannot confer admin. */

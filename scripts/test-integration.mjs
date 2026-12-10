@@ -499,7 +499,7 @@ try {
   const pendingRegistration=await request("/api/auth/register",{
     method:"POST",user:"pending-email",status:202,ip:pendingIp,
     body:{name:"Pending Verification",email:pendingEmail,password:pendingPassword,
-      role:"student",preferredExam:"sat"},
+      role:"student",preferredExam:"sat",workspaceExperience:"dynamic"},
   });
   assert.equal(pendingRegistration.emailSent,true);
   assert.equal(cookieJars.has("pending-email"),false);
@@ -523,10 +523,11 @@ try {
   await request("/api/auth/verify-email",{
     method:"POST",user:"pending-email",status:200,ip:pendingIp,body:{token:pendingToken},
   });
-  await request("/api/auth/login",{
+  const verifiedPending = await request("/api/auth/login",{
     method:"POST",user:"pending-email",status:200,ip:pendingIp,
     body:{email:pendingEmail,password:pendingPassword},
   });
+  assert.equal(verifiedPending.user.workspaceExperience, "dynamic");
   const recoveryIp = "198.51.100.106";
   async function issueRecoveryLink() {
     await request("/api/auth/reset-request", {
@@ -583,6 +584,7 @@ try {
   });
   assert.equal(student.user.role, "student");
   assert.equal(student.user.preferredExam, "sat");
+  assert.equal(student.user.workspaceExperience, "ai");
 
   // A tab can keep its data and revision after another tab replaces its cookie.
   const firstAccountWorkspace = await request("/api/workspace", { user: "student" });
@@ -590,6 +592,40 @@ try {
   assert.deepEqual(firstAccountWorkspace.data, secondAccountWorkspace.data);
   assert.notEqual(firstAccountWorkspace.revision, secondAccountWorkspace.revision);
   const otherAccount = { user: "pending-email", status: 409, expectedAccountId: student.user.id };
+  const workspaceExperiencePath = "/api/account/workspace-experience";
+  const studentContext = { user: "student", expectedAccountId: student.user.id };
+  const switchExperience = { workspaceExperience: "dynamic", expectedWorkspaceExperience: "ai" };
+  await request(workspaceExperiencePath, { status: 401 });
+  await request(workspaceExperiencePath, { user: "student", status: 400 });
+  await request(workspaceExperiencePath, otherAccount);
+  await request(workspaceExperiencePath, {
+    ...otherAccount,
+    method: "PUT",
+    body: { workspaceExperience: "ai", expectedWorkspaceExperience: "dynamic" },
+  });
+  await request(workspaceExperiencePath, {
+    ...studentContext,
+    method: "PUT",
+    status: 403,
+    requestOrigin: "https://other.example.test",
+    body: switchExperience,
+  });
+  assert.deepEqual(await request(workspaceExperiencePath, studentContext), { workspaceExperience: "ai" });
+  assert.deepEqual(await request(workspaceExperiencePath, {
+    ...studentContext,
+    method: "PUT",
+    body: switchExperience,
+  }), { workspaceExperience: "dynamic" });
+  assert.equal((await request("/api/auth/me", studentContext)).user.workspaceExperience, "dynamic");
+  assert.deepEqual(await request("/api/workspace", studentContext), firstAccountWorkspace);
+  const otherCurrent = await request("/api/auth/me", { user: "pending-email" });
+  assert.equal(otherCurrent.user.workspaceExperience, "dynamic");
+  assert.deepEqual(await request(workspaceExperiencePath, {
+    ...studentContext,
+    method: "PUT",
+    body: { workspaceExperience: "ai", expectedWorkspaceExperience: "dynamic" },
+  }), { workspaceExperience: "ai" });
+  console.log("PASS: student workspace selection survives verified signup and session reload, stays account-scoped, and leaves academic records untouched.");
   await request("/api/workspace", {
     method: "PUT", user: "pending-email", status: 409,
     body: { data: { ...firstAccountWorkspace.data, target: 1470 }, expectedRevision: firstAccountWorkspace.revision },
@@ -1552,6 +1588,16 @@ try {
   },{ip:"198.51.100.82"});
   assert.equal(parent.user.role,"parent");
   assert.equal(center.user.role,"center");
+  assert.equal(parent.user.workspaceExperience, undefined);
+  for (const actor of [parent.user, center.user]) {
+    const accountContext = { user: actor.role, expectedAccountId: actor.id, status: 403 };
+    await request(workspaceExperiencePath, accountContext);
+    await request(workspaceExperiencePath, {
+      ...accountContext,
+      method: "PUT",
+      body: switchExperience,
+    });
+  }
   assert.equal((await request("/api/auth/me",{user:"parent"})).user.role,"parent");
   assert.equal((await request("/api/auth/me",{user:"center"})).user.role,"center");
   // Cover every non-admin workspace role against the full admin GET surface.

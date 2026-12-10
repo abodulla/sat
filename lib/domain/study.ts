@@ -83,27 +83,34 @@ export function practiceMinutesOnDate(
   day: string,
 ): number {
   if (!isDateKey(day)) return 0;
-  const seconds = data.practices.reduce((total, practice) => {
-    const date = new Date(practice.date);
-    if (!Number.isFinite(date.getTime()) || localDateKey(date) !== day)
-      return total;
-    const duration = Number.isFinite(practice.seconds)
-      ? Math.max(0, practice.seconds)
-      : 0;
-    return total + duration;
-  }, 0);
-  const countedIds = new Set(data.practices.map((practice) => practice.id));
-  const mockSeconds = (data.mockExams ?? []).reduce((total, exam) => {
-    if (countedIds.has(exam.id)) return total;
+  return practiceMinutesByDate(data, day).get(day) ?? 0;
+}
+
+export function practiceMinutesByDate(
+  data: Pick<Data, "practices" | "mockExams">,
+  onlyDate?: string,
+): ReadonlyMap<string, number> {
+  const secondsByDate = new Map<string, number>();
+  const countedIds = new Set<string>();
+
+  function addSession(when: string, seconds: number) {
+    const date = new Date(when);
+    if (!Number.isFinite(date.getTime()) || !Number.isFinite(seconds) || seconds <= 0) return;
+    const key = localDateKey(date);
+    if (onlyDate !== undefined && key !== onlyDate) return;
+    secondsByDate.set(key, (secondsByDate.get(key) ?? 0) + seconds);
+  }
+
+  for (const practice of data.practices) {
+    countedIds.add(practice.id);
+    addSession(practice.date, practice.seconds);
+  }
+  for (const exam of data.mockExams ?? []) {
+    if (countedIds.has(exam.id)) continue;
     countedIds.add(exam.id);
-    const date = new Date(exam.completedAt);
-    if (!Number.isFinite(date.getTime()) || localDateKey(date) !== day)
-      return total;
-    return (
-      total + (Number.isFinite(exam.seconds) ? Math.max(0, exam.seconds) : 0)
-    );
-  }, 0);
-  return Math.floor((seconds + mockSeconds) / 60);
+    addSession(exam.completedAt, exam.seconds);
+  }
+  return new Map(Array.from(secondsByDate, ([date, seconds]) => [date, Math.floor(seconds / 60)]));
 }
 
 export function setTaskCompletion(

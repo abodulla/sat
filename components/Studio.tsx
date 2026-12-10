@@ -7,7 +7,10 @@ import { WorkspaceSidebar } from "@/components/organisms/WorkspaceSidebar";
 import { WorkspaceTopbar } from "@/components/organisms/WorkspaceTopbar";
 import { WorkspacePageContent } from "@/components/templates/WorkspacePageContent";
 import { PublicLandingPage } from "@/components/templates/PublicLandingPage";
-import { useEffect, useState } from "react";
+import { DynamicWorkspaceSidebar, DynamicWorkspaceTopbar } from "@/features/dynamic/DynamicWorkspaceShell";
+import { WorkspaceExperienceDialog } from "@/features/studio/WorkspaceExperienceDialog";
+import "@/features/dynamic/dynamic-active-exam.css";
+import { useEffect, useRef, useState } from "react";
 import { useWorkspaceTheme } from "@/features/dashboard/hooks/useWorkspaceTheme";
 
 import { useStudioController } from "@/features/studio/useStudioController";
@@ -15,10 +18,32 @@ import { AuthView } from "@/features/studio/views/AuthView";
 export default function Studio() {
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [authPageOpen, setAuthPageOpen] = useState(false);
+  const [experienceDialogOpen, setExperienceDialogOpen] = useState(false);
+  const restoreExperienceFocus = useRef(false);
   const controller = useStudioController(() => setAuthPageOpen(true));
   const { theme, toggleTheme } = useWorkspaceTheme();
   const { mode, data, toastMessage, accountRole } = controller;
   const { setAuthMode } = controller;
+  const canSwitchExperience = mode === "cloud" && accountRole === "student";
+  const dynamic = canSwitchExperience && controller.workspaceExperience === "dynamic";
+  const Sidebar = dynamic ? DynamicWorkspaceSidebar : WorkspaceSidebar;
+  const Topbar = dynamic ? DynamicWorkspaceTopbar : WorkspaceTopbar;
+  const openExperienceDialog = () => setExperienceDialogOpen(true);
+
+  useEffect(() => {
+    if (!canSwitchExperience) setExperienceDialogOpen(false);
+  }, [canSwitchExperience]);
+
+  useEffect(() => {
+    if (experienceDialogOpen || !restoreExperienceFocus.current) return;
+    restoreExperienceFocus.current = false;
+    document.getElementById("workspace-experience-switch")?.focus({ preventScroll: true });
+  }, [experienceDialogOpen]);
+
+  function closeExperienceDialog() {
+    restoreExperienceFocus.current = true;
+    setExperienceDialogOpen(false);
+  }
 
   // Public pages use normal links; deep links must still open the existing auth flow.
   useEffect(() => {
@@ -95,6 +120,7 @@ export default function Studio() {
         className={`layout role-layout role-${accountRole ?? "student"} ${sidebarExpanded ? "navigation-expanded" : "navigation-collapsed"}`}
         data-page={controller.page}
         data-workspace-theme={theme}
+        data-workspace-variant={dynamic ? "dynamic" : "ai"}
         data-exam-session={controller.page === "exams" && Boolean(data.activeExam) ? "active" : undefined}
       >
         <a className="workspace-skip-link" href="#workspace-main-content" inert={controller.mobileOpen}>
@@ -106,7 +132,7 @@ export default function Studio() {
             requestAnimationFrame(() => document.getElementById("workspace-mobile-toggle")?.focus());
           }} />
         )}
-        <WorkspaceSidebar
+        <Sidebar
           controller={controller}
           data={data}
           onCollapse={() => {
@@ -115,14 +141,15 @@ export default function Studio() {
           }}
         />
         <div className="main" inert={controller.mobileOpen}>
-          <WorkspaceTopbar
+          <Topbar
             controller={controller}
             sidebarExpanded={sidebarExpanded}
             onToggleSidebar={() => setSidebarExpanded((expanded) => !expanded)}
             theme={theme}
             onToggleTheme={toggleTheme}
+            onSwitchWorkspace={openExperienceDialog}
           />
-          <WorkspacePageContent key={controller.accountId ?? accountRole} controller={controller} data={data}
+          <WorkspacePageContent key={controller.accountId ?? accountRole} controller={controller} data={data} dynamic={dynamic}
             onSignIn={() => { setAuthPageOpen(true); void controller.logout(); }} />
           <footer className="footer-small workspace-footer">
             SAT Studio is an independent SAT preparation platform, not
@@ -130,6 +157,16 @@ export default function Studio() {
           </footer>
         </div>
       </div>
+      {canSwitchExperience && experienceDialogOpen && (
+        <WorkspaceExperienceDialog
+          value={controller.workspaceExperience}
+          busy={controller.workspaceExperienceBusy}
+          error={controller.workspaceExperienceError}
+          dark={theme === "dark"}
+          onApply={controller.setWorkspaceExperience}
+          onDismiss={closeExperienceDialog}
+        />
+      )}
       {toastMessage && <Toast {...toastMessage} />}
     </>
   );

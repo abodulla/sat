@@ -11,6 +11,7 @@ import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
 import { validAccountName, type StudentProfile } from "@/lib/domain/account-profile";
 import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { AccountRole } from "@/lib/roles";
+import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
 import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -19,6 +20,9 @@ type Dependencies = {
   onAccountReady: (role: AccountRole) => void;
   onLogout: () => void;
 };
+type SessionAccount = { id: string; name: string; role: AccountRole; workspaceExperience?: WorkspaceExperience };
+const experienceEndpoint = "/api/account/workspace-experience";
+
 /** Owns account lifecycle and local/cloud workspace persistence. */
 export function useWorkspace({
   showToast,
@@ -36,6 +40,10 @@ export function useWorkspace({
   const [emailDelivery,setEmailDelivery]=useState<EmailDeliveryMode>("unavailable");
   const [accountRole, setAccountRole] = useState<AccountRole | null>(null);
   const [accountName, setAccountName] = useState("");
+  const [workspaceExperience, setConfirmedExperience] = useState<WorkspaceExperience>("ai");
+  const [workspaceExperienceBusy, setExperienceBusy] = useState(false);
+  const [workspaceExperienceError, setExperienceError] = useState("");
+  const experienceSaveLock = useRef(false);
   const [data, setData] = useState<Data | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   // Public signup is student-only; an instructor choice creates a student
@@ -102,8 +110,11 @@ export function useWorkspace({
     });
   }
 
-  function hydrateCloudAccount(userId: string, serverData: Data, revision: string | undefined, verifiedName: string) {
+  function hydrateCloudAccount(user: SessionAccount, serverData: Data, revision: string | undefined) {
+    const userId = user.id;
     cloudAccountId.current = userId;
+    setConfirmedExperience(user.role === "student" ? user.workspaceExperience ?? "ai" : "ai");
+    setExperienceError("");
     revisionRef.current = revision ?? null;
     cloudBlocked.current = false;
     setCloudConflict(null);
@@ -130,7 +141,7 @@ export function useWorkspace({
     confirmedCloudData.current = serverData;
     setData(selected);
     setMode("cloud");
-    setProfileName(verifiedName);
+    setProfileName(user.name);
     setProfileTarget(String(selected.target));
     setProfileError(null);
     setProfileConflict(false);
@@ -141,7 +152,7 @@ export function useWorkspace({
     (async () => {
       try {
         const result = await req<{
-          user: { id: string; name: string; role: AccountRole } | null;
+          user: SessionAccount | null;
           data?: Data;
           cloudEnabled?: boolean;
           storageProvider?: string;
@@ -159,7 +170,7 @@ export function useWorkspace({
           setAccountRole(result.user.role);
           setAccountName(result.user.name);
           onAccountReady(result.user.role);
-          hydrateCloudAccount(result.user.id, result.data, result.revision, result.user.name);
+          hydrateCloudAccount(result.user, result.data, result.revision);
           return;
         }
         setCloudEnabled(Boolean(result.cloudEnabled));
@@ -223,7 +234,11 @@ export function useWorkspace({
     if (signingOut.current) return;
     setData((prev) => (prev ? update(prev) : prev));
   }
-  const signin = async (e: FormEvent<HTMLFormElement>, studentOnboarding?: StudentOnboarding) => {
+  const signin = async (
+    e: FormEvent<HTMLFormElement>,
+    studentOnboarding?: StudentOnboarding,
+    signupExperience?: WorkspaceExperience,
+  ) => {
     e.preventDefault();
     setAuthBusy(true);
     try {
@@ -231,14 +246,14 @@ export function useWorkspace({
         verificationRequired?:boolean;email?:string;emailSent?:boolean;
         emailDelivery?:EmailDeliveryMode;emailSavedLocally?:boolean;
         staffRequestSubmitted?:boolean;
-        user?: { id: string; name: string; role: AccountRole };
+        user?: SessionAccount;
         data?: Data;
         revision?: string;
       }>(`/api/auth/${authMode}`, "POST",
         authMode === "register"
           ? {...authInput,role:onboardingRole==="instructor"?"student":onboardingRole,
               requestedRole:onboardingRole==="instructor"?"instructor":undefined,
-              ...(onboardingRole==="student"&&studentOnboarding?{studentOnboarding}:{})}
+              ...(onboardingRole==="student" ? {studentOnboarding, workspaceExperience: signupExperience} : {})}
           : authInput);
       if(result.verificationRequired) {
         setAuthInput({name:"",email:result.email??authInput.email,password:""});
@@ -270,7 +285,7 @@ export function useWorkspace({
       setAccountRole(result.user.role);
       setAccountName(result.user.name);
       onAccountReady(result.user.role);
-      hydrateCloudAccount(result.user.id, result.data, result.revision, result.user.name);
+      hydrateCloudAccount(result.user, result.data, result.revision);
       setAuthInput({name:"",email:"",password:""});
       showToast(successMessage,staffRequestError);
       return {verificationRequired:false};
@@ -282,9 +297,42 @@ export function useWorkspace({
       setAuthBusy(false);
     }
   };
+  async function setWorkspaceExperience(next: WorkspaceExperience) {
+    const accountId = cloudAccountId.current;
+    if (mode !== "cloud" || accountRole !== "student" || !accountId ||
+        signingOut.current || experienceSaveLock.current || next === workspaceExperience) return;
+
+    experienceSaveLock.current = true;
+    setExperienceBusy(true);
+    setExperienceError("");
+    const options = { accountId, timeoutMs: 15000 };
+    try {
+      const result = await req<{ workspaceExperience: WorkspaceExperience }>(experienceEndpoint, "PUT", {
+        expectedWorkspaceExperience: workspaceExperience,
+        workspaceExperience: next,
+      }, options);
+      if (result.workspaceExperience !== next) throw Error("The saved workspace could not be confirmed.");
+      if (cloudAccountId.current === accountId) setConfirmedExperience(next);
+    } catch (error) {
+      if (cloudAccountId.current !== accountId) return;
+      // A second tab or a lost response can leave the saved choice ahead of this tab.
+      const latest = await req<{ workspaceExperience: WorkspaceExperience }>(
+        experienceEndpoint, "GET", undefined, options,
+      ).catch(() => null);
+      if (cloudAccountId.current !== accountId) return;
+      if (latest?.workspaceExperience === "ai" || latest?.workspaceExperience === "dynamic") {
+        setConfirmedExperience(latest.workspaceExperience);
+        if (latest.workspaceExperience === next) return;
+      }
+      setExperienceError(error instanceof Error ? error.message : "Could not save your workspace choice. Try again.");
+    } finally {
+      experienceSaveLock.current = false;
+      setExperienceBusy(false);
+    }
+  }
   const logout = async () => {
     if (signingOut.current) return;
-    if (profileLock.current || restoreLock.current || cloudRecoveryBusy) {
+    if (profileLock.current || restoreLock.current || cloudRecoveryBusy || experienceSaveLock.current) {
       showToast("Wait for the workspace update to finish before signing out.", true);
       return;
     }
@@ -325,6 +373,8 @@ export function useWorkspace({
     setData(null);
     setAccountRole(null);
     setAccountName("");
+    setConfirmedExperience("ai");
+    setExperienceError("");
     setProfileError(null);
     setProfileConflict(false);
     setAuthMode("login");
@@ -627,6 +677,10 @@ export function useWorkspace({
     accountRole,
     accountId: cloudAccountId.current,
     accountName,
+    workspaceExperience,
+    workspaceExperienceBusy,
+    workspaceExperienceError,
+    setWorkspaceExperience,
     data,
     setData,
     authMode,

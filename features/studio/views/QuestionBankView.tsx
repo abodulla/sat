@@ -67,6 +67,8 @@ export function QuestionBankView({
   const [total, setTotal] = useState(0);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const requestSequence = useRef(0);
+  const locationHeading = useRef<HTMLHeadingElement>(null);
+  const focusLocation = useRef(false);
   const filterKey = JSON.stringify([sectionFilter, categoryFilter, difficultyFilter, skillFilter, search]);
   const currentResults = loadedKey === filterKey && !searchPending;
   const visibleQuestions = currentResults ? questions : [];
@@ -112,7 +114,14 @@ export function QuestionBankView({
     return () => { requestSequence.current += 1; };
   }, [loadQuestions]);
 
-  function openDomain(category: string | null) {
+  useEffect(() => {
+    if (!focusLocation.current) return;
+    focusLocation.current = false;
+    locationHeading.current?.focus();
+  }, [sectionFilter, categoryFilter]);
+
+  function openDomain(category: string | null, moveFocus = false) {
+    focusLocation.current = moveFocus;
     requestSequence.current += 1;
     setLoadedKey("");
     setQuestions([]);
@@ -127,7 +136,7 @@ export function QuestionBankView({
   }
 
   function openSection(next: Section | null) {
-    openDomain(null);
+    openDomain(null, true);
     setSectionFilter(next);
   }
 
@@ -147,13 +156,13 @@ export function QuestionBankView({
         <button type="button" onClick={() => openSection(null)}><ArrowLeft size={15} aria-hidden="true"/> Question Bank</button>
         <ChevronRight size={14} aria-hidden="true"/>
         {categoryFilter
-          ? <><button type="button" onClick={() => openDomain(null)}>{section.title}</button><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">{categoryFilter}</span></>
+          ? <><button type="button" onClick={() => openDomain(null, true)}>{section.title}</button><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">{categoryFilter}</span></>
           : <span aria-current="page">{section.title}</span>}
       </nav>}
 
       <header className="bank-library__header">
         <div>
-          <h2>{categoryFilter ?? section?.title ?? "Question Bank"}</h2>
+          <h2 ref={locationHeading} tabIndex={-1}>{categoryFilter ?? section?.title ?? "Question Bank"}</h2>
           <p>{categoryFilter ? "Explore questions and review their solutions." : section ? "Choose a topic to explore its questions." : "Explore SAT questions by subject and skill."}</p>
         </div>
         <div className="bank-library__header-actions">
@@ -189,7 +198,7 @@ export function QuestionBankView({
         </section>
       </> : !categoryFilter ? (
         <div className="bank-library__domains" aria-label={section.title+" domains"}>
-          {section.domains.map((domain,index)=><button type="button" className="card bank-library__domain" data-subject={section.id} key={domain} aria-label={domain+" · "+satSkills(section.id,domain).length+" skills"} onClick={()=>openDomain(domain)}>
+        {section.domains.map((domain,index)=><button type="button" className="card bank-library__domain" data-subject={section.id} key={domain} aria-label={domain+" · "+satSkills(section.id,domain).length+" skills"} onClick={()=>openDomain(domain, true)}>
             <span className="bank-library__domain-top">
               <span className="bank-library__subject-icon"><section.icon size={24} strokeWidth={1.8} aria-hidden="true"/></span>
               <span className="bank-library__domain-count">{satSkills(section.id,domain).length} skills</span>
@@ -246,7 +255,7 @@ export function QuestionBankView({
           </div>
         </details>
         <div className="bank-library__results-header">
-          <h3>{currentResults&&!error?`${total.toLocaleString()} ${total===1?"question":"questions"}`:"Questions"}</h3>
+          <h3 aria-live="polite">{currentResults&&!error?`${total.toLocaleString()} ${total===1?"question":"questions"}`:"Questions"}</h3>
           {currentResults&&!error&&total>0&&<span>One question at a time</span>}
         </div>
         {isLoading && visibleQuestions.length===0 && <div className="card bank-library__state" role="status">

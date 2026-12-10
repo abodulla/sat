@@ -1,0 +1,132 @@
+/* The focused runner keeps its controls and mobile reading order in both experiences. */
+.role-layout.role-student[data-workspace-variant="dynamic"][data-workspace-theme][data-exam-session="active"] {
+  --exam-paper: #fffefb;
+  --exam-soft: #edf1ec;
+  --exam-line: #cbd7cd;
+  --exam-ink: #172720;
+  --exam-muted: #4e645a;
+  --exam-accent: #17634b;
+  --exam-selected: #dceee5;
+  --exam-canvas: #e9efea;
+
+  & .exam-focused-toolbar.exam-active-header {
+    border-block-end: 1px solid var(--exam-line);
+    box-shadow: none;
+  }
+
+  & .exam-session-mark {
+    background: var(--exam-accent);
+    color: var(--exam-paper);
+    border-radius: 5px;
+  }
+
+  & .exam-question--focused {
+    & .exam-hybrid-passage {
+      background: var(--exam-soft);
+    }
+
+    & .exam-hybrid-passage .passage {
+      max-width: 72ch;
+      margin-inline: auto;
+      font-family: Georgia, serif;
+    }
+
+    & .exam-hybrid-answer-area > :is(.exam-question-toolbar, h3, fieldset, .options) {
+      max-width: 70ch;
+      margin-inline: auto;
+    }
+  }
+
+  & :is(.exam-header-tool, .exam-header-popover, .exam-session-footer .btn, .exam-answer-option-row .option) {
+    border-radius: 6px;
+  }
+
+  & :is(.exam-question--focused, .exam-break-screen, .exam-focused-toolbar, .exam-navigation-panel)
+      :is(button, input, textarea):focus-visible {
+    outline: 2px solid var(--exam-accent);
+    outline-offset: 3px;
+  }
+
+  & :is(
+    .exam-session-footer .btn.primary,
+    .exam-submit-review .btn.primary,
+    .exam-session-v3--break .exam-break-controls .exam-break-continue:not(:disabled),
+    .exam-hybrid-answer-area .option.selected .option-letter
+  ) {
+    color: var(--exam-paper);
+    background: var(--exam-accent);
+    border-color: var(--exam-accent);
+  }
+
+  & .exam-question-toolbar .exam-hybrid-question-number {
+    color: var(--exam-accent);
+    background: var(--exam-selected);
+  }
+
+  & .exam-submit-review {
+    color: var(--exam-ink);
+    background: var(--exam-paper);
+    border-color: var(--exam-line);
+    box-shadow: none;
+  }
+
+  & .exam-submit-review h3 { color: var(--exam-ink); }
+  & .exam-submit-review__note {
+    color: var(--exam-ink);
+    background: var(--exam-soft);
+  }
+
+  & .exam-session-v3--break > .exam-break-screen {
+    background: var(--exam-canvas);
+  }
+
+  & .exam-break-screen .exam-break-screen__inner {
+    width: min(100%, 740px);
+    padding: clamp(16px, 4vw, 32px);
+    background: var(--exam-paper);
+    border: 1px solid var(--exam-line);
+    border-radius: 8px;
+  }
+
+  & .exam-break-screen .exam-break-countdown__face {
+    box-shadow: none;
+  }
+
+  & .exam-break-screen .exam-break-next {
+    box-shadow: none;
+    border-radius: 6px;
+  }
+
+  @media (min-width: 720px) {
+    & .exam-break-screen .exam-break-screen__inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px 30px;
+      text-align: start;
+    }
+
+    & .exam-break-screen__inner > :not(.exam-break-countdown) { grid-column: 1; }
+    & .exam-break-screen__inner > .exam-break-countdown {
+      grid-column: 2;
+      grid-row: 1 / 6;
+      width: 190px;
+    }
+    & .exam-break-screen__inner > .exam-break-completed { justify-self: start; }
+  }
+}
+
+.role-layout.role-student[data-workspace-variant="dynamic"][data-workspace-theme="dark"][data-exam-session="active"] {
+  --exam-paper: #15231e;
+  --exam-soft: #1c2d25;
+  --exam-line: #3b5547;
+  --exam-ink: #ecf8ef;
+  --exam-muted: #b1c8ba;
+  --exam-accent: #91d9b4;
+  --exam-selected: #294839;
+  --exam-canvas: #101c17;
+}
+
+.role-layout[data-exam-session="active"]:has(.exam-session-footer) ~ .toast-react {
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  max-width: min(380px, calc(100% - 32px));
+}

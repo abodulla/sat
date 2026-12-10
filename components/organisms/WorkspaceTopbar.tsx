@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsLeft, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronsLeft, Menu, PanelLeftClose, PanelLeftOpen, PanelsTopLeft } from "lucide-react";
 import { CommandPalette } from "@/features/studio/CommandPalette";
 import { WorkspaceThemeToggle } from "@/components/molecules/WorkspaceThemeToggle";
 import type { WorkspaceTheme } from "@/features/dashboard/workspaceTheme";
@@ -19,12 +19,14 @@ export function WorkspaceTopbar({
   onToggleSidebar,
   theme,
   onToggleTheme,
+  onSwitchWorkspace,
 }: {
   controller: Controller;
   sidebarExpanded: boolean;
   onToggleSidebar: () => void;
   theme: WorkspaceTheme;
   onToggleTheme: () => void;
+  onSwitchWorkspace?: () => void;
 }) {
   const {
     mode,
@@ -112,6 +114,19 @@ export function WorkspaceTopbar({
           role={accountRole}
           workspace={activeTrack}
         />
+        {onSwitchWorkspace && accountRole === "student" && mode === "cloud" && (
+          <button
+            id="workspace-experience-switch"
+            className="hybrid-topbar-help workspace-experience-switch"
+            type="button"
+            aria-label="Switch workspace"
+            aria-haspopup="dialog"
+            title="Switch workspace"
+            onClick={onSwitchWorkspace}
+          >
+            <PanelsTopLeft size={18} aria-hidden="true" />
+          </button>
+        )}
         <WorkspaceThemeToggle theme={theme} onToggle={onToggleTheme} />
         <span className="hybrid-topbar-sync" role="status" data-attention={Boolean(cloudConflict || cloudSaveError)}>
           {saveStatus}

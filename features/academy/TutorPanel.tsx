@@ -63,8 +63,9 @@ export function TutorPanel({
   const context = CONTEXTS.find((item) => item.id === chat.context)!;
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (chat.messages.length)
-      end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (!chat.messages.length) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    end.current?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "nearest" });
   }, [chat.messages.length]);
 
   return (

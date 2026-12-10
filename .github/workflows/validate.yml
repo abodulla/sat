@@ -1,11 +1,10 @@
 name: SAT Studio validation
 on:
   pull_request:
-  # The open dev-to-main PR validates every dev commit.
-  # Running push and PR checks for the same SHA wastes runner capacity.
   push:
     branches:
       - main
+      - dev/compined-workspaces
 concurrency:
   group: sat-studio-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -30,10 +29,11 @@ jobs:
       - run: npm run test:integration
 
   browser-acceptance:
-    # Real browser checks run on review PRs, not on every development commit.
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev/compined-workspaces'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      SAT_TEST_ARTIFACT_DIR: ${{ runner.temp }}/sat-browser-artifacts
     permissions:
       contents: read
     steps:
@@ -56,3 +56,11 @@ jobs:
       - run: npm run test:integration
         env:
           SAT_BROWSER_TESTS: "1"
+      - name: Upload student workspace verification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sat-browser-artifacts
+          path: ${{ runner.temp }}/sat-browser-artifacts
+          if-no-files-found: ignore
+          retention-days: 14

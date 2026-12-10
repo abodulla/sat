@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ArrowRight, CalendarDays, CalendarClock, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListChecks, Plus, Target, Trash2 } from "lucide-react";
 import { MATH_CATEGORIES, RW_CATEGORIES, type StudyTask } from "@/lib/core";
-import { calendarDays, isDateKey, localDateKey, practiceMinutesOnDate, shiftMonth, studyGoal, studyPreferences } from "@/lib/domain/study";
+import { calendarDays, isDateKey, localDateKey, practiceMinutesByDate, shiftMonth, studyGoal, studyPreferences } from "@/lib/domain/study";
 import { useStudyCalendar, type StudyPanelProps } from "./useStudyCalendar";
 import type { Mode } from "@/features/studio/model";
 import { useStudyCommitments } from "./useStudyCommitments";
@@ -49,8 +49,12 @@ export function CalendarPanel(props: CalendarProps) {
   const [view, setView] = useState<View>("month");
   const [adding, setAdding] = useState(false);
   const [hideCompleted, setHideCompleted] = useState(false);
+  const taskTitle = useRef<HTMLInputElement>(null);
+  const taskFormTrigger = useRef<HTMLButtonElement>(null);
   const locked = Boolean(cloudConflict);
   const preferences = studyPreferences(data);
+  const { practices, mockExams } = data;
+  const practiceMinutes = useMemo(() => practiceMinutesByDate({ practices, mockExams }), [practices, mockExams]);
   const weekStart = shiftDay(selectedDate, -dateAt(selectedDate).getDay());
   const weekEnd = shiftDay(weekStart, 6);
   const dates = view === "month" ? calendarDays(month) : Array.from({ length: 7 }, (_, i) => {
@@ -76,7 +80,7 @@ export function CalendarPanel(props: CalendarProps) {
   const selectedCommitments = coursework.items.filter(item => commitmentOccursOnDate(item, selectedDate));
   const unscheduled = data.tasks.filter(task => !task.scheduledFor && !task.done);
   const undatedAssignments = coursework.items.filter(item => item.source === "assignment" && !item.startsAt && item.status === "open");
-  const minutesToday = practiceMinutesOnDate(data, today);
+  const minutesToday = practiceMinutes.get(today) ?? 0;
   const goal = studyGoal(data);
   const goalPercent = Math.min(100, 100 * minutesToday / goal);
   const availableMinutes = preferences.weekdayMinutes[dateAt(selectedDate).getDay()];
@@ -84,13 +88,28 @@ export function CalendarPanel(props: CalendarProps) {
   const unknownDurations = selectedTasks.filter(task => !task.done && task.estimatedMinutes === undefined).length;
   const done = selectedTasks.filter(task => task.done).length;
   const taskPercent = selectedTasks.length ? 100 * done / selectedTasks.length : 0;
-  const selectedPractice = practiceMinutesOnDate(data, selectedDate);
+  const selectedPractice = practiceMinutes.get(selectedDate) ?? 0;
   const periodDates = dates.filter((date): date is string => date !== null);
   const periodTasks = periodDates.flatMap(date => tasksByDay.get(date) ?? []);
   const periodDone = periodTasks.filter(task => task.done).length;
-  const periodPractice = periodDates.reduce((sum, date) => sum + practiceMinutesOnDate(data, date), 0);
+  const periodPractice = periodDates.reduce((sum, date) => sum + (practiceMinutes.get(date) ?? 0), 0);
   const periodCommitments = coursework.items.filter(item => periodDates.some(date => commitmentOccursOnDate(item, date))).length;
   const maxVisible = view === "month" ? 2 : 5;
+
+  useEffect(() => {
+    if (adding) taskTitle.current?.focus();
+  }, [adding]);
+
+  function openTaskForm(event: MouseEvent<HTMLButtonElement>) {
+    taskFormTrigger.current = event.currentTarget;
+    if (adding) taskTitle.current?.focus();
+    else setAdding(true);
+  }
+
+  function closeTaskForm() {
+    setAdding(false);
+    taskFormTrigger.current?.focus();
+  }
 
   function selectDate(date: string) {
     if (!isDateKey(date)) return;
@@ -120,7 +139,7 @@ export function CalendarPanel(props: CalendarProps) {
     for (const task of [...(tasksByDay.get(date) ?? [])].sort((a, b) => Number(a.done) - Number(b.done))) {
       events.push({ key: "task:" + task.id, title: task.title, kind: "task", done: task.done });
     }
-    const practiced = practiceMinutesOnDate(data, date);
+    const practiced = practiceMinutes.get(date) ?? 0;
     if (practiced > 0) events.push({ key: "practice", title: duration(practiced) + " practiced", kind: "practice" });
     return events;
   }
@@ -133,7 +152,7 @@ export function CalendarPanel(props: CalendarProps) {
       <div><h2>Study calendar</h2><p>Plan your preparation, keep track of classroom deadlines, and manage each study day.</p></div>
       <div className={styles.headerActions}>
         <button type="button" className="btn secondary" onClick={onOpenPlanner}><CalendarClock size={16} aria-hidden="true" /> Study planner</button>
-        <button type="button" className="btn primary" disabled={locked} onClick={() => { setAdding(true); document.getElementById("calendar-daily-agenda")?.scrollIntoView({ block: "start" }); }}><Plus size={16} aria-hidden="true" /> Schedule task</button>
+        <button type="button" className="btn primary" disabled={locked} aria-expanded={adding} aria-controls={adding ? "calendar-task-form" : undefined} onClick={openTaskForm}><Plus size={16} aria-hidden="true" /> Schedule task</button>
       </div>
     </header>
 
@@ -202,7 +221,7 @@ export function CalendarPanel(props: CalendarProps) {
       <section id="calendar-daily-agenda" className={`card analytics-card ${styles.agendaCard}`} style={{ scrollMarginTop: 90 }} aria-label="Daily agenda">
         <header className={styles.agendaHeading}>
           <div><span className={styles.eyebrow}>{selectedDate === today ? "Today's agenda" : "Selected day"}</span><h3 aria-live="polite">{formatDay(selectedDate)}</h3></div>
-          <button type="button" className="btn secondary small" disabled={locked} aria-expanded={adding} onClick={() => setAdding(value => !value)}><Plus size={15} aria-hidden="true" /> {adding ? "Close form" : "Add task"}</button>
+          <button type="button" className="btn secondary small" disabled={locked} aria-expanded={adding} aria-controls={adding ? "calendar-task-form" : undefined} onClick={adding ? closeTaskForm : openTaskForm}><Plus size={15} aria-hidden="true" /> {adding ? "Close form" : "Add task"}</button>
         </header>
         {preferences.targetDate === selectedDate && <div className={styles.examNotice}><Target size={18} aria-hidden="true" /> Target SAT exam date</div>}
         <div className={styles.daySummary}>
@@ -216,15 +235,15 @@ export function CalendarPanel(props: CalendarProps) {
         {scheduledMinutes > availableMinutes && <p className={styles.notice}>Estimated unfinished task time exceeds your study availability. Consider rescheduling some tasks.</p>}
         <button type="button" className="btn ghost small" onClick={onOpenPlanner}>Edit study availability <ArrowRight size={14} aria-hidden="true" /></button>
 
-        {adding && <form className={styles.form} onSubmit={event => { event.preventDefault(); if (!locked) calendar.addTask(); }}>
+        {adding && <form id="calendar-task-form" className={styles.form} onSubmit={event => { event.preventDefault(); if (!locked) calendar.addTask(); }}>
           <strong>Schedule for {shortDay(selectedDate)}</strong>
-          <label className="field"><span>Study task</span><input required minLength={3} maxLength={120} disabled={locked} placeholder="e.g. Review linear equations" value={calendar.title} onChange={event => calendar.setTitle(event.target.value)} /></label>
+          <label className="field"><span>Study task</span><input ref={taskTitle} required minLength={3} maxLength={120} disabled={locked} placeholder="e.g. Review linear equations" value={calendar.title} onChange={event => calendar.setTitle(event.target.value)} /></label>
           <div className={styles.formPair}>
             <label className="field"><span>Topic</span><select disabled={locked} value={calendar.category} onChange={event => calendar.setCategory(event.target.value)}>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
             <label className="field"><span>Minutes</span><input required type="number" min={1} max={240} step={1} disabled={locked} value={calendar.minutes} onChange={event => calendar.setMinutes(event.target.value)} /></label>
           </div>
           <div className={styles.taskActions}>
-            <button type="button" className="btn ghost small" onClick={() => setAdding(false)}>Close</button>
+            <button type="button" className="btn ghost small" onClick={closeTaskForm}>Close</button>
             <button type="submit" className="btn primary" disabled={locked}><Plus size={15} aria-hidden="true" /> Schedule</button>
           </div>
         </form>}
@@ -235,7 +254,8 @@ export function CalendarPanel(props: CalendarProps) {
         </div>
         <div className={styles.taskList}>
           {!visibleTasks.length ? <p className={styles.notice}>{selectedTasks.length ? "All tasks for this day are completed." : "No study tasks scheduled for this day."}</p> : visibleTasks.map(task => {
-            const assignment = task.generatedPlan?.kind === "assignment" && task.generatedPlan.roomId;
+            const assignment = task.generatedPlan?.kind === "assignment" ? task.generatedPlan : null;
+            const roomId = assignment?.roomId;
             return <article className={styles.task} data-done={task.done} key={task.id}>
               <div className={styles.taskHead}>
                 <input type="checkbox" checked={task.done} disabled={locked} aria-label={(task.done ? "Mark incomplete: " : "Complete: ") + task.title} onChange={event => calendar.toggleTask(task.id, event.target.checked)} />
@@ -244,9 +264,9 @@ export function CalendarPanel(props: CalendarProps) {
               </div>
               {!task.done && <div className={styles.taskActions}>
                 <label>Move to date<input type="date" min="1900-01-01" max="2200-12-31" aria-label={"Date for " + task.title} value={task.scheduledFor ?? ""} disabled={locked} onChange={event => calendar.rescheduleTask(task.id, event.target.value)} /></label>
-                <button type="button" className="btn ghost small" onClick={() => assignment && task.generatedPlan?.roomId ? onOpenClassroom(task.generatedPlan.roomId, task.generatedPlan.assignmentId, "activities") : onFocus(task.category)}>{assignment ? "Open assignment" : "Practice topic"} <ArrowRight size={13} aria-hidden="true" /></button>
+                <button type="button" className="btn ghost small" onClick={() => roomId ? onOpenClassroom(roomId, assignment.assignmentId, "activities") : onFocus(task.category)}>{roomId ? "Open assignment" : "Practice topic"} <ArrowRight size={13} aria-hidden="true" /></button>
               </div>}
-              {task.done && assignment && task.generatedPlan?.roomId && <button type="button" className="btn ghost small" onClick={() => onOpenClassroom(task.generatedPlan!.roomId!, undefined, "activities")}>Open classroom activity <ArrowRight size={13} aria-hidden="true" /></button>}
+              {task.done && roomId && <button type="button" className="btn ghost small" onClick={() => onOpenClassroom(roomId, assignment.assignmentId, "activities")}>Open classroom activity <ArrowRight size={13} aria-hidden="true" /></button>}
             </article>;
           })}
         </div>

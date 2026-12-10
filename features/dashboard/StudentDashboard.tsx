@@ -4,7 +4,8 @@ import {
   ArrowRight, BookOpen, CalendarDays, ClipboardList,
   FileCheck2, MessageCircle, Sparkles, Target, TrendingUp, PlayCircle, Calculator,
 } from "lucide-react";
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
+import { useDynamicPage } from "@/features/dynamic/DynamicPage";
 import { DashboardPanel } from "./components/DashboardPanel";
 import { DashboardStat } from "./components/DashboardStat";
 import { StudentClassroomActions } from "./StudentClassroomActions";
@@ -17,6 +18,16 @@ import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
 import { accuracy, sumScore, RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
 import type { StudioViewProps } from "@/features/studio/useStudioController";
 
+const aiOrder = [
+  "heading", "summary", "score", "progress", "quickActions", "focus",
+  "studyPlan", "activity", "performance", "classrooms", "classroomResults", "recentResults",
+] as const;
+
+const dynamicOrder: typeof aiOrder[number][] = [
+  "focus", "score", "studyPlan", "quickActions", "progress", "activity",
+  "performance", "classrooms", "classroomResults", "recentResults",
+];
+
 /**
  * The approved Hybrid student overview, connected to live student-owned data.
  * Unlike the static prototype, this intentionally never invents streaks,
@@ -27,6 +38,7 @@ export function StudentDashboard({
   recommendation, focusPractice, openClassroom, toggleTask, openTutor,
   openDiagnostic, practiceBusy, examHistoryLoading, examHistoryError,
 }: StudioViewProps) {
+  const dynamic = useDynamicPage();
   const snapshot = buildDashboardSnapshot(data, localDateKey());
   const firstName = (accountName || data.name).trim().split(/\s+/)[0] || "Student";
   const practiceAccuracy = accuracy(data);
@@ -65,8 +77,8 @@ export function StudentDashboard({
   const needsBaseline = !examHistoryLoading && !examHistoryError &&
     !data.practices.length && !data.tests.length && !data.mockExams?.length;
 
-  return <div className="dash-page dash-page--student hybrid-student-dashboard">
-    <header className="hybrid-student-welcome">
+  const sections = {
+    heading: <header className="hybrid-student-welcome">
       <div>
         <p className="student-welcome-eyebrow">Welcome back, {firstName} <span aria-hidden="true">👋</span></p>
         <h2>Your SAT Journey</h2>
@@ -75,14 +87,13 @@ export function StudentDashboard({
       <button className="btn primary" type="button" onClick={() => navigate("exams")}>
         <FileCheck2 size={16} /> {snapshot.hasActiveExam ? "Resume exam" : "Launch exam"}
       </button>
-    </header>
-
-    <div className="student-score-summary">
+    </header>,
+    summary: <div className="student-score-summary">
       <DashboardStat tone="blue" icon={<Target size={23}/>} label="Target Score" value={data.target} detail="Your personal SAT goal"/>
       <DashboardStat tone="violet" icon={<TrendingUp size={23}/>} label="Latest SAT Score" value={total ?? "—"} detail={scoreChange === null ? (total === null ? "Record your first test" : "Latest recorded test") : `${scoreChange > 0 ? "+" : ""}${scoreChange} points since previous test`}/>
       <DashboardStat tone="lime" icon={<CalendarDays size={23}/>} label="Study this week" value={`${snapshot.weekMinutes} min`} detail={`${activeDays} active ${activeDays === 1 ? "day" : "days"}`}/>
-    </div>
-    <section className="student-score-card" aria-label="Your SAT progress">
+    </div>,
+    score: <section className="student-score-card" aria-label="Your SAT progress">
       <div className="student-score-card__heading">
         <div><h3>Your SAT Progress</h3><div className="student-score-card__number">{total ?? "—"}
           {scoreChange !== null && <span className="student-score-delta" data-positive={scoreChange >= 0}>{scoreChange > 0 ? "+" : ""}{scoreChange}</span>}
@@ -91,9 +102,8 @@ export function StudentDashboard({
       </div>
       <progress value={scoreProgress} max={100} aria-label={total === null ? "No recorded SAT score yet" : `${scoreProgress}% of target score`} />
       <button type="button" className="student-score-card__link" onClick={() => navigate(total === null ? "add-test" : "history")}>{total === null ? "Record a test" : "View score history"} <ArrowRight size={15}/></button>
-    </section>
-
-    <section className="dash-panel student-overall-progress" aria-label="Overall progress">
+    </section>,
+    progress: <section className="dash-panel student-overall-progress" aria-label="Overall progress">
       <div className="dash-panel__head"><div><h3>Overall Progress</h3><p>Study plan completion and recorded practice accuracy</p></div></div>
       <div className="student-overall-progress__body">
         <div className="student-progress-ring" style={{"--student-task-progress": `${taskProgress}%`} as CSSProperties} role="img" aria-label={`${taskProgress}% of study tasks completed`}>
@@ -110,17 +120,16 @@ export function StudentDashboard({
           ))}
         </div>
       </div>
-    </section>
-    <section className="dash-panel student-quick-actions" aria-label="Quick actions">
+    </section>,
+    quickActions: <section className="dash-panel student-quick-actions" aria-label="Quick actions">
       <div className="dash-panel__head"><div><h3>Quick Actions</h3></div></div>
       <div className="student-quick-actions__grid">
         <button type="button" onClick={() => navigate("exams")}><FileCheck2 size={25}/><span>{snapshot.hasActiveExam ? "Resume Exam" : "Take a Practice Test"}</span><ArrowRight size={17}/></button>
         <button type="button" onClick={() => navigate("plan")}><ClipboardList size={25}/><span>Continue Study Plan</span><ArrowRight size={17}/></button>
         <button type="button" onClick={() => navigate("concepts")}><PlayCircle size={25}/><span>Continue Learning</span><ArrowRight size={17}/></button>
       </div>
-    </section>
-
-    <section className="hybrid-student-hero" aria-label="Your personalized learning journey">
+    </section>,
+    focus: <section className="hybrid-student-hero" aria-label="Your personalized learning journey">
       <div className="hybrid-student-hero__copy">
         <h3>Your next focus</h3>
         <p>{needsBaseline
@@ -151,9 +160,8 @@ export function StudentDashboard({
         aria-label={`${weeklyProgress} percent of weekly practice goal completed`}>
         <span><strong>{weeklyProgress}%</strong><small>Weekly goal</small></span>
       </div>
-    </section>
-
-    <div className="dash-grid hybrid-student-top-panels">
+    </section>,
+    studyPlan: <div className="dash-grid hybrid-student-top-panels">
       <DashboardPanel title="Today's study plan"
         action={<button type="button" className="btn ghost small" onClick={() => navigate("daily")}>
           <ClipboardList size={15}/> View suggested session
@@ -205,9 +213,8 @@ export function StudentDashboard({
           <p>{recommendation?.detail || "Your next completed set will help refine this recommendation."}</p>
         </div>
       </DashboardPanel>
-    </div>
-
-    <div className="dash-stats hybrid-metric-row">
+    </div>,
+    activity: <div className="dash-stats hybrid-metric-row">
       <DashboardStat tone="blue" icon={<TrendingUp size={20}/>}
         label="Active days" value={activeDays}
         detail="Days with recorded study activity"/>
@@ -220,9 +227,8 @@ export function StudentDashboard({
       <DashboardStat tone="amber" icon={<CalendarDays size={20}/>}
         label="Open study tasks" value={pendingTasks}
         detail="Tasks not yet completed"/>
-    </div>
-
-    <div className="dash-grid dash-grid--wide student-performance-grid">
+    </div>,
+    performance: <div className="dash-grid dash-grid--wide student-performance-grid">
       <DashboardPanel title="Your Performance" detail="Results from saved practice tests"
         action={<button type="button" className="btn ghost small" onClick={() => navigate("history")}>
           View history <ArrowRight size={14}/>
@@ -246,12 +252,10 @@ export function StudentDashboard({
           <CalendarDays size={15}/> Open study calendar
         </button>
       </DashboardPanel>
-    </div>
-
-    <StudentClassroomActions navigate={navigate} openClassroom={openClassroom}/>
-    <StudentResultsPanel openClassroom={openClassroom}/>
-
-    <div className="dash-grid">
+    </div>,
+    classrooms: <StudentClassroomActions navigate={navigate} openClassroom={openClassroom}/>,
+    classroomResults: <StudentResultsPanel openClassroom={openClassroom}/>,
+    recentResults: <div className="dash-grid">
       <DashboardPanel title="Recent SAT results"
         action={<button type="button" className="btn ghost small" onClick={() => navigate("add-test")}>Record a test <ArrowRight size={14}/></button>}>
         <TestsTable tests={[...tests].reverse().slice(0,4)} compact/>
@@ -260,6 +264,14 @@ export function StudentDashboard({
         detail="Mistakes recorded in your completed work">
         <MistakeChart totals={totals ?? {}}/>
       </DashboardPanel>
+    </div>,
+  };
+
+  return (
+    <div className="dash-page dash-page--student hybrid-student-dashboard">
+      {(dynamic ? dynamicOrder : aiOrder).map(section => (
+        <Fragment key={section}>{sections[section]}</Fragment>
+      ))}
     </div>
-  </div>;
+  );
 }

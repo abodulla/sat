@@ -5,9 +5,9 @@ import {
   cloudProvider,
   loggedInAccount,
   dropSession,
-  publicAccount,
   hashToken,
 } from "@/lib/cloud";
+import { publicSessionAccount } from "@/lib/server/auth/accounts";
 import { getWorkspaceVersioned } from "@/lib/server/workspaces";
 import { authenticate } from "@/lib/server/auth/service";
 import { ApplicationError } from "@/lib/server/errors";
@@ -31,7 +31,7 @@ export async function GET(
     const emailDelivery = emailDeliveryForRequest(emailRequestContext(req));
     return account
       ? json({
-          user: publicAccount(account, account.role),
+          user: publicSessionAccount(account, account.role),
           emailDelivery,
           cloudEnabled,
           storageProvider: cloudProvider,

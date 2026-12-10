@@ -7,6 +7,7 @@ import { RoleSettings } from "@/features/dashboard/RoleSettings";
 import { RequestAccessPanel } from "@/features/access/RequestAccessPanel";
 import { normalizeStudentProfile } from "@/lib/domain/account-profile";
 import type { StudioViewProps } from "../useStudioController";
+import { WorkspaceExperiencePicker } from "../WorkspaceExperiencePicker";
 
 type SettingsProps = Pick<
   StudioViewProps,
@@ -28,6 +29,10 @@ type SettingsProps = Pick<
   | "accountRole"
   | "accountName"
   | "logout"
+  | "workspaceExperience"
+  | "workspaceExperienceBusy"
+  | "workspaceExperienceError"
+  | "setWorkspaceExperience"
 >;
 
 export function SettingsView(props: SettingsProps) {
@@ -105,12 +110,20 @@ function StudentSettings({
   cloudSaveError,
   accountRole,
   logout,
+  workspaceExperience,
+  workspaceExperienceBusy,
+  workspaceExperienceError,
+  setWorkspaceExperience,
 }: SettingsProps) {
   const { location, photo } = data.studentProfile ?? {};
   const [profileDraft, setProfileDraft] = useState({ location, photo });
   useEffect(() => {
     setProfileDraft({ location, photo });
   }, [location, photo]);
+  const [workspaceDraft, setWorkspaceDraft] = useState(workspaceExperience);
+  useEffect(() => {
+    setWorkspaceDraft(workspaceExperience);
+  }, [workspaceExperience]);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const name = profileName.trim() || data.name;
@@ -289,7 +302,33 @@ function StudentSettings({
           </button>
         </div>
       </form>
-      {mode === "cloud" && accountRole === "student" && <RequestAccessPanel />}
+      {mode === "cloud" && accountRole === "student" && (
+        <>
+          <section className="card student-profile-card" aria-labelledby="student-workspace-setting">
+            <h3 id="student-workspace-setting">Student workspace</h3>
+            <p className="muted" role="status">
+              {workspaceExperience === "dynamic" ? "Dynamic Workspace" : "AI Workspace"} is active.
+            </p>
+            <WorkspaceExperiencePicker
+              value={workspaceDraft}
+              onChange={setWorkspaceDraft}
+              disabled={workspaceExperienceBusy}
+            />
+            {workspaceExperienceError && <p className="notice" role="alert">{workspaceExperienceError}</p>}
+            <div>
+              <button
+                type="button"
+                className="btn primary"
+                disabled={workspaceExperienceBusy || workspaceDraft === workspaceExperience}
+                onClick={() => void setWorkspaceExperience(workspaceDraft)}
+              >
+                {workspaceExperienceBusy ? "Saving workspace…" : "Apply workspace design"}
+              </button>
+            </div>
+          </section>
+          <RequestAccessPanel />
+        </>
+      )}
       <section className="card student-settings-account">
         <div>
           <h3>Account</h3>

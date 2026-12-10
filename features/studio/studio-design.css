@@ -305,10 +305,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html:has(.role-layout.role-student) { scroll-behavior: auto; }
   .studio-status__spinner { animation: none; }
 }
 
-.role-layout .content > .studio-status {
+.role-layout .content > .dynamic-page > .studio-status {
   margin-bottom: 14px;
 }
 

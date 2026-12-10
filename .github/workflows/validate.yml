@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - dev/compined-workspaces
+      - dev-compined-workspaces
 concurrency:
   group: sat-studio-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -29,7 +29,7 @@ jobs:
       - run: npm run test:integration
 
   browser-acceptance:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev/compined-workspaces'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev-compined-workspaces'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:

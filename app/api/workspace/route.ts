@@ -23,6 +23,9 @@ export async function PUT(req: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Not signed in.", 401);
+    // A stale tab must never write to a different account after cookies change.
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
     const input = await body(req, 2 * 1024 * 1024);
     // Every authenticated cloud write must prove which version it edited.
     // Older tabs without a revision must reload, never silently overwrite

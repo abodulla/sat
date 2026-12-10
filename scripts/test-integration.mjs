@@ -626,6 +626,18 @@ try {
     body: { workspaceExperience: "ai", expectedWorkspaceExperience: "dynamic" },
   }), { workspaceExperience: "ai" });
   console.log("PASS: student workspace selection survives verified signup and session reload, stays account-scoped, and leaves academic records untouched.");
+  // A forged/stale account header must be rejected even with a valid
+  // revision for the currently signed-in (different) account.
+  await request("/api/workspace", {
+    method: "PUT", user: "pending-email", status: 409,
+    expectedAccountId: student.user.id,
+    body: {
+      data: { ...secondAccountWorkspace.data, target: 1470 },
+      expectedRevision: secondAccountWorkspace.revision,
+    },
+  });
+  assert.deepEqual(await request("/api/workspace", { user: "pending-email" }),
+    secondAccountWorkspace, "Account switching must not overwrite the new account's records.");
   await request("/api/workspace", {
     method: "PUT", user: "pending-email", status: 409,
     body: { data: { ...firstAccountWorkspace.data, target: 1470 }, expectedRevision: firstAccountWorkspace.revision },

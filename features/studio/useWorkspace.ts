@@ -619,22 +619,27 @@ export function useWorkspace({
   };
   const loadBackup = async (file: File | undefined) => {
     const accountId = cloudAccountId.current;
-    if (!file || !accountId) return;
+    if (!file || !accountId || mode !== "cloud" || accountRole !== "student") return;
     let archiveAttempted=false;
+    let importLocked = false;
+    const startingData = latestCloudData.current;
     try {
       if(profileLock.current)
         throw Error("Finish your account profile update before importing a backup.");
       if(restoreLock.current)
         throw Error("Finish restoring your daily snapshot before importing another backup.");
-      if (mode === "cloud" && cloudBlocked.current)
-        throw Error("Resolve your cloud sync conflict before importing another backup. Export your unsaved copy first.");
+      if (cloudBlocked.current || cloudSaveError || cloudRecoveryBusy || saving)
+        throw Error("Finish syncing or resolve the workspace recovery message before importing a backup.");
       if (file.size > 20 * 1024 * 1024)
         throw Error("Backup is too large (max 20 MiB).");
+      restoreLock.current = true;
+      importLocked = true;
+      setRestoreBusy(true);
       const imported = parseImport(JSON.parse(await file.text()));
       if (!confirm(
         "Replace your saved progress with this backup? This keeps any current unfinished SAT exam, but may replace newer scores and study tasks. Download your current JSON backup first if needed.",
       )) return;
-      if (accountRole === "student" && imported.mockExams?.length) {
+      if (imported.mockExams?.length) {
         // Confirm permanent storage before shrinking the recent workspace cache.
         let batch: NonNullable<Data["mockExams"]> = [];
         let bytes = 20;
@@ -656,7 +661,9 @@ export function useWorkspace({
       }
       if (cloudAccountId.current !== accountId || signingOut.current)
         throw Error("The signed-in account changed. Open the correct account before importing.");
-      const restored = mergeRestoredWorkspaceKeepingActiveExam(imported,data);
+      if (cloudBlocked.current || startingData !== latestCloudData.current)
+        throw Error("Your workspace changed during the import. Review your current progress before trying again.");
+      const restored = mergeRestoredWorkspaceKeepingActiveExam(imported, startingData);
       setData(restored);
       setProfileName(accountName || restored.name);
       setProfileTarget(String(restored.target));
@@ -667,6 +674,10 @@ export function useWorkspace({
       // Older imports can leave the same recent-cache IDs. Partial batch
       // failures can still add durable records, so refresh after any attempt.
       if(archiveAttempted)setHistoryRevision(value=>value+1);
+      if (importLocked) {
+        restoreLock.current = false;
+        setRestoreBusy(false);
+      }
     }
   };
   return {

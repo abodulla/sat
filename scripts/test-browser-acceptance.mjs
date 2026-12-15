@@ -1484,8 +1484,8 @@ export async function runSatBrowserAcceptance({
       .getAttribute("class"))?.includes("selected"),
       "The same SAT exam answer should survive browser sign-out and re-login.");
 
-    // Student settings only expose profile fields. Leaving the focused exam
-    // view must still preserve the active attempt and its server capability.
+    // Recovery actions stay behind a disclosure. A regular export must
+    // exclude the active exam capability while the server preserves it.
     await student.getByRole("button",{name:"Exit exam view"}).click();
     await student.getByRole("button", { name: "Return to workspace", exact: true }).click();
     await openStudentSettings(student);
@@ -1493,6 +1493,14 @@ export async function runSatBrowserAcceptance({
     await settings.getByRole("heading",{name:"Profile & Settings",exact:true}).waitFor();
     assert.equal(await settings.getByRole("button",{name:"Export JSON backup"}).count(),0);
     assert.equal(await settings.locator('input[accept=".json,application/json"]').count(),0);
+    await settings.getByText("Data & recovery", { exact: true }).click();
+    const downloadPending = student.waitForEvent("download");
+    await settings.getByRole("button", { name: "Export JSON backup", exact: true }).click();
+    const exportedBackup = await downloadPending;
+    assert.equal(exportedBackup.suggestedFilename(), "sat-studio-backup.json");
+    const exported = JSON.parse(await readFile(await exportedBackup.path(), "utf8"));
+    assert.equal(Object.hasOwn(exported, "activeExam"), false);
+    assert.ok(Array.isArray(exported.tests));
     const persistedExamId=()=>student.evaluate(async()=>{
       const response=await fetch("/api/workspace",{cache:"no-store"});
       const stored=await response.json();
@@ -1528,6 +1536,16 @@ export async function runSatBrowserAcceptance({
     assert.equal(restoredWorkspace.tasks[0].title,
       "Review evidence in original SAT passages");
     assert.equal(restoredWorkspace.practices[0].review[0].isCorrect,false);
+    const recoveryMain = restorePage.locator("#workspace-main-content");
+    await recoveryMain.getByText("Data & recovery", { exact: true }).click();
+    const snapshots = recoveryMain.getByRole("region", { name: "Account recovery snapshots", exact: true });
+    await snapshots.getByRole("button", { name: "Preview backup", exact: true }).first().click();
+    const restorePreview = snapshots.getByRole("region", { name: "Backup restore preview", exact: true });
+    assert.equal(await restorePreview.getByRole("button", { name: "Restore this backup", exact: true }).isEnabled(), false);
+    await restorePreview.getByLabel("Type RESTORE to confirm replacement").fill("RESTORE");
+    assert.equal(await restorePreview.getByRole("button", { name: "Restore this backup", exact: true }).isEnabled(), true);
+    await restorePreview.getByRole("button", { name: "Close preview", exact: true }).click();
+    await restorePreview.waitFor({ state: "hidden" });
     // The finished Practice Lab mistake now has a direct route to a matching
     // original lesson and to exact-question AI investigation. Neither requires
     // a model call or exposes unfinished exam answers.

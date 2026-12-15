@@ -17,6 +17,7 @@ export type ChatMessage = TutorTurn & {
 export function useTutorChat(
   initialContext: TutorContext = "study",
   initialQuestion?: string | null,
+  accountId?: string | null,
 ) {
   const [context, setContext] = useState<TutorContext>(initialContext);
   const [questionId, setQuestionId] = useState(initialQuestion || "");
@@ -71,7 +72,7 @@ export function useTutorChat(
         context,
         ...(questionId ? { questionId } : {}),
         history,
-      });
+      }, { accountId: accountId ?? undefined });
       if (version !== requestVersion.current) return;
       setMessages((previous) => [
         ...previous.slice(-39),
@@ -96,6 +97,7 @@ export function useTutorChat(
         );
       }
     } finally {
+      window.dispatchEvent(new Event("sat:study-usage"));
       sending.current = false;
       setBusy(false);
     }

@@ -92,6 +92,8 @@ export async function testCommercialIntegration({
         limit: { count: 2, window: "assignment" },
       },
       "personalization.colors": { enabled: true },
+      "personalization.shapes": { enabled: false },
+      "personalization.dashboard": { enabled: false },
     },
   };
   await request(catalog, {
@@ -244,6 +246,39 @@ export async function testCommercialIntegration({
     body: { expectedRevision: 0, preferences: { accentColor: null } },
   });
 
+  const legacyAppearance = "/api/account/workspace-appearance";
+  const previousAppearance = await request(legacyAppearance, authenticated);
+  assert.equal(previousAppearance.revision, 1);
+  assert.equal(previousAppearance.appearance.customColor, "#abcdef");
+  assert.equal(previousAppearance.appearance.chartPalette, "monochrome");
+  const shapeDenied = await request(legacyAppearance, {
+    ...authenticated,
+    method: "PUT",
+    status: 403,
+    body: {
+      expectedRevision: 1,
+      appearance: { ...previousAppearance.appearance, radius: 12 },
+    },
+  });
+  assert.equal(shapeDenied.feature, "personalization.shapes");
+  const changedAppearance = await request(legacyAppearance, {
+    ...authenticated,
+    method: "PUT",
+    body: {
+      expectedRevision: 1,
+      appearance: { ...previousAppearance.appearance, accent: "forest" },
+    },
+  });
+  const synced = (await request(snapshot, authenticated)).preferences;
+  assert.equal(synced.revision, changedAppearance.revision);
+  assert.equal(synced.values.accent, "forest");
+  await request(preferences, {
+    ...authenticated,
+    method: "PUT",
+    status: 409,
+    body: { expectedRevision: 1, preferences: { accent: "rose" } },
+  });
+
   const tutors = await Promise.all(
     Array.from({ length: 6 }, () =>
       request("/api/tutor", {
@@ -260,6 +295,12 @@ export async function testCommercialIntegration({
   );
   const afterUse = await request(snapshot, authenticated);
   assert.equal(afterUse.features["ai.tutoring"].usage.remaining, 0);
+  const exhaustedStudy = await request(
+    "/api/account/study-access",
+    authenticated,
+  );
+  assert.equal(exhaustedStudy.usage.agent.remaining, 0);
+  assert.deepEqual(exhaustedStudy.features, { tutor: 0, agent: 0, coach: 0 });
   const lessonStart = {
     ...authenticated,
     method: "POST",
@@ -283,6 +324,32 @@ export async function testCommercialIntegration({
   });
   assert.equal(report.code, "scope_forbidden");
   const before = await request("/api/workspace", authenticated);
+  const deniedWrite = await request("/api/workspace", {
+    ...authenticated,
+    method: "PUT",
+    status: 403,
+    body: {
+      expectedRevision: before.revision,
+      data: {
+        ...before.data,
+        vocabulary: [
+          {
+            id: "guard-test",
+            term: "test",
+            definition: "a check",
+            example: "",
+            source: "custom",
+            createdAt: "2026-01-01",
+            dueOn: "2026-01-01",
+            level: 0,
+            reviews: 0,
+            successfulReviews: 0,
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(deniedWrite.feature, "study.vocabulary");
   const lookup = await request(
     accountEndpoint + "?id=" + learnerId,
     authorizedAdmin,
@@ -298,7 +365,12 @@ export async function testCommercialIntegration({
     body: {
       ...config,
       expectedRevision: 1,
-      benefits: { "ai.explanations": { enabled: false } },
+      benefits: {
+        "ai.explanations": { enabled: false },
+        "workspace.ai": { enabled: false },
+        "personalization.colors": { enabled: false },
+        "study.vocabulary": { enabled: false },
+      },
     },
   });
   await request(accountEndpoint, {
@@ -316,7 +388,8 @@ export async function testCommercialIntegration({
     changed.history.map((item) => item.status),
     ["active", "ended"],
   );
-  assert.equal(changed.access.workspaces.dynamic, true);
+  assert.deepEqual(changed.access.workspaces, { ai: false, dynamic: true });
+  assert.equal(changed.access.preferences.values.accent, undefined);
   assert.equal(changed.access.features["ai.tutoring"].allowed, true);
   assert.equal(changed.access.features["ai.explanations"].allowed, false);
   const restricted = await request("/api/agent/lesson", {

@@ -53,6 +53,7 @@ export function assertWorkspaceRevisionAccount(userId: string, revision: unknown
  */
 export async function saveWorkspaceVersioned(
   userId: string, workspace: Data, expectedRevision: string,
+  authorizeChange?: (current: Data, next: Data) => Promise<void>,
 ) {
   assertWorkspaceRevisionAccount(userId, expectedRevision);
   const prior = await kvGet<Data>(key(userId));
@@ -67,6 +68,7 @@ export async function saveWorkspaceVersioned(
       "Your workspace changed on another device. Download any unsaved data, then refresh before editing to avoid replacing newer work.",
       409,
     );
+  if (currentRevision !== nextRevision) await authorizeChange?.(current, persisted);
   // Preserve both sides before a restore, import, or recent-cache reduction.
   // A failed archive prevents the primary write; retry safely repairs indexes.
   const candidates = mergeExamHistory(current.mockExams ?? [], workspace.mockExams ?? []);

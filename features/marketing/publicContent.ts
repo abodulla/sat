@@ -279,7 +279,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Practice with a graphing calculator",
-            body: "Use the workspace calculator while reviewing concepts to compare graphs, solutions and estimates.",
+            body: "Open Calculator during a Math exam module to compare graphs and check calculations.",
           },
         ],
       },

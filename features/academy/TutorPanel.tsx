@@ -6,7 +6,7 @@ import {
   type TutorContext,
 } from "@/lib/server/tutor-guidance";
 import { MessageCircle, Send, Sparkles, RotateCcw } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useTutorChat } from "./useTutorChat";
 
 const CONTEXTS: {
@@ -50,14 +50,18 @@ const CONTEXTS: {
 
 export function TutorPanel({
   data,
+  accountId,
+  accessNotice,
   initialQuestion,
   initialContext = "study",
 }: {
   data: Data;
+  accountId?: string | null;
+  accessNotice?: ReactNode;
   initialQuestion?: string | null;
   initialContext?: TutorContext;
 }) {
-  const chat = useTutorChat(initialContext, initialQuestion);
+  const chat = useTutorChat(initialContext, initialQuestion, accountId);
   const reviews = useMemo(() => savedTutorReviews(data), [data]);
   const selected = reviews.find((review) => review.id === chat.questionId);
   const context = CONTEXTS.find((item) => item.id === chat.context)!;
@@ -74,6 +78,7 @@ export function TutorPanel({
         title="SAT Tutor"
         description="Ask follow-up questions about SAT skills, your Studio workspace, or the way you study."
       />
+      {accessNotice}
       <section className="card tutor-chat">
         <div className="card-title">
           <h3>
@@ -204,7 +209,11 @@ export function TutorPanel({
                     ? "AI is temporarily unavailable; this reply uses built-in guidance."
                     : message.reason === "learner-account-required"
                       ? "AI tutoring is available in student and instructor workspaces."
-                      : "Built-in guidance · AI is not connected."}
+                      : message.reason === "plan-limit"
+                        ? "Your live AI tutor limit is reached. Built-in guidance is still available."
+                        : message.reason === "plan-required"
+                          ? "Your plan includes built-in guidance. View Plans & Billing for live AI tutor access."
+                          : "Built-in guidance · AI is not connected."}
                 </span>
               )}
               <p>{message.content}</p>

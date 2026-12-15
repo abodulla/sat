@@ -2,11 +2,13 @@ import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/ht
 import { NextRequest } from "next/server";
 import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import {
-  cloudEnabled, getWorkspace, hashToken, loggedInAccount, rateLimited,
+  cloudEnabled, getWorkspace, loggedInAccount,
 } from "@/lib/cloud";
 import { normalizeAgentInput } from "@/lib/domain/study-agent";
 import { executeStudyAgent, studyAgentProvider } from "@/lib/server/study-agent";
 import { canUseStudyAgent } from "@/lib/roles";
+import { ApplicationError } from "@/lib/server/errors";
+import { authorizeStudyFeature } from "@/lib/server/student-entitlements";
 import { logServiceWarning } from "@/lib/server/service-monitoring";
 
 export const runtime = "nodejs";
@@ -41,6 +43,7 @@ export async function POST(req: NextRequest) {
     if (conflict) return conflict;
     if (!canUseStudyAgent(user.role))
       return fail("Student or instructor workspace required.", 403);
+    const access = await authorizeStudyFeature(user, "agent");
     if (!studyAgentProvider()) return fail(
       "AI agent has no model connection. Configure Vercel AI Gateway or a provider API key.", 503,
     );
@@ -50,19 +53,17 @@ export async function POST(req: NextRequest) {
     } catch (error) {
       return fail(error instanceof Error ? error.message : "Invalid agent request.", 400);
     }
-    const limited = await rateLimited("study-agent:" + hashToken(user.id), 12, 3600);
-    if (limited) return fail(
-      "Your AI agent hourly limit is reached. Continue your existing study tasks.", 429,
-    );
+    await access.consume();
+    await requireFeature(user, "ai.tutoring", true);
     // Re-read authoritative student data on every run, never accept a user ID,
     // progress summary, grades or notes supplied by the browser.
-    await requireFeature(user, "ai.tutoring", true);
     const workspace = await getWorkspace(user.id);
     const reply = await executeStudyAgent(workspace, input, user);
     return json(reply);
   } catch (error) {
     const denied = entitlementFailure(error);
     if (denied) return denied;
+    if (error instanceof ApplicationError) return fail(error.message, error.status);
     logServiceWarning("study-agent-request-failed");
     return fail(
       "The real AI agent could not finish this run. Your workspace was not changed. Check the AI Gateway connection or model credits.",

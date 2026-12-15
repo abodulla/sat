@@ -1,3 +1,9 @@
+import { appearancePreferencePatch } from "../../domain/appearance-preferences.ts";
+import {
+  defaultWorkspaceAppearance,
+  readWorkspaceAppearance,
+  type WorkspaceAppearanceSnapshot,
+} from "../../domain/workspace-appearance.ts";
 import { randomUUID } from "node:crypto";
 import {
   AtomicConflictError,
@@ -223,6 +229,30 @@ export function createEntitlementService(
     (await read<Catalog>(CATALOG_KEY)) ?? emptyCatalog();
   const account = async (id: string) =>
     (await read<AccountRecord>(accountKey(id))) ?? emptyAccount();
+  // Existing Phase 3 records stay intact. Once a commercial preference edit
+  // commits, its revision takes precedence, including a deliberate reset.
+  async function withPreferences(actor: Actor, record: AccountRecord) {
+    if (actor.role !== "student" || record.preferences.revision !== 0)
+      return record;
+    const user = await store.get<{
+      workspaceAppearance?: WorkspaceAppearanceSnapshot;
+    }>(`user:${actor.id}`);
+    const legacy = readWorkspaceAppearance(user?.workspaceAppearance);
+    if (!legacy.revision) return record;
+    const patch = appearancePreferencePatch(
+      defaultWorkspaceAppearance,
+      legacy.appearance,
+    );
+    return {
+      ...record,
+      preferences: {
+        revision: legacy.revision,
+        values: Object.fromEntries(
+          Object.entries(patch).filter(([, value]) => value != null),
+        ) as Partial<WorkspacePreferences>,
+      },
+    };
+  }
   function snapshot(
     actor: Actor,
     config: Catalog,
@@ -334,14 +364,24 @@ export function createEntitlementService(
         catalog(),
         account(actor.id),
       ]);
-      return snapshot(actor, config, record, clock());
+      return snapshot(
+        actor,
+        config,
+        await withPreferences(actor, record),
+        clock(),
+      );
     },
     async plan(actor: Actor) {
       const [config, record] = await Promise.all([
         catalog(),
         account(actor.id),
       ]);
-      return planView(actor, config, record, clock());
+      return planView(
+        actor,
+        config,
+        await withPreferences(actor, record),
+        clock(),
+      );
     },
     async require(
       actor: Actor,
@@ -400,7 +440,7 @@ export function createEntitlementService(
       return edit<AccountRecord, EntitlementSnapshot["preferences"]>(
         accountKey(actor.id),
         async (record) => {
-          record ??= emptyAccount();
+          record = await withPreferences(actor, record ?? emptyAccount());
           if (record.preferences.revision !== revision)
             return conflict(
               "Preferences changed in another session. Refresh and retry.",

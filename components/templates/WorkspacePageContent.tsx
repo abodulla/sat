@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import type { WorkspaceAppearance } from "@/lib/domain/workspace-appearance";
 import type { Page } from "@/features/studio/model";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { HelpCenter } from "@/features/help/HelpCenter";
@@ -54,10 +55,14 @@ export function WorkspacePageContent({
   data,
   onSignIn,
   dynamic,
+  dashboardLayout,
+  appearanceSettings,
 }: {
   controller: StudioController;
   onSignIn: () => void;
   dynamic: boolean;
+  dashboardLayout: WorkspaceAppearance["dashboard"];
+  appearanceSettings?: ReactNode;
   data: NonNullable<StudioController["data"]>;
 }) {
   const {
@@ -137,7 +142,7 @@ export function WorkspacePageContent({
             onToast={controller.showToast}
           />
         ) : (
-          <StudentDashboard {...viewProps} />
+          <StudentDashboard {...viewProps} dashboardLayout={dashboardLayout} />
         ))}
 
       {/* ADMINISTRATOR WORKSPACE */}
@@ -374,7 +379,7 @@ export function WorkspacePageContent({
       {page === "mistakes" && <MistakesView {...viewProps} />}
       {page === "insights" && <InsightsView {...viewProps} />}
       {page === "daily" && <DailyView {...viewProps} />}
-      {page === "tutor" && <TutorView {...viewProps} />}
+      {page === "tutor" && <TutorView {...viewProps} onOpenPlans={() => navigate("billing")} />}
       {page === "agent" && (
         <StudyAgentPanel
           key={controller.accountId}
@@ -385,10 +390,11 @@ export function WorkspacePageContent({
           cloudConflict={cloudConflict}
           onChange={controller.changeData}
           onToast={controller.showToast}
+          onOpenPlans={() => navigate("billing")}
           onFocus={controller.focusPractice}
         />
       )}
-      {page === "settings" && <SettingsView {...viewProps} />}
+      {page === "settings" && <SettingsView {...viewProps} appearanceSettings={appearanceSettings} />}
       {page === "calendar" && (
         <CalendarPanel
           data={data}
@@ -415,6 +421,7 @@ export function WorkspacePageContent({
       )}
       {page === "vocabulary" && (
         <VocabularyPanel
+          accountId={accountId}
           data={data}
           onChange={controller.changeData}
           onToast={controller.showToast}

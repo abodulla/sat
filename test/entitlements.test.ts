@@ -62,6 +62,9 @@ const standardPlan = {
     "workspace.dynamic": { enabled: false },
     "ai.tutoring": { enabled: true, limit: { count: 2, window: "assignment" } },
     "personalization.colors": { enabled: true },
+    "personalization.shapes": { enabled: false },
+    "personalization.animations": { enabled: false },
+    "personalization.dashboard": { enabled: false },
   },
   reason: "Fixture configuration",
 };
@@ -97,7 +100,10 @@ test("empty migration preserves existing features for each authorized role", asy
       snapshot.features["reports.detailed"].allowed,
       role !== "admin",
     );
-    assert.equal(snapshot.features["personalization.colors"].allowed, false);
+    assert.equal(
+      snapshot.features["personalization.colors"].allowed,
+      role === "student",
+    );
     assert.equal(snapshot.activePlan, null);
   }
   assert.equal(await store.get("commercial:v1:catalog"), null);
@@ -229,6 +235,13 @@ test("passing between versions preserves history, learning data and hidden prefe
     scores: [1250],
     attempts: ["prior-attempt"],
   });
+  await service.saveCatalog(admin, {
+    expectedRevision: 0,
+    action: "set-baseline",
+    role: "student",
+    benefits: { "personalization.colors": { enabled: false } },
+    reason: "Restrict baseline color access",
+  });
   await assert.rejects(
     service.savePreferences(student, {
       expectedRevision: 0,
@@ -236,7 +249,7 @@ test("passing between versions preserves history, learning data and hidden prefe
     }),
     { status: 403 },
   );
-  await service.saveCatalog(admin, standardPlan);
+  await service.saveCatalog(admin, { ...standardPlan, expectedRevision: 1 });
   await service.updateAccount(admin, assign());
   await service.savePreferences(student, {
     expectedRevision: 0,
@@ -251,7 +264,7 @@ test("passing between versions preserves history, learning data and hidden prefe
   );
   await service.saveCatalog(admin, {
     ...standardPlan,
-    expectedRevision: 1,
+    expectedRevision: 2,
     benefits: { "personalization.colors": { enabled: false } },
   });
   assert.equal((await service.snapshot(student)).activePlan?.planVersion, 1);
@@ -507,4 +520,47 @@ test("invalid, unauthorized or mixed appearance patches cannot partially update 
     revision: 0,
     values: {},
   });
+});
+
+test("an existing Phase 3 appearance revision is adopted once and cannot reappear after reset", async (context) => {
+  const { store, service, another } = await fixture(context);
+  const original = {
+    workspaceAppearance: {
+      revision: 7,
+      appearance: {
+        ...defaults,
+        radius: 24,
+        buttons: "pill",
+        accent: "custom",
+        customColor: "#345678",
+      },
+    },
+  };
+  await store.set("user:" + student.id, original);
+  const access = await service.snapshot(student);
+  assert.equal(access.preferences.revision, 7);
+  assert.deepEqual(
+    appearanceFromPreferences(access.preferences.values, defaults),
+    original.workspaceAppearance.appearance,
+  );
+  await service.saveCatalog(admin, standardPlan);
+  await service.updateAccount(admin, assign());
+  const reduced = (await service.snapshot(student)).preferences;
+  assert.equal(reduced.values.radius, undefined);
+  assert.equal(reduced.values.accentColor, "#345678");
+  await assert.rejects(
+    service.savePreferences(student, {
+      expectedRevision: 0,
+      preferences: { accent: "rose" },
+    }),
+    { status: 409 },
+  );
+  await service.savePreferences(student, {
+    expectedRevision: 7,
+    preferences: { accent: null, accentColor: null },
+  });
+  const next = (await another.snapshot(student)).preferences;
+  assert.equal(next.revision, 8);
+  assert.deepEqual(next.values, {});
+  assert.deepEqual(await store.get("user:" + student.id), original);
 });

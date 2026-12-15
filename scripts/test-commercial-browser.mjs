@@ -21,6 +21,39 @@ export async function verifyCommercialBrowser({
     return page;
   }
   try {
+    const restricted = await open("settings", learnerCookie, {
+      width: 1200,
+      height: 900,
+    });
+    await restricted.locator('[data-workspace-variant="dynamic"]').waitFor();
+    const appearance = restricted.getByRole("region", {
+      name: "Workspace appearance",
+      exact: true,
+    });
+    const accent = appearance.getByRole("combobox", {
+      name: "Accent theme",
+      exact: true,
+    });
+    await accent.waitFor();
+    assert.equal(await accent.isDisabled(), true);
+    assert.equal(await accent.inputValue(), "default");
+    assert.equal(
+      await appearance
+        .getByRole("combobox", { name: "Button shape", exact: true })
+        .isEnabled(),
+      true,
+    );
+    await restricted.goto("/?view=vocabulary");
+    await restricted
+      .getByText("Vocabulary and resources is unavailable for this account.", {
+        exact: true,
+      })
+      .waitFor();
+    assert.equal(
+      await restricted.getByRole("button", { name: "Make a card" }).count(),
+      0,
+    );
+    await restricted.context().close();
     const admin = await open("admin-billing", adminCookie, {
       width: 1200,
       height: 900,
@@ -73,6 +106,9 @@ export async function verifyCommercialBrowser({
       width: 390,
       height: 844,
     });
+    await learner
+      .locator('[data-workspace-variant="ai"][data-appearance-accent="custom"]')
+      .waitFor();
     const mine = learner.getByRole("region", { name: "My Plan" });
     await mine
       .locator("strong")

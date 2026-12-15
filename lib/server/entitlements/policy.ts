@@ -32,6 +32,10 @@ export const STANDARD_FEATURES: readonly FeatureId[] = [
   "analytics.advanced",
   "mastery.recovery",
   "study.vocabulary",
+  "personalization.colors",
+  "personalization.shapes",
+  "personalization.animations",
+  "personalization.dashboard",
   "reports.detailed",
 ];
 export const METERED_FEATURES: readonly FeatureId[] = [

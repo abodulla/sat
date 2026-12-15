@@ -26,8 +26,9 @@ type AnswerResponse = {
 };
 
 export function InteractiveAgentLesson({
-  category,onClose,onComplete,
+  accountId,category,onClose,onComplete,
 }:{
+  accountId:string;
   category:string;
   onClose:()=>void;
   onComplete?:()=>void;
@@ -49,10 +50,12 @@ export function InteractiveAgentLesson({
       headers:{
         "Content-Type":"application/json",
         "X-SAT-Request":"1",
+        "X-SAT-Account":accountId,
       },
       body:JSON.stringify(payload),
     });
     const result:unknown=await response.json();
+    window.dispatchEvent(new Event("sat:study-usage"));
     if(!response.ok)
       throw Error((result as {error?:string}).error ||
         "The live AI teaching model is unavailable.");

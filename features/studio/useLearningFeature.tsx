@@ -1,0 +1,78 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { request } from "@/lib/client/api";
+import type { studentAnalytics } from "@/lib/domain/student-analytics";
+import type { masteryRecoveryCycles } from "@/lib/domain/mastery-cycle";
+import type { VocabularyCard } from "@/lib/domain/vocabulary";
+
+type LearningResults = {
+  "analytics.advanced": { analytics: ReturnType<typeof studentAnalytics> };
+  "mastery.recovery": { cycles: ReturnType<typeof masteryRecoveryCycles> };
+  "study.vocabulary": { cards: VocabularyCard[]; due: VocabularyCard[] };
+};
+
+export function useLearningFeature<K extends keyof LearningResults>(
+  accountId: string | null,
+  feature: K,
+  filters = "",
+) {
+  const url = "/api/account/learning-feature?feature=" + feature + filters;
+  const [attempt, setAttempt] = useState(0);
+  const [saved, setSaved] = useState<{
+    accountId: string;
+    url: string;
+    result?: LearningResults[K];
+    error?: string;
+  }>();
+  const current =
+    saved?.accountId === accountId && saved?.url === url ? saved : undefined;
+  useEffect(() => {
+    if (!accountId) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const result = await request<LearningResults[K]>(
+          url,
+          "GET",
+          undefined,
+          { accountId, timeoutMs: 12000 },
+        );
+        if (active) setSaved({ accountId, url, result });
+      } catch (error) {
+        if (active)
+          setSaved({
+            accountId,
+            url,
+            error:
+              error instanceof Error ? error.message : "Access unavailable.",
+          });
+      }
+    };
+    void load();
+    const timer = setInterval(() => {
+      if (!document.hidden) void load();
+    }, 60000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [accountId, url, attempt]);
+  const status = current?.error ? (
+    <section className="card">
+      <p role="alert">{current.error}</p>
+      <button
+        className="btn secondary"
+        onClick={() => setAttempt((n) => n + 1)}
+      >
+        Retry
+      </button>{" "}
+      <a className="btn primary" href="/?view=billing">
+        My Plan
+      </a>
+    </section>
+  ) : (
+    <p role="status">Loading saved study data…</p>
+  );
+  return { result: current?.result, status };
+}

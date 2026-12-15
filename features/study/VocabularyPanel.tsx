@@ -5,6 +5,7 @@ import {
   ArrowRight, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3,
   GraduationCap, Layers, Plus, RotateCcw, Search, Sparkles, Trash2, X,
 } from "lucide-react";
+import { useLearningFeature } from "../studio/useLearningFeature";
 import type { Data } from "@/lib/domain/types";
 import {
   MAX_VOCABULARY_CARDS, addStarterVocabulary, createVocabularyCard,
@@ -36,7 +37,16 @@ function dateLabel(day:string){
   return new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}).format(new Date(day+"T00:00:00Z"));
 }
 
-export function VocabularyPanel({data,onChange,onToast}:Props){
+export function VocabularyPanel({accountId,...props}:Props & {accountId:string|null}){
+  const access=useLearningFeature(accountId, "study.vocabulary");
+  if(accountId && !access.result) return access.status;
+  // Preserve unsynced local edits while the workspace write queue drains.
+  const cards = props.data.vocabulary ?? [];
+  const matches = access.result && JSON.stringify(access.result.cards) === JSON.stringify(cards);
+  return <VocabularyCollection {...props} serverDue={matches ? access.result?.due : undefined} />;
+}
+
+function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverDue?:VocabularyCard[]}){
   const [mode,setMode]=useState<"review"|"collection">("review");
   const [view,setView]=useState<ReviewFilter>("due");
   const [query,setQuery]=useState("");
@@ -55,7 +65,7 @@ export function VocabularyPanel({data,onChange,onToast}:Props){
   const focusReview=useRef(false);
   const cards=data.vocabulary??[];
   const today=todayVocabularyKey();
-  const due=dueVocabularyCards(cards,today);
+  const due=serverDue ?? dueVocabularyCards(cards,today);
   const reviewed=cards.filter(card=>card.reviews>0).length;
   const reviewedToday=cards.filter(card=>card.lastReviewedAt===today).length;
   const starterRemaining=addStarterVocabulary(cards,today).length-cards.length;

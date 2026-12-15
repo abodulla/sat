@@ -4,7 +4,6 @@ import { NextRequest } from "next/server";
 import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import {
   cloudEnabled, getWorkspace, hashToken, loggedInAccount,
-  rateLimited,
 } from "@/lib/cloud";
 import {
   kvGet, kvSet, kvCompareAndSet,
@@ -19,6 +18,8 @@ import { recentPracticeExclusions } from "@/lib/domain/agent-practice";
 import { studyAgentProvider } from "@/lib/server/study-agent";
 import { coachNarration } from "@/lib/server/agent-lesson";
 import { saveUserCoachFollowup } from "@/lib/server/agent-followup";
+import { ApplicationError } from "@/lib/server/errors";
+import { authorizeStudyFeature } from "@/lib/server/student-entitlements";
 import { canUseStudyAgent } from "@/lib/roles";
 import { logServiceWarning } from "@/lib/server/service-monitoring";
 
@@ -37,17 +38,19 @@ export async function POST(req:NextRequest) {
   if(!canUseStudyAgent(user.role))return fail("Student or instructor workspace required.",403);
   const conflict = accountContextConflict(req, user.id);
   if (conflict) return conflict;
-  if(!cloudEnabled||!studyAgentProvider())
-    return fail("Interactive AI teaching requires cloud storage and a connected AI model.",503);
-
   try {
     const input=await body(req,2000);
     const action=input.action;
     if(action!=="start"&&action!=="answer")
       return fail("Invalid teaching action.",400);
-    const limited=await rateLimited("coach:"+hashToken(user.id),24,3600);
-    if(limited)return fail("AI teaching session request limit reached for this hour.",429);
+    const access = await authorizeStudyFeature(user, "coach",
+      action === "answer" ? "ai.explanations" : "ai.tutoring");
+    if (!cloudEnabled || !studyAgentProvider())
+      return fail("Interactive AI teaching requires cloud storage and a connected AI model.", 503);
 
+    // The existing hourly request guard covers replay attempts. Commercial
+    // usage is reserved separately only after validating the requested step.
+    await access.consume();
     if(action==="start") {
       const category=validateCoachCategory(input.category);
       const workspace=await getWorkspace(user.id);
@@ -55,7 +58,6 @@ export async function POST(req:NextRequest) {
         recentPracticeExclusions(workspace,category));
       // Request the real model BEFORE any state changes so service failure
       // cannot create abandoned sessions that appear to have been taught.
-      await requireFeature(user, "ai.explanations");
       await requireFeature(user, "ai.tutoring", true);
       const opening=await coachNarration({kind:"opening",category});
       await kvSet(key(user.id,prepared.session.id),prepared.session,
@@ -126,6 +128,7 @@ export async function POST(req:NextRequest) {
   }catch(e){
     const denied = entitlementFailure(e);
     if (denied) return denied;
+    if (e instanceof ApplicationError) return fail(e.message, e.status);
     if(e instanceof Error &&
       /^(Choose an available|Invalid coaching|Invalid teaching|Not enough fresh|No original coaching|This coaching session|This question|Choose one of|No new original|Request too large)/.test(e.message))
       return fail(e.message,400);

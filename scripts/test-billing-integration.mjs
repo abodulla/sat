@@ -50,6 +50,7 @@ export async function testBillingIntegration({
     durationDays: 30,
     active: true,
     features: ["Fixture benefit"],
+    entitlements: { tutor: 10, agent: 7, coach: 16 },
   };
   await request("/api/admin/billing/plans", {
     method: "POST",
@@ -57,6 +58,10 @@ export async function testBillingIntegration({
     requestOrigin: "https://attacker.example",
     status: 403,
     body: { expectedRevision: 0, plan },
+  });
+  await request("/api/admin/billing/plans", {
+    method: "POST", user: "admin", status: 400,
+    body: { expectedRevision: 0, plan: { ...plan, entitlements: { ...plan.entitlements, coach: -1 } } },
   });
   let catalog = await request("/api/admin/billing/plans", {
     method: "POST",
@@ -72,6 +77,7 @@ export async function testBillingIntegration({
   const publicPlans = await request("/api/billing/plans", { user });
   assert.equal(publicPlans.currency, "EGP");
   assert.equal(publicPlans.plans[0].amountCents, 10001);
+  assert.deepEqual(publicPlans.plans[0].entitlements, plan.entitlements);
   assert.equal("updatedBy" in publicPlans.plans[0], false);
   const billing = {
     firstName: "Fixture",
@@ -209,6 +215,8 @@ export async function testBillingIntegration({
     "A test payment never creates live access.",
   );
   assert.equal(paid.amountCents, 10001);
+  assert.deepEqual((await request("/api/account/study-access", { user })).features,
+    { tutor: 5, agent: 3, coach: 0 }, "A verified test purchase cannot grant AI allowances.");
   assert.equal(
     Date.parse(paid.pass.endsAt) - Date.parse(paid.pass.startsAt),
     30 * 86400000,

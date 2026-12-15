@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { CircleHelp, Mail, Search } from "lucide-react";
 import { PlatinumPreviewFrame } from "@/components/molecules/PlatinumPreviewFrame";
 import previewStyles from "@/components/templates/PlatinumLanding.module.css";
@@ -21,6 +21,7 @@ export function HelpCenter({
 }) {
   const [query, setQuery] = useState("");
   const searchId = useId();
+  const searchField = useRef<HTMLInputElement>(null);
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const topics = HELP_TOPICS.flatMap((topic) => {
     const guides = topic.guides.filter(({ question, answer }) =>
@@ -56,21 +57,26 @@ export function HelpCenter({
           <input
             type="search"
             id={searchId}
+            ref={searchField}
             value={query}
             placeholder="Try verification or exam history"
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
         {terms.length > 0 && (
-          <p role="status">
-            {resultCount} {resultCount === 1 ? "guide" : "guides"} found
-          </p>
+          <div className="help-center__search-actions">
+            <p role="status">{resultCount} {resultCount === 1 ? "guide" : "guides"} found</p>
+            <button type="button" className="help-center__clear" onClick={() => {
+              setQuery("");
+              searchField.current?.focus();
+            }}>Clear your search</button>
+          </div>
         )}
         <a href={isWorkspace ? "/help#contact-support" : "#contact-support"}>
           Support contact
         </a>
         </div>
-        {!isWorkspace && <PlatinumPreviewFrame title="Find an answer" description="Start with a common question or browse the matching guide topics." label="Live guide search" footer={<><span>Searches the help library</span><a href="#contact-support">Contact support <Mail size={13} aria-hidden="true"/></a></>}>
+        {!isWorkspace && <PlatinumPreviewFrame title="Find an answer" description="Start with a common question or browse the matching guide topics." label="Live guide search">
           <div className={previewStyles.choices} role="group" aria-label="Quick guide searches">
             {["Password reset","Exam history","Join a classroom"].map(term=><button type="button" key={term} aria-pressed={query===term.toLowerCase()} onClick={()=>setQuery(term.toLowerCase())}>{term}</button>)}
           </div>
@@ -103,19 +109,7 @@ export function HelpCenter({
           })}
         </nav>
       )}
-      {!resultCount && (
-        <p>
-          No guides match your search. Try a different term or{" "}
-          <button
-            type="button"
-            className="help-center__clear"
-            onClick={() => setQuery("")}
-          >
-            clear your search
-          </button>
-          .
-        </p>
-      )}
+      {!resultCount && <p>No guides match your search. Try a different term.</p>}
       {topics.map(({ id, title, guides }) => (
         <section id={id} key={id} data-platinum-surface={isWorkspace ? undefined : "card"}>
           <TopicTitle>{title}</TopicTitle>
@@ -136,7 +130,7 @@ export function HelpCenter({
               <p>Include the affected account email and a short description. For payment questions, include the order reference from your billing history. Keep passwords, verification links and card details private.</p>
             </>
           ) : (
-            <p>Use the guides above for account, classroom and payment troubleshooting.</p>
+            <p>A support email has not been published. Use the guides above for account, classroom and payment troubleshooting.</p>
           )}
         </section>
       )}

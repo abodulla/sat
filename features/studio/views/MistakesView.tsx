@@ -1,5 +1,6 @@
 "use client";
 
+import { useLearningFeature } from "../useLearningFeature";
 import { useMemo, useState } from "react";
 import {
   ArrowRight, BookOpenCheck, Bookmark, BrainCircuit, Check, CheckCircle2,
@@ -15,7 +16,7 @@ import { fmtDate } from "@/features/academy/shared";
 import type { MistakeReason } from "@/lib/domain/mistakes";
 import type { StudioViewProps } from "../useStudioController";
 
-type Props=Pick<StudioViewProps,"data"|"focusPractice"|"openTutor"|"openAgentForMistake"|"openLessonForMistake"|"saveBookmark"|"tagMistake">;
+type Props=Pick<StudioViewProps,"accountId"|"data"|"focusPractice"|"openTutor"|"openAgentForMistake"|"openLessonForMistake"|"saveBookmark"|"tagMistake">;
 const REASONS=[
   {id:"unknown",label:"Not sure yet"},
   {id:"concept",label:"Didn't understand the concept"},
@@ -26,7 +27,7 @@ const REASONS=[
 ] as const;
 const sectionName=(section:"rw"|"math")=>section==="math"?"Math":"Reading & Writing";
 
-export function MistakesView({data,focusPractice,openTutor,openAgentForMistake,openLessonForMistake,saveBookmark,tagMistake}:Props){
+export function MistakesView({accountId,data,focusPractice,openTutor,openAgentForMistake,openLessonForMistake,saveBookmark,tagMistake}:Props){
   const [view,setView]=useState<"review"|"mastery">("review");
   const [section,setSection]=useState<MistakeSectionFilter>("all");
   const [source,setSource]=useState<MistakeSourceFilter>("all");
@@ -37,7 +38,7 @@ export function MistakesView({data,focusPractice,openTutor,openAgentForMistake,o
   const [recoveryFilter,setRecoveryFilter]=useState<"all"|"open"|"verified">("all");
   const wrong=useMemo(()=>completedMistakes(data),[data.practices,data.mockExams]);
   const summary=useMemo(()=>summarizeCompletedMistakes(wrong),[wrong]);
-  const cycles=useMemo(()=>masteryRecoveryCycles(data),[data.practices,data.mockExams]);
+  const access=useLearningFeature(accountId,"mastery.recovery");
   const skills=useMemo(()=>analyzeSkillMastery([
     ...data.practices.flatMap(item=>item.review??[]),
     ...(data.mockExams??[]).flatMap(exam=>exam.modules.flatMap(module=>module.review??[])),
@@ -47,6 +48,8 @@ export function MistakesView({data,focusPractice,openTutor,openAgentForMistake,o
     for(const {review} of wrong)counts.set(review.category,(counts.get(review.category)??0)+1);
     return counts;
   },[wrong]);
+  if(accountId && !access.result) return access.status;
+  const cycles=access.result?.cycles ?? masteryRecoveryCycles(data);
   const topics=[...frequency.keys()].sort((a,b)=>(frequency.get(b)??0)-(frequency.get(a)??0)||a.localeCompare(b));
   const selectedCategory=topics.includes(category)?category:"all";
   const filtered=filterCompletedMistakes(wrong,{section,source,category:selectedCategory,query});

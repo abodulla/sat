@@ -18,6 +18,7 @@ import { InteractiveAgentLesson } from "@/features/academy/InteractiveAgentLesso
 import { AgentLessonFollowUp } from "@/features/academy/AgentLessonFollowUp";
 import { AdaptiveLearningPathPanel } from "@/features/academy/AdaptiveLearningPathPanel";
 import { validateAgentPracticeProposal, type AgentPracticeProposal } from "@/lib/domain/agent-practice";
+import { StudyFeatureAccess, useStudyPlanAccess } from "./StudyFeatureAccess";
 import type { Mode } from "@/features/studio/model";
 
 interface Props {
@@ -28,6 +29,7 @@ interface Props {
   cloudConflict: string | null;
   onChange: (update: (data: Data) => Data) => void;
   onToast: (message: string, error?: boolean) => void;
+  onOpenPlans: () => void;
   onFocus: (category: string, count?: number, freshOnly?: boolean) => void;
 }
 
@@ -87,8 +89,9 @@ function errorMessage(value: unknown): string {
 }
 
 export function StudyAgentPanel({
-  accountId, data, initialMistake, mode, cloudConflict, onChange, onToast, onFocus,
+  accountId, data, initialMistake, mode, cloudConflict, onChange, onToast, onFocus, onOpenPlans,
 }: Props) {
+  const { access, error: accessError, retry: retryAccess } = useStudyPlanAccess(accountId);
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [statusError, setStatusError] = useState("");
   const [history, setHistory] = useState<AgentTurn[]>([]);
@@ -143,8 +146,9 @@ export function StudyAgentPanel({
     return () => { active = false; controller.abort(); };
   }, [accountId, mode]);
 
-  const connected = mode === "cloud" && status?.signedIn === true &&
-    status.modelConnected === true;
+  const modelReady = mode === "cloud" && status?.signedIn === true && status.modelConnected === true;
+  const connected = modelReady && Boolean(access?.features.agent);
+  const canCoach = modelReady && Boolean(access?.features.coach);
   const reviewedMistakeCategory = initialMistake
     ? [
         ...data.practices.flatMap(p=>p.review??[]),
@@ -197,6 +201,7 @@ export function StudyAgentPanel({
     } catch (e) {
       setError(errorMessage(e));
     } finally {
+      window.dispatchEvent(new Event("sat:study-usage"));
       setBusy(false);
     }
   }
@@ -289,13 +294,18 @@ export function StudyAgentPanel({
           </p>
         )}
 
+        {accessError && <div className="notice" role="alert">{accessError}{" "}
+          <button type="button" className="btn ghost small" onClick={retryAccess}>Retry study access</button>
+        </div>}
+        {access && <StudyFeatureAccess feature="agent" usage={access.usage?.agent} limit={access.features.agent} onOpenPlans={onOpenPlans} />}
+
         {initialMistake && (
           <p className="study-agent-ready" role="status">
             <BrainCircuit size={15} /> Selected completed question: {initialMistake.questionId}.
             Review the prepared goal, then run the agent to investigate it.
           </p>
         )}
-        <div className="study-agent-actions">
+        {access?.features.agent === 0 ? null : <><div className="study-agent-actions">
           {(latestDiagnostic(data.practices) ? [DIAGNOSTIC_SUGGESTION, ...SUGGESTIONS] : SUGGESTIONS).map(item => {
             const Icon = item.icon;
             return (
@@ -397,30 +407,33 @@ export function StudyAgentPanel({
               <Check size={16}/> Review five-question setup in Practice Lab
             </button>
 
-            <button className="btn secondary" type="button"
-              disabled={busy || !connected}
+            {canCoach && <button className="btn secondary" type="button"
+              disabled={busy}
               onClick={()=>{
                 const proposal=validateAgentPracticeProposal(pendingPractice);
                 setTeachingCategory(proposal.category);
                 setPendingPractice(null);
               }}>
               <BrainCircuit size={16}/> Approve three-question interactive AI lesson
-            </button>
+            </button>}
             <button className="btn ghost" type="button" onClick={() => setPendingPractice(null)}>
               Reject practice proposal
             </button>
           </div>
         </section>}
 
-        {initialMistake && reviewedMistakeCategory && connected && !teachingCategory && (
+        </>}
+
+        {access && <StudyFeatureAccess feature="coach" usage={access.usage?.coach} limit={access.features.coach} onOpenPlans={onOpenPlans} />}
+        {canCoach && !teachingCategory && (
           <button type="button" className="btn secondary"
-            onClick={()=>setTeachingCategory(reviewedMistakeCategory)}>
-            <BrainCircuit size={16}/> Start an AI teaching lesson for this reviewed mistake
+            onClick={() => setTeachingCategory(reviewedMistakeCategory || "Algebra")}>
+            <BrainCircuit size={16}/>{reviewedMistakeCategory ? "Start an AI teaching lesson for this reviewed mistake" : "Start an Algebra lesson"}
           </button>
         )}
 
-        {teachingCategory && connected && (
-          <InteractiveAgentLesson key={teachingCategory}
+        {teachingCategory && modelReady && accountId && (
+          <InteractiveAgentLesson key={teachingCategory} accountId={accountId}
             category={teachingCategory} onClose={()=>setTeachingCategory(null)}
             onComplete={()=>setFollowupRefresh(value=>value+1)}/>
         )}

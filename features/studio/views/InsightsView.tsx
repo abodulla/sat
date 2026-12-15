@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useLearningFeature } from "../useLearningFeature";
+import { useState } from "react";
 import {
   ArrowRight, BookOpen, Calculator, ChartNoAxesCombined, CheckCircle2,
   ChevronDown, Clock3, Flame, ListChecks, PieChart, Target, TrendingUp, Trophy,
@@ -58,11 +59,13 @@ function AccuracyDonut({counts}:{counts:Counts}){
   </div>;
 }
 
-export function InsightsView({data,focusPractice,navigate}:Pick<StudioViewProps,"data"|"focusPractice"|"navigate">){
+export function InsightsView({accountId,data,focusPractice,navigate}:Pick<StudioViewProps,"accountId"|"data"|"focusPractice"|"navigate">){
   const [range,setRange]=useState<AnalyticsRange>("all");
   const [source,setSource]=useState<AnalyticsSource>("all");
   const [subject,setSubject]=useState<"all"|"rw"|"math">("all");
-  const result=useMemo(()=>studentAnalytics(data,range,source),[data,range,source]);
+  const access=useLearningFeature(accountId,"analytics.advanced","&range="+range+"&source="+source);
+  if(accountId && !access.result) return access.status;
+  const result=access.result?.analytics ?? studentAnalytics(data,range,source);
   const trend=result.sessions.slice(-12).map(s=>({id:s.source+":"+s.id,date:s.date,value:percent(s)??0,detail:(s.source==="practice"?"Practice":"SAT exam")+" · "+s.correct+"/"+s.total}));
   const tests=[...data.tests].filter(t=>Number.isFinite(Date.parse(t.date))&&t.rw>=200&&t.rw<=800&&t.math>=200&&t.math<=800)
     .sort((a,b)=>a.date.localeCompare(b.date)).slice(-12);

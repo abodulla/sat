@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { createContext, useContext, useId } from "react";
 import {
   ArrowUpRight,
   BookOpen,
@@ -12,6 +12,9 @@ import {
 import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
 import styles from "./WorkspaceExperiencePicker.module.css";
 
+export const WorkspaceEligibility = createContext<
+  Record<WorkspaceExperience, boolean>
+>({ ai: true, dynamic: true });
 const experiences = [
   {
     id: "ai",
@@ -120,6 +123,7 @@ export function WorkspaceExperiencePicker({
   name,
 }: Props) {
   const id = useId();
+  const eligible = useContext(WorkspaceEligibility);
 
   return (
     <fieldset
@@ -138,6 +142,7 @@ export function WorkspaceExperiencePicker({
               type="radio"
               name={name ?? id}
               value={experience.id}
+              disabled={!eligible[experience.id]}
               checked={value === experience.id}
               aria-labelledby={titleId}
               aria-describedby={descriptionId}
@@ -152,7 +157,9 @@ export function WorkspaceExperiencePicker({
                 </span>
               </span>
               <span className={styles.optionDescription} id={descriptionId}>
-                {experience.description}
+                {eligible[experience.id]
+                  ? experience.description
+                  : "Unavailable on your current plan."}
               </span>
             </span>
           </label>

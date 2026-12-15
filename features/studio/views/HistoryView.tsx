@@ -16,9 +16,9 @@ type ChartMode = "total" | "sections";
 type ChartRange = "all" | "5" | "10";
 const signed = (value: number) => value > 0 ? "+" + value : String(value);
 const shortDate = (value: string) => displayDate(value).replace(/, \d{4}$/, "");
-const rwColor = "var(--analytics-violet)";
-const mathColor = "var(--analytics-teal)";
-const totalColor = "var(--v2-accent)";
+const rwColor = "var(--appearance-chart-rw, var(--analytics-violet))";
+const mathColor = "var(--appearance-chart-math, var(--analytics-teal))";
+const totalColor = "var(--appearance-chart-total, var(--v2-accent))";
 
 function ScoreTrend({ records, target, mode }: {
   records: TestRecord[]; target: number; mode: ChartMode;

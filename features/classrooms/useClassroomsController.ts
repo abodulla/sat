@@ -51,8 +51,9 @@ export function useClassroomsController({
   onRecord,
   onToast,
 }: ClassroomsProps) {
-  const api = useCallback(<T,>(url: string, method?: string, payload?: unknown) =>
-    request<T>(url, method, payload, { accountId: accountId ?? undefined }), [accountId]);
+  const api = useCallback(<T,>(
+    url: string, method?: string, payload?: unknown, options?: { timeoutMs?: number },
+  ) => request<T>(url, method, payload, { ...options, accountId: accountId ?? undefined }), [accountId]);
   const [rooms, setRooms] = useState<RoomSummary[]>([]),
     [room, setRoom] = useState<RoomDetail | null>(null),
     [busy, setBusy] = useState(false),

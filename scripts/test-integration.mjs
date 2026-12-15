@@ -2779,11 +2779,87 @@ try {
     method: "POST", status: 401,
     body: { goal: "Analyze my saved SAT progress" },
   });
+  // Appearance has its own account revision and does not write academic data.
+  const appearanceUrl = "/api/account/workspace-appearance";
+  const academicBeforeAppearance = await request("/api/workspace", { user: "student" });
+  await request(appearanceUrl, { status: 401 });
+  await request(appearanceUrl, { user: "student", status: 400 });
+  await request(appearanceUrl, { ...studentContext, expectedAccountId: adminId, status: 409 });
+  await request(appearanceUrl, { user: "admin", expectedAccountId: adminId, status: 403 });
+  const originalAppearance = await request(appearanceUrl, studentContext);
+  assert.equal(originalAppearance.revision, 0);
+  const appearance = { ...originalAppearance.appearance, accent: "custom", customColor: "#ba9210", radius: 12, motion: "subtle" };
+  const appearanceWrite = { ...studentContext, method: "PUT" };
+  await request(appearanceUrl, { ...appearanceWrite, requestOrigin: "https://example.test", status: 403,
+    body: { appearance, expectedRevision: 0 } });
+  await request(appearanceUrl, { ...appearanceWrite, status: 400,
+    body: { appearance: { ...appearance, customColor: "url(https://example.test)" }, expectedRevision: 0 } });
+  const savedAppearance = await request(appearanceUrl, { ...appearanceWrite,
+    body: { appearance, expectedRevision: 0 } });
+  assert.deepEqual(savedAppearance, { appearance, revision: 1 });
+  assert.deepEqual(await request(appearanceUrl, { ...appearanceWrite,
+    body: { appearance, expectedRevision: 0 } }), savedAppearance, "Retry after a lost response is idempotent.");
+  await request(appearanceUrl, { ...appearanceWrite, status: 409,
+    body: { appearance: originalAppearance.appearance, expectedRevision: 0 } });
+  assert.deepEqual(await request(appearanceUrl, studentContext), savedAppearance);
+  await request(appearanceUrl, { ...appearanceWrite,
+    body: { appearance: originalAppearance.appearance, expectedRevision: 1 } });
+  assert.deepEqual(await request("/api/workspace", { user: "student" }), academicBeforeAppearance);
+
   // Live model coaching is authenticated, off when provider credentials
   // are absent, and must never modify existing student grades on failure.
   await request("/api/agent/lesson", {
     method:"POST",status:401,body:{action:"start",category:"Algebra"},
   });
+  const studyAccessUrl = "/api/account/study-access";
+  const coachStart = { method: "POST", ...studentContext, body: { action: "start", category: "Algebra" } };
+  const freeAccess = { planNames: [], features: { tutor: 5, agent: 3, coach: 0 } };
+  assert.deepEqual(await request(studyAccessUrl, studentContext), freeAccess);
+  await request(studyAccessUrl, { ...studentContext, expectedAccountId: adminId, status: 409 });
+  await request(studyAccessUrl, { user: "parent", status: 403 });
+  await request("/api/agent/lesson", { ...coachStart, status: 403 });
+
+  // Seed a verified-order shape only in the isolated in-memory provider. Its
+  // test, refunded and expired variants must never unlock paid access.
+  const paidOrderId = "sat_" + "a1".repeat(20);
+  const paidIndexKey = storagePrefix + "billing:v1:beneficiary:" + student.user.id;
+  const paidOrderKey = storagePrefix + "billing:v1:order:" + paidOrderId;
+  const paidOrder = {
+    version: 1, id: paidOrderId, buyerId: student.user.id, beneficiaryId: student.user.id,
+    createdAt: new Date().toISOString(), mode: "live", status: "paid",
+    plan: { name: "Fixture study access", entitlements: { tutor: 9, agent: 8, coach: 6 } },
+    pass: { startsAt: new Date(Date.now() - 60_000).toISOString(),
+      endsAt: new Date(Date.now() + 60 * 60_000).toISOString(), state: "active" },
+  };
+  values.set(paidIndexKey, JSON.stringify([paidOrderId]));
+  for (const order of [
+    { ...paidOrder, mode: "test" },
+    { ...paidOrder, beneficiaryId: adminId },
+    { ...paidOrder, status: "refunded", pass: { ...paidOrder.pass, state: "revoked" } },
+    { ...paidOrder, pass: { ...paidOrder.pass, endsAt: new Date(Date.now() - 1000).toISOString() } },
+  ]) {
+    values.set(paidOrderKey, JSON.stringify(order));
+    assert.deepEqual(await request(studyAccessUrl, studentContext), freeAccess);
+    await request("/api/agent/lesson", { ...coachStart, status: 403 });
+  }
+  values.set(paidOrderKey, JSON.stringify({ ...paidOrder, plan: { name: paidOrder.plan.name } }));
+  assert.deepEqual((await request(studyAccessUrl, studentContext)).features, freeAccess.features,
+    "An existing pass with no AI allowance keeps its original terms.");
+  await request("/api/agent/lesson", { ...coachStart, status: 403 });
+  values.set(paidOrderKey, JSON.stringify(paidOrder));
+  assert.deepEqual(await request(studyAccessUrl, studentContext), {
+    planNames: [paidOrder.plan.name], features: paidOrder.plan.entitlements,
+  });
+  const modeUrl = "/api/account/workspace-experience";
+  const modeBeforeAccessCheck = await request(modeUrl, studentContext);
+  const nextExperience = modeBeforeAccessCheck.workspaceExperience === "ai" ? "dynamic" : "ai";
+  await request(modeUrl, { ...studentContext, method: "PUT", body: {
+    expectedWorkspaceExperience: modeBeforeAccessCheck.workspaceExperience, workspaceExperience: nextExperience,
+  } });
+  assert.deepEqual((await request(studyAccessUrl, studentContext)).features, paidOrder.plan.entitlements);
+  await request(modeUrl, { ...studentContext, method: "PUT", body: {
+    expectedWorkspaceExperience: nextExperience, workspaceExperience: modeBeforeAccessCheck.workspaceExperience,
+  } });
   if (!agentStatus.modelConnected) {
     const coachOffline=await request("/api/agent/lesson", {
       method:"POST",user:"student",status:503,
@@ -2838,6 +2914,19 @@ try {
       workspaceBeforeCoach,
       "AI coaching must not change independently graded SAT workspace results.");
   }
+  if (agentStatus.modelConnected) {
+    const counterKey = storagePrefix + "throttle:coach:" + createHash("sha256").update(student.user.id).digest("hex");
+    const calls = modelRequests.length;
+    await request("/api/agent/lesson", { ...coachStart, status: 201 });
+    assert.equal(Number(values.get(counterKey)), paidOrder.plan.entitlements.coach);
+    await request("/api/agent/lesson", { ...coachStart, status: 429 });
+    assert.equal(modelRequests.length, calls + 1, "An over-limit request never reaches the model fixture.");
+  }
+  values.delete(paidIndexKey);
+  values.delete(paidOrderKey);
+  assert.deepEqual(await request(studyAccessUrl, studentContext), freeAccess);
+  await request("/api/agent/lesson", { ...coachStart, status: 403 });
+  console.log("PASS: account appearance persistence, stale writes, active-plan access, both workspace modes, and hourly usage.");
   const beforeAgent = (await request("/api/workspace", { user: "student" })).data;
   if (!agentStatus.modelConnected) {
     const disconnected = await request("/api/agent", {

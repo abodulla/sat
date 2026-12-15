@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Camera, LogOut, MapPin, Save, Target } from "lucide-react";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { RoleSettings } from "@/features/dashboard/RoleSettings";
 import { RequestAccessPanel } from "@/features/access/RequestAccessPanel";
 import { normalizeStudentProfile } from "@/lib/domain/account-profile";
 import type { StudioViewProps } from "../useStudioController";
+import { RecoverySettings } from "./RecoverySettings";
 import { WorkspaceExperiencePicker } from "../WorkspaceExperiencePicker";
 
 type SettingsProps = Pick<
@@ -23,6 +24,12 @@ type SettingsProps = Pick<
   | "data"
   | "mode"
   | "restoreBusy"
+  | "loadBackup"
+  | "restoreDailyBackup"
+  | "saving"
+  | "cloudRecoveryBusy"
+  | "examHistoryLoading"
+  | "examHistoryError"
   | "cloudConflict"
   | "cloudSaveError"
   | "accountId"
@@ -33,7 +40,7 @@ type SettingsProps = Pick<
   | "workspaceExperienceBusy"
   | "workspaceExperienceError"
   | "setWorkspaceExperience"
->;
+> & { appearanceSettings?: ReactNode };
 
 export function SettingsView(props: SettingsProps) {
   const { mode, accountRole } = props;
@@ -53,7 +60,10 @@ export function SettingsView(props: SettingsProps) {
       />
     );
   }
-  return <StudentSettings key={props.accountId} {...props} />;
+  return <StudentSettings key={props.accountId} {...props} recoverySettings={
+    mode === "cloud" && accountRole === "student" && props.accountId
+      ? <RecoverySettings {...props} accountId={props.accountId} /> : undefined
+  } />;
 }
 
 async function readProfilePhoto(file: File) {
@@ -114,7 +124,9 @@ function StudentSettings({
   workspaceExperienceBusy,
   workspaceExperienceError,
   setWorkspaceExperience,
-}: SettingsProps) {
+  appearanceSettings,
+  recoverySettings,
+}: SettingsProps & { recoverySettings?: ReactNode }) {
   const { location, photo } = data.studentProfile ?? {};
   const [profileDraft, setProfileDraft] = useState({ location, photo });
   useEffect(() => {
@@ -326,6 +338,8 @@ function StudentSettings({
               </button>
             </div>
           </section>
+          {appearanceSettings}
+          {recoverySettings}
           <RequestAccessPanel />
         </>
       )}

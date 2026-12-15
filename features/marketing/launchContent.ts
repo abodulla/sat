@@ -32,7 +32,7 @@ export const LAUNCH_PAGES = {
       },
       {
         title: "Classrooms and connected accounts",
-        body: "Classroom participants can see classroom information according to their role and permissions. Parent access to individual progress requires student approval. Sharing assignment details with a parent requires separate classroom approval. You can review and revoke connected account permissions in SAT Studio.",
+        body: "Classroom participants can see classroom information according to their role and permissions. Parent access to individual progress requires student approval. Sharing an assignment summary with a parent requires separate student consent. You can review and revoke connected account permissions in SAT Studio.",
       },
       {
         title: "Service providers",

@@ -7,6 +7,7 @@ import { effectiveAccountRole } from "../../domain/admin-access";
 import type { AdminAuditEntry } from "../../domain/admin-audit";
 import type { StaffAccessRequest } from "../../domain/staff-requests";
 import { defaultWorkspaceExperience, type WorkspaceExperience } from "../../domain/workspace-experience";
+import type { WorkspaceAppearanceSnapshot } from "../../domain/workspace-appearance";
 export type Account = {
   id: string;
   email: string;
@@ -16,6 +17,7 @@ export type Account = {
   role?: AccountRole;
   preferredExam?: ExamTrack;
   workspaceExperience?: WorkspaceExperience;
+  workspaceAppearance?: WorkspaceAppearanceSnapshot;
   adminAudit?: AdminAuditEntry[];
   /** Matches the currently issued admin grant; a revocation invalidates old grants. */
   adminGrantNonce?: string;

@@ -16,6 +16,7 @@ import { todaysStudyTasks } from "@/lib/domain/dashboard-tasks";
 import { localDateKey } from "@/lib/domain/study";
 import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
 import { accuracy, sumScore, RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
+import type { WorkspaceAppearance } from "@/lib/domain/workspace-appearance";
 import type { StudioViewProps } from "@/features/studio/useStudioController";
 
 const aiOrder = [
@@ -36,8 +37,8 @@ const dynamicOrder: typeof aiOrder[number][] = [
 export function StudentDashboard({
   data, navigate, tests, total, weakest, totals, accountName,
   recommendation, focusPractice, openClassroom, toggleTask, openTutor,
-  openDiagnostic, practiceBusy, examHistoryLoading, examHistoryError,
-}: StudioViewProps) {
+  openDiagnostic, practiceBusy, examHistoryLoading, examHistoryError, dashboardLayout,
+}: StudioViewProps & { dashboardLayout: WorkspaceAppearance["dashboard"] }) {
   const dynamic = useDynamicPage();
   const snapshot = buildDashboardSnapshot(data, localDateKey());
   const firstName = (accountName || data.name).trim().split(/\s+/)[0] || "Student";
@@ -267,9 +268,20 @@ export function StudentDashboard({
     </div>,
   };
 
+  const standardOrder = dynamic ? dynamicOrder : aiOrder;
+  const priority = dashboardLayout === "study" ? ["studyPlan", "focus", "quickActions"]
+    : dashboardLayout === "progress" ? ["score", "progress", "performance"] : [];
+  const sectionOrder = priority.length
+    ? [
+        ...standardOrder.filter(section => section === "heading" || section === "summary"),
+        ...standardOrder.filter(section => priority.includes(section)).sort((a, b) => priority.indexOf(a) - priority.indexOf(b)),
+        ...standardOrder.filter(section => section !== "heading" && section !== "summary" && !priority.includes(section)),
+      ]
+    : standardOrder;
+
   return (
-    <div className="dash-page dash-page--student hybrid-student-dashboard">
-      {(dynamic ? dynamicOrder : aiOrder).map(section => (
+    <div className="dash-page dash-page--student hybrid-student-dashboard" data-dashboard-layout={dashboardLayout}>
+      {sectionOrder.map(section => (
         <Fragment key={section}>{sections[section]}</Fragment>
       ))}
     </div>

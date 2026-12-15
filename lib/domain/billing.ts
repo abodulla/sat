@@ -1,3 +1,5 @@
+import { parseStudentEntitlements, type StudentEntitlements } from "./student-entitlements.ts";
+
 export type BillingMode = "test" | "live";
 export type BillingStatus =
   | "pending"
@@ -17,6 +19,7 @@ export type BillingPlan = {
   durationDays: number;
   active: boolean;
   features: string[];
+  entitlements?: StudentEntitlements;
   createdAt: string;
   updatedAt: string;
   updatedBy: string;
@@ -35,6 +38,7 @@ export type BillingPlanInput = Pick<
   | "durationDays"
   | "active"
   | "features"
+  | "entitlements"
 >;
 export type BillingCustomer = {
   firstName: string;
@@ -155,6 +159,7 @@ export function parseBillingPlan(input: unknown): BillingPlanInput {
     amountCents: Number(p.amountCents),
     durationDays: Number(p.durationDays),
     active: p.active,
+    ...(p.entitlements === undefined ? {} : { entitlements: parseStudentEntitlements(p.entitlements) }),
     features: [
       ...new Set(
         p.features.map((value) => text(value, "Plan benefit", 1, 120)),
@@ -300,6 +305,11 @@ export function applyBillingTransaction(
   };
 }
 
+export function isActiveBillingPass(order: BillingOrder, now: number): boolean {
+  return order.mode === "live" && order.pass?.state === "active" &&
+    Date.parse(order.pass.startsAt) <= now && Date.parse(order.pass.endsAt) > now;
+}
+
 export function publicBillingOrder(
   order: BillingOrder,
   now = Date.now(),
@@ -334,11 +344,7 @@ export function publicBillingOrder(
     pass: order.pass
       ? {
           ...order.pass,
-          active:
-            order.mode === "live" &&
-            order.pass.state === "active" &&
-            Date.parse(order.pass.startsAt) <= now &&
-            Date.parse(order.pass.endsAt) > now,
+          active: isActiveBillingPass(order, now),
         }
       : null,
   };

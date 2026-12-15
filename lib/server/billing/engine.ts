@@ -4,6 +4,7 @@ import {
   applyBillingTransaction,
   adminBillingOrder,
   isBillingOrderId,
+  isActiveBillingPass,
   parseBillingCustomer,
   parseBillingPlan,
   publicBillingOrder,
@@ -13,6 +14,7 @@ import {
   type BillingOrder,
   type BillingTransaction,
 } from "../../domain/billing.ts";
+import { resolveStudentEntitlements } from "../../domain/student-entitlements.ts";
 import type { KeyValueStore } from "../storage/types.ts";
 import { ApplicationError } from "../errors.ts";
 import {
@@ -392,6 +394,7 @@ export function createBillingService(dependencies: BillingDependencies) {
             );
           const saved = {
             ...plan,
+            ...(plan.entitlements === undefined && previous?.entitlements && { entitlements: previous.entitlements }),
             currency: "EGP" as const,
             createdAt: previous?.createdAt ?? timestamp,
             updatedAt: timestamp,
@@ -409,6 +412,13 @@ export function createBillingService(dependencies: BillingDependencies) {
         },
       );
       return { ...next, configuration: configuration() };
+    },
+    async studentPlanAccess(accountId: string) {
+      const received = await ordersAt(beneficiaryIndex(accountId));
+      const time = Date.parse(now());
+      return resolveStudentEntitlements(received.filter(order =>
+        order.beneficiaryId === accountId && isActiveBillingPass(order, time)
+      ).map(order => order.plan));
     },
     async summary(actor: BillingActor) {
       purchaser(actor);

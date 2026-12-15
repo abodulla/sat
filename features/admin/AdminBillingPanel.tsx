@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Plus, RefreshCw, Save } from "lucide-react";
 import { SectionHeading } from "@/components/ui/StudioUI";
+import { studentFeatureNames, studentFeatures, type StudentFeature } from "@/lib/domain/student-entitlements";
 import { ApiError, request } from "@/lib/client/api";
 import type {
   BillingMode,
@@ -46,8 +47,17 @@ type Draft = {
   price: string;
   durationDays: string;
   features: string;
+  limits: Record<StudentFeature, string>;
   active: boolean;
 };
+function planLimits(plan?: BillingPlan): Record<StudentFeature, string> {
+  const values = plan?.entitlements;
+  return {
+    tutor: String(values?.tutor ?? 0),
+    agent: String(values?.agent ?? 0),
+    coach: String(values?.coach ?? 0),
+  };
+}
 const emptyDraft = (): Draft => ({
   id: "",
   name: "",
@@ -55,6 +65,7 @@ const emptyDraft = (): Draft => ({
   price: "",
   durationDays: "30",
   features: "",
+  limits: planLimits(),
   active: false,
 });
 
@@ -118,6 +129,7 @@ export function AdminBillingPanel() {
             price: (plan.amountCents / 100).toFixed(2),
             durationDays: String(plan.durationDays),
             features: plan.features.join("\n"),
+            limits: planLimits(plan),
             active: plan.active,
           }
         : emptyDraft(),
@@ -156,6 +168,7 @@ export function AdminBillingPanel() {
             amountCents,
             durationDays,
             active: draft.active,
+            entitlements: Object.fromEntries(studentFeatures.map(key => [key, Number(draft.limits[key])])),
             features: draft.features
               .split("\n")
               .map((line) => line.trim())
@@ -460,6 +473,20 @@ export function AdminBillingPanel() {
                       only benefits SAT Studio can deliver.
                     </p>
                   </div>
+                  <fieldset className="field full">
+                    <legend>Study feature allowances</legend>
+                    <p className="hint">Requests per hour across both designs. Zero adds no paid allowance. Existing passes keep the limits they were purchased with.</p>
+                    {studentFeatures.map(feature => (
+                      <label key={feature}>
+                        {studentFeatureNames[feature]}
+                        <input type="number" value={draft.limits[feature]} min={0} max={120} step={1} required
+                          onChange={event => setDraft(previous => ({
+                            ...previous,
+                            limits: { ...previous.limits, [feature]: event.target.value },
+                          }))} />
+                      </label>
+                    ))}
+                  </fieldset>
                   <label
                     className="full"
                     style={{ display: "flex", gap: 10, alignItems: "center" }}

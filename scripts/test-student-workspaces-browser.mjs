@@ -381,6 +381,80 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
       }
     }
 
+    checkpoint = { page: "appearance and plan access" };
+    await page.setViewportSize(viewports.mobile);
+    await openPage("settings", null);
+    const appearance = main.getByRole("region", { name: "Workspace appearance", exact: true });
+    const preview = appearance.locator(".appearance-preview");
+    const save = appearance.getByRole("button", { name: "Save appearance", exact: true });
+    await appearance.getByLabel("Accent theme", { exact: true }).selectOption("custom");
+    await appearance.getByLabel("Custom accent color", { exact: true }).fill("#bf4323");
+    await appearance.getByLabel("Animation intensity", { exact: true }).selectOption("off");
+    await appearance.getByLabel("Animation speed", { exact: true }).selectOption("quick");
+    await appearance.getByLabel("Card corners", { exact: true }).selectOption("rounded");
+    await appearance.getByLabel("Button shape", { exact: true }).selectOption("pill");
+    await appearance.getByLabel("Corner radius", { exact: true }).selectOption("12");
+    await appearance.getByLabel("Card shadows", { exact: true }).selectOption("off");
+    await appearance.getByLabel("Visual effects", { exact: true }).selectOption("plain");
+    await appearance.getByLabel("Dashboard layout", { exact: true }).selectOption("progress");
+    await appearance.getByLabel("Sidebar layout", { exact: true }).selectOption("compact");
+    await appearance.getByLabel("Chart colors", { exact: true }).selectOption("high-contrast");
+    await appearance.getByLabel("Score chart", { exact: true }).selectOption("points");
+    assert.equal(await preview.getAttribute("data-appearance-accent"), "custom");
+    const previewButton = preview.locator(".appearance-preview__button");
+    assert.equal(await previewButton.evaluate(node => getComputedStyle(node).borderRadius), "999px");
+    assert.ok(await contrastAgainst(previewButton, previewButton) >= 4.5);
+    const previewCard = preview.locator(".appearance-preview__card").first();
+    const previewStyle = await previewCard.evaluate(node => {
+      const style = getComputedStyle(node);
+      return [style.borderRadius, style.boxShadow, style.backgroundImage, style.animationName];
+    });
+    assert.deepEqual(previewStyle, ["12px", "none", "none", "none"]);
+    assert.equal(await root.getAttribute("data-appearance-accent"), null, "Preview is local until saved.");
+    await save.click();
+    await appearance.getByText("Appearance saved to your account.", { exact: true }).waitFor();
+    await page.locator(rootSelector("data-appearance-accent", "custom")).waitFor();
+    const settingsFit = await main.evaluate(node => node.scrollWidth <= node.clientWidth + 2);
+    assert.equal(settingsFit, true, "Appearance controls fit mobile.");
+    if (artifactDir) {
+      await appearance.screenshot({ path: join(artifactDir, "phase3-personalization-mobile.png"), animations: "disabled" });
+    }
+    await reopen(async freshPage => {
+      await freshPage.goto("/?view=settings", { waitUntil: "domcontentloaded" });
+      const settings = freshPage.getByRole("region", { name: "Workspace appearance", exact: true });
+      await settings.getByLabel("Custom accent color", { exact: true }).waitFor();
+      assert.equal(await settings.getByLabel("Custom accent color", { exact: true }).inputValue(), "#bf4323");
+      assert.equal(await settings.getByLabel("Animation intensity", { exact: true }).inputValue(), "off");
+      assert.equal(await settings.getByLabel("Chart colors", { exact: true }).inputValue(), "high-contrast");
+      assert.equal(await settings.getByLabel("Animation speed", { exact: true }).inputValue(), "quick");
+      assert.equal(await settings.getByLabel("Sidebar layout", { exact: true }).inputValue(), "compact");
+    });
+    await openPage("dashboard", null);
+    await main.locator('[data-dashboard-layout="progress"]').waitFor();
+    await openPage("agent", null);
+    const premium = main.getByRole("complementary", { name: "Interactive AI lessons plan access", exact: true });
+    for (const variant of ["dynamic", "ai"]) {
+      await switchStudentWorkspace(page, variant);
+      await premium.getByRole("button", { name: "View plans & billing", exact: true }).waitFor();
+      assert.equal(await root.getAttribute("data-appearance-accent"), "custom");
+      assert.deepEqual(await page.evaluate(async () => {
+        const access = await fetch("/api/account/study-access", { cache: "no-store" });
+        const coaching = await fetch("/api/agent/lesson", {
+          method: "POST", headers: { "Content-Type": "application/json", "X-SAT-Request": "1" },
+          body: JSON.stringify({ action: "start", category: "Algebra" }),
+        });
+        return [(await access.json()).features.coach, coaching.status];
+      }), [0, 403], "Switching designs cannot unlock a paid AI lesson.");
+    }
+    await premium.getByRole("button", { name: "View plans & billing", exact: true }).click();
+    await page.waitForURL(url => url.searchParams.get("view") === "billing");
+    await openPage("settings", null);
+    await appearance.getByRole("button", { name: "Reset to defaults", exact: true }).click();
+    assert.equal(await preview.getAttribute("data-appearance-accent"), null);
+    await save.click();
+    await appearance.getByText("Appearance saved to your account.", { exact: true }).waitFor();
+    assert.equal(await root.getAttribute("data-appearance-accent"), null);
+
     const layoutIssues = results.filter(result => !result.fits)
       .map(result => ({
         page: result.page, variant: result.variant, theme: result.theme,

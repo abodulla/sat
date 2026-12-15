@@ -133,6 +133,21 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     }
   }
 
+  async function verifyDynamicTabSpacing(areas) {
+    const labels = await areas.locator('[role="tab"] > span').evaluateAll(elements => {
+      return elements.map(element => {
+        const { left, right } = element.getBoundingClientRect();
+        return { name: element.textContent, left, right };
+      });
+    });
+    assert.equal(labels.length, 4);
+    for (const [index, label] of labels.slice(1).entries()) {
+      const preceding = labels[index];
+      assert.ok(label.left - preceding.right >= 3,
+        `Dynamic navigation separates ${preceding.name} and ${label.name}`);
+    }
+  }
+
   async function verifyDynamicNavigation() {
     const sidebar = page.locator("#workspace-navigation");
     const areas = sidebar.getByRole("tablist", { name: "Student areas" });
@@ -145,6 +160,9 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     await sidebar.getByRole("tabpanel", { name: "Plan", exact: true })
       .getByRole("button", { name: "Calendar", exact: true }).click();
     await page.waitForURL("/?view=calendar");
+    await page.setViewportSize(viewports.tablet);
+    await verifyDynamicTabSpacing(areas);
+    await page.setViewportSize(viewports.desktop);
   }
 
   async function contrastAgainst(text, surface) {
@@ -215,6 +233,9 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     });
     assert.deepEqual(drawerMotion, { animation: "none", transition: "0s" });
     await verifyMobileOverlay(drawer);
+    if (variant === "dynamic") {
+      await verifyDynamicTabSpacing(drawer.getByRole("tablist", { name: "Student areas" }));
+    }
     await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Close menu");
     await page.keyboard.press("Control+k");
     assert.equal(await page.locator('[role="dialog"][aria-label="Quick navigation"]').count(), 0, "Search remains closed while the modal drawer is open");

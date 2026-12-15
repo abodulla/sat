@@ -1,5 +1,31 @@
 # SAT Studio platform audit
 
+## Phase 1 completion review on `dev-compined-workspaces`
+
+The review starts at `021ded68895078b0bfda747990e1e17da30b4d8a` and reuses the [97-entry feature inventory](./PHASE-1-FEATURE-INVENTORY.csv). The inventory and historical counts below describe the original cleanup. The current branch also includes four launch routes and subsequent role navigation changes.
+
+| Surface | Current review and regression coverage |
+| --- | --- |
+| Public site | Reviewed Home, Digital SAT, Students, Teachers, Parents & centers, Resources, About, and Help, plus Pricing, Privacy, Terms, and Refunds. Chromium checks route responses, headings, internal links and anchors, editorial controls, Help search, login and registration entry, mobile menu keyboard behavior, both public palettes, and reduced motion. The planned pricing screen has no purchase control. |
+| Student | The role menu has 23 destinations plus Help. The platform suite traverses those destinations on desktop and mobile with both themes. Dedicated student workspace coverage exercises the two presentations and uses the existing account and classroom APIs. |
+| Instructor | The role menu has 13 destinations plus Help. Reviewed enrollment, assignments, materials, assessments, gradebook, rubrics, reports, private messaging, and center approvals. The API fixture exercises authoring, submission, access checks and feedback persistence. The browser opens Lesson Materials and opens and sends a private message in the fixture classroom. |
+| Parent | The role menu has eight destinations plus Help. The review traces invitations and revocation through the consent API, individual progress and separate classroom assignment sharing, and gift eligibility through the isolated billing provider. Chromium checks the connected-child entry through search and the Overview loading, error and retry states. |
+| Learning center | The role menu has nine destinations plus Help. Isolated scenarios cover per-classroom instructor consent, enrollment disclosure, attendance, schedule, roster and report exports, and revocation. Chromium checks the Calendar Sessions filter and its export, along with Overview loading, error and retry. |
+| Administrator | The role menu has 15 destinations plus Help. Reviewed account and role lookup, staff approvals, directories, backups, security and integrations, and billing controls. Existing tests exercise primary-admin restrictions, queue continuation, current role resolution, provider fixture diagnostics, and refresh on the analytics endpoint. |
+
+### Issue resolution
+
+| Finding | Resolution and evidence |
+| --- | --- |
+| The original audit listed the separate center Sessions page, role navigation on refresh, and bounded staff queue as open work. | The target branch already includes the Sessions-only Calendar filter with matching export, role-validated `view` URLs for refresh and browser history, and a staff queue continuation control with server-side role checks. Browser acceptance checks refresh, Back, Forward and restricted destinations. API integration exercises the queue past both a full results page and a 250-entry scan. [Account and workspace fixes](./CODEX-HANDOFF.md) |
+| The instructor inbox did not pass the originating account to classroom message reads and sends. It also stored the displayed thread independently of the selected student. | Both instructor inbox entry points pass the page's account ID. Inbox reads, thread reads and replies carry it, and thread reads identify intentional receipt updates. Responses are scoped to the selected student, superseded reads are cancelled, and a queued poll cannot replace a newly sent reply. The browser regression checks the request context and performs a real open-and-reply flow against the isolated classroom. [Instructor inbox](../features/classrooms/ClassroomMessagesPanel.tsx) · [Chromium platform suite](../scripts/test-platform-pages-browser.mjs) |
+| The original audit recorded text search limited to loaded questions and incomplete launch-policy and support entry points. | Question Bank now searches the active catalog through its API. Pricing and policy pages exist, and Help can display the configured support mailbox. Upcoming public launch still requires owner review of the terms and contact. [Content verification](./PHASE-3-EDUCATIONAL-CONTENT.md) · [Launch configuration](./PHASE-10-LAUNCH.md) |
+| The original audit found incomplete rights declarations on legacy bank items. | New practice uses the authored active catalog. Historical questions remain available for existing attempts, assignments, and review. Independent educator and provenance review remains a content-release gate. [Educational content record](./PHASE-3-EDUCATIONAL-CONTENT.md) |
+
+Production-like integration uses disposable accounts and isolated Redis, email, AI and billing fixtures. The required command and GitHub Actions results determine the final verification status. Hosted mail delivery, storage recovery, payment settlement and model quality require separate staging evidence. The planned price, benefits, support mailbox and public policy text require owner approval before paid launch. [Staging setup](./STAGING-SETUP.md) · [Launch configuration](./PHASE-10-LAUNCH.md)
+
+## Historical platform audit
+
 6 December 2026 · Development branch `dev-v2-dashboard` · Starting revision `1513872`
 
 The largest content gap is the practice bank. The 120 stored multiple-choice questions pass the platform’s structural checks, but none has the item-level authorship or permission declaration its governance report looks for. The most consequential interface gaps were an instructor curriculum made of topic buttons that discarded the selected topic, duplicate family and staff workflows, and administrative refresh controls that fetched the wrong report.

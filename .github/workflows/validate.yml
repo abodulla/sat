@@ -72,6 +72,20 @@ jobs:
         env:
           SAT_BROWSER_TESTS: "1"
           SAT_TEST_ARTIFACT_DIR: ${{ runner.temp }}/sat-browser-artifacts
+      - name: Record browser evidence provenance
+        if: always()
+        env:
+          SAT_TEST_ARTIFACT_DIR: ${{ runner.temp }}/sat-browser-artifacts
+          SAT_BROWSER_JOB_STATUS: ${{ job.status }}
+        run: |
+          mkdir -p "$SAT_TEST_ARTIFACT_DIR"
+          {
+            printf '# SAT Studio browser acceptance\n\n'
+            printf -- '- Revision `%s`\n' "$GITHUB_SHA"
+            printf -- '- [Actions run #%s, attempt %s](%s/%s/actions/runs/%s)\n' \
+              "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            printf -- '- Browser checks %s\n' "$SAT_BROWSER_JOB_STATUS"
+          } | tee "$SAT_TEST_ARTIFACT_DIR/verification.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload student workspace verification
         if: always()
         uses: actions/upload-artifact@v4

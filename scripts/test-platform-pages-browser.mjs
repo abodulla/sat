@@ -905,8 +905,12 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await openFromSearch("Messages");
         const session = await (await page.request.get("/api/auth/me")).json();
         const classroom = main.getByLabel("Teaching classroom", { exact: true });
+        const privateMessages = main.getByRole("heading", { name: "Private student messages", exact: true });
         await classroom.selectOption({ label: "Integration SAT Classroom" });
-        await main.getByRole("heading", { name: "Private student messages" }).waitFor();
+        await privateMessages.waitFor();
+        // A repeated change event for the selected classroom must retain its inbox.
+        await classroom.selectOption({ label: "Integration SAT Classroom" });
+        await privateMessages.waitFor();
         const inbox = main.getByRole("navigation", { name: "Student conversations" });
         const student = inbox.getByRole("button", { name: /^Test Student\b/ });
         await student.waitFor();

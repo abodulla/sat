@@ -287,11 +287,13 @@ export function ClassroomWorkspacePage({
               value={selectedId}
               disabled={listLoading || list.length === 0}
               onChange={(event) => {
+                const roomId = event.target.value;
+                if (roomId === selectedId) return;
                 setQuery("");
                 setAssignmentFilter("all");
                 setRoom(null);
                 setFeedbackTarget(null);
-                onSelectRoom(event.target.value);
+                onSelectRoom(roomId);
               }}
             >
               {list.length ? (

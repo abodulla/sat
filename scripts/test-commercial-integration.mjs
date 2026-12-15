@@ -36,6 +36,15 @@ export async function testCommercialIntegration({
     status: 409,
   });
   await request(snapshot, { user: authenticated.user, status: 400 });
+  for (const endpoint of ["/api/agent/lesson", "/api/agent", "/api/tutor"]) {
+    await request(endpoint, {
+      ...authenticated,
+      expectedAccountId: parent.user.id,
+      method: "POST",
+      body: { action: "start", message: "Explain linear equations." },
+      status: 409,
+    });
+  }
   await request(catalog, { ...authenticated, status: 403 });
   await request(accountEndpoint + "?id=" + learnerId, {
     user: "parent",
@@ -188,10 +197,38 @@ export async function testCommercialIntegration({
       await request(preferences, {
         ...authenticated,
         method: "PUT",
-        body: { expectedRevision: 0, preferences: { accentColor: "#ABCDEF" } },
+        body: {
+          expectedRevision: 0,
+          preferences: {
+            accent: "custom",
+            accentColor: "#ABCDEF",
+            chartPalette: "monochrome",
+          },
+        },
       })
     ).values.accentColor,
     "#abcdef",
+  );
+  assert.deepEqual((await request(snapshot, authenticated)).preferences, {
+    revision: 1,
+    values: {
+      accent: "custom",
+      accentColor: "#abcdef",
+      chartPalette: "monochrome",
+    },
+  });
+  await request(preferences, {
+    ...authenticated,
+    method: "PUT",
+    status: 403,
+    body: {
+      expectedRevision: 1,
+      preferences: { accent: "forest", sidebar: "compact" },
+    },
+  });
+  assert.equal(
+    (await request(snapshot, authenticated)).preferences.values.accent,
+    "custom",
   );
   await request(preferences, {
     ...authenticated,

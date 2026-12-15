@@ -3,6 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
+import {
+  appearanceFeature,
+  appearanceFromPreferences,
+  appearancePreferencePatch,
+  type AppearanceControls,
+} from "../lib/domain/appearance-preferences.ts";
 import { PLAN_ROLES } from "../lib/domain/entitlements.ts";
 import { createEntitlementService } from "../lib/server/entitlements/engine.ts";
 import { LocalFileStore } from "../lib/server/storage/local-file.ts";
@@ -363,4 +369,142 @@ test("platform suspension takes precedence over plans and grants and preserves t
     (await service.adminAccount(admin, student.id)).record.grants.length,
     1,
   );
+});
+
+const defaults: AppearanceControls = {
+  accent: "default",
+  customColor: "#4055df",
+  motion: "default",
+  speed: "default",
+  cards: "default",
+  buttons: "default",
+  radius: null,
+  shadows: "default",
+  effects: "default",
+  dashboard: "default",
+  sidebar: "default",
+  chartPalette: "default",
+  chartStyle: "default",
+};
+
+test("appearance controls round trip through a single revision and preserve hidden settings through a downgrade", async (context) => {
+  const { service, another } = await fixture(context);
+  await service.saveCatalog(admin, {
+    ...standardPlan,
+    benefits: {
+      "personalization.colors": { enabled: true },
+      "personalization.shapes": { enabled: true },
+      "personalization.animations": { enabled: true },
+      "personalization.dashboard": { enabled: true },
+    },
+  });
+  await service.updateAccount(admin, assign());
+  const draft: AppearanceControls = {
+    accent: "custom",
+    customColor: "#abcdef",
+    motion: "off",
+    speed: "slow",
+    cards: "square",
+    buttons: "pill",
+    radius: 0,
+    shadows: "raised",
+    effects: "plain",
+    dashboard: "study",
+    sidebar: "collapsed",
+    chartPalette: "high-contrast",
+    chartStyle: "points",
+  };
+  const saved = await service.savePreferences(student, {
+    expectedRevision: 0,
+    preferences: appearancePreferencePatch(defaults, draft),
+  });
+  assert.equal(saved.revision, 1);
+  assert.deepEqual(appearanceFromPreferences(saved.values, defaults), draft);
+  assert.deepEqual(appearancePreferencePatch(draft, draft), {});
+  await service.saveCatalog(admin, { ...standardPlan, expectedRevision: 1 });
+  await service.updateAccount(admin, assign(1, 2));
+  const limited = (await another.snapshot(student)).preferences;
+  const visible = appearanceFromPreferences(limited.values, defaults);
+  assert.deepEqual(visible, {
+    ...defaults,
+    accent: "custom",
+    customColor: "#abcdef",
+    chartPalette: "high-contrast",
+  });
+  for (const key of Object.keys(draft) as (keyof AppearanceControls)[]) {
+    assert.equal(
+      visible[key] === draft[key],
+      appearanceFeature(key) === "personalization.colors",
+    );
+  }
+  const reset = appearancePreferencePatch(visible, defaults);
+  assert.deepEqual(reset, {
+    accent: null,
+    accentColor: null,
+    chartPalette: null,
+  });
+  await another.savePreferences(student, {
+    expectedRevision: limited.revision,
+    preferences: reset,
+  });
+  await service.saveCatalog(admin, {
+    ...standardPlan,
+    expectedRevision: 2,
+    benefits: {
+      ...standardPlan.benefits,
+      "personalization.shapes": { enabled: true },
+      "personalization.animations": { enabled: true },
+      "personalization.dashboard": { enabled: true },
+    },
+  });
+  await service.updateAccount(admin, assign(2, 3));
+  const restored = (await service.snapshot(student)).preferences;
+  assert.equal(restored.revision, 2);
+  assert.deepEqual(appearanceFromPreferences(restored.values, defaults), {
+    ...draft,
+    accent: "default",
+    customColor: defaults.customColor,
+    chartPalette: "default",
+  });
+});
+
+test("invalid, unauthorized or mixed appearance patches cannot partially update preferences", async (context) => {
+  const { service } = await fixture(context);
+  await service.saveCatalog(admin, standardPlan);
+  await service.updateAccount(admin, assign());
+  for (const invalid of [
+    { radius: -1 },
+    { radius: 33 },
+    { radius: 0.5 },
+    { radius: "5" },
+    { buttons: "circle" },
+    { motion: ["off"] },
+    { effects: "default" },
+    { chartPalette: "custom" },
+    { unregistered: null },
+  ]) {
+    await assert.rejects(
+      service.savePreferences(student, {
+        expectedRevision: 0,
+        preferences: { accent: "forest", ...invalid },
+      }),
+      { status: 400 },
+    );
+  }
+  for (const restricted of [
+    { radius: 32 },
+    { motion: "off" },
+    { sidebar: "collapsed" },
+  ])
+    await assert.rejects(
+      service.savePreferences(student, {
+        expectedRevision: 0,
+        preferences: { accent: "forest", ...restricted },
+      }),
+      { status: 403 },
+    );
+  assert.deepEqual((await service.snapshot(student)).preferences, {
+    revision: 0,
+    values: {},
+  });
 });

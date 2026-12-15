@@ -35,19 +35,52 @@ export const WORKSPACE_FEATURES = {
   dynamic: "workspace.dynamic",
 } as const satisfies Record<WorkspaceExperience, FeatureId>;
 
-export const PREFERENCE_FEATURES = {
-  accentColor: "personalization.colors",
-  componentShape: "personalization.shapes",
-  animationLevel: "personalization.animations",
-  dashboardLayout: "personalization.dashboard",
-} as const satisfies Record<string, FeatureId>;
+// Choice values are shared by the browser adapter and server validation.
+// An absent value leaves the corresponding workspace design at its default.
+export const APPEARANCE_CHOICES = {
+  accent: ["indigo", "forest", "rose", "custom"],
+  motion: ["subtle", "off"],
+  speed: ["quick", "slow"],
+  buttons: ["square", "rounded", "pill"],
+  shadows: ["off", "soft", "raised"],
+  effects: ["plain"],
+  dashboard: ["study", "progress"],
+  sidebar: ["compact", "collapsed"],
+  chartPalette: ["high-contrast", "monochrome"],
+  chartStyle: ["points"],
+} as const;
+
+export type AppearanceChoices = {
+  [
+    K in keyof typeof APPEARANCE_CHOICES
+  ]: (typeof APPEARANCE_CHOICES)[K][number];
+};
 
 export type WorkspacePreferences = {
   accentColor: string;
   componentShape: "rounded" | "soft" | "square";
   animationLevel: "reduced" | "standard" | "advanced";
   dashboardLayout: string[];
-};
+  radius?: number;
+} & Partial<AppearanceChoices>;
+
+export const PREFERENCE_FEATURES = {
+  accentColor: "personalization.colors",
+  componentShape: "personalization.shapes",
+  animationLevel: "personalization.animations",
+  dashboardLayout: "personalization.dashboard",
+  accent: "personalization.colors",
+  motion: "personalization.animations",
+  speed: "personalization.animations",
+  buttons: "personalization.shapes",
+  radius: "personalization.shapes",
+  shadows: "personalization.shapes",
+  effects: "personalization.animations",
+  dashboard: "personalization.dashboard",
+  sidebar: "personalization.dashboard",
+  chartPalette: "personalization.colors",
+  chartStyle: "personalization.dashboard",
+} as const satisfies Record<keyof WorkspacePreferences, FeatureId>;
 
 export type WorkspacePreferencePatch = {
   [K in keyof WorkspacePreferences]?: WorkspacePreferences[K] | null;

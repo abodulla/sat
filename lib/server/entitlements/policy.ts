@@ -1,4 +1,5 @@
 import {
+  APPEARANCE_CHOICES,
   FEATURES,
   FEATURE_ROLES,
   PREFERENCE_FEATURES,
@@ -220,6 +221,23 @@ export function parsePreferences(input: unknown): WorkspacePreferencePatch {
   for (const key of Object.keys(values)) {
     if (!Object.hasOwn(PREFERENCE_FEATURES, key))
       return invalid("Choose a registered preference.");
+  }
+  for (const [key, choices] of Object.entries(APPEARANCE_CHOICES)) {
+    const value = values[key];
+    if (value === undefined) continue;
+    if (
+      value !== null &&
+      (typeof value !== "string" ||
+        !(choices as readonly string[]).includes(value))
+    )
+      return invalid("Choose a supported appearance setting.");
+    Object.assign(patch, { [key]: value });
+  }
+  if (values.radius !== undefined) {
+    patch.radius =
+      values.radius === null
+        ? null
+        : count(values.radius, "the corner radius", 0, 32);
   }
   const { accentColor, componentShape, animationLevel, dashboardLayout } =
     values;

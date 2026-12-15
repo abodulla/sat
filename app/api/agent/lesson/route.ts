@@ -1,7 +1,7 @@
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import {
   cloudEnabled, getWorkspace, hashToken, loggedInAccount,
   rateLimited,
@@ -35,6 +35,8 @@ export async function POST(req:NextRequest) {
   const user=await loggedInAccount();
   if(!user)return fail("Sign in to start a private AI teaching session.",401);
   if(!canUseStudyAgent(user.role))return fail("Student or instructor workspace required.",403);
+  const conflict = accountContextConflict(req, user.id);
+  if (conflict) return conflict;
   if(!cloudEnabled||!studyAgentProvider())
     return fail("Interactive AI teaching requires cloud storage and a connected AI model.",503);
 

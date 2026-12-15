@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "dev-phase-4": false,
-      "dev-v2-dashboard": false
+      "dev-v2-dashboard": false,
+      "phase-3-student-workspace": false
     }
   }
 }

@@ -1033,9 +1033,12 @@ async function run() {
         "Switching the workspace design must preserve academic records.");
       // Continue the very same verified account through its first approved plan
       // and completed practice. Read persisted records after each real write.
-      const savedWork = () => page.waitForResponse(response =>
+      // Older saves may still be in flight. Wait for the snapshot that
+      // contains this action, then independently read its persisted result.
+      const savedWork = includesChange => page.waitForResponse(response =>
         new URL(response.url()).pathname === "/api/workspace" &&
-        response.request().method() === "PUT" && response.ok());
+        response.request().method() === "PUT" && response.ok() &&
+        includesChange(response.request().postDataJSON().data));
       const readWork = async () => (await http("/api/workspace", { cookie: oldUiCookie })).result.data;
       const action = name => page.getByRole("button", {name, exact:true});
       const finishSet = async count => {
@@ -1045,7 +1048,7 @@ async function run() {
           await session.locator("button.option").first().click();
           if (i+1 < count) await action("Next").click();
         }
-        const wrote = savedWork();
+        const wrote = savedWork(data => data.practices.some(set => set.total === count));
         await action("Submit answers").click();
         await wrote;
         await page.getByRole("heading", {name: "Answer-by-answer review", exact:true}).waitFor();
@@ -1060,7 +1063,7 @@ async function run() {
       await planner.getByRole("button", {name:"Generate my plan", exact:true}).click();
       await planner.getByRole("heading", {name:"Your personalized schedule", exact:true}).waitFor();
       assert.deepEqual((await readWork()).tasks, [], "A preview alone cannot schedule a task");
-      const scheduled = savedWork();
+      const scheduled = savedWork(data => data.tasks.some(task => task.generatedPlan));
       await planner.getByRole("button", {name:"Apply study plan", exact:true}).click();
       await scheduled;
       assert.ok((await readWork()).tasks.some(task => task.generatedPlan));
@@ -1071,6 +1074,7 @@ async function run() {
       const studied = await readWork();
       assert.deepEqual(studied.practices.map(set => set.total).sort((a,b) => a-b), [5,16]);
       assert.deepEqual(studied.tests, initializedWorkspace.tests);
+      assert.ok(studied.tasks.some(task => task.generatedPlan), "Practice preserves approved work");
       await page.goto("/?view=history", {waitUntil:"domcontentloaded"});
       await page.getByRole("row", {name:/SAT diagnostic/}).getByRole("button", {name:"Answers"}).click();
       await page.getByRole("heading", {name:"SAT diagnostic results",exact:true}).waitFor();

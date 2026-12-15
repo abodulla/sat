@@ -15,11 +15,16 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
   const trigger=useRef<HTMLButtonElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const dialog=useRef<HTMLDivElement>(null);
+  const resultsList=useRef<HTMLDivElement>(null);
+  const navigated=useRef(false);
   const results=searchNavigation(query,role,workspace);
 
   useEffect(()=>{
     const handle=(event:globalThis.KeyboardEvent)=>{
       if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){
+        const button = trigger.current;
+        if (event.defaultPrevented || !button?.getClientRects().length ||
+            button.closest("[inert]") || document.querySelector(":modal")) return;
         event.preventDefault();
         setOpen(wasOpen=>!wasOpen);
       }
@@ -31,15 +36,22 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
   useEffect(()=>{
     if (!open) return;
     const returnFocus = trigger.current;
+    navigated.current = false;
     setQuery("");
     input.current?.focus();
     setSelected(0);
-    return () => returnFocus?.focus();
+    return () => {
+      if (!navigated.current) returnFocus?.focus();
+    };
   },[open]);
   function choose(page:Page){
+    navigated.current = true;
     setOpen(false);
     setQuery("");
     onNavigate(page);
+    requestAnimationFrame(() => {
+      document.getElementById("workspace-main-content")?.focus({ preventScroll: true });
+    });
   }
   function trapFocus(event:KeyboardEvent<HTMLDivElement>){
     if(event.key!=="Tab")return;
@@ -54,13 +66,13 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
     }
   }
   function keyDown(event:KeyboardEvent<HTMLInputElement>){
-    if(event.key==="ArrowDown"){
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && results.length) {
       event.preventDefault();
-      setSelected(index=>results.length?Math.min(index+1,results.length-1):0);
-    }
-    if(event.key==="ArrowUp"){
-      event.preventDefault();
-      setSelected(index=>Math.max(0,index-1));
+      const next = event.key === "ArrowDown"
+        ? Math.min(selected + 1, results.length - 1)
+        : Math.max(0, selected - 1);
+      setSelected(next);
+      resultsList.current?.children.item(next)?.scrollIntoView({ block: "nearest" });
     }
     if(event.key==="Enter"&&results[selected]){
       event.preventDefault();
@@ -96,7 +108,7 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
               <button type="button" className="command-close" onClick={()=>setOpen(false)}
                 aria-label="Close search"><X size={18}/></button>
             </div>
-            <div className="command-results" id="command-results">
+            <div className="command-results" id="command-results" ref={resultsList}>
               {results.length===0 ? (
                 <div className="command-empty">
                   <strong>No matching pages</strong>

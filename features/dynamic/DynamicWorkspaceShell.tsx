@@ -397,10 +397,12 @@ export function DynamicWorkspaceTopbar({
           <Menu size={19} aria-hidden="true" />
         </button>
         <div className="dynamic-topbar__title">
-          <span aria-hidden="true">
-            {destinations[destinationFor(page)].label}
-            <ChevronRight size={12} />
-          </span>
+          {page !== HELP_NAVIGATION.id && (
+            <span aria-hidden="true">
+              {destinations[destinationFor(page)].label}
+              <ChevronRight size={12} />
+            </span>
+          )}
           <h1>{title}</h1>
         </div>
       </div>

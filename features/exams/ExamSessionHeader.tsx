@@ -96,7 +96,7 @@ export function ExamSessionHeader({
         {menu==="exit"&&<div id="exam-exit-dropdown" className="exam-header-popover exam-exit-dropdown" role="group" aria-label="Exit options">
           <button type="button" onClick={()=>{setMenu(null);onExit();}}>Return to workspace</button>
           {onDiscard&&<button type="button" className="exam-exit-discard" onClick={()=>{setMenu(null);onDiscard();}}>Discard attempt</button>}
-          <p>{breakActive?"Your break continues if you return to the workspace.":"The timer continues if you keep your attempt."}</p>
+          <p>{breakActive?"Your break continues if you return to the workspace.":"The timer continues if you keep your attempt."} Switch designs from the workspace.</p>
         </div>}
       </div>}
     </div>

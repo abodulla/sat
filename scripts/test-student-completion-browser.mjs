@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
+import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
 
 const delay = (milliseconds) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -268,6 +269,13 @@ export async function runStudentCompletionBrowser({
     await scheduleTask.click();
     const manualTitle = "Keep my manual algebra review";
     const completedTitle = "Completed personal reading review";
+    await titleInput.fill(manualTitle);
+    await switchStudentWorkspace(student, "dynamic");
+    assert.equal(await titleInput.inputValue(), manualTitle, "Switching preserves an unsaved calendar task");
+    await titleInput.scrollIntoViewIfNeeded();
+    await screenshot(student, "workspaces-calendar-task-dynamic");
+    await switchStudentWorkspace(student, "ai");
+    assert.equal(await titleInput.inputValue(), manualTitle, "Switching back preserves the draft");
     for (const [title, minutes] of [
       [manualTitle, "10"],
       [completedTitle, "5"],
@@ -302,6 +310,15 @@ export async function runStudentCompletionBrowser({
       [manualTitle, completedTitle].includes(task.title),
     );
     assert.equal(preservedTasks.length, 2);
+    await switchStudentWorkspace(student, "dynamic");
+    await student.reload({ waitUntil: "domcontentloaded" });
+    await student.locator('.role-layout[data-workspace-variant="dynamic"]').waitFor();
+    await agenda.getByRole("checkbox", { name: "Complete: " + manualTitle, exact: true }).waitFor();
+    assert.ok(await agenda.getByRole("checkbox", { name: "Complete: " + completedTitle, exact: true }).isChecked(),
+      "The completed task remains checked in Dynamic Workspace after reload");
+    assert.deepEqual((await api(studentCookie, "/api/workspace")).data.tasks, beforePlan.tasks,
+      "Switching and reloading preserve saved study tasks");
+    await switchStudentWorkspace(student, "ai");
     await selectDay(student, dateKey(new Date(session.startsAt)));
     const sessionCard = agenda
       .getByRole("article")
@@ -382,6 +399,11 @@ export async function runStudentCompletionBrowser({
       beforePlan.tasks,
       "Previewing an adaptive plan must not write tasks.",
     );
+    await switchStudentWorkspace(student, "dynamic");
+    await planner.getByRole("heading", { name: "Your personalized schedule", exact: true }).waitFor();
+    await planner.getByRole("cell", { name: "Work on " + assignmentTitle, exact: true }).waitFor();
+    await screenshot(student, "workspaces-planner-preview-dynamic", true);
+    await switchStudentWorkspace(student, "ai");
     await screenshot(student, "student-planner-preview", true);
     await planner
       .getByRole("button", { name: "Apply study plan", exact: true })
@@ -487,6 +509,17 @@ export async function runStudentCompletionBrowser({
       .getByLabel("Display name", { exact: true })
       .fill("Unsaved learner name draft");
     await student.getByLabel("Target SAT score").fill("1550");
+    for (const variant of ["dynamic", "ai"]) {
+      await switchStudentWorkspace(student, variant);
+      assert.equal(await student.getByLabel("Display name", { exact: true }).inputValue(),
+        "Unsaved learner name draft", `Display-name draft stays visible in ${variant}`);
+      assert.equal(await student.getByLabel("Target SAT score").inputValue(),
+        "1550", `SAT target draft stays visible in ${variant}`);
+      assert.equal((await api(studentCookie, "/api/account/profile")).user.name, studentName);
+      assert.equal((await api(studentCookie, "/api/workspace")).data.target, 1540,
+        "Switching does not save draft profile fields");
+      if (variant === "dynamic") await screenshot(student, "workspaces-profile-draft-dynamic", true);
+    }
     await api(studentCookie, "/api/account/profile", {
       method: "PUT",
       body: { name: "Remote fixture name", expectedName: studentName },

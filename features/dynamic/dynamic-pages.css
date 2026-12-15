@@ -619,7 +619,7 @@
   }
   & :is(.bank-library__subject, .bank-library__domain)::before,
   & :is(.bank-library__subject, .bank-library__domain)::after,
-  & :is(.bank-library__subject-art, .bank-library__domain-count) {
+  & .bank-library__subject-art {
     display: none;
   }
   & :is(.bank-library__subject, .bank-library__domain):last-child {
@@ -630,8 +630,23 @@
     background: var(--dynamic-accent-soft);
     transform: none;
   }
+  & :is(.bank-library__subject, .bank-library__domain):focus-visible {
+    outline-offset: -3px;
+  }
+  & .bank-library__domain {
+    grid-template-areas: "icon title action" "icon description action" ". count action";
+  }
   & .bank-library__domain-top {
     display: contents;
+  }
+  & .bank-library__domain-count {
+    grid-area: count;
+    justify-self: start;
+    background: var(--dynamic-accent-soft);
+    color: var(--dynamic-accent);
+    margin-block-start: 2px;
+    padding: 2px 7px;
+    border-radius: 4px;
   }
   & :is(.bank-library__subject, .bank-library__domain) > strong {
     grid-area: title;
@@ -1328,6 +1343,9 @@
       grid-template-columns: 34px minmax(0, 1fr);
       grid-template-areas: "icon title" "icon description" ". action";
       gap: 4px 10px;
+    }
+    &[data-dynamic-page="question-bank"] .bank-library__domain {
+      grid-template-areas: "icon title" "icon description" ". count" ". action";
     }
     &[data-dynamic-page="question-bank"]
       :is(.bank-library__subject-open, .bank-library__domain-open) {

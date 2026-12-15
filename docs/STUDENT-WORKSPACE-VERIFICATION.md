@@ -1,23 +1,26 @@
 # Student workspace verification
 
-The browser suite signs in with isolated fixture accounts. It checks student navigation, the content heading, browser errors, and horizontal overflow for both workspace designs in light and dark. The suite runs 496 viewport checks across 31 pages and subviews at 1440px desktop, 1100px laptop, 820px tablet, and 360px mobile. Representative desktop and mobile renders are saved as screenshots.
+The browser suite signs in with isolated fixture accounts. It checks student navigation, the content heading, browser errors, and horizontal overflow for both workspace designs in light and dark. The suite runs 512 viewport checks across 32 pages and subviews at 1440px desktop, 1100px laptop, 820px tablet, and 360px mobile. It saves desktop and mobile screenshots for every destination and subview, plus overview screenshots at all four widths.
 
 | Area | Verified by the rendered page matrix |
 | --- | --- |
-| Study | Overview, SAT Exams, Latest SAT Exams, exam setup, Practice Sets, Question Bank, Lessons, Vocabulary, SAT Study Guide, Mistake-to-Mastery, AI Tutor, AI Study Agent |
+| Study | Overview, SAT Exams, Latest SAT Exams, exam setup, Practice Sets, Question Bank, Math topics, a timed drill, Lessons, Vocabulary, SAT Study Guide, Mistake-to-Mastery, AI Tutor, AI Study Agent |
 | Progress and planning | Analytics, Score Progress, Log a score, Study Planner, Adaptive Study Plan, Daily Plan, Calendar, Saved Questions |
 | Classrooms | My Classrooms, Assignments, My Teachers, Instructor Messages |
 | Account | Notifications, Parent Connections, Plans & Billing, Profile & Settings, Help & guides |
 
-The integration suite exercises workspace selection through registration, persistence across browser sessions, and switching without a route or theme change. Deeper browser checks cover question-bank progress, classroom context, and the exam journey. The switch touches an account preference. Fixture validations check that academic data and its revision are preserved and that nonstudent accounts cannot change the preference.
+The integration suite exercises workspace selection through registration, persistence across browser sessions, and switching without a route or theme change. Deeper browser checks cover unsubmitted Question Bank answers, the calendar task draft, saved study tasks after a refresh, adaptive plan proposals, unsaved profile fields, classroom context, and the exam journey. They capture the calendar editor, the adaptive plan preview, the profile draft, classroom details, and exam states. The switch touches an account preference. Fixture validations check that academic data and its revision are preserved and that nonstudent accounts cannot change the preference.
+
+The accessibility checks exercise keyboard navigation and focus in both designs and themes. They check the skip link, search and its result focus, mobile drawer focus and Escape, workspace switching at 360px, and modal handling of the global search shortcut. Chromium checks reduced motion for the navigation and workspace dialogs. It measures text contrast for the skip link and workspace switch dialog against their rendered backgrounds. Accessible name assertions use Playwright role and label selectors.
 
 ## Reproduce
 
-Install the locked dependencies and the Playwright Chromium version in [GitHub Actions](../.github/workflows/validate.yml), then run:
+Run `npm ci` to install the locked dependencies. Then install the Playwright Chromium version used in [GitHub Actions](../.github/workflows/validate.yml) and run the checks below.
 
 ```sh
 npm run typecheck -- --incremental false
 npm run audit:source
+npm audit --omit=dev --audit-level=high
 npm test
 npm run test:local-auth -- --require-browser
 npm run build

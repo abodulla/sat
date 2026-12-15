@@ -38,12 +38,6 @@ const destinations = [
   ["daily", null, "Your personalized 60-minute plan"],
 ];
 
-const exampleScreens = new Set([
-  "dashboard", "exams", "exam-library", "exam-launch", "practice", "question-bank",
-  "question-drill", "concepts", "vocabulary", "sat-resources", "insights", "history", "plan", "calendar",
-  "classrooms", "student-assignments", "settings",
-]);
-
 const shell = page => page.locator(".role-layout.role-student");
 const themeAttribute = "data-workspace-theme";
 const variantAttribute = "data-workspace-variant";
@@ -73,6 +67,7 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
   const main = page.locator("#workspace-main-content");
   const results = [];
   const issues = [];
+  const accessibility = [];
   let checkpoint;
   let failure;
   const observeError = error => issues.push(error.message);
@@ -119,8 +114,8 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
             `Dynamic ${theme} ${device} overview panels do not overlap`);
         }
       }
-      const screenshot = artifactDir && exampleScreens.has(id) &&
-        (device === "desktop" || device === "mobile")
+      const screenshot = artifactDir &&
+        (id === "dashboard" || device === "desktop" || device === "mobile")
         ? `workspaces-${id}-${variant}-${theme}-${device}.png`
         : null;
       if (screenshot) {
@@ -150,38 +145,104 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     await sidebar.getByRole("tabpanel", { name: "Plan", exact: true })
       .getByRole("button", { name: "Calendar", exact: true }).click();
     await page.waitForURL("/?view=calendar");
+  }
+
+  async function contrastAgainst(text, surface) {
+    const foreground = await text.evaluate(element => getComputedStyle(element).color);
+    const background = await surface.evaluate(element => getComputedStyle(element).backgroundColor);
+    function luminance(color) {
+      const channels = color.match(/^rgb\((\d+), (\d+), (\d+)\)$/)?.slice(1);
+      assert.ok(channels, `Expected an opaque RGB color, received ${color}`);
+      const [red, green, blue] = channels.map(channel => {
+        const srgb = Number(channel) / 255;
+        return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+      });
+      return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+    }
+    const sorted = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+    return (sorted[0] + 0.05) / (sorted[1] + 0.05);
+  }
+
+  async function verifyAccessibility(variant, theme) {
+    await page.setViewportSize(viewports.desktop);
+    const skip = page.getByRole("link", { name: "Skip to main content", exact: true });
+    await skip.focus();
+    assert.equal(await skip.evaluate(element => getComputedStyle(element).clipPath), "none");
+    const skipContrast = await contrastAgainst(skip, skip);
+    assert.ok(skipContrast >= 4.5, `Skip link contrast ${skipContrast.toFixed(2)}:1`);
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.activeElement?.id === "workspace-main-content");
+
+    await page.keyboard.press("Control+k");
+    const palette = page.getByRole("dialog", { name: "Quick navigation", exact: true });
+    const search = palette.getByRole("searchbox", { name: "Search SAT Studio pages", exact: true });
+    await search.waitFor();
+    assert.ok(await search.evaluate(element => element === document.activeElement));
+    await search.fill("Calendar");
+    const result = palette.getByRole("button", { name: "Calendar", exact: true });
+    await result.waitFor();
+    await page.keyboard.press("Enter");
+    await page.waitForURL(url => url.searchParams.get("view") === "calendar");
+    await palette.waitFor({ state: "hidden" });
+    await page.waitForFunction(() => document.activeElement?.id === "workspace-main-content");
+
     await page.setViewportSize(viewports.mobile);
     const toggle = page.locator("#workspace-mobile-toggle");
-    await toggle.click();
+    await page.getByRole("button", { name: "Open navigation", exact: true }).and(toggle).waitFor();
+    assert.equal(await toggle.getAttribute("aria-controls"), "workspace-navigation");
+    await toggle.press("Enter");
     const drawer = page.getByRole("dialog", { name: "Workspace navigation", exact: true });
     const close = drawer.getByRole("button", { name: "Close menu", exact: true });
     await close.waitFor();
-    assert.equal(await drawer.evaluate(element => getComputedStyle(element).animationName), "none");
+    assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+    const drawerMotion = await drawer.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { animation: style.animationName, transition: style.transitionDuration };
+    });
+    assert.deepEqual(drawerMotion, { animation: "none", transition: "0s" });
     await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Close menu");
+    await page.keyboard.press("Control+k");
+    assert.equal(await page.locator('[role="dialog"][aria-label="Quick navigation"]').count(), 0, "Search remains closed while the modal drawer is open");
     if (artifactDir) {
-      const theme = await root.getAttribute(themeAttribute);
-      await page.screenshot({ path: join(artifactDir, `workspaces-navigation-dynamic-${theme}-mobile.png`) });
+      await page.screenshot({ path: join(artifactDir, `workspaces-navigation-${variant}-${theme}-mobile.png`) });
     }
     await close.press("Shift+Tab");
-    const brand = drawer.getByRole("button", { name: "SAT Studio overview", exact: true });
-    assert.ok(await brand.evaluate(element => element === document.activeElement));
-    await brand.press("Shift+Tab");
+    if (variant === "dynamic") {
+      const brand = drawer.getByRole("button", { name: "SAT Studio overview", exact: true });
+      assert.ok(await brand.evaluate(element => element === document.activeElement));
+      await brand.press("Shift+Tab");
+    }
     assert.ok(await drawer.getByRole("button", { name: "Sign out", exact: true })
       .evaluate(element => element === document.activeElement));
     await page.keyboard.press("Escape");
     await drawer.waitFor({ state: "hidden" });
     await page.waitForFunction(() => document.activeElement?.id === "workspace-mobile-toggle");
-    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    await toggle.press("Enter");
     await drawer.getByRole("button", { name: "Study Planner", exact: true }).click();
-    await page.waitForURL("/?view=plan");
+    await page.waitForURL(url => url.searchParams.get("view") === "plan");
     await drawer.waitFor({ state: "hidden" });
     await page.waitForFunction(() => document.activeElement?.id === "workspace-main-content");
-    // The compact AI topbar must keep the workspace control discoverable.
-    await switchStudentWorkspace(page, "ai");
-    assert.equal(await page.getByRole("button", { name: "Switch workspace", exact: true }).isVisible(), true,
-      "AI Workspace exposes switching at 360px");
-    await switchStudentWorkspace(page, "dynamic");
-    await page.setViewportSize(viewports.desktop);
+
+    const switcher = page.getByRole("button", { name: "Switch workspace", exact: true });
+    await switcher.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Switch workspace", exact: true });
+    await dialog.waitFor();
+    assert.equal(await dialog.evaluate(element => getComputedStyle(element).animationName), "none");
+    const description = dialog.getByText("Choose how your student workspace looks and feels. Your studies stay with your account.", { exact: true });
+    const dialogContrast = await contrastAgainst(description, dialog);
+    assert.ok(dialogContrast >= 4.5, `Workspace dialog contrast ${dialogContrast.toFixed(2)}:1`);
+    await page.keyboard.press("Control+k");
+    assert.equal(await page.locator('[role="dialog"][aria-label="Quick navigation"]').count(), 0, "Search remains closed while the workspace switch is open");
+    if (artifactDir) {
+      await page.screenshot({ path: join(artifactDir, `workspaces-switch-${variant}-${theme}-mobile.png`) });
+    }
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await page.waitForFunction(() => document.activeElement?.id === "workspace-experience-switch");
+    await switchStudentWorkspace(page, variant === "ai" ? "dynamic" : "ai");
+    await switchStudentWorkspace(page, variant);
+    accessibility.push({ variant, theme, skipContrast, dialogContrast, navigation: "pass", reducedMotion: "pass" });
   }
 
   try {
@@ -214,6 +275,8 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
           assert.equal(palette.surface, palette.dynamicSurface, "Dynamic controls use their own surface token");
           assert.equal(palette.scheme, theme, "Native controls use the Dynamic appearance setting");
         }
+        checkpoint = { page: "shell-accessibility", variant, theme };
+        await verifyAccessibility(variant, theme);
         for (const [id, label, heading] of destinations) {
           checkpoint = { page: id, variant, theme };
           await page.setViewportSize(viewports.desktop);
@@ -242,6 +305,9 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
           if (id === "question-bank") {
             await page.setViewportSize(viewports.desktop);
             await main.getByRole("button", { name: /^Math / }).click();
+            await main.getByRole("button", { name: /^Problem Solving & Data Analysis / }).waitFor();
+            await fitPage("question-bank-math", variant, theme);
+            await page.setViewportSize(viewports.desktop);
             await main.getByRole("button", { name: /^Problem Solving & Data Analysis / }).click();
             await main.getByRole("timer", { name: "Question timer", exact: true }).waitFor();
             // The student may switch presentation during a drill. The selected
@@ -302,6 +368,7 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
         exams: "Full SAT Exams",
         "exam-library": "Latest SAT Exams",
         "exam-launch": "Exam setup",
+        "question-bank-math": "Question Bank Math topics",
         "question-drill": "Question Bank drill",
         methodology: "SAT Study Guide",
         "sat-resources": "Official SAT Resources",
@@ -328,12 +395,17 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
         "| --- | --- | --- | --- | --- |",
         ...rows,
         "",
+        "| Workspace | Appearance | Skip link contrast | Switch dialog text contrast | Keyboard and reduced motion |",
+        "| --- | --- | --- | --- | --- |",
+        ...accessibility.map(({ variant, theme, skipContrast, dialogContrast }) =>
+          `| ${variant} | ${theme} | ${skipContrast.toFixed(2)}:1 | ${dialogContrast.toFixed(2)}:1 | Pass |`),
+        "",
         failure ? "The run stopped early. See the failure details in the JSON." : "All recorded layout checks passed.",
         "",
       ].join("\n");
       await Promise.all([
         writeFile(join(artifactDir, "student-workspace-matrix.json"),
-          JSON.stringify({ checks: results, browserErrors: issues, failure }, null, 2) + "\n"),
+          JSON.stringify({ checks: results, accessibility, browserErrors: issues, failure }, null, 2) + "\n"),
         writeFile(join(artifactDir, "student-workspace-matrix.md"), report),
       ]);
     }

@@ -862,6 +862,8 @@ async function run() {
       await card.getByLabel("Target SAT score",{exact:true}).fill("1350");
       assert.equal(await card.getByLabel("Previous Math score",{exact:true}).count(),0);
       await card.getByRole("checkbox",{name:"I have a previous SAT or practice score",exact:true}).check();
+      await card.getByLabel("Previous test source",{exact:true}).selectOption("Official SAT");
+      await card.getByLabel("Previous test source",{exact:true}).selectOption("Bluebook practice");
       await card.getByLabel("Previous test date",{exact:true}).fill("2025-06-07");
       await card.getByLabel("Previous Reading & Writing score",{exact:true}).fill("540");
       await card.getByLabel("Previous Math score",{exact:true}).fill("620");
@@ -1000,6 +1002,8 @@ async function run() {
       assert.equal(initializedWorkspace.tests[0].source,"Self-reported: Bluebook practice");
       assert.deepEqual(initializedWorkspace.practices,[]);
       assert.deepEqual(initializedWorkspace.tasks,[],"Onboarding must not apply an unapproved schedule.");
+      await page.getByRole("button",{name:"Start SAT diagnostic",exact:true}).waitFor();
+      await page.getByRole("button",{name:"Review your study plan",exact:true}).waitFor();
       assert.deepEqual(initializedWorkspace.studentProfile,{graduationYear:2028,satExperience:"previously-tested"});
       assert.equal((await http("/api/auth/me", { cookie: oldUiCookie })).result.user.workspaceExperience, "dynamic");
       await page.goto("/?view=settings", { waitUntil: "domcontentloaded" });

@@ -22,31 +22,31 @@ export function ReportedBaselineFields({ enabled, onEnabled, value, onChange, di
       </label>
       {enabled ? <>
         <p className="hybrid-auth-step-copy">Enter the actual section scores from your result. We will save them as self-reported, not verified scores.</p>
-        <label className="field" htmlFor="signup-baseline-source">
-          <span>Previous test source</span>
+        <div className="field">
+          <label htmlFor="signup-baseline-source">Previous test source</label>
           <select id="signup-baseline-source" value={value.source} disabled={disabled}
             onChange={event => { if (isReportedSatSource(event.target.value)) onChange({ ...value, source: event.target.value }); }}>
             {REPORTED_SAT_SOURCES.map(source => <option key={source}>{source}</option>)}
           </select>
-        </label>
-        <label className="field" htmlFor="signup-baseline-date">
-          <span>Previous test date</span>
+        </div>
+        <div className="field">
+          <label htmlFor="signup-baseline-date">Previous test date</label>
           <input id="signup-baseline-date" type="date" min="2000-01-01" max={localDateKey()} required disabled={disabled}
             value={value.date} onChange={event => onChange({ ...value, date: event.target.value })}/>
-        </label>
+        </div>
         <div className="form-grid">
-          <label className="field" htmlFor="signup-baseline-rw">
-            <span>Previous Reading &amp; Writing score</span>
+          <div className="field">
+            <label htmlFor="signup-baseline-rw">Previous Reading &amp; Writing score</label>
             <input id="signup-baseline-rw" type="number" inputMode="numeric" min={200} max={800} step={10}
               required disabled={disabled} value={value.rw} placeholder="200–800"
               onChange={event => onChange({ ...value, rw: event.target.value })}/>
-          </label>
-          <label className="field" htmlFor="signup-baseline-math">
-            <span>Previous Math score</span>
+          </div>
+          <div className="field">
+            <label htmlFor="signup-baseline-math">Previous Math score</label>
             <input id="signup-baseline-math" type="number" inputMode="numeric" min={200} max={800} step={10}
               required disabled={disabled} value={value.math} placeholder="200–800"
               onChange={event => onChange({ ...value, math: event.target.value })}/>
-          </label>
+          </div>
         </div>
       </> : <p className="hybrid-auth-step-copy">No score yet? You can take the SAT diagnostic after signing in, or start with a study plan.</p>}
     </fieldset>

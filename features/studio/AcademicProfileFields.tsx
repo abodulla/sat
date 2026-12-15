@@ -17,8 +17,8 @@ type Props = {
 export function AcademicProfileFields({ value, onChange, idPrefix, disabled }: Props) {
   return (
     <>
-      <label className="field" htmlFor={idPrefix + "-graduation-year"}>
-        <span>Graduation year (optional)</span>
+      <div className="field">
+        <label htmlFor={idPrefix + "-graduation-year"}>Graduation year (optional)</label>
         <input
           id={idPrefix + "-graduation-year"}
           type="number"
@@ -34,9 +34,9 @@ export function AcademicProfileFields({ value, onChange, idPrefix, disabled }: P
             graduationYear: event.target.value === "" ? undefined : Number(event.target.value),
           })}
         />
-      </label>
-      <label className="field" htmlFor={idPrefix + "-sat-experience"}>
-        <span>SAT experience (optional)</span>
+      </div>
+      <div className="field">
+        <label htmlFor={idPrefix + "-sat-experience"}>SAT experience (optional)</label>
         <select
           id={idPrefix + "-sat-experience"}
           value={value.satExperience ?? ""}
@@ -51,7 +51,7 @@ export function AcademicProfileFields({ value, onChange, idPrefix, disabled }: P
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}
         </select>
-      </label>
+      </div>
     </>
   );
 }

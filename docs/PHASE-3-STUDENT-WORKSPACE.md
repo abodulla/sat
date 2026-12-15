@@ -28,6 +28,8 @@ Hosted email delivery, AI services, Paymob merchant setup, the monitored support
 
 ## Verification
 
+The Phase 3 branch disables automatic Vercel Git deployments. GitHub Actions validates the pull request against the integration branch.
+
 The isolated integration suite exercises account ownership, stale appearance writes, mode persistence, inactive and live pass fixtures, and plan limits. The Chromium suite covers both designs in light and dark at four widths, including focused exams, drafts, saved study workflows, keyboard navigation, plan locks and account-persisted appearance. The production build checks private exam-bank explanations separately from browser-rendered practice review.
 
 Use the commands in [student workspace verification](STUDENT-WORKSPACE-VERIFICATION.md) for local checks. The isolated suites do not establish hosted service readiness.

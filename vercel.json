@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "dev-v2-dashboard": false
+      "dev-v2-dashboard": false,
+      "phase-3-student-workspace": false
     }
   }
 }

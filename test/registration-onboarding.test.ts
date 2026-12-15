@@ -117,3 +117,11 @@ test("reported SAT baseline rejects malformed scores, dates, sources and arbitra
   assert.equal(studentOnboardingWorkspace({ ...input, reportedBaseline: null }, "Learner"), null);
   assert.deepEqual(studentOnboardingWorkspace(input, "Learner")?.tests, []);
 });
+
+test("student onboarding permits only profile-sized JPEG data URLs", () => {
+  const photo = "data:image/jpeg;base64,/9j/AAAA";
+  assert.equal(studentOnboardingWorkspace({...input,photo},"Learner")?.studentProfile?.photo,photo);
+  for(const invalid of [null,"https://example.test/photo.jpg","data:image/svg+xml,<svg/>",photo+"A".repeat(28_000)]){
+    assert.equal(studentOnboardingWorkspace({...input,photo:invalid},"Learner"),null);
+  }
+});

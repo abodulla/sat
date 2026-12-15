@@ -5,6 +5,7 @@ import { parseReportedSatBaseline, reportedBaselineRecord, type ReportedSatBasel
 import { isSatExperience, normalizeStudentProfile, validGraduationYear, type StudentAcademicProfile } from "./account-profile.ts";
 
 export type StudentOnboarding = StudentAcademicProfile & {
+  photo?: string;
   target: number;
   targetDate?: string;
   weekdayMinutes: number[];
@@ -15,7 +16,11 @@ export type StudentOnboarding = StudentAcademicProfile & {
 export function studentOnboardingWorkspace(value: unknown, name: string): Data | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const input = value as Record<string, unknown>;
-  if (Object.keys(input).some(key => !["target","targetDate","weekdayMinutes","graduationYear","satExperience","reportedBaseline"].includes(key))) return null;
+  if (Object.keys(input).some(key => !["target","targetDate","weekdayMinutes","graduationYear","satExperience","reportedBaseline","photo"].includes(key))) return null;
+  const profile = normalizeStudentProfile({
+    graduationYear: input.graduationYear, satExperience: input.satExperience, photo: input.photo,
+  });
+  if (input.photo !== undefined && !profile.studentProfile?.photo) return null;
   if (input.graduationYear !== undefined && !validGraduationYear(input.graduationYear)) return null;
   if (input.satExperience !== undefined && !isSatExperience(input.satExperience)) return null;
   if (typeof input.target !== "number" || !validTarget(input.target)) return null;
@@ -37,7 +42,7 @@ export function studentOnboardingWorkspace(value: unknown, name: string): Data |
     ...(baseline ? { tests: [reportedBaselineRecord(baseline)] } : {}),
     name,
     target: input.target,
-    ...normalizeStudentProfile({ graduationYear: input.graduationYear, satExperience: input.satExperience }),
+    ...profile,
     studyPreferences: {
       weekdayMinutes: [...input.weekdayMinutes] as number[],
       ...(targetDate ? { targetDate } : {}),

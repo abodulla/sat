@@ -730,7 +730,7 @@ async function run() {
       });
       await page
         .getByRole("heading", {
-          name: "Create your SAT Studio profile",
+          name: "Create your account",
           exact: true,
         })
         .waitFor();
@@ -741,13 +741,18 @@ async function run() {
       assert.equal(await auth.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(250, 250, 248)");
       assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /linear-gradient/);
       const checkOpenTimeline = async () => {
-        const links = card.getByRole("navigation", {name:"Account policies"}).getByRole("link");
+        const links = auth.getByRole("navigation", {name:"Account policies"}).getByRole("link");
         assert.equal(await links.count(), 2);
         assert.ok(await links.evaluateAll(nodes => nodes.every(link => {
           const rect = link.getBoundingClientRect();
           return rect.width >= 24 && rect.height >= 24;
         })), "Policy links meet the minimum pointer target size");
-        await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+        // A focused radio can pull the viewport back to the bottom during reflow.
+        await page.locator("#auth-step-heading").focus();
+        await page.evaluate(async()=>{
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          window.scrollTo({top:0,behavior:"instant"});
+        });
         await page.waitForFunction(()=>{
           const rail=document.querySelector(".platinum-auth-stepbar");
           return window.scrollY===0 && rail?.dataset.pinned==="false" && getComputedStyle(rail).backgroundColor==="rgba(0, 0, 0, 0)";
@@ -823,7 +828,7 @@ async function run() {
       await page.getByRole("button", { name: "Switch to dark mode" }).click();
       await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
       await page.reload({waitUntil:"domcontentloaded"});
-      await page.getByRole("heading", {name:"Create your SAT Studio profile",exact:true}).waitFor();
+      await page.getByRole("heading", {name:"Create your account",exact:true}).waitFor();
       await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
       assert.equal(await auth.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(16, 17, 18)");
       await page.setViewportSize({width:320,height:720});
@@ -832,63 +837,106 @@ async function run() {
       assert.equal(await auth.locator(".public-ambient__wave--back").evaluate(node=>getComputedStyle(node).animationName),"none");
       await page.emulateMedia({reducedMotion:"no-preference"});
       await checkOpenTimeline();
+      await page.setViewportSize({width:320,height:380});
       await checkStickyTimeline();
+      await page.setViewportSize({width:320,height:720});
       await snap(page,"platinum-auth-signup-dark-mobile");
       await page.setViewportSize(authViewport);
       const stepbar=auth.getByRole("navigation",{name:"Account creation progress"});
       assert.equal(await stepbar.evaluate(node=>node.previousElementSibling?.classList.contains("platinum-auth-header")),true);
       assert.ok(await stepbar.evaluate(node=>Math.abs(node.getBoundingClientRect().width-node.parentElement.getBoundingClientRect().width)<=1),"Stepper must span the full page.");
+
+      const nextStep=()=>card.getByRole("button",{name:"Continue",exact:true}).click();
+      const enterCredentials=async()=>{
+        await page.locator("#auth-password").fill(oldPassword);
+        await page.getByLabel("Confirm password",{exact:true}).fill(oldPassword);
+        await nextStep();
+      };
+      await card.getByLabel("Email address",{exact:true}).fill(uiEmail);
+      await page.getByRole("button",{name:"Show password",exact:true}).click();
+      assert.equal(await page.locator("#auth-password").getAttribute("type"),"text");
+      await page.getByRole("button",{name:"Hide password",exact:true}).click();
+      assert.equal(await page.locator("#auth-password").getAttribute("type"),"password");
+      await page.locator("#auth-password").fill(oldPassword);
+      await page.getByLabel("Confirm password", { exact: true }).fill(oldPassword+"-mismatch");
+      await page.getByRole("button",{name:"Continue",exact:true}).click();
+      await card.getByRole("alert").filter({hasText:"Your passwords do not match."}).waitFor();
+      await page
+        .getByLabel("Confirm password", { exact: true })
+        .fill(oldPassword);
+      assert.equal(await card.locator('.platinum-auth-password-checks > [data-met="true"]').count(),2);
+
+      await nextStep();
+      await card.getByRole("heading",{name:"Choose your role"}).waitFor();
+      await stepbar.getByRole("button",{name:"Return to step 1: Account",exact:true}).click();
+      assert.equal(await page.locator("#auth-password").inputValue(),"");
+      await enterCredentials();
       for(const [role,profileLabel,guide] of [
-        ["Instructor","Your name","Prepare your teaching workspace."],
-        ["Parent","Your name","Connect with your learner."],
+        ["Tutor","Full name","Prepare your teaching workspace."],
+        ["Instructor","Full name","Prepare your teaching workspace."],
+        ["Parent","Full name","Connect with your learner."],
         ["Learning center","Learning center name","Set up your learning center."],
       ]){
         const option=card.getByRole("button",{name:new RegExp("^"+role+"(?:\\s|$)")});
         await option.click();
         assert.equal(await option.getAttribute("aria-pressed"),"true");
-        assert.equal(await stepbar.locator("li").count(),4);
+        assert.equal(await stepbar.locator("li").count(),5);
         await checkOpenTimeline();
         assert.equal(await stepbar.locator('li[data-state="upcoming"] button:disabled').count(),3);
         await card.getByRole("button",{name:"Continue",exact:true}).click();
         await card.getByLabel(profileLabel,{exact:true}).fill("Local Browser Learner");
-        await card.getByLabel("Email address",{exact:true}).fill(uiEmail);
         await card.getByRole("button",{name:"Continue",exact:true}).click();
         await card.getByRole("heading",{name:guide,exact:true}).waitFor();
-        assert.equal(await card.getByLabel("Target SAT score",{exact:true}).count(),0);
+        assert.equal(await card.getByLabel("Target score",{exact:true}).count(),0);
         await card.getByRole("button",{name:"Continue",exact:true}).click();
         await card.getByRole("heading",{name:guide,exact:true}).waitFor();
         await card.getByRole("checkbox").check();
-        await card.getByRole("button",{name:"Continue",exact:true}).click();
-        await card.getByRole("heading",{name:"Secure your account.",exact:true}).waitFor();
-        await stepbar.getByRole("button",{name:"Return to step 1: Account type",exact:true}).click();
+
+        await stepbar.getByRole("button",{name:"Return to step 2: Role",exact:true}).click();
         assert.equal(await card.locator(".platinum-registration-panel").getAttribute("data-direction"),"backward");
       }
       await card.getByRole("button",{name:/^Student(?:\s|$)/}).click();
-      assert.equal(await stepbar.locator("li").count(),6);
+      assert.equal(await stepbar.locator("li").count(),5);
       await checkOpenTimeline();
       await card.getByRole("button",{name:"Continue",exact:true}).click();
-      assert.match(await stepbar.locator("[aria-current=step]").innerText(),/Personal details/);
-      assert.equal(await stepbar.getByRole("status").textContent(),"Personal details");
+      assert.match(await stepbar.locator("[aria-current=step]").innerText(),/Profile/);
+      assert.equal(await stepbar.getByRole("status").textContent(),"Profile");
       await checkOpenTimeline();
+      await card.getByLabel("Full name",{exact:true}).fill("");
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      assert.equal(await stepbar.getAttribute("data-step"),"3");
+      await card.getByLabel("Full name",{exact:true}).fill("Local Browser Learner");
+
+      await card.getByLabel("Grade",{exact:true}).selectOption("Grade 11");
+      await card.getByLabel("Country",{exact:true}).selectOption("EG");
+      await card.getByText("Academic details and draft options",{exact:true}).click();
       await card.getByRole("checkbox",{name:/Remember my answers/}).check();
-      await card.getByLabel("Your name",{exact:true}).fill("");
-      await card.getByRole("button",{name:"Continue",exact:true}).click();
-      assert.equal(await stepbar.getAttribute("data-step"),"2");
-      await card.getByLabel("Your name",{exact:true}).fill("Local Browser Learner");
-      await card.getByLabel("Email address",{exact:true}).fill(uiEmail);
-      await card.getByRole("button",{name:"Continue",exact:true}).click();
-      assert.equal(await card.locator(".platinum-registration-panel").getAttribute("data-direction"),"forward");
+      const avatar=card.getByLabel("Choose profile photo");
+      await avatar.setInputFiles(join(source,"public","auth-laptop.webp"));
+      await card.getByRole("button",{name:"Remove photo"}).waitFor();
+      assert.equal(await page.evaluate(()=>JSON.stringify(sessionStorage).includes("data:image/")),false);
+      await card.getByLabel("SAT experience (optional)",{exact:true}).selectOption("previously-tested");
       await card.getByLabel("Graduation year (optional)",{exact:true}).fill("2028");
-      await card.getByText("Section goals (optional)",{exact:true}).click();
+      await nextStep();
+      await card.getByRole("heading",{name:"Your study goals"}).waitFor();
+      const focusMath=card.getByRole("checkbox",{name:"Math",exact:true});
+      const focusReading=card.getByRole("checkbox",{name:"Reading and Writing",exact:true});
+      await focusMath.uncheck();
+      await focusReading.uncheck();
+      await nextStep();
+      await card.getByRole("alert").filter({hasText:"Choose at least one area"}).waitFor();
+      await focusMath.check();
+      await card.getByText("Section goals and previous scores",{exact:true}).click();
+      assert.equal(await card.locator(".platinum-registration-panel").getAttribute("data-direction"),"forward");
       await card.getByLabel("Reading & Writing goal",{exact:true}).fill("650");
       await card.getByLabel("Math goal",{exact:true}).fill("710");
-      await card.getByLabel("Target SAT score",{exact:true}).fill("1350");
+      await card.getByLabel("Target score",{exact:true}).selectOption("1350");
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       await card.getByRole("alert").filter({hasText:"Together they must equal your target"}).waitFor();
       await card.getByLabel("Math goal",{exact:true}).fill("700");
       await page.setViewportSize({width:360,height:780});
       await card.getByRole("alert").filter({hasText:"Together they must equal your target"}).waitFor({state:"hidden"});
-      await card.getByLabel("Target SAT score",{exact:true}).evaluate(node=>{
+      await card.getByLabel("Target score",{exact:true}).evaluate(node=>{
         const rail=document.querySelector(".platinum-auth-stepbar");
         window.scrollBy({top:node.getBoundingClientRect().top-rail.offsetHeight-54,behavior:"instant"});
       });
@@ -896,8 +944,6 @@ async function run() {
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await snap(page,"onboarding-section-goals-mobile",false);
       await page.setViewportSize(authViewport);
-      await card.getByLabel("SAT experience (optional)",{exact:true}).selectOption("previously-tested");
-      await card.getByLabel("Target SAT score",{exact:true}).fill("1350");
       assert.equal(await card.getByLabel("Previous Math score",{exact:true}).count(),0);
       await card.getByRole("checkbox",{name:"I have a previous SAT or practice score",exact:true}).check();
       await card.getByText("Import one result from JSON",{exact:true}).click();
@@ -917,20 +963,23 @@ async function run() {
       await card.getByLabel("Previous Reading & Writing score",{exact:true}).fill("540");
       await card.getByLabel("Previous Math score",{exact:true}).fill("620");
       await card.getByRole("button",{name:"Previous",exact:true}).click();
-      assert.equal(await card.getByLabel("Your name",{exact:true}).inputValue(),"Local Browser Learner");
-      assert.equal(await card.getByLabel("Email address",{exact:true}).inputValue(),uiEmail);
-      await card.getByRole("button",{name:"Continue",exact:true}).click();
-      assert.equal(await card.getByLabel("Target SAT score",{exact:true}).inputValue(),"1350");
+      assert.equal(await card.getByLabel("Full name",{exact:true}).inputValue(),"Local Browser Learner");
+
+      await card.getByRole("button",{name:"Remove photo"}).click();
+      assert.equal(await card.getByLabel("Grade",{exact:true}).inputValue(),"Grade 11");
+      assert.equal(await card.getByLabel("Country",{exact:true}).inputValue(),"EG");
+      await card.getByText("Academic details and draft options",{exact:true}).click();
       assert.equal(await card.getByLabel("Graduation year (optional)",{exact:true}).inputValue(),"2028");
       assert.equal(await card.getByLabel("SAT experience (optional)",{exact:true}).inputValue(),"previously-tested");
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      assert.equal(await card.getByLabel("Target score",{exact:true}).inputValue(),"1350");
       assert.equal(await card.getByLabel("Previous Math score",{exact:true}).inputValue(),"620");
       await card.getByRole("checkbox",{name:"I have a previous SAT or practice score",exact:true}).uncheck();
       assert.equal(await card.getByLabel("Previous Math score",{exact:true}).count(),0);
       await card.getByRole("checkbox",{name:"I have a previous SAT or practice score",exact:true}).check();
       assert.equal(await card.getByLabel("Previous Math score",{exact:true}).inputValue(),"620");
-      await card.getByLabel("Planned SAT date (optional)",{exact:true}).fill("2090-03-10");
-      await card.getByRole("button",{name:"Continue",exact:true}).click();
-      await card.getByRole("heading",{name:"Design your study routine.",exact:true}).waitFor();
+      await card.getByLabel("Test date",{exact:true}).fill("2090-03-10");
+      await card.getByText("Study preferences and workspace",{exact:true}).click();
       await card.getByLabel("How I like to learn").selectOption("mixed");
       await card.getByLabel("Explanations").selectOption("steps");
       await card.getByRole("button",{name:"45 min",exact:true}).click();
@@ -948,24 +997,23 @@ async function run() {
       await page.emulateMedia({reducedMotion:"no-preference"});
       await page.evaluate(()=>window.scrollTo(0,0));
       await snap(page,"platinum-student-study-routine");
-      await card.getByRole("button",{name:/Keep this routine/}).click();
-      await card.getByRole("heading",{name:"Secure your account."}).waitFor();
-      await page.locator("#auth-password").fill(oldPassword);
-      await page.getByLabel("Confirm password",{exact:true}).fill(oldPassword);
       const storedDraft=await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
       assert.ok(!storedDraft.includes(oldPassword),"No password in browser storage.");
       await page.reload();
       await card.getByRole("button",{name:"Resume registration",exact:true}).click();
-      await card.getByRole("heading",{name:"Secure your account."}).waitFor();
+
+      await card.getByRole("heading",{name:"Create your account"}).waitFor();
       assert.equal(await page.locator("#auth-password").inputValue(),"");
-      assert.equal(await page.getByLabel("Confirm password",{exact:true}).inputValue(),"");
-      await stepbar.getByRole("button",{name:"Return to step 4: Study routine",exact:true}).click();
+      assert.equal(await page.getByLabel("Confirm password",{exact:true}).count(),0);
+      assert.equal(await card.getByLabel("Email address",{exact:true}).inputValue(),uiEmail);
+      await enterCredentials();
+      await card.getByRole("heading",{name:"Your study goals"}).waitFor();
+      assert.equal(await focusReading.isChecked(),false);
+      assert.equal(await focusMath.isChecked(),true);
+      assert.equal(await stepbar.getByRole("status").textContent(),"Goals");
+      await card.getByText("Study preferences and workspace",{exact:true}).click();
       await card.getByText("270 min / week",{exact:true}).waitFor();
       assert.equal(await card.getByLabel("How I like to learn").inputValue(),"mixed");
-      await card.getByRole("button",{name:"Continue",exact:true}).click();
-      assert.equal(await stepbar.getAttribute("data-step"),"5");
-      assert.equal(await stepbar.getByRole("status").textContent(),"Layout");
-      await card.getByRole("heading", { name: "Choose your student workspace.", exact: true }).waitFor();
       const aiChoice = card.getByRole("radio", { name: "AI Workspace", exact: true });
       const dynamicChoice = card.getByRole("radio", { name: "Dynamic Workspace", exact: true });
       assert.ok(await aiChoice.isChecked(), "New registrations select AI Workspace by default.");
@@ -980,28 +1028,16 @@ async function run() {
       await page.getByRole("button", { name: "Switch to light mode" }).click();
       await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");
       await snap(page, "student-workspace-picker-light-desktop");
-      await card.getByRole("button",{name:"Continue",exact:true}).click();
-      assert.equal(await stepbar.getAttribute("data-step"),"6");
-      assert.equal(await stepbar.getByRole("status").textContent(),"Account security");
+
       await card.getByRole("button",{name:"Previous",exact:true}).click();
+      assert.equal(await card.getByRole("button",{name:"Remove photo"}).count(),0);
+      await avatar.setInputFiles(join(source,"public","auth-graduation.webp"));
+      await card.getByRole("button",{name:"Remove photo"}).waitFor();
+      await nextStep();
+      await card.getByText("Study preferences and workspace",{exact:true}).click();
       assert.ok(await dynamicChoice.isChecked(), "Returning to workspace selection must preserve the registration draft.");
-      await card.getByRole("button",{name:"Continue",exact:true}).click();
       await checkOpenTimeline();
-      await page.getByRole("button",{name:"Show password",exact:true}).click();
-      assert.equal(await page.locator("#auth-password").getAttribute("type"),"text");
-      await page.getByRole("button",{name:"Hide password",exact:true}).click();
-      assert.equal(await page.locator("#auth-password").getAttribute("type"),"password");
-      await page.locator("#auth-password").fill(oldPassword);
-      await page.getByLabel("Confirm password", { exact: true }).fill(oldPassword+"-mismatch");
-      await page.getByRole("button",{name:"Create account",exact:true}).click();
-      await card.getByRole("alert").filter({hasText:"Your passwords do not match."}).waitFor();
-      await page
-        .getByLabel("Confirm password", { exact: true })
-        .fill(oldPassword);
-      assert.equal(await card.locator('.platinum-auth-password-checks > [data-met="true"]').count(),2);
-      await page
-        .getByRole("button", { name: "Create account", exact: true })
-        .click();
+      await nextStep();
       await page
         .getByRole("heading", {
           name: "Verify your local account",
@@ -1056,6 +1092,15 @@ async function run() {
       await page
         .getByRole("button", { name: "Sign in", exact: true })
         .click();
+
+      await page.getByRole("heading",{name:"Your workspace is ready"}).waitFor();
+      await page.getByText("Student · Grade 11",{exact:true}).waitFor();
+      await page.getByText(/Target score.*1350/).waitFor();
+      assert.equal(await stepbar.getAttribute("data-step"),"5");
+      await snap(page,"onboarding-workspace-ready");
+      await page.getByRole("button",{name:"Review my SAT roadmap"}).click();
+      await page.getByText("Study focus · Math",{exact:true}).waitFor();
+      await page.getByText("Country · Egypt",{exact:true}).waitFor();
       await page.getByRole("heading",{name:"Your SAT roadmap"}).waitFor();
       await page.getByText(/Self-reported: Bluebook practice.*1160/).waitFor();
       await page.getByText("270 min",{exact:true}).waitFor();
@@ -1105,7 +1150,9 @@ async function run() {
       assert.deepEqual(initializedWorkspace.tasks,[],"Onboarding must not apply an unapproved schedule.");
       await page.getByRole("button",{name:"Start SAT diagnostic",exact:true}).waitFor();
       await page.getByRole("button",{name:"Review your study plan",exact:true}).waitFor();
-      assert.deepEqual(initializedWorkspace.studentProfile,{graduationYear:2028,satExperience:"previously-tested"});
+      const {photo, ...academics} = initializedWorkspace.studentProfile;
+      assert.ok(photo.startsWith("data:image/jpeg;base64,") && photo.length <= 28_000);
+      assert.deepEqual(academics,{graduationYear:2028,satExperience:"previously-tested"});
       assert.equal((await http("/api/auth/me", { cookie: oldUiCookie })).result.user.workspaceExperience, "dynamic");
       await page.goto("/?view=settings", { waitUntil: "domcontentloaded" });
       const workspaceSetting = page.getByRole("region", { name: "Student workspace", exact: true });
@@ -1243,7 +1290,7 @@ async function run() {
       await page.getByRole("heading",{name:"Your session expired"}).waitFor();
       await page.getByRole("link",{name:"Sign in again"}).click();
       await page.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();
-      assert.equal(await page.getByRole("button",{name:"Sign in with Google"}).count(),0);
+      assert.equal(await page.getByRole("button",{name:/(?:Sign in|Continue) with Google/i}).count(),0);
       await http("/api/auth/login", {
         method: "POST",
         status: 401,

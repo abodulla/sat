@@ -275,33 +275,32 @@ export async function runSatBrowserAcceptance({
     await onboarding.getByLabel("Email address").waitFor();
     await onboarding.getByRole("button",{name:"Back to sign in"}).click();
     await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
-    await onboarding.getByRole("button",{name:"Create an account",exact:true}).click();
-    await onboarding.getByRole("heading",{name:"Create your SAT Studio profile"}).waitFor();
-    const roleOptions=onboarding.locator(".hybrid-auth-role-option");
-    assert.equal(await roleOptions.count(),4);
-    assert.equal(await roleOptions.filter({hasText:"Parent"}).isEnabled(),true);
-    assert.equal(await roleOptions.filter({hasText:"Learning center"}).isEnabled(),true);
-    await roleOptions.filter({hasText:"Parent"}).click();
-    await onboarding.getByRole("button",{name:"Continue"}).click();
-    await onboarding.getByRole("heading",{name:"Set up your parent profile.",exact:true}).waitFor();
-    await onboarding.getByRole("button",{name:"Previous"}).click();
-    await roleOptions.filter({hasText:"Learning center"}).click();
-    await onboarding.getByRole("button",{name:"Continue"}).click();
-    await onboarding.getByRole("heading",{name:"Introduce your learning center.",exact:true}).waitFor();
-    await onboarding.getByRole("button",{name:"Previous"}).click();
-    await roleOptions.filter({has:onboarding.getByText("Instructor",{exact:true})}).click();
-    await onboarding.getByText(/instructor access request/i).first().waitFor();
-    await onboarding.getByRole("button",{name:"Continue"}).click();
-    await onboarding.getByLabel("Your name").fill("SAT Studio Demo Instructor");
+    await onboarding.getByRole("button",{name:"Create account",exact:true}).click();
+    await onboarding.getByRole("heading",{name:"Create your account"}).waitFor();
     await onboarding.getByLabel("Email address").fill("presenter@example.test");
+    await onboarding.locator("#auth-password").fill("isolated-test-password");
+    await onboarding.getByLabel("Confirm password").fill("isolated-test-password");
     await onboarding.getByRole("button",{name:"Continue"}).click();
-    await onboarding.getByRole("heading",{name:"Prepare your teaching workspace.",exact:true}).waitFor();
-    await onboarding.getByRole("checkbox",{name:"I understand that instructor access requires approval.",exact:true}).check();
-    await onboarding.getByRole("button",{name:"Continue"}).click();
-    await onboarding.getByLabel("Confirm password").waitFor();
-    await onboarding.getByRole("button",{name:"Previous"}).click();
-    await onboarding.getByRole("button",{name:"Previous"}).click();
-    await onboarding.getByLabel("Your name").waitFor();
+    await onboarding.getByRole("heading",{name:"Choose your role"}).waitFor();
+    assert.equal(await onboarding.locator(".hybrid-auth-role-option").count(),4);
+    for(const role of ["Parent","Learning center","Tutor","Instructor"]){
+      await onboarding.getByRole("button",{name:role,exact:true}).click();
+      const teaching=role==="Tutor"||role==="Instructor";
+      if(teaching) await onboarding.getByText(/instructor access request/i).first().waitFor();
+      await onboarding.getByRole("button",{name:"Continue"}).click();
+      await onboarding.getByRole("heading",{name:"Your profile",exact:true}).waitFor();
+      const name=onboarding.getByLabel(role==="Learning center"?"Learning center name":"Full name");
+      await name.waitFor();
+      if(teaching){
+        await name.fill("SAT Studio Demo Instructor");
+        await onboarding.getByRole("button",{name:"Continue"}).click();
+        await onboarding.getByRole("heading",{name:"Prepare your teaching workspace.",exact:true}).waitFor();
+        await onboarding.getByRole("checkbox",{name:"I understand that instructor access requires approval.",exact:true}).check();
+        await onboarding.getByRole("button",{name:"Previous"}).click();
+        await name.waitFor();
+      }
+      await onboarding.getByRole("button",{name:"Previous"}).click();
+    }
     await onboarding.getByRole("button",{name:"Sign in",exact:true}).click();
     await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
 

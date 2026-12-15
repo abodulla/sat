@@ -27,7 +27,7 @@ export function GoogleAccess({
     document.getElementById("google-settings")?.focus();
   }, [accountId]);
   const label = !accountId
-    ? "Sign in with Google"
+    ? "Continue with Google"
     : linked
       ? "Disconnect Google"
       : "Link Google account";
@@ -69,6 +69,11 @@ export function GoogleAccess({
         disabled={busy || disabled}
         onClick={accountId ? undefined : begin}
       >
+        {!accountId && (
+          <strong aria-hidden="true" className="auth-google-mark">
+            G
+          </strong>
+        )}
         {busy ? "Please wait…" : label}
       </button>
       {error && (

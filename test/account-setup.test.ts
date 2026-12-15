@@ -76,3 +76,45 @@ test("optional goals are valid SAT sections totaling the chosen score", () => {
     null,
   );
 });
+
+test("five-step signup stores private profile choices and keeps privileges server-controlled", () => {
+  const profile = { grade: "Grade 11", country: "EG", focus: ["rw", "math"] };
+  const student = parseSetup({ profile }, "student")!;
+  assert.deepEqual(student.profile, profile);
+  assert.equal(student.stage, "ready");
+  assert.equal(
+    advanceSetup(student, { expectedRevision: 0, stage: "complete" })?.stage,
+    "complete",
+  );
+  for (const invalid of [
+    null,
+    [],
+    { role: "admin" },
+    { grade: "13" },
+    { country: "ZZ" },
+    { tutor: true },
+    { focus: [] },
+    { focus: ["rw", "rw"] },
+    { focus: ["other"] },
+    { focus: "math" },
+    { photo: "data:" },
+  ])
+    assert.equal(parseSetup({ profile: invalid }, "student"), null);
+  for (const role of ["parent", "center", "instructor"] as const) {
+    assert.equal(parseSetup({ profile }, role), null);
+    const step = parseSetup({ profile: {} }, role)!;
+    assert.equal(
+      advanceSetup(step, { stage: "welcome", expectedRevision: 0 })?.stage,
+      "welcome",
+    );
+    assert.equal(
+      advanceSetup(step, { stage: "personalize", expectedRevision: 0 }),
+      null,
+    );
+  }
+  const tutor = { profile: { tutor: true } };
+  assert.equal(parseSetup(tutor, "instructor")?.profile?.tutor, true);
+  assert.equal(parseSetup(tutor, "parent"), null);
+  assert.equal(parseSetup({ profile: { tutor: "true" } }, "instructor"), null);
+  assert.equal(parseSetup({ ...tutor, approved: true }, "instructor"), null);
+});

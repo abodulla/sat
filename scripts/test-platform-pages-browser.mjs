@@ -402,7 +402,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     assert.equal(await menuTrigger.evaluate(node => node === document.activeElement), true);
     await menuTrigger.press("Enter");
     await mobileWebsite.getByRole("button", { name: "Create account" }).click();
-    await page.getByRole("heading", { level: 1, name: "Create your SAT Studio profile" }).waitFor();
+    await page.getByRole("heading", { level: 1, name: "Create your account" }).waitFor();
 
     await checkBrand(page.locator(".platinum-auth-header"), "light");
     await page.goto("/?entry=login");

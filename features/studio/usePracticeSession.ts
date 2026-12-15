@@ -145,7 +145,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
         setPractice(startSetup());
       }
       showToast(
-        `${response.correct} out of ${response.total} correct. Cloud sync pending.`,
+        `${response.correct} out of ${response.total} correct. Account save pending.`,
       );
     } catch (e) {
       if (isCurrentAccount()) showToast((e as Error).message, true);

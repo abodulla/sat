@@ -32,7 +32,7 @@ export const LAUNCH_PAGES = {
       },
       {
         title: "Classrooms and connected accounts",
-        body: "Classroom participants can see classroom information according to their role and permissions. Parent access to individual progress requires student approval. Sharing an assignment summary with a parent requires separate student consent. You can review and revoke connected account permissions in SAT Studio.",
+        body: "Classroom participants can see classroom information according to their role and permissions. Parent access to individual progress requires student approval. Students decide separately whether to share classroom assignment summaries with a connected parent. You can review and revoke connected account permissions in SAT Studio.",
       },
       {
         title: "Service providers",
@@ -40,7 +40,7 @@ export const LAUNCH_PAGES = {
       },
       {
         title: "Your choices and requests",
-        body: "Use your account settings to update your profile and review available sharing controls. For privacy, access, correction or deletion requests, use the support contact listed in Help. Please keep passwords, verification links and card numbers out of support messages.",
+        body: "Edit your profile in Settings. Students can manage family access in Parent Connections. For privacy, access, correction or deletion requests, check Help for the available support contact. Please keep passwords, verification links and card numbers out of support messages.",
       },
     ],
   },
@@ -76,7 +76,7 @@ export const LAUNCH_PAGES = {
     sections: [
       {
         title: "Questions about an order",
-        body: "Use the support contact in Help and include your SAT Studio order reference and a brief description of the issue. Leave passwords, verification links and card numbers out of your message.",
+        body: "Check Help for the available support contact. Include your SAT Studio order reference and a brief description of the issue. Leave passwords, verification links and card numbers out of your message.",
       },
       {
         title: "Live purchases and refunds",

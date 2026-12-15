@@ -103,10 +103,10 @@ export function PublicLandingPage({
             <div className={styles.copy}>
               <p className={styles.eyebrow}><GraduationCap size={16} aria-hidden="true"/> Your Digital SAT workspace</p>
               <h1 id="public-hero-title">
-                Make your next <span>study session count.</span>
+                Plan your next <span>SAT study session.</span>
               </h1>
               <p>
-                Practice smarter, understand your mistakes, and turn each result into a clear next step. One workspace for your SAT preparation.
+                Try a timed exam or practice one skill. Review the questions you missed and add a follow-up task to your study plan.
               </p>
               <div className={styles.actions}>
                 <button type="button" className="public-button public-button--primary public-button--large" onClick={onRegister}>
@@ -149,8 +149,7 @@ export function PublicLandingPage({
               ))}
             </ol>
             <p className={styles.note}>
-              SAT Studio practice results reflect your performance on practice questions.
-              Official SAT scores come from College Board.
+              SAT Studio reports practice accuracy. College Board issues official SAT scores.
             </p>
           </section>
 
@@ -164,7 +163,7 @@ export function PublicLandingPage({
                 Explore student tools <ArrowRight size={17} aria-hidden="true" />
               </a>
             </div>
-            <p className={styles.note}>Illustrations are examples, not live student records.</p>
+            <p className={styles.note}>The examples below show how the tools work.</p>
             <div className={styles.bento}>
               {HOME_FEATURES.map((feature) => <div key={feature.title}><VisualFeatureCard {...feature}/></div>)}
             </div>
@@ -172,7 +171,7 @@ export function PublicLandingPage({
 
           <section className={styles.section} aria-labelledby="public-audience-title">
             <div className={styles.lead}>
-              <div><span className={styles.eyebrow}>03 / Connected learning</span><h2 id="public-audience-title">A workspace for everyone supporting your learning</h2><p>Separate tools, connected through approved access.</p></div>
+              <div><span className={styles.eyebrow}>03 / Connected learning</span><h2 id="public-audience-title">Study with support</h2><p>You control family access. Classwork stays separate from your own practice.</p></div>
             </div>
             <div className={styles.audience}>
               <div id="teachers">
@@ -186,10 +185,11 @@ export function PublicLandingPage({
 
           <section className={styles.end} data-platinum-surface="card" id="resources" aria-labelledby="public-resources-title">
             <div>
-              <h2 id="public-resources-title">Study resources and help</h2>
-              <p>Find official SAT resources and guides to using SAT Studio.</p>
+              <h2 id="public-resources-title">About SAT Studio</h2>
+              <p>SAT Studio is an independent study workspace for Digital SAT practice, planning and classroom learning.</p>
             </div>
             <div className={styles.endLinks}>
+              <a href="/about"><ArrowRight size={18} aria-hidden="true"/><span>How SAT Studio works</span><ArrowRight size={15} aria-hidden="true"/></a>
               <a href="/resources"><BookOpen size={18} aria-hidden="true"/><span>Browse study resources</span><ArrowRight size={15} aria-hidden="true"/></a>
               <a href="/help"><Layers size={18} aria-hidden="true"/><span>Search help guides</span><ArrowRight size={15} aria-hidden="true"/></a>
             </div>

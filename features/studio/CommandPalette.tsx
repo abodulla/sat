@@ -21,10 +21,11 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
 
   useEffect(()=>{
     const handle=(event:globalThis.KeyboardEvent)=>{
+      if (trigger.current?.closest("[inert]")) return;
       if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){
         const button = trigger.current;
         if (event.defaultPrevented || !button?.getClientRects().length ||
-            button.closest("[inert]") || document.querySelector(":modal")) return;
+            document.querySelector(":modal")) return;
         event.preventDefault();
         setOpen(wasOpen=>!wasOpen);
       }
@@ -44,6 +45,9 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
       if (!navigated.current) returnFocus?.focus();
     };
   },[open]);
+  useEffect(() => {
+    if (open) resultsList.current?.scrollTo({ top: 0 });
+  }, [open, query]);
   function choose(page:Page){
     navigated.current = true;
     setOpen(false);
@@ -88,7 +92,7 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
         aria-expanded={open}
         onClick={()=>setOpen(true)}>
         <Search size={17} aria-hidden="true"/>
-        <span>{role === "student" ? "Search lessons, practice, or topics…" : "Quick search"}</span>
+        <span>Find a page</span>
         <kbd>Ctrl K</kbd>
       </button>
       {open&&(
@@ -103,16 +107,20 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
                 placeholder="Find a page or tool..."
                 aria-label="Search SAT Studio pages"
                 aria-controls="command-results"
+                aria-describedby="command-selection"
                 onChange={event=>{setQuery(event.target.value);setSelected(0);}}
                 onKeyDown={keyDown}/>
               <button type="button" className="command-close" onClick={()=>setOpen(false)}
                 aria-label="Close search"><X size={18}/></button>
             </div>
+            <span id="command-selection" className="command-announcement" role="status">
+              {results[selected] ? results[selected].label + ", " + (selected + 1) + " of " + results.length : "No matching pages"}
+            </span>
             <div className="command-results" id="command-results" ref={resultsList}>
               {results.length===0 ? (
                 <div className="command-empty">
                   <strong>No matching pages</strong>
-                  <span>Try a topic like Math, history, or vocabulary.</span>
+                  <span>Try Settings or Help &amp; guides.</span>
                 </div>
               ) : results.map((item,i)=>{
                 const Icon=item.icon;

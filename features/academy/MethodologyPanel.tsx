@@ -1,4 +1,5 @@
 "use client";
+import { GraphPanel } from "./GraphPanel";
 
 import { useState } from "react";
 import {
@@ -109,17 +110,18 @@ export function MethodologyPanel({onAskTutor,onNavigate}:{
   onAskTutor:(context:"studio"|"methodology")=>void;
   onNavigate:(page:Page)=>void;
 }){
-  const [view,setView]=useState<"guide"|"resources">("guide");
+  const [view,setView]=useState<"guide"|"resources"|"graph">("guide");
   return <div className="sat-guide">
     <header className="sat-guide__header">
       <h2>SAT Study Guide</h2>
-      <p>Study effectively, understand the exam, and find reliable preparation resources.</p>
+      <p>Plan a study session, graph a function or visit external practice sites.</p>
     </header>
     <div className="sat-guide__tabs" role="group" aria-label="SAT study resources view">
       <button type="button" aria-pressed={view==="guide"} onClick={()=>setView("guide")}><Compass size={19} aria-hidden="true"/> Study guide</button>
       <button type="button" aria-pressed={view==="resources"} onClick={()=>setView("resources")}><BookOpen size={19} aria-hidden="true"/> Official resources</button>
+      <button type="button" aria-pressed={view==="graph"} onClick={()=>setView("graph")}><Calculator size={19} aria-hidden="true"/> Graphing Calculator</button>
     </div>
-    {view==="guide"?<div className="sat-guide__layout">
+    {view==="graph"?<GraphPanel/>:view==="guide"?<div className="sat-guide__layout">
       <div className="sat-guide__main">
         <section className="card sat-guide__steps" aria-labelledby="sat-guide-routine">
           <div className="sat-guide__card-title"><span className="sat-guide__section-icon"><Target size={22} strokeWidth={1.8} aria-hidden="true"/></span><div><h3 id="sat-guide-routine">Learn, review, repeat</h3><p>A practical study routine</p></div></div>
@@ -147,7 +149,7 @@ export function MethodologyPanel({onAskTutor,onNavigate}:{
         <ExamStructure onNavigate={onNavigate}/>
         <section className="card sat-guide__tutor" aria-labelledby="sat-guide-tutor-title">
           <div className="sat-guide__card-title"><span className="sat-guide__section-icon"><MessageCircle size={21} strokeWidth={1.8} aria-hidden="true"/></span><h3 id="sat-guide-tutor-title">Need help?</h3></div>
-          <p>Get help choosing a study routine or using SAT Studio's learning tools.</p>
+          <p>When AI is available, ask for help with a routine or a study tool.</p>
           <button type="button" className="btn primary" onClick={()=>onAskTutor("methodology")}>Ask about your study routine <ArrowRight size={16} aria-hidden="true"/></button>
           <button type="button" className="btn ghost" onClick={()=>onAskTutor("studio")}>Ask about SAT Studio <ArrowRight size={16} aria-hidden="true"/></button>
         </section>

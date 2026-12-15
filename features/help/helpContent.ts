@@ -9,12 +9,12 @@ export const HELP_TOPICS = [
       {
         question: "Which account should I choose?",
         answer:
-          "Choose Student for SAT practice and classroom work, Parent to request access to a learner, or Learning center to coordinate instructors and classrooms. Instructors can request access when signing up. An administrator must approve the request before teaching tools are available.",
+          "Choose Student for SAT practice and classroom work, Parent to request access to a learner, or Learning center to coordinate instructors and classrooms. Instructors can request access when signing up. Verify your email and sign in to submit the request. An administrator must approve it before you can teach.",
       },
       {
         question: "Where is my verification or password reset link?",
         answer:
-          "Check the address you registered with and look in your spam folder. From Sign in, you can resend a verification message or request a password reset. If the screen says the link was saved locally, follow its mailbox instructions on the computer running the development server.",
+          "Check your registered inbox and spam folder. On Sign in, choose Resend verification email or Forgot password? Use the newest link once. If the screen says the link was saved locally, follow its mailbox instructions on the computer running the development server.",
       },
     ],
   },
@@ -25,12 +25,12 @@ export const HELP_TOPICS = [
       {
         question: "Should I start with Practice or SAT Exams?",
         answer:
-          "Use Practice to work on a specific topic and review explanations. Choose SAT Exams to try the full 98-question simulation or a shorter compact exam. SAT Studio reports practice accuracy. Use College Board’s Bluebook for official practice scores.",
+          "Choose a topic in Practice or take the untimed 16-question diagnostic to find a starting point. Choose SAT Exams to try the full 98-question simulation or a shorter compact exam. SAT Studio reports practice accuracy. Use College Board’s Bluebook for official practice scores.",
       },
       {
         question: "Where do I resume an exam or review a result?",
         answer:
-          "Open SAT Exams to resume an unfinished attempt within 24 hours. Completed account attempts appear in exam history, where you can reopen answer review. The module clock continues according to the exam timer, so check remaining time when you return.",
+          "Reopen SAT Exams within 24 hours of starting. Module timers keep running while you’re away. For exam history, find Previous mock exams and choose a completed attempt to review. Completed results remain available after the recovery window ends.",
       },
     ],
   },
@@ -46,7 +46,12 @@ export const HELP_TOPICS = [
       {
         question: "How do I keep a copy of my study records?",
         answer:
-          "Use the export option in settings and keep your JSON backup private. Review the contents before importing a backup or restoring an account snapshot. A restore can replace learning records in your current workspace.",
+          "In Profile & Settings, open Data & recovery. Export a private JSON copy of your progress or a CSV of recorded scores. Download your current backup before importing another file. An import can replace newer study records.",
+      },
+      {
+        question: "How do I restore a daily snapshot?",
+        answer:
+          "Finish any active exam and wait for saving to complete. In Data & recovery, choose Preview backup, compare dates and records, then type RESTORE only if you want to replace your current progress. Completed exam history stays in your account.",
       },
     ],
   },
@@ -60,14 +65,19 @@ export const HELP_TOPICS = [
           "Open My Classrooms and enter the code from your instructor. Review any center enrollment disclosure before sending the request. Wait for approval before accessing classwork. Your personal SAT workspace is separate from classroom activity.",
       },
       {
+        question: "Where are my assignments and feedback?",
+        answer:
+          "Open Assignments to check deadlines across approved classes. Choose an activity to open it in its classroom. Submitted work and instructor feedback stay separate from your personal practice.",
+      },
+      {
         question: "What can a parent see?",
         answer:
-          "A student must approve the connection before the parent can see the progress and study activity available in the parent workspace. The student must give separate permission to share classroom assignments and can revoke either permission.",
+          "A student approves a request in Parent Connections to share progress and study activity. Sharing assignment titles, deadlines, submission status and results requires separate permission. The student can turn off assignment sharing or revoke the connection. Answers and instructor comments stay private.",
       },
       {
         question: "When can a learning center manage a class?",
         answer:
-          "An instructor must accept the center connection and approve management for the particular classroom. In an approved class, the center can manage enrollment, scheduling and attendance. Revoking access removes the center’s access while retaining the records.",
+          "First, the instructor accepts the center invitation. The center can then propose a new classroom. The instructor must approve it separately before the center can manage enrollment, scheduling and attendance. Revocation stops management and preserves the classroom and learner records.",
       },
     ],
   },
@@ -78,12 +88,17 @@ export const HELP_TOPICS = [
       {
         question: "How do prepaid passes work?",
         answer:
-          "Plans & Billing shows available passes and payment status in Egyptian pounds (EGP). A pass is a one-time purchase for a defined period. Checkout availability is shown in the account, and access requires payment confirmation.",
+          "Check Plans & Billing for availability. Prepaid passes use a single payment in Egyptian pounds (EGP) and never renew automatically. Access requires confirmed live payment. Test orders do not activate a pass.",
+      },
+      {
+        question: "What if payment is still pending?",
+        answer:
+          "In Payment history, find your order reference and use Refresh payment status when available. If checkout was interrupted, retry the saved attempt before starting a new order.",
       },
       {
         question: "Can I give a pass to a student?",
         answer:
-          "An approved parent can choose a connected student as the gift recipient when gift checkout is available. Review the recipient and order status in Plans & Billing.",
+          "An approved parent can choose a connected student as the gift recipient when gift checkout is available. Check the recipient and order status in Plans & Gifts.",
       },
     ],
   },
@@ -95,6 +110,11 @@ export const HELP_TOPICS = [
         question: "Where can I find lessons and official practice?",
         answer:
           "Open Lessons to review SAT topics, Vocabulary to study words, or SAT Resources for test strategies and links to official practice. College Board and other providers manage their own resources.",
+      },
+      {
+        question: "How do I practice a skill from Question Bank?",
+        answer:
+          "Choose a section, topic, difficulty and skill, then open practice setup. The text search only filters the bank. For a graph, open SAT Resources and choose Graphing Calculator.",
       },
       {
         question: "When are AI tools available?",
@@ -112,6 +132,7 @@ export const HELP_ACTIONS: Record<
   student: [
     { label: "Open Practice", page: "practice" },
     { label: "View SAT Exams", page: "exams" },
+    { label: "Find assignments", page: "student-assignments" },
     { label: "Manage parent connections", page: "student-parent-access" },
   ],
   instructor: [
@@ -120,7 +141,7 @@ export const HELP_ACTIONS: Record<
   ],
   parent: [
     { label: "View My Children", page: "parent-children" },
-    { label: "Open Plans & Billing", page: "billing" },
+    { label: "Open Plans & Gifts", page: "billing" },
   ],
   center: [
     { label: "View instructors", page: "center-instructors" },

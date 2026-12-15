@@ -742,7 +742,7 @@ export function AuthView({
             Private accounts are unavailable until secure storage is configured.
           </p>}
           <p><a className="hybrid-auth-text-link" href="/help#accounts">Account help</a>{" · "}
-            <a className="hybrid-auth-text-link" href="/help#contact-support">Support contact</a></p>
+            <a className="hybrid-auth-text-link" href="/help#contact-support">Support options</a></p>
           <nav className="platinum-auth-legal" aria-label="Account policies"><a href="/privacy">Privacy</a><span aria-hidden="true">·</span><a href="/terms">Terms of service</a></nav>
         </div>
       </main>

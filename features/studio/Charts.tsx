@@ -21,7 +21,7 @@ export function TestsTable({
       />
     );
   return (
-    <div className="table-wrapper">
+    <div className="table-wrapper" role="region" aria-label="Recorded scores" tabIndex={0}>
       <table className="data-table">
         <thead>
           <tr>

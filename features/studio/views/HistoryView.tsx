@@ -70,7 +70,7 @@ function ScoreTrend({ records, target, mode }: {
     <p className="analytics-note">Each point is one recorded test, spaced by attempt.</p>
     <details className="analytics-trend__data">
       <summary>View chart data <ChevronDown size={15} aria-hidden="true" /></summary>
-      <div className="table-wrapper">
+      <div className="table-wrapper" role="region" aria-label="Score chart data" tabIndex={0}>
         <table className="data-table">
           <thead><tr><th>Date</th><th>R&W</th><th>Math</th><th>Total</th></tr></thead>
           <tbody>{[...records].reverse().map(t => <tr key={t.id}><td>{displayDate(t.date)}</td><td>{t.rw}</td><td>{t.math}</td><td><strong>{sumScore(t)}</strong></td></tr>)}</tbody>
@@ -118,7 +118,7 @@ export function HistoryView({
     { label: "Total improvement", value: improvement === null ? "—" : signed(improvement), detail: records.length > 1 ? "First to latest recorded test" : "Requires two recorded scores", Icon: TrendingUp, tone: "violet" },
     { label: "Points to target", value: remaining ?? "—", detail: remaining === 0 ? "Target achieved" : "Goal: " + data.target, Icon: Target, tone: "teal" },
   ];
-  return <div className="student-analytics">
+  return <div className="student-analytics score-progress">
     <header className="analytics-header">
       <div><h2>Score progress</h2><p>Track your SAT scores, compare both sections and see how close you are to your goal.</p></div>
       <button type="button" className="btn primary" onClick={() => navigate("add-test")}><Plus size={17} /> Log a score</button>
@@ -189,7 +189,7 @@ export function HistoryView({
         <div className="card-title"><h3>Completed practice & exams</h3><span className="tag">{sessions.length} SESSIONS</span></div>
         <p className="analytics-note" style={{ marginBottom: 12 }}>Raw question results are not scaled SAT scores and do not affect your score trajectory.</p>
         {sessions.length === 0 ? <Empty title="No completed sessions yet" detail="Complete practice questions or an SAT exam to see your results here." /> :
-          <div className="table-wrapper"><table className="data-table">
+          <div className="table-wrapper" role="region" aria-label="Practice and exam results" tabIndex={0}><table className="data-table">
             <thead><tr><th>Date</th><th>Activity</th><th>Correct</th><th>Accuracy</th><th>Duration</th><th>Review</th></tr></thead>
             <tbody>{sessions.map(session => {
               const practice = session.source === "practice" ? practiceById.get(session.id) : undefined;

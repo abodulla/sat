@@ -90,7 +90,7 @@ export function RecoverySettings({
           </div>
           {readBlocked && (
             <p className="muted" role="status">
-              The full JSON export is available after exam history loads.
+              JSON backups and restore options are available after exam history loads.
             </p>
           )}
           <label className="field">
@@ -98,7 +98,7 @@ export function RecoverySettings({
             <input
               type="file"
               accept=".json,application/json"
-              disabled={writeBlocked}
+              disabled={writeBlocked || readBlocked}
               onChange={async (event) => {
                 const file = event.currentTarget.files?.[0];
                 event.currentTarget.value = "";
@@ -121,7 +121,7 @@ export function RecoverySettings({
             data={data}
             onRestore={restoreDailyBackup}
             restoring={restoreBusy}
-            restoreBlocked={writeBlocked}
+            restoreBlocked={writeBlocked || readBlocked}
           />
         </>
       )}

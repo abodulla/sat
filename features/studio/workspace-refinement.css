@@ -135,3 +135,97 @@
     overflow-wrap: anywhere;
   }
 }
+
+.command-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.role-layout:not([data-exam-session="active"]) .content :is(.role-operation-header, .family-insight, .dash-panel, .consent-link-card, .role-operation-select, .teacher-directory-entry) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.role-layout :is(.teacher-directory-row, .center-classroom-proposal, .role-operation-select) > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.role-layout .center-proposal-details {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--v2-border);
+}
+.role-layout .center-proposal-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 8px 0;
+}
+.role-layout .center-classroom-proposal > .btn {
+  grid-column: 1 / -1;
+}
+.role-layout .student-teachers {
+  max-width: 1000px;
+  width: 100%;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.role-layout .student-teachers .card {
+  padding: clamp(14px, 2vw, 22px);
+}
+.role-layout .teacher-directory-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.role-layout .teacher-directory-row > :first-child {
+  flex: 1 1 260px;
+  margin: 0;
+}
+.role-layout .teacher-directory-entry .teacher-directory-row {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--v2-border);
+}
+.role-layout .teacher-directory-row small {
+  display: block;
+  color: var(--v2-muted);
+  margin-top: 4px;
+}
+.role-layout :is(.center-proposal-details, .student-teachers) :focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 3px;
+}
+.role-layout .instructor-overview-v4 .teaching-banner {
+  min-height: auto;
+  padding: clamp(16px, 2vw, 24px);
+}
+@media (min-width: 1100px) {
+  .role-layout .instructor-overview-v4 .teaching-banner-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
+    max-width: none;
+  }
+  .role-layout .instructor-overview-v4 .teaching-banner-actions {
+    grid-area: 1 / 2 / 4 / 3;
+    align-self: center;
+    margin: 0;
+  }
+}
+.role-layout .instructor-overview-v4 .teaching-banner h2 {
+  font-size: clamp(1.8rem, 3.2vw, 2.8rem);
+}
+.role-layout .instructor-overview-v4 .teaching-banner-quiet {
+  background: #142741;
+  border: 1px solid #a8b9cf;
+  color: #fff;
+}
+.role-layout .instructor-overview-v4 .teaching-banner-quiet:hover {
+  background: #243f64;
+}

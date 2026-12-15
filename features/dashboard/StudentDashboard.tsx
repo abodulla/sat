@@ -85,9 +85,10 @@ export function StudentDashboard({
       <div>
         <p className="student-welcome-eyebrow">Welcome back, {firstName}</p>
         <h2>Your SAT Journey</h2>
+        <p>{snapshot.hasActiveExam ? "Your timed exam is still in progress." : tasks.length ? "Check today’s tasks or pick a skill to practice." : "Choose a skill or schedule your next study session."}</p>
       </div>
       <button className="btn primary" type="button" onClick={() => navigate("exams")}>
-        <FileCheck2 size={16} /> {snapshot.hasActiveExam ? "Resume exam" : "Launch exam"}
+        <FileCheck2 size={16} /> {snapshot.hasActiveExam ? "Resume exam" : "Browse exams"}
       </button>
     </header>,
     score: <section className="student-score-card" aria-label="Your SAT progress">
@@ -146,10 +147,10 @@ export function StudentDashboard({
             </button>
           </> : <>
             <button className="btn hybrid-white-btn" type="button" onClick={() => weakest ? focusPractice(weakest) : navigate("practice")}>
-              {weakest ? "Start focused practice" : "Open practice"} <ArrowRight size={16}/>
+              {weakest ? "Set up focused practice" : "Open practice"} <ArrowRight size={16}/>
             </button>
             <button className="btn hybrid-outline-btn" type="button" onClick={() => openTutor("studio")}>
-              Ask your AI Tutor <MessageCircle size={15}/>
+              Open AI Study Tutor <MessageCircle size={15}/>
             </button>
           </>}
         </div>

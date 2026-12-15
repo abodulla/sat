@@ -169,7 +169,7 @@ export function QuestionBankView({
           {!categoryFilter && <button type="button" className="btn secondary bank-library__saved-link" onClick={() => onNavigate("bookmarks")}><Bookmark size={16} aria-hidden="true"/> Saved Questions</button>}
           {section && categoryFilter && <button type="button" className="btn primary" onClick={() => onFocusPractice(categoryFilter, 8, false, {
             section: section.id, difficulty: difficultyFilter, skill: skillFilter,
-          })}><Play size={15} aria-hidden="true"/> Practice with these filters</button>}
+          })}><Play size={15} aria-hidden="true"/> Set up practice</button>}
         </div>
       </header>
 
@@ -256,7 +256,7 @@ export function QuestionBankView({
         </details>
         <div className="bank-library__results-header">
           <h3 aria-live="polite">{currentResults&&!error?`${total.toLocaleString()} ${total===1?"question":"questions"}`:"Questions"}</h3>
-          {currentResults&&!error&&total>0&&<span>One question at a time</span>}
+          {searchQuery.trim() ? <span>Text search applies only to the bank. Practice uses your topic, skill and difficulty.</span> : currentResults&&!error&&total>0&&<span>One question at a time</span>}
         </div>
         {isLoading && visibleQuestions.length===0 && <div className="card bank-library__state" role="status">
           <RefreshCw size={24} className="bank-library__loading-icon" aria-hidden="true"/><p>Loading questions...</p>
@@ -265,7 +265,7 @@ export function QuestionBankView({
           <p>{error}</p><button type="button" className="btn secondary small" onClick={()=>void loadQuestions(visibleQuestions.length>0&&nextOffset!==null?nextOffset:0)}><RefreshCw size={15} aria-hidden="true"/> Retry</button>
         </div>}
         {!isLoading&&currentResults&&!error&&visibleQuestions.length===0&&<div className="card bank-library__state">
-          <FileQuestion size={31} aria-hidden="true"/><h3>No questions found</h3><p>Try another skill or adjust your filters.</p>
+          <FileQuestion size={31} aria-hidden="true"/><h3>No questions found</h3><p>{searchQuery.trim() ? "Try fewer words or reset your filters to browse the whole topic." : "Try another skill or difficulty level."}</p>
           {hasFilters&&<button type="button" className="btn secondary small" onClick={resetFilters}>Reset filters</button>}
         </div>}
 

@@ -36,6 +36,7 @@ type SettingsProps = Pick<
   | "cloudConflict"
   | "cloudSaveError"
   | "accountId"
+  | "storageProvider"
   | "accountRole"
   | "accountName"
   | "logout"
@@ -121,6 +122,7 @@ async function readProfilePhoto(file: File) {
 }
 
 function StudentSettings({
+  storageProvider,
   updateProfile,
   profileName,
   setProfileName,
@@ -156,7 +158,7 @@ function StudentSettings({
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const name = profileName.trim() || data.name;
-  const disabled = profileBusy || photoBusy;
+  const disabled = profileBusy || photoBusy || restoreBusy;
 
   return (
     <div className="student-settings">
@@ -375,7 +377,7 @@ function StudentSettings({
           <h3>Account</h3>
           <p className="muted">
             {mode === "cloud"
-              ? "Signed in to your SAT Studio account."
+              ? storageProvider === "local-file-dev" ? "Your account is saved on this development computer." : "Your account uses cloud storage."
               : "Workspace unavailable."}
           </p>
         </div>

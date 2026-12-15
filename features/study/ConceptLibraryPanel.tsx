@@ -167,7 +167,7 @@ export function ConceptLibraryPanel({data,onChange,onToast,onFocus,initialFocus}
   }
   function recordResult(lesson:ConceptLesson,score:number){
     onChange(previous=>({...previous,conceptProgress:updateConceptProgress(previous.conceptProgress??[],lesson.id,score)}));
-    onToast(score===2?"Lesson completed. Cloud sync pending.":"Result recorded. Cloud sync pending. Review the explanations and retry.");
+    onToast(score===2?"Lesson completed. Account save pending.":"Result recorded. Account save pending. Review the explanations and retry.");
   }
 
   if(active)return <div className="concept-library student-lesson lesson-reader">

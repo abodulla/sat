@@ -88,11 +88,14 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     const article = page
       .locator(".help-center summary")
       .filter({ hasText: "password reset link" });
-    await article.click();
+    await article.press("Enter");
     assert.equal(await article.locator("..").getAttribute("open"), "");
+    await article.press("Space");
+    assert.equal(await article.locator("..").getAttribute("open"), null);
     await input.fill("no-such-sat-guide");
     await page.getByRole("button", { name: "clear your search" }).click();
     assert.equal(await input.inputValue(), "");
+    assert.equal(await input.evaluate(node => node === document.activeElement), true);
     await page
       .getByRole("navigation", { name: "Help topics" })
       .getByRole("link", { name: "Classrooms and permissions" })
@@ -388,11 +391,16 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     await context.close();
 
     const helpDestinations = {
-      student: ["Open Practice", "Practice"],
-      instructor: ["Open My Classrooms", "My Classrooms"],
-      parent: ["View My Children", "My Children"],
-      center: ["Open Center Classrooms", "Center Classrooms"],
-      admin: ["Manage accounts", "User Management"],
+      student: [
+        ["Open Practice", "Practice"],
+        ["View SAT Exams", "SAT Exams"],
+        ["Find assignments", "Assignments"],
+        ["Manage parent connections", "Parent Connections"],
+      ],
+      instructor: [["Open My Classrooms", "My Classrooms"], ["Create or review assignments", "Assignments & Quizzes"]],
+      parent: [["View My Children", "My Children"], ["Open Plans & Gifts", "Plans & Gifts"]],
+      center: [["View instructors", "Instructors"], ["Open Center Classrooms", "Center Classrooms"]],
+      admin: [["Manage accounts", "User Management"], ["Review access requests", "Staff Approvals"]],
     };
     for (const [role, cookie] of Object.entries(cookies)) {
       const { context, page } = await open(sizes.desktop, cookie);
@@ -557,14 +565,26 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
               await main.locator(role === "student" ? ".hybrid-classroom-directory[aria-busy=false]" : ".directory-panel[aria-busy=false]").waitFor();
               await capture(page, `${role}-classrooms-${device}-${theme}`);
             }
-            if (label === "Overview") await capture(page, `${role}-overview-${device}-${theme}`);
+            if (label === "Overview") {
+              if (role === "admin") await main.locator(".dash-stats").waitFor();
+              await capture(page, `${role}-overview-${device}-${theme}`);
+            }
             if (
               device === "mobile" &&
               (integrationScreen ||
                 (role === "student" &&
-                  ["Mistake-to-Mastery", "AI Study Agent"].includes(label)))
+                  ["Mistake-to-Mastery", "AI Study Agent", "Score Progress"].includes(label)))
             ) {
               await page.setViewportSize({ ...sizes.mobile, width: 320 });
+              if (label === "Score Progress") {
+                const results = main.getByRole("region", {name: "Practice and exam results", exact: true});
+                await results.getByRole("table").waitFor();
+                await results.focus();
+                assert.equal(await results.evaluate(el => document.activeElement === el), true);
+                await results.press("ArrowRight");
+                await page.waitForFunction(() => document.activeElement?.scrollLeft > 0);
+                await capture(page, `student-score-progress-narrow-${theme}`);
+              }
               if (label === "AI Study Agent") {
                 await main
                   .getByRole("button", { name: "Recheck saved practice" })
@@ -601,11 +621,11 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       });
       await helpButton.click();
       await testHelp(page);
-      const [action, destination] = helpDestinations[role];
-      await main.getByRole("button", { name: action, exact: true }).click();
-      await topbar
-        .getByRole("heading", { level: 1, name: destination, exact: true })
-        .waitFor();
+      for (const [action, destination] of helpDestinations[role]) {
+        await helpButton.click();
+        await main.getByRole("button", { name: action, exact: true }).click();
+        await heading(destination).waitFor();
+      }
       await page.keyboard.press("Control+k");
       const search = page.getByRole("searchbox", {
         name: "Search SAT Studio pages",
@@ -670,7 +690,12 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         assert.match(await drill.getByRole("status",{name:"Correct answer streak"}).innerText(),/0\s*streak/);
         await main.getByLabel("Difficulty").selectOption("hard");
         await main.getByLabel("Skill", { exact: true }).selectOption("probability");
-        await main.getByRole("searchbox", { name: "Search question bank" }).fill("exactly one is square");
+        const bankSearch = main.getByRole("searchbox", { name: "Search question bank" });
+        await bankSearch.fill("no-matching-question-in-this-topic");
+        await main.getByRole("heading", { name: "No questions found" }).waitFor();
+        assert.equal(await main.locator("[data-question-id]").count(), 0);
+        await main.getByText(/Try fewer words/).waitFor();
+        await bankSearch.fill("exactly one is square");
         await main.getByText(/What is the probability exactly one is square/).waitFor();
         await main.getByRole("heading",{name:"1 question",exact:true}).waitFor();
         const questionCard=main.locator("[data-question-id]");
@@ -687,7 +712,9 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await questionCard.getByText(/Either tile can be square/).waitFor();
         assert.equal(await questionCard.locator('[data-correct="true"]').count(),1);
         const solution=questionCard.getByRole("region",{name:"Solution and explanation"});
-        await solution.getByText(/^Answer [A-D]$/).waitFor();
+        const correctLetter = await options.locator('[data-correct="true"] .bank-question__letter').innerText();
+        assert.match(correctLetter, /^[A-D]$/);
+        await solution.getByText("Answer " + correctLetter, { exact: true }).waitFor();
         await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Solution & Explanation");
         await questionCard.getByRole("button",{name:"Hide explanation",exact:true}).click();
         assert.equal(await questionCard.locator('[data-correct="true"]').count(),1,"Checked answer feedback stays visible.");
@@ -700,7 +727,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await questionCard.getByRole("button",{name:"Save question",exact:true}).waitFor();
         assert.equal(await questionCard.getByRole("button",{name:"Save question",exact:true}).isEnabled(),true);
         await main
-          .getByRole("button", { name: "Practice with these filters" })
+          .getByRole("button", { name: "Set up practice", exact: true })
           .click();
         assert.ok(
           await main
@@ -761,6 +788,43 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await main.getByLabel("Reading & Writing (200–800)", { exact: true }).waitFor();
       }
       if (role === "student") {
+        // Deliberately use the same long name for two distinct instructors.
+        const roomPath = "**/api/classrooms";
+        const teacherName = "A".repeat(60);
+        const classrooms = [
+          ["Algebra", "one", "approved"], ["Reading", "one", "pending"], ["Geometry", "two", "pending"],
+        ].map(([name, instructorGroup, status]) => ({
+          id: name, name, instructorGroup, status, role: "student", teacherName,
+          code: null, students: 0, assignments: 0, completed: 0, description: "",
+        }));
+        await page.route(roomPath, route => route.fulfill({ json: { classrooms } }));
+        try {
+          await page.setViewportSize({ width: 320, height: 740 });
+          await openFromSearch("My Teachers");
+          const cards = main.locator(".teacher-directory-entry");
+          await cards.nth(1).waitFor();
+          assert.equal(await cards.count(), 2);
+          assert.match(await cards.first().innerText(), /Algebra[\s\S]+Reading/);
+          assert.equal(await cards.getByText("Pending classroom approval").count(), 2);
+          assert.equal(await cards.getByRole("button", { name: "Enter classroom" }).count(), 1);
+          await checkWidth(page, "Teachers with long identical names");
+          await capture(page, "student-teachers-narrow");
+          const find = main.getByRole("searchbox", {name: "Search teachers or classes"});
+          await find.fill("Geometry");
+          assert.equal(await cards.count(), 1);
+          assert.equal(await cards.getByRole("button").count(), 0);
+          await find.fill("absent");
+          await main.getByRole("button", {name:"Clear search"}).click();
+          assert.equal(await cards.count(), 2);
+          const request = main.getByRole("button", { name: "Request enrollment" });
+          await main.getByLabel("Classroom join code").fill("ZZZZZ-12345");
+          assert.equal(await request.isDisabled(), true);
+          await main.getByLabel("Classroom join code").fill("abcde-12345");
+          assert.equal(await request.isEnabled(), true);
+        } finally {
+          await page.unroute(roomPath);
+          await page.setViewportSize({ width: 390, height: 844 });
+        }
         await openFromSearch("Lessons");
         const library=main.locator(".lesson-library");
         await library.getByRole("heading",{name:"SAT Concept Library",exact:true}).waitFor();
@@ -885,6 +949,11 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
           assert.equal(await link.getAttribute("href"),href);
           assert.equal(await link.getAttribute("target"),"_blank");
         }
+        await guide.getByRole("button",{name:"Graphing Calculator",exact:true}).click();
+        await guide.getByLabel("Graph equation").fill("x^2");
+        await guide.getByRole("img",{name:"Graph of y = x^2", exact:true}).locator("polyline").first().waitFor();
+        await guide.getByLabel("Graph equation").fill("x+");
+        await guide.getByRole("alert").waitFor();
         await guide.getByRole("button",{name:"Study guide",exact:true}).click();
         await guide.getByRole("button",{name:"Lessons",exact:true}).click();
         await main.getByRole("heading",{name:"SAT Concept Library",exact:true}).waitFor();
@@ -949,6 +1018,39 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await main.getByText(reply, { exact: true }).waitFor();
       }
       if (role === "parent") {
+        // The selection should survive navigation, but revoked access must not.
+        const parentLinks = "**/api/consent-links?kind=parent";
+        const learners = ["First learner", "Second learner"].map((name, i) => ({
+          id: "link-" + i, name, status: "approved", shareAssignments: false,
+          progress: {
+            target: 1300 + i * 100, practiceSessions: 0, questionsAttempted: 0, practiceAccuracy: null,
+            tasksOpen: 0, tasksCompleted: 0, completedExams: 0, examAccuracy: null, calendar: [],
+            latestExam: null, latestScore: null, minutesPracticed: 0, weakestTopic: null, recordedTests: 0,
+          },
+        }));
+        await page.route(parentLinks, route => route.fulfill({
+          json: { kind: "parent", view: "outgoing", links: learners },
+        }));
+        try {
+          const selector = main.getByLabel("Choose a connected learner");
+          await openFromSearch("Overview");
+          await selector.selectOption("link-1");
+          await main.getByRole("button", { name: "Progress overview" }).click();
+          await main.getByText("1400", { exact: true }).waitFor();
+          assert.equal(await selector.inputValue(), "link-1");
+          await openFromSearch("Study Calendar");
+          await main.getByRole("heading", { name: /Second learner's planned study dates/ }).waitFor();
+          await openFromSearch("Assignment Overview");
+          await main.getByRole("heading", { name: "Assignment sharing is off" }).waitFor();
+          assert.equal(await selector.inputValue(), "link-1");
+          learners.pop();
+          await main.getByRole("button", { name: "Refresh", exact: true }).click();
+          await main.getByText(/First learner can share assignment summaries/).waitFor();
+          assert.equal(await selector.inputValue(), "link-0");
+          assert.equal(await main.getByText(/Second learner/).count(), 0);
+        } finally {
+          await page.unroute(parentLinks);
+        }
         await openFromSearch("connection requests");
         await main.getByLabel("Student's SAT Studio email").waitFor();
       }
@@ -977,6 +1079,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
           refresh.click(),
         ]);
       }
+      console.log("PASS: " + role + " navigation, themes and Help shortcuts.");
       await context.close();
     }
     assert.deepEqual(overflows, [], "Pages must fit all tested viewports");

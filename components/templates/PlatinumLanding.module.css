@@ -138,3 +138,18 @@ a.previewRow:hover { background: var(--studio-selection); border-color: var(--st
 .exam li.breakModule, .previewMetric { background: var(--platinum-inset); border-color: var(--platinum-rim); }
 .previewInset, .task, .tabs, .choices { border-color: var(--platinum-rim); }
 .endLinks a, .previewRow { border-color: var(--platinum-rim); }
+
+/* Narrow permission rows keep the decision below its label. */
+@media (max-width: 400px) {
+  .permissionRow {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    column-gap: 8px;
+    row-gap: 3px;
+  }
+  .permissionRow > span {
+    grid-column: 2;
+    max-width: none;
+    text-align: start;
+  }
+}

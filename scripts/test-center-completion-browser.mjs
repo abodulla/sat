@@ -375,6 +375,7 @@ export async function runCenterCompletionBrowser({
 
     // New institutional classes need an independent instructor decision.
     await navigate(center, "Center Classrooms");
+    await center.locator("summary").filter({ hasText: "Propose a classroom" }).click();
     const proposedName = "Browser managed disclosure classroom";
     await center
       .getByRole("combobox", { name: "Responsible instructor", exact: true })

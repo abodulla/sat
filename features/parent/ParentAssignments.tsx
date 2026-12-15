@@ -23,9 +23,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
         <ShieldCheck size={26} />
         <h3>Assignment sharing is off</h3>
         <p>
-          {child.name ?? "Your learner"} currently shares aggregate progress
-          only. They can enable assignment summaries in Parent Connections from
-          their student workspace.
+          {child.name ?? "Your learner"} can share assignment summaries separately under Parent Connections in their student workspace.
         </p>
         <p className="muted">
           This separate permission covers titles, due dates, submission status
@@ -159,7 +157,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
           {!filtered.length && (
             <p className="role-operation-status">
               {assignments.length
-                ? "No assignments match these filters."
+                ? <>No assignments match these filters. <button type="button" className="btn ghost small" onClick={() => { setQuery(""); setStatus("all"); }}>Clear filters</button></>
                 : "No assignments in the learner's approved classrooms yet."}
             </p>
           )}

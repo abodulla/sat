@@ -126,7 +126,7 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
       <div className="mastery-workspace__review-toolbar">
         <div><strong role="status" aria-live="polite">{filtered.length?`Mistake ${currentPage} of ${filtered.length}`:"No matching mistakes"}</strong>
           <span>{summary.examMistakes} SAT exam · {summary.practiceMistakes} practice</span></div>
-        {hasFilters&&<button type="button" className="btn ghost small" onClick={clearFilters}><RotateCcw size={15} aria-hidden="true"/> Clear filters</button>}
+        {hasFilters&&filtered.length>0&&<button type="button" className="btn ghost small" onClick={clearFilters}><RotateCcw size={15} aria-hidden="true"/> Clear filters</button>}
       </div>
       </>}
       {entry&&review?<div className="mastery-workspace__review-layout">

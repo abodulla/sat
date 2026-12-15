@@ -21,7 +21,7 @@ import type { ConsentLink } from "@/features/connections/types";
 import type { Page } from "@/features/studio/model";
 import { ParentAssignments } from "./ParentAssignments";
 
-type ParentScreen =
+export type ParentScreen =
   | "overview"
   | "children"
   | "progress"
@@ -39,13 +39,15 @@ const TITLE: Record<ParentScreen, string> = {
 export function ParentWorkspace({
   accountId,
   screen,
-  name,
+  selectedId,
+  setSelectedId,
   navigate,
   onToast,
 }: {
   accountId: string | null;
   screen: ParentScreen;
-  name: string;
+  selectedId: string;
+  setSelectedId: (id: string) => void;
   navigate: (page: Page) => void;
   onToast: (message: string, error?: boolean) => void;
 }) {
@@ -55,15 +57,14 @@ export function ParentWorkspace({
     accountId ?? undefined,
   );
   const [email, setEmail] = useState("");
-  const [selectedId, setSelectedId] = useState("");
   const [exporting, setExporting] = useState(false);
   const connected = links.filter(
     (item) => item.status === "approved" && item.progress,
   );
   useEffect(() => {
-    if (!connected.some((item) => item.id === selectedId))
+    if (!loading && !loadFailed && !connected.some((item) => item.id === selectedId))
       setSelectedId(connected[0]?.id ?? "");
-  }, [links, selectedId]);
+  }, [links, loading, loadFailed, selectedId, setSelectedId]);
   const child =
     connected.find((item) => item.id === selectedId) ?? connected[0] ?? null;
   const progress = child?.progress;
@@ -109,7 +110,7 @@ export function ParentWorkspace({
               (
                 {
                   overview:
-                    "Help learners stay organized while respecting their independent SAT study workspace.",
+                    "Choose a learner to review shared progress and upcoming study dates.",
                   children:
                     "Request a student connection, manage approved links and review invitation status.",
                   progress:
@@ -119,7 +120,7 @@ export function ParentWorkspace({
                   assignments:
                     "Review classroom assignments the selected learner has agreed to share separately.",
                   notifications:
-                    "Stay informed about connection requests, approvals and family workspace updates.",
+                    "Track invitations and changes to sharing permissions.",
                 } satisfies Record<ParentScreen, string>
               )[screen]
             }
@@ -134,11 +135,6 @@ export function ParentWorkspace({
           <RefreshCcw size={16} /> Refresh
         </button>
       </header>
-      {screen === "overview" && (
-        <section className="family-greeting card">
-          <h3>Welcome, {name || "SAT Studio parent"}</h3>
-        </section>
-      )}
       {error && (
         <StudioError title={"Family connections" + (loadFailed ? " unavailable" : " couldn’t update")}
           message={error} onRetry={loadFailed ? refresh : undefined} busy={busy || loading} />
@@ -519,8 +515,7 @@ export function ParentWorkspace({
             <div>
               <h3>Connection requests</h3>
               <p>
-                Only approved connections can share an aggregate progress
-                summary.
+                Students approve progress sharing. They decide separately whether to share classroom assignments.
               </p>
             </div>
           </div>

@@ -136,7 +136,7 @@ export function AdaptiveStudyPlanPanel({
     const value = readDraft();
     if (!value) return;
     onChange(previous => ({ ...previous, studyPreferences: value }));
-    onToast("Study availability saved in your workspace. Cloud sync pending.");
+    onToast("Study availability saved in your workspace. Account save pending.");
   }
 
   async function generatePlan(event: FormEvent<HTMLFormElement>) {
@@ -390,7 +390,7 @@ export function AdaptiveStudyPlanPanel({
       <div className={styles.confirmation}>
         <span className={styles.icon}><CheckCircle2 size={27} aria-hidden="true" /></span>
         <h4 ref={stageHeading} tabIndex={-1}>Your study plan is scheduled</h4>
-        <p className={styles.muted}>{applied.tasks.length} planned {applied.tasks.length === 1 ? "task" : "tasks"} · {duration(sumDays(applied, "proposed"))} of proposed study time. Your schedule is updated in the workspace; check the workspace save indicator for cloud synchronization.</p>
+        <p className={styles.muted}>{applied.tasks.length} planned {applied.tasks.length === 1 ? "task" : "tasks"} · {duration(sumDays(applied, "proposed"))} of proposed study time. Your schedule is updated in the workspace; check the save status in the header.</p>
         <div className={styles.actions}>
           <button type="button" className="btn secondary" onClick={editAvailability}>Build another plan</button>
           {onOpenCalendar && <button type="button" className="btn primary" onClick={onOpenCalendar}><CalendarDays size={16} aria-hidden="true" /> Open study calendar</button>}

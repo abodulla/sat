@@ -48,6 +48,7 @@ import "@/features/studio/student-ui.css";
 
 export const metadata: Metadata = {
   applicationName: "SAT Studio",
+  icons: { icon: { url: "/favicon.svg", type: "image/svg+xml" } },
   robots: publicSeoOrigin()
     ? { index: true, follow: true }
     : { index: false, follow: false },

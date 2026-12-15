@@ -92,10 +92,10 @@ export function useWorkspace({
     cloudWriteQueue.current = createWriteQueue<Data>(async (snapshot) => {
       // A conflict pauses the queue: never retry a stale revision blindly.
       if (cloudBlocked.current)
-        throw new ApiError("Cloud changes must be reconciled before saving.", 409);
+        throw new ApiError("Resolve the version conflict before saving.", 409);
       const expectedRevision = revisionRef.current;
       if (!expectedRevision)
-        throw new Error("Cloud revision is missing. Export your work and reload safely.");
+        throw new Error("The saved version could not be identified. Export your work and reload safely.");
       try {
         const result = await req<{revision: string}>("/api/workspace", "PUT", {
           data: snapshot, expectedRevision,
@@ -147,7 +147,7 @@ export function useWorkspace({
     }
     if (candidate) {
       cloudBlocked.current = true;
-      setCloudConflict("An unsaved workspace copy was recovered from this browser. Download it before loading the latest cloud version.");
+      setCloudConflict("An unsaved workspace copy was recovered from this browser. Download it before loading the latest saved version.");
     }
     const selected = candidate ?? serverData;
     confirmedCloudData.current = serverData;
@@ -226,8 +226,8 @@ export function useWorkspace({
             // Persistent recovery banner replaces repeated disappearing error toasts.
             return;
           }
-          setCloudSaveError("Your SAT progress has not been confirmed by cloud storage. Check your connection and retry syncing.");
-          showToast(`Cloud save failed: ${e.message}`, true);
+          setCloudSaveError("Your SAT progress has not been confirmed by your account. Check your connection and retry syncing.");
+          showToast(`Save failed: ${e.message}`, true);
         });
     }, 650);
     return () => {
@@ -378,7 +378,7 @@ export function useWorkspace({
     }
     if (mode === "cloud") {
       if (cloudBlocked.current) {
-        showToast("Cloud changes need attention. Download your local copy, then load the cloud version before signing out.", true);
+        showToast("Saving is paused. Download your unsaved copy, then load the latest saved version before signing out.", true);
         return;
       }
       signingOut.current = true;
@@ -434,7 +434,7 @@ export function useWorkspace({
   const recoverLatestCloud = async () => {
     const accountId = cloudAccountId.current;
     if (!accountId || !cloudConflict || cloudRecoveryBusy || mode !== "cloud" || profileLock.current) return;
-    if (!confirm("This will replace the on-screen unsaved version with the latest cloud data. Download a JSON backup first if you need those edits. Continue?")) return;
+    if (!confirm("This will replace the on-screen unsaved version with the latest saved version. Download a JSON backup first if you need those edits. Continue?")) return;
     setCloudRecoveryBusy(true);
     try {
       // Wait for any older in-flight writes before unpausing the queue.
@@ -443,7 +443,7 @@ export function useWorkspace({
         "/api/workspace", "GET", undefined, { accountId },
       );
       if (!result.revision || !result.data)
-        throw new Error("The latest cloud workspace could not be verified.");
+        throw new Error("The latest saved workspace could not be verified.");
       let restored = result.data;
       let confirmedRevision = result.revision;
       // Exam answers live on a separate, independently verified service.
@@ -475,7 +475,7 @@ export function useWorkspace({
           }
         }else if(response.status>=500){
           // Do not discard a recoverable exam on a temporary service error.
-          throw Error("Could not verify your active SAT exam. Retry cloud recovery after the exam service responds.");
+          throw Error("Could not verify your active SAT exam. Retry recovery after the exam service responds.");
         }
       }
       if (cloudAccountId.current) {
@@ -491,10 +491,10 @@ export function useWorkspace({
       setCloudSaveError(null);
       setSaving(false);
       showToast(restored !== result.data
-        ? "Latest cloud workspace loaded. Your verified unfinished SAT exam was preserved."
-        : "Latest cloud workspace loaded. Saving is available again.");
+        ? "Latest saved workspace loaded. Your verified unfinished SAT exam was preserved."
+        : "Latest saved workspace loaded. Saving is available again.");
     } catch (error) {
-      showToast(`Cloud reload failed: ${(error as Error).message}`, true);
+      showToast(`Reload failed: ${(error as Error).message}`, true);
     } finally {
       setCloudRecoveryBusy(false);
     }
@@ -510,16 +510,16 @@ export function useWorkspace({
       await cloudWriteQueue.current!.enqueue(snapshot);
       if(latestCloudData.current===snapshot){
         setSaving(false);
-        showToast("SAT progress synced to the cloud.");
+        showToast("SAT progress saved to your account.");
       }
     }catch(e){
       if(e instanceof ApiError && e.status===409){
         setSaving(false);
         return; // Conflict banner has the explicit recovery options.
       }
-      setCloudSaveError("Cloud save failed again. Your edits remain in this browser. Check your connection and retry syncing.");
+      setCloudSaveError("Save failed again. Your edits remain in this browser. Check your connection and retry syncing.");
       setSaving(false);
-      showToast(`Cloud retry failed: ${(e as Error).message}`,true);
+      showToast(`Save retry failed: ${(e as Error).message}`,true);
     }
   };
   const refreshProfile = async () => {
@@ -610,11 +610,11 @@ export function useWorkspace({
       throw Error("Sign in to your private SAT student workspace before restoring.");
     if(profileLock.current || restoreLock.current || saving || cloudRecoveryBusy ||
        cloudBlocked.current || cloudSaveError)
-      throw Error("Finish syncing or resolving your cloud changes before restoring. Export any unsaved work first.");
+      throw Error("Finish syncing or resolving your changes before restoring. Export any unsaved work first.");
     if(data?.activeExam)
       throw Error("Finish your active SAT exam before restoring older progress.");
     const expectedRevision=revisionRef.current;
-    if(!expectedRevision)throw Error("Your cloud revision is missing. Reload safely.");
+    if(!expectedRevision)throw Error("The saved version could not be identified. Reload safely.");
     if(!/^[a-f0-9]{64}$/.test(expectedBackupRevision))
       throw Error("Open the verified recovery snapshot before restoring.");
     const startingData=data;
@@ -646,11 +646,11 @@ export function useWorkspace({
         if(cloudAccountId.current)
           localStorage.removeItem(recoveryKey(cloudAccountId.current));
       }catch {}
-      showToast("Your "+result.restoredDate+" backup was restored and confirmed in cloud storage.");
+      showToast("Your "+result.restoredDate+" backup was restored and confirmed in your account.");
     }catch(e){
       if(e instanceof ApiError && e.status===409){
         cloudBlocked.current=true;
-        setCloudConflict("Cloud data changed since you opened this backup. Export local changes and load the latest cloud version before trying again.");
+        setCloudConflict("Your saved work changed since you opened this backup. Export local changes and load the latest saved version before trying again.");
       }
       throw e;
     }finally{
@@ -667,12 +667,13 @@ export function useWorkspace({
     let archiveAttempted=false;
     let importLocked = false;
     const startingData = latestCloudData.current;
+    const startingRevision = revisionRef.current;
     try {
       if(profileLock.current)
         throw Error("Finish your account profile update before importing a backup.");
       if(restoreLock.current)
         throw Error("Finish restoring your daily snapshot before importing another backup.");
-      if (cloudBlocked.current || cloudSaveError || cloudRecoveryBusy || saving)
+      if (signingOut.current || cloudBlocked.current || cloudSaveError || cloudRecoveryBusy || saving)
         throw Error("Finish syncing or resolve the workspace recovery message before importing a backup.");
       if (file.size > 20 * 1024 * 1024)
         throw Error("Backup is too large (max 20 MiB).");
@@ -680,6 +681,10 @@ export function useWorkspace({
       importLocked = true;
       setRestoreBusy(true);
       const imported = parseImport(JSON.parse(await file.text()));
+      await cloudWriteQueue.current?.idle();
+      if (cloudBlocked.current || cloudAccountId.current !== accountId ||
+          latestCloudData.current !== startingData || revisionRef.current !== startingRevision)
+        throw Error("Your workspace changed. Review the latest version before importing.");
       if (!confirm(
         "Replace your saved progress with this backup? This keeps any current unfinished SAT exam, but may replace newer scores and study tasks. Download your current JSON backup first if needed.",
       )) return;
@@ -703,15 +708,14 @@ export function useWorkspace({
         }
         imported.mockExams = pruneMockExamHistory(imported.mockExams);
       }
-      if (cloudAccountId.current !== accountId || signingOut.current)
-        throw Error("The signed-in account changed. Open the correct account before importing.");
-      if (cloudBlocked.current || startingData !== latestCloudData.current)
-        throw Error("Your workspace changed during the import. Review your current progress before trying again.");
+      if (cloudAccountId.current !== accountId || signingOut.current || cloudBlocked.current ||
+          latestCloudData.current !== startingData || revisionRef.current !== startingRevision)
+        throw Error("Your workspace changed. Review your saved work before importing again.");
       const restored = mergeRestoredWorkspaceKeepingActiveExam(imported, startingData);
       setData(restored);
       setProfileName(accountName || restored.name);
       setProfileTarget(String(restored.target));
-      showToast("Backup loaded in this browser. Cloud sync is pending.");
+      showToast("Backup loaded in this browser. Account save pending.");
     } catch (e) {
       showToast((e as Error).message, true);
     } finally {

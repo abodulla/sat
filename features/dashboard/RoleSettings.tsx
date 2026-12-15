@@ -1,7 +1,6 @@
 "use client";
-import {LogOut,ShieldCheck,GraduationCap,Save} from "lucide-react";
+import {LogOut,Save} from "lucide-react";
 import type {FormEvent} from "react";
-import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardPanel} from "./components/DashboardPanel";
 import type {AccountRole} from "@/lib/roles";
 import { MyPlanPanel } from "@/features/billing/MyPlanPanel";
@@ -19,20 +18,10 @@ export function RoleSettings({accountRole,accountId,accountName,onLogout,profile
   const label=admin?"Administrator":accountRole==="instructor"?"Instructor":
     accountRole==="parent"?"Parent":"Learning center";
   return <div className={`dash-page dash-page--${accountRole}`}>
-    {accountRole === "instructor" ? <header className="role-operation-header"><div>
-      <span className="role-operation-eyebrow">Instructor workspace</span>
+    <header className="role-operation-header"><div>
       <h2>Your workspace settings</h2>
-      <p>Edit your display name, review staff access, and manage your session.</p>
-    </div></header> : <DashboardHeader tone={admin?"admin":"instructor"}
-      eyebrow={accountRole.toUpperCase()+" / ACCOUNT"}
-      title="Your workspace settings"
-      description="Edit the name on your account and manage your session."
-      aside={<div className="dash-feature-kpi">
-        <span>ACCOUNT TYPE</span>
-        <strong>{admin?<ShieldCheck size={36}/>:<GraduationCap size={36}/>}</strong>
-        <p>{label}</p>
-        <small>{accountName||"Your verified account"}</small>
-      </div>}/>}
+      <p>{accountName || "Your account"} · {label}</p>
+    </div></header>
     <div className="dash-grid">
       <DashboardPanel title="Account identity">
         <form onSubmit={onSaveProfile} style={{marginTop:20}}>
@@ -50,7 +39,7 @@ export function RoleSettings({accountRole,accountId,accountName,onLogout,profile
         </form>
       </DashboardPanel>
       <DashboardPanel title="Security & session" detail="Protect this account when using shared computers">
-        <p className="muted">Your dashboard is private to your authenticated account. Logging out ends the current session; it does not delete your data.</p>
+        <p className="muted">Sign out to end this session. Your account and saved work will stay available.</p>
         <button type="button" className="btn secondary" disabled={profileBusy} onClick={()=>void onLogout()} style={{marginTop:20}}><LogOut size={16}/> Sign out</button>
       </DashboardPanel>
     </div>

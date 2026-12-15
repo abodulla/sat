@@ -60,7 +60,7 @@ export function HelpCenter({
             id={searchId}
             ref={searchField}
             value={query}
-            placeholder="Try verification or exam history"
+            placeholder="Try exam history"
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
@@ -73,15 +73,13 @@ export function HelpCenter({
             }}>Clear your search</button>
           </div>
         )}
-        <a href={isWorkspace ? "/help#contact-support" : "#contact-support"}>
-          Support contact
-        </a>
+        {isWorkspace && <a href="/help#contact-support" target="_blank" rel="noopener noreferrer">Support options (new tab)</a>}
         </div>
-        {!isWorkspace && <PlatinumPreviewFrame title="Find an answer" description="Start with a common question or browse the matching guide topics." label="Live guide search">
+        {!isWorkspace && <PlatinumPreviewFrame title="Find an answer" description="Pick a common question or search by topic." label="Live guide search" footer={<><span>Searches the help library</span><a href="#contact-support">{supportEmail ? "Support contact" : "Support options"} <Mail size={13} aria-hidden="true"/></a></>}>
           <div className={previewStyles.choices} role="group" aria-label="Quick guide searches">
-            {["Password reset","Exam history","Join a classroom"].map(term=><button type="button" key={term} aria-pressed={query===term.toLowerCase()} onClick={()=>setQuery(term.toLowerCase())}>{term}</button>)}
+            {["Password reset","Exam history","Join a classroom"].map(term=><button type="button" key={term} aria-pressed={query===term.toLowerCase()} onClick={()=>{setQuery(term.toLowerCase());searchField.current?.focus();}}>{term}</button>)}
           </div>
-          <div className={previewStyles.demoTop} style={{marginTop:12}}><strong>{query.trim()?"Matching topics":"Available topics"}</strong><span>{resultCount} guides</span></div>
+          <div className={previewStyles.demoTop} style={{marginTop:12}}><strong>{query.trim()?"Matching topics":"Available topics"}</strong><span>{resultCount} {resultCount === 1 ? "guide" : "guides"}</span></div>
           <div className={previewStyles.previewStack}>{topics.length?topics.slice(0,3).map(({id,title,guides})=>{const Icon=HELP_ICONS[id]??CircleHelp;return <a href={"#"+id} key={id} className={previewStyles.previewRow}><Icon size={16} aria-hidden="true"/><strong>{title}</strong><span>{guides.length} {guides.length===1?"guide":"guides"}</span></a>;}):<p className={previewStyles.previewHint}>Try another search term.</p>}</div>
         </PlatinumPreviewFrame>}
       </header>
@@ -124,14 +122,14 @@ export function HelpCenter({
       ))}
       {!isWorkspace && (
         <section id="contact-support" className="help-center__contact" data-platinum-surface="card">
-          <h2 className={styles.helpHeading}><Mail size={21} aria-hidden="true" /> Contact support</h2>
+          <h2 className={styles.helpHeading}><Mail size={21} aria-hidden="true" /> {supportEmail ? "Contact support" : "Support options"}</h2>
           {supportEmail ? (
             <>
               <p>Email <a href={`mailto:${supportEmail}`}>{supportEmail}</a> for account, classroom or payment help.</p>
               <p>Include the affected account email and a short description. For payment questions, include the order reference from your billing history. Keep passwords, verification links and card details private.</p>
             </>
           ) : (
-            <p>A support email has not been published. Use the guides above for account, classroom and payment troubleshooting.</p>
+            <p>No support email is listed here. For enrollment or feedback, contact your instructor. For account access, use the recovery options on the sign-in screen.</p>
           )}
         </section>
       )}

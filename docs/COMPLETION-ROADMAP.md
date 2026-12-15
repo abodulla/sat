@@ -1,5 +1,7 @@
 # SAT Studio implementation and release report
 
+> This is an earlier branch report. See the [current workspace review](WORKSPACE-REVIEW.md) for the later page inventory, test coverage and remaining launch checks.
+
 **Report date:** 2026-12-05
 
 **Implementation branch:** `work/complete-workspaces`

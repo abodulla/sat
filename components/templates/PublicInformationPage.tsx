@@ -36,7 +36,7 @@ export function PublicInformationPage({ pageKey }: { pageKey: PublicPageKey }) {
           {page.questions && <a href="#frequently-asked-questions">Common questions</a>}
         </nav>
         {pageKey === "students" ? <StudentFeatureShowcase /> : <>
-          <p className={styles.note}>Explore the tools and workflows below. Illustrations are examples, not live account records.</p>
+          <p className={styles.note}>Examples show how each tool works.</p>
           {page.sections.map(({ id, title, cards }, index) => (
             <section className={styles.section} id={id} key={id} aria-labelledby={`${id}-title`}>
               <div className={styles.heading}>

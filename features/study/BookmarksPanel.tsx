@@ -201,7 +201,7 @@ export function BookmarksPanel({
     onChange(previous => ({ ...previous, bookmarks: (previous.bookmarks ?? []).filter(bookmark => bookmark.id !== id) }));
     setAttempts(previous => { const next = new Map(previous); next.delete(id); return next; });
     if (activeId === id) setActiveId(null);
-    onToast("Question removed from saved reviews. Cloud sync pending.");
+    onToast("Question removed from saved reviews. Account save pending.");
   }
 
   function move(id: string, nextList: string) {

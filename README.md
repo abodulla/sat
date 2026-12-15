@@ -16,17 +16,17 @@ SAT Studio brings SAT practice, original timed examinations, learning resources,
 
 ## User workspaces
 
-The current application has established student, instructor and administrator functionality. The approved V2 target expands the platform to five distinct workspaces:
+SAT Studio provides five role-based workspaces. See the [workspace review and validation notes](docs/WORKSPACE-REVIEW.md) for the current navigation, tested workflows and open release checks.
 
-| Workspace | V2 target |
+| Workspace | Main tasks |
 | --- | --- |
 | Student | SAT learning, practice, examinations, progress, planning and classroom participation |
 | Instructor | Classrooms, students, assignments, quizzes, question authoring, grading and analytics |
-| Parent | Student-approved connections, authorized progress visibility, calendar and requests |
+| Parent | Student-approved progress and calendar, separate assignment sharing and gift orders |
 | Administrator | User and role governance, approvals, security, content and platform operations |
-| Learning Center | Authorized instructor/classroom coordination, center calendar and aggregate reporting |
+| Learning Center | Approved instructor connections, classroom proposals, enrollment, schedules, attendance and reporting |
 
-Parent and learning-center experiences must be implemented as real, permission-scoped workflows. Do not represent a planned or partially implemented workspace as production-ready.
+Help & guides is available at `/help` and inside every workspace. Account verification, staff approval and student or instructor consent remain mandatory where applicable.
 
 ### Identity, privacy and permissions
 

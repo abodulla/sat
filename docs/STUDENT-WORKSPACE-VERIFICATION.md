@@ -13,6 +13,14 @@ The integration suite exercises workspace selection through registration, persis
 
 The accessibility checks exercise keyboard navigation and focus in both designs and themes. They check the skip link, search and its result focus, mobile drawer focus and Escape, workspace switching at 360px, and modal handling of the global search shortcut. Chromium checks reduced motion for the navigation and workspace dialogs. It measures text contrast for the skip link and workspace switch dialog against their rendered backgrounds. Accessible name assertions use Playwright role and label selectors.
 
+## Rendered evidence
+
+GitHub Actions run #1372 passed all 512 viewport checks on commit `7437c8fa18cde2c9c5aa07833a91b54101534508`. The rendered skip link measured 14.99:1 contrast in both themes. Workspace switch dialog text measured 15.65:1 in light and 14.49:1 in dark. The comparison sheets below came from a separate Chromium run against the same production build, using a disposable student. [GitHub Actions run #1372](https://github.com/abodulla/sat/actions/runs/49561953072) · [Full matrix and screenshots](https://github.com/abodulla/sat/actions/runs/49561953072/artifacts/16892896222)
+
+![Sixteen overview renders showing both workspaces in light and dark at 1440, 1100, 820 and 360 pixels.](verification/student-workspace-overview.png)
+
+![Mobile navigation, the workspace picker and a Question Bank drill in AI and Dynamic Workspace, each in light and dark.](verification/student-workspace-mobile-interactions.png)
+
 ## Reproduce
 
 Run `npm ci` to install the locked dependencies. Then install the Playwright Chromium version used in [GitHub Actions](../.github/workflows/validate.yml) and run the checks below.

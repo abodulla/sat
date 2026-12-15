@@ -149,7 +149,7 @@ export function WorkspaceSidebar({
         type="button"
         className="hybrid-workspace-card"
         onClick={() => openDestination("settings")}
-        aria-label={`Open settings for ${name}`}
+        title="Open profile settings"
       >
         <span className="hybrid-workspace-card__avatar" aria-hidden="true">
           {data.studentProfile?.photo ? (
@@ -157,8 +157,9 @@ export function WorkspaceSidebar({
           ) : name.slice(0, 2).toUpperCase()}
         </span>
         <span className="hybrid-workspace-card__details">
-          <strong>{name}</strong>
-          <small>{accountRole === "student" ? "SAT Student" : roleName}</small>
+          <span className="studio-sr">Open settings for </span>
+          <strong>{name}</strong>{" "}
+          <small>{accountRole === "student" ? "SAT Student" : roleName}</small>{" "}
           {accountRole === "student" && (
             <span className="student-sidebar-target"><Target size={13} aria-hidden="true" /> Target: {data.target}</span>
           )}

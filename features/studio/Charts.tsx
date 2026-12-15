@@ -3,7 +3,7 @@ import { Empty, buttonIcon } from "@/components/ui/StudioUI";
 import { displayDate } from "@/lib/client/format";
 import type { TestRecord } from "@/lib/core";
 import { RW_CATEGORIES, sumScore } from "@/lib/core";
-import { ArrowRight, Trash2 } from "lucide-react";
+import { ArrowRight, Trash2, ChevronDown } from "lucide-react";
 export function TestsTable({
   tests,
   onDelete,
@@ -22,7 +22,7 @@ export function TestsTable({
     );
   return (
     <div className="table-wrapper" role="region" aria-label="Recorded scores" tabIndex={0}>
-      <table className="data-table">
+      <table className="data-table" aria-label="Recorded SAT results">
         <thead>
           <tr>
             <th>Date</th>
@@ -99,7 +99,13 @@ export function ScoreChart({
   const x = (i: number) =>
     axisL + (tests.length === 1 ? plotW / 2 : (i / (tests.length - 1)) * plotW);
   const y = (n: number) => top + plotH - ((n - min) / (max - min)) * plotH;
-  const draw = (vals: number[], color: string) => (
+  const series = [
+    {name: "Total", values: tests.map(sumScore), color: "var(--appearance-chart-total, var(--v2-accent))"},
+    {name: "Reading & Writing", values: tests.map(test => test.rw), color: "var(--appearance-chart-rw, var(--score-reading))"},
+    {name: "Math", values: tests.map(test => test.math), color: "var(--appearance-chart-math, var(--score-math))"},
+  ];
+  const latest = tests.at(-1)!;
+  const draw = ({name, values: vals, color}: typeof series[number]) => (
     <g key={color+":"+vals.join(",")}>
       <polyline
         className="sat-chart-draw"
@@ -120,23 +126,23 @@ export function ScoreChart({
           cy={y(n)}
           r="4.5"
           fill={color}
-          stroke="#111829"
+          stroke="var(--v2-surface)"
           strokeWidth="2"
         >
           <title>
-            {n} points on {displayDate(tests[i].date)}
+            {name} · {n} points on {displayDate(tests[i].date)}
           </title>
         </circle>
       ))}
     </g>
   );
   return (
-    <div className="chart-box">
+    <div className="chart-box score-chart">
       <svg
         className="chart-svg"
         viewBox={`0 0 ${w} ${h}`}
         role="img"
-        aria-label="Score progression graph showing total, Reading and Writing, and Math scores by test date"
+        aria-label={`Score progression over ${tests.length} recorded tests. Latest on ${displayDate(latest.date)}, ${sumScore(latest)} total, ${latest.rw} Reading and Writing and ${latest.math} Math.`}
       >
         {[400, 800, 1200, 1600].map((n) => (
           <g key={n}>
@@ -145,7 +151,7 @@ export function ScoreChart({
               y1={y(n)}
               x2={w - axisR}
               y2={y(n)}
-              stroke="#33415b"
+              stroke="var(--v2-border)"
               strokeDasharray="4 5"
             />
             <text
@@ -158,38 +164,24 @@ export function ScoreChart({
             </text>
           </g>
         ))}
-        {draw(
-          tests.map((t) => sumScore(t)),
-          "var(--appearance-chart-total, #b8ff88)",
-        )}
-        {draw(
-          tests.map((t) => t.rw),
-          "var(--appearance-chart-rw, #a599ff)",
-        )}
-        {draw(
-          tests.map((t) => t.math),
-          "var(--appearance-chart-math, #75baff)",
-        )}
-        {tests.map((t, i) => (
-          <text
-            key={t.id}
-            x={x(i)}
-            y={h - 9}
-            textAnchor="middle"
-            className="graph-label"
-          >
-            {displayDate(t.date).replace(/, \d{4}/, "")}
+        {series.map(draw)}
+        {[...new Set([0, Math.floor((tests.length-1)/2), tests.length-1])].map(i => (
+          <text key={tests[i].id} x={x(i)} y={h-9}
+            textAnchor={tests.length === 1 ? "middle" : !i ? "start" : i === tests.length-1 ? "end" : "middle"}
+            className="graph-label">
+            {displayDate(tests[i].date).replace(/, \d{4}/, "")}
           </text>
         ))}
       </svg>
-      <div
-        className="legend"
-        style={{ justifyContent: "center", marginTop: 10 }}
-      >
-        <span>Total</span>
-        <span>Reading & Writing</span>
-        <span>Math</span>
+      <div className="score-chart__key">
+        {series.map(({name, color, values}) => <span key={name}>
+          <i aria-hidden="true" style={{background:color}} />{name} <strong>{values.at(-1)}</strong>
+        </span>)}
       </div>
+      <details>
+        <summary>View score data <ChevronDown size={16} aria-hidden /></summary>
+        <TestsTable tests={[...tests].reverse()} compact />
+      </details>
     </div>
   );
 }
@@ -230,12 +222,12 @@ export function MistakeChart({
           </div>
           <div
             className="goalbar"
-            style={{ height: 9, margin: 0, background: "#28334c" }}
+            style={{ height: 9, margin: 0, background: "var(--v2-border)" }}
           >
             <span
               style={{
-                width: `${Math.max(wrong ? 3 : 0, (100 * wrong) / max)}%`,
-                background: wrong === max ? "var(--lime)" : "#7c87ba",
+                width: `${(100 * wrong) / max}%`,
+                background: wrong === max ? "var(--v2-accent)" : "var(--v2-muted)",
               }}
             />
           </div>

@@ -13,7 +13,7 @@
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__group{display:grid;gap:9px;min-width:0}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__group h4,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__field label{font-size:13px;font-weight:740;line-height:1.4;color:var(--v2-foreground);margin:0}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__subjects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject{--subject-ink:#4055df;--subject-fill:#e9edff;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;min-height:142px;padding:13px;border:1px solid var(--v2-border);border-radius:15px;background:var(--v2-surface);color:var(--v2-foreground);text-align:left;transition:border-color .16s,background .16s,box-shadow .16s}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject{position:relative;--subject-ink:#4055df;--subject-fill:#e9edff;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;min-height:142px;padding:13px;border:1px solid var(--v2-border);border-radius:15px;background:var(--v2-surface);color:var(--v2-foreground);text-align:left;transition:border-color .16s,background .16s,box-shadow .16s}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject[data-subject="math"]{--subject-ink:#087e79;--subject-fill:#dff6f3}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject[data-subject="all"]{--subject-ink:#7250c1;--subject-fill:#eee9ff}
 .role-layout.role-student[data-workspace-theme="dark"]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject{--subject-ink:#83baff;--subject-fill:#1e3157}
@@ -25,8 +25,8 @@
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject.selected{border-color:var(--subject-ink);background:var(--subject-fill);box-shadow:inset 0 0 0 1px var(--subject-ink)}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject.selected .practice-builder__selection{background:var(--subject-ink);border-color:var(--subject-ink);color:#fff}
 .role-layout.role-student[data-workspace-theme="dark"]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject.selected .practice-builder__selection{color:#10192e}
-.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject:hover:not(:disabled){border-color:var(--subject-ink)}
-.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject>strong{font-size:14px;font-weight:790;line-height:1.3;letter-spacing:-.015em;overflow-wrap:anywhere}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject:has(:enabled:hover){border-color:var(--subject-ink)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject-title{position:static;padding:0;border:0;text-align:start;color:inherit;background:none;font-size:14px;font-weight:790;line-height:1.3;letter-spacing:-.015em;overflow-wrap:anywhere}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__subject-description{font-size:11px;line-height:1.45;color:var(--v2-muted);overflow-wrap:anywhere}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__field{display:grid;gap:7px;min-width:0}
@@ -116,3 +116,10 @@
   .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__numeric-body{padding:0 12px 12px}
 }
 @media(prefers-reduced-motion:reduce){.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder :is(.practice-builder__subject,.practice-builder__choice,.practice-builder__numeric-chevron){transition:none}}
+
+/* Keep the whole card tappable without including its description in the button name. */
+.practice-builder__subject-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}

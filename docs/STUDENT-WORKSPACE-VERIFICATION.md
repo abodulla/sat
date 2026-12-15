@@ -1,6 +1,6 @@
 # Student workspace verification
 
-The browser suite signs in with isolated fixture accounts. It checks student navigation, the content heading, browser errors, and horizontal overflow for both workspace designs in light and dark. The suite runs 512 viewport checks across 32 pages and subviews at 1440px desktop, 1100px laptop, 820px tablet, and 360px mobile. It saves desktop and mobile screenshots for every destination and subview, plus overview screenshots at all four widths.
+The browser suite signs in with isolated fixture accounts. It checks student navigation, the content heading, browser errors, and horizontal overflow for both workspace designs in light and dark. The suite runs 1,024 viewport checks across 32 pages and subviews at 320, 360, 768, 820, 1024, 1100, 1440 and 1920 px. It saves desktop and mobile screenshots for every destination and subview, plus overview screenshots at all eight widths.
 
 | Area | Verified by the rendered page matrix |
 | --- | --- |
@@ -14,6 +14,8 @@ The integration suite exercises workspace selection through registration, persis
 The accessibility checks exercise keyboard navigation and focus in both designs and themes. They check the skip link, search and its result focus, mobile drawer focus and Escape, workspace switching at 360px, and modal handling of the global search shortcut. Chromium checks reduced motion for the navigation and workspace dialogs. It measures text contrast for the skip link and workspace switch dialog against their rendered backgrounds. Accessible name assertions use Playwright role and label selectors.
 
 ## Rendered evidence
+
+See the [student UI report](FINAL-STUDENT-UI-UX-REPORT.md) for the expanded matrix and current release checklist. The captures below document an earlier run.
 
 GitHub Actions run #1372 passed all 512 viewport checks on commit `7437c8fa18cde2c9c5aa07833a91b54101534508`. The rendered skip link measured 14.99:1 contrast in both themes. Workspace switch dialog text measured 15.65:1 in light and 14.49:1 in dark. The comparison sheets below came from a separate Chromium run against the same production build, using a disposable student. [GitHub Actions run #1372](https://github.com/abodulla/sat/actions/runs/49561953072) · [Full matrix and screenshots](https://github.com/abodulla/sat/actions/runs/49561953072/artifacts/16892896222)
 

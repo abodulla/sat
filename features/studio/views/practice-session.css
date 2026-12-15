@@ -1,0 +1,48 @@
+/* Timed and untimed practice share the same answer state. The exam has its own runner. */
+.role-layout.role-student[data-page="practice"][data-workspace-theme] .content .practice-session {
+  max-width:920px; padding:clamp(15px,2vw,28px); margin-inline:auto;
+  & .question-count {color:var(--v2-muted);font-size:13px;font-weight:650;letter-spacing:.02em;}
+  & .session-top {flex-wrap:wrap;gap:6px 12px;}
+  & .session-top .tag {white-space:normal;}
+  & .progress-track {height:6px;margin-block:14px;background:var(--v2-border);}
+  & .progress-track > div {background:var(--v2-accent);transition:width var(--studio-motion) var(--studio-ease);}
+  & .practice-map {display:flex;flex-wrap:wrap;gap:7px;margin:0 0 24px;}
+  & .practice-map .filter-btn {
+    min-width:38px; min-height:38px; padding:5px 8px; border:1px solid var(--v2-border);
+    border-radius:var(--appearance-button-radius,var(--dynamic-radius,9px)); font-size:13px;
+    background:var(--v2-subtle); color:var(--v2-foreground); font-weight:650;
+  }
+  & .practice-map .filter-btn[data-answered="true"] {
+    border-color:var(--v2-accent); background:var(--ui-soft); color:var(--v2-accent);
+    text-decoration:underline; text-underline-offset:4px;
+  }
+  & .practice-map .filter-btn[aria-current] {background:var(--v2-accent);color:var(--appearance-ink,white);border-color:transparent;}
+  & .passage {
+    max-height:none; background:var(--v2-subtle); color:var(--v2-foreground);
+    border:1px solid var(--v2-border); border-inline-start:3px solid var(--v2-accent);
+    padding:clamp(14px,2vw,22px); font:normal 17px/1.7 Georgia,serif;
+  }
+  & .question-title {font-size:clamp(17px,1.45vw,21px);line-height:1.5;margin:18px 0;letter-spacing:-.02em;}
+  & .option {
+    border-radius:var(--appearance-button-radius,var(--dynamic-radius,12px));
+    padding:12px 14px; min-height:52px; font-size:16px; line-height:1.5;
+    text-align:left; color:var(--v2-foreground); background:var(--v2-surface);
+  }
+  & .option .option-letter {flex-shrink:0;}
+  & .option:hover, & .option[aria-pressed="true"] {border-color:var(--v2-accent); background:var(--ui-soft);}
+  & .option[aria-pressed="true"] {box-shadow:inset 0 0 0 1px var(--v2-accent);}
+  & .option[aria-pressed="true"] .option-letter {background:var(--v2-accent);color:var(--appearance-ink,white);}
+  & .practice-bottom {margin-top:20px;padding-top:16px;border-top:1px solid var(--v2-border);gap:12px;flex-wrap:wrap;}
+  & .practice-bottom .btn, & .btn-link {min-height:44px;}
+  & .btn-link {color:var(--v2-accent);}
+  @media (max-width:560px) {
+    & .practice-map {display:grid;grid-template-columns:repeat(auto-fit,minmax(36px,1fr));}
+    & .practice-map .filter-btn {min-width:0;}
+    & .practice-bottom .question-count {order:-1;flex-basis:100%;text-align:center;}
+    & .practice-bottom .btn {flex:1 1 104px;padding-inline:8px;}
+  }
+}
+.role-layout.role-student[data-page="practice"][data-workspace-theme="dark"] .content .practice-session
+  :is(.practice-map .filter-btn[aria-current],.option[aria-pressed="true"] .option-letter) {
+  color:var(--appearance-ink,#07142a);
+}

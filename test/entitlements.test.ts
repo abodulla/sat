@@ -151,7 +151,10 @@ test("role and scope checks precede commercial access, with revision and input v
 test("concurrent reservations spend at most the allowance across storage instances", async (context) => {
   const { service, another } = await fixture(context);
   await service.saveCatalog(admin, standardPlan);
-  await service.updateAccount(admin, assign());
+  const saved = await service.updateAccount(admin, assign());
+  assert.equal(saved.record.revision, 1);
+  assert.equal(saved.history[0].status, "active");
+  assert.equal(saved.access.activePlan?.planVersion, 1);
   const results = await Promise.allSettled(
     Array.from({ length: 12 }, (_, index) =>
       (index % 2 ? service : another).require(student, "ai.tutoring", {

@@ -307,15 +307,17 @@ export function createEntitlementService(
     };
   }
 
-  async function accountView(id: string) {
-    const target = await lookupAccount(id);
-    if (!target) throw new ApplicationError("Account not found.", 404);
-    const [config, record] = await Promise.all([catalog(), account(id)]);
-    const { access, ...view } = planView(target, config, record, clock());
+  function accountView(
+    target: Actor,
+    config: Catalog,
+    record: AccountRecord,
+    now: number,
+  ) {
+    const { access, ...view } = planView(target, config, record, now);
     const { preferences: _preferences, ...adminAccess } = access;
     return {
       ...view,
-      accountId: id,
+      accountId: target.id,
       access: adminAccess,
       record: {
         revision: record.revision,
@@ -525,7 +527,13 @@ export function createEntitlementService(
     async adminAccount(actor: Actor, targetId: unknown) {
       admin(actor);
       const id = validAccountId(targetId);
-      return accountView(id);
+      const [target, config, record] = await Promise.all([
+        lookupAccount(id),
+        catalog(),
+        account(id),
+      ]);
+      if (!target) throw new ApplicationError("Account not found.", 404);
+      return accountView(target, config, record, clock());
     },
     async updateAccount(actor: Actor, input: Record<string, unknown>) {
       admin(actor);
@@ -538,96 +546,108 @@ export function createEntitlementService(
       );
       const reason = text(input.reason, "a reason", 300);
       const action = input.action;
-      await edit<AccountRecord, void>(accountKey(id), async (record) => {
-        record ??= emptyAccount();
-        if (record.revision !== revision)
-          return conflict("Account access changed. Refresh before saving.");
-        const target = await lookupAccount(id);
-        if (!target) throw new ApplicationError("Account not found.", 404);
-        const now = clock();
-        const at = new Date(now).toISOString();
-        if (action === "assign-plan") {
-          const config = await catalog();
-          const plan = planId(input.planId);
-          const version = Object.hasOwn(config.plans, plan)
-            ? config.plans[plan].versions.at(-1)
-            : undefined;
-          if (!config.plans[plan]?.active || !version)
-            return invalid("Choose an active plan.");
-          if (!version.roles.some((role) => role === target.role))
-            return invalid("The account role is ineligible for this plan.");
-          if (input.planVersion !== version.version)
-            return conflict(
-              "A new plan version is available. Refresh before assigning it.",
-            );
-          const source = input.source;
-          if (source !== "manual" && source !== "promotion")
-            return invalid("Choose a manual or promotional assignment.");
-          const assignment: PlanAssignment = {
-            id: randomUUID(),
-            planId: plan,
-            planVersion: version.version,
-            source,
-            startsAt: at,
-            endsAt: new Date(now + version.durationDays * DAY_MS).toISOString(),
-          };
-          for (const previous of record.assignments) {
-            if (!previous.endedAt && now < Date.parse(previous.endsAt)) {
-              previous.endedAt = at;
-              previous.replacedBy = assignment.id;
+      return edit<AccountRecord, ReturnType<typeof accountView>>(
+        accountKey(id),
+        async (record) => {
+          record ??= emptyAccount();
+          if (record.revision !== revision)
+            return conflict("Account access changed. Refresh before saving.");
+          const [target, config] = await Promise.all([
+            lookupAccount(id),
+            catalog(),
+          ]);
+          if (!target) throw new ApplicationError("Account not found.", 404);
+          const now = clock();
+          const at = new Date(now).toISOString();
+          if (action === "assign-plan") {
+            const plan = planId(input.planId);
+            const version = Object.hasOwn(config.plans, plan)
+              ? config.plans[plan].versions.at(-1)
+              : undefined;
+            if (!config.plans[plan]?.active || !version)
+              return invalid("Choose an active plan.");
+            if (!version.roles.some((role) => role === target.role))
+              return invalid("The account role is ineligible for this plan.");
+            if (input.planVersion !== version.version)
+              return conflict(
+                "A new plan version is available. Refresh before assigning it.",
+              );
+            const source = input.source;
+            if (source !== "manual" && source !== "promotion")
+              return invalid("Choose a manual or promotional assignment.");
+            const assignment: PlanAssignment = {
+              id: randomUUID(),
+              planId: plan,
+              planVersion: version.version,
+              source,
+              startsAt: at,
+              endsAt: new Date(
+                now + version.durationDays * DAY_MS,
+              ).toISOString(),
+            };
+            for (const previous of record.assignments) {
+              if (!previous.endedAt && now < Date.parse(previous.endsAt)) {
+                previous.endedAt = at;
+                previous.replacedBy = assignment.id;
+              }
             }
+            record.assignments.push(assignment);
+            record.audit.push(
+              entry(actor, "assignment.created", assignment.id, reason),
+            );
+          } else if (action === "end-plan") {
+            const previous = record.assignments.find(
+              (item) => item.id === input.assignmentId,
+            );
+            if (
+              !previous ||
+              previous.endedAt ||
+              now >= Date.parse(previous.endsAt)
+            )
+              return invalid("Choose a current assignment.");
+            previous.endedAt = at;
+            record.audit.push(
+              entry(actor, "assignment.ended", previous.id, reason),
+            );
+          } else if (action === "grant-feature") {
+            const feature = input.feature;
+            if (
+              !isFeatureId(feature) ||
+              !FEATURE_ROLES[feature].includes(target.role)
+            )
+              return invalid("Choose a feature available to the account role.");
+            const duration = count(
+              input.durationDays,
+              "the grant duration in days",
+              1,
+              3650,
+            );
+            const grant = {
+              id: randomUUID(),
+              feature,
+              startsAt: at,
+              endsAt: new Date(now + duration * DAY_MS).toISOString(),
+            };
+            record.grants.push(grant);
+            record.audit.push(entry(actor, "grant.created", grant.id, reason));
+          } else if (action === "revoke-grant") {
+            const grant = record.grants.find(
+              (item) => item.id === input.grantId,
+            );
+            if (!grant || grant.revokedAt || now >= Date.parse(grant.endsAt))
+              return invalid("Choose a current grant.");
+            grant.revokedAt = at;
+            record.audit.push(entry(actor, "grant.revoked", grant.id, reason));
+          } else {
+            return invalid("Choose a supported account action.");
           }
-          record.assignments.push(assignment);
-          record.audit.push(
-            entry(actor, "assignment.created", assignment.id, reason),
-          );
-        } else if (action === "end-plan") {
-          const previous = record.assignments.find(
-            (item) => item.id === input.assignmentId,
-          );
-          if (
-            !previous ||
-            previous.endedAt ||
-            now >= Date.parse(previous.endsAt)
-          )
-            return invalid("Choose a current assignment.");
-          previous.endedAt = at;
-          record.audit.push(
-            entry(actor, "assignment.ended", previous.id, reason),
-          );
-        } else if (action === "grant-feature") {
-          const feature = input.feature;
-          if (
-            !isFeatureId(feature) ||
-            !FEATURE_ROLES[feature].includes(target.role)
-          )
-            return invalid("Choose a feature available to the account role.");
-          const duration = count(
-            input.durationDays,
-            "the grant duration in days",
-            1,
-            3650,
-          );
-          const grant = {
-            id: randomUUID(),
-            feature,
-            startsAt: at,
-            endsAt: new Date(now + duration * DAY_MS).toISOString(),
+          record.revision++;
+          return {
+            result: accountView(target, config, record, now),
+            next: record,
           };
-          record.grants.push(grant);
-          record.audit.push(entry(actor, "grant.created", grant.id, reason));
-        } else if (action === "revoke-grant") {
-          const grant = record.grants.find((item) => item.id === input.grantId);
-          if (!grant || grant.revokedAt || now >= Date.parse(grant.endsAt))
-            return invalid("Choose a current grant.");
-          grant.revokedAt = at;
-          record.audit.push(entry(actor, "grant.revoked", grant.id, reason));
-        } else {
-          return invalid("Choose a supported account action.");
-        }
-        record.revision++;
-        return { result: undefined, next: record };
-      });
+        },
+      );
     },
   };
 }

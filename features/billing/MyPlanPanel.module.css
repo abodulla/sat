@@ -5,7 +5,7 @@
   --border: var(--v2-border, var(--line));
   --accent: var(--v2-accent, var(--blue));
   --tint: color-mix(in srgb, var(--accent) 9%, var(--surface));
-  --good: #087c65;
+  --good: #056950;
   --sky: #edf2ff;
   --horizon: #9cbbff;
   --pad: clamp(16px, 2vw, 30px);
@@ -20,9 +20,7 @@
   overflow-wrap: anywhere;
   line-height: 1.5;
 }
-:global([data-workspace-theme="dark"]) .panel,
-:global(.studio-entry) .panel,
-:global(body) > :global(.content) .panel {
+:global([data-workspace-theme="dark"]) .panel {
   --good: #56e1ba;
   --sky: #162449;
   --horizon: #384dac;
@@ -76,6 +74,15 @@
 }
 :global([data-workspace-variant="dynamic"]) .banner::before {
   filter: hue-rotate(-56deg) saturate(0.65);
+}
+:global([data-appearance-effects="plain"]) .banner {
+  background: var(--tint);
+}
+:global([data-appearance-effects="plain"]) .banner::before {
+  display: none;
+}
+:global([data-appearance-effects="plain"]) .banner > div {
+  width: 100%;
 }
 .banner > div {
   width: 54%;

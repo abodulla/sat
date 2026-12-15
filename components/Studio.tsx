@@ -136,14 +136,31 @@ export default function Studio() {
     </div></main>;
   }
   if (canSwitchExperience && session.accountId && eligible && !eligible.ai && !eligible.dynamic && !(controller.page === "exams" && data.activeExam))
-    return <main className="content">
-      <h1>Workspace access</h1>
-      <p>Neither workspace is available on your current plan. Your study history is preserved.</p>
-      {data.activeExam && <button className="btn primary" onClick={() => controller.navigate("exams")}>Resume current exam</button>}
-      <MyPlanPanel accountId={session.accountId} />
-      <button className="btn secondary" onClick={() => void studentAppearance.load()}>Refresh access</button>
-      <button className="btn secondary" onClick={() => void controller.logout()}>Sign out</button>
-    </main>;
+    return (
+      <div className="role-layout" data-workspace-theme={theme}>
+        <main className="workspace-access">
+          <header>
+            <HybridBrand />
+            <button className="btn ghost" onClick={() => void controller.logout()}>Sign out</button>
+          </header>
+          <div className="workspace-access__notice">
+            <div>
+              <h1>Workspace access</h1>
+              <p>Your current plan doesn’t include either workspace. Your study history is saved.</p>
+            </div>
+            <div className="workspace-access__actions">
+              {data.activeExam && <button className="btn primary" onClick={() => controller.navigate("exams")}>Resume current exam</button>}
+              <button className="btn ghost" disabled={studentAppearance.busy} onClick={() => void studentAppearance.load()}>
+                {studentAppearance.busy ? "Checking access…" : "Refresh access"}
+              </button>
+              <a href="/help#contact-support">Contact support</a>
+            </div>
+          </div>
+          {studentAppearance.error && <p role="alert">{studentAppearance.error}</p>}
+          <MyPlanPanel key={session.accountId} accountId={session.accountId} />
+        </main>
+      </div>
+    );
 
   return (
     <WorkspaceEligibility.Provider value={eligible ?? {ai:true, dynamic:true}}>

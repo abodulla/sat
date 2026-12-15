@@ -412,3 +412,34 @@
     & .hybrid-student-dashboard .hybrid-student-hero__ring small {font-size: 10px;}
   }
 }
+
+/* This view is available even when neither workspace can be opened. */
+.role-layout[data-workspace-theme] .workspace-access {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px clamp(14px, 3vw, 36px) 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 36px);
+
+  & > header, & .workspace-access__notice, & .workspace-access__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  & > header {
+    border-bottom: 1px solid var(--v2-border);
+    padding-bottom: 20px;
+  }
+  & h1 {font-size: clamp(25px, 3vw, 34px); margin: 0 0 6px; letter-spacing: -.03em;}
+  & p {margin: 0; color: var(--v2-muted); line-height: 1.5;}
+  & .workspace-access__actions {justify-content: flex-start;}
+  & a {font-size: 14px; color: var(--v2-accent); font-weight: 600;}
+  & .btn {font-size: 14px; min-height: 42px;}
+  & :focus-visible {outline: 2px solid var(--studio-focus); outline-offset: 2px;}
+}
+@media (max-width: 430px) {
+  .workspace-access .hybrid-brand__wordmark small {display: none;}
+}

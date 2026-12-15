@@ -160,15 +160,15 @@ export function ScoreChart({
         ))}
         {draw(
           tests.map((t) => sumScore(t)),
-          "#b8ff88",
+          "var(--appearance-chart-total, #b8ff88)",
         )}
         {draw(
           tests.map((t) => t.rw),
-          "#a599ff",
+          "var(--appearance-chart-rw, #a599ff)",
         )}
         {draw(
           tests.map((t) => t.math),
-          "#75baff",
+          "var(--appearance-chart-math, #75baff)",
         )}
         {tests.map((t, i) => (
           <text

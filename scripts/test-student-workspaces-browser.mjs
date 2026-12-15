@@ -100,6 +100,14 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
       }));
       const fits = dimensions.document <= dimensions.viewport + 2 &&
         dimensions.content <= dimensions.main + 2;
+      if (id === "dashboard" && variant === "ai" && device === "tablet") {
+        const title = await root.locator(".student-topbar-page h1").evaluate(element => {
+          const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight);
+          return { height: element.clientHeight, lineHeight, width: element.clientWidth, content: element.scrollWidth };
+        });
+        assert.ok(title.height <= title.lineHeight + 1 && title.content <= title.width + 1,
+          `The AI dashboard title fits on one line on tablet in ${theme}: ${JSON.stringify(title)}`);
+      }
       if (id === "dashboard" && variant === "dynamic" && viewport.width <= 1060) {
         const cards = await main.locator(".hybrid-student-dashboard > :is(.hybrid-student-hero, .student-score-card, .hybrid-student-top-panels, .student-quick-actions)")
           .evaluateAll(nodes => nodes.map(node => {
@@ -380,6 +388,87 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
         }
       }
     }
+
+    checkpoint = { page: "appearance and plan access" };
+    await page.setViewportSize(viewports.mobile);
+    await openPage("settings", null);
+    const appearance = main.getByRole("region", { name: "Workspace appearance", exact: true });
+    const preview = appearance.locator(".appearance-preview");
+    const save = appearance.getByRole("button", { name: "Save appearance", exact: true });
+    await appearance.getByRole("combobox", { name: "Accent theme", exact: true }).selectOption("custom");
+    await appearance.getByLabel("Custom accent color", { exact: true }).fill("#bf4323");
+    await appearance.getByRole("combobox", { name: "Animation intensity", exact: true }).selectOption("off");
+    await appearance.getByRole("combobox", { name: "Animation speed", exact: true }).selectOption("quick");
+    await appearance.getByRole("combobox", { name: "Card corners", exact: true }).selectOption("rounded");
+    await appearance.getByRole("combobox", { name: "Button shape", exact: true }).selectOption("pill");
+    await appearance.getByRole("combobox", { name: "Corner radius", exact: true }).selectOption("12");
+    await appearance.getByRole("combobox", { name: "Card shadows", exact: true }).selectOption("off");
+    await appearance.getByRole("combobox", { name: "Visual effects", exact: true }).selectOption("plain");
+    await appearance.getByRole("combobox", { name: "Dashboard layout", exact: true }).selectOption("progress");
+    await appearance.getByRole("combobox", { name: "Sidebar layout", exact: true }).selectOption("compact");
+    await appearance.getByRole("combobox", { name: "Chart colors", exact: true }).selectOption("high-contrast");
+    await appearance.getByRole("combobox", { name: "Score chart", exact: true }).selectOption("points");
+    assert.equal(await preview.getAttribute("data-appearance-accent"), "custom");
+    const previewButton = preview.locator(".appearance-preview__button");
+    assert.equal(await previewButton.evaluate(node => getComputedStyle(node).borderRadius), "999px");
+    assert.ok(await contrastAgainst(previewButton, previewButton) >= 4.5);
+    const previewCard = preview.locator(".appearance-preview__card").first();
+    const previewStyle = await previewCard.evaluate(node => {
+      const style = getComputedStyle(node);
+      return [style.borderRadius, style.boxShadow, style.backgroundImage, style.animationName];
+    });
+    assert.deepEqual(previewStyle, ["12px", "none", "none", "none"]);
+    assert.equal(await root.getAttribute("data-appearance-accent"), null, "Preview is local until saved.");
+    await save.click();
+    await appearance.getByText("Appearance saved to your account.", { exact: true }).waitFor();
+    await page.locator(rootSelector("data-appearance-accent", "custom")).waitFor();
+    const settingsFit = await main.evaluate(node => node.scrollWidth <= node.clientWidth + 2);
+    assert.equal(settingsFit, true, "Appearance controls fit mobile.");
+    if (artifactDir) {
+      await appearance.screenshot({ path: join(artifactDir, "phase3-personalization-mobile.png"), animations: "disabled" });
+    }
+    await reopen(async freshPage => {
+      await freshPage.goto("/?view=settings", { waitUntil: "domcontentloaded" });
+      const settings = freshPage.getByRole("region", { name: "Workspace appearance", exact: true });
+      await settings.getByLabel("Custom accent color", { exact: true }).waitFor();
+      assert.equal(await settings.getByLabel("Custom accent color", { exact: true }).inputValue(), "#bf4323");
+      assert.equal(await settings.getByRole("combobox", { name: "Animation intensity", exact: true }).inputValue(), "off");
+      assert.equal(await settings.getByRole("combobox", { name: "Chart colors", exact: true }).inputValue(), "high-contrast");
+      assert.equal(await settings.getByRole("combobox", { name: "Animation speed", exact: true }).inputValue(), "quick");
+      assert.equal(await settings.getByRole("combobox", { name: "Sidebar layout", exact: true }).inputValue(), "compact");
+    });
+    await openPage("dashboard", null);
+    await main.locator('[data-dashboard-layout="progress"]').waitFor();
+    await openPage("agent", null);
+    const premium = main.getByRole("complementary", { name: "Interactive AI lessons plan access", exact: true });
+    for (const variant of ["dynamic", "ai"]) {
+      await switchStudentWorkspace(page, variant);
+      await premium.getByRole("button", { name: "View plans & billing", exact: true }).waitFor();
+      assert.equal(await root.getAttribute("data-appearance-accent"), "custom");
+      if (variant === "dynamic") {
+        await page.setViewportSize(viewports.tablet);
+        const sidebar = page.locator("#workspace-navigation");
+        assert.ok(await sidebar.evaluate(element => element.clientWidth < 224), "Compact Dynamic sidebar uses less horizontal space.");
+        await verifyDynamicTabSpacing(sidebar.getByRole("tablist", { name: "Student areas" }));
+        await page.setViewportSize(viewports.mobile);
+      }
+      assert.deepEqual(await page.evaluate(async () => {
+        const access = await fetch("/api/account/study-access", { cache: "no-store" });
+        const coaching = await fetch("/api/agent/lesson", {
+          method: "POST", headers: { "Content-Type": "application/json", "X-SAT-Request": "1" },
+          body: JSON.stringify({ action: "start", category: "Algebra" }),
+        });
+        return [(await access.json()).features.coach, coaching.status];
+      }), [0, 403], "Switching designs cannot unlock a paid AI lesson.");
+    }
+    await premium.getByRole("button", { name: "View plans & billing", exact: true }).click();
+    await page.waitForURL(url => url.searchParams.get("view") === "billing");
+    await openPage("settings", null);
+    await appearance.getByRole("button", { name: "Reset to defaults", exact: true }).click();
+    assert.equal(await preview.getAttribute("data-appearance-accent"), null);
+    await save.click();
+    await appearance.getByText("Appearance saved to your account.", { exact: true }).waitFor();
+    assert.equal(await root.getAttribute("data-appearance-accent"), null);
 
     const layoutIssues = results.filter(result => !result.fits)
       .map(result => ({

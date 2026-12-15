@@ -1,6 +1,9 @@
 import { NextRequest } from "next/server";
 import { requestAddress } from "@/lib/server/request-address";
 import { createTutorReply } from "@/lib/server/tutor";
+import { tutorChatProvider } from "@/lib/domain/ai-provider";
+import { ApplicationError } from "@/lib/server/errors";
+import { authorizeStudyFeature } from "@/lib/server/student-entitlements";
 import {
   normalizeTutorInput,
   findSavedTutorReview,
@@ -10,7 +13,7 @@ import {
   type TutorQuestion,
 } from "@/lib/server/tutor-guidance";
 import { questions } from "@/lib/questions";
-import { fail, json, body, sameOrigin } from "@/lib/http";
+import { accountContextConflict, fail, json, body, sameOrigin } from "@/lib/http";
 import {
   cloudEnabled,
   loggedInAccount,
@@ -36,11 +39,15 @@ export async function POST(req: NextRequest) {
   }
   try {
     const user = await loggedInAccount();
+    if (user) {
+      const conflict = accountContextConflict(req, user.id);
+      if (conflict) return conflict;
+    }
     const learner = user && canUseStudyAgent(user.role) ? user : null;
     const ip = requestAddress(req);
     const key = hashToken(user?.id ?? ip);
     const limited = cloudEnabled
-      ? await rateLimited(`tutor:${key}`, 30, 3600)
+      ? await rateLimited(`tutor:${key}`, learner ? 120 : 30, 3600)
       : localLimiter.consume(key);
     if (limited)
       return fail("Tutor limit reached for now. Please try again later.", 429);
@@ -77,6 +84,19 @@ export async function POST(req: NextRequest) {
         reason: "learner-account-required",
         message: guidedTutorReply(input, question),
       });
+    if (tutorChatProvider(process.env)) {
+      try {
+        const access = await authorizeStudyFeature(learner, "tutor");
+        await access.consume();
+      } catch (error) {
+        if (!(error instanceof ApplicationError) || ![403, 429].includes(error.status)) throw error;
+        return json({
+          mode: "guided",
+          reason: error.status === 403 ? "plan-required" : "plan-limit",
+          message: guidedTutorReply(input, question, savedReview),
+        });
+      }
+    }
     return json(await createTutorReply(input, question, savedReview));
   } catch {
     return fail(

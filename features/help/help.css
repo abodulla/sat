@@ -104,3 +104,10 @@
   outline: 2px solid var(--help-accent);
   outline-offset: 3px;
 }
+
+.help-center__search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+}

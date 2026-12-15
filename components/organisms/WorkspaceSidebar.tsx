@@ -227,13 +227,6 @@ export function WorkspaceSidebar({
         })}
       </nav>
       <div className="sidebar-bottom">
-        {accountRole === "student" && (
-          <button type="button" className="student-sidebar-goal-card" onClick={() => openDestination("plan")}>
-            <span className="student-sidebar-goal-card__title"><Target size={24} aria-hidden="true" /> <strong>Reach Your<br />Target Score</strong></span>
-            <small>Personalized practice, clear progress, real results.</small>
-            <span className="student-sidebar-goal-card__link">Open study plan <ChevronRight size={15} aria-hidden="true" /></span>
-          </button>
-        )}
         <button
           type="button"
           className={`nav-btn workspace-help-link ${page === "help" ? "active" : ""}`}

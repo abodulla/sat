@@ -119,3 +119,18 @@
     width: 100%;
   }
 }
+
+.study-feature-lock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-block: 12px;
+  padding: 14px;
+  border: 1px solid var(--v2-border, #405470);
+  border-radius: 10px;
+  background: var(--v2-subtle, #1b2940);
+  color: var(--v2-foreground, #f4f6fc);
+}
+.study-feature-lock > div { min-width: 0; flex: 1 1 160px; }
+.study-feature-lock p { margin: 4px 0 0; }

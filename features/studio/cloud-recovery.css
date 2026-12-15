@@ -46,3 +46,24 @@
  .cloud-backups__confirm input{max-width:none}
  .cloud-backups__confirm .btn{width:100%;justify-content:center}
 }
+
+.student-recovery-settings summary { cursor: pointer; font-weight: 750; }
+.student-recovery-settings[open] summary { margin-bottom: 12px; }
+.student-recovery-settings__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.student-recovery-settings__actions .btn { white-space: normal; text-align: start; }
+.student-recovery-settings .field input[type="file"] { width: 100%; min-width: 0; }
+.role-layout.role-student[data-workspace-theme="light"] .cloud-backups__preview {
+  background: var(--v2-surface);
+  border-color: var(--v2-border);
+}
+.role-layout.role-student[data-workspace-theme="light"] .cloud-backups__compare-item {
+  background: var(--v2-subtle);
+  border-color: var(--v2-border);
+}
+.role-layout.role-student[data-workspace-theme="light"] .cloud-backups__preview :is(h4, label, .cloud-backups__compare-item strong, .cloud-backups__compare-item b) { color: var(--v2-foreground); }
+.role-layout.role-student[data-workspace-theme="light"] .cloud-backups__compare-item span { color: var(--v2-muted); }
+.role-layout.role-student[data-workspace-theme="light"] .cloud-backups__warning {
+  color: #633500;
+  background: #fff1df;
+  border-color: #d8a879;
+}

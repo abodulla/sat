@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import {
   cloudEnabled, getWorkspace, hashToken, loggedInAccount,
-  rateLimited,
 } from "@/lib/cloud";
 import {
   kvGet, kvSet, kvCompareAndSet,
@@ -18,6 +17,8 @@ import { recentPracticeExclusions } from "@/lib/domain/agent-practice";
 import { studyAgentProvider } from "@/lib/server/study-agent";
 import { coachNarration } from "@/lib/server/agent-lesson";
 import { saveUserCoachFollowup } from "@/lib/server/agent-followup";
+import { ApplicationError } from "@/lib/server/errors";
+import { authorizeStudyFeature } from "@/lib/server/student-entitlements";
 import { canUseStudyAgent } from "@/lib/roles";
 import { logServiceWarning } from "@/lib/server/service-monitoring";
 
@@ -34,16 +35,17 @@ export async function POST(req:NextRequest) {
   const user=await loggedInAccount();
   if(!user)return fail("Sign in to start a private AI teaching session.",401);
   if(!canUseStudyAgent(user.role))return fail("Student or instructor workspace required.",403);
-  if(!cloudEnabled||!studyAgentProvider())
-    return fail("Interactive AI teaching requires cloud storage and a connected AI model.",503);
-
+  const conflict = accountContextConflict(req, user.id);
+  if (conflict) return conflict;
   try {
+    const access = await authorizeStudyFeature(user, "coach");
+    if (!cloudEnabled || !studyAgentProvider())
+      return fail("Interactive AI teaching requires cloud storage and a connected AI model.", 503);
     const input=await body(req,2000);
     const action=input.action;
     if(action!=="start"&&action!=="answer")
       return fail("Invalid teaching action.",400);
-    const limited=await rateLimited("coach:"+hashToken(user.id),24,3600);
-    if(limited)return fail("AI teaching session request limit reached for this hour.",429);
+    await access.consume();
 
     if(action==="start") {
       const category=validateCoachCategory(input.category);
@@ -118,6 +120,7 @@ export async function POST(req:NextRequest) {
       note:"Coaching checks do not change SAT scores or verified mastery progress.",
     });
   }catch(e){
+    if (e instanceof ApplicationError) return fail(e.message, e.status);
     if(e instanceof Error &&
       /^(Choose an available|Invalid coaching|Invalid teaching|Not enough fresh|No original coaching|This coaching session|This question|Choose one of|No new original|Request too large)/.test(e.message))
       return fail(e.message,400);

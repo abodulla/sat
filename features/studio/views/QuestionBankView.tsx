@@ -163,7 +163,7 @@ export function QuestionBankView({
       <header className="bank-library__header">
         <div>
           <h2 ref={locationHeading} tabIndex={-1}>{categoryFilter ?? section?.title ?? "Question Bank"}</h2>
-          <p>{categoryFilter ? "Explore questions and review their solutions." : section ? "Choose a topic to explore its questions." : "Explore SAT questions by subject and skill."}</p>
+          <p>{categoryFilter ? (searchQuery.trim() ? "Practice keeps your subject, topic, skill and difficulty selections. The search applies here." : "Explore questions and review their solutions.") : section ? "Choose a topic to explore its questions." : "Explore SAT questions by subject and skill."}</p>
         </div>
         <div className="bank-library__header-actions">
           {!categoryFilter && <button type="button" className="btn secondary bank-library__saved-link" onClick={() => onNavigate("bookmarks")}><Bookmark size={16} aria-hidden="true"/> Saved Questions</button>}

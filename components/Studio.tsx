@@ -10,6 +10,10 @@ import { PublicLandingPage } from "@/components/templates/PublicLandingPage";
 import { DynamicWorkspaceSidebar, DynamicWorkspaceTopbar } from "@/features/dynamic/DynamicWorkspaceShell";
 import { WorkspaceExperienceDialog } from "@/features/studio/WorkspaceExperienceDialog";
 import "@/features/dynamic/dynamic-active-exam.css";
+import "@/features/studio/appearance/appearance.css";
+import { AppearanceSettings } from "@/features/studio/appearance/AppearanceSettings";
+import { appearancePresentation } from "@/features/studio/appearance/presentation";
+import { useStudentAppearance } from "@/features/studio/appearance/useStudentAppearance";
 import { useEffect, useRef, useState } from "react";
 import { useWorkspaceTheme } from "@/features/dashboard/hooks/useWorkspaceTheme";
 
@@ -29,6 +33,14 @@ export default function Studio() {
   const Sidebar = dynamic ? DynamicWorkspaceSidebar : WorkspaceSidebar;
   const Topbar = dynamic ? DynamicWorkspaceTopbar : WorkspaceTopbar;
   const openExperienceDialog = () => setExperienceDialogOpen(true);
+  const studentAppearance = useStudentAppearance(canSwitchExperience ? controller.accountId : null);
+  const sidebarPreference = studentAppearance.appearance.sidebar;
+  const workspacePresentation = canSwitchExperience
+    ? appearancePresentation(studentAppearance.appearance, theme) : undefined;
+
+  useEffect(() => {
+    setSidebarExpanded(sidebarPreference !== "collapsed");
+  }, [controller.accountId, sidebarPreference]);
 
   useEffect(() => {
     if (!canSwitchExperience) setExperienceDialogOpen(false);
@@ -115,8 +127,9 @@ export default function Studio() {
         <PlatinumPageLoader message="Signing out…" />
       )}
       <div
+        {...workspacePresentation}
         inert={controller.logoutBusy}
-        style={controller.logoutBusy ? { display: "none" } : undefined}
+        style={controller.logoutBusy ? { ...workspacePresentation?.style, display: "none" } : workspacePresentation?.style}
         className={`layout role-layout role-${accountRole ?? "student"} ${sidebarExpanded ? "navigation-expanded" : "navigation-collapsed"}`}
         data-page={controller.page}
         data-workspace-theme={theme}
@@ -150,6 +163,10 @@ export default function Studio() {
             onSwitchWorkspace={openExperienceDialog}
           />
           <WorkspacePageContent key={controller.accountId ?? accountRole} controller={controller} data={data} dynamic={dynamic}
+            dashboardLayout={studentAppearance.appearance.dashboard}
+            appearanceSettings={canSwitchExperience ? (
+              <AppearanceSettings settings={studentAppearance} theme={theme} experience={controller.workspaceExperience} />
+            ) : undefined}
             onSignIn={() => { setAuthPageOpen(true); void controller.logout(); }} />
           <footer className="footer-small workspace-footer">
             SAT Studio is an independent SAT preparation platform, not

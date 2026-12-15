@@ -18,7 +18,7 @@ export type TutorQuestion = {
 export type TutorReply = {
   mode: "ai" | "guided";
   message: string;
-  reason?: "not-configured" | "provider-unavailable" | "learner-account-required";
+  reason?: "not-configured" | "provider-unavailable" | "learner-account-required" | "plan-required" | "plan-limit";
 };
 
 /** Only conversational user/assistant turns are accepted; server instructions stay server-owned. */

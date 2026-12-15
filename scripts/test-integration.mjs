@@ -336,7 +336,7 @@ const cookieJars = new Map();
 async function request(
   path,
   { method = "GET", body, user = "guest", status = 200, ip,
-    requestOrigin = base, skipWorkspaceRevision = false, expectedAccountId, verifyRequest = true } = {},
+    requestOrigin = base, skipWorkspaceRevision = false, expectedAccountId, verifyRequest = true, fetchSite } = {},
 ) {
   // Existing fixtures previously used unversioned workspace writes. Mirror
   // the current production browser adapter by reading a fresh revision first,
@@ -353,6 +353,7 @@ async function request(
     headers: {
       "content-type": "application/json",
       ...(verifyRequest ? { "x-sat-request": "1" } : {}),
+      ...(fetchSite ? { "sec-fetch-site": fetchSite } : {}),
       origin: requestOrigin,
       cookie: cookieJars.get(user) ?? "",
       ...(ip ? { "x-real-ip": ip } : {}),

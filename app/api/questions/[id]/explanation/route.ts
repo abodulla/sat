@@ -7,7 +7,7 @@ import { fail, json } from "@/lib/http";
 import { activeQuestions } from "@/lib/questions";
 
 export async function GET(
-  _req: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
@@ -18,6 +18,7 @@ export async function GET(
     const question = activeQuestions.find((item) => item.id === id);
     if (!question)
       return fail("This question is no longer in the active bank.", 404);
+    verifyMeteredRead(request);
     await requireFeature(user, "questions.bank", true);
     return json({
       correct: question.correct,

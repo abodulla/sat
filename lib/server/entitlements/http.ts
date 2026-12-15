@@ -107,3 +107,14 @@ export async function requireFeature(
     );
   }
 }
+
+/** Browser GETs can carry a session on a cross-origin navigation. */
+export function verifyMeteredRead(request: Request) {
+  const site = request.headers.get("sec-fetch-site");
+  if (site === "cross-site" || site === "same-site")
+    throw new EntitlementFailure(
+      "scope_forbidden",
+      "Open your SAT Studio workspace before using this feature.",
+      403,
+    );
+}

@@ -74,7 +74,10 @@ export async function verifyCommercialBrowser({
       height: 844,
     });
     const mine = learner.getByRole("region", { name: "My Plan" });
-    await mine.getByText("Browser entitlement pass", { exact: true }).waitFor();
+    await mine
+      .locator("strong")
+      .filter({ hasText: /^Browser entitlement pass$/ })
+      .waitFor();
     await mine
       .getByText("Current benefits and remaining usage", { exact: true })
       .click();

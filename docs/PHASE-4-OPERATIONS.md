@@ -24,7 +24,7 @@ Open an account using its exact email or account ID. Assign an active role-eligi
 | Instructor feedback analytics and student feature summaries | `analytics.advanced`, `mastery.recovery`, `study.vocabulary` | No usage meter |
 | Detailed reporting | `reports.detailed` | Gradebook, family progress or center activity export |
 
-The authenticated role is evaluated first. For scoped services the existing classroom, account or consent rules continue to authorize the specific resource. A platform suspension takes precedence over the account grant and plan. Metered requests use conditional writes to reserve a slot before serving the requested operation or calling an external provider. Provider attempts and export work can consume an allowance even if the response fails. Existing abuse limits remain independent. Bookmarked, saved and already graded records remain readable through their normal historical views. Existing exam attempts remain resumable after a plan expires.
+The authenticated role is evaluated first. For scoped services the existing classroom, account or consent rules continue to authorize the specific resource. A platform suspension takes precedence over the account grant and plan. Metered requests use conditional writes to reserve a slot before serving the requested operation or calling an external provider. Provider attempts and export work can consume an allowance even if the response fails. Existing abuse limits remain independent. Metered reads reject cross-origin browser navigations before consuming allowance. Bookmarked, saved and already graded records remain readable through their normal historical views. Existing exam attempts remain resumable after a plan expires.
 
 ## HTTP endpoints
 

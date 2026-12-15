@@ -75,6 +75,7 @@ export async function testCommercialIntegration({
       "workspace.dynamic": { enabled: false },
       "questions.bank": { enabled: false },
       "study.vocabulary": { enabled: false },
+      "study.adaptive": { enabled: true, limit: { count: 2, window: "day" } },
       "exams.full": { enabled: false },
       "ai.tutoring": {
         enabled: true,
@@ -159,6 +160,27 @@ export async function testCommercialIntegration({
     status: 403,
     body: { action: "start", format: "sat-adaptive" },
   });
+
+  const externalRead = await request("/api/agent/path", {
+    ...authenticated,
+    fetchSite: "cross-site",
+    status: 403,
+  });
+  assert.equal(externalRead.code, "scope_forbidden");
+  assert.equal(
+    (await request(snapshot, authenticated)).features["study.adaptive"].usage
+      .remaining,
+    2,
+  );
+  await request("/api/agent/path", {
+    ...authenticated,
+    fetchSite: "same-origin",
+  });
+  assert.equal(
+    (await request(snapshot, authenticated)).features["study.adaptive"].usage
+      .remaining,
+    1,
+  );
 
   const preferences = snapshot + "/preferences";
   assert.equal(

@@ -443,3 +443,23 @@
 @media (max-width: 430px) {
   .workspace-access .hybrid-brand__wordmark small {display: none;}
 }
+
+.practice-builder__quick {display: none;}
+@media (max-width: 1140px) {
+  .role-layout.role-student .practice-builder__quick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--v2-border);
+    border-radius: var(--appearance-card-radius, var(--dynamic-radius, 14px));
+    background: var(--v2-surface);
+  }
+  .practice-builder__quick > span {display: grid; gap: 4px;}
+  .practice-builder__quick small {color: var(--v2-muted); font-size: 13px;}
+}
+@media (max-width: 540px) {
+  .practice-builder__quick .btn {width: 100%;}
+}

@@ -31,6 +31,11 @@ import {
   dashboardJson,
   useDashboardResource,
 } from "@/features/dashboard/hooks/useDashboardResource";
+import { useStudyPlanAccess } from "@/features/academy/StudyFeatureAccess";
+import {
+  studentFeatureNames,
+  studentFeatures,
+} from "@/lib/domain/student-entitlements";
 import styles from "./MyPlanPanel.module.css";
 
 type PlanView = {
@@ -164,6 +169,50 @@ function Benefits({
         })}
       </div>
     </>
+  );
+}
+
+function HourlyLimits({
+  access,
+  error,
+  retry,
+}: ReturnType<typeof useStudyPlanAccess>) {
+  return (
+    <section className={styles.hourly} aria-label="Hourly AI limits">
+      <h4>
+        <Clock3 size={16} aria-hidden />
+        Hourly AI limits
+      </h4>
+      {error ? (
+        <p role="alert">
+          {error}{" "}
+          <button type="button" className={styles.refresh} onClick={retry}>
+            Retry limits
+          </button>
+        </p>
+      ) : access ? (
+        <dl>
+          {studentFeatures.map((feature) => {
+            const limit = access.features[feature];
+            const exhausted = access.usage?.[feature]?.remaining === 0;
+            return (
+              <div key={feature}>
+                <dt>{studentFeatureNames[feature]}</dt>
+                <dd>
+                  {limit > 0
+                    ? limit + (limit === 1 ? " request" : " requests")
+                    : exhausted
+                      ? "Limit reached"
+                      : "Unavailable"}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      ) : (
+        <p role="status">Checking AI limits…</p>
+      )}
+    </section>
   );
 }
 
@@ -301,6 +350,8 @@ export function MyPlanPanel({ accountId }: { accountId: string }) {
     [accountId],
   );
   const { data, error, loading, refresh } = useDashboardResource(load);
+  const student = data?.access.role === "student";
+  const hourly = useStudyPlanAccess(student ? accountId : null);
   const [tab, setTab] = useState(0);
   const id = useId();
   const active = data?.history.find((item) => item.status === "active");
@@ -390,7 +441,10 @@ export function MyPlanPanel({ accountId }: { accountId: string }) {
           type="button"
           className={styles.refresh}
           disabled={loading}
-          onClick={refresh}
+          onClick={() => {
+            refresh();
+            if (student) hourly.retry();
+          }}
           aria-label="Refresh plan"
           title="Refresh plan"
         >
@@ -419,7 +473,10 @@ export function MyPlanPanel({ accountId }: { accountId: string }) {
             hidden={index !== tab}
           >
             {index === 0 ? (
-              <Benefits access={data.access} eligible={eligible} />
+              <>
+                <Benefits access={data.access} eligible={eligible} />
+                {student && <HourlyLimits {...hourly} />}
+              </>
             ) : index === 1 ? (
               <ComparePlans plans={data.plans} eligible={eligible} />
             ) : (

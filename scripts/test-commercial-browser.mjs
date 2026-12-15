@@ -124,6 +124,10 @@ export async function verifyCommercialBrowser({
       name: "AI tutoring remaining",
     });
     assert.equal(await allowance.getAttribute("value"), "3");
+    const hourly = mine.getByRole("region", { name: "Hourly AI limits" });
+    await hourly.getByText("Live AI Tutor", { exact: true }).waitFor();
+    await hourly.getByText("AI Study Agent", { exact: true }).waitFor();
+    await hourly.getByText("Interactive AI lessons", { exact: true }).waitFor();
     if (process.env.SAT_TEST_ARTIFACT_DIR) {
       await learner.screenshot({
         path: join(

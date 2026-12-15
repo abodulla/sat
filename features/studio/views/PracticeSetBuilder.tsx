@@ -54,6 +54,17 @@ export function PracticeSetBuilder({
         onClick={()=>setPractice(p=>({...p,freshOnly:false}))}>Use all eligible questions</button>
     </div>}
 
+    <div className="practice-builder__quick">
+      <span>
+        <strong>{subject.title}</strong>
+        <small>{practice.category === "all" ? "All topics" : practice.category} · {skillLabel}</small>
+        <small>{difficultyLabel} · {timerLabel}</small>
+      </span>
+      <button type="button" className="btn primary" onClick={beginPractice} disabled={practiceBusy}>
+        <Play size={15} aria-hidden />
+        {practiceBusy ? "Preparing…" : "Start " + practice.count + " questions"}
+      </button>
+    </div>
     <div className="practice-builder__layout">
       <div className="practice-builder__main">
         <section className="card practice-builder__card" aria-labelledby="practice-focus-title">

@@ -159,7 +159,7 @@ export function CalendarPanel(props: CalendarProps) {
     <section className="analytics-metrics" aria-label={view + " activity summary"}>
       {[
         { label: "Scheduled tasks", value: periodTasks.length, detail: "In this " + view, Icon: CalendarDays, tone: "violet" },
-        { label: "Tasks completed", value: periodDone + "/" + periodTasks.length, detail: "In this " + view, Icon: CheckCircle2, tone: "teal" },
+        { label: "Tasks completed", value: periodTasks.length ? periodDone + "/" + periodTasks.length : 0, detail: "In this " + view, Icon: CheckCircle2, tone: "teal" },
         { label: "Practice time", value: duration(periodPractice), detail: "Logged in this " + view, Icon: Clock3, tone: "teal" },
         { label: "Classroom commitments", value: mode !== "cloud" ? "—" : coursework.loading || coursework.error ? "—" : periodCommitments, detail: mode !== "cloud" ? "Sign in to view" : coursework.loading ? "Loading commitments" : coursework.error ? "Coursework incomplete" : "In this " + view, Icon: ListChecks, tone: "amber" },
       ].map(({ label, value, detail, Icon, tone }) => <article key={label} className="card analytics-metric" data-tone={tone}>
@@ -225,7 +225,7 @@ export function CalendarPanel(props: CalendarProps) {
         </header>
         {preferences.targetDate === selectedDate && <div className={styles.examNotice}><Target size={18} aria-hidden="true" /> Target SAT exam date</div>}
         <div className={styles.daySummary}>
-          <div><small>Tasks completed</small><strong>{done}/{selectedTasks.length}</strong></div>
+          <div><small>Tasks completed</small><strong>{selectedTasks.length ? done + "/" + selectedTasks.length : 0}</strong></div>
           <div><small>Remaining planned time</small><strong>{duration(scheduledMinutes)}</strong></div>
           <div><small>Practice logged</small><strong>{duration(selectedPractice)}</strong></div>
           <div><small>Available time</small><strong>{duration(availableMinutes)}</strong></div>

@@ -93,6 +93,7 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
       <button type="button" aria-pressed={view==="mastery"} onClick={()=>setView("mastery")}><TrendingUp size={18} aria-hidden="true"/> Mastery &amp; recovery</button>
     </div>
     {view==="review"?<section className="mastery-workspace__review" aria-label="Completed mistake review">
+      {wrong.length > 0 && <>
       <details className="card mastery-workspace__filters" open>
         <summary>Filter mistakes <ChevronDown size={17} aria-hidden="true"/></summary>
         <div className="mastery-workspace__filter-grid">
@@ -123,10 +124,11 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
         </div>
       </details>
       <div className="mastery-workspace__review-toolbar">
-        <div><strong role="status" aria-live="polite">{filtered.length?`Showing ${currentPage}–${currentPage} of ${filtered.length} mistakes`:"No matching mistakes"}</strong>
+        <div><strong role="status" aria-live="polite">{filtered.length?`Mistake ${currentPage} of ${filtered.length}`:"No matching mistakes"}</strong>
           <span>{summary.examMistakes} SAT exam · {summary.practiceMistakes} practice</span></div>
         {hasFilters&&<button type="button" className="btn ghost small" onClick={clearFilters}><RotateCcw size={15} aria-hidden="true"/> Clear filters</button>}
       </div>
+      </>}
       {entry&&review?<div className="mastery-workspace__review-layout">
         <article key={itemKey} className="card mastery-question" aria-labelledby="mastery-question-heading">
           <header className="mastery-question__header">

@@ -75,6 +75,7 @@ export function StudentDashboard({
     { label: "Reading & Writing", value: sectionAccuracy(RW_CATEGORIES), Icon: BookOpen },
     { label: "Math", value: sectionAccuracy(MATH_CATEGORIES), Icon: Calculator },
   ];
+  const focusMistakes = weakest ? totals?.[weakest]?.wrong : null;
   const needsBaseline = !examHistoryLoading && !examHistoryError &&
     !data.practices.length && !data.tests.length && !data.mockExams?.length;
 
@@ -132,7 +133,7 @@ export function StudentDashboard({
         <p>{needsBaseline
           ? `Start with ${DIAGNOSTIC_QUESTION_COUNT} Reading & Writing and Math questions. Your results will help you choose what to practice first.`
           : weakest
-          ? `${weakest} — revisit the concept, then check your understanding with new questions.`
+          ? `${weakest} has the most recorded mistakes${focusMistakes ? " (" + focusMistakes + ")" : ""}. Try a focused practice set, then review your answers.`
           : "Complete a practice set to see which skills may need more attention."}</p>
         <div className="hybrid-student-hero__actions">
           {needsBaseline ? <>
@@ -214,7 +215,7 @@ export function StudentDashboard({
         </div>
       </DashboardPanel>
     </div>,
-    activity: <div className="dash-stats hybrid-metric-row">
+    activity: needsBaseline && !activeDays && !pendingTasks ? null : <div className="dash-stats hybrid-metric-row">
       <DashboardStat tone="blue" icon={<TrendingUp size={20}/>}
         label="Active days" value={activeDays}
         detail="Days with recorded study activity"/>
@@ -228,7 +229,7 @@ export function StudentDashboard({
         label="Open study tasks" value={pendingTasks}
         detail="Tasks not yet completed"/>
     </div>,
-    performance: <div className="dash-grid dash-grid--wide student-performance-grid">
+    performance: needsBaseline && !activeDays ? null : <div className="dash-grid dash-grid--wide student-performance-grid">
       <DashboardPanel title="Your Performance" detail="Results from saved practice tests"
         action={<button type="button" className="btn ghost small" onClick={() => navigate("history")}>
           View history <ArrowRight size={14}/>
@@ -255,7 +256,7 @@ export function StudentDashboard({
     </div>,
     classrooms: <StudentClassroomActions navigate={navigate} openClassroom={openClassroom}/>,
     classroomResults: <StudentResultsPanel openClassroom={openClassroom}/>,
-    recentResults: <div className="dash-grid">
+    recentResults: needsBaseline ? null : <div className="dash-grid">
       <DashboardPanel title="Recent SAT results"
         action={<button type="button" className="btn ghost small" onClick={() => navigate("add-test")}>Record a test <ArrowRight size={14}/></button>}>
         <TestsTable tests={[...tests].reverse().slice(0,4)} compact/>

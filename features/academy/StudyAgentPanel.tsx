@@ -278,7 +278,7 @@ export function StudyAgentPanel({
           <p className="muted" role="status">Checking AI model connection…</p>
         ) : !status.modelConnected ? (
           <p className="notice" role="status">
-            The AI Study Agent is not available yet. Your administrator needs to connect the AI service.
+            AI is currently unavailable. {status.signedIn && "You can still use your learning path below."}
           </p>
         ) : !status.signedIn ? (
           <p className="notice" role="status">
@@ -298,10 +298,11 @@ export function StudyAgentPanel({
         {initialMistake && (
           <p className="study-agent-ready" role="status">
             <BrainCircuit size={15} /> Selected completed question: {initialMistake.questionId}.
-            Review the prepared goal, then run the agent to investigate it.
+            {connected ? "Review the prepared goal, then run the agent to investigate it." : "Your question is selected for review when the agent is available."}
           </p>
         )}
-        {access?.features.agent === 0 ? null : <><div className="study-agent-actions">
+        {access?.features.agent === 0 ? null : <>
+        {connected && <div className="study-agent-actions">
           {(latestDiagnostic(data.practices) ? [DIAGNOSTIC_SUGGESTION, ...SUGGESTIONS] : SUGGESTIONS).map(item => {
             const Icon = item.icon;
             return (
@@ -314,9 +315,9 @@ export function StudyAgentPanel({
               </button>
             );
           })}
-        </div>
+        </div>}
 
-        <form className="study-agent-form" onSubmit={(event: FormEvent) => {
+        {(connected || initialMistake || goal) && <form className="study-agent-form" onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void run();
         }}>
@@ -351,7 +352,7 @@ export function StudyAgentPanel({
               </button>
             </div>
           </div>
-        </form>
+        </form>}
 
         {error && <p className="notice" role="alert">{error}</p>}
         {busy && <p className="study-agent-loading" role="status">

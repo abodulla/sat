@@ -833,6 +833,16 @@ async function run() {
       assert.equal(await auth.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(16, 17, 18)");
       await page.setViewportSize({width:320,height:720});
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2),"Signup must fit a narrow phone.");
+      // Measure the widest frame even when the entry animation finished before the resize.
+      const entryWidth = await card.locator(".platinum-registration-panel").evaluate(panel => {
+        const entry = panel.getAnimations().find(animation => animation.animationName === "platinum-step-forward");
+        if (!entry) throw new Error("Expected the signup panel to animate when motion is enabled.");
+        entry.currentTime = 0;
+        const width = document.documentElement.scrollWidth;
+        entry.finish();
+        return width;
+      });
+      assert.equal(entryWidth, page.viewportSize().width, `Signup expands to ${entryWidth}px at the start of its animation.`);
       await page.emulateMedia({reducedMotion:"reduce"});
       assert.equal(await auth.locator(".public-ambient__wave--back").evaluate(node=>getComputedStyle(node).animationName),"none");
       await page.emulateMedia({reducedMotion:"no-preference"});

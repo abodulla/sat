@@ -240,14 +240,19 @@
 /* Only the active registration panel is mounted. Directional entry motion
    avoids focusable off-screen controls and preserves native form validation. */
 .platinum-registration-form {display:flex;flex-direction:column;min-width:0;}
-.platinum-registration-panel {min-width:0;animation:platinum-step-forward .25s cubic-bezier(.22,.8,.24,1) both;}
+.platinum-registration-panel {
+  /* Keep the slide inside the 6.5vw phone gutter, with room for focus rings. */
+  --step-travel:min(26px,5vw);
+  min-width:0;
+  animation:platinum-step-forward .25s cubic-bezier(.22,.8,.24,1) both;
+}
 .platinum-registration-panel[data-direction="backward"] {animation-name:platinum-step-backward;}
 @keyframes platinum-step-forward {
-  from {opacity:0;transform:translate3d(26px,0,0);}
+  from {opacity:0;transform:translate3d(var(--step-travel),0,0);}
   to {opacity:1;transform:translate3d(0,0,0);}
 }
 @keyframes platinum-step-backward {
-  from {opacity:0;transform:translate3d(-26px,0,0);}
+  from {opacity:0;transform:translate3d(calc(-1 * var(--step-travel)),0,0);}
   to {opacity:1;transform:translate3d(0,0,0);}
 }
 .platinum-step-label {font-size:15px;line-height:1.25;font-weight:550;}

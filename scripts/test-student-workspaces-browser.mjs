@@ -330,6 +330,9 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
           assert.equal(await root.getAttribute(themeAttribute), theme);
           const expectedHeading = variant === "dynamic" && id === "dashboard" ? "Study overview" : heading;
           await main.getByRole("heading", { name: expectedHeading, exact: true }).first().waitFor();
+          if (id === "billing") {
+            await main.getByRole("tab", { name: "Benefits & usage", exact: true }).waitFor();
+          }
           await fitPage(id, variant, theme);
           if (id === "exams") {
             await page.setViewportSize(viewports.desktop);

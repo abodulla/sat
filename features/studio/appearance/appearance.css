@@ -164,7 +164,7 @@
 }
 .appearance-settings__controls {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
   gap: 12px;
 }
 .appearance-settings__controls label {
@@ -262,31 +262,38 @@
   );
 }
 .appearance-preview__series {
+  width: min(100%, 180px);
+  color: var(--appearance-chart-total, var(--preview-accent));
+}
+.appearance-preview__series g:nth-child(2) {
+  color: var(--appearance-chart-rw, #008a7b);
+}
+.appearance-preview__series g:nth-child(3) {
+  color: var(--appearance-chart-math, #8275d5);
+}
+.appearance-settings__group {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--v2-border);
+  border-radius: var(--dynamic-radius, 12px);
+}
+.appearance-settings__group h4,
+.appearance-settings__group label > span {
   display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  min-height: 24px;
+  align-items: center;
+  gap: 8px;
 }
-.appearance-preview__series i {
-  display: block;
-  width: 9px;
-  height: 14px;
-  background: var(--appearance-chart-total, var(--preview-accent));
+.appearance-settings__group h4 {
+  font-size: 15px;
+  margin: 0;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--v2-border);
 }
-.appearance-preview__series i:nth-child(2) {
-  background: var(--appearance-chart-rw, #008a7b);
-  height: 18px;
-}
-.appearance-preview__series i:nth-child(3) {
-  background: var(--appearance-chart-math, #8275d5);
-  height: 23px;
-}
-.appearance-preview[data-appearance-chart="points"]
-  .appearance-preview__series
-  i {
-  border-radius: 50%;
-  height: 9px;
-}
+.appearance-settings__group h4 svg {color: var(--v2-accent);}
+.appearance-settings__group label > span svg {color: var(--v2-muted);}
 
 .role-layout.role-student[data-workspace-variant="dynamic"][data-workspace-theme]:not(
     [data-exam-session="active"]

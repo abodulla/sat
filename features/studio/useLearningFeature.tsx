@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BookOpen, RefreshCw, Ticket } from "lucide-react";
 import { request } from "@/lib/client/api";
 import type { studentAnalytics } from "@/lib/domain/student-analytics";
 import type { masteryRecoveryCycles } from "@/lib/domain/mastery-cycle";
@@ -65,21 +66,23 @@ export function useLearningFeature<K extends keyof LearningResults>(
     };
   }, [accountId, url, attempt]);
   const status = current?.error ? (
-    <section className="card">
+    <section className="card student-access-state">
+      <BookOpen aria-hidden />
       <h2>{headings[feature]}</h2>
       <p role="alert">{current.error}</p>
       <button
         className="btn secondary"
         onClick={() => setAttempt((n) => n + 1)}
       >
-        Retry
+        <RefreshCw size={16} aria-hidden /> Retry
       </button>{" "}
       <a className="btn primary" href="/?view=billing">
-        My Plan
+        <Ticket size={16} aria-hidden /> My Plan
       </a>
     </section>
   ) : (
-    <section className="card" aria-busy="true">
+    <section className="card student-access-state" aria-busy="true">
+      <BookOpen aria-hidden />
       <h2>{headings[feature]}</h2>
       <p role="status">Loading saved study data…</p>
     </section>

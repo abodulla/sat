@@ -36,6 +36,7 @@ export function HelpCenter({
     0,
   );
   const isWorkspace = Boolean(onNavigate);
+  const showTopicDetails = !isWorkspace || role === "student";
   const Title = isWorkspace ? "h2" : "h1";
   const TopicTitle = isWorkspace ? "h3" : "h2";
 
@@ -103,8 +104,8 @@ export function HelpCenter({
           {topics.map(({ id, title, guides }) => {
             const Icon = HELP_ICONS[id] ?? CircleHelp;
             return <a href={`#${id}`} key={id} className={isWorkspace ? undefined : styles.helpTile}>
-              {!isWorkspace && <span className={styles.icon}><Icon size={20} aria-hidden="true" /></span>}
-              <span>{title}{!isWorkspace && <small>{guides.length} {guides.length === 1 ? "guide" : "guides"}</small>}</span>
+              {showTopicDetails && <span className={isWorkspace ? "help-center__topic-icon" : styles.icon}><Icon size={20} aria-hidden="true" /></span>}
+              <span>{title}{showTopicDetails && <small>{guides.length} {guides.length === 1 ? "guide" : "guides"}</small>}</span>
             </a>;
           })}
         </nav>

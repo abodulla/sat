@@ -4,6 +4,7 @@
     "deploymentEnabled": {
       "dev-phase-4": false,
       "dev-compined-workspaces": false,
+      "phase-3-my-plan-ui": false,
       "dev-v2-dashboard": false,
       "phase-3-student-workspace": false
     }

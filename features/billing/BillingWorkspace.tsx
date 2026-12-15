@@ -6,8 +6,9 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { CreditCard, Gift, RefreshCw, ShieldCheck } from "lucide-react";
+import { CircleHelp, CreditCard, Gift, ReceiptText, RefreshCw, ShieldCheck, Ticket } from "lucide-react";
 import { MyPlanPanel } from "./MyPlanPanel";
+import styles from "./BillingWorkspace.module.css";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { ApiError, request } from "@/lib/client/api";
 import {
@@ -509,30 +510,42 @@ export function BillingWorkspace({
     catalog?.checkoutAvailable && account?.checkoutAvailable,
   );
   return (
-    <div className="cards-spaced">
+    <div className={`cards-spaced ${styles.billing}`}>
       <SectionHeading
+        action={<a className={styles.support} href="/help#contact-support"><CircleHelp size={16} aria-hidden />Billing support</a>}
         title={role === "parent" ? "Plans & gifts" : "Plans & billing"}
         description={
           role === "parent"
             ? "View prepaid passes and gift orders for connected students."
-            : "View prepaid passes and your payment history."
+            : "Check your benefits, usage limits and payments."
         }
       />
       <MyPlanPanel key={accountId} accountId={accountId} />
-      <div className="section-head" style={{ marginBottom: 0 }}>
-        <p className="muted">
-          <ShieldCheck size={16} aria-hidden="true" /> One-time payments in Egyptian pounds (EGP) through Paymob
-        </p>
-        <button
-          type="button"
-          className="btn ghost small"
-          onClick={() => void load()}
-          disabled={loading || busy || Boolean(refreshing)}
-        >
-          <RefreshCw size={15} /> Refresh billing
-        </button>
-      </div>
-      <p className="muted"><a href="/help#contact-support">Billing support</a></p>
+      <section className={`card ${styles.payment}`} aria-label="Payment details">
+        <div className={styles.row}>
+          <div className={styles.method}>
+            <span><ShieldCheck size={21} aria-hidden /></span>
+            <div>
+              <h3>Payments</h3>
+              <p>One-time payments in Egyptian pounds (EGP) through Paymob</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn ghost small"
+            onClick={() => void load()}
+            disabled={loading || busy || Boolean(refreshing)}
+          >
+            <RefreshCw size={15} /> Refresh billing
+          </button>
+        </div>
+        {catalog && !loading && !canCheckout && (
+          <p className={styles.note}>Online payments are not open yet. Available passes will appear here when checkout opens.</p>
+        )}
+        {catalog?.mode === "test" && (
+          <p className={styles.note}><strong>Test payments</strong> Test orders do not activate paid access.</p>
+        )}
+      </section>
       {loading && <p role="status">Loading your plans and payment history…</p>}
       {error && (
         <div className="notice" role="alert">
@@ -550,15 +563,6 @@ export function BillingWorkspace({
         <p className="notice" role="status">
           {notice}
         </p>
-      )}
-      {catalog?.mode === "test" && (
-        <div className="notice">
-          <strong>Test payments</strong>
-          <p>
-            This checkout is in test mode. Test orders do not activate paid
-            access.
-          </p>
-        </div>
       )}
       {returnOrderId && (
         <section
@@ -675,15 +679,6 @@ export function BillingWorkspace({
       )}
       {catalog && !loading && (
         <>
-          {!canCheckout && (
-            <section className="card">
-              <h3>Online payments are not open yet</h3>
-              <p className="muted" style={{ marginTop: 8 }}>
-                Available passes will appear here when SAT Studio opens
-                checkout.
-              </p>
-            </section>
-          )}
           {!savedOrder && (catalog.plans.length || savedAttempt) ? (
             <form
               className="cards-spaced"
@@ -954,10 +949,10 @@ export function BillingWorkspace({
         </>
       )}
       {account && (
-        <>
+        <div className={styles.records}>
           {role === "student" && (
             <section className="card" aria-label="Your learning passes">
-              <h3>Your learning passes</h3>
+              <h3><Ticket size={19} aria-hidden />Your learning passes</h3>
               {account.passes.length ? (
                 <div className="cards-spaced" style={{ marginTop: 18 }}>
                   {account.passes.map((pass) => (
@@ -990,7 +985,7 @@ export function BillingWorkspace({
             </section>
           )}
           <section className="card" aria-label="Payment history">
-            <h3>Payment history</h3>
+            <h3><ReceiptText size={19} aria-hidden />Payment history</h3>
             {account.orders.length ? (
               <div className="cards-spaced" style={{ marginTop: 18 }}>
                 {account.orders.map((order) => (
@@ -1069,7 +1064,7 @@ export function BillingWorkspace({
               </p>
             )}
           </section>
-        </>
+        </div>
       )}
     </div>
   );

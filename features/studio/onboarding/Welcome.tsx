@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Moon, Sun } from "lucide-react";
+import { ArrowRight, Check, Moon, Sun, Target, UserRound } from "lucide-react";
+import { SetupProgress } from "./SetupProgress";
+import { PublicThemeToggle } from "@/components/organisms/PublicThemeToggle";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { useStudyCommitments } from "@/features/study/useStudyCommitments";
 import type { WorkspaceTheme } from "@/features/dashboard/workspaceTheme";
@@ -63,7 +65,10 @@ function Roadmap({ data, setup, enabled, accountId }: RoadmapProps) {
   const latest = latestTest(data.tests);
   const diagnostic = latestDiagnostic(data.practices);
   const plan =
-    enabled && commitments.loadedAt && !commitments.loading && !commitments.error
+    enabled &&
+    commitments.loadedAt &&
+    !commitments.loading &&
+    !commitments.error
       ? proposeStudyPlan(data, commitments.items, localDateKey())
       : null;
   const first = plan?.tasks[0];
@@ -103,6 +108,22 @@ function Roadmap({ data, setup, enabled, accountId }: RoadmapProps) {
         <p>
           The optional {DIAGNOSTIC_QUESTION_COUNT}-question diagnostic helps
           identify which skills to practice first.
+        </p>
+      )}
+      {setup.profile?.focus?.length && (
+        <p>
+          Study focus ·{" "}
+          {setup.profile.focus
+            .map((value) => (value === "math" ? "Math" : "Reading and Writing"))
+            .join(" · ")}
+        </p>
+      )}
+      {setup.profile?.country && (
+        <p>
+          Country ·{" "}
+          {new Intl.DisplayNames(["en"], { type: "region" }).of(
+            setup.profile.country,
+          )}
         </p>
       )}
       {setup.method && <p>Learning preference · {methods[setup.method]}</p>}
@@ -244,6 +265,97 @@ export function Welcome({
       : approved
         ? "Open classrooms"
         : "Review access request";
+
+  if (setup.stage === "ready") {
+    const role = student
+      ? "Student"
+      : parent
+        ? "Parent"
+        : institution
+          ? "Learning center"
+          : setup.profile?.tutor
+            ? "Tutor"
+            : "Instructor";
+    return (
+      <div className="public-landing platinum-auth" data-auth-mode="register">
+        <header className="platinum-auth-header">
+          <HybridBrand />
+          <div className="platinum-auth-header-actions">
+            <button
+              type="button"
+              className="hybrid-auth-text-link"
+              disabled={disabled}
+              onClick={() => void c.logout()}
+            >
+              Sign out
+            </button>
+            <PublicThemeToggle />
+          </div>
+        </header>
+        <SetupProgress step={4} />
+        <main className="auth-page hybrid-auth" aria-busy={busy}>
+          <div className="auth-card auth-finish">
+            <span className="auth-success">
+              <Check size={34} strokeWidth={3.5} aria-hidden="true" />
+            </span>
+            <h1 tabIndex={-1} ref={heading}>
+              Your workspace is ready
+            </h1>
+            <p className="auth-lead">
+              Your account has been created successfully.
+            </p>
+            <div className="auth-summary">
+              <div>
+                <UserRound aria-hidden="true" />
+                {role}
+                {student && setup.profile?.grade && " · " + setup.profile.grade}
+              </div>
+              {student && (
+                <div>
+                  <Target aria-hidden="true" />
+                  Target score <strong>{c.data.target}</strong>
+                </div>
+              )}
+              {setup.role === "instructor" && (
+                <div>
+                  {approved
+                    ? "Teaching access approved"
+                    : "Teaching access requires administrator approval."}
+                </div>
+              )}
+            </div>
+            {error && (
+              <p role="alert" className="hybrid-auth-error">
+                {error}{" "}
+                <button
+                  className="hybrid-auth-text-link"
+                  onClick={() => window.location.reload()}
+                >
+                  Reload
+                </button>
+              </p>
+            )}
+            <button
+              type="button"
+              className="btn primary wide"
+              disabled={disabled}
+              onClick={() => finish()}
+            >
+              Open workspace
+            </button>
+            <button
+              type="button"
+              className="hybrid-auth-text-link auth-previous"
+              disabled={disabled}
+              onClick={() => void advance("welcome")}
+            >
+              {student ? "Review my SAT roadmap" : "Review next steps"}
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div

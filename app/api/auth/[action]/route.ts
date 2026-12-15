@@ -94,7 +94,8 @@ export async function POST(
     }
     if (action !== "login" && action !== "register")
       return fail("Not found.", 404);
-    const input = await body(req, 8192).catch(() => null);
+    // Registration may include the same bounded JPEG thumbnail as student settings.
+    const input = await body(req, action === "register" ? 38_000 : 8192).catch(() => null);
     if (!input) return fail("Enter valid account details.");
     const { status, ...result } = await authenticate(
       action,

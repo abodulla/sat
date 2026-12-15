@@ -1,5 +1,9 @@
 import type { StudentAcademicProfile } from "@/lib/domain/account-profile";
-import type { AccountSetup } from "@/lib/domain/account-setup";
+import {
+  validSignupProfile,
+  type SignupProfile,
+  type AccountSetup,
+} from "@/lib/domain/account-setup";
 import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
 import type { BaselineDraft } from "../ReportedBaselineFields";
 
@@ -9,6 +13,7 @@ let expiry: ReturnType<typeof setTimeout> | undefined;
 export type RegistrationDraft = {
   role: AccountSetup["role"];
   step: number;
+  profile?: SignupProfile;
   name: string;
   email: string;
   academicProfile: StudentAcademicProfile;
@@ -63,6 +68,7 @@ export function readDraft(): RegistrationDraft | null {
       ["student", "parent", "center", "instructor"].includes(d.role) &&
       Number.isInteger(d.step) &&
       d.step >= 0 &&
+      (d.profile === undefined || validSignupProfile(d.profile, d.role)) &&
       d.step <= (d.role === "student" ? 5 : 3) &&
       ["ai", "dynamic"].includes(d.workspace) &&
       Array.isArray(d.days) &&

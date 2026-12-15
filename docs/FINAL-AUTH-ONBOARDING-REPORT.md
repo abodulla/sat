@@ -1,6 +1,6 @@
 # SAT Studio authentication and onboarding
 
-Release candidate review for 31 December 2026. Work is isolated on `dev-final-auth-onboarding` against `dev-compined-workspaces`. Checkout remains closed. No production changes or account migration are required.
+Release candidate review for 31 December 2026. The original implementation on `dev-final-auth-onboarding` landed in `dev-compined-workspaces` through PR #47. Checkout remains closed. No production changes or account migration are required.
 
 ## Starting point
 
@@ -12,25 +12,29 @@ The environment proxy returned HTTP 403 for the [OnePrep home page](https://www.
 
 ## Account journeys
 
-- **Student.** Choose the account type and enter personal details. Set a total SAT goal and optionally add graduation year, experience, section goals, exam date and one previous result. Leave the date undecided or clear it. Choose weekdays, minutes, learning method and explanation style. Keep the current routine and default eligible workspace to skip the layout picker, or compare AI and Dynamic. Choose a password, verify the email and sign in.
+The follow-up branch `dev-auth-homepage-design` uses the homepage palette and SAT Studio ribbon logo. [Light screenshots](verification/signup-light.webp) and [dark screenshots](verification/signup-dark.webp) show sign-in, Account, Role, Profile, Goals and Finish. The desktop illustrations give way to a single column on phones. The screenshots simulate the provider availability flag to show the linked Google sign-in option. In the app, Google appears only when the provider is configured for the current origin.
+
+Enter an email and choose a password, then select a role. The password stays in memory across setup and clears on return to Account. The Goals screen submits the registration. Only a verified, signed-in user can see Finish and choose **Open workspace**. Returning users keep their existing setup stage.
+
+- **Student.** Enter a full name and optionally choose a photo, grade and country. Expand the profile options for graduation year, SAT experience and tab-scoped draft storage. Choose an SAT target, optional test date and one or both study areas. Expand the goal options to enter section targets, import a result, set study days and minutes, adjust learning preferences or switch workspace. From Finish, select **Review my SAT roadmap** to review the plan and appearance options.
 - **First study session.** The welcome view reads saved availability, test results, diagnostic accuracy and authorized coursework. It previews the first suggestion from the existing seven-day planner. Continue straight to Study Planner or review appearance, benefits and plan comparisons first. Start the optional diagnostic, choose a lesson or practice set, review suggestions, or continue to the dashboard. Only the learner can apply the plan. Reopen the roadmap in Profile & Settings after recording more evidence. No synthetic questions, attempts, forecasts or calendar writes are created by setup.
-- **Instructor.** Enter name, optional school and teaching focus. Acknowledge the approval requirement. Email verification and sign-in precede the existing instructor request. The account starts with student permissions and links to the request status. Approved instructors can open classrooms.
-- **Parent.** Use a separate email and confirm the consent guidance. The first action opens My Children. Sharing assignment details still needs separate learner permission.
-- **Learning center.** Enter the organization name and optional campus. The first action opens Instructors. Connecting an instructor and managing a classroom each require their existing approvals.
+- **Instructor and Tutor.** Tutor uses the instructor request process. Both start with student permissions. Enter name, optional school and teaching focus. Acknowledge the approval requirement. Email verification and sign-in precede the existing instructor request. Review next steps to find the request status. Approved instructors can open classrooms.
+- **Parent.** Use a separate email and confirm the consent guidance. Review next steps to open My Children. Sharing assignment details still needs separate learner permission.
+- **Learning center.** Enter the organization name and optional campus. Review next steps to open Instructors. Connecting an instructor and managing a classroom each require their existing approvals.
 - **Administrator.** No public registration option or provider shortcut. The server still resolves access using the existing authorized grants and configured primary administration.
 
 ## API and persistence
 
 | Interface | Contract |
 | --- | --- |
-| `POST /api/auth/register` | Existing `studentOnboarding` seeds only a new learner workspace. Optional `setup` accepts role-specific fields. Student fields are `sectionGoals` with `rw` and `math`, `method` and `explanation`. Each section must be 200–800 in steps of 10 and sum to the total. Staff profile fields are `organization` and instructor-only `specialty`. Unknown setup fields are rejected. |
+| `POST /api/auth/register` | Existing `studentOnboarding` seeds only a new learner workspace. Optional `setup` accepts role-specific fields. Student fields are `sectionGoals` with `rw` and `math`, `method` and `explanation`. Each section must be 200–800 in steps of 10 and sum to the total. Staff profile fields are `organization` and instructor-only `specialty`. The five-step client includes a private `setup.profile` with optional student grade, two-letter country code and focus choices (`math`, `rw`) or an instructor-only `tutor` flag. A student photo goes to `studentOnboarding.photo` as a cropped JPEG data URL of up to 28,000 characters. Registration accepts up to 38,000 bytes. Unknown setup fields are rejected. |
 | Registration response | Generic 202 with `verificationRequired`, normalized email and `emailDelivery`. The browser does not infer address ownership or actual delivery from this response. Existing email claims, credentials and records remain unchanged. Delivery tests inspect the actual fixture mailbox instead of relying on the retired per-address delivery flags. |
 | `GET /api/auth/setup` | Only AI and Dynamic registration baseline availability. The server rechecks a requested workspace at registration. Signed-in eligibility and appearance continue to use the existing entitlements service. |
-| `PUT /api/auth/setup` | Accepts only `stage` and `expectedRevision`. Requires the request marker, origin validation, a verified session and matching account header. A conditional account write updates only setup. Stale requests receive 409. Stages are `welcome`, student-only `personalize` and terminal `complete`. The UI resumes the saved stage on dashboard entry and defers to active exams or unresolved workspace conflicts. |
+| `PUT /api/auth/setup` | Accepts only `stage` and `expectedRevision`. Requires the request marker, origin validation, a verified session and matching account header. A conditional account write updates only setup. Stale requests receive 409. New registrations that include a profile start at `ready`. Older clients start at `welcome`. Additional stages are student-only `personalize` and terminal `complete`. The UI resumes the saved stage on dashboard entry and defers to active exams or unresolved workspace conflicts. |
 | Session and profile | Self-service responses include the account’s optional setup, verification and link status. Existing accounts without setup keep their current entry path. Directory projections exclude the private fields. Public session discovery reports Google availability. |
 | `POST /api/auth/google` and `GET /api/auth/google/callback` | Login, link and unlink use the existing session and rate-limit infrastructure. The callback accepts only the configured HTTPS host and redirects to fixed local destinations. |
 
-Before an account exists, the user can opt into a tab-scoped registration draft for 30 minutes after the last change. The form explicitly selects allowed fields. It never restores a password, staff acknowledgement, OAuth secret or email token. A restored draft remains untrusted. Discarding, switching modes, submitting successfully or loading a signed-in account clears it. Persistent setup is stored privately under the account. Workspace saves and imports cannot grant access, change setup state or replace credentials.
+Before an account exists, the user can opt into a tab-scoped registration draft for 30 minutes after the last change. The form explicitly selects allowed fields. It never restores a password, profile photo, staff acknowledgement, OAuth secret or email token. A restored draft remains untrusted. Discarding, switching modes, submitting successfully or loading a signed-in account clears it. Persistent setup is stored privately under the account. Workspace saves and imports cannot grant access, change setup state or replace credentials.
 
 Optional import reads one UTF-8 JSON result of at most 2 KB in browser memory. It checks the extension, declared type when present, exact fields, date, allowed source and section scores. The file input is cleared immediately. Confirming copies the four values into editable fields. Discard or close removes the preview. Only a confirmed, enabled result is submitted as self-reported. For example, the importer accepts `{"date":"2025-06-07","source":"Official SAT","rw":650,"math":700}`. PDFs, scans and remote file uploads are outside this importer. Manual entry remains available.
 
@@ -71,9 +75,13 @@ The local runs used disposable accounts, an isolated Redis-compatible fixture, a
 
 The full local browser run started before the final form and mail refinements. The updated account suite and production API suite passed again separately, including expiry and resend. The additional `verifyRoleOnboarding` browser group also passed in isolation against the production build. It creates verified student, parent, learning center and instructor applicant accounts, reloads at 360 px with reduced motion, follows each primary action and reads back both setup and permissions. The PR workflow runs the combined suite on the current revision.
 
+### Homepage design follow-up
+
+The sign-in and five-step registration update passed TypeScript, the source audit, 505 unit tests, the production build, the client exam-bank scan, the isolated API suite and the local authentication browser suite. Chromium exercised the student path in light and dark themes at widths from 320 to 1280 pixels. Separate verified signups for Parent, Learning center, Tutor and Instructor confirmed the saved role and permission state. The test mailbox and storage were disposable. Live Google credentials were unavailable.
+
 ### Browser evidence
 
-The images below use a synthetic learner. The distant SAT date is a deterministic fixture. The dates and scores do not represent a real learner or a predicted outcome.
+The earlier PR #47 images below use a synthetic learner. The distant SAT date is a deterministic fixture. The dates and scores do not represent a real learner or a predicted outcome.
 
 - [Section goals and pinned progress on a phone](verification/onboarding-section-goals-mobile.png)
 - [Personalized roadmap and planner suggestion](verification/onboarding-roadmap.png)

@@ -8,6 +8,7 @@ export async function testCommercialIntegration({
   center,
   base,
   cookieFor,
+  modelRequestCount,
 }) {
   const catalog = "/api/admin/commercial";
   const accountEndpoint = catalog + "/account";
@@ -259,6 +260,19 @@ export async function testCommercialIntegration({
   );
   const afterUse = await request(snapshot, authenticated);
   assert.equal(afterUse.features["ai.tutoring"].usage.remaining, 0);
+  const lessonStart = {
+    ...authenticated,
+    method: "POST",
+    body: { action: "start", category: "Algebra" },
+  };
+  const callsBeforeDenial = modelRequestCount();
+  const exhausted = await request("/api/agent/lesson", {
+    ...lessonStart,
+    status: 429,
+  });
+  assert.equal(exhausted.code, "usage_limit");
+  assert.equal(exhausted.feature, "ai.tutoring");
+  assert.equal(modelRequestCount(), callsBeforeDenial);
 
   const report = await request("/api/account/report", {
     user: "parent",
@@ -281,7 +295,11 @@ export async function testCommercialIntegration({
   await request(catalog, {
     ...authorizedAdmin,
     method: "PUT",
-    body: { ...config, expectedRevision: 1, benefits: {} },
+    body: {
+      ...config,
+      expectedRevision: 1,
+      benefits: { "ai.explanations": { enabled: false } },
+    },
   });
   await request(accountEndpoint, {
     ...authorizedAdmin,
@@ -299,6 +317,15 @@ export async function testCommercialIntegration({
     ["active", "ended"],
   );
   assert.equal(changed.access.workspaces.dynamic, true);
+  assert.equal(changed.access.features["ai.tutoring"].allowed, true);
+  assert.equal(changed.access.features["ai.explanations"].allowed, false);
+  const restricted = await request("/api/agent/lesson", {
+    ...lessonStart,
+    status: 403,
+  });
+  assert.equal(restricted.code, "feature_unavailable");
+  assert.equal(restricted.feature, "ai.explanations");
+  assert.equal(modelRequestCount(), callsBeforeDenial);
   assert.deepEqual(
     (await request("/api/workspace", authenticated)).data,
     before.data,

@@ -3657,6 +3657,7 @@ try {
   await testCommercialIntegration({
     request, registerAccount, adminId, parent, center, base,
     cookieFor: (user) => cookieJars.get(user),
+    modelRequestCount: () => modelRequests.length,
   });
   const { data: workspaceBeforePromotion } = await request("/api/workspace", { user: "student" });
   if (process.env.SAT_BROWSER_TESTS === "1") {

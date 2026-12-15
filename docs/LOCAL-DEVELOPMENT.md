@@ -9,8 +9,8 @@ The directory is excluded from Git by `.gitignore`.
 ## Test a local SAT student
 
 ```bash
-git switch dev-v2-dashboard
-git pull --ff-only origin dev-v2-dashboard
+git switch dev-compined-workspaces
+git pull --ff-only origin dev-compined-workspaces
 npm ci
 npm run dev
 ```
@@ -43,6 +43,24 @@ is private and ignored by Git. Authentication tokens remain one-time and expire;
 the delivered message copy contains the link needed to exercise that flow.
 Messages and links are never returned by an HTTP mailbox endpoint or written to
 ordinary server diagnostics. Keep terminal output and local mail files private.
+
+### If Next.js cannot resolve `openid-client`
+
+Switching branches updates the source files but leaves the old packages in
+`node_modules`. The sign-in route imports `openid-client` even when Google
+sign-in is disabled. Stop Next.js with **Ctrl+C**, then run these commands
+from the project folder that contains `package.json`.
+
+```bash
+npm ci
+npm run dev
+```
+
+The install refreshes dependencies from `package-lock.json` and leaves
+`.sat-studio-local/` and `.env.local` intact. No Google credentials are needed
+for local email sign-in. If you use Bun, use `bun install --frozen-lockfile`
+and `bun run dev` instead. Reopen the loopback URL printed by the server.
+The `/api/auth/me` endpoint should return JSON even before you sign in.
 
 ### Resend a link or reset a local password
 

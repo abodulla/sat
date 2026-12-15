@@ -67,3 +67,10 @@ test("vocabulary has bounded persistence and survives backup round-trips", () =>
     /120-card/,
   );
 });
+
+test("workspace import preserves both a legacy snapshot and a deliberately emptied collection", () => {
+  const legacy = { ...emptyData(), name: "Existing student", studyGoalMinutes: 45 };
+  assert.deepEqual(parseImport(JSON.parse(JSON.stringify(legacy))), legacy);
+  const emptied = { ...legacy, vocabulary: [] };
+  assert.deepEqual(parseImport(JSON.parse(JSON.stringify(emptied))), emptied);
+});

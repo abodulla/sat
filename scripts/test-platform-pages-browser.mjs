@@ -795,36 +795,77 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await openFromSearch("Vocabulary");
         const vocabulary=main.locator(".student-vocabulary");
         await vocabulary.getByRole("heading",{name:"SAT Vocabulary",exact:true}).waitFor();
+        const term = "Vocab browser fixture";
+        const readVocabulary = async () => {
+          const response = await page.request.get("/api/workspace");
+          assert.equal(response.status(), 200);
+          return (await response.json()).data.vocabulary;
+        };
+        assert.equal(await readVocabulary(), undefined, "The existing workspace has never saved a vocabulary collection.");
+        const saveVocabularyChange = async (change, matches) => {
+          const [response] = await Promise.all([
+            page.waitForResponse(response => {
+              const outgoing = response.request();
+              return new URL(response.url()).pathname === "/api/workspace" && outgoing.method() === "PUT" &&
+                matches(outgoing.postDataJSON().data.vocabulary);
+            }),
+            change(),
+          ]);
+          assert.equal(response.status(), 200, "Vocabulary edits must be accepted by cloud storage.");
+          const persisted = await readVocabulary();
+          assert.ok(matches(persisted), "A separate workspace read must return the committed vocabulary edit.");
+          return persisted;
+        };
+        const fixtureCard = (cards) => cards?.find(card => card.term === term);
         await vocabulary.getByRole("button",{name:"Make a card",exact:true}).click();
         const vocabForm=vocabulary.getByRole("dialog",{name:"Create a word card",exact:true});
-        await vocabForm.getByLabel("Word or phrase",{exact:true}).fill("Vocab browser fixture");
+        await vocabForm.getByLabel("Word or phrase",{exact:true}).fill(term);
         await vocabForm.getByLabel("Definition (write it in your own words)",{exact:true}).fill("A vocabulary browser test definition.");
         await vocabForm.getByLabel("Example sentence (optional)",{exact:true}).fill("This is a test sentence.");
-        await vocabForm.getByRole("button",{name:"Save vocabulary card",exact:true}).click();
+        const added = await saveVocabularyChange(
+          () => vocabForm.getByRole("button",{name:"Save vocabulary card",exact:true}).click(),
+          cards => fixtureCard(cards)?.reviews === 0,
+        );
+        assert.equal(added.length, 1);
+        assert.equal(added[0].definition, "A vocabulary browser test definition.");
         await vocabForm.waitFor({state:"hidden"});
         const vocabSearch=vocabulary.getByRole("searchbox",{name:"Search your vocabulary"});
-        await vocabSearch.fill("Vocab browser fixture");
+        await vocabSearch.fill(term);
         const review=vocabulary.getByRole("region",{name:"Flashcard review",exact:true});
-        await review.locator('.student-vocab__flashcard[data-side="word"]').getByText("Vocab browser fixture",{exact:true}).waitFor();
+        await review.locator('.student-vocab__flashcard[data-side="word"]').getByText(term,{exact:true}).waitFor();
         assert.equal(await review.getByRole("button",{name:"Again",exact:true}).count(),0);
         await review.locator(".student-vocab__flashcard").click();
         await review.getByText("A vocabulary browser test definition.",{exact:true}).waitFor();
-        await review.getByRole("button",{name:"Again",exact:true}).click();
+        const reviewSaved = (reviews, successful) => (cards) => {
+          const card = fixtureCard(cards);
+          return card?.id === added[0].id && card.reviews === reviews && card.successfulReviews === successful;
+        };
+        await saveVocabularyChange(
+          () => review.getByRole("button",{name:"Again",exact:true}).click(),
+          reviewSaved(1, 0),
+        );
         const round=vocabulary.getByRole("region",{name:"Review round summary",exact:true});
         await round.getByRole("heading",{name:"Review round complete",exact:true}).waitFor();
         await round.getByRole("button",{name:"Review again",exact:true}).click();
         await review.locator(".student-vocab__flashcard").click();
-        await review.getByRole("button",{name:"Good",exact:true}).click();
+        await saveVocabularyChange(
+          () => review.getByRole("button",{name:"Good",exact:true}).click(),
+          reviewSaved(2, 1),
+        );
         await round.getByRole("heading",{name:"Review round complete",exact:true}).waitFor();
         await vocabulary.getByRole("group",{name:"Vocabulary view"}).getByRole("button",{name:"Word collection",exact:true}).click();
         await vocabulary.getByRole("group",{name:"Review filter"}).getByRole("button",{name:/^All cards/}).click();
         const vocabCollection=vocabulary.getByRole("region",{name:"Word collection",exact:true});
-        const vocabRow=vocabCollection.locator(".student-vocab__collection-row").filter({hasText:"Vocab browser fixture"});
+        const vocabRow=vocabCollection.locator(".student-vocab__collection-row").filter({hasText:term});
         await vocabRow.getByText(/2 reviews/).waitFor();
-        await vocabRow.getByRole("button",{name:"Study Vocab browser fixture",exact:true}).click();
-        await review.locator('.student-vocab__flashcard[data-side="word"]').getByText("Vocab browser fixture",{exact:true}).waitFor();
+        await capture(page, "student-vocabulary-reviewed-card");
+        await vocabRow.getByRole("button",{name:`Study ${term}`,exact:true}).click();
+        await review.locator('.student-vocab__flashcard[data-side="word"]').getByText(term,{exact:true}).waitFor();
         page.once("dialog",dialog=>dialog.accept());
-        await review.getByRole("button",{name:"Remove Vocab browser fixture",exact:true}).click();
+        await saveVocabularyChange(
+          () => review.getByRole("button",{name:`Remove ${term}`,exact:true}).click(),
+          cards => Array.isArray(cards) && cards.length === 0,
+        );
         await vocabulary.getByRole("region",{name:"Vocabulary empty state",exact:true}).waitFor();
         await openFromSearch("SAT Resources");
         const guide=main.locator(".sat-guide");

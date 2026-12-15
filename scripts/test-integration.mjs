@@ -1248,6 +1248,8 @@ try {
     target: 1450,
     studyGoalMinutes: 45,
   };
+  assert.equal(Object.hasOwn(workspace, "vocabulary"), false,
+    "A workspace with no vocabulary activity retains the optional-field format used by existing records.");
   await request("/api/workspace", {
     method: "PUT",
     user: "student",
@@ -3577,7 +3579,7 @@ try {
   if (process.env.SAT_BROWSER_TESTS === "1") {
     const { conceptProgress, vocabulary, ...originalRecords } = workspaceBeforePromotion;
     assert.deepEqual(originalRecords, workspace);
-    assert.deepEqual(vocabulary, []);
+    assert.deepEqual(vocabulary, [], "The browser committed the removal of the final vocabulary card.");
     assert.deepEqual(conceptProgress?.map(({ lessonId, attempts, bestScore }) =>
       [lessonId, attempts, bestScore]), [["sat-probability", 1, 1]]);
   } else {

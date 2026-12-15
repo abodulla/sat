@@ -114,10 +114,8 @@ export function InteractiveAgentLesson({
       {error && <p className="notice" role="alert">{error}</p>}
       {!sessionId ? (
         <>
-          <p>When you start, a real AI model will explain the skill briefly.
-            You'll then answer one question at a time and receive feedback
-            based on the server-verified answer. This coaching activity does
-            not change your official practice history or mastery status.</p>
+          <p>When AI coaching is available, you’ll get a short explanation and feedback after each question.
+            This lesson leaves your practice history and mastery levels unchanged.</p>
           <button className="btn primary" type="button" disabled={busy}
             onClick={()=>void start()}>
             <BookOpen size={16}/>{busy?"Opening AI lesson…":"Start my interactive lesson"}

@@ -621,7 +621,7 @@ export function MockExamsPanel(props: Props) {
     <div className="student-exam-catalog">
       <header className="student-exam-catalog__header">
         <h2>SAT Exam Simulator</h2>
-        <p>Choose a practice test or a published SAT exam form.</p>
+        <p>Resume within 24 hours of starting. Module timers keep running. Completed results stay in Previous mock exams.</p>
       </header>
       {error && <div className="notice" role="alert">{error}</div>}
       {!catalogSection&&<div className="exam-catalog-options student-exam-options" aria-label="Exam categories">

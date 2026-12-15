@@ -451,11 +451,15 @@ try {
     ["/about", "About SAT Studio", "Privacy and score reporting"],
     ["/help", "Help &amp; guides", "Accounts and sign-in"],
   ];
+  const icon = await fetch(base + "/favicon.svg");
+  assert.equal(icon.status, 200);
+  assert.match(icon.headers.get("content-type") ?? "", /image\/svg\+xml/);
   for (const [route, headline, section] of publicPages) {
     const response = await fetch(base + route);
     assert.equal(response.status, 200, "Public route unavailable: " + route);
     assert.match(response.headers.get("content-type") ?? "", /text\/html/);
     const html = await response.text();
+    assert.match(html, /<link [^>]*rel="icon"[^>]*href="\/favicon\.svg"/, "Missing site icon on " + route);
     assert.ok(html.includes(headline), "Missing headline on " + route);
     assert.ok(html.includes(section), "Missing section on " + route);
     assert.ok(html.includes('href="/digital-sat"'), "Missing Digital SAT navigation on " + route);
@@ -3327,6 +3331,7 @@ try {
 
   if (process.env.SAT_BROWSER_TESTS === "1") {
     const { runPlatformPagesBrowser } = await import("./test-platform-pages-browser.mjs");
+    const learningStarted = Date.now();
     await runPlatformPagesBrowser({
       base,
       supportEmail,
@@ -3335,6 +3340,15 @@ try {
           .map(([role, fixture]) => [role, cookieJars.get(fixture)]),
       ),
     });
+    // The learner checked one lesson and removed the only vocabulary card.
+    // Verify those writes and every original field before testing promotion
+    // and a fresh login against the same complete workspace below.
+    const learned = (await request("/api/workspace", { user: "student" })).data;
+    const lastAttemptAt = learned.conceptProgress?.[0]?.lastAttemptAt;
+    assert.ok(Date.parse(lastAttemptAt) >= learningStarted && Date.parse(lastAttemptAt) <= Date.now());
+    workspace.conceptProgress = [{ lessonId: "sat-probability", attempts: 1, bestScore: 1, lastAttemptAt }];
+    workspace.vocabulary = [];
+    assert.deepEqual(learned, workspace);
     await request("/api/admin/integrations",{method:"POST",user:"admin",status:429});
     const { runCenterCompletionBrowser } = await import("./test-center-completion-browser.mjs");
     await runCenterCompletionBrowser({ base, centerCookie: cookieJars.get("managed-center"), instructorCookie: cookieJars.get("managed-teacher"), studentCookie: cookieJars.get("managed-student"), roomName: centerFixtures.roomName, joinCode: centerFixtures.joinCode });

@@ -68,8 +68,8 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
     />}
     {data && <>
     <div className="dash-stats">
-      <DashboardStat tone="violet" icon={<Users size={20}/>} label="Indexed accounts" value={directory?directory.totalIndexed:"—"} detail="Registered or signed-in users indexed"/>
-      <DashboardStat tone="lime" icon={<Database size={20}/>} label="Cloud storage" value={storageStatus(services?.storageConnected)} detail={services?.storageProvider??"Checking connection"}/>
+      <DashboardStat tone="violet" icon={<Users size={20}/>} label="Indexed accounts" value={directory?directory.totalIndexed:"—"} detail="Accounts in the directory"/>
+      <DashboardStat tone="lime" icon={<Database size={20}/>} label="Account storage" value={storageStatus(services?.storageConnected)} detail={services?.storageProvider === "local-file-dev" ? "Local development" : services?.storageProvider ?? "Checking connection"}/>
       <DashboardStat tone="blue" icon={<KeyRound size={20}/>} label="Sign-in service" value={configStatus(services?.accountsConfigured)} detail="Account configuration"/>
       <DashboardStat tone="amber" icon={<Activity size={20}/>} label="Staff approvals" value={approvals?approvals.requests.length:"—"}
         detail={approvals?.hasMore?"More requests available in Staff Approvals":"Requests you may review"}/>
@@ -98,9 +98,15 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
           },
           {
             id:"accounts",title:"Manage account permissions",
-            description:"Find a user by exact email and make audited, server-authorized changes.",
+            description:"Find an account by email and review its role.",
             context:adminAccess?"Primary admin privileges available":"Administrator grants require primary approval",
             actionLabel:"Manage accounts",onAction:()=>navigate("admin-users"),
+          },
+          {
+            id:"services",title:"Check integrations",
+            description:"Review account storage, email and AI configuration.",
+            context:`AI service · ${configStatus(services?.aiAgentConfigured)}`,
+            actionLabel:"Open integrations",onAction:()=>navigate("admin-integrations"),
           },
           {
             id:"audit",title:"Inspect permission activity",
@@ -111,7 +117,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
         ]}/>
       </DashboardPanel>
     </div>
-    <DashboardPanel title="Staff access requests" detail="Review real user requests before granting a teaching or administrator role"
+    <DashboardPanel title="Staff access requests" detail="Review requests for instructor and administrator access"
       action={<button type="button" className="btn ghost small"
         onClick={()=>navigate("admin-approvals")}>Open approvals <ArrowRight size={15}/></button>}>
       {!approvals?<StudioError title="Staff requests unavailable"
@@ -124,12 +130,11 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
             <span className="dash-tag">{item.currentRole}</span>
           </div>)}
         </div>:<p className="dash-empty">No staff requests are waiting for your approval.</p>}
-      <p className="dash-subtext">Approval is never automatic. Only the primary administrator can approve new admins.
-        AI service: {configStatus(services?.aiAgentConfigured)}.</p>
+      <p className="dash-subtext">Approval is never automatic. Only the primary administrator can approve new admins.</p>
     </DashboardPanel>
     <div id="admin-permission-activity" className="dash-scroll-anchor">
     <DashboardPanel title="Recent permission changes"
-      detail="Verified administrative updates on recently indexed accounts only"
+      detail="Changes to recently indexed accounts"
       action={<button type="button" className="btn ghost small" onClick={refresh} disabled={loading}>
         <RefreshCcw size={15}/> Refresh</button>}>
       {!activity?<StudioError title="Account activity unavailable"

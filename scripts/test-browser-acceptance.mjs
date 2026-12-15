@@ -66,24 +66,28 @@ async function verifyDiagnosticJourney(page) {
   await page.getByRole("button", { name: "Build my study plan" }).click();
   const planner = page.getByRole("region", { name: "Adaptive study planner" });
   const weekday = new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
-  await planner.getByLabel(`${weekday} minutes`, { exact: true }).fill("45");
+  await planner.getByLabel(weekday, { exact: true }).fill("45");
   const availabilitySaved = waitForWrite("/api/workspace", "PUT");
   await planner.getByRole("button", { name: "Save availability" }).click();
   await availabilitySaved;
-  await planner.getByRole("button", { name: "Preview my next seven days" }).click();
+  await planner.getByRole("button", { name: "Generate my plan" }).click();
   await planner.getByText("0% correct across 2 reviewed questions.", { exact: true }).first().waitFor();
   assert.deepEqual((await workspace()).tasks, []);
-  const planSaved = waitForWrite("/api/workspace", "PUT");
-  await planner.getByRole("button", { name: "Apply proposed plan" }).click();
+  // Generating the preview can still be saving availability. Wait for the task write itself.
+  const planSaved = page.waitForResponse(response =>
+    new URL(response.url()).pathname === "/api/workspace" && response.request().method() === "PUT" &&
+    response.ok() && response.request().postDataJSON().data.tasks.some(task => task.generatedPlan),
+  );
+  await planner.getByRole("button", { name: "Apply study plan" }).click();
   await planSaved;
   const today = new Date().toISOString().slice(0, 10);
   const todayTasks = (await workspace()).tasks.filter(({ scheduledFor }) => scheduledFor === today);
   assert.equal(todayTasks[0].category, "Algebra");
   assert.equal(new Set(todayTasks.map(({ category }) => category)).size, todayTasks.length);
   await page.getByRole("button", { name: "Open study calendar" }).click();
-  await page.getByRole("heading", { name: "Your study calendar" }).waitFor();
+  await page.getByRole("heading", { name: "Study calendar" }).waitFor();
   const taskSaved = waitForWrite("/api/workspace", "PUT");
-  await page.getByRole("checkbox", { name: "Complete Practice Algebra" }).check();
+  await page.getByRole("checkbox", { name: "Complete: Practice Algebra" }).check();
   await taskSaved;
   assert.equal((await workspace()).tasks.find(({ id }) => id === todayTasks[0].id).done, true);
 
@@ -92,7 +96,7 @@ async function verifyDiagnosticJourney(page) {
   await session.getByRole("button", { name: "Answers" }).click();
   await page.getByRole("heading", { name: "SAT diagnostic results" }).waitFor();
   await page.goto("/?view=history");
-  await page.getByRole("button", { name: "Log a test" }).click();
+  await page.getByRole("button", { name: "Log a score" }).click();
   await page.getByLabel("Reading & Writing (200–800)").fill("640");
   await page.getByLabel("Math (200–800)").fill("710");
   const scoreSaved = waitForWrite("/api/workspace", "PUT");
@@ -120,8 +124,9 @@ async function verifyDiagnosticJourney(page) {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Analytics fits a narrow phone viewport.");
   await page.setViewportSize({width:1440,height:900});
   await page.goto("/?view=dashboard");
-  await page.getByRole("button", { name: "Start focused practice" }).click();
-  assert.ok(await page.getByRole("button", { name: "Algebra", exact: true }).evaluate((button) => button.classList.contains("selected")));
+  await page.getByRole("button", { name: "Set up focused practice" }).click();
+  assert.equal(await page.getByRole("combobox", { name: "Topic", exact: true }).inputValue(), "Algebra");
+  await page.getByRole("button", { name: "Math", exact: true, pressed: true }).waitFor();
   await page.goto("/?view=agent");
   await page.getByRole("button", { name: /Explain my SAT diagnostic/ }).click();
   await page.getByText("I read your saved SAT progress. Approve the drafted task to add it to your plan.", { exact: true }).waitFor();
@@ -150,7 +155,7 @@ export async function runSatBrowserAcceptance({
   await verificationPage.getByRole("button",{name:"Continue to sign in"}).click();
   await verificationPage.getByLabel("Email address").fill(verificationEmail);
   await verificationPage.locator("#auth-password").fill(verificationPassword);
-  await verificationPage.getByRole("button",{name:"Sign in to your workspace"}).click();
+  await verificationPage.getByRole("button",{name:"Sign in", exact: true}).click();
   await verificationPage.getByRole("button",{name:"My Classrooms",exact:true}).waitFor();
   const openAccount = async (cookie, role="student") => {
     assert.match(cookie ?? "", /^sat_session_next=/);
@@ -181,7 +186,7 @@ export async function runSatBrowserAcceptance({
     await page.getByRole("heading", { name: "Welcome back" }).waitFor();
     await page.getByLabel("Email address").fill(email);
     await page.getByLabel("Password",{exact:true}).fill(password);
-    await page.getByRole("button", { name: "Sign in to your workspace" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.getByRole("button", { name: "My Classrooms", exact: true }).waitFor();
     return page;
   };
@@ -233,6 +238,7 @@ export async function runSatBrowserAcceptance({
 
   try {
     await verifyDiagnosticJourney(verificationPage);
+    await verificationContext.close();
     // Verify the same Hybrid identity experience that visitors reach from
     // the public homepage. Do not create real accounts in this UI smoke test.
     const onboardingContext=await browser.newContext({
@@ -249,7 +255,7 @@ export async function runSatBrowserAcceptance({
     await onboarding.getByLabel("Email address").waitFor();
     await onboarding.getByRole("button",{name:"Back to sign in"}).click();
     await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
-    await onboarding.getByRole("button",{name:"Sign up",exact:true}).click();
+    await onboarding.getByRole("button",{name:"Create an account",exact:true}).click();
     await onboarding.getByRole("heading",{name:"Create your SAT Studio profile"}).waitFor();
     const roleOptions=onboarding.locator(".hybrid-auth-role-option");
     assert.equal(await roleOptions.count(),4);
@@ -257,11 +263,11 @@ export async function runSatBrowserAcceptance({
     assert.equal(await roleOptions.filter({hasText:"Learning center"}).isEnabled(),true);
     await roleOptions.filter({hasText:"Parent"}).click();
     await onboarding.getByRole("button",{name:"Continue"}).click();
-    await onboarding.getByRole("heading",{name:"Your parent profile"}).waitFor();
+    await onboarding.getByRole("heading",{name:"Set up your parent profile"}).waitFor();
     await onboarding.getByRole("button",{name:"Previous"}).click();
     await roleOptions.filter({hasText:"Learning center"}).click();
     await onboarding.getByRole("button",{name:"Continue"}).click();
-    await onboarding.getByRole("heading",{name:"Your learning center profile"}).waitFor();
+    await onboarding.getByRole("heading",{name:"Introduce your learning center"}).waitFor();
     await onboarding.getByRole("button",{name:"Previous"}).click();
     await roleOptions.filter({has:onboarding.getByText("Instructor",{exact:true})}).click();
     await onboarding.getByText(/instructor access request/i).first().waitFor();
@@ -269,13 +275,18 @@ export async function runSatBrowserAcceptance({
     await onboarding.getByLabel("Your name").fill("SAT Studio Demo Instructor");
     await onboarding.getByLabel("Email address").fill("presenter@example.test");
     await onboarding.getByRole("button",{name:"Continue"}).click();
+    await onboarding.getByRole("heading",{name:"Prepare your teaching workspace"}).waitFor();
+    await onboarding.getByRole("checkbox", {name:/instructor access requires approval/}).check();
+    await onboarding.getByRole("button",{name:"Continue"}).click();
     await onboarding.getByLabel("Confirm password").waitFor();
     await onboarding.getByRole("button",{name:"Previous"}).click();
+    await onboarding.getByRole("button",{name:"Previous"}).click();
     await onboarding.getByLabel("Your name").waitFor();
-    await onboarding.getByRole("group",{name:"Account access"})
+    await onboarding
       .getByRole("button",{name:"Sign in",exact:true}).click();
     await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
 
+    await onboardingContext.close();
     const student = await openStudentViaLogin();
     const workspaceWrites=[];
     student.on("request",request=>{
@@ -374,6 +385,7 @@ export async function runSatBrowserAcceptance({
       "Parent workspace screens must not introduce horizontal overflow at 390px.");
     assert.equal(await center.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,
       "Learning-center screens must not introduce horizontal overflow at 390px.");
+    await Promise.all([parent.context().close(), center.context().close()]);
     const studentNav=student.getByRole("navigation",{name:"Main navigation"});
     const studentRouteGroups = [
       {group:"LEARNING",labels:["Overview","SAT Exams","Practice","Question Bank","Lessons","Vocabulary","SAT Resources"]},
@@ -544,6 +556,9 @@ export async function runSatBrowserAcceptance({
       const r=await fetch("/api/admin/users?email=teacher@example.test",{headers:{"X-SAT-Request":"1"}});
       return (await r.json()).user?.role;
     })),"instructor","Cancelled role reviews must not mutate server permissions.");
+
+    await admin.context().close();
+    console.log("PASS: Role navigation, instructor classroom creation and cancelled administrative changes.");
 
     // A student first requests to join; only the owner can approve them.
     await navigateToClassrooms(student);
@@ -1158,6 +1173,8 @@ export async function runSatBrowserAcceptance({
       "Timed classroom submission must retry after the network outage.");
     await student.unrouteAll({behavior:"ignoreErrors"});
 
+    await teacher.context().close();
+    console.log("PASS: Classroom enrollment, messaging, submissions, feedback and timed retry.");
     // Enter the independent SAT workspace before starting a full-length exam.
     await openDigitalSatExams(student);
     await student.getByRole("button",{name:"Browse latest SAT exams",exact:true}).click();
@@ -1421,7 +1438,7 @@ export async function runSatBrowserAcceptance({
     }
     await student.getByLabel("Email address").fill(studentEmail);
     await student.getByLabel("Password",{exact:true}).fill(studentPassword);
-    await student.getByRole("button", { name: "Sign in to your workspace" }).click();
+    await student.getByRole("button", { name: "Sign in", exact: true }).click();
     await student.getByRole("button", { name: "Overview", exact: true }).waitFor();
     await openDigitalSatExams(student);
     await student.locator(".exam-active-header").waitFor();
@@ -1429,23 +1446,109 @@ export async function runSatBrowserAcceptance({
       .getAttribute("class"))?.includes("selected"),
       "The same SAT exam answer should survive browser sign-out and re-login.");
 
-    // Student settings only expose profile fields. Leaving the focused exam
-    // view must still preserve the active attempt and its server capability.
+    // A normal JSON backup is safe to share privately and cannot transfer a
+    // live unfinished-exam capability. The actual server exam stays resumable.
+    // An active exam intentionally hides the regular sidebar; leave the focused
+    // screen first without ending the saved attempt.
     await student.getByRole("button",{name:"Exit exam view"}).click();
+    await student.getByRole("button",{name:"Return to workspace", exact:true}).click();
     await openStudentSettings(student);
-    const settings = student.locator("#workspace-main-content");
-    await settings.getByRole("heading",{name:"Profile & Settings",exact:true}).waitFor();
-    assert.equal(await settings.getByRole("button",{name:"Export JSON backup"}).count(),0);
-    assert.equal(await settings.locator('input[accept=".json,application/json"]').count(),0);
+    await student.getByRole("button", { name: "Backups & recovery" }).waitFor();
+    assert.equal(await student.getByRole("button", { name: "Export JSON backup" }).count(), 0);
+    assert.equal(await student.locator('input[accept=".json,application/json"]').count(), 0);
+    await student.getByRole("button", { name: "Backups & recovery" }).click();
+    const backupDownload=student.waitForEvent("download");
+    await student.getByRole("button",{name:"Export JSON backup"}).click();
+    const safeDownload=await backupDownload;
+    assert.equal(safeDownload.suggestedFilename(),"sat-studio-backup.json");
+    const savedBackup=JSON.parse(await readFile(await safeDownload.path(),"utf8"));
+    assert.equal(savedBackup.activeExam,undefined,
+      "Manual progress exports must not leak temporary exam access tokens.");
+    assert.ok(Array.isArray(savedBackup.tests));
     const serverStillHasExam=await student.evaluate(async()=>{
-      const response=await fetch("/api/workspace",{cache:"no-store"});
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
       const stored=await response.json();
-      return Boolean(stored.data?.activeExam?.id && stored.data.activeExam.accessToken);
+      return Boolean(stored.data?.activeExam?.id &&
+        stored.data.activeExam.accessToken);
     });
-    assert.equal(serverStillHasExam,true);
+    assert.equal(serverStillHasExam,true,
+      "A sanitized backup must not remove the active server exam.");
 
-    const restorePage=await openStudentViaLogin(restoreStudentEmail,restoreStudentPassword);
+    // Disaster-recovery acceptance drill: use a completely different
+    // learner with an original test score and task saved in private cloud.
+    // Download their actual historical snapshot, make later changes, then
+    // upload the snapshot through the normal Settings restore control.
+    const restorePage=await openStudentViaLogin(
+      restoreStudentEmail,restoreStudentPassword);
     await openStudentSettings(restorePage);
+    await restorePage.getByRole("button", { name: "Backups & recovery" }).click();
+    await restorePage.getByRole("heading",{
+      name:"Account recovery snapshots",
+    }).waitFor();
+    const historicalDownload=restorePage.waitForEvent("download");
+    await restorePage.getByRole("button",{name:"Download snapshot"}).first().click();
+    const historicalFile=await historicalDownload;
+    assert.match(historicalFile.suggestedFilename(),/^sat-studio-snapshot-\d{4}-\d{2}-\d{2}\.json$/);
+    const historicalBytes=await readFile(await historicalFile.path());
+    const historical=JSON.parse(historicalBytes.toString("utf8"));
+    assert.equal(historical.target,1350);
+    assert.equal(historical.tests[0].id,"recovery-test-original");
+    assert.equal(historical.tasks[0].id,"recovery-task-original");
+    assert.equal(historical.activeExam,undefined);
+    // A newer version is genuinely committed before restoration.
+    await restorePage.getByLabel("Target SAT score").fill("1520");
+    await restorePage.getByRole("button",{name:"Save profile"}).click();
+    await restorePage.waitForFunction(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      if(!response.ok)return false;
+      return (await response.json()).data?.target===1520;
+    },null,{timeout:20000,polling:500});
+    const preview = restorePage.getByRole("region", { name: "Backup restore preview" });
+    await restorePage.getByRole("button", { name: "Preview backup" }).first().click();
+    const apply = preview.getByRole("button", { name: "Restore this backup" });
+    await apply.waitFor();
+    assert.equal(await apply.isDisabled(), true);
+    await preview.getByRole("textbox").fill("RESTORE");
+    const snapshotResponse = restorePage.waitForResponse(response =>
+      new URL(response.url()).pathname === "/api/workspace/backups" && response.request().method() === "POST");
+    await apply.click();
+    assert.equal((await snapshotResponse).status(), 200);
+    await preview.waitFor({ state: "hidden" });
+    assert.equal(await restorePage.getByLabel("Target SAT score").inputValue(), "1350");
+    await restorePage.getByLabel("Target SAT score").fill("1490");
+    const committed = restorePage.waitForResponse(response =>
+      new URL(response.url()).pathname === "/api/workspace" && response.request().method() === "PUT" && response.ok());
+    await restorePage.getByRole("button", { name: "Save profile" }).click();
+    await committed;
+    await restorePage.getByRole("button", { name: "Restore from JSON" }).waitFor();
+    await restorePage.waitForFunction(() => document.querySelector('.student-backups input[type="file"]:enabled'));
+    restorePage.once("dialog",dialog=>{void dialog.accept();});
+    await restorePage.locator('input[accept=".json,application/json"]').setInputFiles({
+      name:"sat-studio-historical-restore.json",
+      mimeType:"application/json",
+      buffer:historicalBytes,
+    });
+    await restorePage.waitForFunction(async()=>{
+      const response=await fetch("/api/workspace",{
+        cache:"no-store",headers:{"X-SAT-Request":"1"},
+      });
+      if(!response.ok)return false;
+      const data=(await response.json()).data;
+      return data?.target===1350 &&
+        data.tests?.some(t=>t.id==="recovery-test-original") &&
+        data.tasks?.some(t=>t.id==="recovery-task-original");
+    },null,{timeout:20000,polling:500});
+    // A GET can see the new record just before the writing tab has acknowledged it.
+    await restorePage.locator(".hybrid-topbar-sync").getByText(/Cloud synced|Saved locally/).waitFor();
+    await restorePage.reload({waitUntil:"domcontentloaded"});
+    await openStudentSettings(restorePage);
+    await restorePage.getByLabel("Target SAT score").waitFor();
+    assert.equal(await restorePage.getByLabel("Target SAT score").inputValue(),
+      "1350","The restored historical SAT target must survive a fresh login.");
     // A backup is never allowed to contain another user's grades.
     const restoredWorkspace=await restorePage.evaluate(async()=>{
       const response=await fetch("/api/workspace",{
@@ -1462,6 +1565,7 @@ export async function runSatBrowserAcceptance({
     // The finished Practice Lab mistake now has a direct route to a matching
     // original lesson and to exact-question AI investigation. Neither requires
     // a model call or exposes unfinished exam answers.
+    console.log("PASS: Snapshot preview, typed restore, JSON import and recovery after reload.");
     const restoreNav=restorePage.getByRole("navigation",{name:"Main navigation"});
     // Hybrid V2 exposes learning tools directly in grouped navigation.
     await restoreNav.getByRole("button",{name:"Mistake-to-Mastery",exact:true}).click();
@@ -1469,7 +1573,7 @@ export async function runSatBrowserAcceptance({
     const notebook=restorePage.getByRole("region",{name:"Completed mistake review"});
     // Filters must not leak completed Practice Lab results into the SAT-exam view.
     const notebookSource=notebook.getByRole("combobox",{name:"Source"});
-    const practiceQuestion=notebook.locator(".academy-question")
+    const practiceQuestion=notebook.getByRole("article")
       .filter({hasText:"Which word best fits the writer's intended meaning?"});
     await practiceQuestion.waitFor();
     await notebookSource.selectOption("sat-exam");
@@ -1480,25 +1584,25 @@ export async function runSatBrowserAcceptance({
     // Keyboard-friendly text search and one-step reset remain usable.
     await notebook.getByRole("searchbox",{name:"Search question"})
       .fill("a question that is not in the completed history");
-    await notebook.getByText("No mistakes match these filters",{exact:false}).waitFor();
-    await notebook.getByRole("button",{name:"Clear filters"}).click();
+    await notebook.getByText("No mistakes match your filters",{exact:false}).waitFor();
+    await notebook.locator(".mastery-workspace__empty").getByRole("button",{name:"Clear filters"}).click();
     await practiceQuestion.waitFor();
     await practiceQuestion.getByRole("button",{name:"Explain this mistake"}).click();
     assert.equal(await practiceQuestion.getByRole("button",{
       name:"Hide explanation",
     }).getAttribute("aria-expanded"),"true");
     await practiceQuestion.getByRole("button",{name:"Hide explanation"}).click();
-    const reviewedMistake=restorePage.locator(".academy-question")
+    const reviewedMistake=notebook.getByRole("article")
       .filter({hasText:"Which word best fits the writer's intended meaning?"});
-    await reviewedMistake.getByText("Practice Lab", {exact:false}).waitFor();
-    await reviewedMistake.getByRole("button",{
+    await reviewedMistake.getByText("Practice session", {exact:false}).waitFor();
+    await notebook.getByRole("button",{
       name:"Study lesson: Words in context",
     }).click();
     await restorePage.getByRole("heading",{name:"Words in context",exact:true}).waitFor();
     await restorePage.getByRole("button",{name:"Concept Library",exact:true}).waitFor();
     await restorePage.getByRole("heading",{name:"Worked example",exact:true}).waitFor();
     await restorePage.getByRole("button",{name:"Mistake-to-Mastery",exact:true}).click();
-    await reviewedMistake.getByRole("button",{
+    await notebook.getByRole("button",{
       name:/Investigate this completed mistake with AI/,
     }).click();
     await restorePage.getByText(
@@ -1519,7 +1623,7 @@ export async function runSatBrowserAcceptance({
       if (new URL(request.url()).pathname === "/api/questions") bankRequests += 1;
     });
     await restoreNav.getByRole("button",{name:"Question Bank",exact:true}).click();
-    await restorePage.getByRole("heading",{name:"Question Bank Explorer",exact:true}).waitFor();
+    await restorePage.getByRole("heading",{name:"Question Bank",level:2,exact:true}).waitFor();
     const bankQuestions = restorePage.locator("[data-question-id]");
     assert.equal(await bankQuestions.count(),0);
     await restorePage.getByRole("button",{name:/Reading & Writing/}).click();
@@ -1531,7 +1635,7 @@ export async function runSatBrowserAcceptance({
     const questionIds = await bankQuestions.evaluateAll(articles => articles.map(article => article.dataset.questionId));
     assert.ok(questionIds.length > 0);
     assert.equal(new Set(questionIds).size,questionIds.length);
-    await bankQuestions.first().getByRole("button",{name:"Reveal answer & explanation"}).click();
+    await bankQuestions.first().getByRole("button",{name:"Reveal answer",exact:true}).click();
     await bankQuestions.first().getByText("Solution & Explanation").waitFor();
 
     await openStudentSettings(restorePage);
@@ -1846,6 +1950,7 @@ export async function runSatBrowserAcceptance({
     await addStudyTask.waitFor();
     await addStudyTask.click();
     await student.getByRole("heading",{name:"Study Planner",level:2,exact:true}).waitFor();
+    assert.equal(await student.getByLabel("Study task filter").inputValue(), "unscheduled");
     await student.getByText(/Review .* after SAT exam/).waitFor();
 
     await openLatestResult();

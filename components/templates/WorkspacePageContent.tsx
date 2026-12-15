@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Page } from "@/features/studio/model";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { HelpCenter } from "@/features/help/HelpCenter";
@@ -20,7 +20,7 @@ import { ClassroomWorkspacePage, type ClassroomScreen } from "@/features/classro
 import { StudentAssignmentsPage } from "@/features/classrooms/StudentAssignmentsPage";
 import { TeacherQuestionBankPage } from "@/features/classrooms/TeacherQuestionBankPage";
 import { IncomingConnections } from "@/features/connections/IncomingConnections";
-import { ParentWorkspace } from "@/features/parent/ParentWorkspace";
+import { ParentWorkspace, type ParentScreen } from "@/features/parent/ParentWorkspace";
 import { CenterWorkspace } from "@/features/center/CenterWorkspace";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import { AddTestView } from "@/features/studio/views/AddTestView";
@@ -72,6 +72,21 @@ export function WorkspacePageContent({
   const [selectedId, onSelectRoom] = useState("");
   const [bankQuestionIds, setBankQuestionIds] = useState<string[]>([]);
   const bankSelection = {bankQuestionIds, setBankQuestionIds};
+  // This template is keyed by account. Keep only the selection between pages.
+  const [learnerId, setLearnerId] = useState("");
+  const [showExamTask, setShowExamTask] = useState(false);
+  useEffect(() => {
+    if (page !== "plan") setShowExamTask(false);
+  }, [page]);
+  const familyPages: Partial<Record<Page, ParentScreen>> = {
+    dashboard: "overview",
+    "parent-children": "children",
+    "parent-progress": "progress",
+    "parent-calendar": "calendar",
+    "parent-assignments": "assignments",
+    "parent-notifications": "notifications",
+  };
+  const familyScreen = familyPages[page];
   const teachingScreen = teachingScreens[page];
   const viewProps = { ...controller, data };
 
@@ -93,7 +108,7 @@ export function WorkspacePageContent({
           title="Saved work needs attention"
           message={cloudSaveError}
           onRetry={() => void retryCloudSave()}
-          retryLabel={saving ? "Syncing…" : "Retry cloud sync"}
+          retryLabel={saving ? "Syncing…" : "Retry saving"}
           busy={saving}
         />
       )}
@@ -107,20 +122,13 @@ export function WorkspacePageContent({
       )}
       {/* DASHBOARDS */}
       {page === "help" && <HelpCenter role={accountRole} onNavigate={navigate} />}
-      {page === "dashboard" &&
+      {page === "dashboard" && accountRole !== "parent" &&
         (accountRole === "admin" ? (
           <AdminDashboard navigate={navigate} />
         ) : accountRole === "instructor" ? (
           <InstructorDashboard
             navigate={navigate}
             openClassroom={controller.openClassroom}
-          />
-        ) : accountRole === "parent" ? (
-          <ParentWorkspace
-            screen="overview"
-            name={controller.accountName}
-            navigate={navigate}
-            onToast={controller.showToast}
           />
         ) : accountRole === "center" ? (
           <CenterWorkspace
@@ -194,42 +202,12 @@ export function WorkspacePageContent({
       )}
 
       {/* PARENT WORKSPACE */}
-      {accountRole === "parent" && page === "parent-children" && (
+      {accountRole === "parent" && familyScreen && (
         <ParentWorkspace
-          screen="children"
-          name={controller.accountName}
-          navigate={navigate}
-          onToast={controller.showToast}
-        />
-      )}
-      {accountRole === "parent" && page === "parent-progress" && (
-        <ParentWorkspace
-          screen="progress"
-          name={controller.accountName}
-          navigate={navigate}
-          onToast={controller.showToast}
-        />
-      )}
-      {accountRole === "parent" && page === "parent-calendar" && (
-        <ParentWorkspace
-          screen="calendar"
-          name={controller.accountName}
-          navigate={navigate}
-          onToast={controller.showToast}
-        />
-      )}
-      {accountRole === "parent" && page === "parent-assignments" && (
-        <ParentWorkspace
-          screen="assignments"
-          name={controller.accountName}
-          navigate={navigate}
-          onToast={controller.showToast}
-        />
-      )}
-      {accountRole === "parent" && page === "parent-notifications" && (
-        <ParentWorkspace
-          screen="notifications"
-          name={controller.accountName}
+          key={familyScreen}
+          screen={familyScreen}
+          selectedId={learnerId}
+          setSelectedId={setLearnerId}
           navigate={navigate}
           onToast={controller.showToast}
         />
@@ -309,7 +287,6 @@ export function WorkspacePageContent({
       {page === "student-teachers" && accountRole === "student" && (
         <StudentTeachersView
           openClassroom={controller.openClassroom}
-          onNavigate={navigate}
           onToast={controller.showToast}
         />
       )}
@@ -343,7 +320,7 @@ export function WorkspacePageContent({
       {/* COMMON / STUDENT SHARED TOOLS */}
       {page === "add-test" && <AddTestView {...viewProps} />}
       {page === "history" && <HistoryView {...viewProps} />}
-      {page === "plan" && <PlanView {...viewProps} />}
+      {page === "plan" && <PlanView {...viewProps} showExamTask={showExamTask} />}
       {page === "practice" && <PracticeView {...viewProps} />}
       {page === "classrooms" && <ClassroomsView key={controller.classroomsVisit} {...viewProps} {...bankSelection} onSelectRoom={onSelectRoom} onSignIn={onSignIn} />}
       {page === "mistakes" && <MistakesView {...viewProps} />}
@@ -418,6 +395,7 @@ export function WorkspacePageContent({
           onFocusPractice={controller.focusPractice}
           onAddStudyTask={(category) => {
             controller.addTask(`Review ${category} after SAT exam`, category);
+            setShowExamTask(true);
             navigate("plan");
           }}
         />

@@ -134,7 +134,7 @@
 /* Platinum editorial composition: the same spacious hierarchy and glass
    product windows as the homepage, with content-specific previews. */
 .heroShell.heroShell.heroShell {
-  padding: clamp(20px,4.6vw,60px);
+  padding: clamp(20px,3.2vw,42px);
   background: linear-gradient(110deg,var(--platinum-glass) 0%,transparent 96%);
   border-radius: 27px;
 }
@@ -156,7 +156,7 @@
 .policy { background: var(--studio-surface); padding: clamp(18px,3.5vw,36px); }
 .policyNav { background: var(--studio-surface); padding: 17px; }
 .policyNav a { min-height: 40px; }
-.helpHero.helpHero { grid-template-columns: minmax(0,1fr) minmax(0,.98fr); gap: clamp(24px,4.5vw,60px); background: linear-gradient(110deg,var(--platinum-glass),transparent); padding: clamp(20px,4.5vw,56px); }
+.helpHero.helpHero { grid-template-columns: minmax(0,1fr) minmax(0,.98fr); gap: clamp(24px,4.5vw,60px); background: linear-gradient(110deg,var(--platinum-glass),transparent); padding: clamp(20px,3vw,38px); }
 .helpHero.helpHero h1 { font-size: clamp(36px,4.7vw,64px); line-height: 1.07; letter-spacing: -.05em; }
 .helpPublic .helpTiles { margin-block: 5px 14px; }
 @media (max-width: 900px) { .heroShell .hero, .helpHero.helpHero { grid-template-columns: minmax(0,1fr); } }

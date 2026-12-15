@@ -4,6 +4,10 @@
 
 On login, the student receives their own **SAT** workspace. Their dashboard reads only their saved score history, target, completed practice, mistake categories and study tasks. An empty account shows empty states, never sample scores. Students can request to join classrooms but cannot create them, approve classmates, publish quizzes or manage accounts.
 
+The question bank passes section, topic, difficulty and skill into practice setup. Search text only narrows the bank. SAT Resources includes the graphing calculator. The separate math tools used in the timed exam remain part of the exam runner.
+
+Profile & Settings includes private JSON export and import, score CSV export and daily account snapshots. JSON exports include available archived results and omit active exam credentials. Imports preserve an existing active exam. Daily restoration requires a preview, typed confirmation and a current revision, and is blocked during an active exam.
+
 ## Instructor
 
 The instructor home loads owner-scoped `GET /api/classrooms` and `GET /api/question-bank`, with abortable requests. Only rooms owned by that instructor and their question bank contribute to its metrics. All classrooms, assignments, members and feedback are managed through the instructor classroom UI. The instructor does not see student SAT profile settings or the admin account directory.
@@ -18,7 +22,7 @@ Admin management is handled by `GET/POST /api/admin/users`. The authorized admin
 
 An approved parent connection can view the learner's shared SAT progress and study activity. The student separately chooses whether to share classroom assignment summaries. They can revoke either form of access.
 
-A center can review classroom summaries once an instructor accepts the connection. Managing an individual classroom requires separate classroom approval and the existing enrollment disclosure. Approved management includes enrollment, scheduling and attendance. Revocation preserves teaching and learner records.
+A center can review classroom summaries once an instructor accepts the connection. The center can propose a new classroom to that instructor. Management requires separate classroom approval and students see a disclosure when joining. A connection alone cannot transfer an existing classroom. Approved management includes enrollment, scheduling and attendance. Revocation preserves teaching and learner records.
 
 ## Authorization and migration
 

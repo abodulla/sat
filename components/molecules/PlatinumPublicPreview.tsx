@@ -72,7 +72,7 @@ function FamilyPreview() {
     <div className={styles.previewInset}>
       <div className={styles.demoTop}><strong>{parent?"Student approval":"Instructor and classroom approval"}</strong><ShieldCheck size={17} aria-hidden="true"/></div>
       <div className={styles.previewStack}>
-        {(parent?[["Shared SAT progress","Student approval"],["Assignment details","Separate consent"],["Private answers and notes","Not shared"]]:[["Instructor connection","Instructor approval"],["Classroom operations","Classroom approval"],["Learner records","Preserved when access is revoked"]]).map(([label,status])=><div className={styles.previewRow} key={label}><LockKeyhole size={16} aria-hidden="true"/><strong>{label}</strong><span>{status}</span></div>)}
+        {(parent?[["Shared SAT progress","Student approval"],["Assignment details","Separate consent"],["Private answers and notes","Not shared"]]:[["Instructor connection","Instructor approval"],["Classroom operations","Classroom approval"],["Learner records","Preserved when access is revoked"]]).map(([label,status])=><div className={`${styles.previewRow} ${styles.permissionRow}`} key={label}><LockKeyhole size={16} aria-hidden="true"/><strong>{label}</strong><span>{status}</span></div>)}
       </div>
     </div>
     <p className={styles.previewHint}>{parent?"A student can decline or revoke a parent connection.":"Classroom access is approved separately for each classroom."}</p>

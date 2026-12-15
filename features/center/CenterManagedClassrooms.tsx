@@ -222,62 +222,6 @@ export function CenterManagedClassrooms({
             {error}
           </p>
         )}
-        <form onSubmit={propose} className="center-classroom-proposal">
-          <label className="field">
-            <span>Responsible instructor</span>
-            <select
-              required
-              disabled={busy || !instructors.length}
-              value={availableInstructorId}
-              onChange={(event) => {
-                setInstructorId(event.target.value);
-                requestId.current = null;
-              }}
-            >
-              {!instructors.length && (
-                <option value="">Connect an instructor first</option>
-              )}
-              {instructors.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name ?? item.email}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>New classroom name</span>
-            <input
-              required
-              minLength={3}
-              maxLength={85}
-              disabled={busy}
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-                requestId.current = null;
-              }}
-            />
-          </label>
-          <label className="field">
-            <span>Classroom description</span>
-            <textarea
-              maxLength={500}
-              disabled={busy}
-              value={description}
-              onChange={(event) => {
-                setDescription(event.target.value);
-                requestId.current = null;
-              }}
-            />
-          </label>
-          <button
-            type="submit"
-            className="btn primary"
-            disabled={busy || !instructors.length}
-          >
-            Propose managed classroom
-          </button>
-        </form>
         {loading && <p role="status">Loading center classrooms…</p>}
         <div className="role-operation-cards">
           {!loading &&
@@ -343,6 +287,68 @@ export function CenterManagedClassrooms({
             remain unchanged.
           </p>
         )}
+        <details className="center-proposal-details">
+          <summary>Propose a classroom</summary>
+          {!instructors.length && (
+            <p>Connect an instructor before proposing a classroom.</p>
+          )}
+          <form onSubmit={propose} className="center-classroom-proposal">
+            <label className="field">
+              <span>Responsible instructor</span>
+              <select
+                required
+                disabled={busy || !instructors.length}
+                value={availableInstructorId}
+                onChange={(event) => {
+                  setInstructorId(event.target.value);
+                  requestId.current = null;
+                }}
+              >
+                {!instructors.length && (
+                  <option value="">Connect an instructor first</option>
+                )}
+                {instructors.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name ?? item.email}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>New classroom name</span>
+              <input
+                required
+                minLength={3}
+                maxLength={85}
+                disabled={busy}
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  requestId.current = null;
+                }}
+              />
+            </label>
+            <label className="field">
+              <span>Classroom description</span>
+              <textarea
+                maxLength={500}
+                disabled={busy}
+                value={description}
+                onChange={(event) => {
+                  setDescription(event.target.value);
+                  requestId.current = null;
+                }}
+              />
+            </label>
+            <button
+              type="submit"
+              className="btn primary"
+              disabled={busy || !instructors.length}
+            >
+              Propose managed classroom
+            </button>
+          </form>
+        </details>
       </section>
       {roomError && (
         <p className="dash-warning" role="alert">

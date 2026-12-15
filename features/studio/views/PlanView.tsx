@@ -37,7 +37,7 @@ const filters: { id: TaskFilter; label: string }[] = [
 ];
 
 export function PlanView({
-  addTask, navigate, focusPractice, data, taskText, taskCategory,
+  addTask, navigate, focusPractice, data, taskText, taskCategory, showExamTask,
   setTaskText, setTaskCategory, toggleTask, deleteTask, changeData,
   showToast, mode, cloudConflict, openClassroom, examHistoryLoading, examHistoryError,
 }: Pick<StudioViewProps,
@@ -45,11 +45,11 @@ export function PlanView({
   | "taskCategory" | "setTaskText" | "setTaskCategory" | "toggleTask"
   | "deleteTask" | "changeData" | "showToast" | "mode" | "cloudConflict"
   | "openClassroom" | "examHistoryLoading" | "examHistoryError"
->) {
+> & { showExamTask: boolean }) {
   const coursework = useStudyCommitments(mode === "cloud");
   const today = localDateKey();
   const [selectedDay, setSelectedDay] = useState(today);
-  const [filter, setFilter] = useState<TaskFilter>("day");
+  const [filter, setFilter] = useState<TaskFilter>(showExamTask ? "unscheduled" : "day");
   const [taskDate, setTaskDate] = useState(today);
   const [taskMinutes, setTaskMinutes] = useState("20");
   const plannerRef = useRef<HTMLDivElement>(null);
@@ -113,29 +113,17 @@ export function PlanView({
     setTaskText("");
     if (taskDate) selectDay(taskDate);
     else setFilter("unscheduled");
-    showToast("Study task added. Cloud sync pending.");
+    showToast("Study task added. Account save pending.");
   }
 
   return <div className="student-planner student-analytics">
     <header className="analytics-header">
-      <div><h2>Study planner</h2><p>Organize your next seven days around your SAT goal, study time and classroom work.</p></div>
+      <div><h2>Study Planner</h2><p>Organize your next seven days around your SAT goal, study time and classroom work.</p></div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn secondary" onClick={() => navigate("calendar")}><CalendarDays size={16} aria-hidden="true" /> Calendar</button>
         <button type="button" className="btn primary" onClick={() => plannerRef.current?.scrollIntoView({ block: "start" })}><CalendarClock size={16} aria-hidden="true" /> Build study plan</button>
       </div>
     </header>
-
-    <section className="analytics-metrics" aria-label="Study planning summary">
-      {[
-        { label: "Today's tasks", value: todayDone + "/" + todayTasks.length, detail: "Completed scheduled tasks", Icon: ListChecks, tone: "teal" },
-        { label: "Study time today", value: duration(practicedToday), detail: duration(availableToday) + " available", Icon: Clock3, tone: "violet" },
-        { label: "Next seven days", value: duration(minutesFor(weekTasks)), detail: duration(weekMinutes) + " study availability", Icon: CalendarDays, tone: "teal" },
-        { label: "Overdue tasks", value: overdue.length, detail: overdue.length ? "Unfinished past dates" : "No overdue study tasks", Icon: AlertCircle, tone: "amber" },
-      ].map(({ label, value, detail, Icon, tone }) => <article key={label} className="card analytics-metric" data-tone={tone}>
-        <span className="analytics-icon"><Icon size={22} strokeWidth={1.8} aria-hidden="true" /></span>
-        <div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>
-      </article>)}
-    </section>
 
     <section className="card analytics-card" aria-label="Next seven days">
       <div className="analytics-card-heading">
@@ -257,6 +245,18 @@ export function PlanView({
         </section>
       </aside>
     </div>
+
+    <section className="analytics-metrics" aria-label="Study planning summary">
+      {[
+        { label: "Today's tasks", value: todayDone + "/" + todayTasks.length, detail: "Completed scheduled tasks", Icon: ListChecks, tone: "teal" },
+        { label: "Study time today", value: duration(practicedToday), detail: duration(availableToday) + " available", Icon: Clock3, tone: "violet" },
+        { label: "Next seven days", value: duration(minutesFor(weekTasks)), detail: duration(weekMinutes) + " study availability", Icon: CalendarDays, tone: "teal" },
+        { label: "Overdue tasks", value: overdue.length, detail: overdue.length ? "Unfinished past dates" : "No overdue study tasks", Icon: AlertCircle, tone: "amber" },
+      ].map(({ label, value, detail, Icon, tone }) => <article key={label} className="card analytics-metric" data-tone={tone}>
+        <span className="analytics-icon"><Icon size={22} strokeWidth={1.8} aria-hidden="true" /></span>
+        <div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>
+      </article>)}
+    </section>
 
     <div ref={plannerRef} style={{ scrollMarginTop: 90 }}>
       <AdaptiveStudyPlanPanel

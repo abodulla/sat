@@ -134,7 +134,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
                     : screen === "roles"
                       ? "See what each account role can access."
                       : screen === "centers"
-                        ? "Review registered learning center accounts and their verified role status."
+                        ? "Review learning center accounts and their current roles."
                         : screen === "classrooms"
                           ? "Audit platform classrooms, enrollment volumes, and course activity."
                           : screen === "content"
@@ -164,7 +164,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
       {screen === "approvals" && <AdminStaffRequestsPanel />}
       {(screen === "activity" || screen === "security") && loading && (
         <p className="card role-operation-status" role="status">
-          Loading verified records…
+          Loading records…
         </p>
       )}
       {(screen === "activity" || screen === "security") && error && (

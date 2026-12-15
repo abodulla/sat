@@ -90,7 +90,7 @@ export function VocabularyPanel({data,onChange,onToast}:Props){
       if(!added){onToast("All available starter words are already in your collection.");return;}
       onChange(previous=>({...previous,vocabulary:addStarterVocabulary(previous.vocabulary??[],today)}));
       setMode("review");setView("due");setQuery("");resetRound();
-      onToast(`Added ${added} SAT vocabulary cards. Cloud sync pending.`);
+      onToast(`Added ${added} SAT vocabulary cards. Account save pending.`);
     }catch(error){onToast((error as Error).message,true);}
   }
   function submitCard(event:FormEvent<HTMLFormElement>){
@@ -101,7 +101,7 @@ export function VocabularyPanel({data,onChange,onToast}:Props){
       onChange(previous=>({...previous,vocabulary:[...(previous.vocabulary??[]),card]}));
       setTerm("");setDefinition("");setExample("");setFormError("");setFormOpen(false);
       setQuery("");setView("due");setMode("review");resetRound(card.id);
-      onToast("Vocabulary card added. Cloud sync pending.");
+      onToast("Vocabulary card added. Account save pending.");
     }catch(error){setFormError((error as Error).message);}
   }
   function grade(card:VocabularyCard,rating:ReviewRating){
@@ -111,7 +111,7 @@ export function VocabularyPanel({data,onChange,onToast}:Props){
       item.id===card.id?reviewVocabularyCard(item,rating,today):item)}));
     setRated(previous=>previous.some(item=>item.id===card.id)?previous:[...previous,{id:card.id,rating}]);
     setActiveId(next);setFlippedId(null);
-    onToast(rating==="again"?"Card kept in today's review. Cloud sync pending.":"Next review scheduled. Cloud sync pending.");
+    onToast(rating==="again"?"Card kept in today's review. Account save pending.":"Next review scheduled. Account save pending.");
   }
   function move(direction:number){
     if(!active||pending.length<2)return;
@@ -127,7 +127,7 @@ export function VocabularyPanel({data,onChange,onToast}:Props){
     setRated(previous=>previous.filter(item=>item.id!==card.id));
     if(activeId===card.id)setActiveId(null);
     if(flippedId===card.id)setFlippedId(null);
-    onToast("Vocabulary card removed. Cloud sync pending.");
+    onToast("Vocabulary card removed. Account save pending.");
   }
 
   return <div className="student-vocabulary">

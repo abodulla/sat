@@ -205,7 +205,7 @@ export function StudyAgentPanel({
     if (!pending || !pending.length || approvalLock.current ||
         mode !== "cloud" || cloudConflict) {
       if (cloudConflict)
-        onToast("Resolve the cloud sync conflict before approving study tasks.", true);
+        onToast("Resolve the save conflict before approving study tasks.", true);
       return;
     }
     let approved: AgentTaskProposal[];
@@ -235,7 +235,7 @@ export function StudyAgentPanel({
         return newTasks.length ? { ...previous, tasks: [...newTasks, ...previous.tasks] } : previous;
       });
       setPending(null);
-      onToast("Approved tasks added to your study plan. Cloud sync will save the changes.");
+      onToast("Approved tasks added to your study plan. Account save pending.");
     } finally {
       approvalLock.current = false;
     }
@@ -471,10 +471,9 @@ export function StudyAgentPanel({
         )}
 
         <Note>
-          This is a bounded, on-demand AI agent—not a background worker or an official
-          SAT scoring service. A real model connection is required; model-generated
-          study guidance can make mistakes. You decide whether proposed actions are saved.
-          Only the study details needed for your request are sent to the model provider.
+          AI guidance can be wrong and does not provide official SAT scores.
+          Review proposed changes before saving them. When AI is available, the provider receives
+          the study details needed to answer your request.
         </Note>
       </section>
     </>

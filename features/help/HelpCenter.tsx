@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { CircleHelp, Mail, Search } from "lucide-react";
 import { PlatinumPreviewFrame } from "@/components/molecules/PlatinumPreviewFrame";
 import previewStyles from "@/components/templates/PlatinumLanding.module.css";
@@ -21,6 +21,7 @@ export function HelpCenter({
 }) {
   const [query, setQuery] = useState("");
   const searchId = useId();
+  const search = useRef<HTMLInputElement>(null);
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const topics = HELP_TOPICS.flatMap((topic) => {
     const guides = topic.guides.filter(({ question, answer }) =>
@@ -54,10 +55,11 @@ export function HelpCenter({
         <div className="help-center__search">
           <Search size={18} aria-hidden="true" />
           <input
+            ref={search}
             type="search"
             id={searchId}
             value={query}
-            placeholder="Try verification or exam history"
+            placeholder="Try exam history"
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
@@ -66,15 +68,13 @@ export function HelpCenter({
             {resultCount} {resultCount === 1 ? "guide" : "guides"} found
           </p>
         )}
-        <a href={isWorkspace ? "/help#contact-support" : "#contact-support"}>
-          Support contact
-        </a>
+        {isWorkspace && <a href="/help#contact-support" target="_blank" rel="noopener noreferrer">Support options (new tab)</a>}
         </div>
-        {!isWorkspace && <PlatinumPreviewFrame title="Find an answer" description="Start with a common question or browse the matching guide topics." label="Live guide search" footer={<><span>Searches the help library</span><a href="#contact-support">Contact support <Mail size={13} aria-hidden="true"/></a></>}>
+        {!isWorkspace && <PlatinumPreviewFrame title="Find an answer" description="Pick a common question or search by topic." label="Live guide search" footer={<><span>Searches the help library</span><a href="#contact-support">{supportEmail ? "Support contact" : "Support options"} <Mail size={13} aria-hidden="true"/></a></>}>
           <div className={previewStyles.choices} role="group" aria-label="Quick guide searches">
-            {["Password reset","Exam history","Join a classroom"].map(term=><button type="button" key={term} aria-pressed={query===term.toLowerCase()} onClick={()=>setQuery(term.toLowerCase())}>{term}</button>)}
+            {["Password reset","Exam history","Join a classroom"].map(term=><button type="button" key={term} aria-pressed={query===term.toLowerCase()} onClick={()=>{setQuery(term.toLowerCase());search.current?.focus();}}>{term}</button>)}
           </div>
-          <div className={previewStyles.demoTop} style={{marginTop:12}}><strong>{query.trim()?"Matching topics":"Available topics"}</strong><span>{resultCount} guides</span></div>
+          <div className={previewStyles.demoTop} style={{marginTop:12}}><strong>{query.trim()?"Matching topics":"Available topics"}</strong><span>{resultCount} {resultCount === 1 ? "guide" : "guides"}</span></div>
           <div className={previewStyles.previewStack}>{topics.length?topics.slice(0,3).map(({id,title,guides})=>{const Icon=HELP_ICONS[id]??CircleHelp;return <a href={"#"+id} key={id} className={previewStyles.previewRow}><Icon size={16} aria-hidden="true"/><strong>{title}</strong><span>{guides.length} {guides.length===1?"guide":"guides"}</span></a>;}):<p className={previewStyles.previewHint}>Try another search term.</p>}</div>
         </PlatinumPreviewFrame>}
       </header>
@@ -109,7 +109,7 @@ export function HelpCenter({
           <button
             type="button"
             className="help-center__clear"
-            onClick={() => setQuery("")}
+            onClick={() => {setQuery("");search.current?.focus();}}
           >
             clear your search
           </button>
@@ -129,14 +129,14 @@ export function HelpCenter({
       ))}
       {!isWorkspace && (
         <section id="contact-support" className="help-center__contact" data-platinum-surface="card">
-          <h2 className={styles.helpHeading}><Mail size={21} aria-hidden="true" /> Contact support</h2>
+          <h2 className={styles.helpHeading}><Mail size={21} aria-hidden="true" /> {supportEmail ? "Contact support" : "Support options"}</h2>
           {supportEmail ? (
             <>
               <p>Email <a href={`mailto:${supportEmail}`}>{supportEmail}</a> for account, classroom or payment help.</p>
               <p>Include the affected account email and a short description. For payment questions, include the order reference from your billing history. Keep passwords, verification links and card details private.</p>
             </>
           ) : (
-            <p>Use the guides above for account, classroom and payment troubleshooting.</p>
+            <p>No support email is listed here. For enrollment or feedback, contact your instructor. For account access, use the recovery options on the sign-in screen.</p>
           )}
         </section>
       )}

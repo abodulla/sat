@@ -66,14 +66,14 @@ export function CloudBackupPanel({
     setDownloading(date);setError("");setNotice("");
     try{
       const snapshot=await readSnapshot(date);
-      fileDownload("sat-studio-cloud-"+date+".json",JSON.stringify(snapshot.data,null,2));
+      fileDownload("sat-studio-snapshot-"+date+".json",JSON.stringify(snapshot.data,null,2));
       setNotice("Backup downloaded. Keep the file private. You can also preview and restore this snapshot here.");
     }catch(e){setError(e instanceof Error?e.message:"Could not download backup.");}
     finally{setDownloading(null);}
   }
 
   async function openPreview(date:string){
-    setPreviewing(date);setError("");setNotice("");setConfirmation("");
+    setPreviewing(date);setPreview(null);setError("");setNotice("");setConfirmation("");
     try{
       setPreview(await readSnapshot(date));
     }catch(e){
@@ -116,10 +116,8 @@ export function CloudBackupPanel({
       </button>
     </div>
     <p className="muted cloud-backups__intro">
-      SAT Studio retains the first successfully saved workspace version each UTC day
-      for up to 14 recent days. No snapshot is created on days without saved changes.
-      Snapshots exclude unfinished exam access tokens and are not a replacement
-      for independent database backups.
+      The last 14 days can include one snapshot per day, taken at the first successful save
+      in UTC. Days without a save have no snapshot. Snapshots exclude unfinished exam access tokens.
     </p>
     {error&&<p className="notice" role="alert">{error}</p>}
     {notice&&<p className="muted" role="status">{notice}</p>}
@@ -176,7 +174,7 @@ export function CloudBackupPanel({
         Restoring replaces your current SAT scores, practice, study tasks and
         other saved progress with the historical snapshot. Download your current
         JSON backup first if you want to keep anything newer.
-        This action cannot merge the two versions automatically.
+        These versions cannot be merged. Completed exams remain in your account history.
       </p>
       {blocked&&<p className="notice" role="status">
         {data.activeExam?"Finish your active SAT exam before restoring progress."

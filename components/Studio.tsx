@@ -89,8 +89,9 @@ export default function Studio() {
       {controller.logoutBusy && (
         <PlatinumPageLoader message="Signing out…" />
       )}
+      {controller.restoreBusy && <PlatinumPageLoader message="Restoring your study records…" />}
       <div
-        inert={controller.logoutBusy}
+        inert={controller.logoutBusy || controller.restoreBusy}
         style={controller.logoutBusy ? { display: "none" } : undefined}
         className={`layout role-layout role-${accountRole ?? "student"} ${sidebarExpanded ? "navigation-expanded" : "navigation-collapsed"}`}
         data-page={controller.page}

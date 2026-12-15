@@ -113,13 +113,13 @@ export function CenterWorkspace({
               (
                 {
                   overview:
-                    "Manage your SAT teaching team from one connected workspace.",
+                    `${name || "Your center"} · Instructors approve connections before you can see class summaries.`,
                   instructors:
                     "Invite instructors and manage permission to view their classroom summaries.",
                   students:
-                    "Review authorized student relationships and the aggregate enrollment information shared with your center.",
+                    "Compare enrollment totals across shared classrooms.",
                   classrooms:
-                    "View shared classrooms and manage classes with separate instructor approval.",
+                    "Propose a class or manage enrollment, schedules and attendance in approved center classes.",
                   performance:
                     "See observed teaching activity without exposing student identities or private grades.",
                   calendar:
@@ -127,7 +127,7 @@ export function CenterWorkspace({
                   reports:
                     "Review and export classroom activity and attendance totals shared with your center.",
                   notifications:
-                    "Stay informed about instructor invitations, approvals and center updates.",
+                    "Track instructor invitations and changes to access.",
                 } satisfies Record<CenterScreen, string>
               )[screen]
             }
@@ -142,23 +142,6 @@ export function CenterWorkspace({
           <RefreshCcw size={16} /> Refresh
         </button>
       </header>
-      {screen === "overview" && (
-        <section className="center-welcome card">
-          <span className="role-operation-eyebrow">LEARNING CENTER</span>
-          <h3>{name || "Your learning center"}</h3>
-          <p>
-            Your instructors control their own SAT classrooms. Once they approve
-            your invitation, their class summaries appear here automatically.
-          </p>
-          <button
-            className="btn primary"
-            type="button"
-            onClick={() => navigate("center-instructors")}
-          >
-            Manage instructors <ArrowRight size={16} />
-          </button>
-        </section>
-      )}
       {error && (
         <StudioError title={"Learning center records" + (loadFailed ? " unavailable" : " couldn’t update")}
           message={error} onRetry={loadFailed ? refresh : undefined} busy={busy || loading} />
@@ -166,7 +149,7 @@ export function CenterWorkspace({
       {loading && <StudioLoading>Loading your center records…</StudioLoading>}
       {!loading && !loadFailed && (
         <>
-          <div className="role-operation-metrics">
+          {["overview", "students", "performance"].includes(screen) && <div className="role-operation-metrics">
             <div className="card">
               <span>
                 <Users size={15} /> Approved instructors
@@ -185,7 +168,7 @@ export function CenterWorkspace({
               </span>
               <strong>{students}</strong>
             </div>
-          </div>
+          </div>}
           {screen === "overview" && (
             <>
               <div className="center-highlight-grid">

@@ -69,7 +69,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Resume after an interruption",
-            body: "Return to SAT Exams within the recovery window to resume saved work. Check your remaining module time when you return.",
+            body: "Reopen SAT Exams within 24 hours of starting. The module clock keeps running while you’re away.",
           },
         ],
       },
@@ -83,7 +83,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Revisit your results",
-            body: "Completed account results appear in SAT Exams history. Use your answers to plan a focused practice session.",
+            body: "Find completed attempts under Previous mock exams in SAT Exams. They stay in your history after the recovery window ends.",
           },
         ],
       },
@@ -95,7 +95,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   students: {
     navLabel: "Students",
     title: "Build an SAT study routine",
-    lead: "Practice a skill, review your answers and plan what to work on next. Keep assignments from your instructor in your classroom workspace.",
+    lead: "Start with a short diagnostic or pick a skill. Review missed questions and put your next practice session on the calendar.",
     sections: [
       {
         id: "student-start",
@@ -135,7 +135,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Track assigned work",
-            body: "Check due dates, submit work and see feedback in the classroom. Your independent study records stay in your personal workspace.",
+            body: "Open Assignments to see deadlines across your classes. Choose an activity to submit work or read feedback. Personal practice stays separate.",
           },
         ],
       },
@@ -144,7 +144,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       {
         question: "Do I need a score to get started?",
         answer:
-          "You can start practicing before recording a score. Add a result when you have one to track.",
+          "No. Start with the 16-question diagnostic or choose a practice topic. You can add a score from a test report later in Score Progress.",
       },
     ],
     related: ["digital-sat", "resources"],
@@ -174,7 +174,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Build assignments and quizzes",
-            body: "Choose questions, set due dates and decide how learners can attempt each activity.",
+            body: "Reuse questions from your bank, set a deadline and choose a time limit for a quiz.",
           },
           {
             title: "Organize resources",
@@ -192,7 +192,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Use classroom analytics",
-            body: "Check activity and performance in your own classes before deciding which topics to revisit.",
+            body: "Use submission counts and accuracy by topic to decide what to review with your class.",
           },
         ],
       },
@@ -202,7 +202,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   families: {
     navLabel: "Parents & centers",
     title: "Support learners with their permission",
-    lead: "Parents can request access to a student’s progress. Learning centers can coordinate instructors and manage approved classrooms.",
+    lead: "Students choose what to share with parents. Instructors decide which new classrooms a learning center can manage.",
     sections: [
       {
         id: "parent-linking",
@@ -218,7 +218,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Give a prepaid pass",
-            body: "When gift checkout is available, choose an approved student connection in Plans & Billing.",
+            body: "When gift checkout is available, choose a connected student in Plans & Gifts. A gift requires an approved connection.",
           },
         ],
       },
@@ -232,7 +232,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Create and manage approved classes",
-            body: "Propose a classroom or request management of an existing one. Once approved, manage enrollment, scheduling and attendance within that classroom.",
+            body: "Propose a new classroom to a connected instructor. Once they approve it, manage enrollment, scheduling and attendance. Their existing classes stay under their control.",
           },
           {
             title: "Review enrollment disclosure",
@@ -253,7 +253,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   resources: {
     navLabel: "Resources",
     title: "SAT study resources",
-    lead: "Use lessons and targeted practice to review concepts. Use official College Board resources for test information and full-length practice.",
+    lead: "Review a skill here or follow the external links to College Board for test information and official practice.",
     sections: [
       {
         id: "rw-domains",
@@ -279,7 +279,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Practice with a graphing calculator",
-            body: "Use the workspace calculator while reviewing concepts to compare graphs, solutions and estimates.",
+            body: "Open Graphing Calculator in SAT Resources. Plot a function and check where its graph crosses the x-axis.",
           },
         ],
       },
@@ -311,7 +311,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Learn from completed work",
-            body: "Timed exams and focused practice give students a place to review mistakes and choose the next skill to study.",
+            body: "Students can go from a missed question to an explanation, a related lesson and another practice set.",
           },
           {
             title: "Keep classroom work organized",

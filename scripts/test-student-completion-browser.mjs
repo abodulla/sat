@@ -1,6 +1,6 @@
 /** Real browser completion checks against loopback, example.test fixtures only. */
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
 
@@ -253,8 +253,9 @@ export async function runStudentCompletionBrowser({
     const student = await open(studentCookie, "student");
     await navigate(student, "MY PROGRESS", "Calendar");
     await student
-      .getByRole("heading", { name: "Your study calendar", exact: true })
+      .getByRole("heading", { name: "Study calendar", exact: true })
       .waitFor();
+    await student.getByRole("button", { name: "Schedule task", exact: true }).click();
     const manualTitle = "Keep my manual algebra review";
     const completedTitle = "Completed personal reading review";
     for (const [title, minutes] of [
@@ -266,18 +267,18 @@ export async function runStudentCompletionBrowser({
         .getByRole("combobox", { name: "Topic", exact: true })
         .selectOption("Algebra");
       await student
-        .getByLabel("Estimated minutes", { exact: true })
+        .getByLabel("Minutes", { exact: true })
         .fill(minutes);
       await student
-        .getByRole("button", { name: "Schedule task", exact: true })
+        .getByRole("button", { name: "Schedule", exact: true })
         .click();
       await student
-        .getByRole("checkbox", { name: "Complete " + title, exact: true })
+        .getByRole("checkbox", { name: "Complete: " + title, exact: true })
         .waitFor();
     }
     await student
       .getByRole("checkbox", {
-        name: "Complete " + completedTitle,
+        name: "Complete: " + completedTitle,
         exact: true,
       })
       .check();
@@ -293,7 +294,7 @@ export async function runStudentCompletionBrowser({
     assert.equal(preservedTasks.length, 2);
     await selectDay(student, dateKey(new Date(session.startsAt)));
     const sessionCard = student
-      .locator(".study-date-detail article")
+      .locator("#calendar-daily-agenda article")
       .filter({ hasText: session.title });
     await sessionCard
       .getByRole("button", { name: "Open classroom", exact: true })
@@ -307,7 +308,7 @@ export async function runStudentCompletionBrowser({
     await navigate(student, "MY PROGRESS", "Calendar");
     await selectDay(student, dueOn);
     const deadlineCard = student
-      .locator(".study-date-detail article")
+      .locator("#calendar-daily-agenda article")
       .filter({ hasText: assignmentTitle });
     await deadlineCard
       .getByRole("button", { name: "Open assignment", exact: true })
@@ -335,7 +336,7 @@ export async function runStudentCompletionBrowser({
     );
     for (let index = 0; index < weekdays.length; index++)
       await planner
-        .getByLabel(weekdays[index] + " minutes", { exact: true })
+        .getByLabel(weekdays[index], { exact: true })
         .fill(String(availability[index]));
     await planner
       .getByLabel("Target SAT date (optional)", { exact: true })
@@ -357,12 +358,13 @@ export async function runStudentCompletionBrowser({
       "Saving availability must not schedule tasks without approval.",
     );
     await planner
-      .getByRole("button", { name: "Preview my next seven days", exact: true })
+      .getByRole("button", { name: "Generate my plan", exact: true })
       .click();
     await planner
-      .getByRole("heading", { name: "Proposed study schedule", exact: true })
+      .getByRole("heading", { name: "Your personalized schedule", exact: true })
       .waitFor();
-    await planner
+    await planner.locator("summary").filter({ hasText: "View complete weekly schedule" }).click();
+    await planner.locator("details")
       .getByText("Work on " + assignmentTitle, { exact: true })
       .waitFor();
     assert.deepEqual(
@@ -372,7 +374,7 @@ export async function runStudentCompletionBrowser({
     );
     await screenshot(student, "student-planner-preview", true);
     await planner
-      .getByRole("button", { name: "Apply proposed plan", exact: true })
+      .getByRole("button", { name: "Apply study plan", exact: true })
       .click();
     const planned = await savedWorkspace(
       studentCookie,
@@ -412,15 +414,15 @@ export async function runStudentCompletionBrowser({
     for (let index = 0; index < weekdays.length; index++)
       assert.equal(
         await planner
-          .getByLabel(weekdays[index] + " minutes", { exact: true })
+          .getByLabel(weekdays[index], { exact: true })
           .inputValue(),
         String(availability[index]),
       );
     await planner
-      .getByRole("button", { name: "Preview my next seven days", exact: true })
+      .getByRole("button", { name: "Generate my plan", exact: true })
       .click();
     const alreadyScheduled = planner.getByRole("button", {
-      name: "Plan already scheduled",
+      name: "No changes needed",
       exact: true,
     });
     await alreadyScheduled.waitFor();
@@ -844,10 +846,67 @@ export async function runStudentCompletionBrowser({
     await history.getByText("New-question review",{exact:true}).waitFor();
     await navigate(history, "PERSONAL", "Profile & Settings");
     assert.equal(await history.getByRole("button", { name: "Export JSON backup", exact: true }).count(), 0);
-    const saved = await api(historyCookie, "/api/workspace");
-    assert.equal(saved.data.mockExams.length, 0,
-      "Browsing hydrated history must not repopulate the bounded workspace cache.");
-    const oldest = [...allHistory.records].sort((left, right) =>
+    await history.getByRole("button", { name: "Backups & recovery" }).click();
+    const downloadPromise = history.waitForEvent("download");
+    await history
+      .getByRole("button", { name: "Export JSON backup", exact: true })
+      .click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), "sat-studio-backup.json");
+    const downloaded = JSON.parse(
+      await readFile(await download.path(), "utf8"),
+    );
+    assert.equal(downloaded.mockExams.length, 26);
+    assert.deepEqual(
+      downloaded.mockExams.map((item) => item.id).sort(),
+      allHistory.records.map((item) => item.id).sort(),
+    );
+    assert.equal(
+      downloaded.activeExam,
+      undefined,
+      "The standard backup must not include active exam credentials.",
+    );
+    assert.equal(
+      (await api(historyCookie, "/api/workspace")).data.mockExams.length,
+      0,
+      "Browsing/exporting hydrated history must not repopulate the bounded workspace cache.",
+    );
+
+    // Both imports use the real file picker and confirmation. The second adds
+    // only an older result, so a hook watching recent-cache IDs cannot detect it.
+    const importHistoryBackup = async (payload, name) => {
+      await history.waitForFunction(() => document.querySelector('.student-backups input[type="file"]:enabled'));
+      const confirmation = history.waitForEvent("dialog");
+      await Promise.all([
+        history
+          .locator('input[type="file"][accept=".json,application/json"]')
+          .setInputFiles({
+            name,
+            mimeType: "application/json",
+            buffer: Buffer.from(JSON.stringify(payload)),
+          }),
+        confirmation.then(async (dialog) => {
+          assert.equal(dialog.type(), "confirm");
+          assert.match(dialog.message(), /Replace your saved progress/);
+          await dialog.accept();
+        }),
+      ]);
+    };
+    await importHistoryBackup(downloaded, "existing-history-26.json");
+    const warmedWorkspace = await savedWorkspace(
+      historyCookie,
+      (data) => data.mockExams?.length === 20,
+      "the imported recent exam cache",
+    );
+    const recentCacheIds = warmedWorkspace.mockExams.map((item) => item.id);
+    await navigate(history, "LEARNING", "SAT Exams");
+    await history.waitForFunction(
+      () => document.querySelectorAll(".exam-history-row").length === 26,
+      null,
+      { timeout: 30000 },
+    );
+
+    const oldest = [...downloaded.mockExams].sort((left, right) =>
       left.completedAt.localeCompare(right.completedAt),
     )[0];
     const olderResult = {
@@ -856,10 +915,55 @@ export async function runStudentCompletionBrowser({
       startedAt: new Date(Date.parse(oldest.startedAt) - 86400000).toISOString(),
       completedAt: new Date(Date.parse(oldest.completedAt) - 86400000).toISOString(),
     };
-    await api(historyCookie, "/api/exams/history", {
-      method: "POST",
-      body: { records: [olderResult] },
-    });
+    await navigate(history, "PERSONAL", "Profile & Settings");
+    await history.getByRole("button", { name: "Backups & recovery" }).click();
+    await importHistoryBackup(
+      { ...downloaded, mockExams: [...downloaded.mockExams, olderResult] },
+      "existing-history-plus-older-27.json",
+    );
+    await history.waitForFunction(
+      async () => {
+        const response = await fetch("/api/exams/history?limit=50", {
+          cache: "no-store",
+        });
+        return response.ok && (await response.json()).total === 27;
+      },
+      null,
+      { timeout: 30000, polling: 200 },
+    );
+    assert.deepEqual(
+      (await api(historyCookie, "/api/workspace")).data.mockExams.map(
+        (item) => item.id,
+      ),
+      recentCacheIds,
+      "Adding an older archive entry must preserve the exact recent cache IDs.",
+    );
+    // Navigate within the mounted workspace without a reload: refreshed data
+    // must reach both the history list and the full JSON export immediately.
+    await navigate(history, "LEARNING", "SAT Exams");
+    await history.waitForFunction(
+      () => document.querySelectorAll(".exam-history-row").length === 27,
+      null,
+      { timeout: 30000 },
+    );
+    await screenshot(history, "student-imported-older-history", true);
+    await navigate(history, "PERSONAL", "Profile & Settings");
+    await history.getByRole("button", { name: "Backups & recovery" }).click();
+    const refreshedDownloadPromise = history.waitForEvent("download");
+    await history
+      .getByRole("button", { name: "Export JSON backup", exact: true })
+      .click();
+    const refreshedDownload = await refreshedDownloadPromise;
+    const refreshedBackup = JSON.parse(
+      await readFile(await refreshedDownload.path(), "utf8"),
+    );
+    assert.equal(refreshedBackup.mockExams.length, 27);
+    assert.deepEqual(
+      refreshedBackup.mockExams.map((item) => item.id).sort(),
+      [...downloaded.mockExams.map((item) => item.id), olderResult.id].sort(),
+      "The immediate export must include the newly imported older record.",
+    );
+    assert.equal(refreshedBackup.activeExam, undefined);
     const refreshedHistory = await api(historyCookie, "/api/exams/history?limit=50");
     assert.equal(refreshedHistory.total, 27);
     assert.ok(refreshedHistory.records.some((record) => record.id === olderResult.id));
@@ -870,9 +974,13 @@ export async function runStudentCompletionBrowser({
       null,
       { timeout: 30000 },
     );
-    await screenshot(history, "student-imported-older-history", true);
-    assert.equal((await api(historyCookie, "/api/workspace")).data.mockExams.length, 0,
-      "Loading 27 archived exams must keep the workspace cache bounded.");
+    assert.deepEqual(
+      (await api(historyCookie, "/api/workspace")).data.mockExams.map(
+        (item) => item.id,
+      ),
+      recentCacheIds,
+      "Refreshing and exporting 27 archived records must keep the recent cache bounded.",
+    );
     assert.deepEqual(
       issues,
       [],

@@ -8,7 +8,9 @@ import { RequestAccessPanel } from "@/features/access/RequestAccessPanel";
 import { normalizeStudentProfile } from "@/lib/domain/account-profile";
 import type { StudioViewProps } from "../useStudioController";
 
-type SettingsProps = Pick<
+import { StudentBackups, type BackupProps } from "../StudentBackups";
+
+type SettingsProps = BackupProps & Pick<
   StudioViewProps,
   | "updateProfile"
   | "profileName"
@@ -21,10 +23,7 @@ type SettingsProps = Pick<
   | "refreshProfile"
   | "data"
   | "mode"
-  | "restoreBusy"
-  | "cloudConflict"
-  | "cloudSaveError"
-  | "accountId"
+  | "storageProvider"
   | "accountRole"
   | "accountName"
   | "logout"
@@ -88,7 +87,8 @@ async function readProfilePhoto(file: File) {
   }
 }
 
-function StudentSettings({
+function StudentSettings(props: SettingsProps) {
+  const {
   updateProfile,
   profileName,
   setProfileName,
@@ -105,7 +105,7 @@ function StudentSettings({
   cloudSaveError,
   accountRole,
   logout,
-}: SettingsProps) {
+  } = props;
   const { location, photo } = data.studentProfile ?? {};
   const [profileDraft, setProfileDraft] = useState({ location, photo });
   useEffect(() => {
@@ -114,7 +114,7 @@ function StudentSettings({
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const name = profileName.trim() || data.name;
-  const disabled = profileBusy || photoBusy;
+  const disabled = profileBusy || photoBusy || restoreBusy;
 
   return (
     <div className="student-settings">
@@ -289,13 +289,18 @@ function StudentSettings({
           </button>
         </div>
       </form>
-      {mode === "cloud" && accountRole === "student" && <RequestAccessPanel />}
+      {mode === "cloud" && accountRole === "student" && (
+        <>
+          <StudentBackups {...props} profileBusy={profileBusy || photoBusy} />
+          <RequestAccessPanel />
+        </>
+      )}
       <section className="card student-settings-account">
         <div>
           <h3>Account</h3>
           <p className="muted">
             {mode === "cloud"
-              ? "Signed in to your SAT Studio account."
+              ? props.storageProvider === "local-file-dev" ? "Your account is saved on this development computer." : "Your account uses cloud storage."
               : "Workspace unavailable."}
           </p>
         </div>

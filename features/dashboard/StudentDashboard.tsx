@@ -70,55 +70,12 @@ export function StudentDashboard({
       <div>
         <p className="student-welcome-eyebrow">Welcome back, {firstName} <span aria-hidden="true">👋</span></p>
         <h2>Your SAT Journey</h2>
-        <p>Stay consistent, track your progress, and reach your target score.</p>
+        <p>{snapshot.hasActiveExam ? "Your timed exam is still in progress." : tasks.length ? "Check today’s tasks or pick a skill to practice." : "Choose a skill or schedule your next study session."}</p>
       </div>
       <button className="btn primary" type="button" onClick={() => navigate("exams")}>
-        <FileCheck2 size={16} /> {snapshot.hasActiveExam ? "Resume exam" : "Launch exam"}
+        <FileCheck2 size={16} /> {snapshot.hasActiveExam ? "Resume exam" : "Browse exams"}
       </button>
     </header>
-
-    <div className="student-score-summary">
-      <DashboardStat tone="blue" icon={<Target size={23}/>} label="Target Score" value={data.target} detail="Your personal SAT goal"/>
-      <DashboardStat tone="violet" icon={<TrendingUp size={23}/>} label="Latest SAT Score" value={total ?? "—"} detail={scoreChange === null ? (total === null ? "Record your first test" : "Latest recorded test") : `${scoreChange > 0 ? "+" : ""}${scoreChange} points since previous test`}/>
-      <DashboardStat tone="lime" icon={<CalendarDays size={23}/>} label="Study this week" value={`${snapshot.weekMinutes} min`} detail={`${activeDays} active ${activeDays === 1 ? "day" : "days"}`}/>
-    </div>
-    <section className="student-score-card" aria-label="Your SAT progress">
-      <div className="student-score-card__heading">
-        <div><h3>Your SAT Progress</h3><div className="student-score-card__number">{total ?? "—"}
-          {scoreChange !== null && <span className="student-score-delta" data-positive={scoreChange >= 0}>{scoreChange > 0 ? "+" : ""}{scoreChange}</span>}
-        </div><p>{total === null ? "Record a practice test to begin tracking your score." : "Latest recorded practice test"}</p></div>
-        <div className="student-score-card__target"><small>Target</small><strong>{data.target}</strong></div>
-      </div>
-      <progress value={scoreProgress} max={100} aria-label={total === null ? "No recorded SAT score yet" : `${scoreProgress}% of target score`} />
-      <button type="button" className="student-score-card__link" onClick={() => navigate(total === null ? "add-test" : "history")}>{total === null ? "Record a test" : "View score history"} <ArrowRight size={15}/></button>
-    </section>
-
-    <section className="dash-panel student-overall-progress" aria-label="Overall progress">
-      <div className="dash-panel__head"><div><h3>Overall Progress</h3><p>Study plan completion and recorded practice accuracy</p></div></div>
-      <div className="student-overall-progress__body">
-        <div className="student-progress-ring" style={{"--student-task-progress": `${taskProgress}%`} as CSSProperties} role="img" aria-label={`${taskProgress}% of study tasks completed`}>
-          <div><strong>{taskProgress}%</strong><small>Study plan<br />complete</small></div>
-        </div>
-        <div className="student-subject-progress">
-          {subjectProgress.map(({label, value, Icon}) => (
-            <div className="student-subject-row" key={label}>
-              <span className="student-subject-row__icon"><Icon size={21} aria-hidden="true"/></span>
-              <div><div className="student-subject-row__label"><strong>{label}</strong><span>{value === null ? "—" : `${value}%`}</span></div>
-                <progress value={value ?? 0} max={100} aria-label={value === null ? `${label}: no recorded practice` : `${label}: ${value}% practice accuracy`} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-    <section className="dash-panel student-quick-actions" aria-label="Quick actions">
-      <div className="dash-panel__head"><div><h3>Quick Actions</h3></div></div>
-      <div className="student-quick-actions__grid">
-        <button type="button" onClick={() => navigate("exams")}><FileCheck2 size={25}/><span>{snapshot.hasActiveExam ? "Resume Exam" : "Take a Practice Test"}</span><ArrowRight size={17}/></button>
-        <button type="button" onClick={() => navigate("plan")}><ClipboardList size={25}/><span>Continue Study Plan</span><ArrowRight size={17}/></button>
-        <button type="button" onClick={() => navigate("concepts")}><PlayCircle size={25}/><span>Continue Learning</span><ArrowRight size={17}/></button>
-      </div>
-    </section>
 
     <section className="hybrid-student-hero" aria-label="Your personalized learning journey">
       <div className="hybrid-student-hero__copy">
@@ -138,10 +95,10 @@ export function StudentDashboard({
             </button>
           </> : <>
             <button className="btn hybrid-white-btn" type="button" onClick={() => weakest ? focusPractice(weakest) : navigate("practice")}>
-              {weakest ? "Start focused practice" : "Open practice"} <ArrowRight size={16}/>
+              {weakest ? "Set up focused practice" : "Open practice"} <ArrowRight size={16}/>
             </button>
             <button className="btn hybrid-outline-btn" type="button" onClick={() => openTutor("studio")}>
-              Ask your AI Tutor <MessageCircle size={15}/>
+              Open AI Study Tutor <MessageCircle size={15}/>
             </button>
           </>}
         </div>
@@ -150,6 +107,33 @@ export function StudentDashboard({
         style={{"--hybrid-week-progress": `${weeklyProgress}%`} as CSSProperties}
         aria-label={`${weeklyProgress} percent of weekly practice goal completed`}>
         <span><strong>{weeklyProgress}%</strong><small>Weekly goal</small></span>
+      </div>
+    </section>
+
+    {(!needsBaseline || data.tasks.length > 0) && <section className="dash-panel student-overall-progress" aria-label="Overall progress">
+      <div className="dash-panel__head"><div><h3>Overall Progress</h3><p>Study tasks and accuracy by section</p></div></div>
+      <div className="student-overall-progress__body">
+        <div className="student-progress-ring" style={{"--student-task-progress": `${taskProgress}%`} as CSSProperties} role="img" aria-label={data.tasks.length ? `${taskProgress}% of study tasks completed` : "No study tasks"}>
+          <div><strong>{data.tasks.length ? taskProgress + "%" : "—"}</strong><small>{data.tasks.length ? "Tasks done" : "No tasks"}</small></div>
+        </div>
+        <div className="student-subject-progress">
+          {subjectProgress.map(({label, value, Icon}) => (
+            <div className="student-subject-row" key={label}>
+              <span className="student-subject-row__icon"><Icon size={21} aria-hidden="true"/></span>
+              <div><div className="student-subject-row__label"><strong>{label}</strong><span>{value === null ? "—" : `${value}%`}</span></div>
+                <progress value={value ?? 0} max={100} aria-label={value === null ? `${label}: no recorded practice` : `${label}: ${value}% practice accuracy`} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>}
+    <section className="dash-panel student-quick-actions" aria-label="Quick actions">
+      <div className="dash-panel__head"><div><h3>Quick Actions</h3></div></div>
+      <div className="student-quick-actions__grid">
+        <button type="button" onClick={() => navigate("add-test")}><TrendingUp size={25}/><span>Record a test</span><ArrowRight size={17}/></button>
+        <button type="button" onClick={() => navigate("plan")}><ClipboardList size={25}/><span>Open Study Planner</span><ArrowRight size={17}/></button>
+        <button type="button" onClick={() => navigate("concepts")}><PlayCircle size={25}/><span>Browse lessons</span><ArrowRight size={17}/></button>
       </div>
     </section>
 
@@ -206,6 +190,17 @@ export function StudentDashboard({
         </div>
       </DashboardPanel>
     </div>
+
+    {total !== null && <section className="student-score-card" aria-label="Your SAT progress">
+      <div className="student-score-card__heading">
+        <div><h3>Your SAT Progress</h3><div className="student-score-card__number">{total ?? "—"}
+          {scoreChange !== null && <span className="student-score-delta" data-positive={scoreChange >= 0}>{scoreChange > 0 ? "+" : ""}{scoreChange}</span>}
+        </div><p>Latest recorded test</p></div>
+        <div className="student-score-card__target"><small>Target</small><strong>{data.target}</strong></div>
+      </div>
+      <progress value={scoreProgress} max={100} aria-label={`${scoreProgress}% of target score`} />
+      <button type="button" className="student-score-card__link" onClick={() => navigate("history")}>View score history <ArrowRight size={15}/></button>
+    </section>}
 
     <div className="dash-stats hybrid-metric-row">
       <DashboardStat tone="blue" icon={<TrendingUp size={20}/>}

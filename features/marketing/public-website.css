@@ -465,17 +465,17 @@
 
 /* Platinum Motion: public-only theme tokens and decorative ambient layers. */
 .public-landing {
-  --studio-midnight: #25272a;
-  --studio-ink: #25272a;
-  --studio-muted: #555b62;
+  --studio-midnight: #15294b;
+  --studio-ink: #15294b;
+  --studio-muted: #465b77;
   --studio-canvas: #fafaf8;
   --studio-surface: #ffffff;
-  --studio-subtle: #f2f3f3;
-  --studio-border: #d7d9dc;
-  --studio-accent: #3d4248;
-  --studio-accent-hover: #25272a;
-  --studio-selection: #e7e9eb;
-  --studio-focus: #525b66;
+  --studio-subtle: #f0f4fb;
+  --studio-border: #d4deee;
+  --studio-accent: #263b65;
+  --studio-accent-hover: #15294b;
+  --studio-selection: #e4ecfb;
+  --studio-focus: #1d56bc;
   /* One surface system shared by every public route. Keep inner controls
      opaque; outer cards admit a little of the animated canvas for depth. */
   --platinum-card-fill: color-mix(in srgb, var(--studio-surface) 94%, transparent);
@@ -484,13 +484,13 @@
   --platinum-rim: color-mix(in srgb, var(--studio-border) 85%, var(--platinum-shine));
   --platinum-elevation: 0 1px 0 var(--platinum-glass-edge) inset, 0 12px 30px var(--platinum-shadow);
   --platinum-button-text: #fff;
-  --platinum-wash: #e1e3e5;
-  --platinum-wash-alt: #ececed;
-  --platinum-panel: #f6f7f7;
+  --platinum-wash: #e2eaf7;
+  --platinum-wash-alt: #edf2f9;
+  --platinum-panel: #f5f8fd;
   --platinum-glass: #ffffffd9;
   --platinum-glass-edge: #ffffffd0;
   --platinum-shine: #ffffffa8;
-  --platinum-shadow: #25272a12;
+  --platinum-shadow: #15294b12;
   --platinum-line: #777f89;
   --platinum-glow: #c5cbd0a0;
   --platinum-glow-soft: #e6e7e9a0;
@@ -513,20 +513,20 @@
 :root[data-public-theme="dark"] .public-landing {
   --studio-midnight: #f0f1f2;
   --studio-ink: #f0f1f2;
-  --studio-muted: #b5bac0;
+  --studio-muted: #bac9df;
   --studio-canvas: #101112;
-  --studio-surface: #1b1d20;
-  --studio-subtle: #26292d;
-  --studio-border: #3c4147;
-  --studio-accent: #e4e6e9;
+  --studio-surface: #15233b;
+  --studio-subtle: #1d304c;
+  --studio-border: #384d6c;
+  --studio-accent: #b4ceff;
   --studio-accent-hover: #fff;
-  --studio-selection: #303338;
+  --studio-selection: #263b59;
   --studio-focus: #dce1e7;
   --platinum-button-text: #161719;
-  --platinum-wash: #303338;
-  --platinum-wash-alt: #292c30;
-  --platinum-panel: #23262a;
-  --platinum-glass: #1b1d20e0;
+  --platinum-wash: #263b59;
+  --platinum-wash-alt: #233552;
+  --platinum-panel: #1c2b43;
+  --platinum-glass: #15233be0;
   --platinum-glass-edge: #ffffff20;
   --platinum-shine: #aeb5be24;
   --platinum-shadow: #0005;
@@ -549,20 +549,20 @@
   :root:not([data-public-theme]) .public-landing {
   --studio-midnight: #f0f1f2;
   --studio-ink: #f0f1f2;
-  --studio-muted: #b5bac0;
+  --studio-muted: #bac9df;
   --studio-canvas: #101112;
-  --studio-surface: #1b1d20;
-  --studio-subtle: #26292d;
-  --studio-border: #3c4147;
-  --studio-accent: #e4e6e9;
+  --studio-surface: #15233b;
+  --studio-subtle: #1d304c;
+  --studio-border: #384d6c;
+  --studio-accent: #b4ceff;
   --studio-accent-hover: #fff;
-  --studio-selection: #303338;
+  --studio-selection: #263b59;
   --studio-focus: #dce1e7;
   --platinum-button-text: #161719;
-  --platinum-wash: #303338;
-  --platinum-wash-alt: #292c30;
-  --platinum-panel: #23262a;
-  --platinum-glass: #1b1d20e0;
+  --platinum-wash: #263b59;
+  --platinum-wash-alt: #233552;
+  --platinum-panel: #1c2b43;
+  --platinum-glass: #15233be0;
   --platinum-glass-edge: #ffffff20;
   --platinum-shine: #aeb5be24;
   --platinum-shadow: #0005;

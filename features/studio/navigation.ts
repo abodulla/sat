@@ -104,7 +104,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "methodology",
         label: "SAT Resources",
         icon: Lightbulb,
-        keywords: "official sat guidance strategies resources",
+        keywords: "official sat guidance strategies resources math graphing calculator",
       },
     ],
   },
@@ -168,7 +168,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "student-teachers",
         label: "My Teachers",
         icon: Users,
-        keywords: "teachers instructors instructors list contacts",
+        keywords: "teachers instructors list contacts",
       },
       {
         id: "student-messages",
@@ -209,7 +209,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "billing",
         label: "Plans & Billing",
         icon: CreditCard,
-        keywords: "payment plans pass subscription egypt egp paymob",
+        keywords: "payment plans prepaid pass egypt egp paymob",
       },
       {
         id: "settings",

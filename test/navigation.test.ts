@@ -1,3 +1,4 @@
+import { HELP_ACTIONS } from "../features/help/helpContent.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -159,6 +160,7 @@ test("parent and center navigation remains isolated and useful", () => {
 
 test("command palette filters labels and aliases predictably", () => {
   assert.ok(!searchNavigation("math").map((item): string => item.id).includes("calculator"));
+  assert.ok(searchNavigation("graphing calculator").some(item => item.id === "methodology"));
   assert.ok(searchNavigation("grammar").some((item) => item.id === "concepts"));
   assert.ok(searchNavigation("EXAMS").some((item) => item.id === "exams"));
   assert.ok(
@@ -168,6 +170,12 @@ test("command palette filters labels and aliases predictably", () => {
   assert.equal(searchNavigation("something-never-matching").length, 0);
   for (const role of ["student", "instructor", "parent", "center", "admin"] as const) {
     assert.equal(mayOpenPage(role, "help"), true);
+    const allowed = navigationForRole(role).flatMap(group => group.items.map(item => item.id));
+    assert.deepEqual(searchNavigation("", role).map(item => item.id), [...allowed, "help"]);
+    for (const action of HELP_ACTIONS[role]) {
+      assert.ok(allowed.includes(action.page), action.label);
+      assert.equal(mayOpenPage(role, action.page), true);
+    }
     assert.deepEqual(searchNavigation("help & guides", role).map((item) => item.id), ["help"]);
     assert.ok(searchNavigation("", role).every(({ id }) => mayOpenPage(role, id)));
   }

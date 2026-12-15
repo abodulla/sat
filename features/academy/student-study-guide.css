@@ -92,3 +92,12 @@
   .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-guide .sat-guide__studio{padding:15px}
   .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-guide .sat-guide__studio .btn{flex:1 1 100%}
 }
+
+.sat-guide .sat-guide__tabs { flex-wrap: wrap; }
+.sat-guide .sat-guide__graph { padding: clamp(14px, 3vw, 26px); }
+.sat-guide .sat-guide__graph p { line-height: 1.6; margin: 12px 0; color: var(--v2-muted); }
+.sat-guide .sat-guide__graph .field { display: grid; gap: 6px; }
+.sat-guide .sat-guide__graph .academy-graph { background: #101c34; min-height: auto; }
+@media (max-width: 530px) {
+  .sat-guide .sat-guide__tabs button:last-child { flex-basis: 100%; }
+}

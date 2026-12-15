@@ -375,6 +375,7 @@ export async function runCenterCompletionBrowser({
 
     // New institutional classes need an independent instructor decision.
     await navigate(center, "Center Classrooms");
+    await center.locator("summary").filter({ hasText: "Propose a classroom" }).click();
     const proposedName = "Browser managed disclosure classroom";
     await center
       .getByRole("combobox", { name: "Responsible instructor", exact: true })
@@ -447,7 +448,7 @@ export async function runCenterCompletionBrowser({
 
     // Cancellation writes no pending enrollment. Acceptance includes the exact disclosed center.
     await navigate(student, "My Classrooms");
-    await student.locator(".teaching-banner").getByRole("button", {name: "Join classroom"}).click();
+    await student.locator("[data-student-classrooms-header]").getByRole("button", {name: "Join classroom"}).click();
     await student
       .getByLabel("Classroom join code", { exact: true })
       .fill(newCode);

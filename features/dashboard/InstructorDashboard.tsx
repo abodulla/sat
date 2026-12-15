@@ -142,10 +142,11 @@ export function InstructorDashboard({
     data?.questions.filter((item) => item.status === "published").length ?? 0;
   const reviewCount = feedback?.awaitingFeedback ?? 0;
   const attention = pending + reviewCount;
-  const priorities = instructorPriorities(rooms, feedback?.rooms ?? [], 6);
+  // Feedback already has a dedicated queue with a gradebook link for each class.
+  const priorities = instructorPriorities(rooms, [], 7);
   const statusDescription =
     loading && !data
-      ? "Checking your teaching records…"
+      ? "Loading classroom activity…"
       : error && !data
         ? "Classroom information is temporarily unavailable."
         : attention > 0
@@ -206,7 +207,7 @@ export function InstructorDashboard({
         <>
           <div
             className="dash-stats instructor-overview-stats"
-            aria-label="Verified teaching metrics"
+            aria-label="Teaching activity"
           >
             <DashboardStat
               tone="blue"
@@ -227,7 +228,7 @@ export function InstructorDashboard({
               icon={<ClipboardCheck size={20} />}
               label="Published activities"
               value={publishedActivities}
-              detail="Live SAT coursework"
+              detail="Assignments and quizzes"
             />
             <DashboardStat
               tone="lime"
@@ -241,7 +242,7 @@ export function InstructorDashboard({
           <div className="instructor-overview-work">
             <DashboardPanel
               className="instructor-priorities-panel"
-              title="Teaching priorities"
+              title="Enrollment and class setup"
 
               action={
                 <button
@@ -255,7 +256,7 @@ export function InstructorDashboard({
             >
               {priorities.length ? (
                 <ol className="instructor-priority-list">
-                  {priorities.map((item) => (
+                  {priorities.slice(0, 6).map((item) => (
                     <li key={item.id}>
                       <span
                         className={`instructor-priority-icon instructor-priority-icon--${item.kind}`}
@@ -263,8 +264,6 @@ export function InstructorDashboard({
                       >
                         {item.kind === "enrollment" ? (
                           <Users size={18} />
-                        ) : item.kind === "feedback" ? (
-                          <MessageSquareText size={18} />
                         ) : (
                           <BookOpen size={18} />
                         )}
@@ -291,11 +290,10 @@ export function InstructorDashboard({
                 <div className="instructor-priorities-empty">
                   <CheckCircle2 size={24} aria-hidden="true" />
                   <div>
-                    <strong>Your current teaching queue is clear.</strong>
-                    <p>
-                      There are no pending join requests, unreviewed submissions
-                      or empty classroom activity plans.
-                    </p>
+                    <strong>{rooms.length ? "No setup tasks pending" : "Ready for your first class?"}</strong>
+                    <p>{rooms.length
+                      ? "All classrooms have activities and no enrollment requests are waiting."
+                      : "Create a classroom to invite learners and publish activities."}</p>
                   </div>
                   <button
                     type="button"
@@ -306,7 +304,7 @@ export function InstructorDashboard({
                   </button>
                 </div>
               )}
-              {priorities.length === 6 && (
+              {priorities.length > 6 && (
                 <p className="instructor-priorities-note">
                   Showing the first six priorities.
                 </p>

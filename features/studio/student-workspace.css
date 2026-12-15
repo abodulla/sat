@@ -804,3 +804,44 @@
   background: var(--panel2);
   border: 1px solid var(--line);
 }
+
+.student-settings .student-backups,
+.student-backups .cloud-backups,
+.student-backups .cloud-backups__preview {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.student-backups__toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--v2-foreground);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+.student-backups__toggle svg { color: var(--v2-accent); flex-shrink: 0; }
+.student-backups__toggle svg:last-child { margin-left: auto; }
+.student-backups__toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.student-backups #backup-options > p { margin: 12px 0; line-height: 1.6; }
+.student-backups__actions, .student-backups .card-title {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.student-backups .cloud-backups { padding: 18px 0 0; border: none; border-top: 1px solid var(--v2-border); border-radius: 0; box-shadow: none; }
+.student-backups .cloud-backups__preview, .student-backups .cloud-backups__compare-item {
+  background: var(--v2-subtle);
+  border-color: var(--v2-border);
+}
+.student-backups .cloud-backups__compare-item :is(strong, span, b),
+.student-backups .cloud-backups__confirm label,
+.student-backups .cloud-backups__preview-head h4 { color: var(--v2-foreground); }
+.student-backups .btn { white-space: normal; height: auto; min-height: 40px; }
+.student-backups .cloud-backups__row { min-width: 0; }

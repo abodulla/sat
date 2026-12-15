@@ -267,12 +267,12 @@ export function useStudioController(onSignedOut: () => void) {
       mistakes: Object.fromEntries(RW_CATEGORIES.map((c) => [c, "0"])),
     });
     navigate("history");
-    showToast("Score added to your history. Cloud sync pending.");
+    showToast("Score added to your history. Account save pending.");
   };
   const deleteTest = (id: string) => {
     if (!confirm("Delete this test result? This cannot be undone.")) return;
     changeData((d) => ({ ...d, tests: d.tests.filter((t) => t.id !== id) }));
-    showToast("Test removed from this view. Cloud sync pending.");
+    showToast("Test removed from this view. Account save pending.");
   };
   const addTask = (title: string, category = "General") => {
     const value = title.trim();
@@ -297,7 +297,7 @@ export function useStudioController(onSignedOut: () => void) {
         ...d.tasks,
       ],
     }));
-    showToast("Task added to your study plan. Cloud sync pending.");
+    showToast("Task added to your study plan. Account save pending.");
   };
   const toggleTask = (id: string, done: boolean) =>
     changeData((d) => ({
@@ -391,8 +391,8 @@ export function useStudioController(onSignedOut: () => void) {
       changeData(previous => toggleBookmark(previous, question));
       showToast(
         alreadySaved
-          ? "Question removed from this view. Cloud sync pending."
-          : "Question added to Saved Questions. Cloud sync pending.",
+          ? "Question removed from this view. Account save pending."
+          : "Question added to Saved Questions. Account save pending.",
       );
     } catch (error) {
       showToast(

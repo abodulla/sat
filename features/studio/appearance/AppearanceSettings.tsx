@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LayoutDashboard, LockKeyhole, Palette, Shapes } from "lucide-react";
+import { LayoutDashboard, LockKeyhole, Palette, Shapes, Moon, Sun, Monitor } from "lucide-react";
 import {
   appearanceOptions,
   defaultWorkspaceAppearance,
 } from "@/lib/domain/workspace-appearance";
-import type { WorkspaceTheme } from "@/features/dashboard/workspaceTheme";
+import type { WorkspaceTheme, WorkspaceThemePreference } from "@/features/dashboard/workspaceTheme";
 import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
 import { appearancePresentation } from "./presentation";
 import type { useStudentAppearance } from "./useStudentAppearance";
@@ -58,10 +58,13 @@ const groups = [
 type Props = {
   settings: ReturnType<typeof useStudentAppearance>;
   theme: WorkspaceTheme;
+  preference: WorkspaceThemePreference;
+  onTheme: (next: WorkspaceThemePreference) => void;
+  temporary: boolean;
   experience: WorkspaceExperience;
 };
 
-export function AppearanceSettings({ settings, theme, experience }: Props) {
+export function AppearanceSettings({ settings, theme, experience, preference, onTheme, temporary }: Props) {
   const [draft, setDraft] = useState(settings.appearance);
   const [notice, setNotice] = useState("");
   const [motionPreview, replayMotion] = useState(0);
@@ -78,10 +81,25 @@ export function AppearanceSettings({ settings, theme, experience }: Props) {
       className="card student-profile-card appearance-settings"
       aria-labelledby="appearance-heading"
     >
-      <h3 id="appearance-heading">Workspace appearance</h3>
-      <p className="muted">
-        Save one set of preferences for both workspace designs.
-      </p>
+      <h3 id="appearance-heading" tabIndex={-1}>Workspace appearance</h3>
+      <fieldset className="appearance-theme">
+        <legend>Theme on this device</legend>
+        <div>
+          {([["light", "Light", Sun], ["dark", "Dark", Moon], ["system", "System", Monitor]] as const)
+            .map(([id, label, Icon]) => (
+              <label key={id}>
+                <input type="radio" name="device-theme" checked={id === preference}
+                  onChange={() => onTheme(id)} value={id} />
+                <Icon size={18} aria-hidden />{label}
+              </label>
+            ))}
+        </div>
+        <small className="muted" role="status">
+          {temporary ? "Browser storage is unavailable. This choice lasts until you reload."
+            : preference === "system" ? `Following your device in ${theme} mode. Saved in this browser.`
+            : "Applies immediately in this browser. System follows your device settings."}
+        </small>
+      </fieldset>
       {error && (
         <p className="notice" role="alert">
           {error}
@@ -110,12 +128,12 @@ export function AppearanceSettings({ settings, theme, experience }: Props) {
         >
           <fieldset disabled={busy || conflict}>
             <legend className="appearance-settings__legend">
-              Customize your workspace
+              Account preferences for both workspaces
             </legend>
             {groups.some((group) =>
               group.fields.some((key) => !settings.allowed(key)),
             ) && (
-              <p className="notice">
+              <p className="notice" id="appearance-limits">
                 Some settings are unavailable on your current plan. Your saved
                 choices are preserved.
               </p>
@@ -142,7 +160,7 @@ export function AppearanceSettings({ settings, theme, experience }: Props) {
                         <label key={key}>
                           <span>Corner radius {lock}</span>
                           <select
-                            disabled={!available}
+                            disabled={!available} aria-describedby={!available ? "appearance-limits" : undefined}
                             value={draft.radius ?? ""}
                             onChange={(event) => {
                               setNotice("");
@@ -177,7 +195,7 @@ export function AppearanceSettings({ settings, theme, experience }: Props) {
                           {label} {lock}
                         </span>
                         <select
-                          disabled={!available}
+                          disabled={!available} aria-describedby={!available ? "appearance-limits" : undefined}
                           value={draft[key]}
                           onChange={(event) => {
                             setNotice("");
@@ -203,7 +221,7 @@ export function AppearanceSettings({ settings, theme, experience }: Props) {
                         Custom accent color
                         <input
                           type="color"
-                          disabled={!settings.allowed("accent")}
+                          disabled={!settings.allowed("customColor")} aria-describedby={!settings.allowed("customColor") ? "appearance-limits" : undefined}
                           value={draft.customColor}
                           onChange={(event) => {
                             setNotice("");
@@ -226,6 +244,7 @@ export function AppearanceSettings({ settings, theme, experience }: Props) {
               data-preview-dashboard={draft.dashboard}
             >
               <h4>Live preview</h4>
+              <p className="muted">Example layout and chart. Save to apply these choices.</p>
               <div
                 key={motionPreview}
                 className={

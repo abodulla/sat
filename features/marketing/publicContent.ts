@@ -117,7 +117,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Study Planner",
-            body: "Add tasks to your checklist, review a suggested plan and preview any changes before adding them to your schedule.",
+            body: "Set your study days and available minutes. Preview a seven-day plan before adding tasks to Calendar.",
           },
           {
             title: "Lessons and mistakes",
@@ -144,7 +144,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       {
         question: "Do I need a score to get started?",
         answer:
-          "No. Start with the 16-question diagnostic or choose a practice topic. You can add a score from a test report later in Score Progress.",
+          "No. The optional 16-question diagnostic shows accuracy by section and topic. You can log a previous score separately in Score Progress.",
       },
     ],
     related: ["digital-sat", "resources"],

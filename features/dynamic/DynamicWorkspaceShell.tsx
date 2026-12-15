@@ -213,14 +213,13 @@ export function DynamicWorkspaceSidebar({
       onKeyDown={onDrawerKeyDown}
     >
       <div className="dynamic-sidebar__masthead">
-        <button
-          className="dynamic-wordmark"
-          type="button"
-          onClick={() => open("dashboard")}
-          aria-label="SAT Studio overview"
-        >
-          <HybridBrand />
-        </button>
+        <div className="dynamic-wordmark">
+          <button type="button" onClick={() => open("dashboard")}
+            aria-label="SAT Studio overview" aria-describedby="dynamic-workspace-label">
+            <HybridBrand />
+          </button>
+          <small id="dynamic-workspace-label">Dynamic Workspace</small>
+        </div>
         <button
           className="dynamic-icon-button dynamic-sidebar__close"
           ref={close}
@@ -352,6 +351,7 @@ export function DynamicWorkspaceTopbar({
   if (page === "exams" && data?.activeExam) return null;
   const title = PAGE_LABELS[page];
   const name = accountName || data?.name || "Student";
+  const initials = name.slice(0, 2).toUpperCase();
   const saveStatus = cloudConflict
     ? "Sync paused"
     : cloudSaveError
@@ -436,12 +436,12 @@ export function DynamicWorkspaceTopbar({
           className="dynamic-icon-button dynamic-topbar__avatar"
           type="button"
           onClick={() => navigate("settings")}
-          aria-label={`Open settings for ${name}`}
+          aria-label={`Open settings for ${name}${data?.studentProfile?.photo ? "" : ", " + initials}`}
         >
           {data?.studentProfile?.photo ? (
             <img src={data.studentProfile.photo} alt="" />
           ) : (
-            name.slice(0, 2).toUpperCase()
+            <span aria-hidden="true">{initials}</span>
           )}
         </button>
       </div>

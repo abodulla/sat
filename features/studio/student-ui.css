@@ -460,3 +460,89 @@
 @media (max-width: 540px) {
   .practice-builder__quick .btn {width: 100%;}
 }
+
+.score-goal {
+  --goal-color: var(--v2-accent, var(--auth-accent));
+  color: var(--v2-muted, var(--auth-muted));
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.score-goal > div {display:flex; align-items:center; gap:12px;}
+.score-goal__track {position:relative; flex:1; background:var(--v2-border,var(--auth-border)); border-radius:6px; height:7px;}
+.score-goal__track span {display:block; height:100%; background:var(--goal-color); border-radius:inherit; transition:width var(--studio-motion) var(--studio-ease);}
+.score-goal__track i {position:absolute; top:50%; transform:translate(-50%,-50%); width:13px; height:13px; border-radius:50%; border:3px solid var(--goal-color); background:var(--studio-surface);}
+.score-goal small {display:block; margin-top:6px; font-size:13px;}
+.score-goal strong {color:var(--goal-color);}
+.role-layout.role-student .content .hybrid-student-dashboard {
+  & .student-score-actions, & .student-exam-date {display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;}
+  & .student-exam-date {gap:6px; margin-block:10px;}
+  & .student-score-actions .student-score-card__link {margin-top:4px;min-height:40px;}
+}
+
+/* Shortcuts always open the canonical workspace view. */
+.role-layout.role-student[data-workspace-theme] .content {
+  & .student-shortcuts {margin-top:var(--ui-gap);}
+  & .student-shortcuts h3 {font-size:17px;margin:0 0 12px;letter-spacing:-.02em;}
+  & .student-shortcuts > div {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));}
+  & .student-shortcuts button, & .settings-index button {
+    color:var(--v2-foreground); background:var(--v2-surface); padding:10px 12px;
+    min-height:44px; text-align:left; border:1px solid var(--v2-border);
+    border-radius:var(--appearance-button-radius,var(--dynamic-radius,10px));
+    font:inherit; font-weight:600; font-size:13px;
+  }
+  & .student-shortcuts button {
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px;
+  }
+  & .student-shortcuts svg {color:var(--v2-accent);}
+  & .settings-index {display:flex;flex-wrap:wrap;gap:8px;}
+  & :is(.settings-index,.student-shortcuts) button:hover {background:var(--ui-soft); border-color:var(--v2-accent);}
+  & .student-settings :is([tabindex="-1"],summary) {scroll-margin-top:110px;}
+  & .student-settings .field :is(select,input:not([type="file"])) {
+    min-height:44px; min-width:0; width:100%; font:inherit; font-size:16px; padding:9px 12px;
+    color:var(--v2-foreground); background:var(--v2-surface); border:1px solid color-mix(in srgb,var(--v2-muted) 76%,var(--v2-surface)); border-radius:var(--dynamic-radius,9px);
+  }
+  & .student-photo-upload:focus-within {outline:3px solid var(--studio-focus);outline-offset:2px;}
+  & .student-access-state[aria-busy]::after {
+    content:""; width:100%; height:46px; border-radius:6px;
+    background:linear-gradient(var(--v2-border) 0 0) top left / 74% 10px no-repeat,
+      linear-gradient(var(--v2-border) 0 0) center left / 52% 10px no-repeat,
+      linear-gradient(var(--v2-border) 0 0) bottom left / 62% 10px no-repeat;
+  }
+}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session]) :is(button,select,textarea,input,a,summary,[tabindex]):focus-visible {
+  outline:3px solid var(--studio-focus);
+  outline-offset:3px;
+}
+.role-layout.role-student[data-workspace-theme] .content .hybrid-student-dashboard .hybrid-student-hero .btn:focus-visible {
+  outline:3px solid currentColor; box-shadow:0 0 0 3px var(--v2-surface);
+}
+.role-layout.role-student[data-workspace-variant="ai"] .content .hybrid-student-dashboard .hybrid-student-hero .btn:focus-visible {
+  outline-color:white; box-shadow:0 0 0 3px var(--studio-midnight);
+}
+@media (max-width:460px){
+  .role-layout.role-student .content .settings-index {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+  .role-layout.role-student .content .settings-index button {text-align:center;}
+  .role-layout.role-student .content .hybrid-student-dashboard .hybrid-student-hero::after {display:none;}
+}
+
+.role-layout.role-student[data-workspace-theme] .content .score-chart {
+  --score-reading:#8543ae;
+  --score-math:#08746b;
+  & .graph-label {font-size:16px;}
+  & .score-chart__key {display:flex; gap:8px 18px; flex-wrap:wrap; margin:10px 0; font-size:13px;}
+  & .score-chart__key span {display:inline-flex; align-items:center; gap:6px;}
+  & .score-chart__key i {width:10px; height:10px; border-radius:50%;}
+  & details summary {
+    display:flex;gap:8px;align-items:center;cursor:pointer;color:var(--v2-accent);
+    font-size:14px;font-weight:650;min-height:44px;list-style:none;
+  }
+  & details[open] summary svg {transform:rotate(180deg);}
+  & details summary:focus-visible {outline-offset:-3px;}
+}
+.role-layout.role-student[data-workspace-theme="dark"] .content .score-chart {
+  --score-reading:#d3a8fa;
+  --score-math:#79dec4;
+}
+.role-layout.role-student[data-workspace-variant="ai"][data-workspace-theme][data-appearance-effects="plain"]
+  .content .hybrid-student-dashboard .hybrid-student-hero {background:var(--studio-midnight);}

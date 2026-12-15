@@ -28,7 +28,7 @@ export default function Studio() {
   const [experienceDialogOpen, setExperienceDialogOpen] = useState(false);
   const restoreExperienceFocus = useRef(false);
   const session = useStudioController(() => setAuthPageOpen(true));
-  const { theme, toggleTheme } = useWorkspaceTheme();
+  const { theme, toggleTheme, preference, selectTheme, temporary } = useWorkspaceTheme();
   const { mode, data, toastMessage, accountRole } = session;
   const canSwitchExperience = mode === "cloud" && accountRole === "student";
   const studentAppearance = useStudentAppearance(canSwitchExperience ? session.accountId : null);
@@ -223,7 +223,10 @@ export default function Studio() {
             dashboardLayout={studentAppearance.appearance.dashboard}
             appearanceSettings={canSwitchExperience ? (
               <>
-                <AppearanceSettings settings={studentAppearance} theme={theme} experience={controller.workspaceExperience} />
+              <AppearanceSettings
+                settings={studentAppearance} theme={theme} experience={controller.workspaceExperience}
+                preference={preference} onTheme={selectTheme} temporary={temporary}
+              />
                 {setup?.role==="student" && <RoadmapReview data={data} setup={setup} accountId={session.accountId}
                   enabled={Boolean(studentAppearance.access?.features["study.adaptive"].allowed && !session.cloudConflict && !session.examHistoryLoading && !session.examHistoryError)}/>}
               </>

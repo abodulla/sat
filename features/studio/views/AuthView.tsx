@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Building2, CheckCircle2, Eye, EyeOff,
-  GraduationCap, LockKeyhole, Mail, ShieldCheck, Users, Layers,
+  GraduationCap, LockKeyhole, Mail, ShieldCheck, Users,
 } from "lucide-react";
 import { Toast } from "@/components/ui/StudioUI";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
@@ -12,6 +12,7 @@ import { PublicAmbientMotion } from "@/components/organisms/PublicAmbientMotion"
 import { request } from "@/lib/client/api";
 import { validTarget } from "@/lib/domain/scores";
 import { validAccountName, type StudentAcademicProfile } from "@/lib/domain/account-profile";
+import { StudyRoutinePreview } from "../StudyRoutinePreview";
 import { AcademicProfileFields } from "../AcademicProfileFields";
 import { ReportedBaselineFields, type BaselineDraft } from "../ReportedBaselineFields";
 import { parseReportedSatBaseline } from "@/lib/domain/reported-sat-baseline";
@@ -383,8 +384,8 @@ export function AuthView({
           <div className="platinum-step-track" aria-hidden="true"><div className="platinum-step-fill" style={{width:(signupStep/(signupSteps.length-1)*100)+"%"}}/></div>
         <ol>
           {signupSteps.map((label,index)=><li key={label} aria-current={signupStep===index?"step":undefined} data-state={index<signupStep?"complete":index===signupStep?"current":"upcoming"}>
-            <button type="button" disabled={pending||index>=signupStep} onClick={()=>previousStep(index)} aria-label={index<signupStep?`Return to step ${index+1}: ${label}`:`Step ${index+1}: ${label}`}>
-              <span className="platinum-step-number">{index<signupStep?<CheckCircle2 size={19} aria-hidden="true"/>:index+1}</span>
+            <button type="button" disabled={pending||index>=signupStep} onClick={()=>previousStep(index)} aria-label={index<signupStep?`Return to step ${index+1}: ${label}`:`Step ${index+1} ${label}`}>
+              <span className="platinum-step-number">{index<signupStep?<CheckCircle2 size={19} aria-hidden="true"/>:index+1}</span>{" "}
               <span className="platinum-step-label"><strong>{label}</strong></span>
             </button>
           </li>)}
@@ -393,24 +394,6 @@ export function AuthView({
         <span className="platinum-auth-sr-only" role="status" aria-atomic="true">{signupSteps[signupStep]}</span>
       </nav>}
       <div className="auth-page hybrid-auth">
-      <aside className="auth-showcase" aria-label="About SAT Studio">
-        <div className="hybrid-auth-visual">
-          <span className="hybrid-auth-eyebrow"><Layers size={15} aria-hidden="true"/> Your digital SAT workspace</span>
-          <p className="hybrid-auth-visual-title">{recovery?"Get back to your":isSignup?"Your next chapter.":"Good to"} <span>{recovery?"workspace.":isSignup?"Starts here.":"see you again."}</span></p>
-          <p>{recovery?"Verify your email or recover access to your account.":isSignup?"A dedicated space to learn, practice and move forward.":"Return to your personal study tools, classroom activities, or approved connected accounts."}</p>
-          <div className="platinum-auth-sculpture" aria-hidden="true">
-            <div className="platinum-auth-sculpture-halo"/>
-            <div className="platinum-auth-orbit platinum-auth-orbit--one"/>
-            <div className="platinum-auth-orbit platinum-auth-orbit--two"/>
-            <div className="platinum-auth-orbit platinum-auth-orbit--three"/>
-            <div className="platinum-auth-orb"/>
-            <div className="platinum-auth-satellite"/>
-            <span className="platinum-auth-art-index">SAT / 01</span>
-          </div>
-        </div>
-        <p className="hybrid-auth-visual-footer"><span>SAT STUDIO / DIGITAL SAT</span><span>Learn. Practice. Improve.</span></p>
-      </aside>
-
       <main className="auth-form-side" id="auth-main" tabIndex={-1}>
         <div className="auth-card" data-platinum-surface="card" aria-busy={pending}>
           {onBackToHome&&<button type="button" className="hybrid-auth-back" disabled={pending} onClick={()=>{setAuthInput(old=>({...old,name:"",email:"",password:""}));onBackToHome();}}>
@@ -520,9 +503,7 @@ export function AuthView({
           </>}
 
           {!recovery&&<>
-            <span className="platinum-auth-form-kicker">{isSignup?"Account setup":"Your private workspace"}</span>
             <h1>{isSignup?"Create your SAT Studio profile":"Welcome back"}</h1>
-            <p>{isSignup?"Make your next step count.":"Enter your details to continue to your workspace."}</p>
             {isSignup?<form onSubmit={submitRegistration} onInput={()=>setError("")} className="platinum-registration-form">
               <div className="platinum-registration-viewport">
               <div key={signupStep} className="platinum-registration-panel" data-direction={stepDirection} data-step={signupStep+1}
@@ -533,7 +514,7 @@ export function AuthView({
                   <p>There’s an unfinished registration in this tab.</p>
                   <button type="button" className="btn secondary" onClick={resume}>Resume registration</button>
                   <button type="button" className="btn ghost" onClick={()=>{clearDraft();setSavedDraft(null);}}>Discard draft</button>
-                </div>:<p className="hybrid-auth-step-copy">How will you use SAT Studio?</p>}
+                </div>:null}
                 <div className="hybrid-auth-role-options">
                   {ROLE_OPTIONS.map(role=><button key={role.id} type="button"
                     disabled={!role.available||pending} aria-pressed={onboardingRole===role.id}
@@ -581,7 +562,9 @@ export function AuthView({
               {onboardingRole==="student"&&signupStep===2&&<>
                 <h2 id="auth-step-heading" tabIndex={-1}>Set your SAT goals.</h2>
                 <p className="hybrid-auth-step-copy">Only your target is required. Update your goals later in Profile &amp; Settings.</p>
-                <AcademicProfileFields value={academicProfile} onChange={setAcademicProfile} idPrefix="signup" disabled={pending}/>
+                <div className="auth-academic-pair">
+                  <AcademicProfileFields value={academicProfile} onChange={setAcademicProfile} idPrefix="signup" disabled={pending}/>
+                </div>
                 <div className="field"><label htmlFor="signup-target">Target SAT score</label>
                   <input id="signup-target" type="number" min={400} max={1600} step={10} required value={targetScore} onChange={e=>setTargetScore(e.target.value)}/></div>
                 <div className="platinum-auth-target-scale"><span>400</span>
@@ -610,7 +593,7 @@ export function AuthView({
                 <fieldset className="platinum-auth-preferences"><legend>Minutes per study day</legend><div className="platinum-auth-duration">
                   {[15,30,45,60,90,120,180].map(minutes=><button key={minutes} type="button" aria-pressed={studyMinutes===minutes} onClick={()=>setStudyMinutes(minutes)}>{minutes} min</button>)}
                 </div></fieldset>
-                <div className="platinum-auth-routine-summary" role="status"><strong>{studyDays.filter(Boolean).length*studyMinutes} min / week</strong><span>{studyDays.filter(Boolean).length} study days × {studyMinutes} minutes</span></div>
+                <StudyRoutinePreview days={studyDays} minutes={studyMinutes} target={Number(targetScore)} targetDate={targetDate}/>
                 <div className="form-grid">
                   <label className="field">How I like to learn
                     <select value={method} onChange={e=>setMethod(e.target.value)}><option value="">No preference</option>
@@ -621,7 +604,6 @@ export function AuthView({
                       {Object.entries(explanations).map(([value,label])=><option key={value} value={value}>{label}</option>)}
                     </select></label>
                 </div>
-                <p className="hybrid-auth-info">After verification, your study planner uses these preferences to prepare a seven-day schedule for you to review and apply. No tasks are scheduled without your approval.</p>
               </>}
               {isWorkspaceChoice && <>
                 <h2 id="auth-step-heading" tabIndex={-1}>Choose your student workspace.</h2>

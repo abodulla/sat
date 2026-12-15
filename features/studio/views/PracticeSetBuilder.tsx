@@ -75,17 +75,19 @@ export function PracticeSetBuilder({
           <div className="practice-builder__group">
             <h4 id="practice-subject-label">Subject</h4>
             <div className="practice-builder__subjects" role="group" aria-labelledby="practice-subject-label">
-              {SUBJECTS.map(({id,title,detail,Icon})=><button key={id} type="button"
-                className={`practice-builder__subject ${practice.section===id?"selected":""}`}
-                aria-label={title} aria-pressed={practice.section===id} disabled={practiceBusy}
-                data-subject={id} onClick={()=>setPractice(p=>({...p,section:id,category:"all",skill:undefined,freshOnly:false}))}>
+              {SUBJECTS.map(({id,title,detail,Icon})=><div key={id} data-subject={id}
+                className={`practice-builder__subject ${practice.section===id?"selected":""}`}>
                 <span className="practice-builder__subject-top">
                   <span className="practice-builder__subject-icon"><Icon size={23} strokeWidth={1.8} aria-hidden="true"/></span>
                   <span className="practice-builder__selection" aria-hidden="true">{practice.section===id&&<Check size={13} strokeWidth={2.8}/>}</span>
                 </span>
-                <strong>{title}</strong>
-                <span className="practice-builder__subject-description">{detail}</span>
-              </button>)}
+                <button type="button" className={`practice-builder__subject-title ${practice.section===id?"selected":""}`}
+                  aria-describedby={"practice-detail-"+id} aria-pressed={practice.section===id} disabled={practiceBusy}
+                  onClick={()=>setPractice(p=>({...p,section:id,category:"all",skill:undefined,freshOnly:false}))}>
+                  {title}
+                </button>
+                <span id={"practice-detail-"+id} className="practice-builder__subject-description">{detail}</span>
+              </div>)}
             </div>
           </div>
           <div className="practice-builder__fields">
@@ -124,7 +126,7 @@ export function PracticeSetBuilder({
                 className={`practice-builder__choice ${practice.count===count?"selected":""}`}
                 aria-label={count+" questions"} aria-pressed={practice.count===count} disabled={practiceBusy}
                 onClick={()=>setPractice(p=>({...p,count,freshOnly:false}))}>
-                <strong>{count}</strong><span>questions</span>
+                <strong>{count}</strong>{" "}<span>questions</span>
               </button>)}
             </div>
           </div>

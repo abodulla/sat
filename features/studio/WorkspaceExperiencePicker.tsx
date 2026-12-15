@@ -70,12 +70,12 @@ function ExperiencePreview({
         <span className={styles.previewSelected}>
           <LayoutGrid /> Overview
         </span>
-        <span className={styles.previewLink}>Full SAT Exams</span>
-        <span className={styles.previewLink}>Practice Sets</span>
+        <span className={styles.previewLink}>SAT Exams</span>
+        <span className={styles.previewLink}>Practice</span>
       </span>
       <span className={styles.previewMain}>
         <span className={styles.previewBar}>
-          <span>{dynamic ? "Study / Overview" : "Student / Overview"}</span>
+          <span>{dynamic ? "Preview · Study" : "Preview · Overview"}</span>
           <span className={styles.previewAvatar} />
         </span>
         {dynamic ? (

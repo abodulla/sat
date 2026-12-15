@@ -3,9 +3,13 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const viewports = {
+  wide: { width: 1920, height: 1080 },
   desktop: { width: 1440, height: 900 },
   laptop: { width: 1100, height: 768 },
+  compact: { width: 1024, height: 768 },
   tablet: { width: 820, height: 1024 },
+  portrait: { width: 768, height: 1024 },
+  narrow: { width: 320, height: 740 },
   mobile: { width: 360, height: 800 },
 };
 
@@ -100,7 +104,7 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
       }));
       const fits = dimensions.document <= dimensions.viewport + 2 &&
         dimensions.content <= dimensions.main + 2;
-      if (id === "practice" && device === "mobile") {
+      if (id === "practice" && viewport.width <= 360) {
         const quickStart = main.getByRole("button", { name: /^Start [0-9]+ questions$/ });
         await quickStart.waitFor();
         const top = await quickStart.evaluate(button => button.getBoundingClientRect().top + window.scrollY);
@@ -402,6 +406,31 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     await page.setViewportSize(viewports.mobile);
     await openPage("settings", null);
     const appearance = main.getByRole("region", { name: "Workspace appearance", exact: true });
+    const jumps = main.getByRole("navigation", {name: "Jump to settings"});
+    for (const [label, id] of [["Academic profile", "profile-goal"], ["Workspace", "student-workspace-setting"],
+      ["Data recovery", "student-recovery"], ["Appearance", "appearance-heading"]]) {
+      await jumps.getByRole("button", { name: label, exact: true }).press("Enter");
+      await page.waitForFunction(id => document.activeElement?.id === id, id);
+      await page.waitForFunction(id => {
+        const rect = document.getElementById(id).getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= innerHeight && document.getElementById(id)
+          .contains(document.elementFromPoint(rect.left + 4, rect.top + rect.height / 2));
+      }, id);
+    }
+    const system = appearance.getByRole("radio", { name: "System", exact: true });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await system.check();
+    await page.locator(rootSelector(themeAttribute, "dark")).waitFor();
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.locator(rootSelector(themeAttribute, "light")).waitFor();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await system.waitFor();
+    assert.ok(await system.isChecked(), "System survives a reload in the same browser");
+    await appearance.getByRole("radio", { name: "Dark", exact: true }).check();
+    await page.locator(rootSelector(themeAttribute, "dark")).waitFor();
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.emulateMedia({ colorScheme: "light" });
+    assert.equal(await root.getAttribute(themeAttribute), "dark", "An explicit theme overrides the device");
     const preview = appearance.locator(".appearance-preview");
     const save = appearance.getByRole("button", { name: "Save appearance", exact: true });
     await appearance.getByRole("combobox", { name: "Accent theme", exact: true }).selectOption("custom");
@@ -479,6 +508,34 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     await appearance.getByText("Appearance saved to your account.", { exact: true }).waitFor();
     assert.equal(await root.getAttribute("data-appearance-accent"), null);
 
+    checkpoint = { page: "loading, error and retry" };
+    const route = "**/api/account/learning-feature?feature=analytics.advanced*";
+    let unblock;
+    const release = new Promise(resolve => { unblock = resolve; });
+    const failOnce = async intercepted => {
+      await release;
+      await intercepted.fulfill({status: 503, json: {error: "Study data temporarily unavailable."}});
+    };
+    await page.route(route, failOnce, {times: 1});
+    try {
+      await openPage("insights", null);
+      await main.getByRole("status").filter({ hasText: "Loading saved study data" }).waitFor();
+      unblock();
+      const error = main.locator(".student-access-state");
+      await error.getByRole("alert").waitFor();
+      const recovered = page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return response.ok() && url.pathname === "/api/account/learning-feature" &&
+          url.searchParams.get("feature") === "analytics.advanced";
+      });
+      await error.getByRole("button", {name: "Retry"}).click();
+      await recovered;
+      await main.locator(".student-analytics").getByRole("heading", {name: "Performance analytics"}).waitFor();
+      assert.equal(await error.count(), 0, "The real response replaces the retry state");
+    } finally {
+      unblock();
+      await page.unroute(route, failOnce);
+    }
     const layoutIssues = results.filter(result => !result.fits)
       .map(result => ({
         page: result.page, variant: result.variant, theme: result.theme,
@@ -524,7 +581,7 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
       const report = [
         "# Student workspace layout checks",
         "",
-        "Each cell counts passing viewport checks across desktop, laptop, tablet, and mobile. The JSON includes exact dimensions and screenshot filenames.",
+        "Each cell counts passing viewport checks at 320, 360, 768, 820, 1024, 1100, 1440 and 1920 px. The JSON includes exact dimensions and screenshot filenames.",
         "",
         "| Page | AI Light | AI Dark | Dynamic Light | Dynamic Dark |",
         "| --- | --- | --- | --- | --- |",

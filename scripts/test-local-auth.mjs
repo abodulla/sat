@@ -734,6 +734,12 @@ async function run() {
       assert.equal(await auth.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(250, 250, 248)");
       assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /linear-gradient/);
       const checkOpenTimeline = async () => {
+        const links = card.getByRole("navigation", {name:"Account policies"}).getByRole("link");
+        assert.equal(await links.count(), 2);
+        assert.ok(await links.evaluateAll(nodes => nodes.every(link => {
+          const rect = link.getBoundingClientRect();
+          return rect.width >= 24 && rect.height >= 24;
+        })), "Policy links meet the minimum pointer target size");
         await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
         const geometry = await auth.evaluate(root => {
           const header = root.querySelector(".platinum-auth-header");

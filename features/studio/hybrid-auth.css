@@ -135,6 +135,7 @@
 .platinum-auth-password-checks span {display:flex;align-items:center;gap:7px;color:var(--auth-muted);font-size:12px;line-height:1.5;}
 .platinum-auth-password-checks span[data-met="true"] {color:var(--platinum-success);font-weight:700;}
 .platinum-auth-legal {display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:9px;color:var(--auth-muted);font-size:11px;border-top:1px solid var(--auth-border);padding-top:15px;}
+.platinum-auth-legal a {display:inline-flex;align-items:center;min-height:36px;padding-inline:4px;font-size:12px;}
 .platinum-auth-legal a:hover {color:var(--auth-ink);text-decoration:underline;}
 .platinum-auth .hybrid-auth :is(button,a,input):focus-visible {outline:2px solid var(--studio-focus);outline-offset:3px;}
 @media(max-width:980px) {

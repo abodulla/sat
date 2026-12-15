@@ -1,6 +1,7 @@
 import {
   entitlementFailure,
   requireFeature,
+  verifyMeteredRead,
 } from "@/lib/server/entitlements/http";
 import { loggedInAccount } from "@/lib/cloud";
 import { fail, json } from "@/lib/http";

@@ -1,6 +1,6 @@
 # Student workspace layout checks
 
-Local Chromium run on `f290327`. See the [acceptance report](../../FINAL-STUDENT-UI-UX-REPORT.md) for interaction results and limitations.
+Local Chromium run on `246e259`. See the [acceptance report](../../FINAL-STUDENT-UI-UX-REPORT.md) for interaction results and limitations.
 
 Each cell counts passing viewport checks at 320, 360, 768, 820, 1024, 1100, 1440 and 1920 px. The test also generates a JSON artifact with dimensions and screenshot filenames.
 

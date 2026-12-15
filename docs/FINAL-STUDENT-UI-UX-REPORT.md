@@ -2,14 +2,15 @@
 
 **December 31, 2026 release candidate · Draft review**
 
-The goal action that blocked the diagnostic is back on Overview. This report covers the isolated design branch. Authentication PR #47 is integrated. Final sign-off still requires the learning changes and a verification pass on the combined revision.
+The goal action that blocked the diagnostic is back on Overview. This report covers the isolated design branch. The branch includes authentication PR #47 and the five-role workspace update at `01be942`. Final sign-off still requires confirmation of the remaining learning scope and a verification pass on the approved release revision.
 
 | Reference | Revision |
 | --- | --- |
 | Repository | [abodulla/sat](https://github.com/abodulla/sat) |
 | Original incident baseline | [`dev-compined-workspaces` at `680ef0d`](https://github.com/abodulla/sat/commit/680ef0d0f68633a74194823aef35b44338f76cf0) |
 | Integrated authentication baseline | [`dev-compined-workspaces` at `b1d25c4`](https://github.com/abodulla/sat/commit/b1d25c48ffa5933a5f2429d885ce214416409bf4) |
-| Presentation and browser tests | [`dev-final-student-design` at `f290327`](https://github.com/abodulla/sat/commit/f29032726cd87dab28991b77b699efeef3a6d790) |
+| Latest integration baseline | [`dev-compined-workspaces` at `01be942`](https://github.com/abodulla/sat/commit/01be942b410e84d605c3d0c95160d51f1bd20256) |
+| Presentation and browser tests | [`dev-final-student-design` at `246e259`](https://github.com/abodulla/sat/commit/246e2591ee8ff34fa19b0dd36f961c9266d08ffc) |
 | Baseline incident | [Actions run 49614555051, browser job 152793009830](https://github.com/abodulla/sat/actions/runs/49614555051/job/152793009830) |
 
 ## Diagnostic repair and coordination
@@ -31,6 +32,12 @@ The failing browser test looked for **Set your SAT goal** before starting the di
 | `features/studio/hybrid-auth.css` | Preserved range, import, setup grid and welcome rules alongside the focused card, sticky timeline, responsive and keyboard styles. |
 
 The combined local authentication suite covers section-goal validation, the welcome roadmap, appearance and plan benefits, then continues on the same account through study, review, password reset and session invalidation. The two diagnostic entry paths have separate assertions. No real external identity provider or live service was exercised.
+
+### Five-role workspace update
+
+The earlier [hosted run on the design branch](https://github.com/abodulla/sat/actions/runs/49641790201) passed security, build and browser acceptance against `b1d25c4`. While it ran, the [five-role workspace update](WORKSPACE-REVIEW.md) landed on the integration branch. The results below come from a fresh local run after reconciling that change.
+
+The homepage keeps the current practice and timed exam description. The student FAQ explains the optional diagnostic and score history. Search keeps the new page-only wording, keyboard shortcuts and result announcements. The scores table retains the named, keyboard-scrollable region and a separate accessible table name. The existing data recovery controls, consent checks, study calculator and lesson persistence paths remain intact.
 
 ## Design audit and decisions
 
@@ -74,7 +81,7 @@ The layout matrix visits 32 destinations and subviews in AI light, AI dark, Dyna
 | SAT Exams | Catalog, latest library, launch setup, Reading and Writing passage, directions, question map, flagging, timer, exit and resume, break, Math entry, calculator, graphing and reference, results and completed review. |
 | Practice and Question Bank | Subject cards, filters, timed and untimed setup, drill, Math topics, answer selection, streaks, save, explanation, diagnostic incomplete submission, graded result and practice review. A workspace switch preserves the current drill and unsubmitted selection. |
 | Saved Questions and Mistake-to-Mastery | Saved list, filters and source question, reviewed mistakes, passage, recovery and prior attempts. |
-| Lessons, vocabulary and resources | Concept library, lesson and quiz, vocabulary collection, creation and review, study guide and official resources. Timed drills and challenge routing exist. Dedicated Question Rush, Masterclasses and cheatsheet previews are absent from this baseline. |
+| Lessons, vocabulary and resources | Concept library, lesson and quiz, vocabulary collection, creation and review, study guide, study calculator and official resources. Timed drills and challenge routing exist. Dedicated Question Rush, Masterclasses and cheatsheet previews are absent from this baseline. |
 | Analytics and Score Progress | Empty and populated analytics, range and activity filters, line and donut summaries, score log, test records, archived sessions and saved diagnostic review. |
 | Study Planner and Calendar | Weekly agenda, adaptive plan preview, explicit apply, existing manual work, completion, class schedule, study tool links and daily tasks. |
 | My Classrooms, Assignments and My Teachers | List and room detail, teacher and enrollment, available work, quiz attempt, submission, interruption, feedback and grades. |
@@ -96,9 +103,9 @@ The layout matrix visits 32 destinations and subviews in AI light, AI dark, Dyna
 
 ## Performance and verification
 
-Next.js reported **276 kB** for the home route and **396 kB** on first load, compared with 274 kB and 393 kB on the new integration baseline. Shared first-load JS was 103 kB, previously 102 kB. No package, lockfile or animation library changed. These figures measure built JavaScript. No field performance data or Core Web Vitals measurements were collected.
+Next.js reported **277 kB** for the home route and **397 kB** on first load, compared with 275 kB and 395 kB on the new integration baseline. Shared first-load JS was 103 kB, previously 102 kB. No package, lockfile or animation library changed. These figures measure built JavaScript. No field performance data or Core Web Vitals measurements were collected.
 
-The five pairs compare `b1d25c4` with `f290327`. Welcome captures come from the disposable signup journey using the same combined UI. No verification links, passwords or live records are included.
+The five pairs compare `01be942` with `246e259`. Welcome captures come from the disposable signup journey using the same combined UI. No verification links, passwords or live records are included.
 
 The local environment used Node 24.22.3, Playwright 1.56.1 and cached headless Chromium on Linux. GitHub Actions uses Node 22. The full browser command uses a production build and disposable accounts. The existing workflow retains the complete artifact set for 14 days.
 
@@ -113,7 +120,7 @@ The local environment used Node 24.22.3, Playwright 1.56.1 and cached headless C
 | `npm run build` | Passed with existing Autoprefixer alignment warnings. |
 | `npm run verify:exam-bank-client` | Passed. Checked 113 client assets against 247 private explanations. |
 | `npm run test:integration` | Passed with isolated HTTP, storage, email, AI and payment fixtures. |
-| `SAT_BROWSER_TESTS=1 SAT_TEST_ARTIFACT_DIR=/tmp/sat-browser npm run test:integration` | Passed. Includes the diagnostic regression, analytics loading and forced 503 then real retry, saved appearance after reload, plan denial, public and five-role navigation, classroom and assignment recovery, a 98-question exam, break recovery and compact Math tools. |
+| `SAT_BROWSER_TESTS=1 SAT_TEST_ARTIFACT_DIR=/tmp/sat-browser npm run test:integration` | Passed. Includes the diagnostic regression, analytics loading and forced 503 then real retry, saved appearance after reload, plan denial, public and five-role navigation, role-specific welcome completion, JSON import, snapshot restore after reload, classroom and assignment recovery, a 98-question exam, break recovery and compact Math tools. |
 | `git diff --check` | Passed. |
 
 Pre-merge runs exposed a stale build, a missing selected state on the Math button after a Question Bank handoff, an analytics retry race and a read before the approved plan had saved. The selected class is back on the button. The tests now wait for a successful analytics response and the specific practice or plan snapshot, then read the persisted workspace. One sign-in timed out during concurrent compilation. The 30-second login check passed on rerun without a timeout change. A pre-merge commercial check also lost its Playwright link during a dependency refresh. The post-merge run used a separate dependency directory.
@@ -125,10 +132,10 @@ The artifact directory above is an example for reproduction. See [the browser wo
 - [x] Reproduce the cause of the original goal-navigation failure, restore its route and retain the original assertions.
 - [x] Sync the merged authentication baseline and keep both routes to the saved goal editor.
 - [x] Keep authentication rules, academic records, permissions, server routes and billing logic outside the presentation change.
-- [x] Pass local validation against the merged authentication baseline.
+- [x] Pass local validation on the combined authentication and five-role workspace baseline.
 - [ ] Obtain and review the 23 screenshots and two recordings. They were absent from the available files. The network proxy returned HTTP 403 for the OnePrep home, features, analytics and study-planner references. Design decisions used the written brief and the application's own renders.
 - [ ] Confirm the learning owner’s decisions on dedicated learning modes and recheck welcome, comparison and plan access after the remaining changes land. Keep these destinations out of navigation until the workflows are available.
 - [ ] Check representative devices with VoiceOver or NVDA and another browser engine. The Chromium checks do not certify WCAG 2.2 AA or every zoom level, locale or custom accent.
-- [ ] Once the learning PR is approved and merged, fetch the resulting integration revision, reconcile markup, rerun the full five-role and student suites and inspect the new screenshots. Record the merge SHA and hosted checks before sign-off.
+- [ ] Confirm approval and integration of the remaining academic work. Fetch the resulting release revision, reconcile any changed views, rerun the full five-role and student suites and inspect the new screenshots. Record the merge SHA and hosted checks before sign-off.
 
 No production account, live payment, merge or deployment was used for this review.

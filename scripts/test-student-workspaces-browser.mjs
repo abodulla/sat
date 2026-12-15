@@ -164,12 +164,17 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
   }
 
   async function verifyMobileOverlay(dialog) {
-    const fits = await dialog.evaluate(element => {
+    const dimensions = await dialog.evaluate(element => {
       const { left, right } = element.getBoundingClientRect();
-      return left >= -1 && right <= window.innerWidth + 1 &&
-        element.scrollWidth <= element.clientWidth + 2;
+      const overflow = Array.from(element.querySelectorAll("*"))
+        .filter(child => child.getBoundingClientRect().right > right + 2)
+        .slice(0, 8)
+        .map(child => child.tagName + "." + child.getAttribute("class"));
+      return { left, right, viewport: window.innerWidth, content: element.scrollWidth, inner: element.clientWidth, overflow };
     });
-    assert.ok(fits, "The mobile dialog fits without horizontal scrolling");
+    assert.ok(dimensions.left >= -1 && dimensions.right <= dimensions.viewport + 1 &&
+      dimensions.content <= dimensions.inner + 2,
+      `The mobile dialog fits without horizontal scrolling: ${JSON.stringify(dimensions)}`);
   }
 
   async function verifyAccessibility(variant, theme) {
@@ -204,12 +209,12 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     const close = drawer.getByRole("button", { name: "Close menu", exact: true });
     await close.waitFor();
     assert.equal(await toggle.getAttribute("aria-expanded"), "true");
-    await verifyMobileOverlay(drawer);
     const drawerMotion = await drawer.evaluate(element => {
       const style = getComputedStyle(element);
       return { animation: style.animationName, transition: style.transitionDuration };
     });
     assert.deepEqual(drawerMotion, { animation: "none", transition: "0s" });
+    await verifyMobileOverlay(drawer);
     await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Close menu");
     await page.keyboard.press("Control+k");
     assert.equal(await page.locator('[role="dialog"][aria-label="Quick navigation"]').count(), 0, "Search remains closed while the modal drawer is open");

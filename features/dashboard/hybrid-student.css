@@ -300,7 +300,7 @@
   .role-layout .hybrid-topbar-title p {font-size:10px;}
 }
 @media(prefers-reduced-motion:reduce){
-  .role-layout .sidebar,
+  .role-layout[data-workspace-theme] .sidebar,
   .role-layout .dash-stat {transition:none;animation:none;}
 }
 

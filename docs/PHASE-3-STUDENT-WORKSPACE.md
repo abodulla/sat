@@ -22,7 +22,7 @@ An administrator can set each allowance in Billing & Plans. Zero adds no paid al
 
 ## Content and pages
 
-Help & guides already has a public route and links from the footer, authentication screens, workspace sidebar, topbar and search. Search can now be cleared even when matches exist. The AI sidebar gives its navigation more room by removing the repeated study plan promotion. The Resources page points to the calculator inside Math exam modules. The privacy page identifies the student's separate consent for sharing assignment summaries. Question Bank explains which filters carry into Practice. Existing public and role destinations remain available. A separate contact page would require a published support channel.
+Help & guides already has a public route and links from the footer, authentication screens, workspace sidebar, topbar and search. Search can now be cleared even when matches exist. The AI sidebar gives navigation more room by removing the repeated study plan promotion. At tablet widths, the AI search button leaves room for the page title. The Resources page points to the calculator inside Math exam modules. The privacy page identifies the student's separate consent for sharing assignment summaries. Question Bank explains which filters carry into Practice. Existing public and role destinations remain available. A separate contact page would require a published support channel.
 
 Hosted email delivery, AI services, Paymob merchant setup, the monitored support address and owner-approved commercial terms remain staging or launch work.
 

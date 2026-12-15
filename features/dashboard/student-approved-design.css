@@ -34,6 +34,10 @@
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .topbar .command-trigger{background:var(--v2-subtle);color:var(--v2-muted);border:1px solid var(--v2-border);border-radius:14px;min-height:40px}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .topbar .command-trigger>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 @media(min-width:1100px){.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .topbar .command-trigger{width:clamp(240px,28vw,420px);justify-content:flex-start}.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .topbar .command-trigger kbd{margin-left:auto;white-space:nowrap}}
+@media(min-width:781px) and (max-width:1099px){
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .topbar .command-trigger{width:40px;padding:0;justify-content:center}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .topbar .command-trigger :is(span,kbd){display:none}
+}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .content{max-width:1440px;padding:24px clamp(16px,3vw,38px) 48px}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .content .hybrid-student-dashboard{gap:18px}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .content .dash-panel,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .content .dash-stat{background:var(--student-card);border:1px solid var(--v2-border);border-radius:19px;box-shadow:var(--v2-shadow)}
@@ -109,7 +113,7 @@
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .hybrid-sidebar-brand{padding-inline-end:18px}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .hybrid-topbar-title{gap:12px;align-items:center}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .topbar .student-topbar-page{min-width:0}
-.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .topbar .student-topbar-page h1{margin:0;font-size:clamp(16px,1.65vw,20px);font-weight:750;letter-spacing:-.035em;line-height:1.35;overflow-wrap:anywhere}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .topbar .student-topbar-page h1{margin:0;font-size:clamp(16px,1.65vw,20px);font-weight:750;letter-spacing:-.035em;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .topbar :is(.desktop-navigation-toggle,.mobile-menu){width:36px;height:36px;min-width:36px;min-height:36px;padding:7px;align-items:center;justify-content:center;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--v2-muted);box-shadow:none;transition:background .15s ease,color .15s ease}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .topbar :is(.desktop-navigation-toggle,.mobile-menu):hover{background:var(--v2-selection);color:var(--v2-accent)}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .topbar :is(.desktop-navigation-toggle,.mobile-menu):focus-visible{outline:2px solid var(--v2-accent);outline-offset:2px}

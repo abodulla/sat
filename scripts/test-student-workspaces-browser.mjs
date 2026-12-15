@@ -100,6 +100,14 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
       }));
       const fits = dimensions.document <= dimensions.viewport + 2 &&
         dimensions.content <= dimensions.main + 2;
+      if (id === "dashboard" && variant === "ai" && device === "tablet") {
+        const title = await root.locator(".student-topbar-page h1").evaluate(element => {
+          const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight);
+          return { height: element.clientHeight, lineHeight, width: element.clientWidth, content: element.scrollWidth };
+        });
+        assert.ok(title.height <= title.lineHeight + 1 && title.content <= title.width + 1,
+          `The AI dashboard title fits on one line on tablet in ${theme}: ${JSON.stringify(title)}`);
+      }
       if (id === "dashboard" && variant === "dynamic" && viewport.width <= 1060) {
         const cards = await main.locator(".hybrid-student-dashboard > :is(.hybrid-student-hero, .student-score-card, .hybrid-student-top-panels, .student-quick-actions)")
           .evaluateAll(nodes => nodes.map(node => {

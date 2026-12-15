@@ -28,12 +28,16 @@ async function verifyDiagnosticJourney(page) {
   const waitForWrite = (path, method) => page.waitForResponse((response) =>
     new URL(response.url()).pathname === path && response.request().method() === method && response.ok(),
   );
-  await page.getByRole("button", { name: "Set your SAT goal" }).click();
+  await page.getByRole("button", { name: "Review your study plan", exact:true }).waitFor();
+  await page.getByRole("button", { name: "Profile & Settings", exact:true }).click();
   await page.getByLabel("Target SAT score").fill("1450");
   const goalSaved = waitForWrite("/api/workspace", "PUT");
   await page.getByRole("button", { name: "Save profile", exact: true }).click();
   await goalSaved;
   assert.equal((await workspace()).target, 1450);
+  await page.goto("/?view=dashboard");
+  await page.getByRole("button", { name: "Set your SAT goal" }).click();
+  assert.equal(await page.getByLabel("Target SAT score").inputValue(), "1450");
   await page.goto("/?view=dashboard");
   const questionResponse = page.waitForResponse((response) => {
     const url = new URL(response.url());

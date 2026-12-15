@@ -8,7 +8,7 @@ import {
   type StudyCommitment,
 } from "@/lib/domain/study-commitments";
 
-export function useStudyCommitments(enabled: boolean) {
+export function useStudyCommitments(enabled: boolean, accountId?: string | null) {
   const [items, setItems] = useState<StudyCommitment[]>([]);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState("");
@@ -30,7 +30,7 @@ export function useStudyCommitments(enabled: boolean) {
     try {
       const result = await dashboardJson<{ classrooms: RoomSummary[] }>(
         "/api/classrooms",
-        abort.signal,
+        abort.signal, accountId,
       );
       const rooms = (result.classrooms ?? []).filter(
         (room) => room.role === "student" && room.status === "approved",
@@ -39,7 +39,7 @@ export function useStudyCommitments(enabled: boolean) {
         rooms.map(async (room) => {
           const response = await dashboardJson<{ room: RoomDetail }>(
             `/api/classrooms/${encodeURIComponent(room.id)}`,
-            abort.signal,
+            abort.signal, accountId,
           );
           if (response.room.role !== "student")
             throw new Error("Student classroom access is required.");
@@ -71,7 +71,7 @@ export function useStudyCommitments(enabled: boolean) {
     } finally {
       if (!abort.signal.aborted) setLoading(false);
     }
-  }, [enabled]);
+  }, [enabled,accountId]);
   useEffect(() => {
     void reload().catch(() => {});
     return () => request.current?.abort();

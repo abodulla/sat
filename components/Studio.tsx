@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import { useWorkspaceTheme } from "@/features/dashboard/hooks/useWorkspaceTheme";
 
 import { useStudioController } from "@/features/studio/useStudioController";
+import { RoadmapReview, Welcome } from "@/features/studio/onboarding/Welcome";
 import { AuthView } from "@/features/studio/views/AuthView";
 export default function Studio() {
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
@@ -117,6 +118,7 @@ export default function Studio() {
   if (mode === "auth" || !data) {
     return (
       <AuthView
+        key={controller.authMode}
         {...controller}
         onBackToHome={() => {
           setAuthPageOpen(false);
@@ -127,6 +129,12 @@ export default function Studio() {
       />
     );
   }
+
+  if (session.sessionExpired) return <main className="studio-entry"><div className="studio-entry__card">
+    <HybridBrand/><h1>Your session expired</h1>
+    <p>Sign in to the same account to recover any pending workspace changes. Review the saved version before replacing anything.</p>
+    <a className="btn primary" href="/?entry=login">Sign in again</a>
+  </div></main>;
 
   if (canSwitchExperience && session.accountId && !eligible) {
     if (!studentAppearance.error) return <PlatinumPageLoader message="Checking workspace access…" />;
@@ -161,6 +169,13 @@ export default function Studio() {
         </main>
       </div>
     );
+
+  const setup = session.accountSetup;
+  if (setup && setup.stage !== "complete" && session.accountId &&
+      !data.activeExam && !session.cloudConflict && controller.page === "dashboard" &&
+      (setup.role === accountRole || (setup.role === "instructor" && accountRole === "student")))
+    return <Welcome key={session.accountId} controller={{...controller,data}} setup={setup} settings={studentAppearance}
+      theme={theme} toggleTheme={toggleTheme}/>;
 
   return (
     <WorkspaceEligibility.Provider value={eligible ?? {ai:true, dynamic:true}}>
@@ -206,10 +221,14 @@ export default function Studio() {
           <WorkspacePageContent key={controller.accountId ?? accountRole} controller={controller} data={data} dynamic={dynamic}
             dashboardLayout={studentAppearance.appearance.dashboard}
             appearanceSettings={canSwitchExperience ? (
+              <>
               <AppearanceSettings
                 settings={studentAppearance} theme={theme} experience={controller.workspaceExperience}
                 preference={preference} onTheme={selectTheme} temporary={temporary}
               />
+                {setup?.role==="student" && <RoadmapReview data={data} setup={setup} accountId={session.accountId}
+                  enabled={Boolean(studentAppearance.access?.features["study.adaptive"].allowed && !session.cloudConflict && !session.examHistoryLoading && !session.examHistoryError)}/>}
+              </>
             ) : undefined}
             onSignIn={() => { setAuthPageOpen(true); void controller.logout(); }} />
           <footer className="footer-small workspace-footer">

@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { cloudProvider } from "../storage";
 import { ApplicationError } from "../errors";
 import type { EmailDeliveryMode } from "../../domain/auth-email";
@@ -41,4 +42,20 @@ export function configuredEmailProvider(
       503,
     );
   }
+}
+
+// Keep provider latency and address-specific delivery failures out of public
+// responses. Local development still writes its private outbox before returning.
+export async function accountMail(
+  delivery: EmailDeliveryMode,
+  task: () => Promise<void>,
+) {
+  if (delivery === "local-outbox") return task();
+  after(async () => {
+    try {
+      await task();
+    } catch {
+      console.warn("Account email processing failed.");
+    }
+  });
 }

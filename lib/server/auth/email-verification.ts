@@ -4,7 +4,11 @@ import { kvCompareAndSet, kvDel, kvGet, kvSet, rateLimited } from "../storage";
 import { hashToken } from "./credentials";
 import type { Account } from "./accounts";
 import { ApplicationError } from "../errors";
-import { configuredEmailProvider, sendConfiguredEmail } from "./email-provider";
+import {
+  accountMail,
+  configuredEmailProvider,
+  sendConfiguredEmail,
+} from "./email-provider";
 import type { EmailRequestContext } from "./email-policy";
 
 const VERIFY_TTL_SECONDS = 60 * 60 * 24;
@@ -99,26 +103,27 @@ export async function resendEmailVerification(
       "Too many verification requests. Try again later.",
       429,
     );
-  const id = await kvGet<string>("email:" + hashToken(email));
-  const account = id ? await kvGet<Account>("user:" + id) : null;
-  if (account?.emailVerificationRequired && !account.emailVerifiedAt) {
-    // The generic response is identical for unknown, already-verified and
-    // pending accounts, so this endpoint cannot be used for email discovery.
-    try {
-      await deliverVerification(account, ip, provider);
-    } catch (error) {
-      if (error instanceof ApplicationError && error.status === 429)
-        throw error;
-      throw error;
+  await accountMail(provider.delivery, async () => {
+    const id = await kvGet<string>("email:" + hashToken(email));
+    const account = id ? await kvGet<Account>("user:" + id) : null;
+    if (account?.emailVerificationRequired && !account.emailVerifiedAt) {
+      // The generic response is identical for unknown, already-verified and
+      // pending accounts, so this endpoint cannot be used for email discovery.
+      try {
+        await deliverVerification(account, ip, provider);
+      } catch {
+        // The public request limit above applies equally to all addresses.
+        console.warn("Verification resend was not delivered.");
+      }
     }
-  }
+  });
   return {
     ok: true,
     emailDelivery: provider.delivery,
     message:
       provider.delivery === "local-outbox"
         ? "If your account needs verification, a one-time link has been saved to the local development mailbox. Run npm run mail:local to read it. No email was sent."
-        : "If your account needs verification, a new one-time link has been sent.",
+        : "If your account needs verification, check your inbox and spam folder for a new link. If it doesn’t arrive, try again later.",
   };
 }
 

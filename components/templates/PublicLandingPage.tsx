@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/atoms/HybridBrand";
 import { useState } from "react";
 
 import {
@@ -50,7 +51,7 @@ function StudyPreview() {
     <section className={styles.stage} data-platinum-surface="card" aria-label="Interactive study preview">
       <div className={styles.stageInner}>
         <div className={styles.windowBar}>
-          <span className={styles.windowTitle}><Layers size={17} aria-hidden="true" /> SAT Studio</span>
+          <span className={styles.windowTitle}><BrandMark size={19} /> SAT Studio</span>
           <span>Interactive preview</span>
           <span className={styles.windowDots} aria-hidden="true"><i/><i/><i/></span>
         </div>

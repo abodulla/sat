@@ -3,8 +3,6 @@ import {
   ChevronDown,
   ChevronRight,
   FileCheck2,
-  GraduationCap,
-  BookOpen,
   Target,
   LogOut,
   PanelLeftClose,
@@ -115,15 +113,7 @@ export function WorkspaceSidebar({
       }}
     >
       <div className="hybrid-sidebar-brand">
-        {accountRole === "student" ? (
-          <div className="student-workspace-brand">
-            <span className="student-workspace-brand__mark" aria-hidden="true">
-              <GraduationCap className="student-brand-light" size={34} strokeWidth={2.1} />
-              <BookOpen className="student-brand-dark" size={32} strokeWidth={2.1} />
-            </span>
-            <span><strong>SAT <b>Studio</b></strong><small>YOUR SAT WORKSPACE</small></span>
-          </div>
-        ) : <HybridBrand />}
+        <HybridBrand />
         {accountRole !== "student" && (
           <button
             className="sidebar-desktop-close"

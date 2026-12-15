@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/atoms/HybridBrand";
 import { createContext, useContext, useId } from "react";
 import {
   ArrowUpRight,
@@ -56,7 +57,7 @@ function ExperiencePreview({
     >
       <span className={styles.previewNav}>
         <span className={styles.previewBrand}>
-          <BookOpen /> SAT Studio
+          <BrandMark size={9} /> SAT Studio
         </span>
         {dynamic ? (
           <span className={styles.previewTabs}>

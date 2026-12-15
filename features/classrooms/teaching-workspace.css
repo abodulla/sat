@@ -68,22 +68,6 @@
   background: #17364d;
 }
 .role-layout.role-instructor
-  .hybrid-brand__mark {
-  background: #172b40;
-  color: #ffb782;
-  box-shadow: none;
-  font:
-    italic bold 24px Georgia,
-    serif;
-  border-radius: 9px;
-}
-.role-layout.role-instructor
-  .hybrid-brand__wordmark
-  strong {
-  font-size: 19px;
-  letter-spacing: -0.8px;
-}
-.role-layout.role-instructor
   .sidebar
   .nav-btn.active {
   background: var(--v2-selection);

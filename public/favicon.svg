@@ -1,1 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#141c34"/><path d="M20 24c0-9 24-9 24 0 0 9-24 6-24 16 0 9 24 9 24 0" fill="none" stroke="#e7eaff" stroke-width="6" stroke-linecap="round"/><path d="M49 9l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#a6f47b"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 22 106 106">
+  <title>SAT Studio</title>
+  <defs>
+    <linearGradient id="top" x1="0" y1="65%" x2="100%" y2="35%">
+      <stop stop-color="#0029b8"/><stop offset=".3" stop-color="#0649f4"/><stop offset="1" stop-color="#579bff"/>
+    </linearGradient>
+    <linearGradient id="bottom" x1="0" y1="90%" x2="100%" y2="10%">
+      <stop stop-color="#008aff"/><stop offset=".52" stop-color="#00c9ff"/><stop offset="1" stop-color="#0066ef"/>
+    </linearGradient>
+    <linearGradient id="pixels" x2=".4" y1="1" y2="0">
+      <stop stop-color="#0033df"/><stop offset=".5" stop-color="#008dff"/><stop offset="1" stop-color="#00d4ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="#00277f" d="M37 71c0 5 2.3 7.5 7.2 8.8l47.2 12.1 14.7-8.7v-2.8c0-4.1-2.6-6.5-7-7.7L54.5 61 37 68Z"/>
+  <path fill="url(#top)" d="M92 30.6v20.9L44.3 69.3c-5.6 2.1-6.4 6.8-1.4 10C38.8 78 37 75.6 37 71V59.8c0-6 3.4-10.1 8.9-12.1Z"/>
+  <path fill="url(#bottom)" d="M34.6 127.4v-18.7c0-3.5 1.5-5.5 5.4-6.9l59.4-22.1c5.4-2 6-4.5.1-6.9 4.7 1.4 6.8 4.1 6.8 8.2v10.6c0 5.3-2.4 8.4-7.4 10.3Z"/>
+  <path fill="url(#pixels)" d="m96.6 34.7 8-2.8v7.8l-8 2.8Zm10.6-10 6-1.7v6.1l-6 1.8Zm5.1 11.2 6.4-2v6.2l-6.4 2.1Zm-9.4 10.7 8.1-2.8v7.7l-8.1 2.9Z"/>
+</svg>

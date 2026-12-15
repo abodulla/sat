@@ -122,27 +122,8 @@
   padding: 4px 4px 4px 0;
   border-radius: var(--dynamic-radius);
 }
-.dynamic-wordmark__mark {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 34px;
-  border-radius: var(--dynamic-radius);
-  background: var(--dynamic-ink);
-  color: var(--dynamic-surface);
-}
-.dynamic-wordmark strong {
-  display: block;
-  font-size: 16px;
-  font-weight: 750;
-  letter-spacing: -0.035em;
-}
-.dynamic-wordmark small {
-  display: block;
-  margin-top: 4px;
-  color: var(--dynamic-muted);
-  font-size: 11px;
-  font-weight: 550;
+.dynamic-wordmark .hybrid-brand {
+  width: 148px;
 }
 .dynamic-sidebar .dynamic-sidebar__close,
 .dynamic-topbar .dynamic-topbar__mobile-menu {

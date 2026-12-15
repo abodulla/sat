@@ -1,33 +1,13 @@
 .hybrid-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--studio-ink);
-  font-family: var(--studio-font);
+  display: block;
+  width: 174px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
 }
 
-.hybrid-brand__mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--studio-radius-control);
-  background: var(--studio-midnight);
-  color: #fff;
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.hybrid-brand__wordmark strong {
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -.045em;
-}
-
-.public-landing .hybrid-brand__wordmark small,
-.studio-entry .hybrid-brand__wordmark small {
-  display: none;
+@media (max-width: 640px) {
+  .hybrid-brand { width: 146px; }
 }
 
 .studio-entry {
@@ -145,16 +125,7 @@
 }
 
 .role-layout .hybrid-sidebar-brand .hybrid-brand {
-  padding-inline-end: 32px;
-}
-
-.role-layout .hybrid-sidebar-brand .hybrid-brand__mark {
-  background: var(--studio-midnight);
-  box-shadow: none;
-}
-
-.role-layout .hybrid-sidebar-brand .hybrid-brand__wordmark small {
-  display: none;
+  max-width: calc(100% - 32px);
 }
 
 .role-layout[data-workspace-theme] .sidebar .nav-btn {

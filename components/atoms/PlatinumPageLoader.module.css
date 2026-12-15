@@ -16,7 +16,6 @@
 .orbit { position: absolute; inset: 0; border: 1px solid var(--studio-border); border-top: 2px solid var(--studio-accent); border-radius: 50%; animation: turn 2.4s linear infinite; }
 .orbit::after { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--studio-accent); top: 11px; right: 10px; }
 .orbitInner { position: absolute; inset: 8px; border: 1px solid var(--studio-border); border-bottom-color: var(--studio-accent); border-radius: 50%; animation: turn 3.8s linear infinite reverse; }
-.brandMark { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 18px; color: var(--platinum-button-text); background: var(--studio-accent); font-size: 31px; font-weight: 800; letter-spacing: -.06em; box-shadow: 0 8px 20px var(--platinum-shadow); }
 .brand { color: var(--studio-ink); font-size: 23px; font-weight: 800; letter-spacing: -.055em; margin: 2px 0 0; }
 .title { color: var(--studio-muted); font-size: 13px; font-weight: 650; line-height: 1.5; margin: 0; }
 .track { height: 3px; width: min(100%, 116px); overflow: hidden; border-radius: 6px; background: var(--studio-border); margin-top: 4px; }

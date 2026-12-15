@@ -14,12 +14,6 @@
     box-shadow: none;
   }
 
-  & .exam-session-mark {
-    background: var(--exam-accent);
-    color: var(--exam-paper);
-    border-radius: 5px;
-  }
-
   & .exam-question--focused {
     & .exam-hybrid-passage {
       background: var(--exam-soft);

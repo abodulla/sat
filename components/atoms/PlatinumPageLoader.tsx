@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BrandMark } from "./HybridBrand";
 import styles from "./PlatinumPageLoader.module.css";
 
 /** Displayed only while the underlying route or session is actually loading. */
@@ -34,7 +35,7 @@ export function PlatinumPageLoader({ message = "Loading SAT Studio…" }: { mess
         <div className={styles.mark} aria-hidden="true">
           <span className={styles.orbit}/>
           <span className={styles.orbitInner}/>
-          <span className={styles.brandMark}>S</span>
+          <BrandMark size={58} />
         </div>
         <p className={styles.brand}>SAT Studio</p>
         <p className={styles.title}>{message}</p>

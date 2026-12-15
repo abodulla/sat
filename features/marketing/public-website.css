@@ -10,7 +10,10 @@
 }
 
 .public-header__inner {
-  min-height: 68px;
+  min-height: 76px;
+}
+.public-header .hybrid-brand {
+  width: clamp(130px, 36vw, 160px);
 }
 
 .public-header .public-desktop-nav {
@@ -658,10 +661,7 @@
   background: linear-gradient(110deg, var(--platinum-glass) 0%, transparent 95%);
 }
 .public-landing .public-header { background: var(--platinum-card-fill); }
-.public-landing .hybrid-brand__mark,
 .public-landing .brand-mark { background: var(--studio-accent); color: var(--platinum-button-text); }
-.public-landing .hybrid-brand__wordmark strong { color: var(--studio-ink); }
-.public-landing .hybrid-brand__wordmark small { color: var(--studio-muted); }
 .public-landing .public-skip { background: var(--studio-surface); color: var(--studio-ink); }
 .public-landing .public-button--primary,
 .public-landing .public-header .public-mobile-navigation nav .public-button--primary { background: var(--studio-accent); color: var(--platinum-button-text); }
@@ -730,12 +730,7 @@
   .public-landing .public-theme-toggle { width: 36px; height: 36px; min-height: 36px; }
   .public-landing .public-header__actions { gap: 5px; }
   .public-landing .public-header__inner { padding-inline: 12px; }
-  .public-landing .hybrid-brand { gap: 7px; }
-  .public-landing .hybrid-brand__wordmark small { font-size: 8px; }
-}
-@media (max-width: 350px) {
-  .public-landing .hybrid-brand__wordmark small { display: none; }
-  .public-landing .hybrid-brand__wordmark strong { font-size: 13px; }
+  .public-header .public-home-link { min-width: 0; flex-shrink: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .public-ambient > * { animation: none !important; }

@@ -3759,6 +3759,8 @@ try {
     assert.deepEqual(diagnosticSnapshot.latestDiagnostic.sections.map(({ section, correct, total }) =>
       [section, correct, total]), [["rw", 8, 8], ["math", 6, 8]]);
     assert.equal(diagnosticSnapshot.recentLoggedTests[0].total, 1350);
+    const { verifyRoleOnboarding } = await import("./test-onboarding-browser.mjs");
+    await verifyRoleOnboarding({ base, registerAccount, request, cookieFor: user => cookieJars.get(user) });
   }
 
   const secondRoomByTeacher = await request("/api/classrooms", {

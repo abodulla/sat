@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { studentOnboardingWorkspace } from "../lib/domain/registration-onboarding.ts";
+import { normalizeStudentProfile } from "../lib/domain/account-profile.ts";
+import { parseImport } from "../lib/domain/backups.ts";
 import { persistRegistration } from "../lib/server/auth/registration.ts";
 import type { Account } from "../lib/server/auth/accounts.ts";
 
@@ -42,4 +44,38 @@ test("initial workspace is persisted before email claim and never replaces an ex
   assert.equal(await persistRegistration(store, "email:test", {...account, id: "other"}, {...workspace, target: 1600}), false);
   assert.equal(values.has("workspace:other"), false);
   assert.equal((values.get("workspace:new-account") as typeof workspace).target, 1350);
+});
+
+test("optional academic background is preserved by registration and workspace normalization", () => {
+  const workspace = studentOnboardingWorkspace({
+    ...input, graduationYear: 2028, satExperience: "previously-tested",
+  }, "Learner");
+  assert.ok(workspace);
+  assert.deepEqual(workspace.studentProfile, {
+    graduationYear: 2028, satExperience: "previously-tested",
+  });
+  assert.deepEqual(parseImport(workspace).studentProfile, workspace.studentProfile);
+  assert.deepEqual(workspace.tests, []);
+  assert.deepEqual(workspace.practices, []);
+  assert.equal(studentOnboardingWorkspace(input, "Learner")?.studentProfile, undefined);
+  for (const experience of ["new", "preparing", "previously-tested"]) {
+    assert.equal(studentOnboardingWorkspace({ ...input, satExperience: experience }, "Learner")?.studentProfile?.satExperience, experience);
+  }
+});
+
+test("registration rejects invalid academic values and never accepts an injected profile", () => {
+  for (const extra of [
+    { graduationYear: "2028" }, { graduationYear: 2028.5 },
+    { graduationYear: 1999 }, { graduationYear: 2101 },
+    { satExperience: "admin" }, { satExperience: null },
+    { studentProfile: { location: "Injected" } },
+  ]) {
+    assert.equal(studentOnboardingWorkspace({ ...input, ...extra }, "Learner"), null);
+  }
+  assert.deepEqual(normalizeStudentProfile({
+    location: " Cairo ", graduationYear: 2028, satExperience: "new",
+  }), { studentProfile: { location: "Cairo", graduationYear: 2028, satExperience: "new" } });
+  assert.deepEqual(normalizeStudentProfile({
+    graduationYear: "2028", satExperience: "unknown",
+  }), {});
 });

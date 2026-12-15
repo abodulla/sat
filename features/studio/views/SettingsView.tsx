@@ -6,6 +6,7 @@ import { SectionHeading } from "@/components/ui/StudioUI";
 import { RoleSettings } from "@/features/dashboard/RoleSettings";
 import { RequestAccessPanel } from "@/features/access/RequestAccessPanel";
 import { normalizeStudentProfile } from "@/lib/domain/account-profile";
+import { AcademicProfileFields } from "../AcademicProfileFields";
 import type { StudioViewProps } from "../useStudioController";
 import { RecoverySettings } from "./RecoverySettings";
 import { WorkspaceExperiencePicker } from "../WorkspaceExperiencePicker";
@@ -128,11 +129,11 @@ function StudentSettings({
   appearanceSettings,
   recoverySettings,
 }: SettingsProps & { recoverySettings?: ReactNode }) {
-  const { location, photo } = data.studentProfile ?? {};
-  const [profileDraft, setProfileDraft] = useState({ location, photo });
+  const { location, photo, graduationYear, satExperience } = data.studentProfile ?? {};
+  const [profileDraft, setProfileDraft] = useState({ location, photo, graduationYear, satExperience });
   useEffect(() => {
-    setProfileDraft({ location, photo });
-  }, [location, photo]);
+    setProfileDraft({ location, photo, graduationYear, satExperience });
+  }, [location, photo, graduationYear, satExperience]);
   const [workspaceDraft, setWorkspaceDraft] = useState(workspaceExperience);
   useEffect(() => {
     setWorkspaceDraft(workspaceExperience);
@@ -266,6 +267,16 @@ function StudentSettings({
             <Target size={22} aria-hidden="true" />
           </div>
           <h3>SAT goal</h3>
+          <AcademicProfileFields
+            value={profileDraft}
+            onChange={(academic) => setProfileDraft((previous) => ({
+              ...previous,
+              graduationYear: academic.graduationYear,
+              satExperience: academic.satExperience,
+            }))}
+            idPrefix="profile"
+            disabled={disabled}
+          />
           <label className="field">
             <span>Target SAT score</span>
             <input

@@ -11,7 +11,8 @@ import { PublicThemeToggle } from "@/components/organisms/PublicThemeToggle";
 import { PublicAmbientMotion } from "@/components/organisms/PublicAmbientMotion";
 import { request } from "@/lib/client/api";
 import { validTarget } from "@/lib/domain/scores";
-import { validAccountName } from "@/lib/domain/account-profile";
+import { validAccountName, type StudentAcademicProfile } from "@/lib/domain/account-profile";
+import { AcademicProfileFields } from "../AcademicProfileFields";
 import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
@@ -67,6 +68,7 @@ export function AuthView({
   const [flow,setFlow]=useState<RecoveryFlow>("standard");
   const [signupStep,setSignupStep]=useState(0);
   const [stepDirection,setStepDirection]=useState<"forward"|"backward">("forward");
+  const [academicProfile,setAcademicProfile]=useState<StudentAcademicProfile>({});
   const [targetScore,setTargetScore]=useState("1500");
   const [targetDate,setTargetDate]=useState("");
   const [studyMinutes,setStudyMinutes]=useState(30);
@@ -227,7 +229,7 @@ export function AuthView({
     if(mailUnavailable){
       setError("Account creation is unavailable until verification delivery is configured.");return;
     }
-    const preferences:StudentOnboarding|undefined=onboardingRole==="student"?{target:Number(targetScore),...(targetDate?{targetDate}:{}),weekdayMinutes:studyDays.map(day=>day?studyMinutes:0)}:undefined;
+    const preferences:StudentOnboarding|undefined=onboardingRole==="student"?{...academicProfile,target:Number(targetScore),...(targetDate?{targetDate}:{}),weekdayMinutes:studyDays.map(day=>day?studyMinutes:0)}:undefined;
     const result=await signin(event, preferences, onboardingRole === "student" ? workspaceExperience : undefined);
     if(result?.error){setError(result.error);return;}
     if(result?.verificationRequired){
@@ -447,7 +449,8 @@ export function AuthView({
 
               {onboardingRole==="student"&&signupStep===2&&<>
                 <h2 id="auth-step-heading" tabIndex={-1}>Set your SAT goals.</h2>
-                <p className="hybrid-auth-step-copy">Your goal and exam date will be saved in your study workspace. You can change them later.</p>
+                <p className="hybrid-auth-step-copy">Tell us a little about your SAT journey. Your academic background is optional, and you can edit it later in Profile &amp; Settings.</p>
+                <AcademicProfileFields value={academicProfile} onChange={setAcademicProfile} idPrefix="signup" disabled={pending}/>
                 <div className="field"><label htmlFor="signup-target">Target SAT score</label>
                   <input id="signup-target" type="number" min={400} max={1600} step={10} required value={targetScore} onChange={e=>setTargetScore(e.target.value)}/></div>
                 <div className="platinum-auth-target-scale" aria-hidden="true"><span>400</span><div><i style={{width:Math.max(0,Math.min(100,(Number(targetScore)-400)/1200*100))+"%"}}/></div><span>1600</span></div>

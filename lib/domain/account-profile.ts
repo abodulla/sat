@@ -65,15 +65,39 @@ export function changeAccountName<
   return { next, result: next };
 }
 
-export type StudentProfile = {
+export const SAT_EXPERIENCE_OPTIONS = [
+  { value: "new", label: "I am new to the SAT" },
+  { value: "preparing", label: "I have started preparing" },
+  { value: "previously-tested", label: "I have taken the SAT before" },
+] as const;
+
+export type SatExperience = (typeof SAT_EXPERIENCE_OPTIONS)[number]["value"];
+
+export type StudentAcademicProfile = {
+  graduationYear?: number;
+  satExperience?: SatExperience;
+};
+
+export function validGraduationYear(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) &&
+    value >= 2000 && value <= 2100;
+}
+
+export function isSatExperience(value: unknown): value is SatExperience {
+  return SAT_EXPERIENCE_OPTIONS.some((option) => option.value === value);
+}
+
+export type StudentProfile = StudentAcademicProfile & {
   location?: string;
   photo?: string;
 };
 
 export function normalizeStudentProfile(value: unknown): { studentProfile?: StudentProfile } {
   if (!value || typeof value !== "object") return {};
-  const { location, photo } = value as Record<string, unknown>;
+  const { location, photo, graduationYear, satExperience } = value as Record<string, unknown>;
   const profile: StudentProfile = {};
+  if (validGraduationYear(graduationYear)) profile.graduationYear = graduationYear;
+  if (isSatExperience(satExperience)) profile.satExperience = satExperience;
   if (typeof location === "string" && location.trim() && location.length <= 100 &&
       !/[\u0000-\u001f\u007f]/.test(location)) {
     profile.location = location.trim();

@@ -79,7 +79,7 @@ export function appearancePresentation(
     soft: "0 3px 12px rgb(0 0 0 / 12%)",
     raised: "0 12px 28px rgb(0 0 0 / 22%)",
   }[appearance.shadows];
-  const duration = { default: undefined, quick: "120ms", slow: "360ms" }[
+  const speedFactor = { default: undefined, quick: 0.65, slow: 1.6 }[
     appearance.speed
   ];
   const chart =
@@ -110,7 +110,7 @@ export function appearancePresentation(
       "--appearance-card-radius": card,
       "--appearance-button-radius": button,
       "--appearance-shadow": shadow,
-      "--appearance-duration": duration,
+      "--appearance-speed-factor": speedFactor,
       "--appearance-chart-total": chart?.[0],
       "--appearance-chart-rw": chart?.[1],
       "--appearance-chart-math": chart?.[2],

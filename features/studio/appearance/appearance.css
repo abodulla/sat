@@ -74,7 +74,7 @@
   .role-layout.role-student.navigation-expanded[data-appearance-sidebar="compact"]:not(
       [data-exam-session="active"]
     )
-    :is(.sidebar, .dynamic-sidebar) {
+    .sidebar {
     flex-basis: 242px;
     width: 242px;
   }
@@ -87,6 +87,21 @@
     min-height: 44px;
     white-space: normal;
   }
+  .role-layout.role-student.navigation-expanded[data-appearance-sidebar="compact"]:not(
+      [data-exam-session="active"]
+    )
+    .dynamic-sidebar {
+    flex-basis: 214px;
+    width: 214px;
+  }
+  .role-layout.role-student[data-appearance-sidebar="compact"]
+    .dynamic-sidebar__tabs {
+    padding-inline: 6px;
+  }
+  .role-layout.role-student[data-appearance-sidebar="compact"]
+    .dynamic-sidebar__panels {
+    padding: 9px 6px;
+  }
 }
 
 .role-layout.role-student[data-appearance-chart="points"]
@@ -98,19 +113,19 @@
   .role-layout.role-student:is(
       [data-appearance-speed="quick"],
       [data-appearance-speed="slow"]
-    ):not([data-exam-session="active"])
-    :is(
-      .sidebar,
-      .dynamic-sidebar,
-      .dynamic-topbar,
-      .dash-stat,
-      .sat-chart-draw,
-      .sat-chart-point,
-      .sat-chart-arc,
-      .content .btn
-    ) {
-    animation-duration: var(--appearance-duration);
-    transition-duration: var(--appearance-duration);
+    ):not([data-exam-session="active"]) {
+    & :is(.sidebar, .dash-stat, .content .btn) {
+      transition-duration: calc(200ms * var(--appearance-speed-factor));
+    }
+    & :is(.dynamic-sidebar, .dynamic-topbar, .dynamic-sidebar__panel) {
+      animation-duration: calc(180ms * var(--appearance-speed-factor));
+    }
+    & :is(.sat-chart-draw, .sat-chart-arc) {
+      animation-duration: calc(1050ms * var(--appearance-speed-factor));
+    }
+    & .sat-chart-point {
+      animation-duration: calc(450ms * var(--appearance-speed-factor));
+    }
   }
   .role-layout.role-student[data-appearance-motion="subtle"]:not(
       [data-exam-session="active"]
@@ -299,13 +314,13 @@
 @media (prefers-reduced-motion: no-preference) {
   .appearance-preview[data-appearance-motion="default"]
     .appearance-preview__sample {
-    animation: appearance-preview-enter var(--appearance-duration, 220ms)
-      ease-out;
+    animation: appearance-preview-enter
+      calc(220ms * var(--appearance-speed-factor, 1)) ease-out;
   }
   .appearance-preview[data-appearance-motion="subtle"]
     .appearance-preview__sample {
-    animation: appearance-preview-fade var(--appearance-duration, 220ms)
-      ease-out;
+    animation: appearance-preview-fade
+      calc(220ms * var(--appearance-speed-factor, 1)) ease-out;
   }
 }
 @keyframes appearance-preview-enter {

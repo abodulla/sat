@@ -437,6 +437,13 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
       await switchStudentWorkspace(page, variant);
       await premium.getByRole("button", { name: "View plans & billing", exact: true }).waitFor();
       assert.equal(await root.getAttribute("data-appearance-accent"), "custom");
+      if (variant === "dynamic") {
+        await page.setViewportSize(viewports.tablet);
+        const sidebar = page.locator("#workspace-navigation");
+        assert.ok(await sidebar.evaluate(element => element.clientWidth < 224), "Compact Dynamic sidebar uses less horizontal space.");
+        await verifyDynamicTabSpacing(sidebar.getByRole("tablist", { name: "Student areas" }));
+        await page.setViewportSize(viewports.mobile);
+      }
       assert.deepEqual(await page.evaluate(async () => {
         const access = await fetch("/api/account/study-access", { cache: "no-store" });
         const coaching = await fetch("/api/agent/lesson", {

@@ -1,4 +1,8 @@
 import "server-only";
+import { accountMail } from "./email-provider";
+import { parseSetup } from "../../domain/account-setup";
+import { validAccountName } from "../../domain/account-profile";
+import { entitlements } from "../entitlements";
 import { storage, kvGet, rateLimited } from "../storage";
 import {
   makePasswordHash,
@@ -37,7 +41,7 @@ export async function authenticate(
   const email = String(input.email ?? "")
     .trim()
     .toLowerCase();
-  const password = String(input.password ?? "");
+  const password = typeof input.password === "string" ? input.password : "";
   if (
     await rateLimited(
       `ip:${hashToken(ip)}:${action}`,
@@ -51,8 +55,8 @@ export async function authenticate(
   if (password.length < 8 || password.length > 128)
     return reject("Password must contain 8–128 characters.");
   if (action === "register") {
-    const name = String(input.name ?? "").trim();
-    if (name.length < 2 || name.length > 60)
+    const name = typeof input.name === "string" ? input.name.trim() : "";
+    if (!validAccountName(name))
       return reject("Name must contain 2–60 characters.");
     const role = requestedRole(input.role);
     if (role !== "student" && role !== "parent" && role !== "center")
@@ -75,16 +79,43 @@ export async function authenticate(
         "Instructor access requests must start from a student account.",
         403,
       );
-    const initialWorkspace = input.studentOnboarding === undefined ? undefined : studentOnboardingWorkspace(input.studentOnboarding, name);
-    if (input.studentOnboarding !== undefined && (role !== "student" || requestedAccessRole || !initialWorkspace))
+    const initialWorkspace =
+      input.studentOnboarding === undefined
+        ? undefined
+        : studentOnboardingWorkspace(input.studentOnboarding, name);
+    if (
+      input.studentOnboarding !== undefined &&
+      (role !== "student" || requestedAccessRole || !initialWorkspace)
+    )
       return reject("Invalid student study preferences for this account type.");
+    const setup =
+      input.setup === undefined
+        ? undefined
+        : parseSetup(
+            input.setup,
+            requestedAccessRole ?? role,
+            initialWorkspace?.target,
+          );
+    if (setup === null)
+      return reject("Review your setup details and section goals.");
     const experience = input.workspaceExperience;
-    if (experience !== undefined && (role !== "student" || requestedAccessRole || !isWorkspaceExperience(experience)))
+    if (
+      experience !== undefined &&
+      (role !== "student" ||
+        requestedAccessRole ||
+        !isWorkspaceExperience(experience))
+    )
       return reject("Choose a valid workspace for a student account.");
     // Never create an account that cannot complete the required ownership check.
     const emailDelivery = assertEmailVerificationConfigured(context);
     const id = randomId();
+    if (isWorkspaceExperience(experience)) {
+      const access = await entitlements.snapshot({ id, role: "student" });
+      if (!access.workspaces[experience])
+        return reject("Choose an available student workspace.", 403);
+    }
     const account: Account = {
+      ...(setup ? { setup } : {}),
       id,
       name,
       email,
@@ -92,9 +123,18 @@ export async function authenticate(
       passwordHash: await makePasswordHash(password),
       role,
       preferredExam,
-      ...(isWorkspaceExperience(experience) ? { workspaceExperience: experience } : {}),
+      ...(isWorkspaceExperience(experience)
+        ? { workspaceExperience: experience }
+        : {}),
       emailVerificationRequired: true,
       ...(requestedAccessRole ? { requestedAccessRole } : {}),
+    };
+    // Neither delivery outcomes nor existing email claims are public account lookups.
+    const accepted = {
+      verificationRequired: true,
+      email,
+      emailDelivery,
+      status: 202,
     };
     if (
       !(await persistRegistration(
@@ -104,42 +144,33 @@ export async function authenticate(
         initialWorkspace ?? undefined,
       ))
     )
-      return reject("This email already has an account. Please sign in.", 409);
-    // Keep the account pending until the registered email address is proven.
-    // The admin index is best-effort and does not grant any workspace access.
-    try {
-      await indexAccountForAdmin(account);
-    } catch {
-      console.warn(
-        "Administrative directory indexing unavailable during registration.",
-      );
-    }
-    try {
-      await sendVerificationEmail(account, ip, context);
-      return {
-        verificationRequired: true,
-        email,
-        emailDelivery,
-        emailSent: emailDelivery === "resend",
-        emailSavedLocally: emailDelivery === "local-outbox",
-        status: 202,
-      };
-    } catch (error) {
-      // The account remains pending; the user can retry through the resend flow.
-      console.warn("Registration verification email was not delivered.");
-      return {
-        verificationRequired: true,
-        email,
-        emailDelivery,
-        emailSent: false,
-        emailSavedLocally: false,
-        status: 202,
-      };
-    }
+      return accepted;
+    await accountMail(emailDelivery, async () => {
+      // Keep the account pending until the registered email address is proven.
+      // The admin index is best-effort and does not grant any workspace access.
+      try {
+        await indexAccountForAdmin(account);
+      } catch {
+        console.warn(
+          "Administrative directory indexing unavailable during registration.",
+        );
+      }
+      try {
+        await sendVerificationEmail(account, ip, context);
+      } catch {
+        console.warn("Registration verification email was not delivered.");
+      }
+    });
+    return accepted;
   }
   const id = await kvGet<string>(`email:${hashToken(email)}`);
   const account = id ? await kvGet<Account>(`user:${id}`) : null;
-  if (!account || !(await checkPassword(password, account.passwordHash))) {
+  // Pay the same password derivation cost for unknown addresses.
+  const matches = await checkPassword(
+    password,
+    account?.passwordHash ?? "unknown:" + "0".repeat(128),
+  );
+  if (!account || !matches) {
     // IP limits alone are insufficient when attackers rotate addresses.
     // Count ONLY failed credentials per normalized email (hashed at rest).
     // A legitimate student with the correct password is not locked out
@@ -156,13 +187,20 @@ export async function authenticate(
       "Verify your email address before signing in. You can request a new verification link.",
       403,
     );
+  return signInAccount(account);
+}
+
+export async function signInAccount(account: Account) {
   const authenticatedVersion = account.sessionVersion ?? 0;
   const upgraded = await ensureAccountRole(account);
   let staffRequestSubmitted = false;
   if (upgraded.requestedAccessRole === "instructor") {
     try {
-      const request = await submitStaffRequest(upgraded.id, "instructor", { fromRegistration: true });
-      staffRequestSubmitted = request?.role === "instructor" && request.status === "pending";
+      const request = await submitStaffRequest(upgraded.id, "instructor", {
+        fromRegistration: true,
+      });
+      staffRequestSubmitted =
+        request?.role === "instructor" && request.status === "pending";
     } catch {
       console.warn(
         "Deferred instructor access request could not be submitted.",

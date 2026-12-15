@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Camera, LogOut, MapPin, Save, Target } from "lucide-react";
 import { SectionHeading } from "@/components/ui/StudioUI";
+import { GoogleAccess } from "../onboarding/GoogleAccess";
 import { RoleSettings } from "@/features/dashboard/RoleSettings";
 import { RequestAccessPanel } from "@/features/access/RequestAccessPanel";
 import { normalizeStudentProfile } from "@/lib/domain/account-profile";
@@ -13,6 +14,7 @@ import { WorkspaceExperiencePicker } from "../WorkspaceExperiencePicker";
 
 type SettingsProps = Pick<
   StudioViewProps,
+  | "accountSetup" | "googleEnabled" | "googleLinked" | "emailVerified"
   | "updateProfile"
   | "profileName"
   | "setProfileName"
@@ -44,6 +46,19 @@ type SettingsProps = Pick<
 > & { appearanceSettings?: ReactNode };
 
 export function SettingsView(props: SettingsProps) {
+  const google = props.googleEnabled && props.emailVerified && props.accountId ?
+    <GoogleAccess accountId={props.accountId} linked={props.googleLinked}
+      disabled={Boolean(props.saving || props.cloudConflict || props.cloudSaveError || props.profileBusy)}/> : null;
+  const setup=props.accountSetup;
+  return <><ProfileSettings {...props}/>
+    {(setup?.organization || setup?.specialty) && <section className="card">
+      <h3>{setup.role==="center"?"Center profile":"Teaching profile"}</h3>
+      {setup.organization&&<p>{setup.organization}</p>}
+      {setup.specialty&&<p>Teaching focus · {setup.specialty}</p>}
+    </section>}
+    {google}</>;
+}
+function ProfileSettings(props: SettingsProps) {
   const { mode, accountRole } = props;
   if (mode === "cloud" && accountRole && accountRole !== "student") {
     return (

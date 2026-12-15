@@ -27,7 +27,7 @@ export function studentOnboardingWorkspace(value: unknown, name: string): Data |
     if (typeof input.targetDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(input.targetDate)) return null;
     const parsed = new Date(input.targetDate + "T00:00:00Z");
     if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0,10) !== input.targetDate ||
-        input.targetDate < "2000-01-01" || input.targetDate > "2100-12-31") return null;
+        input.targetDate < new Date(Date.now() - 12 * 3600_000).toISOString().slice(0,10) || input.targetDate > "2100-12-31") return null;
     targetDate = input.targetDate;
   }
   const baseline = input.reportedBaseline === undefined ? null : parseReportedSatBaseline(input.reportedBaseline);

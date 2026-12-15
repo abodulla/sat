@@ -68,6 +68,7 @@ export function useStudioController(onSignedOut: () => void) {
   const {
     mode,
     retrySessionLoad,
+    googleEnabled, googleLinked, emailVerified, accountSetup, advanceAccountSetup, sessionExpired,
     cloudEnabled,
     storageProvider,
     emailDelivery,
@@ -417,6 +418,7 @@ export function useStudioController(onSignedOut: () => void) {
     tagMistake,
     mode,
     retrySessionLoad,
+    googleEnabled, googleLinked, emailVerified, accountSetup, advanceAccountSetup, sessionExpired,
     data,
     examHistoryLoading: history.loading,
     examHistoryError: history.error,

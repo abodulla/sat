@@ -23,7 +23,7 @@ test("valid onboarding creates genuine preferences without fabricated performanc
   assert.ok(studentOnboardingWorkspace({ target: 1500, weekdayMinutes: [15,0,0,0,0,0,0] }, "Learner"));
 });
 test("onboarding rejects arbitrary workspace data and malformed preferences", () => {
-  for (const value of [null, [], {}, {...input, target: "1350"}, {...input, target: 1355}, {...input, target: 1610}, {...input, target: 390}, {...input, weekdayMinutes: [0,30]}, {...input, weekdayMinutes: [0,0,0,0,0,0,0]}, {...input, weekdayMinutes: [181,0,0,0,0,0,0]}, {...input, weekdayMinutes: [30.5,0,0,0,0,0,0]}, {...input, targetDate: "2090-02-30"}, {...input, targetDate: "invalid"}, {...input, tests: [{ score: 1600 }]}, {...input, role: "admin"}]) {
+  for (const value of [null, [], {}, {...input, target: "1350"}, {...input, target: 1355}, {...input, target: 1610}, {...input, target: 390}, {...input, weekdayMinutes: [0,30]}, {...input, weekdayMinutes: [0,0,0,0,0,0,0]}, {...input, weekdayMinutes: [181,0,0,0,0,0,0]}, {...input, weekdayMinutes: [30.5,0,0,0,0,0,0]}, {...input, targetDate: "2001-01-01"}, {...input, targetDate: "2090-02-30"}, {...input, targetDate: "invalid"}, {...input, tests: [{ score: 1600 }]}, {...input, role: "admin"}]) {
     assert.equal(studentOnboardingWorkspace(value, "Learner"), null);
   }
 });

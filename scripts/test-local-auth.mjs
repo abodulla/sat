@@ -422,8 +422,12 @@ async function run() {
     });
     assert.equal(registered.result.verificationRequired, true);
     assert.equal(registered.result.emailDelivery, "local-outbox");
-    assert.equal(registered.result.emailSent, false);
-    assert.equal(registered.result.emailSavedLocally, true);
+    assert.ok(!("emailSent" in registered.result || "emailSavedLocally" in registered.result));
+    const duplicate = await http("/api/auth/register", {
+      method:"POST",status:202,body:{email,name:"Other user",password:newPassword,role:"parent"},
+    });
+    assert.deepEqual(duplicate.result,registered.result,"Signup must not disclose an existing address.");
+    sessionAbsent(duplicate);
     sessionAbsent(registered);
     const blocked = await http("/api/auth/login", {
       method: "POST",
@@ -669,6 +673,9 @@ async function run() {
         "SKIP: browser subcase; Playwright Chromium is not installed. No browser was downloaded.",
       );
     } else {
+      // Check access before signup and keep development route compilation out of browser timeouts.
+      await http("/api/account/entitlements", { status: 401 });
+      await http("/api/auth/setup", { method: "PUT", body: {}, status: 401 });
       browser = await chromium.launch({ headless: true });
       const contexts = [];
       const responseChecks = [];
@@ -705,12 +712,12 @@ async function run() {
         });
         return { page, context };
       };
-      const snap = async (page, name) => {
+      const snap = async (page, name, fullPage = true) => {
         if (!artifactDir) return;
         await mkdir(artifactDir, { recursive: true });
         await page.screenshot({
           path: join(artifactDir, name + ".png"),
-          fullPage: true,
+          fullPage,
           style: "nextjs-portal { display: none !important; }",
         });
       };
@@ -735,6 +742,10 @@ async function run() {
       assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /linear-gradient/);
       const checkOpenTimeline = async () => {
         await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+        await page.waitForFunction(()=>{
+          const rail=document.querySelector(".platinum-auth-stepbar");
+          return window.scrollY===0 && rail?.dataset.pinned==="false" && getComputedStyle(rail).backgroundColor==="rgba(0, 0, 0, 0)";
+        });
         const geometry = await auth.evaluate(root => {
           const header = root.querySelector(".platinum-auth-header");
           const rail = root.querySelector(".platinum-auth-stepbar");
@@ -787,6 +798,9 @@ async function run() {
         await page.waitForFunction(()=>Math.abs(document.querySelector(".platinum-auth-stepbar").getBoundingClientRect().top)<=1);
         const pinned=auth.locator(".platinum-auth-stepbar");
         await pinned.locator(".platinum-step-timeline").waitFor({state:"visible"});
+        await page.waitForFunction(()=>document.querySelector(".platinum-auth-stepbar")?.dataset.pinned==="true");
+        assert.equal(await pinned.evaluate(node=>getComputedStyle(node).backgroundColor),
+          await auth.evaluate(node=>getComputedStyle(node).backgroundColor),"Scrolling text must be masked by the page canvas.");
         assert.equal(await pinned.locator(".platinum-step-summary").count(),0,"No visible progress summary should be rendered.");
         assert.ok(await pinned.evaluate(node=>{
           const r=node.getBoundingClientRect();
@@ -850,6 +864,7 @@ async function run() {
       assert.match(await stepbar.locator("[aria-current=step]").innerText(),/Personal details/);
       assert.equal(await stepbar.getByRole("status").textContent(),"Personal details");
       await checkOpenTimeline();
+      await card.getByRole("checkbox",{name:/Remember my answers/}).check();
       await card.getByLabel("Your name",{exact:true}).fill("");
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       assert.equal(await stepbar.getAttribute("data-step"),"2");
@@ -858,10 +873,38 @@ async function run() {
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       assert.equal(await card.locator(".platinum-registration-panel").getAttribute("data-direction"),"forward");
       await card.getByLabel("Graduation year (optional)",{exact:true}).fill("2028");
+      await card.getByText("Section goals (optional)",{exact:true}).click();
+      await card.getByLabel("Reading & Writing goal",{exact:true}).fill("650");
+      await card.getByLabel("Math goal",{exact:true}).fill("710");
+      await card.getByLabel("Target SAT score",{exact:true}).fill("1350");
+      await card.getByRole("button",{name:"Continue",exact:true}).click();
+      await card.getByRole("alert").filter({hasText:"Together they must equal your target"}).waitFor();
+      await card.getByLabel("Math goal",{exact:true}).fill("700");
+      await page.setViewportSize({width:360,height:780});
+      await card.getByRole("alert").filter({hasText:"Together they must equal your target"}).waitFor({state:"hidden"});
+      await card.getByLabel("Target SAT score",{exact:true}).evaluate(node=>{
+        const rail=document.querySelector(".platinum-auth-stepbar");
+        window.scrollBy({top:node.getBoundingClientRect().top-rail.offsetHeight-54,behavior:"instant"});
+      });
+      await page.locator('.platinum-auth-stepbar[data-pinned="true"]').waitFor();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await snap(page,"onboarding-section-goals-mobile",false);
+      await page.setViewportSize(authViewport);
       await card.getByLabel("SAT experience (optional)",{exact:true}).selectOption("previously-tested");
       await card.getByLabel("Target SAT score",{exact:true}).fill("1350");
       assert.equal(await card.getByLabel("Previous Math score",{exact:true}).count(),0);
       await card.getByRole("checkbox",{name:"I have a previous SAT or practice score",exact:true}).check();
+      await card.getByText("Import one result from JSON",{exact:true}).click();
+      const report=card.getByLabel("Score report JSON",{exact:true});
+      const upload=text=>report.setInputFiles({name:"result.json",mimeType:"application/json",buffer:Buffer.from(text)});
+      await upload('{"role":"admin"}');
+      await card.getByRole("alert").filter({hasText:"Choose a valid SAT result"}).waitFor();
+      await upload(JSON.stringify({source:"Official SAT",date:"2025-06-07",rw:530,math:630}));
+      await card.getByRole("button",{name:"Use these scores"}).waitFor();
+      assert.equal(await card.getByLabel("Previous Math score",{exact:true}).inputValue(),"");
+      await card.getByRole("button",{name:"Use these scores"}).click();
+      assert.equal(await card.getByLabel("Previous Math score",{exact:true}).inputValue(),"630");
+      assert.equal(await report.inputValue(),"");
       await card.getByLabel("Previous test source",{exact:true}).selectOption("Official SAT");
       await card.getByLabel("Previous test source",{exact:true}).selectOption("Bluebook practice");
       await card.getByLabel("Previous test date",{exact:true}).fill("2025-06-07");
@@ -882,13 +925,30 @@ async function run() {
       await card.getByLabel("Planned SAT date (optional)",{exact:true}).fill("2090-03-10");
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       await card.getByRole("heading",{name:"Design your study routine.",exact:true}).waitFor();
+      await card.getByLabel("How I like to learn").selectOption("mixed");
+      await card.getByLabel("Explanations").selectOption("steps");
       await card.getByRole("button",{name:"45 min",exact:true}).click();
       await card.getByRole("button",{name:"Sat",exact:true}).click();
       await card.getByText("270 min / week",{exact:true}).waitFor();
       await page.emulateMedia({reducedMotion:"reduce"});
       assert.equal(await card.locator(".platinum-registration-panel").evaluate(node=>getComputedStyle(node).animationName),"none");
       await page.emulateMedia({reducedMotion:"no-preference"});
+      await page.evaluate(()=>window.scrollTo(0,0));
       await snap(page,"platinum-student-study-routine");
+      await card.getByRole("button",{name:/Keep this routine/}).click();
+      await card.getByRole("heading",{name:"Secure your account."}).waitFor();
+      await page.locator("#auth-password").fill(oldPassword);
+      await page.getByLabel("Confirm password",{exact:true}).fill(oldPassword);
+      const storedDraft=await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
+      assert.ok(!storedDraft.includes(oldPassword),"No password in browser storage.");
+      await page.reload();
+      await card.getByRole("button",{name:"Resume registration",exact:true}).click();
+      await card.getByRole("heading",{name:"Secure your account."}).waitFor();
+      assert.equal(await page.locator("#auth-password").inputValue(),"");
+      assert.equal(await page.getByLabel("Confirm password",{exact:true}).inputValue(),"");
+      await stepbar.getByRole("button",{name:"Return to step 4: Study routine",exact:true}).click();
+      await card.getByText("270 min / week",{exact:true}).waitFor();
+      assert.equal(await card.getByLabel("How I like to learn").inputValue(),"mixed");
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       assert.equal(await stepbar.getAttribute("data-step"),"5");
       assert.equal(await stepbar.getByRole("status").textContent(),"Layout");
@@ -983,6 +1043,34 @@ async function run() {
       await page
         .getByRole("button", { name: "Sign in", exact: true })
         .click();
+      await page.getByRole("heading",{name:"Your SAT roadmap"}).waitFor();
+      await page.getByText(/Self-reported: Bluebook practice.*1160/).waitFor();
+      await page.getByText("270 min",{exact:true}).waitFor();
+      await page.getByText("Seven-day preview",{exact:true}).waitFor();
+      await page.getByText(/Section goals.*650.*700/).waitFor();
+      assert.equal(await page.evaluate(()=>sessionStorage.getItem("sat-registration-v1")),null);
+      await snap(page,"onboarding-roadmap");
+      await page.getByRole("button",{name:"Appearance and plan"}).click();
+      await page.getByRole("heading",{name:"Your plan benefits"}).waitFor();
+      await page.reload();
+      await page.getByRole("heading",{name:"Your plan benefits"}).waitFor();
+      await page.getByRole("button",{name:"Previous",exact:true}).click();
+      await page.getByRole("heading",{name:"Your SAT roadmap"}).waitFor();
+      await page.getByRole("button",{name:"Appearance and plan"}).click();
+      await page.getByText("Compare available plans and limits",{exact:true}).click();
+      await page.getByRole("region",{name:"My Plan",exact:true}).waitFor();
+      await page.getByText("Compare available plans and limits",{exact:true}).click();
+      await page.getByRole("button",{name:"Switch to dark theme"}).click();
+      await page.setViewportSize({width:320,height:800});
+      await page.getByRole("button",{name:/^forest$/i}).click();
+      await page.locator('button[aria-pressed=true]').filter({hasText:/forest/i}).waitFor();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await snap(page,"onboarding-benefits-mobile");
+      await page.getByRole("button",{name:"Switch to light theme"}).click();
+      await page.setViewportSize(authViewport);
+      await page.getByRole("button",{name:"Review your study plan",exact:true}).click();
+      await page.getByRole("region",{name:"Adaptive study planner"}).waitFor();
+      await page.goto("/?view=dashboard");
       await page.locator('.role-student[data-workspace-variant="dynamic"]').waitFor();
       const uiSession = (await context.cookies()).find(
         (cookie) => cookie.name === "sat_session_next",
@@ -1089,6 +1177,11 @@ async function run() {
         (await http("/api/auth/me", { cookie: oldUiCookie })).result.user,
         null,
       );
+      await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
+      await page.getByRole("heading",{name:"Your session expired"}).waitFor();
+      await page.getByRole("link",{name:"Sign in again"}).click();
+      await page.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Sign in with Google"}).count(),0);
       await http("/api/auth/login", {
         method: "POST",
         status: 401,

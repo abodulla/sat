@@ -31,6 +31,7 @@ export async function loggedInAccount(): Promise<Account | null> {
   const account = await kvGet<Account>(`user:${userId}`);
   if (!account || (account.sessionVersion ?? 0) !== issuedVersion) return null;
   const persisted = await ensureAccountRole(account);
+  if ((persisted.sessionVersion ?? 0) !== issuedVersion) return null;
   // Never trust a persisted "admin" role. The allowlist and admin-issued
   // grant are checked against server storage on every authenticated request.
   return { ...persisted, role: await resolvedAccountRole(persisted) };

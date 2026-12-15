@@ -200,6 +200,7 @@
   background:var(--platinum-card-fill);
 }
 .platinum-auth-stepbar {
+  transition:none;
   --step-count: 5;
   --step-node-size: 36px;
   --step-node-offset: 5px;
@@ -213,6 +214,8 @@
   padding:clamp(12px,2vw,24px) clamp(12px,3.2vw,48px) 8px;
   background:transparent;
 }
+/* Mask passing text only when the timeline meets the viewport edge. */
+.platinum-auth-stepbar[data-pinned="true"] {background:var(--studio-canvas);}
 .platinum-auth-stepbar[data-count="4"] {--step-count:4;}
 .platinum-auth-stepbar[data-count="6"] {--step-count:6;}
 /* Open timeline: no enclosing glass panel, card border or tile fills. */
@@ -433,8 +436,7 @@
 
 /* Role-aware setup: a fluid progress rail and purpose-built controls. */
 .platinum-auth-target-scale {display:flex;align-items:center;gap:9px;color:var(--auth-muted);font-size:11px;font-weight:650;margin:2px 0 18px;}
-.platinum-auth-target-scale>div {height:5px;flex:1;overflow:hidden;border-radius:9px;background:var(--studio-selection);}
-.platinum-auth-target-scale i {display:block;height:100%;background:var(--studio-accent);border-radius:inherit;transition:width .25s ease;}
+
 .platinum-auth-preferences {min-width:0;padding:0;margin:18px 0;border:0;}
 .platinum-auth-preferences legend {padding:0;color:var(--auth-ink);font-size:13px;font-weight:750;margin-bottom:9px;}
 .platinum-auth-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;}
@@ -462,4 +464,16 @@
   .platinum-auth-days {gap:3px;}
   .platinum-auth-days button {font-size:10px;}
 }
-@media(prefers-reduced-motion:reduce) {.platinum-auth-target-scale i {transition:none;}}
+
+
+.platinum-auth .setup-import {margin-block:12px;font-size:14px;line-height:1.6;color:var(--auth-ink);}
+.platinum-auth .setup-import summary {padding:8px 0;font-weight:650;cursor:pointer;}
+.platinum-auth .setup-import code {display:block;white-space:normal;overflow-wrap:anywhere;font-size:.85em;}
+.platinum-auth .setup-import input[type=file] {max-width:100%;height:auto;white-space:normal;}
+.platinum-auth .setup-range {flex:1;min-width:0;height:28px;accent-color:var(--studio-accent);cursor:pointer;}
+.platinum-auth .form-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:12px;}
+.platinum-auth .form-grid .field {min-width:0;}
+.platinum-auth .field select {width:100%;min-width:0;background:var(--studio-surface);border:1px solid var(--auth-border);color:var(--auth-ink);border-radius:10px;min-height:44px;padding:8px;font:inherit;}
+.platinum-auth :is(summary, select, .setup-range):focus-visible {outline:2px solid var(--studio-focus);outline-offset:2px;}
+.platinum-auth .setup-import summary {scroll-margin-top:160px;}
+.platinum-auth .hybrid-auth-step-copy {overflow-wrap:anywhere;}

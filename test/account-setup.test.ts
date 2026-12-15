@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { advanceSetup, parseSetup } from "../lib/domain/account-setup.ts";
+
+test("role-specific profile fields are optional and cannot override account permissions", () => {
+  for (const role of ["parent", "student", "instructor", "center"] as const) {
+    assert.deepEqual(parseSetup({}, role), {
+      role,
+      stage: "welcome",
+      revision: 0,
+    });
+    for (const bad of [
+      null,
+      [],
+      { stage: "complete" },
+      { role: "admin" },
+      { googleSubject: "another" },
+      { revision: 8 },
+    ])
+      assert.equal(parseSetup(bad, role), null);
+  }
+  assert.equal(parseSetup({ specialty: "Math" }, "parent"), null);
+  assert.equal(parseSetup({ specialty: "Math" }, "center"), null);
+  assert.equal(
+    parseSetup({ specialty: "Math" }, "instructor")?.specialty,
+    "Math",
+  );
+  assert.equal(
+    parseSetup({ organization: "  Cairo " }, "center")?.organization,
+    "Cairo",
+  );
+  assert.equal(parseSetup({ organization: "\n" }, "center"), null);
+});
+test("optional goals are valid SAT sections totaling the chosen score", () => {
+  const data = {
+    method: "lessons",
+    explanation: "example",
+    sectionGoals: { math: 740, rw: 610 },
+  };
+  const current = parseSetup(data, "student", 1350)!;
+  assert.deepEqual(current.sectionGoals, data.sectionGoals);
+  for (const sectionGoals of [
+    { rw: 540 },
+    { rw: 610, math: 750 },
+    { rw: 605, math: 745 },
+    { rw: 500, math: 850 },
+    { rw: "610", math: 740 },
+    { ...data.sectionGoals, role: "student" },
+  ])
+    assert.equal(parseSetup({ sectionGoals }, "student", 1350), null);
+  for (const bad of [
+    { method: "unknown" },
+    { explanation: "constructor" },
+    { method: "__proto__" },
+  ])
+    assert.equal(parseSetup(bad, "student"), null);
+  const next = advanceSetup(current, {
+    expectedRevision: 0,
+    stage: "personalize",
+  })!;
+  assert.equal(next.revision, 1);
+  assert.equal(
+    advanceSetup(next, { expectedRevision: 0, stage: "complete" }),
+    null,
+  );
+  const done = advanceSetup(next, { expectedRevision: 1, stage: "complete" })!;
+  assert.equal(
+    advanceSetup(done, { expectedRevision: 2, stage: "welcome" }),
+    null,
+  );
+  assert.equal(
+    advanceSetup(parseSetup({}, "parent")!, {
+      expectedRevision: 0,
+      stage: "personalize",
+    }),
+    null,
+  );
+});

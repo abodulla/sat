@@ -1,3 +1,7 @@
+import {
+  entitlementFailure,
+  requireFeature,
+} from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { requestAddress } from "@/lib/server/request-address";
 import { createTutorReply } from "@/lib/server/tutor";
@@ -10,7 +14,13 @@ import {
   type TutorQuestion,
 } from "@/lib/server/tutor-guidance";
 import { questions } from "@/lib/questions";
-import { fail, json, body, sameOrigin } from "@/lib/http";
+import {
+  accountContextConflict,
+  fail,
+  json,
+  body,
+  sameOrigin,
+} from "@/lib/http";
 import {
   cloudEnabled,
   loggedInAccount,
@@ -37,6 +47,10 @@ export async function POST(req: NextRequest) {
   try {
     const user = await loggedInAccount();
     const learner = user && canUseStudyAgent(user.role) ? user : null;
+    if (user) {
+      const stale = accountContextConflict(req, user.id);
+      if (stale) return stale;
+    }
     const ip = requestAddress(req);
     const key = hashToken(user?.id ?? ip);
     const limited = cloudEnabled
@@ -77,11 +91,19 @@ export async function POST(req: NextRequest) {
         reason: "learner-account-required",
         message: guidedTutorReply(input, question),
       });
+    await requireFeature(
+      learner,
+      input.questionId ? "ai.explanations" : "ai.tutoring",
+      true,
+    );
     return json(await createTutorReply(input, question, savedReview));
-  } catch {
-    return fail(
-      "Tutor is temporarily unavailable. Your study progress is safe.",
-      503,
+  } catch (error) {
+    return (
+      entitlementFailure(error) ??
+      fail(
+        "Tutor is temporarily unavailable. Your study progress is safe.",
+        503,
+      )
     );
   }
 }

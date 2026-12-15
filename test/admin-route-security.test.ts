@@ -18,12 +18,12 @@ async function collectRoutes(directory: string): Promise<string[]> {
 
 test("every admin API handler authenticates and enforces the admin role", async () => {
   const routes = (await collectRoutes(adminApiRoot)).sort();
-  assert.equal(routes.length, 15, "Review this test when admin API routes are added or removed.");
+  assert.equal(routes.length, 17, "Review this test when admin API routes are added or removed.");
 
   for (const path of routes) {
     const source = await readFile(path, "utf8");
     const handlers = [...source.matchAll(
-      /export\s+async\s+function\s+(GET|POST|PUT|PATCH|DELETE)\s*\(/g,
+      /export\s+(?:async\s+)?function\s+(GET|POST|PUT|PATCH|DELETE)\s*\(/g,
     )];
 
     assert.ok(handlers.length > 0, relative(root, path) + " must export a supported route handler.");
@@ -34,6 +34,12 @@ test("every admin API handler authenticates and enforces the admin role", async 
       const handler = source.slice(start, end);
       const method = handlers[index][1];
       const name = relative(root, path) + " " + method;
+
+      if (path.startsWith(join(adminApiRoot, "commercial") + "/")) {
+        assert.match(handler, /commercialRequest\(\s*request,\s*\{[^}]*admin:\s*true/, name);
+        if (method !== "GET") assert.match(handler, /write:\s*true/, name);
+        continue;
+      }
 
       assert.match(handler, /await\s+loggedInAccount\s*\(/, name + " must resolve the authenticated account.");
       assert.match(handler, /\.role\s*!==?\s*["']admin["']/, name + " must reject non-admin roles.");
@@ -63,4 +69,12 @@ test("admin privilege-management endpoints retain primary-admin checks", async (
     const source = await readFile(path, "utf8");
     assert.match(source, /isPrimaryAdminId/, relative(root, path) + " must preserve primary-admin authorization.");
   }
+});
+
+test("commercial admin adapter verifies current account, role, context and mutation origin", async () => {
+  const source = await readFile(join(root, "lib", "server", "entitlements", "http.ts"), "utf8");
+  assert.match(source, /await loggedInAccount\(\)/);
+  assert.match(source, /options\.admin && account\.role !== "admin"/);
+  assert.match(source, /options\.write && !sameOrigin\(request\)/);
+  assert.match(source, /expected !== account\.id/);
 });

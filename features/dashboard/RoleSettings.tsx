@@ -4,9 +4,11 @@ import type {FormEvent} from "react";
 import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardPanel} from "./components/DashboardPanel";
 import type {AccountRole} from "@/lib/roles";
+import { MyPlanPanel } from "@/features/billing/MyPlanPanel";
 import {RequestAccessPanel} from "@/features/access/RequestAccessPanel";
-export function RoleSettings({accountRole,accountName,onLogout,profileName,onProfileName,onSaveProfile,profileBusy,profileError,profileConflict,onRefreshProfile}:{
+export function RoleSettings({accountRole,accountId,accountName,onLogout,profileName,onProfileName,onSaveProfile,profileBusy,profileError,profileConflict,onRefreshProfile}:{
   accountRole:Extract<AccountRole,"admin"|"instructor"|"parent"|"center">;
+  accountId: string | null;
   accountName:string;onLogout:()=>Promise<void>;
   profileName:string;onProfileName:(name:string)=>void;
   onSaveProfile:(event:FormEvent<HTMLFormElement>)=>Promise<void>;
@@ -53,5 +55,6 @@ export function RoleSettings({accountRole,accountName,onLogout,profileName,onPro
       </DashboardPanel>
     </div>
     {accountRole==="instructor"&&<RequestAccessPanel/>}
+    {(accountRole === "instructor" || accountRole === "center") && accountId && <MyPlanPanel key={accountId} accountId={accountId} />}
   </div>;
 }

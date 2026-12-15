@@ -1,3 +1,7 @@
+import {
+  entitlementFailure,
+  requireFeature,
+} from "@/lib/server/entitlements/http";
 import type { NextRequest } from "next/server";
 import {
   accountContextConflict,
@@ -6,7 +10,11 @@ import {
   json,
   sameOrigin,
 } from "@/lib/http";
-import { defaultWorkspaceExperience } from "@/lib/domain/workspace-experience";
+import { WORKSPACE_FEATURES } from "@/lib/domain/entitlements";
+import {
+  defaultWorkspaceExperience,
+  isWorkspaceExperience,
+} from "@/lib/domain/workspace-experience";
 import { resolvedAccountRole } from "@/lib/server/auth/accounts";
 import { loggedInAccount } from "@/lib/server/auth/sessions";
 import { ApplicationError } from "@/lib/server/errors";
@@ -55,6 +63,11 @@ export async function PUT(request: NextRequest) {
     } catch {
       return fail("Enter a valid workspace selection.", 400);
     }
+    if (isWorkspaceExperience(input.workspaceExperience))
+      await requireFeature(
+        account,
+        WORKSPACE_FEATURES[input.workspaceExperience],
+      );
     const workspaceExperience = await saveWorkspaceExperience(
       storage,
       account,
@@ -63,6 +76,8 @@ export async function PUT(request: NextRequest) {
     );
     return json({ workspaceExperience });
   } catch (error) {
+    const denied = entitlementFailure(error);
+    if (denied) return denied;
     return error instanceof ApplicationError
       ? fail(error.message, error.status)
       : fail(

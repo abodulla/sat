@@ -1,0 +1,263 @@
+import assert from "node:assert/strict";
+
+export async function testCommercialIntegration({
+  request,
+  registerAccount,
+  adminId,
+  parent,
+  center,
+  base,
+  cookieFor,
+}) {
+  const catalog = "/api/admin/commercial";
+  const accountEndpoint = catalog + "/account";
+  const snapshot = "/api/account/entitlements";
+  const plan = "/api/account/plan";
+  const learner = await registerAccount("commercial-learner", {
+    name: "Commercial Test Learner",
+    email: "commercial-learner@example.test",
+    password: "commercial-fixture-password",
+    role: "student",
+  });
+  const learnerId = learner.user.id;
+  const authenticated = {
+    user: "commercial-learner",
+    expectedAccountId: learnerId,
+  };
+  const authorizedAdmin = { user: "admin", expectedAccountId: adminId };
+
+  assert.equal(
+    (await request(snapshot, { status: 401 })).code,
+    "unauthenticated",
+  );
+  await request(snapshot, {
+    ...authenticated,
+    expectedAccountId: parent.user.id,
+    status: 409,
+  });
+  await request(snapshot, { user: authenticated.user, status: 400 });
+  await request(catalog, { ...authenticated, status: 403 });
+  await request(accountEndpoint + "?id=" + learnerId, {
+    user: "parent",
+    expectedAccountId: parent.user.id,
+    status: 403,
+  });
+  for (const [user, account] of [
+    ["parent", parent],
+    ["center", center],
+  ]) {
+    const view = await request(plan, {
+      user,
+      expectedAccountId: account.user.id,
+    });
+    assert.equal(view.access.role, user);
+    assert.equal(view.checkoutAvailable, false);
+    assert.equal(view.access.workspaces.dynamic, false);
+  }
+  assert.deepEqual((await request(snapshot, authenticated)).workspaces, {
+    ai: true,
+    dynamic: true,
+  });
+
+  const standard = await request(catalog, authorizedAdmin);
+  assert.equal(standard.revision, 0);
+  const config = {
+    action: "publish-plan",
+    expectedRevision: standard.revision,
+    planId: "isolated-student-plan",
+    name: "Isolated Student Plan",
+    description: "Commercial integration fixture",
+    roles: ["student"],
+    active: true,
+    durationDays: 2,
+    reason: "Isolated API test",
+    benefits: {
+      "workspace.dynamic": { enabled: false },
+      "questions.bank": { enabled: false },
+      "study.vocabulary": { enabled: false },
+      "exams.full": { enabled: false },
+      "ai.tutoring": {
+        enabled: true,
+        limit: { count: 2, window: "assignment" },
+      },
+      "personalization.colors": { enabled: true },
+    },
+  };
+  await request(catalog, {
+    ...authorizedAdmin,
+    requestOrigin: "https://foreign.example.test",
+    method: "PUT",
+    status: 403,
+    body: config,
+  });
+  await request(catalog, { ...authorizedAdmin, method: "PUT", body: config });
+  await request(catalog, {
+    ...authorizedAdmin,
+    method: "PUT",
+    body: config,
+    status: 409,
+  });
+  const assign = {
+    action: "assign-plan",
+    accountId: learnerId,
+    planId: config.planId,
+    planVersion: 1,
+    expectedRevision: 0,
+    source: "manual",
+    reason: "Isolation and expiry test",
+  };
+  await request(accountEndpoint, {
+    ...authorizedAdmin,
+    method: "PUT",
+    status: 400,
+    body: { ...assign, accountId: parent.user.id },
+  });
+  await request(accountEndpoint, {
+    ...authorizedAdmin,
+    method: "PUT",
+    body: assign,
+  });
+  await request(accountEndpoint, {
+    ...authorizedAdmin,
+    method: "PUT",
+    body: assign,
+    status: 409,
+  });
+  assert.equal(
+    (await request(plan, authenticated)).history[0].status,
+    "active",
+  );
+  assert.equal(
+    (await request(snapshot, authenticated)).workspaces.dynamic,
+    false,
+  );
+
+  const experienceError = await request("/api/account/workspace-experience", {
+    ...authenticated,
+    method: "PUT",
+    status: 403,
+    body: { workspaceExperience: "dynamic", expectedWorkspaceExperience: "ai" },
+  });
+  assert.equal(experienceError.feature, "workspace.dynamic");
+  await request("/api/questions?view=bank", { ...authenticated, status: 403 });
+  await request("/api/questions?view=bank", { status: 401 });
+  await request("/api/account/learning-feature?feature=study.vocabulary", {
+    ...authenticated,
+    status: 403,
+  });
+  await request(
+    "/api/account/learning-feature?feature=mastery.recovery",
+    authenticated,
+  );
+  await request(
+    "/api/account/learning-feature?feature=analytics.advanced",
+    authenticated,
+  );
+  await request("/api/exams", {
+    ...authenticated,
+    method: "POST",
+    status: 403,
+    body: { action: "start", format: "sat-adaptive" },
+  });
+
+  const preferences = snapshot + "/preferences";
+  assert.equal(
+    (
+      await request(preferences, {
+        ...authenticated,
+        method: "PUT",
+        body: { expectedRevision: 0, preferences: { accentColor: "#ABCDEF" } },
+      })
+    ).values.accentColor,
+    "#abcdef",
+  );
+  await request(preferences, {
+    ...authenticated,
+    method: "PUT",
+    status: 403,
+    body: { expectedRevision: 1, preferences: { componentShape: "soft" } },
+  });
+  await request(preferences, {
+    ...authenticated,
+    method: "PUT",
+    status: 409,
+    body: { expectedRevision: 0, preferences: { accentColor: null } },
+  });
+
+  const tutors = await Promise.all(
+    Array.from({ length: 6 }, () =>
+      request("/api/tutor", {
+        ...authenticated,
+        method: "POST",
+        status: [200, 429],
+        body: { message: "What does the distributive property do?" },
+      }),
+    ),
+  );
+  assert.equal(
+    tutors.filter((reply) => reply.code !== "usage_limit").length,
+    2,
+  );
+  const afterUse = await request(snapshot, authenticated);
+  assert.equal(afterUse.features["ai.tutoring"].usage.remaining, 0);
+
+  const report = await request("/api/account/report", {
+    user: "parent",
+    expectedAccountId: parent.user.id,
+    method: "POST",
+    status: 403,
+    body: { studentId: learnerId },
+  });
+  assert.equal(report.code, "scope_forbidden");
+  const before = await request("/api/workspace", authenticated);
+  const lookup = await request(
+    accountEndpoint + "?id=" + learnerId,
+    authorizedAdmin,
+  );
+  assert.equal(Object.hasOwn(lookup.access, "preferences"), false);
+  assert.ok(
+    lookup.record.audit.some((entry) => entry.action === "assignment.created"),
+  );
+
+  await request(catalog, {
+    ...authorizedAdmin,
+    method: "PUT",
+    body: { ...config, expectedRevision: 1, benefits: {} },
+  });
+  await request(accountEndpoint, {
+    ...authorizedAdmin,
+    method: "PUT",
+    body: {
+      ...assign,
+      expectedRevision: 1,
+      planVersion: 2,
+      source: "promotion",
+    },
+  });
+  const changed = await request(plan, authenticated);
+  assert.deepEqual(
+    changed.history.map((item) => item.status),
+    ["active", "ended"],
+  );
+  assert.equal(changed.access.workspaces.dynamic, true);
+  assert.deepEqual(
+    (await request("/api/workspace", authenticated)).data,
+    before.data,
+  );
+  if (
+    process.env.SAT_BROWSER_TESTS === "1" ||
+    process.env.SAT_PHASE4_BROWSER === "1"
+  ) {
+    const { verifyCommercialBrowser } =
+      await import("./test-commercial-browser.mjs");
+    await verifyCommercialBrowser({
+      base,
+      adminCookie: cookieFor("admin"),
+      learnerCookie: cookieFor("commercial-learner"),
+      learnerEmail: learner.user.email,
+    });
+  }
+  console.log(
+    "PASS: versioned plan assignment, isolation, concurrent usage, preference authorization and academic data preservation.",
+  );
+}

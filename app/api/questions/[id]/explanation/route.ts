@@ -1,3 +1,7 @@
+import {
+  entitlementFailure,
+  requireFeature,
+} from "@/lib/server/entitlements/http";
 import { loggedInAccount } from "@/lib/cloud";
 import { fail, json } from "@/lib/http";
 import { activeQuestions } from "@/lib/questions";
@@ -14,11 +18,15 @@ export async function GET(
     const question = activeQuestions.find((item) => item.id === id);
     if (!question)
       return fail("This question is no longer in the active bank.", 404);
+    await requireFeature(user, "questions.bank", true);
     return json({
       correct: question.correct,
       explanation: question.explanation,
     });
-  } catch {
-    return fail("The explanation is temporarily unavailable.", 503);
+  } catch (error) {
+    return (
+      entitlementFailure(error) ??
+      fail("The explanation is temporarily unavailable.", 503)
+    );
   }
 }

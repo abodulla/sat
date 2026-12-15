@@ -1,10 +1,26 @@
+import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { listQuestions, selectDiagnosticQuestions, selectQuestions } from "@/lib/questions";
 import { RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
 import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
 import { satSkills } from "@/lib/domain/sat-skills";
-import { fail, json } from "@/lib/http";
-export function GET(req: NextRequest) {
+import { loggedInAccount } from "@/lib/cloud";
+import { accountContextConflict, fail, json } from "@/lib/http";
+export async function GET(req: NextRequest) {
+  const view = req.nextUrl.searchParams.get("view");
+  try {
+    const account = await loggedInAccount();
+    if (!account) return fail("Sign in to use practice or the Question Bank.", 401);
+    const stale = accountContextConflict(req, account.id);
+    if (stale) return stale;
+    await requireFeature(account, view === "bank" ? "questions.bank" : "practice.sets");
+    return readQuestions(req, view);
+  } catch (error) {
+    return entitlementFailure(error) ?? fail("Questions are temporarily unavailable.", 503);
+  }
+}
+
+function readQuestions(req: NextRequest, view: string | null) {
   const section = req.nextUrl.searchParams.get("section") || "rw";
   const category = req.nextUrl.searchParams.get("category") || "all";
   const count = Number(req.nextUrl.searchParams.get("count") || 8);
@@ -15,7 +31,6 @@ export function GET(req: NextRequest) {
   if (excluded.length > 6000 || (excluded && excluded.split(",").length > 300))
     return fail("Too many excluded questions.");
   const excludedIds = new Set(excluded.split(",").filter(Boolean));
-  const view = req.nextUrl.searchParams.get("view");
   if (view === "diagnostic") {
     const questions = selectDiagnosticQuestions(excludedIds);
     if (questions.length !== DIAGNOSTIC_QUESTION_COUNT)

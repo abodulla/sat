@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { startPaymobFixture } from "./fixtures/paymob.mjs";
+import { testCommercialIntegration } from "./test-commercial-integration.mjs";
 import { testBillingIntegration } from "./test-billing-integration.mjs";
 import { testCompletionIntegration } from "./test-completion-integration.mjs";
 import { testCenterIntegration } from "./test-center-integration.mjs";
@@ -1863,6 +1864,13 @@ try {
     (await request("/api/workspace",{user:"student"})).data.target);
   assert.ok(!("practices" in parentLinks.links[0].progress),
     "Parent receives summaries only; no individual answer records.");
+  const sharedParentReport = {
+    user: "parent", expectedAccountId: parent.user.id, method: "POST",
+    body: { studentId: student.user.id },
+  };
+  const { csv: familyReport } = await request("/api/account/report", sharedParentReport);
+  assert.match(familyReport, /Practice sessions/);
+  assert.doesNotMatch(familyReport, /test@example|passwordHash|correct answer/i);
   await request("/api/consent-links",{
     method:"POST",user:"student",requestOrigin:"https://attacker.example",status:403,
     body:{kind:"parent",action:"revoke",requesterId:parent.user.id},
@@ -1876,6 +1884,7 @@ try {
   parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});
   assert.equal(parentLinks.links[0].status,"revoked");
   assert.equal(parentLinks.links[0].progress,undefined);
+  await request("/api/account/report", { ...sharedParentReport, status: 403 });
 
   await request("/api/consent-links",{
     method:"POST",user:"center",requestOrigin:"https://attacker.example",status:403,
@@ -1920,6 +1929,12 @@ try {
     "Centers must not receive student rosters.");
   assert.ok(!("grades" in centerLinks.links[0].classrooms[0]),
     "Centers must not receive private student grades.");
+  const sharedCenterReport = {
+    user: "center", expectedAccountId: center.user.id, method: "POST", body: {},
+  };
+  const { csv: orgReport } = await request("/api/account/report", sharedCenterReport);
+  assert.ok(orgReport.includes(centerLinks.links[0].classrooms[0].name));
+  assert.doesNotMatch(orgReport, /student@example.test|Test Student/);
   await request("/api/consent-links",{
     method:"POST",user:"teacher",requestOrigin:"https://attacker.example",status:403,
     body:{kind:"center",action:"revoke",requesterId:center.user.id},
@@ -1933,6 +1948,7 @@ try {
   centerLinks=await request("/api/consent-links?kind=center",{user:"center"});
   assert.equal(centerLinks.links[0].status,"revoked");
   assert.equal(centerLinks.links[0].classrooms,undefined);
+  await request("/api/account/report", { ...sharedCenterReport, status: 403 });
 
   // Distinct learners can join simultaneously without losing pending enrollment.
   await Promise.all(["student", "pending-student"].map(user =>
@@ -2853,7 +2869,8 @@ try {
   // back to repeats when the user specifically approved fresh recovery.
   const practiceQuery = "/api/questions?section=rw&category=" +
     encodeURIComponent("Craft & Structure") + "&count=5";
-  const allTopic = await request(practiceQuery.replace("count=5","count=27"));
+  await request(practiceQuery, { status: 401 });
+  const allTopic = await request(practiceQuery.replace("count=5","count=27"), { user: "student" });
   assert.ok(allTopic.questions.length >= 5);
   assert.ok(allTopic.questions.every(question =>
     !("correct" in question) && !("explanation" in question)));
@@ -2867,35 +2884,35 @@ try {
   });
   assert.equal(priorGrade.correct, priorQuestions.length);
   for (const category of ["Geometry & Trigonometry", "Standard English Conventions"]) {
-    const set = await request("/api/questions?section=all&count=27&category=" + encodeURIComponent(category));
+    const set = await request("/api/questions?section=all&count=27&category=" + encodeURIComponent(category), { user: "student" });
     assert.ok(set.questions.length > 0);
     assert.ok(set.questions.every(q => !priorQuestions.some(retired => retired.id === q.id)));
   }
-  const bankPageOne = await request("/api/questions?section=all&category=all&count=27");
+  const bankPageOne = await request("/api/questions?section=all&category=all&count=27", { user: "student" });
   assert.equal(bankPageOne.questions.length,27);
   const bankPageOneIds=bankPageOne.questions.map(question=>question.id);
   const bankPageTwo = await request("/api/questions?section=all&category=all&count=27&freshOnly=1&exclude="+
-    bankPageOneIds.join(","));
+    bankPageOneIds.join(","), { user: "student" });
   assert.equal(bankPageTwo.questions.length,27,
-    "The public question API must accept a complete first-page exclusion list.");
+    "The question API must accept a complete first-page exclusion list.");
   assert.ok(bankPageTwo.questions.every(question=>!bankPageOneIds.includes(question.id)),
     "Paged question-bank results must not repeat previously loaded questions.");
   const excludedSome = allTopic.questions.slice(0,2).map(q=>q.id);
   const freshOnly = await request(practiceQuery + "&freshOnly=1&exclude=" +
-    excludedSome.join(","));
+    excludedSome.join(","), { user: "student" });
   assert.equal(freshOnly.questions.length,5);
   assert.ok(freshOnly.questions.every(q=>!excludedSome.includes(q.id)));
   const allIds = allTopic.questions.map(q=>q.id);
   const exhausted = await request(practiceQuery + "&freshOnly=1&exclude=" +
-    allIds.join(","));
+    allIds.join(","), { user: "student" });
   assert.equal(exhausted.questions.length,0,
     "Guided fresh practice must not fall back to already reviewed questions.");
-  const normal = await request(practiceQuery + "&exclude=" + allIds.join(","));
+  const normal = await request(practiceQuery + "&exclude=" + allIds.join(","), { user: "student" });
   assert.equal(normal.questions.length,5,
     "Regular practice retains its historical fallback behavior.");
-  await request(practiceQuery + "&freshOnly=invalid", {status:400});
+  await request(practiceQuery + "&freshOnly=invalid", {user:"student",status:400});
 
-  const diagnostic = await request("/api/questions?view=diagnostic");
+  const diagnostic = await request("/api/questions?view=diagnostic", { user: "student" });
   const diagnosticIds = new Set(diagnostic.questions.map(({ id }) => id));
   assert.equal(diagnosticIds.size, 16);
   for (const section of ["rw", "math"]) {
@@ -2909,7 +2926,7 @@ try {
     }
   }
   assert.ok(diagnostic.questions.every((question) => !("correct" in question) && !("explanation" in question)));
-  const retake = await request("/api/questions?view=diagnostic&exclude=" + [...diagnosticIds].join(","));
+  const retake = await request("/api/questions?view=diagnostic&exclude=" + [...diagnosticIds].join(","), { user: "student" });
   assert.equal(retake.questions.length, 16);
   assert.ok(retake.questions.every(({ id }) => !diagnosticIds.has(id)));
 
@@ -3283,26 +3300,28 @@ try {
 
   const scopedBank = await request(
     "/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2",
+    { user: "student" },
   );
   assert.equal(scopedBank.total, 3);
   assert.equal(scopedBank.nextOffset, 2);
   const nextPage = await request(
     "/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2&offset=2",
+    { user: "student" },
   );
   const catalogItems = [...scopedBank.questions, ...nextPage.questions];
   assert.equal(new Set(catalogItems.map(q => q.id)).size, 3);
   assert.ok(catalogItems.every(q => q.skill === "probability" && !("correct" in q) && !("explanation" in q)));
   assert.equal(nextPage.nextOffset, null);
-  const search = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("labeling never matches"));
+  const search = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("labeling never matches"), { user: "student" });
   assert.equal(search.total, 0);
-  const specific = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("exactly one is square"));
+  const specific = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("exactly one is square"), { user: "student" });
   assert.equal(specific.total, 1);
   const explanationPath = "/api/questions/" + specific.questions[0].id + "/explanation";
   await request(explanationPath, { status: 401 });
   await request(explanationPath, { user: "teacher", status: 403 });
   assert.match((await request(explanationPath, { user: "student" })).explanation, /35\/66/);
   await request("/api/questions/rw01/explanation", { user: "student", status: 404 });
-  await request("/api/questions?section=rw&skill=probability", { status: 400 });
+  await request("/api/questions?section=rw&skill=probability", { user: "student", status: 400 });
   const catalog = await request("/api/exams/blueprints");
   assert.ok(catalog.practiceAvailable.includes("sat-length-98-question-adaptive-difficulty"));
 
@@ -3634,6 +3653,10 @@ try {
   assert.notEqual(teacherGrouping.get(roomByNamesake.id).instructorGroup, studentInstructorGroup);
   assert.equal(teacherGrouping.get(secondRoomByTeacher.id).instructorGroup, studentInstructorGroup);
 
+  await testCommercialIntegration({
+    request, registerAccount, adminId, parent, center, base,
+    cookieFor: (user) => cookieJars.get(user),
+  });
   const { data: workspaceBeforePromotion } = await request("/api/workspace", { user: "student" });
   if (process.env.SAT_BROWSER_TESTS === "1") {
     const { conceptProgress, vocabulary, ...originalRecords } = workspaceBeforePromotion;

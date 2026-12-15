@@ -1,3 +1,4 @@
+import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import {loggedInAccount} from "@/lib/cloud";
 import {getRoomForUser,userClassrooms} from "@/lib/classrooms";
 import {submissionsAwaitingFeedback} from "@/lib/domain/instructor-review";
@@ -14,6 +15,7 @@ export async function GET(){
     const user=await loggedInAccount();
     if(!user)return fail("Sign in required.",401);
     if(user.role!=="instructor")return fail("Instructor access required.",403);
+    await requireFeature(user, "analytics.advanced");
     const summaries=await userClassrooms(user);
     const ownerRooms=summaries.filter(s=>s.role==="teacher");
     const rooms=(await Promise.all(ownerRooms.map(async summary=>{
@@ -30,5 +32,5 @@ export async function GET(){
     return json({rooms:rooms.slice(0,8),
       awaitingFeedback:rooms.reduce((sum,r)=>sum+r.awaitingFeedback,0),
       submittedTotal:rooms.reduce((sum,r)=>sum+r.submissions,0)});
-  }catch{return fail("Could not load instructor feedback summary.",503);}
+  }catch(error){return entitlementFailure(error) ?? fail("Could not load instructor feedback summary.",503);}
 }

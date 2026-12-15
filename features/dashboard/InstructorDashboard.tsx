@@ -21,6 +21,7 @@ import {
 } from "@/lib/domain/instructor-priorities";
 import type { ClassroomSection } from "@/features/classrooms/types";
 import type { Page } from "@/features/studio/model";
+import { ApiError } from "@/lib/client/api";
 import { DashboardPanel } from "./components/DashboardPanel";
 import { DashboardStat } from "./components/DashboardStat";
 import {
@@ -37,7 +38,7 @@ type FeedbackSummary = {
 type InstructorData = {
   rooms: InstructorRoomSnapshot[];
   questions: BankQuestion[];
-  feedback: FeedbackSummary;
+  feedback: FeedbackSummary | null;
 };
 
 async function loadInstructorData(
@@ -48,15 +49,30 @@ async function loadInstructorData(
       "/api/classrooms",
       signal,
     ),
-    dashboardJson<{ questions: BankQuestion[] }>("/api/question-bank", signal),
-    dashboardJson<FeedbackSummary>("/api/dashboard/instructor-review", signal),
+    dashboardJson<{ questions: BankQuestion[] }>(
+      "/api/question-bank",
+      signal,
+    ).catch((error: unknown) => {
+      if (error instanceof ApiError && [403, 429].includes(error.status))
+        return { questions: [] };
+      throw error;
+    }),
+    dashboardJson<FeedbackSummary>(
+      "/api/dashboard/instructor-review",
+      signal,
+    ).catch((error: unknown) => {
+      if (error instanceof ApiError && [403, 429].includes(error.status))
+        return null;
+      throw error;
+    }),
   ]);
   if (
     !Array.isArray(classrooms.classrooms) ||
     !Array.isArray(bank.questions) ||
-    !Array.isArray(review.rooms) ||
-    !Number.isFinite(review.awaitingFeedback) ||
-    !Number.isFinite(review.submittedTotal)
+    (review !== null &&
+      (!Array.isArray(review.rooms) ||
+        !Number.isFinite(review.awaitingFeedback) ||
+        !Number.isFinite(review.submittedTotal)))
   ) {
     throw new Error("Teaching records could not be loaded.");
   }

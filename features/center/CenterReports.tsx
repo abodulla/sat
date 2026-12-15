@@ -3,11 +3,7 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 import { request } from "@/lib/client/api";
 import { fileDownload } from "@/lib/client/download";
-import { centerReportCsv } from "@/lib/domain/consent-summaries";
-import type {
-  ConsentLink,
-  ConsentResponse,
-} from "@/features/connections/types";
+import type { ConsentLink } from "@/features/connections/types";
 
 export function CenterReports({
   accountId,
@@ -26,26 +22,17 @@ export function CenterReports({
     if (exporting) return;
     setExporting(true);
     try {
-      // Revalidate permission immediately before exporting, not from a stale UI snapshot.
-      const current = await request<ConsentResponse>(
-        "/api/consent-links?kind=center",
-        "GET",
-        undefined,
-        { accountId: accountId ?? undefined },
+      const report = await request<{ csv: string }>(
+        "/api/account/report",
+        "POST",
+        {},
+        {
+          accountId: accountId ?? undefined,
+        },
       );
-      const rooms = current.links
-        .filter((link) => link.status === "approved")
-        .flatMap((link) => link.classrooms ?? []);
-      if (!rooms.length) {
-        onToast(
-          "No currently shared classrooms are available to export.",
-          true,
-        );
-        return;
-      }
       fileDownload(
         "sat-studio-center-report.csv",
-        centerReportCsv(rooms),
+        report.csv,
         "text/csv;charset=utf-8",
       );
       onToast("Center report downloaded from the current shared records.");

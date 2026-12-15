@@ -1,3 +1,4 @@
+import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { loggedInAccount } from "@/lib/cloud";
 import { getRoomForUser } from "@/lib/classrooms";
 import { ApplicationError } from "@/lib/server/errors";
@@ -30,6 +31,7 @@ export async function GET(
         (studentId && !room.members.some(member=>member.id===studentId)) ||
         (assignmentId && !room.assignments.some(item=>item.id===assignmentId)))
       return fail("Invalid report filters.",400);
+    await requireFeature(account, "reports.detailed", true);
     const rows = buildGradebook(room,{
       ...(studentId ? {studentId} : {}),
       ...(assignmentId ? {assignmentId} : {}),
@@ -46,7 +48,7 @@ export async function GET(
       },
     });
   } catch(error) {
-    return fail(
+    return entitlementFailure(error) ?? fail(
       error instanceof Error ? error.message : "Classroom report unavailable.",
       error instanceof ApplicationError ? error.status : 403,
     );

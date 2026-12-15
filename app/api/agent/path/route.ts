@@ -1,3 +1,4 @@
+import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { json } from "@/lib/http";
 import { getWorkspace, loggedInAccount } from "@/lib/cloud";
 import { questions } from "@/lib/questions";
@@ -15,9 +16,10 @@ export async function GET() {
   if(!canUseStudyAgent(user.role))
     return json({error:"Student or instructor workspace required."},403);
   try {
+    await requireFeature(user, "study.adaptive", true);
     const workspace=await getWorkspace(user.id);
     return json({path:buildAdaptiveLearningPath(workspace,questions)});
-  }catch{
-    return json({error:"Could not load your current learning path."},503);
+  }catch(error){
+    return entitlementFailure(error) ?? json({error:"Could not load your current learning path."},503);
   }
 }

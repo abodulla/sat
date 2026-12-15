@@ -1,3 +1,4 @@
+import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import {
@@ -55,10 +56,13 @@ export async function POST(req: NextRequest) {
     );
     // Re-read authoritative student data on every run, never accept a user ID,
     // progress summary, grades or notes supplied by the browser.
+    await requireFeature(user, "ai.tutoring", true);
     const workspace = await getWorkspace(user.id);
-    const reply = await executeStudyAgent(workspace, input, user.id);
+    const reply = await executeStudyAgent(workspace, input, user);
     return json(reply);
-  } catch {
+  } catch (error) {
+    const denied = entitlementFailure(error);
+    if (denied) return denied;
     logServiceWarning("study-agent-request-failed");
     return fail(
       "The real AI agent could not finish this run. Your workspace was not changed. Check the AI Gateway connection or model credits.",

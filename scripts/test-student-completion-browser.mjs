@@ -314,7 +314,7 @@ export async function runStudentCompletionBrowser({
     await student.reload({ waitUntil: "domcontentloaded" });
     await student.locator('.role-layout[data-workspace-variant="dynamic"]').waitFor();
     await agenda.getByRole("checkbox", { name: "Complete: " + manualTitle, exact: true }).waitFor();
-    assert.ok(await agenda.getByRole("checkbox", { name: "Complete: " + completedTitle, exact: true }).isChecked(),
+    assert.ok(await agenda.getByRole("checkbox", { name: "Mark incomplete: " + completedTitle, exact: true }).isChecked(),
       "The completed task remains checked in Dynamic Workspace after reload");
     assert.deepEqual((await api(studentCookie, "/api/workspace")).data.tasks, beforePlan.tasks,
       "Switching and reloading preserve saved study tasks");

@@ -163,6 +163,15 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     return (sorted[0] + 0.05) / (sorted[1] + 0.05);
   }
 
+  async function verifyMobileOverlay(dialog) {
+    const fits = await dialog.evaluate(element => {
+      const { left, right } = element.getBoundingClientRect();
+      return left >= -1 && right <= window.innerWidth + 1 &&
+        element.scrollWidth <= element.clientWidth + 2;
+    });
+    assert.ok(fits, "The mobile dialog fits without horizontal scrolling");
+  }
+
   async function verifyAccessibility(variant, theme) {
     await page.setViewportSize(viewports.desktop);
     const skip = page.getByRole("link", { name: "Skip to main content", exact: true });
@@ -195,6 +204,7 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     const close = drawer.getByRole("button", { name: "Close menu", exact: true });
     await close.waitFor();
     assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+    await verifyMobileOverlay(drawer);
     const drawerMotion = await drawer.evaluate(element => {
       const style = getComputedStyle(element);
       return { animation: style.animationName, transition: style.transitionDuration };
@@ -228,6 +238,7 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     await switcher.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Switch workspace", exact: true });
     await dialog.waitFor();
+    await verifyMobileOverlay(dialog);
     assert.equal(await dialog.evaluate(element => getComputedStyle(element).animationName), "none");
     const description = dialog.getByText("Choose how your student workspace looks and feels. Your studies stay with your account.", { exact: true });
     const dialogContrast = await contrastAgainst(description, dialog);

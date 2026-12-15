@@ -44,51 +44,8 @@
 
 .role-layout .hybrid-sidebar-brand {
   position:relative;
-  padding:22px 17px 17px;
+  padding:10px 17px 12px;
   flex:none;
-}
-
-.role-layout .hybrid-brand {
-  display:flex;
-  align-items:center;
-  gap:10px;
-  min-height:35px;
-}
-
-.role-layout .hybrid-brand__mark {
-  width:36px;
-  height:36px;
-  display:grid;
-  place-items:center;
-  flex:none;
-  border-radius:11px;
-  background:linear-gradient(135deg,#3954b8,#7284ff);
-  box-shadow:0 8px 15px rgba(67,91,213,.16);
-  color:#fff;
-  font-weight:850;
-  font-size:16px;
-}
-
-.role-layout .hybrid-brand__wordmark {
-  display:grid;
-  gap:1px;
-  min-width:0;
-}
-
-.role-layout .hybrid-brand__wordmark strong {
-  font-size:15px;
-  font-weight:850;
-  color:var(--v2-foreground);
-  letter-spacing:-.35px;
-  line-height:1.3;
-}
-
-.role-layout .hybrid-brand__wordmark small {
-  font-size:9px;
-  letter-spacing:1.65px;
-  font-weight:750;
-  color:var(--v2-muted);
-  line-height:1.2;
 }
 
 .role-layout .hybrid-sidebar-brand>.sidebar-desktop-close {

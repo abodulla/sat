@@ -1,4 +1,5 @@
 "use client";
+import { BrandMark } from "@/components/atoms/HybridBrand";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BookOpen, Calculator, ChevronDown, Clock3, Eye, EyeOff, LogOut } from "lucide-react";
 import type {ExamToolTab} from "./ExamMathToolbox";
@@ -59,7 +60,7 @@ export function ExamSessionHeader({
   const moduleWithinSection=section==="math"?Math.max(1,moduleIndex-1):moduleIndex+1;
   return <header className={`exam-focused-toolbar exam-active-header${breakActive?" exam-break-header":""}`}>
     <div className="exam-session-identity">
-      <span className="exam-session-mark" aria-hidden="true">S</span>
+      <BrandMark size={36} />
       <div><strong>{titleText}</strong><span>{section?"Module "+moduleWithinSection+(standalone?" · Standalone practice":" of 2"):breakActive?"SAT Studio · Full exam":"Preparing your exam"}</span></div>
     </div>
     {!breakActive&&<div className="exam-session-clock">

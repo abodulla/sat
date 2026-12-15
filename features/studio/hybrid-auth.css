@@ -26,11 +26,7 @@
 .platinum-auth-header {border-bottom:1px solid var(--platinum-rim);}
 .platinum-auth-header-actions {display:flex;align-items:center;gap:10px;min-width:0;}
 .platinum-auth-header .hybrid-auth-logo {display:inline-flex;min-width:0;text-decoration:none;}
-.platinum-auth-header .hybrid-brand__mark {
-  width:40px;height:40px;border-radius:12px;
-  background:var(--studio-accent);color:var(--platinum-button-text);
-  box-shadow:var(--platinum-elevation);
-}
+.platinum-auth-header .hybrid-brand {width:min(158px,44vw);}
 .platinum-auth-footer {border-top:1px solid var(--platinum-rim);color:var(--studio-muted);font-size:11px;line-height:1.6;flex-wrap:wrap;}
 .platinum-auth-footer p {max-width:70ch;}
 .platinum-auth .auth-page.hybrid-auth {

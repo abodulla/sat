@@ -1,4 +1,5 @@
 "use client";
+import { HybridBrand } from "@/components/atoms/HybridBrand";
 
 import {
   ArrowRight,
@@ -7,7 +8,6 @@ import {
   CalendarDays,
   ChevronRight,
   FileCheck2,
-  GraduationCap,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -214,16 +214,11 @@ export function DynamicWorkspaceSidebar({
     >
       <div className="dynamic-sidebar__masthead">
         <div className="dynamic-wordmark">
-          <span className="dynamic-wordmark__mark">
-            <GraduationCap size={21} aria-hidden="true" />
-          </span>
-          <span>
-            <button type="button" onClick={() => open("dashboard")}
-              aria-label="SAT Studio overview" aria-describedby="dynamic-workspace-label">
-              <strong>SAT Studio</strong>
-            </button>
-            <small id="dynamic-workspace-label">Dynamic Workspace</small>
-          </span>
+          <button type="button" onClick={() => open("dashboard")}
+            aria-label="SAT Studio overview" aria-describedby="dynamic-workspace-label">
+            <HybridBrand />
+          </button>
+          <small id="dynamic-workspace-label">Dynamic Workspace</small>
         </div>
         <button
           className="dynamic-icon-button dynamic-sidebar__close"

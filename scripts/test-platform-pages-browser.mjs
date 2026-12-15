@@ -24,6 +24,24 @@ const sizes = {
   mobile: { width: 360, height: 800 },
 };
 
+async function checkBrand(surface, theme) {
+  const logo = surface.getByRole("img", { name: "SAT Studio", exact: true });
+  const rendered = await logo.evaluate(async image => {
+    await image.decode();
+    const { width, height } = image.getBoundingClientRect();
+    return {
+      src: image.getAttribute("src"),
+      scheme: getComputedStyle(image).colorScheme,
+      width, height,
+      ratio: image.naturalWidth / image.naturalHeight,
+    };
+  });
+  assert.equal(rendered.src, "/sat-studio.svg");
+  if (theme) assert.equal(rendered.scheme, theme);
+  assert.ok(rendered.width > 0 && Math.abs(rendered.width / rendered.height - rendered.ratio) < 0.03,
+    "The SAT Studio logo must load at its natural proportions.");
+}
+
 export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
   assert.ok(["127.0.0.1", "localhost"].includes(new URL(base).hostname));
   const browser = await chromium.launch({ headless: true });
@@ -312,6 +330,8 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       }
       await page.locator("#public-main h1").waitFor();
       assert.equal(await page.locator(".public-landing[aria-busy=true]").count(), 0);
+      await checkBrand(page.locator(".public-header"), theme);
+      await checkBrand(page.locator(".public-footer"), theme);
       const preview = page.getByRole("region", { name: "Interactive study preview" });
       await preview.getByRole("button", { name: "3", exact: true }).click();
       assert.match(await preview.getByRole("status").innerText(), /Try again/);
@@ -384,8 +404,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     await mobileWebsite.getByRole("button", { name: "Create account" }).click();
     await page.getByRole("heading", { level: 1, name: "Create your SAT Studio profile" }).waitFor();
 
+    await checkBrand(page.locator(".platinum-auth-header"), "light");
     await page.goto("/?entry=login");
     await page.getByRole("heading", { level: 1, name: "Welcome back" }).waitFor();
+    await checkBrand(page.locator(".platinum-auth-header"), "light");
     await page.getByRole("link", { name: "Account help" }).click();
     await page.locator("#accounts").waitFor();
     await context.close();
@@ -410,6 +432,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       const topbar = page.locator(".topbar");
       const sidebar = page.locator("#workspace-navigation");
       await layout.waitFor();
+      await checkBrand(sidebar);
       const nav = sidebar.getByRole("navigation", { name: "Main navigation" });
       const heading = (name) => topbar.getByRole("heading", { level: 1, name, exact: true });
       await nav.getByRole("button", { name: "Overview", exact: true }).click();

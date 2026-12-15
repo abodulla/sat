@@ -440,9 +440,6 @@
   & .btn {font-size: 14px; min-height: 42px;}
   & :focus-visible {outline: 2px solid var(--studio-focus); outline-offset: 2px;}
 }
-@media (max-width: 430px) {
-  .workspace-access .hybrid-brand__wordmark small {display: none;}
-}
 
 .practice-builder__quick {display: none;}
 @media (max-width: 1140px) {

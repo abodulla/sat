@@ -105,8 +105,8 @@
   border-inline-end: 1px solid var(--dynamic-line);
 }
 .dynamic-sidebar__masthead {
-  height: calc(var(--dynamic-height) + 8px);
-  min-height: calc(var(--dynamic-height) + 8px);
+  height: calc(var(--dynamic-height) + 24px);
+  min-height: calc(var(--dynamic-height) + 24px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -114,23 +114,14 @@
 }
 .dynamic-wordmark {
   position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  gap: 9px;
-  text-align: start;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
   line-height: 1.15;
-  padding: 4px 4px 4px 0;
   border-radius: var(--dynamic-radius);
 }
-.dynamic-wordmark__mark {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 34px;
-  border-radius: var(--dynamic-radius);
-  background: var(--dynamic-ink);
-  color: var(--dynamic-surface);
+.dynamic-wordmark .hybrid-brand {
+  width: 148px;
 }
 .dynamic-wordmark button {
   display: block;
@@ -144,15 +135,7 @@
   position: absolute;
   inset: 0;
 }
-.dynamic-wordmark strong {
-  display: block;
-  font-size: 16px;
-  font-weight: 750;
-  letter-spacing: -0.035em;
-}
 .dynamic-wordmark small {
-  display: block;
-  margin-top: 4px;
   color: var(--dynamic-muted);
   font-size: 11px;
   font-weight: 550;

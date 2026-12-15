@@ -1,3 +1,4 @@
+import { googleProvider } from "@/lib/server/auth/google";
 import { NextRequest } from "next/server";
 import { requestAddress } from "@/lib/server/request-address";
 import {
@@ -29,16 +30,20 @@ export async function GET(
   try {
     const account = await loggedInAccount();
     const emailDelivery = emailDeliveryForRequest(emailRequestContext(req));
+    const provider = googleProvider(process.env);
+    const googleEnabled = Boolean(cloudEnabled && provider && provider.origin === req.nextUrl.protocol + "//" + req.headers.get("host"));
     return account
       ? json({
           user: publicSessionAccount(account, account.role),
           emailDelivery,
+          googleEnabled,
           cloudEnabled,
           storageProvider: cloudProvider,
           ...(await getWorkspaceVersioned(account.id)),
         })
       : json({
           user: null,
+          googleEnabled,
           cloudEnabled,
           storageProvider: cloudProvider,
           emailDelivery,
@@ -89,9 +94,11 @@ export async function POST(
     }
     if (action !== "login" && action !== "register")
       return fail("Not found.", 404);
+    const input = await body(req, 8192).catch(() => null);
+    if (!input) return fail("Enter valid account details.");
     const { status, ...result } = await authenticate(
       action,
-      await body(req),
+      input,
       ip,
       emailRequestContext(req),
     );

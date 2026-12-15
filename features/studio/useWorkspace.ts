@@ -12,6 +12,8 @@ import { validAccountName, type StudentProfile } from "@/lib/domain/account-prof
 import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { AccountRole } from "@/lib/roles";
 import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
+import type { AccountSetup, SetupInput } from "@/lib/domain/account-setup";
+import { clearDraft } from "./onboarding/registrationDraft";
 import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -20,7 +22,7 @@ type Dependencies = {
   onAccountReady: (role: AccountRole) => void;
   onLogout: () => void;
 };
-type SessionAccount = { id: string; name: string; role: AccountRole; workspaceExperience?: WorkspaceExperience };
+type SessionAccount = { setup?:AccountSetup; googleLinked?:boolean; emailVerified?:boolean; id: string; name: string; role: AccountRole; workspaceExperience?: WorkspaceExperience };
 const experienceEndpoint = "/api/account/workspace-experience";
 
 /** Owns account lifecycle and local/cloud workspace persistence. */
@@ -35,6 +37,11 @@ export function useWorkspace({
     setMode("loading");
     setSessionLoadAttempt(attempt => attempt + 1);
   };
+  const [googleEnabled,setGoogleEnabled] = useState(false);
+  const [googleLinked,setGoogleLinked] = useState(false);
+  const [emailVerified,setEmailVerified] = useState(false);
+  const [accountSetup,setAccountSetup] = useState<AccountSetup>();
+  const [sessionExpired,setSessionExpired] = useState(false);
   const [cloudEnabled, setCloudEnabled] = useState(false);
   const [storageProvider,setStorageProvider]=useState("");
   const [emailDelivery,setEmailDelivery]=useState<EmailDeliveryMode>("unavailable");
@@ -46,7 +53,7 @@ export function useWorkspace({
   const experienceSaveLock = useRef(false);
   const [data, setData] = useState<Data | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
-  // Public signup is student-only; an instructor choice creates a student
+  // An instructor choice creates a student
   // account and submits a separate admin-reviewed access request.
   const [onboardingRole, setOnboardingRole] = useState<"student"|"instructor"|"parent"|"center">("student");
   const [authInput, setAuthInput] = useState<{
@@ -111,6 +118,11 @@ export function useWorkspace({
   }
 
   function hydrateCloudAccount(user: SessionAccount, serverData: Data, revision: string | undefined) {
+    clearDraft();
+    setAccountSetup(user.setup);
+    setGoogleLinked(Boolean(user.googleLinked));
+    setEmailVerified(Boolean(user.emailVerified));
+    setSessionExpired(false);
     const userId = user.id;
     cloudAccountId.current = userId;
     setConfirmedExperience(user.role === "student" ? user.workspaceExperience ?? "ai" : "ai");
@@ -155,6 +167,7 @@ export function useWorkspace({
           user: SessionAccount | null;
           data?: Data;
           cloudEnabled?: boolean;
+          googleEnabled?:boolean;
           storageProvider?: string;
           emailDelivery?: EmailDeliveryMode;
           revision?: string;
@@ -162,6 +175,7 @@ export function useWorkspace({
         if (!live) return;
         if (result.user === undefined || (result.user && (!result.data || !result.revision)))
           throw new Error("Could not confirm the current session.");
+        setGoogleEnabled(Boolean(result.googleEnabled));
         setStorageProvider(result.storageProvider??"");
         setEmailDelivery(result.emailDelivery??"unavailable");
         const entry = new URLSearchParams(window.location.search).get("entry");
@@ -220,6 +234,31 @@ export function useWorkspace({
       clearTimeout(timer);
     };
   }, [data, mode, showToast]);
+  // Keep unsaved work in the revisioned recovery queue. Never hydrate a
+  // different account into an expired tab without a fresh entry through login.
+  useEffect(() => {
+    if (mode !== "cloud") return;
+    const expired = () => {
+      const accountId=cloudAccountId.current;
+      // An endpoint can reject one operation while the session is still valid.
+      void req<{user:SessionAccount|null}>("/api/auth/me","GET",undefined,{timeoutMs:10000})
+        .then(({user})=>{
+          if(accountId && cloudAccountId.current===accountId && user?.id!==accountId) setSessionExpired(true);
+        }).catch(()=>{ /* Preserve the current page on a temporary outage. */ });
+    };
+    window.addEventListener("sat-session-expired", expired);
+    return () => window.removeEventListener("sat-session-expired", expired);
+  }, [mode]);
+
+  async function advanceAccountSetup(stage: AccountSetup["stage"]) {
+    const accountId = cloudAccountId.current;
+    if (!accountId || !accountSetup || signingOut.current) throw Error("Reopen your account.");
+    const {setup} = await req<{setup:AccountSetup}>("/api/auth/setup","PUT",
+      {stage,expectedRevision:accountSetup.revision},{accountId,timeoutMs:15000});
+    if (cloudAccountId.current !== accountId || signingOut.current) throw Error("Account changed.");
+    setAccountSetup(setup);
+  }
+
   // Warn before closing the tab if there is a cloud update still pending.
   useEffect(() => {
     if (mode !== "cloud" || (!saving && !cloudConflict)) return;
@@ -238,30 +277,31 @@ export function useWorkspace({
     e: FormEvent<HTMLFormElement>,
     studentOnboarding?: StudentOnboarding,
     signupExperience?: WorkspaceExperience,
+    setup?: SetupInput,
   ) => {
     e.preventDefault();
     setAuthBusy(true);
     try {
       const result = await req<{
-        verificationRequired?:boolean;email?:string;emailSent?:boolean;
-        emailDelivery?:EmailDeliveryMode;emailSavedLocally?:boolean;
+        verificationRequired?:boolean;email?:string;
+        emailDelivery?:EmailDeliveryMode;
         staffRequestSubmitted?:boolean;
         user?: SessionAccount;
         data?: Data;
         revision?: string;
       }>(`/api/auth/${authMode}`, "POST",
         authMode === "register"
-          ? {...authInput,role:onboardingRole==="instructor"?"student":onboardingRole,
+          ? {...authInput,setup,role:onboardingRole==="instructor"?"student":onboardingRole,
               requestedRole:onboardingRole==="instructor"?"instructor":undefined,
               ...(onboardingRole==="student" ? {studentOnboarding, workspaceExperience: signupExperience} : {})}
           : authInput);
       if(result.verificationRequired) {
+        clearDraft();
         setAuthInput({name:"",email:result.email??authInput.email,password:""});
         if(result.emailDelivery)setEmailDelivery(result.emailDelivery);
         return {
           verificationRequired:true,email:result.email??authInput.email,
-          emailSent:Boolean(result.emailSent),emailDelivery:result.emailDelivery??emailDelivery,
-          emailSavedLocally:Boolean(result.emailSavedLocally),
+          emailDelivery:result.emailDelivery??emailDelivery,
         };
       }
       if(!result.user||!result.data)
@@ -371,6 +411,10 @@ export function useWorkspace({
     setCloudConflict(null);
     setCloudSaveError(null);
     setData(null);
+    setAccountSetup(undefined);
+    setSessionExpired(false);
+    setGoogleLinked(false);
+    setEmailVerified(false);
     setAccountRole(null);
     setAccountName("");
     setConfirmedExperience("ai");
@@ -683,6 +727,7 @@ export function useWorkspace({
   return {
     mode,
     retrySessionLoad,
+    googleEnabled, googleLinked, emailVerified, accountSetup, advanceAccountSetup, sessionExpired,
     cloudEnabled,
     storageProvider,
     emailDelivery,

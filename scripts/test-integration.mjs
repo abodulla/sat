@@ -392,18 +392,29 @@ async function request(
   }
   return result;
 }
+// Networked auth delivery runs after the generic HTTP acknowledgement.
+async function waitForAccountMail(email, start) {
+  const until = Date.now()+8000;
+  while(Date.now()<until) {
+    const message = emailMessages.slice(start).find(item=>item.to?.includes(email));
+    if(message) return message;
+    await delay(20);
+  }
+  assert.fail("Expected a new message in the isolated account mailbox.");
+}
 let registrationIpCounter=100;
 async function registerAccount(user,account,{ip}={}) {
   const registrationIp=ip??("198.51.100."+(registrationIpCounter++));
+  const start = emailMessages.length;
   const created=await request("/api/auth/register",{
     method:"POST",user,status:202,ip:registrationIp,body:account,
   });
   assert.equal(created.verificationRequired,true);
   assert.equal(created.email,account.email);
-  assert.equal(created.emailSent,true);
+  assert.equal(created.emailDelivery,"resend");
   assert.equal(cookieJars.has(user),false,
     "Registration must not issue a session before email ownership is verified.");
-  const message=[...emailMessages].reverse().find(item=>item.to?.includes(account.email));
+  const message=await waitForAccountMail(account.email,start);
   assert.ok(message,"A verification email must be delivered through the configured provider.");
   const linkText=message.text.match(/https?:\/\/[^\s]+/)?.[0];
   assert.ok(linkText,"The verification email must contain a one-time link.");
@@ -514,20 +525,31 @@ try {
   const pendingRegistration=await request("/api/auth/register",{
     method:"POST",user:"pending-email",status:202,ip:pendingIp,
     body:{name:"Pending Verification",email:pendingEmail,password:pendingPassword,
-      role:"student",preferredExam:"sat",workspaceExperience:"dynamic"},
+      role:"student",preferredExam:"sat",workspaceExperience:"dynamic",setup:{method:"practice"}},
   });
-  assert.equal(pendingRegistration.emailSent,true);
+  assert.equal(pendingRegistration.emailDelivery,"resend");
+  const firstMessage = await waitForAccountMail(pendingEmail,0);
+  const firstLink = firstMessage.text.match(/https?:\/\/[^\s]+/)?.[0];
+  const firstToken = new URLSearchParams(new URL(firstLink).hash.slice(1)).get("token");
+  const verificationKey = storagePrefix + "auth-verify:" +
+    createHash("sha256").update(firstToken).digest("hex");
+  assert.ok(expirations.get(verificationKey) > Date.now());
+  expirations.set(verificationKey, Date.now() - 1);
+  await request("/api/auth/verify-email", {
+    method:"POST", user:"pending-email", ip:pendingIp, status:400, body:{token:firstToken},
+  });
   assert.equal(cookieJars.has("pending-email"),false);
   await request("/api/auth/login",{
     method:"POST",user:"pending-email",status:403,ip:pendingIp,
     body:{email:pendingEmail,password:pendingPassword},
   });
+  const resendStart=emailMessages.length;
   const resent=await request("/api/auth/resend-verification",{
     method:"POST",user:"pending-email",ip:"198.51.100.91",
     body:{email:pendingEmail},
   });
   assert.equal(resent.ok,true);
-  const pendingMessage=[...emailMessages].reverse().find(item=>item.to?.includes(pendingEmail));
+  const pendingMessage=await waitForAccountMail(pendingEmail,resendStart);
   const pendingLink=pendingMessage.text.match(/https?:\/\/[^\s]+/)?.[0];
   const pendingToken=new URLSearchParams(new URL(pendingLink).hash.replace(/^#/,"")).get("token");
   failNextAccountWrite = true;
@@ -543,12 +565,28 @@ try {
     body:{email:pendingEmail,password:pendingPassword},
   });
   assert.equal(verifiedPending.user.workspaceExperience, "dynamic");
+  const setupRequest = {method:"PUT",user:"pending-email",expectedAccountId:verifiedPending.user.id,
+    body:{stage:"personalize",expectedRevision:0}};
+  assert.deepEqual(verifiedPending.user.setup,{role:"student",method:"practice",revision:0,stage:"welcome"});
+  await request("/api/auth/setup",{...setupRequest,expectedAccountId:adminId,status:409});
+  await request("/api/auth/setup",{...setupRequest,expectedAccountId:undefined,status:409});
+  await request("/api/auth/setup",{...setupRequest,requestOrigin:"https://elsewhere.example.test",status:403});
+  await request("/api/auth/setup",{...setupRequest,verifyRequest:false,status:403});
+  await request("/api/auth/setup",{...setupRequest,body:{...setupRequest.body,role:"admin"},status:409});
+  assert.equal((await request("/api/auth/setup",setupRequest)).setup.stage,"personalize");
+  await request("/api/auth/setup",{...setupRequest,status:409});
+  assert.equal((await request("/api/auth/me",{user:"pending-email"})).user.setup.revision,1);
+  await request("/api/auth/google",{method:"POST",user:"pending-email",body:{intent:"login"},status:503});
+  await request("/api/auth/register",{method:"POST",ip:pendingIp,status:403,body:{
+    name:"Rejected",email:"invalid-admin@example.test",password:pendingPassword,role:"admin",
+  }});
   const recoveryIp = "198.51.100.106";
   async function issueRecoveryLink() {
+    const start=emailMessages.length;
     await request("/api/auth/reset-request", {
       method: "POST", ip: recoveryIp, body: { email: pendingEmail },
     });
-    const mail = emailMessages.at(-1);
+    const mail = await waitForAccountMail(pendingEmail,start);
     assert.ok(mail.to.includes(pendingEmail));
     return new URLSearchParams(new URL(mail.text.match(/https?:\/\/\S+/)[0]).hash.slice(1)).get("token");
   }
@@ -3664,9 +3702,8 @@ try {
       body:{name:"Browser Verification Learner",email:browserVerificationEmail,
         password:browserVerificationPassword,role:"student",preferredExam:"sat"},
     });
-    assert.equal(browserVerification.emailSent,true);
-    const browserVerificationMessage=[...emailMessages].reverse()
-      .find(item=>item.to?.includes(browserVerificationEmail));
+    assert.equal(browserVerification.emailDelivery,"resend");
+    const browserVerificationMessage=await waitForAccountMail(browserVerificationEmail,0);
     const browserVerificationLink=browserVerificationMessage.text.match(/https?:\/\/[^\s]+/)?.[0];
     const browserVerificationToken=new URLSearchParams(
       new URL(browserVerificationLink).hash.replace(/^#/,""),

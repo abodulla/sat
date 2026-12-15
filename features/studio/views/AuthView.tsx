@@ -19,13 +19,16 @@ import { localDateKey } from "@/lib/domain/study";
 import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
-import { WorkspaceExperiencePicker } from "../WorkspaceExperiencePicker";
+import { methods, explanations, validGoals, type SetupInput } from "@/lib/domain/account-setup";
+import { GoogleAccess } from "../onboarding/GoogleAccess";
+import { clearDraft, readDraft, saveDraft, type RegistrationDraft } from "../onboarding/registrationDraft";
+import { WorkspaceExperiencePicker, WorkspaceEligibility } from "../WorkspaceExperiencePicker";
 import type { StudioViewProps } from "../useStudioController";
 
 type AuthProps = Pick<StudioViewProps,
   "authMode" | "setAuthMode" | "onboardingRole" | "setOnboardingRole" |
   "signin" | "authInput" | "setAuthInput" | "authBusy" |
-  "cloudEnabled" | "storageProvider" | "emailDelivery" | "toastMessage"
+  "googleEnabled" | "cloudEnabled" | "storageProvider" | "emailDelivery" | "toastMessage"
 > & {onBackToHome?:()=>void};
 
 type RecoveryFlow = "standard" | "forgot" | "sent" | "reset" | "success" | "verification-sent" | "verified";
@@ -65,7 +68,7 @@ function LocalMailInstructions() {
 
 export function AuthView({
   authMode,setAuthMode,onboardingRole,setOnboardingRole,signin,
-  authInput,setAuthInput,authBusy,cloudEnabled,storageProvider,emailDelivery,toastMessage,
+  authInput,setAuthInput,authBusy,googleEnabled,cloudEnabled,storageProvider,emailDelivery,toastMessage,
   onBackToHome,
 }:AuthProps) {
   const [flow,setFlow]=useState<RecoveryFlow>("standard");
@@ -80,6 +83,18 @@ export function AuthView({
   const [studyDays,setStudyDays]=useState<boolean[]>([false,true,true,true,true,true,false]);
   const [roleReviewed,setRoleReviewed]=useState(false);
   const [workspaceExperience, setWorkspaceExperience] = useState<WorkspaceExperience>("ai");
+  const [reading,setReading]=useState("");
+  const [math,setMath]=useState("");
+  const [method,setMethod]=useState("");
+  const [explanation,setExplanation]=useState("");
+  const [organization,setOrganization]=useState("");
+  const [specialty,setSpecialty]=useState("");
+  const [pinned,setPinned]=useState(false);
+  const [remember,setRemember]=useState(false);
+  const [savedDraft,setSavedDraft]=useState<RegistrationDraft|null>(null);
+  const [eligible,setEligible]=useState<Record<WorkspaceExperience,boolean>>();
+  const [loadFailed,setLoadFailed]=useState(false);
+  const [attempt,setAttempt]=useState(0);
   const [emailForReset,setEmailForReset]=useState("");
   const [resetToken,setResetToken]=useState("");
   const [newPassword,setNewPassword]=useState("");
@@ -91,6 +106,72 @@ export function AuthView({
   const [messageDelivery,setMessageDelivery]=useState<EmailDeliveryMode|null>(null);
   const localDelivery=(messageDelivery??emailDelivery)==="local-outbox";
   const mailUnavailable=emailDelivery==="unavailable";
+
+  useEffect(()=>{
+    if (authMode!=="register" || flow!=="standard") return;
+    setSavedDraft(readDraft());
+    if (new URLSearchParams(location.search).get("entry")!=="register")
+      history.replaceState(null,"","/?entry=register");
+  },[authMode,flow]);
+
+  useEffect(()=>{
+    if (authMode!=="register" || flow!=="standard") return;
+    const header=document.querySelector(".platinum-auth-header");
+    if (!header) return;
+    const measure=()=>setPinned(header.getBoundingClientRect().bottom<=0);
+    measure();
+    window.addEventListener("scroll",measure,{passive:true});
+    return ()=>window.removeEventListener("scroll",measure);
+  },[authMode,flow]);
+
+  useEffect(()=>{
+    if (authMode!=="register" || onboardingRole!=="student" || flow!=="standard" || !cloudEnabled) return;
+    let live=true;
+    setLoadFailed(false);
+    void request<Record<WorkspaceExperience,boolean>>("/api/auth/setup","GET",undefined,{timeoutMs:10000})
+      .then(next=>{
+        if(!live)return;
+        setEligible(next);
+        setWorkspaceExperience(old=>next[old]?old:next.ai?"ai":"dynamic");
+      }).catch(()=>{if(live)setLoadFailed(true);});
+    return ()=>{live=false;};
+  },[authMode,onboardingRole,flow,cloudEnabled,attempt]);
+
+  useEffect(()=>{
+    if (!remember || authMode!=="register" || flow!=="standard" || authBusy) return;
+    const student=onboardingRole==="student";
+    const saved=saveDraft({
+      role:onboardingRole,step:signupStep,name:authInput.name,email:authInput.email,
+      academicProfile:student?{graduationYear:academicProfile.graduationYear,satExperience:academicProfile.satExperience}:{},
+      target:student?targetScore:"1500",date:student?targetDate:"",days:studyDays,minutes:studyMinutes,
+      baseline:student&&includeBaseline?{date:baselineDraft.date,rw:baselineDraft.rw,math:baselineDraft.math,source:baselineDraft.source}:undefined,
+      workspace:workspaceExperience,reading:student?reading:"",math:student?math:"",
+      method:student?method:"",explanation:student?explanation:"",
+      organization:onboardingRole==="center"||onboardingRole==="instructor"?organization:"",
+      specialty:onboardingRole==="instructor"?specialty:"",
+    });
+    if (!saved) {setRemember(false);setError("Tab storage is unavailable. You can continue without saving a draft.");}
+  },[remember,authMode,flow,authBusy,onboardingRole,signupStep,authInput.name,authInput.email,academicProfile,targetScore,targetDate,studyDays,studyMinutes,includeBaseline,baselineDraft,workspaceExperience,reading,math,method,explanation,organization,specialty]);
+
+  function resume() {
+    const draft=readDraft();
+    setSavedDraft(null);
+    if(!draft){setError("The draft expired. Start a new registration.");return;}
+    setRemember(true);
+    setAuthInput({name:draft.name,email:draft.email,password:""});
+    setOnboardingRole(draft.role);
+    setAcademicProfile(draft.academicProfile);
+    setTargetScore(draft.target);setTargetDate(draft.date);
+    setStudyDays(draft.days);setStudyMinutes(draft.minutes);
+    setReading(draft.reading);setMath(draft.math);
+    setMethod(draft.method);setExplanation(draft.explanation);
+    setSpecialty(draft.specialty);setOrganization(draft.organization);
+    setWorkspaceExperience(eligible && !eligible[draft.workspace] ? eligible.ai?"ai":"dynamic" : draft.workspace);
+    setIncludeBaseline(Boolean(draft.baseline));
+    if (draft.baseline) setBaselineDraft(draft.baseline);
+    setRoleReviewed(false);
+    setSignupStep(draft.role==="student"?draft.step:Math.min(draft.step,2));
+  }
 
   useEffect(() => {
     const target=authMode==="register"&&flow==="standard"?"auth-step-heading":"auth-main";
@@ -108,6 +189,10 @@ export function AuthView({
 
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
+    if(params.get("google")==="failed"){
+      setError("Google sign-in didn’t finish. Use your password or try a linked Google account.");
+      window.history.replaceState(null,"","/?entry=login");
+    }
     if(params.get("entry")==="reset"){
       const fragment = new URLSearchParams(window.location.hash.replace(/^#/,""));
       setResetToken(fragment.get("token")||params.get("token")||"");
@@ -139,14 +224,18 @@ export function AuthView({
 
   function changeMode(next:"login"|"register"){
     if(authBusy||busy||(next===authMode&&flow==="standard"))return;
+    clearDraft();setRemember(false);setSavedDraft(null);
+    window.history.replaceState(null,"","/?entry="+next);
     setAuthMode(next);setFlow("standard");setStepDirection("forward");setSignupStep(0);setError("");setShowPassword(false);
     setSuccessDetail("");
     setConfirmPassword("");
-    setAuthInput(a=>({...a,password:""}));
+    setAuthInput({name:"",email:"",password:""});
+    setOnboardingRole("student");
     setMessageDelivery(null);
   }
   function backToLogin(){
     if(busy||authBusy)return;
+    window.history.replaceState(null,"","/?entry=login");
     setFlow("standard");setAuthMode("login");setError("");setShowPassword(false);
     setAuthInput(a=>({...a,password:""}));
     setNewPassword("");setConfirmPassword("");setResetToken("");setSuccessDetail("");
@@ -157,7 +246,7 @@ export function AuthView({
       setError("Enter the email address you used to create your account.");
       return;
     }
-    setError("");setBusy(true);
+    setError("");setSuccessDetail("");setBusy(true);
     try {
       const result=await request<{ok:boolean;message:string;emailDelivery?:EmailDeliveryMode}>(
         "/api/auth/resend-verification","POST",{email:emailForReset},
@@ -206,6 +295,8 @@ export function AuthView({
   }
   function previousStep(target=signupStep-1){
     if(authBusy||busy||target<0||target>=signupStep)return;
+    setConfirmPassword("");
+    setAuthInput(old=>({...old,password:""}));
     setStepDirection("backward");setError("");setShowPassword(false);setSignupStep(target);
   }
   async function submitRegistration(event:FormEvent<HTMLFormElement>){
@@ -214,6 +305,7 @@ export function AuthView({
     setError("");
     // The native form constraints apply only to the currently mounted step.
     // Keep the complete draft in React state; never submit from an intermediate step.
+    if(signupStep===0 && savedDraft){clearDraft();setSavedDraft(null);}
     if(signupStep===1){
       if(!validAccountName(authInput.name)){setError("Enter a name with 2–60 characters.");return;}
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authInput.email.trim())){setError("Enter a valid email address.");return;}
@@ -221,8 +313,11 @@ export function AuthView({
     const baseline=onboardingRole==="student"&&includeBaseline
       ? parseReportedSatBaseline({...baselineDraft,rw:Number(baselineDraft.rw),math:Number(baselineDraft.math)},localDateKey())
       : null;
+    const sectionGoals=reading||math?{rw:Number(reading),math:Number(math)}:undefined;
     if(onboardingRole==="student"&&(signupStep===2||signupStep===ROLE_STEPS.student.length-1)){
       if(!validTarget(Number(targetScore))){setError("Choose an SAT target from 400 to 1600 in increments of 10.");return;}
+      if(sectionGoals&&!validGoals(sectionGoals,Number(targetScore))){setError("Enter both section goals in steps of 10. Together they must equal your target.");return;}
+      if(targetDate && targetDate<localDateKey()){setError("Choose a future SAT date or leave it undecided.");return;}
       if(includeBaseline&&!baseline){setError("Enter a valid previous test date and both section scores (200–800 in increments of 10), or remove the previous result.");return;}
     }
     if(onboardingRole==="student"&&signupStep===3&&!studyDays.some(Boolean)){setError("Choose at least one study day.");return;}
@@ -241,17 +336,26 @@ export function AuthView({
       setError("Account creation is unavailable until verification delivery is configured.");return;
     }
     const preferences:StudentOnboarding|undefined=onboardingRole==="student"?{...academicProfile,...(baseline?{reportedBaseline:baseline}:{}),target:Number(targetScore),...(targetDate?{targetDate}:{}),weekdayMinutes:studyDays.map(day=>day?studyMinutes:0)}:undefined;
-    const result=await signin(event, preferences, onboardingRole === "student" ? workspaceExperience : undefined);
+    if (onboardingRole==="student" && !eligible?.[workspaceExperience]){
+      setError("Return to Layout and choose an available workspace.");return;
+    }
+    if(onboardingRole!=="student" && !roleReviewed){setError("Review the setup requirements before continuing.");return;}
+    const setup: SetupInput = onboardingRole==="student" ? {
+      sectionGoals,method:method as SetupInput["method"]||undefined,explanation:explanation as SetupInput["explanation"]||undefined,
+    } : {
+      ...(onboardingRole==="instructor" && specialty.trim()?{specialty:specialty.trim()}:{}),
+      ...((onboardingRole==="instructor"||onboardingRole==="center")&&organization.trim()?{organization:organization.trim()}:{}),
+    };
+    const result=await signin(event, preferences, onboardingRole === "student" ? workspaceExperience : undefined,setup);
     if(result?.error){setError(result.error);return;}
     if(result?.verificationRequired){
       setEmailForReset(result.email??authInput.email);
       setMessageDelivery(result.emailDelivery??emailDelivery);
       setConfirmPassword("");setShowPassword(false);
-      setSuccessDetail(result.emailDelivery==="local-outbox"&&result.emailSavedLocally
-        ?"Your verification message was saved to the local development mailbox. Open its one-time link to activate your local account. No email was sent."
-        :result.emailSent
-        ?"We sent a one-time verification link. Open it to activate your account."
-        :"Your account is pending verification, but the verification message could not be delivered. You can try requesting the link again.");
+      setRemember(false);
+      setSuccessDetail(result.emailDelivery==="local-outbox"
+        ?"For new accounts, check for a link saved to the local development mailbox. No email was sent. Already registered? Sign in or reset your password."
+        :"For new accounts, check your inbox and spam folder for a verification link. If it doesn’t arrive, request another. Already registered? Sign in or reset your password.");
       setFlow("verification-sent");
     }
   }
@@ -274,7 +378,7 @@ export function AuthView({
           <PublicThemeToggle/>
         </div>
       </header>
-      {isSignup&&<nav className="platinum-auth-stepbar" aria-label="Account creation progress" data-step={signupStep+1} data-count={signupSteps.length}>
+      {isSignup&&<nav className="platinum-auth-stepbar" data-pinned={pinned} aria-label="Account creation progress" data-step={signupStep+1} data-count={signupSteps.length}>
         <div className="platinum-step-timeline">
           <div className="platinum-step-track" aria-hidden="true"><div className="platinum-step-fill" style={{width:(signupStep/(signupSteps.length-1)*100)+"%"}}/></div>
         <ol>
@@ -309,7 +413,7 @@ export function AuthView({
 
       <main className="auth-form-side" id="auth-main" tabIndex={-1}>
         <div className="auth-card" data-platinum-surface="card" aria-busy={pending}>
-          {onBackToHome&&<button type="button" className="hybrid-auth-back" disabled={pending} onClick={onBackToHome}>
+          {onBackToHome&&<button type="button" className="hybrid-auth-back" disabled={pending} onClick={()=>{setAuthInput(old=>({...old,name:"",email:"",password:""}));onBackToHome();}}>
             <ArrowLeft size={15} aria-hidden="true"/> Back to homepage
           </button>}
 
@@ -400,8 +504,8 @@ export function AuthView({
                 {busy?"Updating…":"Set new password"} <ArrowRight size={16}/>
               </button>
             </form>
-            <button type="button" className="hybrid-auth-text-link" onClick={()=>{
-              setEmailForReset("");setFlow("forgot");setError("");
+            <button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={()=>{
+              setResetToken("");setNewPassword("");setConfirmPassword("");setEmailForReset("");setFlow("forgot");setError("");
             }}>Request another link</button>
           </>}
 
@@ -419,18 +523,22 @@ export function AuthView({
             <span className="platinum-auth-form-kicker">{isSignup?"Account setup":"Your private workspace"}</span>
             <h1>{isSignup?"Create your SAT Studio profile":"Welcome back"}</h1>
             <p>{isSignup?"Make your next step count.":"Enter your details to continue to your workspace."}</p>
-            {isSignup?<form onSubmit={submitRegistration} className="platinum-registration-form">
+            {isSignup?<form onSubmit={submitRegistration} onInput={()=>setError("")} className="platinum-registration-form">
               <div className="platinum-registration-viewport">
               <div key={signupStep} className="platinum-registration-panel" data-direction={stepDirection} data-step={signupStep+1}
                 data-layout-choice={isWorkspaceChoice ? "" : undefined}>
               {signupStep===0&&<>
                 <h2 id="auth-step-heading" tabIndex={-1}>Choose your account type.</h2>
-                <p className="hybrid-auth-step-copy">How will you use SAT Studio?</p>
+                {savedDraft?<div className="hybrid-auth-info">
+                  <p>There’s an unfinished registration in this tab.</p>
+                  <button type="button" className="btn secondary" onClick={resume}>Resume registration</button>
+                  <button type="button" className="btn ghost" onClick={()=>{clearDraft();setSavedDraft(null);}}>Discard draft</button>
+                </div>:<p className="hybrid-auth-step-copy">How will you use SAT Studio?</p>}
                 <div className="hybrid-auth-role-options">
                   {ROLE_OPTIONS.map(role=><button key={role.id} type="button"
                     disabled={!role.available||pending} aria-pressed={onboardingRole===role.id}
                     className={`hybrid-auth-role-option ${onboardingRole===role.id?"is-selected":""}`}
-                    onClick={()=>{if(role.id!==onboardingRole){setOnboardingRole(role.id);setRoleReviewed(false);setError("");}}}>
+                    onClick={()=>{if(role.id!==onboardingRole){setOnboardingRole(role.id);setSpecialty("");setOrganization("");setRoleReviewed(false);setError("");}}}>
                     <span className="hybrid-auth-role-icon" aria-hidden="true">{role.icon}</span>
                     <span><strong>{role.title}</strong><small>{role.description}</small></span>
                     {onboardingRole===role.id&&<CheckCircle2 className="platinum-auth-selected" size={16} aria-hidden="true"/>}
@@ -449,24 +557,47 @@ export function AuthView({
                 <p className="hybrid-auth-step-copy">These details identify your account.
                   You can edit your display name in workspace settings later.</p>
                 <div className="field"><label htmlFor="auth-name">{onboardingRole==="center"?"Learning center name":"Your name"}</label>
-                  <input id="auth-name" autoComplete="name" required minLength={2} maxLength={60}
+                  <input id="auth-name" autoComplete={onboardingRole==="center"?"organization":"name"} required minLength={2} maxLength={60}
                     placeholder={onboardingRole==="center"?"Center display name":"Full name"} value={authInput.name}
                     onChange={e=>setAuthInput(a=>({...a,name:e.target.value}))}/></div>
                 <div className="field"><label htmlFor="auth-email">Email address</label>
-                  <input id="auth-email" type="email" autoComplete="email" required maxLength={180}
+                  <input id="auth-email" name="username" type="email" autoComplete="username" required maxLength={180}
                     placeholder="you@example.com" value={authInput.email}
                     onChange={e=>setAuthInput(a=>({...a,email:e.target.value}))}/></div>
+                {(onboardingRole==="instructor"||onboardingRole==="center")&&<div className="field">
+                  <label htmlFor="signup-org">{onboardingRole==="center"?"Branch or campus":"School or organization"} (optional)</label>
+                  <input id="signup-org" maxLength={100} value={organization} onChange={e=>setOrganization(e.target.value)}/>
+                </div>}
+                {onboardingRole==="instructor"&&<div className="field">
+                  <label htmlFor="signup-specialty">Teaching focus (optional)</label>
+                  <input id="signup-specialty" maxLength={100} placeholder="e.g. SAT Math" value={specialty} onChange={e=>setSpecialty(e.target.value)}/>
+                </div>}
+                <label className="platinum-auth-review"><input type="checkbox" checked={remember}
+                  onChange={e=>{setRemember(e.target.checked);if(!e.target.checked)clearDraft();}}/>
+                  <span>Remember my answers in this tab for 30 minutes, including any scores. Leave off on a shared device. Passwords are never saved here.</span>
+                </label>
               </>}
 
               {onboardingRole==="student"&&signupStep===2&&<>
                 <h2 id="auth-step-heading" tabIndex={-1}>Set your SAT goals.</h2>
-                <p className="hybrid-auth-step-copy">Tell us a little about your SAT journey. Your academic background is optional, and you can edit it later in Profile &amp; Settings.</p>
+                <p className="hybrid-auth-step-copy">Only your target is required. Update your goals later in Profile &amp; Settings.</p>
                 <AcademicProfileFields value={academicProfile} onChange={setAcademicProfile} idPrefix="signup" disabled={pending}/>
                 <div className="field"><label htmlFor="signup-target">Target SAT score</label>
                   <input id="signup-target" type="number" min={400} max={1600} step={10} required value={targetScore} onChange={e=>setTargetScore(e.target.value)}/></div>
-                <div className="platinum-auth-target-scale" aria-hidden="true"><span>400</span><div><i style={{width:Math.max(0,Math.min(100,(Number(targetScore)-400)/1200*100))+"%"}}/></div><span>1600</span></div>
-                <div className="field"><label htmlFor="signup-date">Planned SAT date (optional)</label><input id="signup-date" type="date" min={new Date().toISOString().slice(0,10)} max="2100-12-31" value={targetDate} onChange={e=>setTargetDate(e.target.value)}/></div>
-                <p className="hybrid-auth-info">Not sure when you'll take the SAT? Leave the date blank and update it in your planner.</p>
+                <div className="platinum-auth-target-scale"><span>400</span>
+                  <input type="range" className="setup-range" aria-label="Adjust target score" min={400} max={1600} step={10} value={targetScore || 400} onChange={e=>setTargetScore(e.target.value)}/>
+                  <span>1600</span>
+                </div>
+                <details className="setup-import" open={Boolean(reading||math)||undefined}>
+                  <summary>Section goals (optional)</summary>
+                  <div className="form-grid">
+                    <label className="field">Reading &amp; Writing goal<input type="number" min={200} max={800} step={10} value={reading} onChange={e=>setReading(e.target.value)}/></label>
+                    <label className="field">Math goal<input type="number" min={200} max={800} step={10} value={math} onChange={e=>setMath(e.target.value)}/></label>
+                  </div>
+                  <p>Both goals must add up to {targetScore}. Leave both blank to skip.</p>
+                </details>
+                <div className="field"><label htmlFor="signup-date">Planned SAT date (optional)</label><input id="signup-date" type="date" min={localDateKey()} max="2100-12-31" value={targetDate} onChange={e=>setTargetDate(e.target.value)}/></div>
+                <button type="button" className="hybrid-auth-text-link" aria-pressed={!targetDate} onClick={()=>setTargetDate("")}>{targetDate?"Clear date — I haven’t decided":"Date undecided"}</button>
                 <ReportedBaselineFields enabled={includeBaseline} onEnabled={setIncludeBaseline}
                   value={baselineDraft} onChange={setBaselineDraft} disabled={pending}/>
               </>}
@@ -480,12 +611,25 @@ export function AuthView({
                   {[15,30,45,60,90,120,180].map(minutes=><button key={minutes} type="button" aria-pressed={studyMinutes===minutes} onClick={()=>setStudyMinutes(minutes)}>{minutes} min</button>)}
                 </div></fieldset>
                 <div className="platinum-auth-routine-summary" role="status"><strong>{studyDays.filter(Boolean).length*studyMinutes} min / week</strong><span>{studyDays.filter(Boolean).length} study days × {studyMinutes} minutes</span></div>
+                <div className="form-grid">
+                  <label className="field">How I like to learn
+                    <select value={method} onChange={e=>setMethod(e.target.value)}><option value="">No preference</option>
+                      {Object.entries(methods).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+                    </select></label>
+                  <label className="field">Explanations
+                    <select value={explanation} onChange={e=>setExplanation(e.target.value)}><option value="">No preference</option>
+                      {Object.entries(explanations).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+                    </select></label>
+                </div>
                 <p className="hybrid-auth-info">After verification, your study planner uses these preferences to prepare a seven-day schedule for you to review and apply. No tasks are scheduled without your approval.</p>
               </>}
               {isWorkspaceChoice && <>
                 <h2 id="auth-step-heading" tabIndex={-1}>Choose your student workspace.</h2>
                 <p className="hybrid-auth-step-copy">Both layouts use the same SAT study tools. You can switch in Profile &amp; Settings.</p>
-                <WorkspaceExperiencePicker value={workspaceExperience} onChange={setWorkspaceExperience} disabled={pending} />
+                {loadFailed?<button type="button" className="btn secondary" onClick={()=>setAttempt(n=>n+1)}>Retry workspace choices</button>
+                  :eligible?<WorkspaceEligibility.Provider value={eligible}><WorkspaceExperiencePicker value={workspaceExperience} onChange={setWorkspaceExperience} disabled={pending} />
+                    {!eligible.ai&&!eligible.dynamic&&<p role="alert">Student workspaces are currently unavailable.</p>}
+                  </WorkspaceEligibility.Provider>:<p role="status">Checking available workspaces…</p>}
               </>}
               {signupStep===2&&roleGuide&&<>
                 <h2 id="auth-step-heading" tabIndex={-1}>{roleGuide.title}</h2>
@@ -495,10 +639,11 @@ export function AuthView({
               </>}
               {signupStep===lastStep&&<>
                 <h2 id="auth-step-heading" tabIndex={-1}>Secure your account.</h2>
-                <p className="hybrid-auth-step-copy">Choose a password you don't use for another service.</p>
+                <p className="hybrid-auth-step-copy">Choose a unique password for {authInput.email}.</p>
+                <input type="email" name="username" autoComplete="username" className="platinum-auth-sr-only" tabIndex={-1} readOnly value={authInput.email} aria-label="Account email"/>
                 <div className="field"><label htmlFor="auth-password">Password</label>
                   <div className="hybrid-auth-password">
-                    <input id="auth-password" type={showPassword?"text":"password"}
+                    <input id="auth-password" name="password" type={showPassword?"text":"password"}
                       autoComplete="new-password" minLength={8} maxLength={128} required
                       placeholder="At least 8 characters" value={authInput.password}
                       onChange={e=>setAuthInput(a=>({...a,password:e.target.value}))}/>
@@ -527,12 +672,16 @@ export function AuthView({
               </div>
               </div>
               {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
+              {onboardingRole==="student"&&signupStep===3&&eligible?.[workspaceExperience]&&studyDays.some(Boolean)&&
+                <button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={()=>{setStepDirection("forward");setError("");setSignupStep(lastStep);}}>
+                  Keep this routine and use {workspaceExperience==="ai"?"AI":"Dynamic"} Workspace
+                </button>}
               <div className="hybrid-auth-signup-actions">
                 {signupStep>0&&<button type="button" className="btn ghost"
                   disabled={pending} onClick={()=>previousStep()}>
                   <ArrowLeft size={15}/> Previous
                 </button>}
-                <button type="submit" className="btn primary" disabled={authBusy||!cloudEnabled||(signupStep===lastStep&&mailUnavailable)}>
+                <button type="submit" className="btn primary" disabled={pending||!cloudEnabled||(signupStep===lastStep&&mailUnavailable)||(isWorkspaceChoice&&!eligible?.[workspaceExperience])}>
                   {authBusy?"Creating…":signupStep===lastStep?"Create account":"Continue"}
                   <ArrowRight size={16}/>
                 </button>
@@ -540,12 +689,12 @@ export function AuthView({
             </form>:
             <form onSubmit={submitLogin} className="platinum-login-form">
               <div className="field"><label htmlFor="auth-email">Email address</label>
-                <input id="auth-email" type="email" autoComplete="email" required maxLength={180}
+                <input id="auth-email" name="username" type="email" autoComplete="username" required maxLength={180}
                   placeholder="you@example.com" value={authInput.email}
                   onChange={e=>setAuthInput(a=>({...a,email:e.target.value}))}/></div>
               <div className="field"><label htmlFor="auth-password">Password</label>
                 <div className="hybrid-auth-password">
-                  <input id="auth-password" type={showPassword?"text":"password"}
+                  <input id="auth-password" name="password" type={showPassword?"text":"password"}
                     autoComplete="current-password" minLength={8} maxLength={128} required
                     placeholder="Enter your password" value={authInput.password}
                     onChange={e=>setAuthInput(a=>({...a,password:e.target.value}))}/>
@@ -554,10 +703,10 @@ export function AuthView({
                 </div></div>
               <div className="hybrid-auth-login-links">
                 <button type="button" disabled={pending} onClick={()=>{
-                  setFlow("forgot");setEmailForReset(authInput.email);setError("");
+                  setAuthInput(a=>({...a,password:""}));setFlow("forgot");setEmailForReset(authInput.email);setError("");
                 }}>Forgot password?</button>
                 <button type="button" disabled={pending} onClick={()=>{
-                  setFlow("verification-sent");setEmailForReset(authInput.email);
+                  setAuthInput(a=>({...a,password:""}));setFlow("verification-sent");setEmailForReset(authInput.email);
                   setSuccessDetail("Request a new one-time verification link for your account.");
                   setError("");
                 }}>Resend verification email</button>
@@ -566,6 +715,7 @@ export function AuthView({
               <button type="submit" className="btn primary wide" disabled={authBusy||!cloudEnabled}>
                 {authBusy?"Signing in…":"Sign in"} <ArrowRight size={17}/>
               </button>
+              {googleEnabled&&<GoogleAccess disabled={pending||!cloudEnabled}/>}
               <div className="platinum-auth-security"><ShieldCheck size={16} aria-hidden="true"/> Private, permission-based account access</div>
             </form>}
             <p className="hybrid-auth-switch">

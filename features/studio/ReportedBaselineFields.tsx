@@ -1,5 +1,6 @@
 "use client";
 
+import { ScoreImport } from "./onboarding/ScoreImport";
 import { localDateKey } from "@/lib/domain/study";
 import { REPORTED_SAT_SOURCES, isReportedSatSource, type ReportedSatSource } from "@/lib/domain/reported-sat-baseline";
 
@@ -22,6 +23,7 @@ export function ReportedBaselineFields({ enabled, onEnabled, value, onChange, di
       </label>
       {enabled ? <>
         <p className="hybrid-auth-step-copy">Enter the actual section scores from your result. We will save them as self-reported, not verified scores.</p>
+        <ScoreImport disabled={disabled} onUse={score=>onChange({...score,rw:String(score.rw),math:String(score.math)})}/>
         <div className="field">
           <label htmlFor="signup-baseline-source">Previous test source</label>
           <select id="signup-baseline-source" value={value.source} disabled={disabled}

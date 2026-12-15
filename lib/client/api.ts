@@ -28,6 +28,8 @@ export async function request<T>(
     ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
   });
   const result = await response.json().catch(() => ({}));
+  if (response.status === 401 && typeof window !== "undefined" && (options.accountId || url === "/api/workspace"))
+    window.dispatchEvent(new Event("sat-session-expired"));
   if (!response.ok)
     throw new ApiError(result.error ?? options.fallbackError ?? `Request failed (${response.status}).`, response.status);
   return result as T;

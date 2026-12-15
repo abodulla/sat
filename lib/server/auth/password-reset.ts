@@ -5,7 +5,11 @@ import { kvCompareAndSet, kvDel, kvGet, kvSet, rateLimited } from "../storage";
 import { hashToken, makePasswordHash } from "./credentials";
 import type { Account } from "./accounts";
 import { ApplicationError } from "../errors";
-import { configuredEmailProvider, sendConfiguredEmail } from "./email-provider";
+import {
+  accountMail,
+  configuredEmailProvider,
+  sendConfiguredEmail,
+} from "./email-provider";
 import type { EmailRequestContext } from "./email-policy";
 
 /**
@@ -72,31 +76,30 @@ export async function requestPasswordReset(
       429,
     );
 
-  const id = await kvGet<string>("email:" + hashToken(email));
-  const account = id ? await kvGet<Account>("user:" + id) : null;
-  if (account && id) {
-    const token = randomBytes(32).toString("base64url");
-    const record: ResetRecord = {
-      userId: id,
-      sessionVersion: account.sessionVersion ?? 0,
-      consumed: false,
-    };
-    await kvSet(resetKey(token), record, RESET_TTL_SECONDS);
-    const link = new URL("/", provider.origin);
-    link.searchParams.set("entry", "reset");
-    // Fragment tokens are not transmitted in the GET URL, so they never
-    // appear in normal access logs or upstream request paths.
-    link.hash = new URLSearchParams({ token }).toString();
-    try {
-      await sendRecoveryMail(email, link.toString(), provider);
-    } catch {
-      await kvDel(resetKey(token));
-      throw new ApplicationError(
-        "We couldn't deliver the recovery email. Try again later.",
-        503,
-      );
+  await accountMail(provider.delivery, async () => {
+    const id = await kvGet<string>("email:" + hashToken(email));
+    const account = id ? await kvGet<Account>("user:" + id) : null;
+    if (account && id) {
+      const token = randomBytes(32).toString("base64url");
+      const record: ResetRecord = {
+        userId: id,
+        sessionVersion: account.sessionVersion ?? 0,
+        consumed: false,
+      };
+      await kvSet(resetKey(token), record, RESET_TTL_SECONDS);
+      const link = new URL("/", provider.origin);
+      link.searchParams.set("entry", "reset");
+      // Fragment tokens are not transmitted in the GET URL, so they never
+      // appear in normal access logs or upstream request paths.
+      link.hash = new URLSearchParams({ token }).toString();
+      try {
+        await sendRecoveryMail(email, link.toString(), provider);
+      } catch {
+        await kvDel(resetKey(token));
+        console.warn("Recovery email was not delivered.");
+      }
     }
-  }
+  });
   // Always use the same message for known and unknown addresses.
   return {
     ok: true,
@@ -104,7 +107,7 @@ export async function requestPasswordReset(
     message:
       provider.delivery === "local-outbox"
         ? "If an account exists for that email, a one-time recovery link has been saved to the local development mailbox. Run npm run mail:local to read it. No email was sent."
-        : "If an account exists for that email, a one-time recovery link has been sent.",
+        : "If the address is registered, check your inbox and spam folder for a recovery link. If it doesn’t arrive, try again later.",
   };
 }
 
@@ -114,9 +117,12 @@ export async function confirmPasswordReset(
   ip: string,
 ) {
   if (await rateLimited("reset-confirm-ip:" + hashToken(ip), 20, 3600))
-    throw new ApplicationError("Too many recovery attempts. Try again later.", 429);
+    throw new ApplicationError(
+      "Too many recovery attempts. Try again later.",
+      429,
+    );
   const token = String(tokenInput ?? "");
-  const password = String(passwordInput ?? "");
+  const password = typeof passwordInput === "string" ? passwordInput : "";
   if (!/^[A-Za-z0-9_-]{40,100}$/.test(token))
     throw new ApplicationError(
       "This reset link is invalid or expired. Request another.",

@@ -27,7 +27,7 @@ export default function Studio() {
   const [experienceDialogOpen, setExperienceDialogOpen] = useState(false);
   const restoreExperienceFocus = useRef(false);
   const session = useStudioController(() => setAuthPageOpen(true));
-  const { theme, toggleTheme } = useWorkspaceTheme();
+  const { theme, toggleTheme, preference, selectTheme, temporary } = useWorkspaceTheme();
   const { mode, data, toastMessage, accountRole } = session;
   const canSwitchExperience = mode === "cloud" && accountRole === "student";
   const studentAppearance = useStudentAppearance(canSwitchExperience ? session.accountId : null);
@@ -206,7 +206,10 @@ export default function Studio() {
           <WorkspacePageContent key={controller.accountId ?? accountRole} controller={controller} data={data} dynamic={dynamic}
             dashboardLayout={studentAppearance.appearance.dashboard}
             appearanceSettings={canSwitchExperience ? (
-              <AppearanceSettings settings={studentAppearance} theme={theme} experience={controller.workspaceExperience} />
+              <AppearanceSettings
+                settings={studentAppearance} theme={theme} experience={controller.workspaceExperience}
+                preference={preference} onTheme={selectTheme} temporary={temporary}
+              />
             ) : undefined}
             onSignIn={() => { setAuthPageOpen(true); void controller.logout(); }} />
           <footer className="footer-small workspace-footer">

@@ -82,14 +82,14 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
   return (
     <>
       <button type="button" className="command-trigger" ref={trigger}
-        aria-label="Find a page. Shortcut Control or Command plus K"
+        aria-label="Find a page or tool, Ctrl K"
         aria-keyshortcuts="Control+K Meta+K"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={()=>setOpen(true)}>
         <Search size={17} aria-hidden="true"/>
-        <span>{role === "student" ? "Search lessons, practice, or topics…" : "Quick search"}</span>
-        <kbd>Ctrl K</kbd>
+        <span>Find a page or tool</span>{" "}
+        <kbd aria-hidden="true">Ctrl K</kbd>
       </button>
       {open&&(
         <div className="command-overlay" onMouseDown={event=>{
@@ -125,6 +125,9 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
                 </button>;
               })}
             </div>
+            <span className="studio-sr" role="status" aria-atomic="true">
+              {results.length ? `${results[selected]?.label}, ${selected+1} of ${results.length}` : "No matching pages"}
+            </span>
             <div className="command-foot">
               <span><kbd>↑</kbd> <kbd>↓</kbd> move</span>
               <span><kbd>Enter</kbd> open</span>

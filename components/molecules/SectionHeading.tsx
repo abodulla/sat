@@ -7,7 +7,7 @@ export function SectionHeading({
   children,
 }: {
   title: ReactNode;
-  description: string;
+  description?: string;
   action?: ReactNode;
   children?: ReactNode;
 }) {
@@ -15,7 +15,7 @@ export function SectionHeading({
     <div className="section-head">
       <div>
         <h2>{title}</h2>
-        <p>{description}</p>
+        {description && <p>{description}</p>}
       </div>
       {action ?? children}
     </div>

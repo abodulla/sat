@@ -53,7 +53,7 @@ export function RecoverySettings({
       className="card student-profile-card student-recovery-settings"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary>Data &amp; recovery</summary>
+      <summary id="student-recovery">Data &amp; recovery</summary>
       {open && (
         <>
           <p className="muted">

@@ -106,7 +106,7 @@ export function PublicLandingPage({
                 Make your next <span>study session count.</span>
               </h1>
               <p>
-                Practice smarter, understand your mistakes, and turn each result into a clear next step. One workspace for your SAT preparation.
+                Try a 16-question diagnostic, review the answers you missed, and plan your next week of SAT practice.
               </p>
               <div className={styles.actions}>
                 <button type="button" className="public-button public-button--primary public-button--large" onClick={onRegister}>
@@ -129,7 +129,7 @@ export function PublicLandingPage({
             <div className={styles.lead}>
               <div>
                 <span className={styles.eyebrow}>01 / Exam format</span><h2 id="public-digital-title">Practice the Digital SAT format</h2>
-                <p>Work through 98 questions across four timed modules with a scheduled break before Math.</p>
+                <p>Use the question map to flag answers for review, then take a scheduled break before Math.</p>
               </div>
               <a className="public-text-link" href="/digital-sat">
                 See the exam format <ArrowRight size={17} aria-hidden="true" />
@@ -158,7 +158,7 @@ export function PublicLandingPage({
             <div className={styles.lead}>
               <div>
                 <span className={styles.eyebrow}>02 / Study tools</span><h2 id="public-student-title">From practice to a plan</h2>
-                <p>Keep your exam attempts, saved questions, lessons, and next steps together.</p>
+                <p>Choose your study days, preview the suggested tasks, then add them to your calendar.</p>
               </div>
               <a href="/students" className="public-text-link">
                 Explore student tools <ArrowRight size={17} aria-hidden="true" />

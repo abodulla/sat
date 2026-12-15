@@ -113,6 +113,7 @@
   padding-inline: 15px;
 }
 .dynamic-wordmark {
+  position: relative;
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -130,6 +131,18 @@
   border-radius: var(--dynamic-radius);
   background: var(--dynamic-ink);
   color: var(--dynamic-surface);
+}
+.dynamic-wordmark button {
+  display: block;
+  padding: 0;
+  background: none;
+  color: inherit;
+  border: 0;
+}
+.dynamic-wordmark button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 .dynamic-wordmark strong {
   display: block;

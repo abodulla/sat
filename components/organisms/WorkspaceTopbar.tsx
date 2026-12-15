@@ -53,6 +53,8 @@ export function WorkspaceTopbar({
           : accountRole === "center"
             ? "Learning center"
             : "Student";
+  const displayName = accountName || data?.name || role;
+  const initials = displayName.slice(0, 2).toUpperCase();
   const title =
     navigationForRole(accountRole, activeTrack)
       .flatMap((group) => group.items)
@@ -144,11 +146,11 @@ export function WorkspaceTopbar({
           className="hybrid-topbar-avatar"
           type="button"
           onClick={() => navigate("settings")}
-          aria-label={`Open settings for ${accountName || role}`}
+          aria-label={`Open settings for ${displayName}${data?.studentProfile?.photo ? "" : ", " + initials}`}
         >
           {data?.studentProfile?.photo ? (
             <img className="student-avatar-photo" src={data.studentProfile.photo} alt="" />
-          ) : (accountName || data?.name || role).slice(0, 2).toUpperCase()}
+          ) : <span aria-hidden="true">{initials}</span>}
         </button>
       </div>
     </header>

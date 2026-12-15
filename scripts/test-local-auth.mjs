@@ -885,6 +885,13 @@ async function run() {
       await card.getByRole("button",{name:"45 min",exact:true}).click();
       await card.getByRole("button",{name:"Sat",exact:true}).click();
       await card.getByText("270 min / week",{exact:true}).waitFor();
+      const roadmap = card.locator(".study-roadmap");
+      await roadmap.locator("summary").press("Enter");
+      await roadmap.getByText(/6 sessions of 45 minutes/).waitFor();
+      assert.match(await roadmap.innerText(), /1350 goal/);
+      assert.equal(await roadmap.locator("time").getAttribute("datetime"), "2090-03-10");
+      await roadmap.locator("summary").press("Space");
+      assert.equal(await roadmap.locator("ol").isVisible(), false);
       await page.emulateMedia({reducedMotion:"reduce"});
       assert.equal(await card.locator(".platinum-registration-panel").evaluate(node=>getComputedStyle(node).animationName),"none");
       await page.emulateMedia({reducedMotion:"no-preference"});
@@ -1018,6 +1025,51 @@ async function run() {
       assert.equal((await http("/api/auth/me", { cookie: oldUiCookie })).result.user.workspaceExperience, "ai");
       assert.deepEqual((await http("/api/workspace", { cookie: oldUiCookie })).result.data, initializedWorkspace,
         "Switching the workspace design must preserve academic records.");
+      // Continue the very same verified account through its first approved plan
+      // and completed practice. Read persisted records after each real write.
+      const savedWork = () => page.waitForResponse(response =>
+        new URL(response.url()).pathname === "/api/workspace" &&
+        response.request().method() === "PUT" && response.ok());
+      const readWork = async () => (await http("/api/workspace", { cookie: oldUiCookie })).result.data;
+      const action = name => page.getByRole("button", {name, exact:true});
+      const finishSet = async count => {
+        const session = page.locator(".practice-session");
+        for (let i = 0; i < count; ++i) {
+          await session.getByRole("button", {name: "Question " + (i+1) + ", unanswered", exact:true}).waitFor();
+          await session.locator("button.option").first().click();
+          if (i+1 < count) await action("Next").click();
+        }
+        const wrote = savedWork();
+        await action("Submit answers").click();
+        await wrote;
+        await page.getByRole("heading", {name: "Answer-by-answer review", exact:true}).waitFor();
+        assert.equal(await page.locator(".review-item .answer-feedback p").count(), count);
+      };
+      await page.goto("/?view=dashboard", {waitUntil:"domcontentloaded"});
+      await action("Start SAT diagnostic").click();
+      await finishSet(16);
+      assert.equal((await readWork()).practices[0].kind, "diagnostic");
+      await action("Build my study plan").click();
+      const planner = page.getByRole("region", {name:"Adaptive study planner"});
+      await planner.getByRole("button", {name:"Generate my plan", exact:true}).click();
+      await planner.getByRole("heading", {name:"Your personalized schedule", exact:true}).waitFor();
+      assert.deepEqual((await readWork()).tasks, [], "A preview alone cannot schedule a task");
+      const scheduled = savedWork();
+      await planner.getByRole("button", {name:"Apply study plan", exact:true}).click();
+      await scheduled;
+      assert.ok((await readWork()).tasks.some(task => task.generatedPlan));
+      await page.getByRole("navigation", {name:"Start a study session"}).getByRole("button", {name:"Start a practice set"}).click();
+      await page.locator(".practice-builder").getByRole("button", {name:"5 questions",exact:true}).click();
+      await action("Start practice session").click();
+      await finishSet(5);
+      const studied = await readWork();
+      assert.deepEqual(studied.practices.map(set => set.total).sort((a,b) => a-b), [5,16]);
+      assert.deepEqual(studied.tests, initializedWorkspace.tests);
+      await page.goto("/?view=history", {waitUntil:"domcontentloaded"});
+      await page.getByRole("row", {name:/SAT diagnostic/}).getByRole("button", {name:"Answers"}).click();
+      await page.getByRole("heading", {name:"SAT diagnostic results",exact:true}).waitFor();
+      assert.equal(await page.locator(".review-item").count(), 16);
+      console.log("PASS: Verified signup to diagnostic, plan preview and approval, practice, and saved review in one student account.");
       const { page: recoveryPage } = await openPage();
       await recoveryPage.goto("/?entry=login", {
         waitUntil: "domcontentloaded",

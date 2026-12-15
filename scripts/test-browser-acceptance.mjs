@@ -43,7 +43,10 @@ async function verifyDiagnosticJourney(page) {
   const { questions } = await (await questionResponse).json();
   assert.equal(questions.length, 16);
   await page.getByRole("heading", { name: "SAT diagnostic in progress" }).waitFor();
+  const progress = page.getByRole("progressbar", { name: "Questions answered" });
+  assert.equal(await progress.getAttribute("aria-valuenow"), "0");
   await page.getByRole("button", { name: "Question 16, unanswered" }).click();
+  assert.equal(await progress.getAttribute("aria-valuenow"), "0", "Navigation alone never counts as an answer");
   await page.getByRole("button", { name: "Submit answers" }).click();
   await page.getByText("Answer all diagnostic questions before submitting. 16 left.").waitFor();
   assert.deepEqual((await workspace()).practices, []);
@@ -53,6 +56,7 @@ async function verifyDiagnosticJourney(page) {
     await page.locator("button.option").nth(question.category === "Algebra" ? (correct + 1) % 4 : correct).click();
     if (index < questions.length - 1) await page.getByRole("button", { name: "Next", exact: true }).click();
   }
+  assert.equal(await progress.getAttribute("aria-valuenow"), "16");
   const diagnosticSaved = waitForWrite("/api/workspace", "PUT");
   await page.getByRole("button", { name: "Submit answers", exact: true }).click();
   await page.getByRole("heading", { name: "SAT diagnostic results" }).waitFor();
@@ -1272,6 +1276,13 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("region",{name:"Exam instructions",exact:true}).waitFor();
     const afterInstructions=await student.locator(".exam-question--focused").boundingBox();
     assert.equal(afterInstructions.y,beforeInstructions.y,"Instructions must not push down the question");
+    await instructions.press("Tab");
+    assert.ok(await student.locator("#exam-instructions-dropdown").evaluate(el => document.activeElement === el));
+    await student.keyboard.press("Escape");
+    await student.locator("#exam-instructions-dropdown").waitFor({state:"detached"});
+    assert.ok(await instructions.evaluate(el => document.activeElement === el));
+    await instructions.click();
+    await student.getByRole("region",{name:"Exam instructions",exact:true}).waitFor();
     await instructions.click();
     await student.getByRole("region",{name:"Exam instructions",exact:true}).waitFor({state:"detached"});
     assert.equal(await student.getByRole("button",{name:"Highlight",exact:true}).count(),0);

@@ -162,7 +162,7 @@ export function PlanView({
           const scheduled = minutesFor(tasks);
           const selected = filter === "day" && day === selectedDay;
           return <button key={day} type="button" aria-current={day === today ? "date" : undefined} aria-pressed={selected}
-            aria-label={displayDate(day) + ", " + finished + " of " + tasks.length + " tasks complete, " + scheduled + " minutes planned"}
+            aria-description={displayDate(day) + ", " + finished + " of " + tasks.length + " tasks complete, " + scheduled + " minutes planned"}
             className="analytics-focus"
             onClick={() => selectDay(day)}
             style={{ display: "grid", gap: 8, padding: 12, minHeight: 120, alignContent: "start", background: selected ? "var(--v2-selection)" : "var(--v2-subtle)", borderColor: selected ? "var(--v2-accent)" : "var(--v2-border)" }}>

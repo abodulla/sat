@@ -95,7 +95,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   students: {
     navLabel: "Students",
     title: "Build an SAT study routine",
-    lead: "Practice a skill, review your answers and plan what to work on next. Keep assignments from your instructor in your classroom workspace.",
+    lead: "Start with a short diagnostic or choose a skill. Review your answers, then plan a week that fits your schedule.",
     sections: [
       {
         id: "student-start",
@@ -117,7 +117,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Study Planner",
-            body: "Add tasks to your checklist, review a suggested plan and preview any changes before adding them to your schedule.",
+            body: "Set your study days and available minutes. Preview a seven-day plan before adding tasks to Calendar.",
           },
           {
             title: "Lessons and mistakes",
@@ -144,7 +144,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       {
         question: "Do I need a score to get started?",
         answer:
-          "You can start practicing before recording a score. Add a result when you have one to track.",
+          "No. The optional 16-question diagnostic shows accuracy by section and topic. You can log a previous score separately in Score Progress.",
       },
     ],
     related: ["digital-sat", "resources"],

@@ -5,34 +5,40 @@ import {
   nextWorkspaceTheme,
   normalizeWorkspaceTheme,
   WORKSPACE_THEME_STORAGE_KEY,
-  type WorkspaceTheme,
+  type WorkspaceThemePreference,
 } from "../workspaceTheme";
 
-/** Keeps the approved Hybrid appearance preference local to this browser. */
+/** The browser stores the preference. The shell only receives a resolved theme. */
 export function useWorkspaceTheme() {
-  const [theme, setTheme] = useState<WorkspaceTheme>("light");
+  const [preference, setPreference] = useState<WorkspaceThemePreference>("light");
+  const [systemDark, setSystemDark] = useState(false);
+  const [temporary, setTemporary] = useState(false);
 
   useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => setSystemDark(media.matches);
+    sync();
+    media.addEventListener("change", sync);
     try {
-      const stored = normalizeWorkspaceTheme(
-        window.localStorage.getItem(WORKSPACE_THEME_STORAGE_KEY),
-      );
-      if (stored) setTheme(stored);
+      const saved = window.localStorage.getItem(WORKSPACE_THEME_STORAGE_KEY);
+      setPreference(saved === "system" ? saved : normalizeWorkspaceTheme(saved) ?? "light");
     } catch {
-      // Private browsing and disabled storage must not prevent navigation.
+      setTemporary(true);
+    }
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  const selectTheme = useCallback((next: WorkspaceThemePreference) => {
+    setPreference(next);
+    try {
+      window.localStorage.setItem(WORKSPACE_THEME_STORAGE_KEY, next);
+      setTemporary(false);
+    } catch {
+      setTemporary(true);
     }
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    const next = nextWorkspaceTheme(theme);
-    setTheme(next);
-
-    try {
-      window.localStorage.setItem(WORKSPACE_THEME_STORAGE_KEY, next);
-    } catch {
-      // Switching themes still works when persistence is unavailable.
-    }
-  }, [theme]);
-
-  return { theme, toggleTheme };
+  const theme = preference === "system" ? (systemDark ? "dark" : "light") : preference;
+  const toggleTheme = useCallback(() => selectTheme(nextWorkspaceTheme(theme)), [theme, selectTheme]);
+  return { theme, preference, selectTheme, toggleTheme, temporary };
 }

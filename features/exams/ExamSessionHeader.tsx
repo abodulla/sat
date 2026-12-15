@@ -40,13 +40,18 @@ export function ExamSessionHeader({
       if(event.target instanceof Node&&!container?.contains(event.target))setMenu(null);
     };
     const closeOnEscape=(event:KeyboardEvent)=>{
-      if(event.key!=="Escape")return;
+      if(event.key!=="Escape" || event.defaultPrevented)return;
       setMenu(null);
       (menu==="instructions"?instructionsButton:exitButton).current?.focus();
     };
+    const closeOnFocusChange=(event:FocusEvent)=>{
+      const container=menu==="instructions"?instructionsRef.current:exitRef.current;
+      if(event.target instanceof Node&&!container?.contains(event.target))setMenu(null);
+    };
+    document.addEventListener("focusin",closeOnFocusChange);
     document.addEventListener("pointerdown",closeOutside);
     document.addEventListener("keydown",closeOnEscape);
-    return ()=>{document.removeEventListener("pointerdown",closeOutside);document.removeEventListener("keydown",closeOnEscape);};
+    return ()=>{document.removeEventListener("focusin",closeOnFocusChange);document.removeEventListener("pointerdown",closeOutside);document.removeEventListener("keydown",closeOnEscape);};
   },[menu]);
   const titleText=breakActive?"Scheduled break":section==="rw"?"Reading & Writing":
     section==="math"?"Math":title==="Resume practice"?"Preparing exam":"Scheduled break";
@@ -58,7 +63,7 @@ export function ExamSessionHeader({
       <div><strong>{titleText}</strong><span>{section?"Module "+moduleWithinSection+(standalone?" · Standalone practice":" of 2"):breakActive?"SAT Studio · Full exam":"Preparing your exam"}</span></div>
     </div>
     {!breakActive&&<div className="exam-session-clock">
-      <strong aria-label={section?"Time remaining":"Break remaining"} className={seconds<60?"exam-time danger":"exam-time"}>
+      <strong role="timer" aria-label={section?"Time remaining":"Break remaining"} className={seconds<60?"exam-time danger":"exam-time"}>
         <Clock3 size={17} aria-hidden="true"/>{showClock?clock(seconds):"••:••"}
       </strong>
       <button type="button" className="exam-session-clock-toggle" onClick={onToggleClock} disabled={clockLocked} aria-pressed={!showClock}>
@@ -77,7 +82,7 @@ export function ExamSessionHeader({
           aria-controls={menu==="instructions"?"exam-instructions-dropdown":undefined} onClick={()=>setMenu(value=>value==="instructions"?null:"instructions")}>
           <BookOpen size={16} aria-hidden="true"/> Instructions <ChevronDown size={14} aria-hidden="true"/>
         </button>
-        {menu==="instructions"&&<section className="exam-header-popover exam-instructions-dropdown" id="exam-instructions-dropdown" aria-label="Exam instructions">
+        {menu==="instructions"&&<section className="exam-header-popover exam-instructions-dropdown" id="exam-instructions-dropdown" tabIndex={0} aria-label="Exam instructions">
           <h2>Exam instructions</h2>
           <ul>
             <li>Work within the current timed module. Submitted modules cannot be reopened.</li>

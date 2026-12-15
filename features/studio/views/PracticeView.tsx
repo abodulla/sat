@@ -1,4 +1,5 @@
 "use client";
+import "./practice-session.css";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { startSetup } from "@/features/studio/model";
 import { PracticeSetBuilder } from "./PracticeSetBuilder";
@@ -61,7 +62,7 @@ export function PracticeView({
           ? "Answer every question for a baseline across Reading & Writing and Math."
           : "Work through the questions and review the explanations after submitting."}
         action={
-          <span className="session-tag">
+          <span className="session-tag" role="timer" aria-label={practice.timerMinutes ? "Time remaining" : "Time elapsed"}>
             <Timer size={13} style={{ verticalAlign: "middle" }} />{" "}
             {practice.timerMinutes
               ? `Remaining ${formatMinutes(Math.max(0, practice.timerMinutes * 60 - elapsed))}`
@@ -69,8 +70,8 @@ export function PracticeView({
           </span>
         }
       />
-      <div className="card practice-setup">
-        <div className="session-top">
+      <div className="card practice-setup practice-session">
+        <div className="session-top" aria-live="polite" aria-atomic="true">
           <span className="question-count">
             QUESTION {practice.index + 1} OF {practice.questions.length}
           </span>
@@ -78,28 +79,22 @@ export function PracticeView({
             {practice.questions[practice.index].category}
           </span>
         </div>
-        <div className="progress-track">
+        <div className="progress-track" role="progressbar" aria-label="Questions answered"
+          aria-valuenow={Object.keys(practice.answers).length} aria-valuemin={0} aria-valuemax={practice.questions.length}>
           <div
             style={{
-              width: `${(100 * (practice.index + 1)) / practice.questions.length}%`,
+              width: `${(100 * Object.keys(practice.answers).length) / practice.questions.length}%`,
             }}
           />
         </div>
-        <div
-          style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 18 }}
-        >
+        <div className="practice-map" role="group" aria-label="Go to question">
           {practice.questions.map((q, i) => (
             <button
               key={q.id}
               className={`filter-btn ${practice.index === i ? "selected" : ""}`}
               aria-label={`Question ${i + 1}, ${practice.answers[q.id] === undefined ? "unanswered" : "answered"}`}
               aria-current={practice.index === i ? "step" : undefined}
-              style={{
-                padding: "6px 10px",
-                minWidth: 35,
-                borderColor:
-                  practice.answers[q.id] !== undefined ? "#9de584" : undefined,
-              }}
+              data-answered={practice.answers[q.id] !== undefined}
               onClick={() => setPractice((p) => ({ ...p, index: i }))}
             >
               {i + 1}
@@ -116,25 +111,27 @@ export function PracticeView({
             {practice.questions[practice.index].passage}
           </div>
         )}
-        <div className="question-title">
+        <h3 className="question-title" id="practice-prompt">
           {practice.questions[practice.index].prompt}
+        </h3>
+        <div role="group" aria-labelledby="practice-prompt">
+          {practice.questions[practice.index].options.map((option, i) => (
+            <button
+              key={`${practice.questions![practice.index].id}-${i}`}
+              className={`option ${practice.answers[practice.questions![practice.index].id] === i ? "selected" : ""}`}
+              aria-pressed={practice.answers[practice.questions![practice.index].id] === i}
+              onClick={() =>
+                setPractice((p) => ({
+                  ...p,
+                  answers: { ...p.answers, [p.questions![p.index].id]: i },
+                }))
+              }
+            >
+              <span className="option-letter">{String.fromCharCode(65 + i)}</span>
+              <span>{option}</span>
+            </button>
+          ))}
         </div>
-        {practice.questions[practice.index].options.map((option, i) => (
-          <button
-            key={`${practice.questions![practice.index].id}-${i}`}
-            className={`option ${practice.answers[practice.questions![practice.index].id] === i ? "selected" : ""}`}
-            aria-pressed={practice.answers[practice.questions![practice.index].id] === i}
-            onClick={() =>
-              setPractice((p) => ({
-                ...p,
-                answers: { ...p.answers, [p.questions![p.index].id]: i },
-              }))
-            }
-          >
-            <span className="option-letter">{String.fromCharCode(65 + i)}</span>
-            <span>{option}</span>
-          </button>
-        ))}
         <div className="practice-bottom">
           <button
             className="btn ghost"

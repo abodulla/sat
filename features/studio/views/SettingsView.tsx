@@ -6,6 +6,7 @@ import { SectionHeading } from "@/components/ui/StudioUI";
 import { RoleSettings } from "@/features/dashboard/RoleSettings";
 import { RequestAccessPanel } from "@/features/access/RequestAccessPanel";
 import { normalizeStudentProfile } from "@/lib/domain/account-profile";
+import { ScoreGoal } from "../ScoreGoal";
 import { AcademicProfileFields } from "../AcademicProfileFields";
 import type { StudioViewProps } from "../useStudioController";
 import { RecoverySettings } from "./RecoverySettings";
@@ -145,10 +146,23 @@ function StudentSettings({
 
   return (
     <div className="student-settings">
-      <SectionHeading
-        title="Profile & Settings"
-        description="Manage your profile and SAT goal."
-      />
+      <SectionHeading title="Profile & Settings" />
+      {appearanceSettings && (
+        <nav className="settings-index" aria-label="Jump to settings">
+          {[
+            ["profile-goal", "Academic profile"],
+            ["student-workspace-setting", "Workspace"],
+            ["appearance-heading", "Appearance"],
+            ["student-recovery", "Data recovery"],
+          ].map(([id, label]) => (
+            <button key={id} type="button" onClick={() => {
+              const target = document.getElementById(id);
+              target?.focus({preventScroll:true});
+              target?.scrollIntoView({block:"start"});
+            }}>{label}</button>
+          ))}
+        </nav>
+      )}
       <form
         id="student-profile-form"
         className="student-settings-form"
@@ -266,7 +280,7 @@ function StudentSettings({
           <div className="student-profile-icon">
             <Target size={22} aria-hidden="true" />
           </div>
-          <h3>SAT goal</h3>
+          <h3 id="profile-goal" tabIndex={-1}>SAT goal</h3>
           <AcademicProfileFields
             value={profileDraft}
             onChange={(academic) => setProfileDraft((previous) => ({
@@ -291,9 +305,7 @@ function StudentSettings({
               onChange={(event) => setProfileTarget(event.target.value)}
             />
           </label>
-          <p className="hint">
-            Enter a score from 400 to 1600 in increments of 10.
-          </p>
+          <ScoreGoal target={profileTarget} />
         </section>
         <div className="student-profile-footer">
           {profileError && (
@@ -329,7 +341,7 @@ function StudentSettings({
       {mode === "cloud" && accountRole === "student" && (
         <>
           <section className="card student-profile-card" aria-labelledby="student-workspace-setting">
-            <h3 id="student-workspace-setting">Student workspace</h3>
+            <h3 id="student-workspace-setting" tabIndex={-1}>Student workspace</h3>
             <p className="muted" role="status">
               {workspaceExperience === "dynamic" ? "Dynamic Workspace" : "AI Workspace"} is active.
             </p>

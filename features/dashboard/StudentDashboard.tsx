@@ -46,7 +46,8 @@ export function StudentDashboard({
   const correctAnswers = data.practices.reduce((sum, session) => sum + session.correct, 0);
   const activeDays = snapshot.activeDays;
   const pendingTasks = data.tasks.filter(task => !task.done).length;
-  const weeklyTarget = studyPreferences(data).weekdayMinutes.reduce((sum, minutes) => sum + minutes, 0);
+  const {targetDate, weekdayMinutes} = studyPreferences(data);
+  const weeklyTarget = weekdayMinutes.reduce((sum, minutes) => sum + minutes, 0);
   const weeklyProgress = weeklyTarget > 0
     ? Math.min(100, Math.round(snapshot.weekMinutes / weeklyTarget * 100))
     : 0;
@@ -98,8 +99,18 @@ export function StudentDashboard({
         </div><p>{total === null ? "Log a test result to see how close you are to your goal." : "Latest recorded SAT result"}</p></div>
         <div className="student-score-card__target"><small>Target</small><strong>{data.target}</strong></div>
       </div>
-      <progress value={scoreProgress} max={100} aria-label={total === null ? "No recorded SAT score yet" : `${scoreProgress}% of target score`} />
-      <button type="button" className="student-score-card__link" onClick={() => navigate(total === null ? "add-test" : "history")}>{total === null ? "Record a test" : "View score history"} <ArrowRight size={15}/></button>
+      {total !== null && <progress value={scoreProgress} max={100} aria-label={`${scoreProgress}% of target score`} />}
+      {targetDate && targetDate >= localDateKey() && (
+        <p className="student-exam-date"><CalendarDays size={16} aria-hidden /> Planned SAT
+          <time dateTime={targetDate}>{new Date(targetDate + "T12:00:00").toLocaleDateString("en", {month:"short", day:"numeric", year:"numeric"})}</time>
+        </p>
+      )}
+      <div className="student-score-actions">
+        <button type="button" className="student-score-card__link" onClick={() => navigate("settings")}>
+          <Target size={16} aria-hidden /> {total === null ? "Set your SAT goal" : "Edit SAT goal"}
+        </button>
+        <button type="button" className="student-score-card__link" onClick={() => navigate(total === null ? "add-test" : "history")}>{total === null ? "Record a test" : "View score history"} <ArrowRight size={15}/></button>
+      </div>
     </section>,
     progress: <section className="dash-panel student-overall-progress" aria-label="Overall progress">
       <div className="dash-panel__head"><div><h3>Overall Progress</h3><p>Study plan completion and recorded practice accuracy</p></div></div>
@@ -132,7 +143,7 @@ export function StudentDashboard({
         {!dynamic && <div className="student-focus-label"><Sparkles size={16} aria-hidden="true" />Personalized study</div>}
         <h3>Your next focus</h3>
         <p>{needsSkillBaseline
-          ? `Start with ${DIAGNOSTIC_QUESTION_COUNT} Reading & Writing and Math questions. ${data.tests.length ? "Your recorded SAT score is a starting point; the diagnostic will add question-level evidence." : "Your results will help you choose what to practice first."}`
+          ? `Start with ${DIAGNOSTIC_QUESTION_COUNT} Reading & Writing and Math questions. ${data.tests.length ? "Use your previous score as a starting point and see which skills need practice." : "Your results will help you choose what to practice first."}`
           : weakest
           ? `${weakest} has the most recorded mistakes${focusMistakes ? " (" + focusMistakes + ")" : ""}. Try a focused practice set, then review your answers.`
           : "Complete a practice set to see which skills may need more attention."}</p>
@@ -180,8 +191,8 @@ export function StudentDashboard({
             </label>
           )) : <div className="hybrid-dashboard-empty">
             <CalendarDays size={22} aria-hidden="true"/>
-            <strong>{data.tasks.length ? "No tasks due today." : "Your first study plan is ready to prepare."}</strong>
-            <p>{data.tasks.length ? "Use your study calendar to schedule your next session." : "Review your availability and generate a seven-day schedule before adding tasks to your calendar."}</p>
+            <strong>{data.tasks.length ? "No tasks due today." : "Build your first study plan"}</strong>
+            <p>{data.tasks.length ? "Use your study calendar to schedule your next session." : "Choose study times, then preview your week before adding tasks to Calendar."}</p>
           </div>}
         </div>
         <div className="hybrid-task-footer">
@@ -210,10 +221,10 @@ export function StudentDashboard({
             Start a practice set <ArrowRight size={14}/>
           </button>
         </div>}
-        <div className="hybrid-focus-suggestion">
+        {focusAreas.length > 0 && recommendation?.detail && <div className="hybrid-focus-suggestion">
           <Sparkles size={16} aria-hidden="true"/>
-          <p>{recommendation?.detail || "Your next completed set will help refine this recommendation."}</p>
-        </div>
+          <p>{recommendation.detail}</p>
+        </div>}
       </DashboardPanel>
     </div>,
     activity: needsBaseline && !activeDays && !pendingTasks ? null : <div className="dash-stats hybrid-metric-row">

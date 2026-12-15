@@ -33,6 +33,7 @@ import { InsightsView } from "@/features/studio/views/InsightsView";
 import { MistakesView } from "@/features/studio/views/MistakesView";
 import { PlanView } from "@/features/studio/views/PlanView";
 import { PracticeView } from "@/features/studio/views/PracticeView";
+import { StudentShortcuts } from "@/features/studio/StudentShortcuts";
 import { SettingsView } from "@/features/studio/views/SettingsView";
 import { TutorView } from "@/features/studio/views/TutorView";
 import { StudyAgentPanel } from "@/features/academy/StudyAgentPanel";
@@ -456,6 +457,9 @@ export function WorkspacePageContent({
       )}
       {page === "methodology" && (
         <MethodologyPanel onAskTutor={controller.openTutor} onNavigate={navigate} />
+      )}
+      {accountRole === "student" && (page === "settings" || page === "plan" || page === "calendar") && (
+        <StudentShortcuts page={page} navigate={navigate} />
       )}
       </DynamicPage>
     </main>

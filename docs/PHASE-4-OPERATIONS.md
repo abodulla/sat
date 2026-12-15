@@ -57,3 +57,43 @@ Checkout is off by default. The legacy Paymob adapter additionally checks `SAT_P
 A later integration can bind a verified paid order to an immutable commercial plan version and add a stable order-level activation key to the same conditional write that records the entitlement and audit event. Require a verified live payment, matching beneficiary, amount and immutable offer reference. Reconciliation can revoke or suspend its specific grant following the existing refund and void state model. Subscription renewals can issue later bounded periods using the same lifecycle.
 
 Phase 3 can call the entitlement snapshot to resolve both workspace modes and effective personalization. The commercial server independently verifies eligibility, and the existing workspace selection endpoint retains its account and conflict rules. The existing student-side analytics, vocabulary, and mistake views still compute from the learner's own saved records. For commercial enforcement of those presentations, Phase 3 needs to consume the gated feature API and render the denial state while preserving the learner's academic history.
+
+### Student workspace wiring for PR #45
+
+Read the snapshot after sign-in and on an account change. Discard responses for a previous account and clear its UI state. For an unavailable or stale snapshot, refresh the signed-in user's access before enabling protected controls. Use `workspaces[workspaceExperience]` for the saved choice, falling back to the other allowed mode without saving over the choice. If both are denied, show My Plan using `navigate("billing")`. A user-initiated change must still send the stored `expectedWorkspaceExperience` to the selection endpoint.
+
+Show `features[id].allowed`, the reason for denial, and the remaining allowance and reset time when `usage` is present. Each request gets its final decision from the server. General Tutor, Study Agent and lesson starts use `ai.tutoring`. A lesson start also checks `ai.explanations` for subsequent feedback. Tutor requests with a question ID and lesson answers use `ai.explanations`. Adaptive paths and gated planning tools require `study.adaptive`. A commercial 403 or 429 includes the feature and code. Refresh the snapshot after a denial or metered operation. Ordinary abuse throttles can also return 429 without the entitlement code.
+
+For personal learning views, use the authenticated learning-feature endpoint. Its payload contains `analytics` for `analytics.advanced`, `cycles` for `mastery.recovery`, or `cards` and `due` for `study.vocabulary`. Keep saved academic records intact and handle a denial before rendering the protected result.
+
+#### Appearance
+
+The [appearance adapter](../lib/domain/appearance-preferences.ts) maps student controls to the same per-account preference revision in both workspaces. The optional choices extend the four original keys. Older clients can continue to patch only the fields they understand.
+
+| Permission | Controls | Persistence |
+| --- | --- | --- |
+| `personalization.colors` | Accent preset, custom color, chart palette | `accent`, `accentColor` (six-digit hex), `chartPalette` |
+| `personalization.shapes` | Card shape, buttons, corner radius and shadows | `componentShape`, `buttons`, `radius` (integer 0–32), `shadows` |
+| `personalization.animations` | Motion, speed and visual effects | `motion`, `speed`, `effects`. Continue to respect reduced-motion accessibility settings. |
+| `personalization.dashboard` | Dashboard preset, sidebar and chart style | `dashboard`, `sidebar`, `chartStyle` |
+
+Use `appearanceFeature(controlKey)` to look up the feature decision for each control. Use the same revision and effective values for the original form state and the save operation.
+
+```ts
+const { values, revision } = snapshot.preferences;
+const saved = appearanceFromPreferences(values, defaultWorkspaceAppearance);
+const preferences = appearancePreferencePatch(saved, draft);
+if (Object.keys(preferences).length) {
+  const next = await request<EntitlementSnapshot["preferences"]>(
+    "/api/account/entitlements/preferences",
+    "PUT",
+    { expectedRevision: revision, preferences },
+    { accountId },
+  );
+  // Apply next.values and next.revision only if accountId is still current.
+}
+```
+
+The adapter emits changes only. Resetting a visible field sends `null`. Hidden settings are absent from the diff and recover when access returns. The adapter leaves the original `animationLevel`, ordered `dashboardLayout` and any unrepresented shape unchanged on unrelated saves. The server rejects the whole patch if a requested value is invalid or restricted. On a 409, reload before retrying. If a prior response was lost, compare the refreshed effective values with the draft first.
+
+Use one plan matrix, one allowance reservation per metered operation and one preference record. The Phase 3 draft's separate study-access policy and workspace-appearance store must be retired when adopting the shared endpoints. In the combined verification fixture, configure the student's permissions through the administrator catalog and assignment APIs. Verify both workspaces, stale accounts, disabled controls, expired access, restored values and an exhausted allowance before accepting the student wiring.

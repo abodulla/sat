@@ -11,7 +11,17 @@ import { paymobConfiguration } from "./billing/paymob";
 /** Provider adapters and existing account/consent rules are composed only on the server. */
 export const billing = createBillingService({
   store: storage,
-  configuration: () => paymobConfiguration(process.env),
+  configuration: () => {
+    const configuration = paymobConfiguration(process.env);
+    // Allow loopback provider fixtures to verify the legacy payment adapter.
+    const approved =
+      process.env.SAT_PREPAID_CHECKOUT_APPROVED === "1" ||
+      Boolean(configuration.config?.fixtureOrigin);
+    return {
+      ...configuration,
+      checkoutAvailable: approved && configuration.checkoutAvailable,
+    };
+  },
   async account(id) {
     const account = await storage.get<Account>("user:" + id);
     return account

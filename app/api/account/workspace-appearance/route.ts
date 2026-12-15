@@ -6,12 +6,14 @@ import {
   json,
   sameOrigin,
 } from "@/lib/http";
-import { readWorkspaceAppearance } from "@/lib/domain/workspace-appearance";
-import { resolvedAccountRole } from "@/lib/server/auth/accounts";
+import { entitlementFailure } from "@/lib/server/entitlements/http";
 import { loggedInAccount } from "@/lib/server/auth/sessions";
 import { ApplicationError } from "@/lib/server/errors";
-import { rateLimited, storage } from "@/lib/server/storage";
-import { saveWorkspaceAppearance } from "@/lib/server/workspace-appearance-store";
+import { rateLimited } from "@/lib/server/storage";
+import {
+  saveWorkspaceAppearance,
+  workspaceAppearance,
+} from "@/lib/server/workspace-appearance-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,7 +37,7 @@ export async function GET(request: NextRequest) {
     const account = await student(request);
     return account instanceof Response
       ? account
-      : json(readWorkspaceAppearance(account.workspaceAppearance));
+      : json(await workspaceAppearance(account));
   } catch {
     return fail("Your appearance settings are temporarily unavailable.", 503);
   }
@@ -57,15 +59,10 @@ export async function PUT(request: NextRequest) {
         "Too many appearance changes. Please try again shortly.",
         429,
       );
-    return json(
-      await saveWorkspaceAppearance(
-        storage,
-        account,
-        input,
-        resolvedAccountRole,
-      ),
-    );
+    return json(await saveWorkspaceAppearance(account, input));
   } catch (error) {
+    const denied = entitlementFailure(error);
+    if (denied) return denied;
     return error instanceof ApplicationError
       ? fail(error.message, error.status)
       : fail(

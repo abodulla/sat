@@ -1,3 +1,4 @@
+import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { requestAddress } from "@/lib/server/request-address";
 import { loggedInAccount } from "@/lib/cloud";
@@ -27,9 +28,12 @@ export async function POST(req: NextRequest) {
     const address = requestAddress(req);
     if (await isMockExamStartLimited(address, user.id))
       return fail("Mock exam start limit reached. Try again in an hour.", 429);
+    const full = formModuleIndex === undefined &&
+      (input.format === "sat-adaptive" || input.format === "sat-practice");
+    await requireFeature(user, full ? "exams.full" : "practice.sets", true);
     return json(await startMockExam(input.format === "sat-practice" || input.format === "adaptive-practice" || input.format === "sat-adaptive" ? input.format : "compact", user.id,form,formModuleIndex), 201);
   } catch (error) {
-    return fail(
+    return entitlementFailure(error) ?? fail(
       error instanceof Error ? error.message : "Mock exam is unavailable.",
       503,
     );

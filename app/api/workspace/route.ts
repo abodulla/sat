@@ -1,3 +1,4 @@
+import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
 import { getWorkspaceVersioned, saveWorkspaceVersioned } from "@/lib/server/workspaces";
@@ -35,12 +36,20 @@ export async function PUT(req: NextRequest) {
     if (typeof input.expectedRevision !== "string")
       return fail("Invalid workspace revision.", 400);
     const data = parseImport(input.data);
-    const revision = await saveWorkspaceVersioned(user.id, data, input.expectedRevision);
+    const revision = await saveWorkspaceVersioned(user.id, data, input.expectedRevision, async (current, next) => {
+      if (user.role !== "student") return;
+      // Keep unrelated saves available when a pass expires. Compare with the
+      // same record protected by the conditional write, never browser claims.
+      if (JSON.stringify(current.vocabulary ?? []) !== JSON.stringify(next.vocabulary ?? []))
+        await requireFeature(user, "study.vocabulary");
+    });
     await recordPlatformActivity("workspace-save").catch(() => {
       console.warn("Platform activity counter unavailable for workspace save.");
     });
     return json({ok:true,revision});
   } catch (error) {
+    const denied = entitlementFailure(error);
+    if (denied) return denied;
     return fail(error instanceof ApplicationError ? error.message :
       error instanceof TypeError ? error.message : "Cloud save temporarily unavailable.",
       error instanceof ApplicationError ? error.status :

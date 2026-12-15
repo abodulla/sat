@@ -55,6 +55,7 @@ export function InteractiveAgentLesson({
       body:JSON.stringify(payload),
     });
     const result:unknown=await response.json();
+    window.dispatchEvent(new Event("sat:study-usage"));
     if(!response.ok)
       throw Error((result as {error?:string}).error ||
         "The live AI teaching model is unavailable.");

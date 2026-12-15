@@ -201,6 +201,7 @@ export function StudyAgentPanel({
     } catch (e) {
       setError(errorMessage(e));
     } finally {
+      window.dispatchEvent(new Event("sat:study-usage"));
       setBusy(false);
     }
   }
@@ -296,7 +297,7 @@ export function StudyAgentPanel({
         {accessError && <div className="notice" role="alert">{accessError}{" "}
           <button type="button" className="btn ghost small" onClick={retryAccess}>Retry study access</button>
         </div>}
-        {access && <StudyFeatureAccess feature="agent" limit={access.features.agent} onOpenPlans={onOpenPlans} />}
+        {access && <StudyFeatureAccess feature="agent" usage={access.usage?.agent} limit={access.features.agent} onOpenPlans={onOpenPlans} />}
 
         {initialMistake && (
           <p className="study-agent-ready" role="status">
@@ -423,7 +424,7 @@ export function StudyAgentPanel({
 
         </>}
 
-        {access && <StudyFeatureAccess feature="coach" limit={access.features.coach} onOpenPlans={onOpenPlans} />}
+        {access && <StudyFeatureAccess feature="coach" usage={access.usage?.coach} limit={access.features.coach} onOpenPlans={onOpenPlans} />}
         {canCoach && !teachingCategory && (
           <button type="button" className="btn secondary"
             onClick={() => setTeachingCategory(reviewedMistakeCategory || "Algebra")}>
@@ -431,7 +432,7 @@ export function StudyAgentPanel({
           </button>
         )}
 
-        {teachingCategory && canCoach && accountId && (
+        {teachingCategory && modelReady && accountId && (
           <InteractiveAgentLesson key={teachingCategory} accountId={accountId}
             category={teachingCategory} onClose={()=>setTeachingCategory(null)}
             onComplete={()=>setFollowupRefresh(value=>value+1)}/>

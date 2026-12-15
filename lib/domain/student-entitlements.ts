@@ -1,3 +1,4 @@
+import type { EntitlementUsage } from "./entitlements.ts";
 export const studentFeatureNames = {
   tutor: "Live AI Tutor",
   agent: "AI Study Agent",
@@ -50,6 +51,7 @@ export function parseStudentEntitlements(value: unknown): StudentEntitlements {
 export type StudentPlanAccess = {
   planNames: string[];
   features: StudentEntitlements;
+  usage?: Partial<Record<StudentFeature, EntitlementUsage>>;
 };
 
 export function resolveStudentEntitlements(
@@ -60,7 +62,10 @@ export function resolveStudentEntitlements(
   for (const plan of plans) {
     if (!plan.entitlements) continue;
     for (const feature of studentFeatures)
-      features[feature] = Math.max(features[feature], plan.entitlements[feature]);
+      features[feature] = Math.max(
+        features[feature],
+        plan.entitlements[feature],
+      );
   }
   return { planNames: [...new Set(plans.map((plan) => plan.name))], features };
 }

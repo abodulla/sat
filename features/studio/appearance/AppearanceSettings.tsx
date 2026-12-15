@@ -93,6 +93,14 @@ export function AppearanceSettings({ settings, theme, experience }: Props) {
             <legend className="appearance-settings__legend">
               Customize your workspace
             </legend>
+            {Object.keys(controls).some(
+              (key) => !settings.allowed(key as keyof typeof controls),
+            ) && (
+              <p className="notice">
+                Some settings are unavailable on your current plan. Your saved
+                choices are preserved.
+              </p>
+            )}
             <div className="appearance-settings__controls">
               {(Object.keys(controls) as (keyof typeof controls)[]).map(
                 (key) => {
@@ -101,6 +109,7 @@ export function AppearanceSettings({ settings, theme, experience }: Props) {
                     <label key={key}>
                       {label}
                       <select
+                        disabled={!settings.allowed(key)}
                         value={draft[key]}
                         onChange={(event) => {
                           setNotice("");
@@ -134,6 +143,7 @@ export function AppearanceSettings({ settings, theme, experience }: Props) {
               <label>
                 Corner radius
                 <select
+                  disabled={!settings.allowed("radius")}
                   value={draft.radius ?? ""}
                   onChange={(event) => {
                     setNotice("");

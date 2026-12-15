@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import { CreditCard, Gift, RefreshCw, ShieldCheck } from "lucide-react";
+import { MyPlanPanel } from "./MyPlanPanel";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { ApiError, request } from "@/lib/client/api";
 import {
@@ -517,6 +518,7 @@ export function BillingWorkspace({
             : "View prepaid passes and your payment history."
         }
       />
+      <MyPlanPanel key={accountId} accountId={accountId} />
       <div className="section-head" style={{ marginBottom: 0 }}>
         <p className="muted">
           <ShieldCheck size={16} aria-hidden="true" /> One-time payments in Egyptian pounds (EGP) through Paymob

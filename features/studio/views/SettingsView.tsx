@@ -48,6 +48,7 @@ export function SettingsView(props: SettingsProps) {
     return (
       <RoleSettings
         accountRole={accountRole}
+        accountId={props.accountId}
         accountName={props.accountName}
         onLogout={props.logout}
         profileName={props.profileName}

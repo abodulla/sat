@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import { Plus, RefreshCw, Save } from "lucide-react";
+import { CommercialPlanAdmin } from "./CommercialPlanAdmin";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { studentFeatureNames, studentFeatures, type StudentFeature } from "@/lib/domain/student-entitlements";
 import { ApiError, request } from "@/lib/client/api";
@@ -69,7 +70,7 @@ const emptyDraft = (): Draft => ({
   active: false,
 });
 
-export function AdminBillingPanel() {
+export function AdminBillingPanel({ accountId }: { accountId: string }) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -248,6 +249,7 @@ export function AdminBillingPanel() {
         title="Billing & plans"
         description="Manage EGP learning passes and review payment records."
       />
+      <CommercialPlanAdmin key={accountId} accountId={accountId} />
       <div className="section-head" style={{ marginBottom: 0 }}>
         <p className="muted">Paymob · One-time passes · No automatic renewal</p>
         <button

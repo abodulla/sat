@@ -1,23 +1,39 @@
+import "server-only";
 import {
-  AtomicConflictError,
-  retryAtomicUpdate,
-} from "../domain/atomic-update.ts";
+  appearanceFromPreferences,
+  appearancePreferencePatch,
+} from "../domain/appearance-preferences";
 import {
+  defaultWorkspaceAppearance,
   parseWorkspaceAppearance,
-  readWorkspaceAppearance,
-  type WorkspaceAppearanceSnapshot,
-} from "../domain/workspace-appearance.ts";
-import type { AccountRole } from "../roles.ts";
-import type { Account } from "./auth/accounts.ts";
-import { ApplicationError } from "./errors.ts";
-import type { KeyValueStore } from "./storage/types.ts";
+} from "../domain/workspace-appearance";
+import type { EntitlementSnapshot } from "../domain/entitlements";
+import type { Account } from "./auth/accounts";
+import { entitlements, entitlementActor } from "./entitlements";
+import { conflict, invalid } from "./entitlements/policy";
+
+function toAppearance({
+  values,
+  revision,
+}: EntitlementSnapshot["preferences"]) {
+  return {
+    appearance: appearanceFromPreferences(values, defaultWorkspaceAppearance),
+    revision,
+  };
+}
+
+// Compatibility endpoint for existing student clients. Both API shapes use
+// the same filtered record, conditional write and entitlement policy.
+export async function workspaceAppearance(account: Account) {
+  return toAppearance(
+    (await entitlements.snapshot(entitlementActor(account))).preferences,
+  );
+}
 
 export async function saveWorkspaceAppearance(
-  store: Pick<KeyValueStore, "get" | "compareAndSet">,
-  actor: Pick<Account, "id" | "sessionVersion">,
+  account: Account,
   input: Record<string, unknown>,
-  resolveRole: (account: Account) => Promise<AccountRole>,
-): Promise<WorkspaceAppearanceSnapshot> {
+) {
   const { expectedRevision } = input;
   if (
     Object.keys(input).length !== 2 ||
@@ -25,60 +41,24 @@ export async function saveWorkspaceAppearance(
     !Number.isSafeInteger(expectedRevision) ||
     expectedRevision < 0
   )
-    throw new ApplicationError("Enter a valid appearance revision.");
-
-  let appearance;
+    return invalid("Enter a valid appearance revision.");
+  let draft;
   try {
-    appearance = parseWorkspaceAppearance(input.appearance);
+    draft = parseWorkspaceAppearance(input.appearance);
   } catch {
-    throw new ApplicationError("Choose valid workspace appearance settings.");
+    return invalid("Choose valid workspace appearance settings.");
   }
-  const key = "user:" + actor.id;
-  try {
-    return await retryAtomicUpdate<Account, WorkspaceAppearanceSnapshot>(
-      () => store.get<Account>(key),
-      async (current) => {
-        if (
-          !current ||
-          current.id !== actor.id ||
-          (current.sessionVersion ?? 0) !== (actor.sessionVersion ?? 0)
-        )
-          throw new ApplicationError(
-            "Your session changed. Sign in again before saving.",
-            401,
-          );
-        if ((await resolveRole(current)) !== "student")
-          throw new ApplicationError(
-            "Workspace appearance is available for students.",
-            403,
-          );
-
-        const latest = readWorkspaceAppearance(current.workspaceAppearance);
-        if (JSON.stringify(latest.appearance) === JSON.stringify(appearance))
-          return { result: latest };
-        if (latest.revision !== expectedRevision)
-          throw new ApplicationError(
-            "Your appearance settings changed in another tab. Load the saved settings before trying again.",
-            409,
-          );
-
-        const next = { appearance, revision: latest.revision + 1 };
-        return {
-          next: { ...current, workspaceAppearance: next },
-          result: next,
-        };
-      },
-      (previous, next) =>
-        previous === null
-          ? Promise.resolve(false)
-          : store.compareAndSet(key, previous, next),
+  const saved = await workspaceAppearance(account);
+  const preferences = appearancePreferencePatch(saved.appearance, draft);
+  if (!Object.keys(preferences).length) return saved;
+  if (expectedRevision !== saved.revision)
+    return conflict(
+      "Your appearance changed in another tab. Load the saved settings before trying again.",
     );
-  } catch (error) {
-    if (error instanceof AtomicConflictError)
-      throw new ApplicationError(
-        "Your account changed while saving. Load the saved settings and retry.",
-        409,
-      );
-    throw error;
-  }
+  return toAppearance(
+    await entitlements.savePreferences(entitlementActor(account), {
+      expectedRevision,
+      preferences,
+    }),
+  );
 }

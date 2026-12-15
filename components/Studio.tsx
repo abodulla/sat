@@ -8,6 +8,8 @@ import { WorkspaceTopbar } from "@/components/organisms/WorkspaceTopbar";
 import { WorkspacePageContent } from "@/components/templates/WorkspacePageContent";
 import { PublicLandingPage } from "@/components/templates/PublicLandingPage";
 import { DynamicWorkspaceSidebar, DynamicWorkspaceTopbar } from "@/features/dynamic/DynamicWorkspaceShell";
+import { MyPlanPanel } from "@/features/billing/MyPlanPanel";
+import { WorkspaceEligibility } from "@/features/studio/WorkspaceExperiencePicker";
 import { WorkspaceExperienceDialog } from "@/features/studio/WorkspaceExperienceDialog";
 import "@/features/dynamic/dynamic-active-exam.css";
 import "@/features/studio/appearance/appearance.css";
@@ -24,16 +26,21 @@ export default function Studio() {
   const [authPageOpen, setAuthPageOpen] = useState(false);
   const [experienceDialogOpen, setExperienceDialogOpen] = useState(false);
   const restoreExperienceFocus = useRef(false);
-  const controller = useStudioController(() => setAuthPageOpen(true));
+  const session = useStudioController(() => setAuthPageOpen(true));
   const { theme, toggleTheme } = useWorkspaceTheme();
-  const { mode, data, toastMessage, accountRole } = controller;
-  const { setAuthMode } = controller;
+  const { mode, data, toastMessage, accountRole } = session;
   const canSwitchExperience = mode === "cloud" && accountRole === "student";
+  const studentAppearance = useStudentAppearance(canSwitchExperience ? session.accountId : null);
+  const eligible = studentAppearance.access?.workspaces;
+  // Keep the stored choice for the conditional save and possible renewal.
+  const experience = !eligible || eligible[session.workspaceExperience] ? session.workspaceExperience
+    : eligible.ai ? "ai" as const : "dynamic" as const;
+  const controller = { ...session, workspaceExperience: experience };
+  const { setAuthMode } = controller;
   const dynamic = canSwitchExperience && controller.workspaceExperience === "dynamic";
   const Sidebar = dynamic ? DynamicWorkspaceSidebar : WorkspaceSidebar;
   const Topbar = dynamic ? DynamicWorkspaceTopbar : WorkspaceTopbar;
   const openExperienceDialog = () => setExperienceDialogOpen(true);
-  const studentAppearance = useStudentAppearance(canSwitchExperience ? controller.accountId : null);
   const sidebarPreference = studentAppearance.appearance.sidebar;
   const workspacePresentation = canSwitchExperience
     ? appearancePresentation(studentAppearance.appearance, theme) : undefined;
@@ -121,8 +128,25 @@ export default function Studio() {
     );
   }
 
+  if (canSwitchExperience && session.accountId && !eligible) {
+    if (!studentAppearance.error) return <PlatinumPageLoader message="Checking workspace access…" />;
+    return <main className="studio-entry"><div className="studio-entry__card">
+      <StudioError title="Workspace access unavailable" message={studentAppearance.error} onRetry={studentAppearance.load} retryLabel="Retry" />
+      <button className="btn secondary" onClick={() => void controller.logout()}>Sign out</button>
+    </div></main>;
+  }
+  if (canSwitchExperience && session.accountId && eligible && !eligible.ai && !eligible.dynamic && !(controller.page === "exams" && data.activeExam))
+    return <main className="content">
+      <h1>Workspace access</h1>
+      <p>Neither workspace is available on your current plan. Your study history is preserved.</p>
+      {data.activeExam && <button className="btn primary" onClick={() => controller.navigate("exams")}>Resume current exam</button>}
+      <MyPlanPanel accountId={session.accountId} />
+      <button className="btn secondary" onClick={() => void studentAppearance.load()}>Refresh access</button>
+      <button className="btn secondary" onClick={() => void controller.logout()}>Sign out</button>
+    </main>;
+
   return (
-    <>
+    <WorkspaceEligibility.Provider value={eligible ?? {ai:true, dynamic:true}}>
       {controller.logoutBusy && (
         <PlatinumPageLoader message="Signing out…" />
       )}
@@ -185,6 +209,6 @@ export default function Studio() {
         />
       )}
       {toastMessage && <Toast {...toastMessage} />}
-    </>
+    </WorkspaceEligibility.Provider>
   );
 }

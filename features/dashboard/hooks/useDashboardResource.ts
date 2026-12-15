@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import {ApiError} from "@/lib/client/api";
 export type DashboardResource<T>={
   data:T|null;error:string;loading:boolean;refresh:()=>void;
 };
@@ -39,6 +40,6 @@ export async function dashboardJson<T>(url:string,signal:AbortSignal,accountId?:
   }
   const result = await response.json().catch(() => null) as (T & { error?: string }) | null;
   if (!result) throw new Error("Dashboard data is unavailable.");
-  if(!response.ok)throw new Error(result.error??"Dashboard data is unavailable.");
+  if(!response.ok)throw new ApiError(result.error??"Dashboard data is unavailable.", response.status);
   return result;
 }

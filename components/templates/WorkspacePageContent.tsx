@@ -180,7 +180,7 @@ export function WorkspacePageContent({
       {accountRole === "admin" && page === "admin-integrations" && (
         <AdminOperationsPage screen="integrations" accountId={controller.accountId} />
       )}
-      {accountRole === "admin" && page === "admin-billing" && <AdminBillingPanel />}
+      {accountRole === "admin" && page === "admin-billing" && controller.accountId && <AdminBillingPanel accountId={controller.accountId} />}
       {page === "billing" && (accountRole === "student" || accountRole === "parent") && (
         mode === "cloud" ? <BillingWorkspace
           key={controller.accountId ?? accountRole}
@@ -421,6 +421,7 @@ export function WorkspacePageContent({
       )}
       {page === "vocabulary" && (
         <VocabularyPanel
+          accountId={accountId}
           data={data}
           onChange={controller.changeData}
           onToast={controller.showToast}

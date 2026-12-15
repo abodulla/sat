@@ -1,5 +1,8 @@
 import "server-only";
 import type { Data } from "../domain/types.ts";
+import type { FeatureId } from "../domain/entitlements";
+import { entitlements, entitlementActor } from "./entitlements";
+import type { Account } from "./auth/accounts";
 import { activeQuestions, questions } from "../questions";
 import { kvGet } from "./storage";
 import { proposeAgentPractice } from "../domain/agent-practice.ts";
@@ -245,8 +248,26 @@ export function studyAgentProvider(): ChatCompletionProvider | null {
   return null;
 }
 
-function toolsForUser(workspace: Data, userId: string): AgentToolExecutor {
+const TOOL_FEATURES = new Map<string, FeatureId>([
+  ["get_personalized_learning_path", "study.adaptive"],
+  ["inspect_study_plan", "study.adaptive"],
+  ["propose_study_plan", "study.adaptive"],
+  ["review_saved_mistakes", "mastery.recovery"],
+  ["inspect_reviewed_mistake", "mastery.recovery"],
+  ["get_mastery_recovery", "mastery.recovery"],
+  ["inspect_mistake_reflections", "mastery.recovery"],
+  ["list_practice_skills", "practice.sets"],
+  ["recommend_fresh_practice", "practice.sets"],
+]);
+const METERED_TOOLS = new Set(["get_personalized_learning_path", "propose_study_plan"]);
+
+function toolsForUser(workspace: Data, account: Account): AgentToolExecutor {
+  const actor = entitlementActor(account);
+  const userId = actor.id;
   return async (toolName, args) => {
+    const feature = TOOL_FEATURES.get(toolName);
+    if (feature)
+      await entitlements.require(actor, feature, { consume: METERED_TOOLS.has(toolName) });
     switch (toolName) {
       case "get_personalized_learning_path":
         return {
@@ -351,14 +372,19 @@ function toolsForUser(workspace: Data, userId: string): AgentToolExecutor {
   };
 }
 
-export async function executeStudyAgent(workspace: Data, input: AgentInput, userId: string) {
+export async function executeStudyAgent(workspace: Data, input: AgentInput, account: Account) {
   const provider = studyAgentProvider();
   if (!provider) throw Error("AI agent model is not connected.");
   const today = new Date().toISOString().slice(0,10);
+  const { features } = await entitlements.snapshot(entitlementActor(account));
+  const tools = TOOLS.filter(({ function: { name } }) => {
+    const feature = TOOL_FEATURES.get(name);
+    return !feature || features[feature].allowed;
+  });
   return runStudyAgent(
     input,
     AGENT_SYSTEM_INSTRUCTION + "\nToday (UTC): " + today,
-    createAgentModelCall(provider, TOOLS),
-    toolsForUser(workspace,userId),
+    createAgentModelCall(provider, tools),
+    toolsForUser(workspace, account),
   );
 }

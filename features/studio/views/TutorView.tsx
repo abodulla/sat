@@ -14,7 +14,7 @@ export function TutorView({
   return (
     <TutorPanel
       accountId={accountId}
-      accessNotice={access && <StudyFeatureAccess feature="tutor" limit={access.features.tutor} onOpenPlans={onOpenPlans} />}
+      accessNotice={access && <StudyFeatureAccess feature="tutor" usage={access.usage?.tutor} limit={access.features.tutor} onOpenPlans={onOpenPlans} />}
       data={data}
       initialQuestion={tutorQuestion}
       initialContext={tutorContext}

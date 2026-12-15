@@ -1,3 +1,4 @@
+import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import {
@@ -53,12 +54,15 @@ export async function POST(req: NextRequest) {
       return fail(error instanceof Error ? error.message : "Invalid agent request.", 400);
     }
     await access.consume();
+    await requireFeature(user, "ai.tutoring", true);
     // Re-read authoritative student data on every run, never accept a user ID,
     // progress summary, grades or notes supplied by the browser.
     const workspace = await getWorkspace(user.id);
-    const reply = await executeStudyAgent(workspace, input, user.id);
+    const reply = await executeStudyAgent(workspace, input, user);
     return json(reply);
   } catch (error) {
+    const denied = entitlementFailure(error);
+    if (denied) return denied;
     if (error instanceof ApplicationError) return fail(error.message, error.status);
     logServiceWarning("study-agent-request-failed");
     return fail(

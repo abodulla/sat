@@ -97,6 +97,7 @@ export function useTutorChat(
         );
       }
     } finally {
+      window.dispatchEvent(new Event("sat:study-usage"));
       sending.current = false;
       setBusy(false);
     }

@@ -1,3 +1,7 @@
+import {
+  entitlementFailure,
+  requireFeature,
+} from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { requestAddress } from "@/lib/server/request-address";
 import { createTutorReply } from "@/lib/server/tutor";
@@ -13,7 +17,13 @@ import {
   type TutorQuestion,
 } from "@/lib/server/tutor-guidance";
 import { questions } from "@/lib/questions";
-import { accountContextConflict, fail, json, body, sameOrigin } from "@/lib/http";
+import {
+  accountContextConflict,
+  fail,
+  json,
+  body,
+  sameOrigin,
+} from "@/lib/http";
 import {
   cloudEnabled,
   loggedInAccount,
@@ -84,12 +94,19 @@ export async function POST(req: NextRequest) {
         reason: "learner-account-required",
         message: guidedTutorReply(input, question),
       });
+    const feature = input.questionId ? "ai.explanations" : "ai.tutoring";
+    await requireFeature(learner, feature);
     if (tutorChatProvider(process.env)) {
       try {
-        const access = await authorizeStudyFeature(learner, "tutor");
+        const access = await authorizeStudyFeature(learner, "tutor", feature);
         await access.consume();
       } catch (error) {
-        if (!(error instanceof ApplicationError) || ![403, 429].includes(error.status)) throw error;
+        if (entitlementFailure(error)) throw error;
+        if (
+          !(error instanceof ApplicationError) ||
+          ![403, 429].includes(error.status)
+        )
+          throw error;
         return json({
           mode: "guided",
           reason: error.status === 403 ? "plan-required" : "plan-limit",
@@ -97,8 +114,11 @@ export async function POST(req: NextRequest) {
         });
       }
     }
+    await requireFeature(learner, feature, true);
     return json(await createTutorReply(input, question, savedReview));
-  } catch {
+  } catch (error) {
+    const denied = entitlementFailure(error);
+    if (denied) return denied;
     return fail(
       "Tutor is temporarily unavailable. Your study progress is safe.",
       503,

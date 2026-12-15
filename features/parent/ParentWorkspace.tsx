@@ -8,11 +8,14 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   CheckCircle2,
+  Download,
   GraduationCap,
   RefreshCcw,
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { request } from "@/lib/client/api";
+import { fileDownload } from "@/lib/client/download";
 import { useConsentLinks } from "@/features/connections/useConsentLinks";
 import type { ConsentLink } from "@/features/connections/types";
 import type { Page } from "@/features/studio/model";
@@ -53,6 +56,7 @@ export function ParentWorkspace({
   );
   const [email, setEmail] = useState("");
   const [selectedId, setSelectedId] = useState("");
+  const [exporting, setExporting] = useState(false);
   const connected = links.filter(
     (item) => item.status === "approved" && item.progress,
   );
@@ -63,6 +67,20 @@ export function ParentWorkspace({
   const child =
     connected.find((item) => item.id === selectedId) ?? connected[0] ?? null;
   const progress = child?.progress;
+  async function exportProgress(studentId: string) {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const report = await request<{ csv: string }>("/api/account/report", "POST", { studentId }, {
+        accountId: accountId ?? undefined,
+      });
+      fileDownload("sat-studio-shared-progress.csv", report.csv, "text/csv;charset=utf-8");
+    } catch (error) {
+      onToast(error instanceof Error ? error.message : "Could not export shared progress.", true);
+    } finally {
+      setExporting(false);
+    }
+  }
   async function invite(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (await mutate("request", { email })) setEmail("");
@@ -250,8 +268,11 @@ export function ParentWorkspace({
                 </div>
               </>
             )}
-            {progress && screen === "progress" && (
+            {child && progress && screen === "progress" && (
               <>
+                <button type="button" className="btn secondary small" disabled={exporting} onClick={() => void exportProgress(child.id)}>
+                  <Download size={16} /> {exporting ? "Preparing report…" : "Export progress report"}
+                </button>
                 <div className="family-stat-grid">
                   <div className="card">
                     <small>Latest recorded result</small>

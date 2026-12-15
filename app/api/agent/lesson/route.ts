@@ -1,3 +1,4 @@
+import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
@@ -38,15 +39,18 @@ export async function POST(req:NextRequest) {
   const conflict = accountContextConflict(req, user.id);
   if (conflict) return conflict;
   try {
-    const access = await authorizeStudyFeature(user, "coach");
-    if (!cloudEnabled || !studyAgentProvider())
-      return fail("Interactive AI teaching requires cloud storage and a connected AI model.", 503);
     const input=await body(req,2000);
     const action=input.action;
     if(action!=="start"&&action!=="answer")
       return fail("Invalid teaching action.",400);
-    await access.consume();
+    const access = await authorizeStudyFeature(user, "coach",
+      action === "answer" ? "ai.explanations" : "ai.tutoring");
+    if (!cloudEnabled || !studyAgentProvider())
+      return fail("Interactive AI teaching requires cloud storage and a connected AI model.", 503);
 
+    // The existing hourly request guard covers replay attempts. Commercial
+    // usage is reserved separately only after validating the requested step.
+    await access.consume();
     if(action==="start") {
       const category=validateCoachCategory(input.category);
       const workspace=await getWorkspace(user.id);
@@ -54,6 +58,7 @@ export async function POST(req:NextRequest) {
         recentPracticeExclusions(workspace,category));
       // Request the real model BEFORE any state changes so service failure
       // cannot create abandoned sessions that appear to have been taught.
+      await requireFeature(user, "ai.tutoring", true);
       const opening=await coachNarration({kind:"opening",category});
       await kvSet(key(user.id,prepared.session.id),prepared.session,
         COACH_SESSION_SECONDS);
@@ -81,6 +86,7 @@ export async function POST(req:NextRequest) {
     const {
       correct:_correct, explanation:_explanation, ...safeQuestion
     }=submittedQuestion;
+    await requireFeature(user, "ai.explanations", true);
     const tutorMessage=await coachNarration({
       kind:"feedback",category:saved.category,
       question:safeQuestion,feedback:result.feedback,
@@ -120,6 +126,8 @@ export async function POST(req:NextRequest) {
       note:"Coaching checks do not change SAT scores or verified mastery progress.",
     });
   }catch(e){
+    const denied = entitlementFailure(e);
+    if (denied) return denied;
     if (e instanceof ApplicationError) return fail(e.message, e.status);
     if(e instanceof Error &&
       /^(Choose an available|Invalid coaching|Invalid teaching|Not enough fresh|No original coaching|This coaching session|This question|Choose one of|No new original|Request too large)/.test(e.message))

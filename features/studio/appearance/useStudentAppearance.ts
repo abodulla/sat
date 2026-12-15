@@ -1,14 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, request } from "@/lib/client/api";
 import {
   defaultWorkspaceAppearance,
   type WorkspaceAppearance,
-  type WorkspaceAppearanceSnapshot,
 } from "@/lib/domain/workspace-appearance";
 
-const endpoint = "/api/account/workspace-appearance";
+import {
+  appearanceFeature,
+  appearanceFromPreferences,
+  appearancePreferencePatch,
+} from "@/lib/domain/appearance-preferences";
+import type { EntitlementSnapshot } from "@/lib/domain/entitlements";
+
+const endpoint = "/api/account/entitlements";
 const message = (error: unknown) =>
   error instanceof Error
     ? error.message
@@ -20,32 +26,55 @@ export function useStudentAppearance(accountId: string | null) {
   activeAccount.current = accountId;
   const [saved, setSaved] = useState<{
     accountId: string;
-    snapshot: WorkspaceAppearanceSnapshot;
+    access: EntitlementSnapshot;
   } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState(false);
-  const snapshot = saved?.accountId === accountId ? saved?.snapshot : undefined;
+  const access = saved?.accountId === accountId ? saved?.access : undefined;
+  const snapshot = useMemo(
+    () =>
+      access && {
+        revision: access.preferences.revision,
+        appearance: appearanceFromPreferences(
+          access.preferences.values,
+          defaultWorkspaceAppearance,
+        ),
+      },
+    [access?.preferences],
+  );
+  const sequence = useRef(0);
 
   const load = useCallback(async () => {
     if (!accountId) return;
+    const ticket = ++sequence.current;
     setError("");
     setBusy(true);
     try {
-      const snapshot = await request<WorkspaceAppearanceSnapshot>(
+      const next = await request<EntitlementSnapshot>(
         endpoint,
         "GET",
         undefined,
         { accountId, timeoutMs: 12000 },
       );
-      if (activeAccount.current === accountId) {
-        setSaved({ accountId, snapshot });
+      if (activeAccount.current === accountId && sequence.current === ticket) {
+        setSaved((previous) => {
+          if (
+            previous?.accountId === accountId &&
+            JSON.stringify(previous.access.preferences) ===
+              JSON.stringify(next.preferences)
+          )
+            next.preferences = previous.access.preferences;
+          return { accountId, access: next };
+        });
         setConflict(false);
       }
     } catch (error) {
-      if (activeAccount.current === accountId) setError(message(error));
+      if (activeAccount.current === accountId && sequence.current === ticket)
+        setError(message(error));
     } finally {
-      if (activeAccount.current === accountId) setBusy(false);
+      if (activeAccount.current === accountId && sequence.current === ticket)
+        setBusy(false);
     }
   }, [accountId]);
 
@@ -53,28 +82,60 @@ export function useStudentAppearance(accountId: string | null) {
     setError("");
     setConflict(false);
     setBusy(false);
-    if (!accountId) setSaved(null);
-    else void load();
+    setSaved(null);
+    if (accountId) void load();
+    return () => {
+      sequence.current++;
+    };
   }, [accountId, load]);
 
+  useEffect(() => {
+    if (!accountId || !access) return;
+    const refresh = () => {
+      if (!requestPending.current && !document.hidden) void load();
+    };
+    const expiry = Date.parse(access.activePlan?.endsAt ?? "") - Date.now();
+    const timer = setTimeout(
+      refresh,
+      expiry > 0 ? Math.min(expiry + 100, 60000) : 60000,
+    );
+    window.addEventListener("focus", refresh);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [accountId, access, load]);
+
   async function save(appearance: WorkspaceAppearance) {
-    if (!accountId || !snapshot || busy || conflict || requestPending.current)
+    if (
+      !accountId ||
+      !snapshot ||
+      !access ||
+      busy ||
+      conflict ||
+      requestPending.current
+    )
       return false;
+    const preferences = appearancePreferencePatch(
+      snapshot.appearance,
+      appearance,
+    );
+    if (!Object.keys(preferences).length) return true;
     requestPending.current = true;
     setError("");
     setBusy(true);
     try {
-      const next = await request<WorkspaceAppearanceSnapshot>(
-        endpoint,
+      const next = await request<EntitlementSnapshot["preferences"]>(
+        endpoint + "/preferences",
         "PUT",
         {
-          appearance,
+          preferences,
           expectedRevision: snapshot.revision,
         },
         { accountId, timeoutMs: 15000 },
       );
       if (activeAccount.current !== accountId) return false;
-      setSaved({ accountId, snapshot: next });
+      setSaved({ accountId, access: { ...access, preferences: next } });
       return true;
     } catch (error) {
       if (activeAccount.current === accountId) {
@@ -90,6 +151,9 @@ export function useStudentAppearance(accountId: string | null) {
 
   return {
     snapshot,
+    access,
+    allowed: (key: keyof WorkspaceAppearance) =>
+      Boolean(access?.features[appearanceFeature(key)].allowed),
     appearance: snapshot?.appearance ?? defaultWorkspaceAppearance,
     busy,
     conflict,

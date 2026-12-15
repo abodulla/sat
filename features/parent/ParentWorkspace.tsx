@@ -34,11 +34,13 @@ const TITLE: Record<ParentScreen, string> = {
   notifications: "Family Notifications",
 };
 export function ParentWorkspace({
+  accountId,
   screen,
   name,
   navigate,
   onToast,
 }: {
+  accountId: string | null;
   screen: ParentScreen;
   name: string;
   navigate: (page: Page) => void;
@@ -47,6 +49,7 @@ export function ParentWorkspace({
   const { links, loading, loadFailed, error, busy, refresh, mutate } = useConsentLinks(
     "parent",
     onToast,
+    accountId ?? undefined,
   );
   const [email, setEmail] = useState("");
   const [selectedId, setSelectedId] = useState("");

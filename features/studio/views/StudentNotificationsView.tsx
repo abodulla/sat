@@ -19,6 +19,7 @@ import type { RoomSummary, RoomDetail } from "@/features/classrooms/types";
 import { completedMistakes } from "@/lib/domain/completed-mistakes";
 
 type Props = {
+  accountId: string;
   data: Data;
   onNavigate: (page: Page) => void;
   openClassroom: (id: string, assignmentId?: string) => void;
@@ -39,6 +40,7 @@ type NotificationStateResponse = {
 };
 
 export function StudentNotificationsView({
+  accountId,
   data,
   onNavigate,
   openClassroom,
@@ -102,8 +104,8 @@ export function StudentNotificationsView({
 
       try {
         const [classroomResponse, notificationState] = await Promise.all([
-          dashboardJson<{ classrooms: RoomSummary[] }>("/api/classrooms", abort.signal),
-          dashboardJson<NotificationStateResponse>("/api/student/notifications", abort.signal),
+          dashboardJson<{ classrooms: RoomSummary[] }>("/api/classrooms", abort.signal, accountId),
+          dashboardJson<NotificationStateResponse>("/api/student/notifications", abort.signal, accountId),
         ]);
         if (!live) return;
         setReadIds(new Set(notificationState.readIds ?? []));
@@ -119,7 +121,7 @@ export function StudentNotificationsView({
             try {
               const response = await fetch(
                 `/api/classrooms/${encodeURIComponent(room.id)}/messages?preview=1`,
-                { cache: "no-store", signal: abort.signal },
+                { cache: "no-store", signal: abort.signal, headers: { "X-SAT-Account": accountId } },
               );
               const result = await response.json();
               if (!response.ok) return null;
@@ -156,6 +158,7 @@ export function StudentNotificationsView({
               const response = await dashboardJson<{ room: RoomDetail }>(
                 `/api/classrooms/${encodeURIComponent(room.id)}`,
                 abort.signal,
+                accountId,
               );
               return { room, detail: response.room };
             } catch {
@@ -218,7 +221,7 @@ export function StudentNotificationsView({
   // The controller supplies navigation callbacks as fresh functions on each
   // render. Reload only when the underlying workspace snapshot changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
+  }, [accountId, data]);
 
   const persistRead = async (ids: string[], action: "mark-read" | "mark-all-read") => {
     setSavingReadState(true);
@@ -230,6 +233,7 @@ export function StudentNotificationsView({
         headers: {
           "Content-Type": "application/json",
           "X-SAT-Request": "1",
+          "X-SAT-Account": accountId,
         },
         body: JSON.stringify(
           action === "mark-read"

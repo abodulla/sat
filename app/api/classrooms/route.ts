@@ -6,15 +6,17 @@ import {
   userClassrooms,
   previewClassroomJoin,
 } from "@/lib/classrooms";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import { canCreateClassroom, canJoinClassroom } from "@/lib/roles";
 import { ApplicationError } from "@/lib/server/errors";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to access classrooms.", 401);
+    const conflict = accountContextConflict(request, user.id);
+    if (conflict) return conflict;
     return json({ classrooms: await userClassrooms(user) });
   } catch {
     return fail("Classrooms are unavailable.", 503);
@@ -25,6 +27,8 @@ export async function POST(req: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to use classrooms.", 401);
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
     const input = await body(req);
     if (input.action === "create") {
       if (!canCreateClassroom(user.role))

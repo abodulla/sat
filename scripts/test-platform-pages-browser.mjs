@@ -896,8 +896,53 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       if (role === "instructor") {
         await openFromSearch("Lesson Materials");
         await main.locator(".classroom-files").waitFor();
+        const messageRequests = [];
+        const recordMessageRequest = request => {
+          if (new URL(request.url()).pathname.endsWith("/messages"))
+            messageRequests.push(request);
+        };
+        page.on("request", recordMessageRequest);
         await openFromSearch("Messages");
+        const session = await (await page.request.get("/api/auth/me")).json();
+        const classroom = main.getByLabel("Teaching classroom", { exact: true });
+        await classroom.selectOption({ label: "Integration SAT Classroom" });
         await main.getByRole("heading", { name: "Private student messages" }).waitFor();
+        const inbox = main.getByRole("navigation", { name: "Student conversations" });
+        const student = inbox.getByRole("button", { name: /^Test Student\b/ });
+        await student.waitFor();
+        const refresh = main.getByRole("button", { name: "Refresh inbox", exact: true });
+        const inboxResponse = page.waitForResponse(response => {
+          const url = new URL(response.url());
+          return url.pathname.endsWith("/messages") &&
+            response.request().method() === "GET" && !url.search;
+        });
+        await refresh.click();
+        const receivedInbox = await inboxResponse;
+        assert.equal(receivedInbox.status(), 200);
+        assert.equal(receivedInbox.request().headers()["x-sat-account"], session.user.id);
+        if ((await student.getAttribute("aria-pressed")) !== "true") await student.click();
+        await main.getByText("Welcome to our private SAT classroom conversation.", { exact: true }).waitFor();
+        const { conversations } = await receivedInbox.json();
+        const studentId = conversations.find(item => item.studentName === "Test Student")?.studentId;
+        assert.ok(studentId);
+        const openedThread = messageRequests.find(request =>
+          request.method() === "GET" && new URL(request.url()).searchParams.get("studentId") === studentId,
+        );
+        assert.ok(openedThread, "Expected the instructor to open the selected learner's thread");
+        assert.equal(openedThread.headers()["x-sat-account"], session.user.id);
+        assert.equal(openedThread.headers()["x-sat-request"], "1");
+        page.off("request", recordMessageRequest);
+        const reply = "Instructor browser reply for the isolated classroom";
+        await main.getByRole("textbox", { name: "Write a private message" }).fill(reply);
+        const sent = page.waitForResponse(response =>
+          new URL(response.url()).pathname.endsWith("/messages") &&
+          response.request().method() === "POST",
+        );
+        await main.getByRole("button", { name: "Send", exact: true }).click();
+        const sentReply = await sent;
+        assert.equal(sentReply.status(), 201);
+        assert.equal(sentReply.request().headers()["x-sat-account"], session.user.id);
+        await main.getByText(reply, { exact: true }).waitFor();
       }
       if (role === "parent") {
         await openFromSearch("connection requests");

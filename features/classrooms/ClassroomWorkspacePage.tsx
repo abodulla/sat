@@ -31,6 +31,7 @@ export type ClassroomScreen =
   | "my-assignments";
 type Role = "instructor" | "student";
 type Props = {
+  accountId: string;
   screen: ClassroomScreen;
   role: Role;
   openClassroom: (
@@ -109,6 +110,7 @@ function formatDate(value: string | null | undefined) {
     : "No due date";
 }
 export function ClassroomWorkspacePage({
+  accountId,
   screen,
   role,
   openClassroom,
@@ -146,6 +148,7 @@ export function ClassroomWorkspacePage({
     void dashboardJson<{ classrooms: RoomSummary[] }>(
       "/api/classrooms",
       controller.signal,
+      accountId,
     )
       .then((response) => {
         if (controller.signal.aborted) return;
@@ -170,7 +173,7 @@ export function ClassroomWorkspacePage({
         if (!controller.signal.aborted) setListLoading(false);
       });
     return () => controller.abort();
-  }, [owner, refreshVersion, onSelectRoom]);
+  }, [accountId, owner, refreshVersion, onSelectRoom]);
   useEffect(() => {
     if (!selectedId) {
       setRoom(null);
@@ -183,6 +186,7 @@ export function ClassroomWorkspacePage({
     void dashboardJson<{ room: RoomDetail }>(
       "/api/classrooms/" + encodeURIComponent(selectedId),
       controller.signal,
+      accountId,
     )
       .then((response) => {
         if (controller.signal.aborted) return;
@@ -204,13 +208,14 @@ export function ClassroomWorkspacePage({
         if (!controller.signal.aborted) setRoomLoading(false);
       });
     return () => controller.abort();
-  }, [owner, selectedId, refreshVersion]);
+  }, [accountId, owner, selectedId, refreshVersion]);
 
   const refreshRoom = async () => {
     if (!selectedId) throw Error("Choose a classroom first.");
     const response = await dashboardJson<{ room: RoomDetail }>(
       "/api/classrooms/" + encodeURIComponent(selectedId),
       new AbortController().signal,
+      accountId,
     );
     if (
       !response.room ||
@@ -679,6 +684,7 @@ export function ClassroomWorkspacePage({
             <>
               <ClassroomMessagesPanel
                 key={room.id}
+                accountId={accountId}
                 roomId={room.id}
                 approvedStudents={room.members}
                 onToast={onToast}

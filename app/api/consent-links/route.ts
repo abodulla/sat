@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { requestAddress } from "@/lib/server/request-address";
 import { loggedInAccount } from "@/lib/cloud";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import {
   listConsent,
   requestConsent,
@@ -29,6 +29,8 @@ export async function GET(req: NextRequest) {
   try {
     const account = await loggedInAccount();
     if (!account) return fail("Sign in required.", 401);
+    const conflict = accountContextConflict(req, account.id);
+    if (conflict) return conflict;
     return json(await listConsent(kind, account));
   } catch (error) {
     return errorReply(error);
@@ -39,6 +41,8 @@ export async function POST(req: NextRequest) {
   try {
     const account = await loggedInAccount();
     if (!account) return fail("Sign in required.", 401);
+    const conflict = accountContextConflict(req, account.id);
+    if (conflict) return conflict;
     const input = await body(req, 2048);
     const kind = selectedKind(input.kind);
     if (!kind) return fail("Choose a valid connection type.", 400);

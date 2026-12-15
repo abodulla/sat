@@ -8,6 +8,7 @@ import {
 export async function requestClassroomEnrollment(
   code: string,
   confirmDisclosure: (message: string) => boolean,
+  accountId?: string,
 ) {
   const { preview } = await request<{ preview: CenterJoinPreview }>(
     "/api/classrooms",
@@ -16,6 +17,7 @@ export async function requestClassroomEnrollment(
       action: "join-preview",
       code,
     },
+    { accountId },
   );
   if (
     preview.center &&
@@ -39,5 +41,6 @@ export async function requestClassroomEnrollment(
           }
         : {}),
     },
+    { accountId },
   );
 }

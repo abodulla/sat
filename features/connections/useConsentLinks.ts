@@ -5,7 +5,7 @@ import type { ConsentKind } from "@/lib/domain/consent-links";
 import type { ConsentLink, ConsentResponse } from "./types";
 
 type Toast = (message: string, error?: boolean) => void;
-export function useConsentLinks(kind: ConsentKind, onToast: Toast) {
+export function useConsentLinks(kind: ConsentKind, onToast: Toast, accountId?: string) {
   const [links, setLinks] = useState<ConsentLink[]>([]);
   const [view, setView] = useState<ConsentResponse["view"]>("outgoing");
   const [loading, setLoading] = useState(true);
@@ -32,7 +32,7 @@ export function useConsentLinks(kind: ConsentKind, onToast: Toast) {
     // Background permission checks must not unmount open forms and discard drafts.
     setLoading(loadedKind.current !== kind);
     setError("");
-    void request<ConsentResponse>("/api/consent-links?kind=" + kind, "GET", undefined, { timeoutMs: 15_000 })
+    void request<ConsentResponse>("/api/consent-links?kind=" + kind, "GET", undefined, { timeoutMs: 15_000, accountId })
       .then((result) => {
         if (mounted) {
           loadedKind.current = kind;
@@ -59,7 +59,7 @@ export function useConsentLinks(kind: ConsentKind, onToast: Toast) {
     return () => {
       mounted = false;
     };
-  }, [kind, version]);
+  }, [accountId, kind, version]);
   async function mutate(action: string, payload: Record<string, unknown>) {
     if (mutationPending.current) return false;
     mutationPending.current = true;
@@ -70,7 +70,7 @@ export function useConsentLinks(kind: ConsentKind, onToast: Toast) {
         message?: string;
         status?: string;
         emailSent?: boolean;
-      }>("/api/consent-links", "POST", { kind, action, ...payload });
+      }>("/api/consent-links", "POST", { kind, action, ...payload }, { accountId });
       onToast(
         reply.message ?? "Connection updated.",
         reply.emailSent === false,

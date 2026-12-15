@@ -11,15 +11,18 @@ import type { ConsentKind } from "@/lib/domain/consent-links";
 import { InstructorClassroomProposals } from "@/features/center/InstructorClassroomProposals";
 
 export function IncomingConnections({
+  accountId,
   kind,
   onToast,
 }: {
+  accountId: string;
   kind: ConsentKind;
   onToast: (message: string, error?: boolean) => void;
 }) {
   const { links, loading, error, busy, refresh, mutate } = useConsentLinks(
     kind,
     onToast,
+    accountId,
   );
   const parent = kind === "parent";
   const [assignmentChoices, setAssignmentChoices] = useState<

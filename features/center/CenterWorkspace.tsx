@@ -51,11 +51,13 @@ function day(value: string) {
 }
 /** Summary sharing and explicitly approved institutional management have separate scopes. */
 export function CenterWorkspace({
+  accountId,
   screen,
   name,
   navigate,
   onToast,
 }: {
+  accountId: string | null;
   screen: CenterScreen;
   name: string;
   navigate: (page: Page) => void;
@@ -64,6 +66,7 @@ export function CenterWorkspace({
   const { links, loading, loadFailed, error, busy, refresh, mutate } = useConsentLinks(
     "center",
     onToast,
+    accountId ?? undefined,
   );
   const [email, setEmail] = useState("");
   const [filter, setFilter] = useState("");
@@ -566,7 +569,7 @@ export function CenterWorkspace({
             </>
           )}
           {screen === "calendar" && (
-            <CenterSchedule rooms={classrooms} onToast={onToast} />
+            <CenterSchedule accountId={accountId} rooms={classrooms} onToast={onToast} />
           )}
           {screen === "students" && (
             <>
@@ -646,7 +649,7 @@ export function CenterWorkspace({
             </>
           )}
           {screen === "reports" && (
-            <CenterReports links={links} onToast={onToast} />
+            <CenterReports accountId={accountId} links={links} onToast={onToast} />
           )}
           {screen === "notifications" && (
             <>

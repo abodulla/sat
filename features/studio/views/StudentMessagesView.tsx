@@ -8,6 +8,7 @@ import type { ClassroomDirectMessage } from "@/lib/domain/classroom-messages";
 import type { Page } from "@/features/studio/model";
 
 type Props = {
+  accountId: string;
   openClassroom: (id: string, assignmentId?: string) => void;
   onNavigate: (page: Page) => void;
   onToast: (msg: string, error?: boolean) => void;
@@ -33,6 +34,7 @@ const emptyThread = (): ThreadView => ({
 });
 
 export function StudentMessagesView({
+  accountId,
   openClassroom,
   onNavigate,
   onToast,
@@ -60,6 +62,7 @@ export function StudentMessagesView({
       const result = await dashboardJson<{ classrooms: RoomSummary[] }>(
         "/api/classrooms",
         controller.signal,
+        accountId,
       );
       const rooms = (result.classrooms ?? []).filter(
         (room) => room.role === "student" && room.status === "approved",
@@ -69,7 +72,7 @@ export function StudentMessagesView({
           try {
             const response = await fetch(
               `/api/classrooms/${encodeURIComponent(room.id)}/messages?preview=1`,
-              { cache: "no-store", signal: controller.signal },
+              { cache: "no-store", signal: controller.signal, headers: { "X-SAT-Account": accountId } },
             );
             const data = await response.json();
             if (!response.ok)
@@ -117,7 +120,7 @@ export function StudentMessagesView({
     } finally {
       if (mounted.current && !controller.signal.aborted) setLoading(false);
     }
-  }, []);
+  }, [accountId]);
 
   useEffect(() => {
     mounted.current = true;
@@ -151,7 +154,7 @@ export function StudentMessagesView({
       try {
         const response = await fetch(
           `/api/classrooms/${encodeURIComponent(roomId)}/messages`,
-          { cache: "no-store", signal: controller.signal },
+          { cache: "no-store", signal: controller.signal, headers: { "X-SAT-Request": "1", "X-SAT-Account": accountId } },
         );
         const data = await response.json();
         if (!response.ok)
@@ -218,7 +221,7 @@ export function StudentMessagesView({
       window.clearInterval(poll);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [selectedRoomId, threadRefresh]);
+  }, [accountId, selectedRoomId, threadRefresh]);
 
   const thread = threads[selectedRoomId];
   const messages = thread?.messages ?? [];
@@ -244,7 +247,7 @@ export function StudentMessagesView({
         `/api/classrooms/${encodeURIComponent(roomId)}/messages`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-SAT-Request": "1" },
+          headers: { "Content-Type": "application/json", "X-SAT-Request": "1", "X-SAT-Account": accountId },
           body: JSON.stringify({ body }),
           signal: controller.signal,
         },

@@ -65,6 +65,7 @@ export function WorkspacePageContent({
     page,
     navigate,
     accountRole,
+    accountId,
     saving,
     cloudSaveError,
     retryCloudSave,
@@ -121,6 +122,7 @@ export function WorkspacePageContent({
           />
         ) : accountRole === "parent" ? (
           <ParentWorkspace
+          accountId={accountId}
             screen="overview"
             name={controller.accountName}
             navigate={navigate}
@@ -128,6 +130,7 @@ export function WorkspacePageContent({
           />
         ) : accountRole === "center" ? (
           <CenterWorkspace
+          accountId={accountId}
             screen="overview"
             name={controller.accountName}
             navigate={navigate}
@@ -187,19 +190,20 @@ export function WorkspacePageContent({
       {accountRole === "instructor" && page === "instructor-question-bank" && (
         <TeacherQuestionBankPage {...bankSelection} onToast={controller.showToast} onAssign={() => navigate("instructor-assignments")} />
       )}
-      {accountRole === "instructor" && teachingScreen && (
-        <ClassroomWorkspacePage key={teachingScreen} screen={teachingScreen} role="instructor"
+      {accountRole === "instructor" && accountId && teachingScreen && (
+        <ClassroomWorkspacePage key={accountId + ":" + teachingScreen} screen={teachingScreen} role="instructor" accountId={accountId}
           selectedId={selectedId} onSelectRoom={onSelectRoom}
           openClassroom={controller.openClassroom} onToast={controller.showToast}
           onOpenClassroomList={() => navigate("classrooms")}/>
       )}
-      {accountRole === "instructor" && page === "instructor-centers" && (
-        <IncomingConnections kind="center" onToast={controller.showToast} />
+      {accountRole === "instructor" && accountId && page === "instructor-centers" && (
+        <IncomingConnections accountId={accountId} kind="center" onToast={controller.showToast} />
       )}
 
       {/* PARENT WORKSPACE */}
       {accountRole === "parent" && page === "parent-children" && (
         <ParentWorkspace
+          accountId={accountId}
           screen="children"
           name={controller.accountName}
           navigate={navigate}
@@ -208,6 +212,7 @@ export function WorkspacePageContent({
       )}
       {accountRole === "parent" && page === "parent-progress" && (
         <ParentWorkspace
+          accountId={accountId}
           screen="progress"
           name={controller.accountName}
           navigate={navigate}
@@ -216,6 +221,7 @@ export function WorkspacePageContent({
       )}
       {accountRole === "parent" && page === "parent-calendar" && (
         <ParentWorkspace
+          accountId={accountId}
           screen="calendar"
           name={controller.accountName}
           navigate={navigate}
@@ -224,6 +230,7 @@ export function WorkspacePageContent({
       )}
       {accountRole === "parent" && page === "parent-assignments" && (
         <ParentWorkspace
+          accountId={accountId}
           screen="assignments"
           name={controller.accountName}
           navigate={navigate}
@@ -232,6 +239,7 @@ export function WorkspacePageContent({
       )}
       {accountRole === "parent" && page === "parent-notifications" && (
         <ParentWorkspace
+          accountId={accountId}
           screen="notifications"
           name={controller.accountName}
           navigate={navigate}
@@ -242,6 +250,7 @@ export function WorkspacePageContent({
       {/* LEARNING CENTER WORKSPACE */}
       {accountRole === "center" && page === "center-instructors" && (
         <CenterWorkspace
+          accountId={accountId}
           screen="instructors"
           name={controller.accountName}
           navigate={navigate}
@@ -250,6 +259,7 @@ export function WorkspacePageContent({
       )}
       {accountRole === "center" && page === "center-students" && (
         <CenterWorkspace
+          accountId={accountId}
           screen="students"
           name={controller.accountName}
           navigate={navigate}
@@ -258,6 +268,7 @@ export function WorkspacePageContent({
       )}
       {accountRole === "center" && page === "center-classrooms" && (
         <CenterWorkspace
+          accountId={accountId}
           screen="classrooms"
           name={controller.accountName}
           navigate={navigate}
@@ -266,6 +277,7 @@ export function WorkspacePageContent({
       )}
       {accountRole === "center" && page === "center-performance" && (
         <CenterWorkspace
+          accountId={accountId}
           screen="performance"
           name={controller.accountName}
           navigate={navigate}
@@ -274,6 +286,7 @@ export function WorkspacePageContent({
       )}
       {accountRole === "center" && page === "center-calendar" && (
         <CenterWorkspace
+          accountId={accountId}
           screen="calendar"
           name={controller.accountName}
           navigate={navigate}
@@ -282,6 +295,7 @@ export function WorkspacePageContent({
       )}
       {accountRole === "center" && page === "center-reports" && (
         <CenterWorkspace
+          accountId={accountId}
           screen="reports"
           name={controller.accountName}
           navigate={navigate}
@@ -290,6 +304,7 @@ export function WorkspacePageContent({
       )}
       {accountRole === "center" && page === "center-notifications" && (
         <CenterWorkspace
+          accountId={accountId}
           screen="notifications"
           name={controller.accountName}
           navigate={navigate}
@@ -310,29 +325,35 @@ export function WorkspacePageContent({
           <section className="card analytics-card"><h3>Sign in to view your assignments</h3><p className="muted">Classroom work is available to approved students.</p><button type="button" className="btn primary" onClick={onSignIn}>Sign in</button></section>
         </div>
       )}
-      {page === "student-teachers" && accountRole === "student" && (
+      {page === "student-teachers" && accountRole === "student" && accountId && (
         <StudentTeachersView
+          key={accountId}
+          accountId={accountId}
           openClassroom={controller.openClassroom}
           onNavigate={navigate}
           onToast={controller.showToast}
         />
       )}
-      {page === "student-messages" && accountRole === "student" && (
+      {page === "student-messages" && accountRole === "student" && accountId && (
         <StudentMessagesView
+          key={accountId}
+          accountId={accountId}
           openClassroom={controller.openClassroom}
           onNavigate={navigate}
           onToast={controller.showToast}
         />
       )}
-      {page === "student-notifications" && accountRole === "student" && (
+      {page === "student-notifications" && accountRole === "student" && accountId && (
         <StudentNotificationsView
+          key={accountId}
+          accountId={accountId}
           data={data}
           onNavigate={navigate}
           openClassroom={controller.openClassroom}
         />
       )}
-      {page === "student-parent-access" && accountRole === "student" && (
-        <IncomingConnections kind="parent" onToast={controller.showToast} />
+      {page === "student-parent-access" && accountRole === "student" && accountId && (
+        <IncomingConnections accountId={accountId} kind="parent" onToast={controller.showToast} />
       )}
       {page === "question-bank" && (
         <QuestionBankView
@@ -349,7 +370,7 @@ export function WorkspacePageContent({
       {page === "history" && <HistoryView {...viewProps} />}
       {page === "plan" && <PlanView {...viewProps} />}
       {page === "practice" && <PracticeView {...viewProps} />}
-      {page === "classrooms" && <ClassroomsView key={controller.classroomsVisit} {...viewProps} {...bankSelection} onSelectRoom={onSelectRoom} onSignIn={onSignIn} />}
+      {page === "classrooms" && <ClassroomsView key={(accountId ?? "visitor") + ":" + controller.classroomsVisit} {...viewProps} {...bankSelection} onSelectRoom={onSelectRoom} onSignIn={onSignIn} />}
       {page === "mistakes" && <MistakesView {...viewProps} />}
       {page === "insights" && <InsightsView {...viewProps} />}
       {page === "daily" && <DailyView {...viewProps} />}

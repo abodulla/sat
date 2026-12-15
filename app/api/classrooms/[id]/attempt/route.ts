@@ -2,7 +2,7 @@ import { ApplicationError } from "@/lib/server/errors";
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
 import { getRoomForUser, startAttempt, saveAttemptResponse, submitAttempt } from "@/lib/classrooms";
-import { fail, json, body, sameOrigin } from "@/lib/http";
+import { accountContextConflict, fail, json, body, sameOrigin } from "@/lib/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function POST(
@@ -13,6 +13,8 @@ export async function POST(
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to continue.", 401);
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
     const { id } = await params;
     const { room, role } = await getRoomForUser(id, user);
     if (user.role !== "student" || role !== "student")

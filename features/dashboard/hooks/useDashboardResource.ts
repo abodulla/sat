@@ -21,7 +21,7 @@ export function useDashboardResource<T>(
   },[loader,version]);
   return {data,error,loading,refresh:()=>setVersion(n=>n+1)};
 }
-export async function dashboardJson<T>(url:string,signal:AbortSignal):Promise<T>{
+export async function dashboardJson<T>(url:string,signal:AbortSignal,accountId?:string|null):Promise<T>{
   const deadline = AbortSignal.timeout(15_000);
   let response: Response;
   try {
@@ -29,6 +29,7 @@ export async function dashboardJson<T>(url:string,signal:AbortSignal):Promise<T>
       cache: "no-store",
       signal: AbortSignal.any([signal, deadline]),
       credentials: "same-origin",
+      headers: accountId ? { "X-SAT-Account": accountId } : undefined,
     });
   } catch (error) {
     if (signal.aborted) throw error;

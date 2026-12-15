@@ -287,7 +287,12 @@ const app = spawn(
   {
     cwd: new URL("..", import.meta.url),
     env: {
-      ...process.env,
+      // The fixture server inherits only the system settings it needs.
+      PATH: process.env.PATH ?? "/usr/bin:/bin",
+      ...(process.env.HOME ? { HOME: process.env.HOME } : {}),
+      ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+      LANG: "C.UTF-8",
+      TZ: "UTC",
       NEXT_TELEMETRY_DISABLED: "1",
       OPENAI_API_KEY: "",
       SAT_AGENT_TEST_MODE: "isolated-http-fixture",
@@ -330,7 +335,7 @@ const cookieJars = new Map();
 async function request(
   path,
   { method = "GET", body, user = "guest", status = 200, ip,
-    requestOrigin = base, skipWorkspaceRevision = false, expectedAccountId } = {},
+    requestOrigin = base, skipWorkspaceRevision = false, expectedAccountId, verifyRequest = true } = {},
 ) {
   // Existing fixtures previously used unversioned workspace writes. Mirror
   // the current production browser adapter by reading a fresh revision first,
@@ -346,7 +351,7 @@ async function request(
     method,
     headers: {
       "content-type": "application/json",
-      "x-sat-request": "1",
+      ...(verifyRequest ? { "x-sat-request": "1" } : {}),
       origin: requestOrigin,
       cookie: cookieJars.get(user) ?? "",
       ...(ip ? { "x-real-ip": ip } : {}),
@@ -354,9 +359,17 @@ async function request(
     },
     ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
   });
-  for (const cookie of response.headers.getSetCookie())
-    if (cookie.startsWith("sat_session_next="))
-      cookieJars.set(user, cookie.split(";")[0]);
+  for (const cookie of response.headers.getSetCookie()) {
+    if (!cookie.startsWith("sat_session_next=")) continue;
+    if (path === "/api/auth/login" && response.ok) {
+      assert.ok(/; HttpOnly(?:;|$)/i.test(cookie), "Session cookie must be HttpOnly.");
+      assert.ok(/; Secure(?:;|$)/i.test(cookie), "Production session cookie must be Secure.");
+      assert.ok(/; SameSite=Lax(?:;|$)/i.test(cookie), "Session cookie must use SameSite=Lax.");
+      assert.ok(/; Path=\/(?:;|$)/i.test(cookie), "Session cookie must cover SAT Studio.");
+      assert.ok(/; Max-Age=604800(?:;|$)/i.test(cookie), "Session cookie must expire in seven days.");
+    }
+    cookieJars.set(user, cookie.split(";")[0]);
+  }
   const result = await response.json();
   const expectedStatuses = Array.isArray(status) ? status : [status];
   assert.ok(expectedStatuses.includes(response.status),
@@ -577,7 +590,25 @@ try {
     method: "POST", user: "pending-email", status: 200, ip: recoveryIp,
     body: { email: pendingEmail, password: recoveredPassword },
   });
-  console.log("PASS: expired and invalid reset links, retry after a failed password write, concurrent recovery and session invalidation.");
+  const sessionFixture = { method: "POST", ip: recoveryIp, body: { email: pendingEmail, password: recoveredPassword } };
+  function fixtureSessionKey(user) {
+    const token = cookieJars.get(user)?.split("=")[1];
+    assert.ok(token, "The isolated fixture must have a session cookie.");
+    return storagePrefix + "session:" + createHash("sha256").update(token).digest("hex");
+  }
+  await request("/api/auth/login", { ...sessionFixture, user: "expiry-fixture" });
+  const expiringSession = fixtureSessionKey("expiry-fixture");
+  assert.ok(expirations.get(expiringSession) > Date.now(), "Stored sessions need a TTL.");
+  expirations.set(expiringSession, Date.now() - 1);
+  await request("/api/workspace", { user: "expiry-fixture", status: 401 });
+  await request("/api/auth/login", { ...sessionFixture, user: "logout-fixture" });
+  const loggedOutSession = fixtureSessionKey("logout-fixture");
+  const oldCookie = cookieJars.get("logout-fixture");
+  await request("/api/auth/logout", { method: "POST", user: "logout-fixture", expectedAccountId: verifiedPending.user.id });
+  assert.ok(!values.has(loggedOutSession), "Logout must remove the stored session.");
+  cookieJars.set("expired-logout-fixture", oldCookie);
+  await request("/api/workspace", { user: "expired-logout-fixture", status: 401 });
+  console.log("PASS: production cookie flags, expired sessions, logout, one-time reset, interrupted writes, and previous-session invalidation.");
   const student = await registerAccount("student",{
     name:"Test Student",email:"student@example.test",
     password:"student-test-password",role:"student",preferredExam:"sat",
@@ -608,6 +639,13 @@ try {
     method: "PUT",
     status: 403,
     requestOrigin: "https://other.example.test",
+    body: switchExperience,
+  });
+  await request(workspaceExperiencePath, {
+    ...studentContext,
+    method: "PUT",
+    status: 403,
+    requestOrigin: base.replace("http:", "https:"),
     body: switchExperience,
   });
   assert.deepEqual(await request(workspaceExperiencePath, studentContext), { workspaceExperience: "ai" });
@@ -650,8 +688,20 @@ try {
     method: "PUT", user: "pending-email", status: 428,
     body: { data: secondAccountWorkspace.data, expectedRevision: secondAccountWorkspace.revision.split(".")[1] },
   });
-  for (const path of ["/api/workspace", "/api/account/profile", "/api/workspace/backups", "/api/exams/history"])
+  for (const path of ["/api/workspace", "/api/account/profile", "/api/workspace/backups",
+    "/api/exams/history", "/api/classrooms", "/api/student/notifications", "/api/consent-links?kind=parent"])
     await request(path, otherAccount);
+  await request("/api/workspace/backups", { ...otherAccount, method: "POST", body: {} });
+  await request("/api/classrooms", {
+    ...otherAccount, method: "POST", body: { action: "join-preview", code: "TESTCODE12" },
+  });
+  await request("/api/consent-links", {
+    ...otherAccount, method: "POST", body: { action: "request", kind: "parent" },
+  });
+  await request("/api/student/notifications", {
+    ...otherAccount, method: "PUT", body: { action: "mark-read", id: "active-exam-fixture" },
+  });
+  assert.deepEqual((await request("/api/student/notifications", { user: "pending-email" })).readIds, []);
   await request("/api/account/profile", {
     ...otherAccount, method: "PUT", body: { name: "Wrong account", expectedName: "Pending Verification" },
   });
@@ -1979,7 +2029,16 @@ try {
     "A student must see an unread instructor message in the preview.");
   assert.equal((await request(messagesUrl+"?preview=1",{user:"student"})).unreadCount,1,
     "Previewing must not silently mark a message as read.");
-  const studentThread=await request(messagesUrl,{user:"student"});
+  const passiveThread = await request(messagesUrl, { user: "student", verifyRequest: false });
+  assert.equal(passiveThread.unreadCount, 1, "A passive thread read leaves unread state unchanged.");
+  const staleStudentContext = { user: "student", expectedAccountId: verifiedPending.user.id, status: 409 };
+  await request(messagesUrl, staleStudentContext);
+  await request(messagesUrl, { ...staleStudentContext, method: "POST", body: { body: "Stale message draft." } });
+  await request(`/api/classrooms/${room.id}/attempt`, {
+    ...staleStudentContext, method: "POST", body: { action: "start" },
+  });
+  assert.equal((await request(messagesUrl+"?preview=1", { user: "student" })).unreadCount, 1);
+  const studentThread=await request(messagesUrl,studentContext);
   assert.equal(studentThread.thread.messages.length,1);
   assert.equal(studentThread.unreadCount,0,
     "Opening a conversation marks incoming messages as read.");

@@ -75,6 +75,7 @@ function RoomSection({
 export function ClassroomDetail(props: Props) {
   const {
     room,
+    accountId,
     onToast,
     refreshRoom,
     setRoom,
@@ -354,12 +355,13 @@ export function ClassroomDetail(props: Props) {
         />
       </RoomSection>
       <RoomSection id="messages" active={active}>
-        <ClassroomMessagesPanel
+        {accountId && <ClassroomMessagesPanel
+          accountId={accountId}
           roomId={room.id}
           approvedStudents={room.members}
           onToast={onToast}
           active={active === "messages"}
-        />
+        />}
       </RoomSection>
     </div>
   );

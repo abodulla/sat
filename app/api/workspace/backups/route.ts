@@ -51,6 +51,8 @@ export async function POST(req: NextRequest) {
   try {
     const user=await loggedInAccount();
     if(!user)return fail("Sign in to restore your private backup.",401);
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
     if(user.role==="admin")
       return fail("Student or instructor workspace required.",403);
     const input=await body(req,2048);

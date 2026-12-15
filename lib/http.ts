@@ -12,15 +12,18 @@ export function json(data: unknown, status = 200) {
   });
 }
 export function sameOrigin(req: NextRequest) {
+  if (req.headers.get("x-sat-request") !== "1") return false;
   const origin = req.headers.get("origin");
-  if (origin) {
-    try {
-      if (new URL(origin).host !== req.headers.get("host")) return false;
-    } catch {
-      return false;
-    }
+  if (origin === null) return true;
+  const host = req.headers.get("host");
+  if (!host) return false;
+  try {
+    // Next can replace the request URL's hostname with its listening
+    // hostname. Use the HTTP authority and Next's request protocol.
+    return origin === new URL(req.nextUrl.protocol + "//" + host).origin;
+  } catch {
+    return false;
   }
-  return req.headers.get("x-sat-request") === "1";
 }
 /** A stale tab can share a new session cookie with the tab that signed in. */
 export function accountContextConflict(req: Request, accountId: string) {

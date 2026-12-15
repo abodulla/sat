@@ -587,6 +587,7 @@ export function useWorkspace({
       restoreAttempted=true;
       const result=await req<{data:Data;revision:string;restoredDate:string}>(
         "/api/workspace/backups","POST",{date,expectedRevision,expectedBackupRevision},
+        { accountId: cloudAccountId.current ?? undefined },
       );
       if(!result.revision || !result.data)
         throw Error("The server did not confirm the restored workspace.");

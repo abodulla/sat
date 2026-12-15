@@ -12,9 +12,11 @@ import {
 import type { ConsentResponse } from "@/features/connections/types";
 
 export function CenterSchedule({
+  accountId,
   rooms,
   onToast,
 }: {
+  accountId: string | null;
   rooms: CenterRoomSummary[];
   onToast: (message: string, error?: boolean) => void;
 }) {
@@ -39,6 +41,9 @@ export function CenterSchedule({
     try {
       const current = await request<ConsentResponse>(
         "/api/consent-links?kind=center",
+        "GET",
+        undefined,
+        { accountId: accountId ?? undefined },
       );
       const currentRooms = current.links
         .filter((link) => link.status === "approved")

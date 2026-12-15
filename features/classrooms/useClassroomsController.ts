@@ -1,7 +1,7 @@
 "use client";
 import type { AssignmentKind, Difficulty } from "@/lib/academy";
 import { confirmedClassroomAnswerSave } from "@/lib/domain/classroom-answer-drafts";
-import { request as api } from "@/lib/client/api";
+import { request } from "@/lib/client/api";
 import { requestClassroomEnrollment } from "@/lib/client/classroom-join";
 import {
   classroomSubmissionWindowClosed, classroomSubmitRetryDelay,
@@ -9,7 +9,7 @@ import {
 import type { Data, ReviewItem } from "@/lib/core";
 import type { AccountRole } from "@/lib/roles";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   ClassroomSection,
   ActivitySummary,
@@ -32,6 +32,7 @@ export type ClassroomsProps = BankSelection & {
   mode: string;
   classroomFocus?:{roomId:string;assignmentId?:string;section?:ClassroomSection;version:number}|null;
   accountRole: AccountRole | null;
+  accountId: string | null;
   data: Data;
   onRecord: (record: {
     review: ReviewItem[];
@@ -45,10 +46,13 @@ export type ClassroomsProps = BankSelection & {
 export function useClassroomsController({
   mode,
   accountRole,
+  accountId,
   bankQuestionIds, setBankQuestionIds, onSelectRoom,
   onRecord,
   onToast,
 }: ClassroomsProps) {
+  const api = useCallback(<T,>(url: string, method?: string, payload?: unknown) =>
+    request<T>(url, method, payload, { accountId: accountId ?? undefined }), [accountId]);
   const [rooms, setRooms] = useState<RoomSummary[]>([]),
     [room, setRoom] = useState<RoomDetail | null>(null),
     [busy, setBusy] = useState(false),
@@ -119,7 +123,7 @@ export function useClassroomsController({
     return () => {
       active = false;
     };
-  }, [mode, accountRole]);
+  }, [mode, accountRole, api]);
   useEffect(() => {
     if (!activity) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -247,7 +251,7 @@ export function useClassroomsController({
     }
     setBusy(true);
     try {
-      const res = await requestClassroomEnrollment(joinCode, (message) => window.confirm(message));
+      const res = await requestClassroomEnrollment(joinCode, (message) => window.confirm(message), accountId ?? undefined);
       if (!res) return;
       setCode("");
       await syncList();

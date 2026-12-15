@@ -10,9 +10,11 @@ import type {
 } from "@/features/connections/types";
 
 export function CenterReports({
+  accountId,
   links,
   onToast,
 }: {
+  accountId: string | null;
   links: ConsentLink[];
   onToast: (message: string, error?: boolean) => void;
 }) {
@@ -27,6 +29,9 @@ export function CenterReports({
       // Revalidate permission immediately before exporting, not from a stale UI snapshot.
       const current = await request<ConsentResponse>(
         "/api/consent-links?kind=center",
+        "GET",
+        undefined,
+        { accountId: accountId ?? undefined },
       );
       const rooms = current.links
         .filter((link) => link.status === "approved")

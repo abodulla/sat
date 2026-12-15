@@ -7,6 +7,7 @@ import type { StudioViewProps } from "../useStudioController";
 export function ClassroomsView({
   mode,
   accountRole,
+  accountId,
   data,
   showToast,
   changeData,
@@ -19,6 +20,7 @@ export function ClassroomsView({
   StudioViewProps,
   | "mode"
   | "accountRole"
+  | "accountId"
   | "data"
   | "showToast"
   | "changeData"
@@ -37,6 +39,7 @@ export function ClassroomsView({
       mode={mode}
       classroomFocus={classroomFocus}
       accountRole={accountRole}
+      accountId={accountId}
       data={data}
       onToast={showToast}
       onRecord={(record) => {

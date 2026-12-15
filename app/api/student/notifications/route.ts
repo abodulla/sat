@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import { ApplicationError } from "@/lib/server/errors";
 import {
   getStudentNotificationState,
@@ -10,10 +10,12 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to view notifications.", 401);
+    const conflict = accountContextConflict(request, user.id);
+    if (conflict) return conflict;
     if (user.role !== "student") return fail("Student notifications are only available to student accounts.", 403);
     return json(await getStudentNotificationState(user.id));
   } catch {
@@ -26,8 +28,15 @@ export async function PUT(request: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to update notifications.", 401);
+    const conflict = accountContextConflict(request, user.id);
+    if (conflict) return conflict;
     if (user.role !== "student") return fail("Student notifications are only available to student accounts.", 403);
-    const input = await body(request, 12 * 1024);
+    let input: Record<string, unknown>;
+    try {
+      input = await body(request, 12 * 1024);
+    } catch {
+      return fail("Enter a valid notification request.", 400);
+    }
     if (input.action !== "mark-read" && input.action !== "mark-all-read")
       return fail("Unsupported notification action.", 400);
     const ids = input.action === "mark-read" ? [input.id] : input.ids;
@@ -35,7 +44,7 @@ export async function PUT(request: NextRequest) {
   } catch (error) {
     return fail(
       error instanceof ApplicationError ? error.message :
-        error instanceof Error ? error.message : "Could not update notifications.",
+        "Could not update notifications.",
       error instanceof ApplicationError ? error.status : 503,
     );
   }

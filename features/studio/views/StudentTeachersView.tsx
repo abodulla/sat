@@ -18,12 +18,14 @@ import type { Page } from "@/features/studio/model";
 import { requestClassroomEnrollment } from "@/lib/client/classroom-join";
 
 type Props = {
+  accountId: string;
   openClassroom: (id: string) => void;
   onNavigate: (page: Page) => void;
   onToast: (msg: string, error?: boolean) => void;
 };
 
 export function StudentTeachersView({
+  accountId,
   openClassroom,
   onNavigate,
   onToast,
@@ -42,6 +44,7 @@ export function StudentTeachersView({
     dashboardJson<{ classrooms: RoomSummary[] }>(
       "/api/classrooms",
       controller.signal,
+      accountId,
     )
       .then((res) => {
         if (!controller.signal.aborted) {
@@ -72,6 +75,7 @@ export function StudentTeachersView({
       const result = await requestClassroomEnrollment(
         joinCode.trim().replace(/[\s-]/g, "").toUpperCase(),
         (message) => window.confirm(message),
+        accountId,
       );
       if (!result) return;
       onToast(

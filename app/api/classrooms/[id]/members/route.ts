@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
 import { reviewMembership } from "@/lib/classrooms";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import { ApplicationError } from "@/lib/server/errors";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +14,8 @@ export async function POST(
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to continue.", 401);
+    const conflict = accountContextConflict(request, user.id);
+    if (conflict) return conflict;
     const input = await body(request);
     if (
       typeof input.studentId !== "string" ||

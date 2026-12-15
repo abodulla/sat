@@ -860,6 +860,11 @@ async function run() {
       await card.getByLabel("Graduation year (optional)",{exact:true}).fill("2028");
       await card.getByLabel("SAT experience (optional)",{exact:true}).selectOption("previously-tested");
       await card.getByLabel("Target SAT score",{exact:true}).fill("1350");
+      assert.equal(await card.getByLabel("Previous Math score",{exact:true}).count(),0);
+      await card.getByRole("checkbox",{name:"I have a previous SAT or practice score",exact:true}).check();
+      await card.getByLabel("Previous test date",{exact:true}).fill("2025-06-07");
+      await card.getByLabel("Previous Reading & Writing score",{exact:true}).fill("540");
+      await card.getByLabel("Previous Math score",{exact:true}).fill("620");
       await card.getByRole("button",{name:"Previous",exact:true}).click();
       assert.equal(await card.getByLabel("Your name",{exact:true}).inputValue(),"Local Browser Learner");
       assert.equal(await card.getByLabel("Email address",{exact:true}).inputValue(),uiEmail);
@@ -867,6 +872,11 @@ async function run() {
       assert.equal(await card.getByLabel("Target SAT score",{exact:true}).inputValue(),"1350");
       assert.equal(await card.getByLabel("Graduation year (optional)",{exact:true}).inputValue(),"2028");
       assert.equal(await card.getByLabel("SAT experience (optional)",{exact:true}).inputValue(),"previously-tested");
+      assert.equal(await card.getByLabel("Previous Math score",{exact:true}).inputValue(),"620");
+      await card.getByRole("checkbox",{name:"I have a previous SAT or practice score",exact:true}).uncheck();
+      assert.equal(await card.getByLabel("Previous Math score",{exact:true}).count(),0);
+      await card.getByRole("checkbox",{name:"I have a previous SAT or practice score",exact:true}).check();
+      assert.equal(await card.getByLabel("Previous Math score",{exact:true}).inputValue(),"620");
       await card.getByLabel("Planned SAT date (optional)",{exact:true}).fill("2090-03-10");
       await card.getByRole("button",{name:"Continue",exact:true}).click();
       await card.getByRole("heading",{name:"Design your study routine.",exact:true}).waitFor();
@@ -984,7 +994,12 @@ async function run() {
       const initializedWorkspace=(await http("/api/workspace",{cookie:oldUiCookie})).result.data;
       assert.equal(initializedWorkspace.target,1350,"The chosen target must persist in the real workspace.");
       assert.deepEqual(initializedWorkspace.studyPreferences,{weekdayMinutes:[0,45,45,45,45,45,45],targetDate:"2090-03-10"});
-      assert.deepEqual(initializedWorkspace.tests,[],"Signup must never fabricate a diagnostic or test history.");
+      assert.equal(initializedWorkspace.tests.length,1,"Only the explicitly reported SAT result may be saved.");
+      assert.equal(initializedWorkspace.tests[0].rw,540);
+      assert.equal(initializedWorkspace.tests[0].math,620);
+      assert.equal(initializedWorkspace.tests[0].source,"Self-reported: Bluebook practice");
+      assert.deepEqual(initializedWorkspace.practices,[]);
+      assert.deepEqual(initializedWorkspace.tasks,[],"Onboarding must not apply an unapproved schedule.");
       assert.deepEqual(initializedWorkspace.studentProfile,{graduationYear:2028,satExperience:"previously-tested"});
       assert.equal((await http("/api/auth/me", { cookie: oldUiCookie })).result.user.workspaceExperience, "dynamic");
       await page.goto("/?view=settings", { waitUntil: "domcontentloaded" });

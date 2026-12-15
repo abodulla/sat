@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { studentOnboardingWorkspace } from "../lib/domain/registration-onboarding.ts";
 import { normalizeStudentProfile } from "../lib/domain/account-profile.ts";
 import { parseImport } from "../lib/domain/backups.ts";
+import { parseReportedSatBaseline } from "../lib/domain/reported-sat-baseline.ts";
+import { proposeStudyPlan } from "../lib/domain/study-planning.ts";
+import { totalsByCategory } from "../lib/domain/analytics.ts";
 import { persistRegistration } from "../lib/server/auth/registration.ts";
 import type { Account } from "../lib/server/auth/accounts.ts";
 
@@ -78,4 +81,39 @@ test("registration rejects invalid academic values and never accepts an injected
   assert.deepEqual(normalizeStudentProfile({
     graduationYear: "2028", satExperience: "unknown",
   }), {});
+});
+
+const baseline = { date: "2025-06-07", rw: 540, math: 620, source: "Bluebook practice" } as const;
+test("onboarding records only an explicitly supplied SAT baseline and uses it in plan preview", () => {
+  const workspace = studentOnboardingWorkspace({ ...input, reportedBaseline: baseline }, "Learner");
+  assert.ok(workspace);
+  assert.equal(workspace.tests.length, 1);
+  const result = workspace.tests[0];
+  assert.equal(result.rw, 540);
+  assert.equal(result.math, 620);
+  assert.equal(result.source, "Self-reported: Bluebook practice");
+  assert.match(result.notes, /not independently verified/);
+  assert.deepEqual(workspace.practices, []);
+  assert.deepEqual(workspace.tasks, []);
+  assert.deepEqual(parseImport(workspace).tests, workspace.tests);
+  assert.ok(Object.values(totalsByCategory(workspace)).every(stat => stat.wrong === 0 && stat.seen === 0));
+  const proposal = proposeStudyPlan(workspace, [], "2025-06-08");
+  assert.equal(proposal.recordedScore, 1160);
+  assert.equal(proposal.scoreGap, 190);
+  assert.ok(proposal.tasks.length > 0);
+  assert.deepEqual(workspace.tasks, [], "Preview must not apply a schedule.");
+});
+
+test("reported SAT baseline rejects malformed scores, dates, sources and arbitrary history", () => {
+  assert.deepEqual(parseReportedSatBaseline(baseline, "2025-06-08"), baseline);
+  for (const value of [
+    { ...baseline, rw: "540" }, { ...baseline, math: 625 }, { ...baseline, math: 810 },
+    { ...baseline, date: "2025-02-30" }, { ...baseline, date: "2025-06-09" },
+    { ...baseline, date: "1999-12-31" }, { ...baseline, source: "Verified by SAT Studio" },
+    { ...baseline, mistakes: { Algebra: 20 } }, { ...baseline, id: "injected" },
+    null, [], {},
+  ]) assert.equal(parseReportedSatBaseline(value, "2025-06-08"), null);
+  assert.equal(studentOnboardingWorkspace({ ...input, reportedBaseline: { ...baseline, rw: 1000 } }, "Learner"), null);
+  assert.equal(studentOnboardingWorkspace({ ...input, reportedBaseline: null }, "Learner"), null);
+  assert.deepEqual(studentOnboardingWorkspace(input, "Learner")?.tests, []);
 });

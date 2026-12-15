@@ -13,6 +13,9 @@ import { request } from "@/lib/client/api";
 import { validTarget } from "@/lib/domain/scores";
 import { validAccountName, type StudentAcademicProfile } from "@/lib/domain/account-profile";
 import { AcademicProfileFields } from "../AcademicProfileFields";
+import { ReportedBaselineFields, type BaselineDraft } from "../ReportedBaselineFields";
+import { parseReportedSatBaseline } from "@/lib/domain/reported-sat-baseline";
+import { localDateKey } from "@/lib/domain/study";
 import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
@@ -69,6 +72,8 @@ export function AuthView({
   const [signupStep,setSignupStep]=useState(0);
   const [stepDirection,setStepDirection]=useState<"forward"|"backward">("forward");
   const [academicProfile,setAcademicProfile]=useState<StudentAcademicProfile>({});
+  const [includeBaseline,setIncludeBaseline]=useState(false);
+  const [baselineDraft,setBaselineDraft]=useState<BaselineDraft>({date:"",rw:"",math:"",source:"Bluebook practice"});
   const [targetScore,setTargetScore]=useState("1500");
   const [targetDate,setTargetDate]=useState("");
   const [studyMinutes,setStudyMinutes]=useState(30);
@@ -213,7 +218,13 @@ export function AuthView({
       if(!validAccountName(authInput.name)){setError("Enter a name with 2–60 characters.");return;}
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authInput.email.trim())){setError("Enter a valid email address.");return;}
     }
-    if(onboardingRole==="student"&&signupStep===2&&!validTarget(Number(targetScore))){setError("Choose an SAT target from 400 to 1600 in increments of 10.");return;}
+    const baseline=onboardingRole==="student"&&includeBaseline
+      ? parseReportedSatBaseline({...baselineDraft,rw:Number(baselineDraft.rw),math:Number(baselineDraft.math)},localDateKey())
+      : null;
+    if(onboardingRole==="student"&&(signupStep===2||signupStep===ROLE_STEPS.student.length-1)){
+      if(!validTarget(Number(targetScore))){setError("Choose an SAT target from 400 to 1600 in increments of 10.");return;}
+      if(includeBaseline&&!baseline){setError("Enter a valid previous test date and both section scores (200–800 in increments of 10), or remove the previous result.");return;}
+    }
     if(onboardingRole==="student"&&signupStep===3&&!studyDays.some(Boolean)){setError("Choose at least one study day.");return;}
     if(onboardingRole!=="student"&&signupStep===2&&!roleReviewed){setError("Review the setup requirements before continuing.");return;}
     if(signupStep<ROLE_STEPS[onboardingRole].length-1){setStepDirection("forward");setShowPassword(false);setSignupStep(step=>step+1);return;}
@@ -229,7 +240,7 @@ export function AuthView({
     if(mailUnavailable){
       setError("Account creation is unavailable until verification delivery is configured.");return;
     }
-    const preferences:StudentOnboarding|undefined=onboardingRole==="student"?{...academicProfile,target:Number(targetScore),...(targetDate?{targetDate}:{}),weekdayMinutes:studyDays.map(day=>day?studyMinutes:0)}:undefined;
+    const preferences:StudentOnboarding|undefined=onboardingRole==="student"?{...academicProfile,...(baseline?{reportedBaseline:baseline}:{}),target:Number(targetScore),...(targetDate?{targetDate}:{}),weekdayMinutes:studyDays.map(day=>day?studyMinutes:0)}:undefined;
     const result=await signin(event, preferences, onboardingRole === "student" ? workspaceExperience : undefined);
     if(result?.error){setError(result.error);return;}
     if(result?.verificationRequired){
@@ -456,6 +467,8 @@ export function AuthView({
                 <div className="platinum-auth-target-scale" aria-hidden="true"><span>400</span><div><i style={{width:Math.max(0,Math.min(100,(Number(targetScore)-400)/1200*100))+"%"}}/></div><span>1600</span></div>
                 <div className="field"><label htmlFor="signup-date">Planned SAT date (optional)</label><input id="signup-date" type="date" min={new Date().toISOString().slice(0,10)} max="2100-12-31" value={targetDate} onChange={e=>setTargetDate(e.target.value)}/></div>
                 <p className="hybrid-auth-info">Not sure when you'll take the SAT? Leave the date blank and update it in your planner.</p>
+                <ReportedBaselineFields enabled={includeBaseline} onEnabled={setIncludeBaseline}
+                  value={baselineDraft} onChange={setBaselineDraft} disabled={pending}/>
               </>}
               {onboardingRole==="student"&&signupStep===3&&<>
                 <h2 id="auth-step-heading" tabIndex={-1}>Design your study routine.</h2>
@@ -467,6 +480,7 @@ export function AuthView({
                   {[15,30,45,60,90,120,180].map(minutes=><button key={minutes} type="button" aria-pressed={studyMinutes===minutes} onClick={()=>setStudyMinutes(minutes)}>{minutes} min</button>)}
                 </div></fieldset>
                 <div className="platinum-auth-routine-summary" role="status"><strong>{studyDays.filter(Boolean).length*studyMinutes} min / week</strong><span>{studyDays.filter(Boolean).length} study days × {studyMinutes} minutes</span></div>
+                <p className="hybrid-auth-info">After verification, your study planner uses these preferences to prepare a seven-day schedule for you to review and apply. No tasks are scheduled without your approval.</p>
               </>}
               {isWorkspaceChoice && <>
                 <h2 id="auth-step-heading" tabIndex={-1}>Choose your student workspace.</h2>

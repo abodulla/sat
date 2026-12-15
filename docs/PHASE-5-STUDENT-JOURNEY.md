@@ -18,11 +18,23 @@ Unit and local-auth browser regressions cover registration validation, backward
 navigation, persisted account data and the settings view. CI must pass before
 this increment is accepted. Automatic deployment remains disabled.
 
+## Second increment: starting point and planner handoff
+
+The SAT goals step now offers an optional, explicitly self-reported previous
+SAT result. A closed source list, valid calendar date, both section scores
+and strict nested request validation protect the existing history model.
+Skipping creates no score history. The dashboard continues to recommend a
+real diagnostic when no question-level attempts exist, even after a score
+has been reported. The primary study-plan action leads to the existing
+review-and-apply planner; the weekly goal uses actual saved availability.
+No schedule, diagnostic result or score forecast is generated without evidence
+or learner approval. The registration and plan-preview tests cover this contract.
+
 ## Remaining Phase 5 work
 
 - Secure, resumable registration and verified-account setup state.
-- Optional reported score baseline and entry to the existing real diagnostic.
-- Reviewable initial study plan linked to the current planner and calendar.
+- Expanded first-use experience after the diagnostic and a guided plan preview.
+- Verify reported score and diagnostic handoff in hosted staging.
 - Guided first-use checklist and plan-aware appearance/feature introductions.
 - Role-specific first-use workflows, accessibility and full browser regression.
 - Google authentication and hosted verification require owner-authorized provider setup.

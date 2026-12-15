@@ -13,7 +13,7 @@ import { StudentResultsPanel } from "./StudentResultsPanel";
 import { ScoreChart, TestsTable, MistakeChart } from "@/features/studio/Charts";
 import { buildDashboardSnapshot } from "@/lib/domain/dashboard-snapshot";
 import { todaysStudyTasks } from "@/lib/domain/dashboard-tasks";
-import { localDateKey } from "@/lib/domain/study";
+import { localDateKey, studyPreferences } from "@/lib/domain/study";
 import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
 import { accuracy, sumScore, RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
 import type { WorkspaceAppearance } from "@/lib/domain/workspace-appearance";
@@ -46,7 +46,7 @@ export function StudentDashboard({
   const correctAnswers = data.practices.reduce((sum, session) => sum + session.correct, 0);
   const activeDays = snapshot.activeDays;
   const pendingTasks = data.tasks.filter(task => !task.done).length;
-  const weeklyTarget = snapshot.goalMinutes * 7;
+  const weeklyTarget = studyPreferences(data).weekdayMinutes.reduce((sum, minutes) => sum + minutes, 0);
   const weeklyProgress = weeklyTarget > 0
     ? Math.min(100, Math.round(snapshot.weekMinutes / weeklyTarget * 100))
     : 0;
@@ -76,8 +76,9 @@ export function StudentDashboard({
     { label: "Math", value: sectionAccuracy(MATH_CATEGORIES), Icon: Calculator },
   ];
   const focusMistakes = weakest ? totals?.[weakest]?.wrong : null;
-  const needsBaseline = !examHistoryLoading && !examHistoryError &&
-    !data.practices.length && !data.tests.length && !data.mockExams?.length;
+  const needsSkillBaseline = !examHistoryLoading && !examHistoryError &&
+    !data.practices.length && !data.mockExams?.length;
+  const needsBaseline = needsSkillBaseline && !data.tests.length;
 
   const sections = {
     heading: <header className="hybrid-student-welcome">
@@ -94,7 +95,7 @@ export function StudentDashboard({
         <div><h3>Your SAT Progress</h3><div className="student-score-card__number">
           {total ?? <span className="student-score-placeholder">No score yet</span>}
           {scoreChange !== null && <span className="student-score-delta" data-positive={scoreChange >= 0}>{scoreChange > 0 ? "+" : ""}{scoreChange}</span>}
-        </div><p>{total === null ? "Log a test result to see how close you are to your goal." : "Latest recorded practice test"}</p></div>
+        </div><p>{total === null ? "Log a test result to see how close you are to your goal." : "Latest recorded SAT result"}</p></div>
         <div className="student-score-card__target"><small>Target</small><strong>{data.target}</strong></div>
       </div>
       <progress value={scoreProgress} max={100} aria-label={total === null ? "No recorded SAT score yet" : `${scoreProgress}% of target score`} />
@@ -130,18 +131,18 @@ export function StudentDashboard({
       <div className="hybrid-student-hero__copy">
         {!dynamic && <div className="student-focus-label"><Sparkles size={16} aria-hidden="true" />Personalized study</div>}
         <h3>Your next focus</h3>
-        <p>{needsBaseline
-          ? `Start with ${DIAGNOSTIC_QUESTION_COUNT} Reading & Writing and Math questions. Your results will help you choose what to practice first.`
+        <p>{needsSkillBaseline
+          ? `Start with ${DIAGNOSTIC_QUESTION_COUNT} Reading & Writing and Math questions. ${data.tests.length ? "Your recorded SAT score is a starting point; the diagnostic will add question-level evidence." : "Your results will help you choose what to practice first."}`
           : weakest
           ? `${weakest} has the most recorded mistakes${focusMistakes ? " (" + focusMistakes + ")" : ""}. Try a focused practice set, then review your answers.`
           : "Complete a practice set to see which skills may need more attention."}</p>
         <div className="hybrid-student-hero__actions">
-          {needsBaseline ? <>
+          {needsSkillBaseline ? <>
             <button className="btn hybrid-white-btn" type="button" disabled={practiceBusy} onClick={openDiagnostic}>
               Start SAT diagnostic <ArrowRight size={16}/>
             </button>
-            <button className="btn hybrid-outline-btn" type="button" onClick={() => navigate("settings")}>
-              Set your SAT goal <Target size={15}/>
+            <button className="btn hybrid-outline-btn" type="button" onClick={() => navigate("plan")}>
+              Review your study plan <ClipboardList size={15}/>
             </button>
           </> : <>
             <button className="btn hybrid-white-btn" type="button" onClick={() => weakest ? focusPractice(weakest) : navigate("practice")}>
@@ -179,8 +180,8 @@ export function StudentDashboard({
             </label>
           )) : <div className="hybrid-dashboard-empty">
             <CalendarDays size={22} aria-hidden="true"/>
-            <strong>No tasks due today.</strong>
-            <p>Use your study calendar to schedule your next session.</p>
+            <strong>{data.tasks.length ? "No tasks due today." : "Your first study plan is ready to prepare."}</strong>
+            <p>{data.tasks.length ? "Use your study calendar to schedule your next session." : "Review your availability and generate a seven-day schedule before adding tasks to your calendar."}</p>
           </div>}
         </div>
         <div className="hybrid-task-footer">
@@ -247,7 +248,7 @@ export function StudentDashboard({
         </div>
         <div className="dash-week__summary">
           <strong>{snapshot.weekMinutes} min</strong>
-          <span>{activeDays} active {activeDays === 1 ? "day" : "days"} · {snapshot.goalMinutes} min daily goal</span>
+          <span>{activeDays} active {activeDays === 1 ? "day" : "days"} · {weeklyTarget} min weekly goal</span>
         </div>
         <button type="button" className="btn ghost small" onClick={() => navigate("calendar")}>
           <CalendarDays size={15}/> Open study calendar

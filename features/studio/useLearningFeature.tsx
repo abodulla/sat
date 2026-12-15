@@ -12,6 +12,12 @@ type LearningResults = {
   "study.vocabulary": { cards: VocabularyCard[]; due: VocabularyCard[] };
 };
 
+const headings = {
+  "analytics.advanced": "Performance analytics",
+  "mastery.recovery": "Mistake-to-Mastery",
+  "study.vocabulary": "SAT Vocabulary",
+} satisfies Record<keyof LearningResults, string>;
+
 export function useLearningFeature<K extends keyof LearningResults>(
   accountId: string | null,
   feature: K,
@@ -60,6 +66,7 @@ export function useLearningFeature<K extends keyof LearningResults>(
   }, [accountId, url, attempt]);
   const status = current?.error ? (
     <section className="card">
+      <h2>{headings[feature]}</h2>
       <p role="alert">{current.error}</p>
       <button
         className="btn secondary"
@@ -72,7 +79,10 @@ export function useLearningFeature<K extends keyof LearningResults>(
       </a>
     </section>
   ) : (
-    <p role="status">Loading saved study data…</p>
+    <section className="card" aria-busy="true">
+      <h2>{headings[feature]}</h2>
+      <p role="status">Loading saved study data…</p>
+    </section>
   );
   return { result: current?.result, status };
 }

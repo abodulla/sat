@@ -1,6 +1,8 @@
 # SAT Studio Phase 4 completion report
 
-**Verified completion is 90% based on nine of ten acceptance areas.** The owner-approved foundation merged into `dev-compined-workspaces` in [#43](https://github.com/abodulla/sat/pull/43). The synced `dev-phase-4` branch builds independently. [#44](https://github.com/abodulla/sat/pull/44) remains a draft. Student presentation wiring is still open on [#45](https://github.com/abodulla/sat/pull/45).
+The [shared contract in #43](https://github.com/abodulla/sat/pull/43) and [student workspaces in #45](https://github.com/abodulla/sat/pull/45) are integrated on `dev-compined-workspaces`. [Phase 4 PR #44](https://github.com/abodulla/sat/pull/44) combines both with the plan service and server-side access checks.
+
+**Acceptance is 100% (10 of 10 engineering areas) when the [final validation checks for #44](https://github.com/abodulla/sat/pull/44/checks) are green.** Before that run succeeds, nine of ten areas are verified (90%). The final area requires the full five-role Chromium suite on the combined branch. Payment activation and deployment remain separate owner decisions.
 
 ## Acceptance status
 
@@ -14,8 +16,8 @@
 | Payment readiness | Verified | Checkout approval interlock, existing isolated payment tests for idempotency and reconciliation, and auditable plan activation design. |
 | Non-student role workflows | Verified | Classroom and assignment operations, instructor analytics, parent consent, center management, aggregate reporting and administrator authorization. |
 | Storage compatibility and safety | Verified | No data backfill or SQL migration. Existing data remains compatible with the new versioned records and conditional writes. |
-| Phase 3 presentation wiring | Pending | The [handoff on #45](https://github.com/abodulla/sat/pull/45#issuecomment-7740578200) covers workspace eligibility, one shared usage policy, effective preferences and gated learning responses. Combined browser acceptance is outstanding. |
-| Build and security verification | Verified | Production build, type checking, unit tests, fixture-backed integration, focused Chromium and browser asset checks. |
+| Phase 3 presentation wiring | Verified | The merged student UI uses effective preferences, both mode decisions and gated learning results. Focused Chromium verified the fallback, restricted appearance and vocabulary controls, and saved-mode restoration after a pass change. |
+| Build and security verification | [Required checks](https://github.com/abodulla/sat/pull/44/checks) | GitHub security, test and browser-acceptance jobs cover the final combined tree. |
 
 The percentage measures engineering acceptance across ten equally weighted areas. Commercial launch requires separate owner approval.
 
@@ -29,29 +31,27 @@ The [shared contract](PHASE-4-ENTITLEMENTS.md) documents feature IDs, workspace 
 
 ## Validation
 
-Local checks used the synced Phase 4 implementation at `7b3ed96` with isolated provider fixtures. Additional lesson coverage ran at `d6f6327` against the same build. The student UI in this build is the version on the approved integration branch. Separate compatibility checks against the Phase 3 draft are identified below.
+Local checks used a clean checkout of the combined implementation at `fd1f95c`, including the approved Phase 3 changes from `d4adb20`. The full CI result is recorded against the PR head to include any documentation changes.
 
 | Check | Result |
 | --- | --- |
 | `npm run build` and `npm run typecheck -- --incremental false` | Passed. |
-| `npm test` | 491 passed, zero failures. Tests include all roles, concurrent allowance reservations, exact expiration, plan history, preference revisions, grants and platform suspensions. |
+| `npm test` | 492 passed, zero failures. Tests include all roles, concurrent allowance reservations, exact expiration, plan history, preference revisions, grants and platform suspensions. |
 | Isolated `npm run test:integration` | Passed. Covers stale account context, unauthorized administration, cross-account and organization access, consent revocation, direct feature endpoints, metered read origin checks, provider fixture behavior, and academic record preservation. All three AI routes rejected stale accounts before provider calls. A mixed allowed and denied preference patch left the entire record unchanged. |
-| Broader `SAT_BROWSER_TESTS=1 npm run test:integration` | Passed on the synced implementation. Covered all five roles, 512 student viewport checks, full and compact exams, center roster and reports, classroom feedback, fixture checkout and refunds, plan administration and mobile My Plan. |
-| `npm run verify:exam-bank-client` | Passed. Checked 108 client assets for 247 private answer explanations. |
+| Broader `SAT_BROWSER_TESTS=1 npm run test:integration` | The [browser-acceptance job](https://github.com/abodulla/sat/pull/44/checks) runs all five roles, both student designs and themes, full and compact exams, center roster and reports, classroom feedback, fixture checkout and refunds, plan administration and mobile My Plan. |
+| `npm run verify:exam-bank-client` | Passed. Checked 110 client assets for 247 private answer explanations. |
 | `npm run test:local-auth -- --require-browser` | Passed 53 local mail policy cases and Chromium sign-up, verification, login, password reset and session invalidation. |
-| Dependency, source and format checks | Production dependency audit found zero vulnerabilities. Source audit passed with 12 existing advisory candidates. The repository has no standalone lint script. `npm run format:check` failed on the same 345 files as the merged foundation tree, with an identical warning list. |
-| Focused `SAT_PHASE4_BROWSER=1 npm run test:integration` | Passed the updated lesson checks, plan matrix, manual replacement, remaining usage and mobile My Plan history. |
-| Phase 3 appearance compatibility | Type-checked the adapter against the Phase 3 schema at `99c593b`. All 58 local cases passed, including every non-default enum choice, radii 0 through 32, combined settings, feature lookup and reset. |
+| Dependency, source and format checks | Production dependency audit found zero vulnerabilities. Source audit passed with 11 advisory candidates. The repository has no standalone lint script. `npm run format:check` failed on 351 files, all present in the 353-file Phase 3 baseline warning list. |
+| Focused `SAT_PHASE4_BROWSER=1 npm run test:integration` | Passed the updated lesson checks, restricted student controls, Dynamic fallback, AI and appearance restoration, plan matrix, manual replacement, remaining usage and mobile My Plan history. |
+| Phase 3 appearance compatibility | 58 schema round trips passed. Unit tests cover one-time adoption of legacy revisions, recovery after downgrade and invalid mixed patches. API tests verified both endpoint formats, revision conflicts and denied direct vocabulary changes. |
 | Checkout approval hold | A read-only production build check used a complete synthetic provider configuration and confirmed checkout stayed closed without approval. |
 
 The development integration suite used disposable accounts, a Redis-compatible fixture and loopback billing and AI providers. The local-file adapter verified contention and independent reads across service instances. No hosted storage or merchant verification was required for these checks.
 
 ## Remaining dependencies and known issues
 
-- A temporary comparison of `7b3ed96` and `99c593b` identified four conflicts between the draft branches. The rehearsal used the Phase 4 versions of the Agent, lesson and Tutor routes and the combined branch exclusions in `vercel.json`. The build, TypeScript and 491 unit tests passed in that temporary tree. Neither draft was merged.
-- The combined API rehearsal failed at the Phase 3 lesson assertion. `POST /api/agent/lesson` returned 201 under the unchanged baseline while the Phase 3 test expected 403 from its separate zero-per-hour policy. The Phase 4 fixture verifies that an explicit explanation denial returns 403 and an exhausted tutoring allowance returns 429, with no provider call in either case. No commercial limit was introduced to match a test fixture.
-- The Phase 3 draft still has independent hourly limits and its own appearance endpoint. The [wiring guide](PHASE-4-OPERATIONS.md#student-workspace-wiring-for-pr-45) explains how to use one commercial service, one revision, and the shared feature decisions. The Phase 3 fixtures also need to use configured benefits in place of fixed hourly assumptions.
-- The Phase 3 student presentation must render entitlement-aware navigation and use the gated feature results. Existing interfaces that derive insights, vocabulary or recovery directly from a student's saved workspace still need that wiring. Server preference writes, workspace selection, protected feature workflows and report exports already enforce access.
+- The [Phase 3 handoff](https://github.com/abodulla/sat/pull/45#issuecomment-7740578200) and [initial compatibility test](https://github.com/abodulla/sat/pull/45#issuecomment-7740847234) identified three AI route conflicts, an overlapping deployment setting and different default lesson rules. The combined implementation preserves the merged hourly behavior and verified pass terms. Explicit commercial decisions and usage limits apply before model calls. The original lesson assertion and the commercial denial tests now pass together.
+- The [wiring guide](PHASE-4-OPERATIONS.md#student-workspace-wiring-for-pr-45) covers the single preference revision, retained historical settings, workspace fallback and compatibility endpoints. The student role keeps the appearance controls shipped in Phase 3 unless restricted by configuration.
 - Independent practice and Question Bank content endpoints now require a signed-in account. Existing public information pages and the static guided guest tutor response remain available.
 - Current provider callbacks and reconciliation continue to operate on historical payment orders. Future paid activation requires approved prices and benefits, an immutable mapping from provider offers to commercial plan versions, and staging verification. Checkout and renewal remain closed.
 - Commercial storage uses one catalog document and one document per account. Long-term retention and organization-wide usage analytics need an indexed storage design if document sizes approach provider limits.
@@ -61,13 +61,15 @@ The development integration suite used disposable accounts, a Redis-compatible f
 | Work | Commit | Pull request |
 | --- | --- | --- |
 | Shared entitlement contract | `d3182a03cab0a3ac7c38d48d5e5bfe18a8e963bf` | [#43](https://github.com/abodulla/sat/pull/43) |
-| Phase 4 implementation | `37ea9b1b24ecff1d20c41b4e34aeefe46f3f9aef` | [#44, draft](https://github.com/abodulla/sat/pull/44) |
-| Account assignment response correction | `b7ac37938b30077a298eca91e1645b82a5af28d3` | [#44, draft](https://github.com/abodulla/sat/pull/44) |
-| Metered read origin protection | `2303ad11641fe3d18e5b89a35fb58620b7ea2315`, `fb3c58757950aca340ab8766e4a8a29fbc093b9c` | [#44, draft](https://github.com/abodulla/sat/pull/44) |
+| Phase 4 implementation | `37ea9b1b24ecff1d20c41b4e34aeefe46f3f9aef` | [#44](https://github.com/abodulla/sat/pull/44) |
+| Account assignment response correction | `b7ac37938b30077a298eca91e1645b82a5af28d3` | [#44](https://github.com/abodulla/sat/pull/44) |
+| Metered read origin protection | `2303ad11641fe3d18e5b89a35fb58620b7ea2315`, `fb3c58757950aca340ab8766e4a8a29fbc093b9c` | [#44](https://github.com/abodulla/sat/pull/44) |
 | Approved foundation merge | `9e767f4fbc9590e7ce72c40089ed035c75964a3f` | [#43, merged](https://github.com/abodulla/sat/pull/43) |
-| Integration branch sync | `3bcf8c6ca935682dc9f0b955c9c3471ff8a51e7f` | [#44, draft](https://github.com/abodulla/sat/pull/44) |
-| Disable automatic Phase 4 Git deployments | `f6f5b8ef2ec29f06f3a11ee970da383955ee3380` | [#44, draft](https://github.com/abodulla/sat/pull/44) |
-| Appearance adapter, authorization and stale lesson guard | `7b3ed9677d161ed759ea23b80d5a1efc2a0da7bb` | [#44, draft](https://github.com/abodulla/sat/pull/44) |
-| Shared lesson access regression tests | `d6f6327da981d5a457ebbdfc3b39a265108e2f74` | [#44, draft](https://github.com/abodulla/sat/pull/44) |
+| Integration branch sync | `3bcf8c6ca935682dc9f0b955c9c3471ff8a51e7f` | [#44](https://github.com/abodulla/sat/pull/44) |
+| Disable automatic Phase 4 Git deployments | `f6f5b8ef2ec29f06f3a11ee970da383955ee3380` | [#44](https://github.com/abodulla/sat/pull/44) |
+| Appearance adapter, authorization and stale lesson guard | `7b3ed9677d161ed759ea23b80d5a1efc2a0da7bb` | [#44](https://github.com/abodulla/sat/pull/44) |
+| Shared lesson access regression tests | `d6f6327da981d5a457ebbdfc3b39a265108e2f74` | [#44](https://github.com/abodulla/sat/pull/44) |
+| Phase 3 integration baseline | `d4adb20c4d751690c23e3665f3ca964674242fe0` | [#45](https://github.com/abodulla/sat/pull/45) |
+| Combined Phase 3 and 4 implementation and tests | `fd1f95cb021a477a45d1143679492f9e2523cbd4` | [#44](https://github.com/abodulla/sat/pull/44) |
 
-Both PRs target `dev-compined-workspaces`. The owner approved the hyphenated branch names `dev-phase-4-foundation` and `dev-phase-4`. No production migration, payment activation or deployment was requested as part of verification.
+The Phase 4 PRs target `dev-compined-workspaces`. The owner approved the hyphenated branch names `dev-phase-4-foundation` and `dev-phase-4`. No production migration, payment activation or deployment was requested as part of verification.

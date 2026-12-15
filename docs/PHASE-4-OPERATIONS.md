@@ -8,7 +8,7 @@ Open **Billing & Plans → Feature entitlements** as an administrator. Create a 
 
 Publishing edited benefits creates the next immutable version. Existing assignments retain their original version and expiration. Use **Save availability only** to open or close a plan for new assignments. The plan remains in the audit and lifecycle history.
 
-Standard access is configurable by role. The initial compatibility baseline carries forward existing learning features and both workspace modes. The four new customization controls require explicit access. If an administrator needs to suspend a feature across the platform, use **Platform feature availability**. A suspension applies to the role baseline, plan benefits and manual grants and leaves their configuration available for restoration.
+Standard access is configurable by role. The initial compatibility baseline carries forward existing learning features and both workspace modes. The four appearance groups preserve Phase 3 access by default. Disable a group in the role baseline or a pass to restrict it. If an administrator needs to suspend a feature across the platform, use **Platform feature availability**. A suspension applies to the role baseline, plan benefits and manual grants and leaves their configuration available for restoration.
 
 Open an account using its exact email or account ID. Assign an active role-eligible plan as a manual assignment or promotion. Replacing a current plan ends the previous assignment immediately and starts the new version with separate pass-scoped counters. Ending an assignment and revoking a grant each require a reason. The account view lists assignment history, current and historical usage counters, access grants and audit events. Plan changes leave the customer's original academic records in place.
 
@@ -28,7 +28,7 @@ The authenticated role is evaluated first. For scoped services the existing clas
 
 ## HTTP endpoints
 
-New account APIs use the authenticated session and require a matching `X-SAT-Account` header. State-changing and billable export requests also use `X-SAT-Request: 1` and the existing origin check. Responses use `Cache-Control: no-store`.
+The new commercial account APIs use the authenticated session and require a matching `X-SAT-Account` header. State-changing and billable export requests also use `X-SAT-Request: 1` and the existing origin check. Responses use `Cache-Control: no-store`.
 
 | Endpoint | Input or behavior |
 | --- | --- |
@@ -56,7 +56,7 @@ Checkout is off by default. The legacy Paymob adapter additionally checks `SAT_P
 
 A later integration can bind a verified paid order to an immutable commercial plan version and add a stable order-level activation key to the same conditional write that records the entitlement and audit event. Require a verified live payment, matching beneficiary, amount and immutable offer reference. Reconciliation can revoke or suspend its specific grant following the existing refund and void state model. Subscription renewals can issue later bounded periods using the same lifecycle.
 
-Phase 3 can call the entitlement snapshot to resolve both workspace modes and effective personalization. The commercial server independently verifies eligibility, and the existing workspace selection endpoint retains its account and conflict rules. The existing student-side analytics, vocabulary, and mistake views still compute from the learner's own saved records. For commercial enforcement of those presentations, Phase 3 needs to consume the gated feature API and render the denial state while preserving the learner's academic history.
+The student shell uses the entitlement snapshot to resolve both workspace modes and effective personalization. The workspace selection endpoint retains its account and conflict rules. The signed-in analytics, vocabulary and recovery views consume the gated learning endpoint. Changes to vocabulary cards in a workspace save require vocabulary access. Unrelated saves, backup recovery and the learner's historical records remain available.
 
 ### Student workspace wiring for PR #45
 
@@ -96,4 +96,8 @@ if (Object.keys(preferences).length) {
 
 The adapter emits changes only. Resetting a visible field sends `null`. Hidden settings are absent from the diff and recover when access returns. The adapter leaves the original `animationLevel`, ordered `dashboardLayout` and any unrepresented shape unchanged on unrelated saves. The server rejects the whole patch if a requested value is invalid or restricted. On a 409, reload before retrying. If a prior response was lost, compare the refreshed effective values with the draft first.
 
-Use one plan matrix, one allowance reservation per metered operation and one preference record. The Phase 3 draft's separate study-access policy and workspace-appearance store must be retired when adopting the shared endpoints. In the combined verification fixture, configure the student's permissions through the administrator catalog and assignment APIs. Verify both workspaces, stale accounts, disabled controls, expired access, restored values and an exhausted allowance before accepting the student wiring.
+The Phase 3 `GET /api/account/study-access` endpoint projects the same tutoring and explanation decisions for existing screens. It keeps verified prepaid terms and their hourly request throttles for inherited access. An explicit tutoring benefit or grant uses the existing authenticated model safety limits or a higher verified legacy allowance. Commercial limits still apply independently and only one commercial reservation occurs per metered operation. Lesson starts require both features. Feedback on a valid existing question uses the explanation decision. A denial or an exhausted commercial allowance takes precedence over a legacy pass.
+
+The Phase 3 `GET/PUT /api/account/workspace-appearance` endpoint adapts the full form to the same preferences service. It uses the effective fields and supports retries that repeat the saved form. If there is an existing Phase 3 account appearance record, the service reads its revision until the first commercial preference write. Subsequent reads use only the commercial revision. A reset therefore stays reset. Rolling back to Phase 3 preserves the original legacy record but does not project newer commercial edits back into it.
+
+The Git deployment exclusions cover the integration branch, both active phase branches and the pre-existing dashboard exclusion. Deployment requires a separate owner decision.

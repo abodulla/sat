@@ -81,7 +81,7 @@ export function PracticeSetBuilder({
                   <span className="practice-builder__subject-icon"><Icon size={23} strokeWidth={1.8} aria-hidden="true"/></span>
                   <span className="practice-builder__selection" aria-hidden="true">{practice.section===id&&<Check size={13} strokeWidth={2.8}/>}</span>
                 </span>
-                <button type="button" className="practice-builder__subject-title"
+                <button type="button" className={`practice-builder__subject-title ${practice.section===id?"selected":""}`}
                   aria-describedby={"practice-detail-"+id} aria-pressed={practice.section===id} disabled={practiceBusy}
                   onClick={()=>setPractice(p=>({...p,section:id,category:"all",skill:undefined,freshOnly:false}))}>
                   {title}

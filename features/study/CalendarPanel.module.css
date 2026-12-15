@@ -85,11 +85,11 @@
 .form label { margin: 0 !important; min-width: 0; }
 .formPair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, .65fr); gap: 8px; }
 @keyframes enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-.goalLayout { display: grid; grid-template-columns: minmax(95px, 145px) minmax(0, 1fr); gap: 16px; align-items: center; }
+.goalLayout { display: grid; grid-template-columns: minmax(0, min(36%, 145px)) minmax(0, 1fr); gap: 16px; align-items: center; }
 .goalRing { width: 100%; max-width: 145px; height: auto; display: block; }
 .goalForm { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
 .goalForm label { flex: 1 1 120px; max-width: 250px; margin: 0 !important; }
-.bottomGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 14px; }
+.bottomGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 14px; }
 .backlogItem { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--v2-border); }
 .backlogItem:last-child { border-bottom: 0; padding-bottom: 0; }
 .backlogItem > div { min-width: 0; flex: 1 1 140px; }

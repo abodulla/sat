@@ -2,7 +2,7 @@
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { dateToday, fmt } from "@/lib/client/format";
 import { RW_CATEGORIES, validScore } from "@/lib/core";
-import { Plus } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 
 import type { StudioViewProps } from "../useStudioController";
 export function AddTestView({
@@ -21,11 +21,11 @@ export function AddTestView({
         description="Enter scores reported by a practice test. Practice questions here do not convert into official SAT scores."
         action={
           <button className="btn ghost" onClick={() => navigate("history")}>
-            ← History
+            <ArrowLeft size={16} aria-hidden /> History
           </button>
         }
       />
-      <section className="card" style={{ maxWidth: 860 }}>
+      <section className="card student-score-entry">
         <form onSubmit={saveTest}>
           <div className="form-grid">
             <div className="field">
@@ -89,7 +89,7 @@ export function AddTestView({
               />
             </div>
           </div>
-          <div className="range-visual">
+          <div className="range-visual" role="status" aria-atomic="true">
             <div>
               <div className="muted tiny">COMBINED SAT SCORE</div>
               <p>Reading & Writing + Math</p>

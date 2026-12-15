@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LayoutDashboard, LockKeyhole, Palette, Shapes } from "lucide-react";
 import {
   appearanceOptions,
   defaultWorkspaceAppearance,
@@ -35,6 +36,24 @@ const controls = {
   ],
   chartStyle: ["Score chart", ["Lines and points", "Points only"]],
 } as const;
+
+const groups = [
+  {
+    title: "Colors & charts",
+    icon: Palette,
+    fields: ["accent", "chartPalette", "chartStyle", "effects"],
+  },
+  {
+    title: "Cards & buttons",
+    icon: Shapes,
+    fields: ["cards", "buttons", "radius", "shadows"],
+  },
+  {
+    title: "Layout & motion",
+    icon: LayoutDashboard,
+    fields: ["dashboard", "sidebar", "motion", "speed"],
+  },
+] as const;
 
 type Props = {
   settings: ReturnType<typeof useStudentAppearance>;
@@ -93,8 +112,8 @@ export function AppearanceSettings({ settings, theme, experience }: Props) {
             <legend className="appearance-settings__legend">
               Customize your workspace
             </legend>
-            {Object.keys(controls).some(
-              (key) => !settings.allowed(key as keyof typeof controls),
+            {groups.some((group) =>
+              group.fields.some((key) => !settings.allowed(key)),
             ) && (
               <p className="notice">
                 Some settings are unavailable on your current plan. Your saved
@@ -102,71 +121,102 @@ export function AppearanceSettings({ settings, theme, experience }: Props) {
               </p>
             )}
             <div className="appearance-settings__controls">
-              {(Object.keys(controls) as (keyof typeof controls)[]).map(
-                (key) => {
-                  const [label, labels] = controls[key];
-                  return (
-                    <label key={key}>
-                      {label}
-                      <select
-                        disabled={!settings.allowed(key)}
-                        value={draft[key]}
-                        onChange={(event) => {
-                          setNotice("");
-                          const value = event.target.value;
-                          setDraft((current) => ({ ...current, [key]: value }));
-                        }}
-                      >
-                        {appearanceOptions[key].map((option, index) => (
-                          <option key={option} value={option}>
-                            {labels[index]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  );
-                },
-              )}
-              {draft.accent === "custom" && (
-                <label>
-                  Custom accent color
-                  <input
-                    type="color"
-                    value={draft.customColor}
-                    onChange={(event) => {
-                      setNotice("");
-                      setDraft({ ...draft, customColor: event.target.value });
-                    }}
-                  />
-                </label>
-              )}
-              <label>
-                Corner radius
-                <select
-                  disabled={!settings.allowed("radius")}
-                  value={draft.radius ?? ""}
-                  onChange={(event) => {
-                    setNotice("");
-                    setDraft({
-                      ...draft,
-                      radius:
-                        event.target.value === ""
-                          ? null
-                          : Number(event.target.value),
-                    });
-                  }}
+              {groups.map(({ title, icon: Icon, fields }) => (
+                <div
+                  key={title}
+                  className="appearance-settings__group"
+                  role="group"
+                  aria-label={title}
                 >
-                  <option value="">Workspace default</option>
-                  {[0, 4, 8, 12, 16, 20, 24, 28, 32].map((radius) => (
-                    <option key={radius} value={radius}>
-                      {radius} px
-                    </option>
-                  ))}
-                  {draft.radius !== null && draft.radius % 4 !== 0 && (
-                    <option value={draft.radius}>{draft.radius} px</option>
-                  )}
-                </select>
-              </label>
+                  <h4>
+                    <Icon size={18} aria-hidden />
+                    {title}
+                  </h4>
+                  {fields.map((key) => {
+                    const available = settings.allowed(key);
+                    const lock = !available && (
+                      <LockKeyhole size={14} aria-hidden />
+                    );
+                    if (key === "radius")
+                      return (
+                        <label key={key}>
+                          <span>Corner radius {lock}</span>
+                          <select
+                            disabled={!available}
+                            value={draft.radius ?? ""}
+                            onChange={(event) => {
+                              setNotice("");
+                              setDraft({
+                                ...draft,
+                                radius:
+                                  event.target.value === ""
+                                    ? null
+                                    : Number(event.target.value),
+                              });
+                            }}
+                          >
+                            <option value="">Workspace default</option>
+                            {[0, 4, 8, 12, 16, 20, 24, 28, 32].map((radius) => (
+                              <option key={radius} value={radius}>
+                                {radius} px
+                              </option>
+                            ))}
+                            {draft.radius !== null &&
+                              draft.radius % 4 !== 0 && (
+                                <option value={draft.radius}>
+                                  {draft.radius} px
+                                </option>
+                              )}
+                          </select>
+                        </label>
+                      );
+                    const [label, labels] = controls[key];
+                    return (
+                      <label key={key}>
+                        <span>
+                          {label} {lock}
+                        </span>
+                        <select
+                          disabled={!available}
+                          value={draft[key]}
+                          onChange={(event) => {
+                            setNotice("");
+                            const value = event.target.value;
+                            setDraft((current) => ({
+                              ...current,
+                              [key]: value,
+                            }));
+                          }}
+                        >
+                          {appearanceOptions[key].map((option, index) => (
+                            <option key={option} value={option}>
+                              {labels[index]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    );
+                  })}
+                  {fields.some((key) => key === "accent") &&
+                    draft.accent === "custom" && (
+                      <label>
+                        Custom accent color
+                        <input
+                          type="color"
+                          disabled={!settings.allowed("accent")}
+                          value={draft.customColor}
+                          onChange={(event) => {
+                            setNotice("");
+                            setDraft({
+                              ...draft,
+                              customColor: event.target.value,
+                            });
+                          }}
+                        />
+                      </label>
+                    )}
+                </div>
+              ))}
             </div>
             <div
               {...presentation}
@@ -192,14 +242,44 @@ export function AppearanceSettings({ settings, theme, experience }: Props) {
                 </div>
                 <div className="appearance-preview__card appearance-preview__chart">
                   <strong>Score chart style</strong>
-                  <div
+                  <svg
                     className="appearance-preview__series"
-                    aria-hidden="true"
+                    viewBox="0 0 160 44"
+                    aria-hidden
                   >
-                    <i />
-                    <i />
-                    <i />
-                  </div>
+                    {["total", "rw", "math"].map((series, i) => {
+                      const points = [
+                        [4, 30],
+                        [46, 16],
+                        [83, 23],
+                        [118, 12],
+                        [156, 4],
+                      ];
+                      return (
+                        <g key={series} transform={`translate(0 ${i * 5})`}>
+                          {draft.chartStyle !== "points" && (
+                            <polyline
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              points={points
+                                .map(([x, y]) => x + "," + y)
+                                .join(" ")}
+                            />
+                          )}
+                          {points.map(([x, y]) => (
+                            <circle
+                              key={x}
+                              cx={x}
+                              cy={y}
+                              r="2.4"
+                              fill="currentColor"
+                            />
+                          ))}
+                        </g>
+                      );
+                    })}
+                  </svg>
                 </div>
               </div>
               <button

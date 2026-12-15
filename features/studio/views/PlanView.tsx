@@ -138,7 +138,7 @@ export function PlanView({
 
     <section className="analytics-metrics" aria-label="Study planning summary">
       {[
-        { label: "Today's tasks", value: todayDone + "/" + todayTasks.length, detail: "Completed scheduled tasks", Icon: ListChecks, tone: "teal" },
+        { label: "Today's tasks", value: todayTasks.length ? todayDone + "/" + todayTasks.length : 0, detail: todayTasks.length ? "Completed scheduled tasks" : "No tasks scheduled", Icon: ListChecks, tone: "teal" },
         { label: "Study time today", value: duration(practicedToday), detail: duration(availableToday) + " available", Icon: Clock3, tone: "violet" },
         { label: "Next seven days", value: duration(minutesFor(weekTasks)), detail: duration(weekMinutes) + " study availability", Icon: CalendarDays, tone: "teal" },
         { label: "Overdue tasks", value: overdue.length, detail: overdue.length ? "Unfinished past dates" : "No overdue study tasks", Icon: AlertCircle, tone: "amber" },
@@ -168,8 +168,8 @@ export function PlanView({
             style={{ display: "grid", gap: 8, padding: 12, minHeight: 120, alignContent: "start", background: selected ? "var(--v2-selection)" : "var(--v2-subtle)", borderColor: selected ? "var(--v2-accent)" : "var(--v2-border)" }}>
             <small style={{ color: "var(--v2-muted)", fontSize: 11 }}>{day === today ? "Today" : dateAt(day).toLocaleDateString(undefined, { weekday: "short" })}</small>
             <strong style={{ fontSize: 23, lineHeight: 1.15 }}>{dateAt(day).getDate()}</strong>
-            <span style={{ color: "var(--v2-muted)", fontSize: 11 }}>{finished}/{tasks.length} done</span>
-            <span style={{ color: scheduled > available ? "var(--analytics-amber)" : "var(--v2-muted)", fontSize: 11 }}>{scheduled}/{available} min planned</span>
+            <span style={{ color: "var(--v2-muted)", fontSize: 11 }}>{tasks.length ? finished + "/" + tasks.length + " done" : "No tasks"}</span>
+            <span style={{ color: scheduled > available ? "var(--analytics-amber)" : "var(--v2-muted)", fontSize: 11 }}>{scheduled ? scheduled + "/" + available + " min planned" : available ? available + " min free" : "Day off"}</span>
             <span aria-hidden="true" style={{ display: "block", height: 5, borderRadius: 5, background: "var(--v2-border)", overflow: "hidden" }}>
               <span style={{ display: "block", height: "100%", background: "var(--v2-accent)", width: (tasks.length ? 100 * finished / tasks.length : 0) + "%", borderRadius: 5 }} />
             </span>
@@ -244,12 +244,12 @@ export function PlanView({
         <section className="card analytics-card" aria-label="Weekly task completion">
           <div className="analytics-card-heading"><span className="analytics-icon"><ListChecks size={21} aria-hidden="true" /></span><div><h3>Weekly completion</h3><p>Scheduled tasks in the next seven days</p></div></div>
           <div style={{ display: "grid", justifyItems: "center", gap: 8 }}>
-            <svg className="analytics-donut" viewBox="0 0 180 180" role="img" aria-label={weekDone + " of " + weekTasks.length + " scheduled tasks completed"}>
+            {weekTasks.length > 0 && <svg className="analytics-donut" viewBox="0 0 180 180" role="img" aria-label={weekDone + " of " + weekTasks.length + " scheduled tasks completed"}>
               <circle cx="90" cy="90" r="69" fill="none" stroke="var(--student-track, var(--v2-border))" strokeWidth="14" />
               {weekRatio > 0 && <circle key={weekDone + ":" + weekTasks.length} cx="90" cy="90" r="69" fill="none" className="analytics-donut__arc sat-chart-arc" strokeWidth="14" strokeLinecap="round" pathLength="100" strokeDasharray={weekRatio + " 100"} transform="rotate(-90 90 90)" />}
               <text x="90" y="89" className="analytics-donut__number" textAnchor="middle">{weekTasks.length ? Math.round(weekRatio) + "%" : "—"}</text>
               <text x="90" y="110" className="analytics-donut__label" textAnchor="middle">{weekDone}/{weekTasks.length} complete</text>
-            </svg>
+            </svg>}
             <p className="analytics-note">{weekTasks.length ? (weekTasks.length - weekDone) + " scheduled tasks left" : "Schedule tasks to start tracking your week."}</p>
           </div>
           <button type="button" className="btn secondary analytics-wide" onClick={() => {

@@ -754,7 +754,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         }
         await openFromSearch("Overview");
         await main.getByRole("button", { name: "View suggested session" }).click();
-        await main.getByRole("heading", { name: "Your personalized 60-minute plan" }).waitFor();
+        await main.getByRole("heading", { name: /^Your (?:starter|personalized) 60-minute plan$/ }).waitFor();
         await main.getByRole("button", { name: "Add to checklist" }).first().waitFor();
         await openFromSearch("Score Progress");
         await main.getByRole("button", { name: "Log a score", exact: true }).click();

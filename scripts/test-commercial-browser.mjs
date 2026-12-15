@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { chromium } from "playwright";
 
 export async function verifyCommercialBrowser({
@@ -111,18 +112,48 @@ export async function verifyCommercialBrowser({
       .waitFor();
     const mine = learner.getByRole("region", { name: "My Plan" });
     await mine
-      .locator("strong")
+      .locator("header strong")
       .filter({ hasText: /^Browser entitlement pass$/ })
       .waitFor();
-    await mine
-      .getByText("Current benefits and remaining usage", { exact: true })
-      .click();
+    const benefits = mine.getByRole("tab", { name: "Benefits & usage" });
+    const compare = mine.getByRole("tab", { name: "Compare plans" });
+    const history = mine.getByRole("tab", { name: "Plan history" });
+    assert.equal(await benefits.getAttribute("aria-selected"), "true");
     await mine.getByText("3 of 3 remaining", { exact: true }).waitFor();
-    await mine.getByText("Plan history", { exact: true }).click();
+    const allowance = mine.getByRole("progressbar", {
+      name: "AI tutoring remaining",
+    });
+    assert.equal(await allowance.getAttribute("value"), "3");
+    const hourly = mine.getByRole("region", { name: "Hourly AI limits" });
+    await hourly.getByText("Live AI Tutor", { exact: true }).waitFor();
+    await hourly.getByText("AI Study Agent", { exact: true }).waitFor();
+    await hourly.getByText("Interactive AI lessons", { exact: true }).waitFor();
+    if (process.env.SAT_TEST_ARTIFACT_DIR) {
+      await learner.screenshot({
+        path: join(
+          process.env.SAT_TEST_ARTIFACT_DIR,
+          "my-plan-mobile-allowance.png",
+        ),
+        fullPage: true,
+        animations: "disabled",
+      });
+    }
+    await benefits.press("ArrowRight");
+    assert.equal(await compare.getAttribute("aria-selected"), "true");
     await mine
-      .getByText(/Isolated Student Plan · ended/)
-      .first()
-      .waitFor();
+      .getByLabel("Plan to review")
+      .selectOption("browser-entitlements");
+    await mine.getByText("Isolated UI verification", { exact: true }).waitFor();
+    await mine.getByRole("cell", { name: "3 / pass" }).first().waitFor();
+    await history.click();
+    const previous = mine
+      .getByRole("listitem")
+      .filter({ hasText: "Isolated Student Plan" });
+    await previous.getByText("ended", { exact: true }).first().waitFor();
+    await history.press("Home");
+    await mine.getByRole("button", { name: "Refresh plan" }).click();
+    await allowance.waitFor();
+    assert.equal(await benefits.getAttribute("aria-selected"), "true");
     const fits = await learner.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 2,
     );

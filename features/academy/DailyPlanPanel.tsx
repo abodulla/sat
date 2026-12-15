@@ -1,6 +1,6 @@
 "use client";
 import { Head } from "@/features/academy/shared";
-import { personalizedPlan } from "@/lib/academy";
+import { suggestedSession } from "@/lib/academy";
 import type { Data } from "@/lib/core";
 export function DailyPlanPanel({
   data,
@@ -11,16 +11,23 @@ export function DailyPlanPanel({
   onAddTask: (title: string, category: string) => void;
   onFocus: (category: string) => void;
 }) {
-  const plan = personalizedPlan(data);
+  const { items: plan, basis } = suggestedSession(data);
+  const reason =
+    basis === "mistakes"
+      ? "Start with a topic from your unresolved mistakes. Practice with fresh questions to check your understanding."
+      : basis === "accuracy"
+        ? "Your first topic has the lowest accuracy in your recorded practice."
+        : "Start with Reading & Writing and Math. Complete a practice set to get suggestions based on your results.";
   return (
     <>
-      <Head
-        title="Today’s suggested session"
-        description="A balanced set of short sessions based on your recorded mistakes and accuracy."
-      />
+      <Head title="Today’s suggested session" description={reason} />
       <div className="card">
         <div className="card-title">
-          <h3>Your personalized 60-minute plan</h3>
+          <h3>
+            {basis === "starter"
+              ? "Your starter 60-minute plan"
+              : "Your personalized 60-minute plan"}
+          </h3>
         </div>
         <div className="academy-stack">
           {plan.map((x, i) => (

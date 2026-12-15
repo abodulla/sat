@@ -35,7 +35,7 @@ const destinations = [
   ["settings", "Profile & Settings", "Personal information"],
   ["help", "Help & guides", "What do you need help with?"],
   ["add-test", null, "Log your SAT result"],
-  ["daily", null, "Your personalized 60-minute plan"],
+  ["daily", null, /^Your (?:starter|personalized) 60-minute plan$/],
 ];
 
 const shell = page => page.locator(".role-layout.role-student");
@@ -100,6 +100,12 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
       }));
       const fits = dimensions.document <= dimensions.viewport + 2 &&
         dimensions.content <= dimensions.main + 2;
+      if (id === "practice" && device === "mobile") {
+        const quickStart = main.getByRole("button", { name: /^Start [0-9]+ questions$/ });
+        await quickStart.waitFor();
+        const top = await quickStart.evaluate(button => button.getBoundingClientRect().top + window.scrollY);
+        assert.ok(top < viewport.height - 44, "Students can start a practice set from the first mobile screen");
+      }
       if (id === "dashboard" && variant === "ai" && device === "tablet") {
         const title = await root.locator(".student-topbar-page h1").evaluate(element => {
           const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight);
@@ -330,6 +336,9 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
           assert.equal(await root.getAttribute(themeAttribute), theme);
           const expectedHeading = variant === "dynamic" && id === "dashboard" ? "Study overview" : heading;
           await main.getByRole("heading", { name: expectedHeading, exact: true }).first().waitFor();
+          if (id === "billing") {
+            await main.getByRole("tab", { name: "Benefits & usage", exact: true }).waitFor();
+          }
           await fitPage(id, variant, theme);
           if (id === "exams") {
             await page.setViewportSize(viewports.desktop);

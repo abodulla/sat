@@ -142,9 +142,10 @@ export function TutorPanel({
             </div>
           </details>
         )}
-        {chat.context === "study" && <section aria-label="Guided learning actions" className="card" style={{margin:"12px 0"}}>
-          <h4>Learn from this question</h4>
-          <p className="muted">Choose a teaching step. Your tutor will ask you to reason through it; it cannot verify a misconception just from a wrong choice.</p>
+        {chat.context === "study" && <details key={chat.questionId} open={Boolean(chat.questionId)}
+          className="tutor-selected-question" aria-label="Guided learning actions">
+          <summary>{chat.questionId ? "Learn from this question" : "Choose a tutoring prompt"}</summary>
+          <p className="muted">Choose a step to fill in a draft, then add the question or describe what you tried.</p>
           <div className="tutor-suggestions">
             {[
               {label:"Find my misconception", prompt:"Help me diagnose my mistake. Ask why I chose my answer, identify a possible misconception, and then teach the missing rule."},
@@ -160,30 +161,7 @@ export function TutorPanel({
           </div>
           {selected && data.mistakeReasons?.[selected.id] && data.mistakeReasons[selected.id] !== "unknown" &&
             <p className="muted">Your own mistake label: <strong>{data.mistakeReasons[selected.id]}</strong>. You can discuss or revise this interpretation.</p>}
-        </section>}
-        {chat.messages.length === 0 && (
-          <div className="tutor-welcome">
-            <Sparkles size={26} aria-hidden="true" />
-            <h4>Start anywhere you feel stuck</h4>
-            <p className="muted">
-              Describe what you tried and the step that confused you. You can
-              ask follow-up questions.
-            </p>
-            <div className="tutor-suggestions">
-              {context.prompts.map((prompt) => (
-                <button
-                  type="button"
-                  className="tutor-suggestion"
-                  key={prompt}
-                  onClick={() => void chat.send(prompt)}
-                  disabled={chat.busy}
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        </details>}
         <div
           className="tutor-conversation"
           role="log"
@@ -263,6 +241,29 @@ export function TutorPanel({
             </button>
           </div>
         </form>
+        {chat.messages.length === 0 && (
+          <div className="tutor-welcome">
+            <Sparkles size={26} aria-hidden="true" />
+            <h4>Start anywhere you feel stuck</h4>
+            <p className="muted">
+              Describe what you tried and the step that confused you. You can
+              ask follow-up questions.
+            </p>
+            <div className="tutor-suggestions">
+              {context.prompts.map((prompt) => (
+                <button
+                  type="button"
+                  className="tutor-suggestion"
+                  key={prompt}
+                  onClick={() => void chat.send(prompt)}
+                  disabled={chat.busy}
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <Note>
           AI-generated chat is available when connected by the site
           administrator. Guided help works without a connection. The tutor

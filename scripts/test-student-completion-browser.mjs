@@ -851,7 +851,7 @@ export async function runStudentCompletionBrowser({
     await notebook
       .getByLabel("Search question", { exact: true })
       .fill(reviewed.prompt);
-    await notebook.getByRole("status").filter({ hasText: "Showing 1–1 of 1 mistakes" }).waitFor();
+    await notebook.getByRole("status").filter({ hasText: "Mistake 1 of 1" }).waitFor();
     const result = notebook.getByRole("article");
     await result.getByRole("heading", { name: reviewed.prompt, exact: true }).waitFor();
     const passage = result.locator('[aria-label="Question passage"]');

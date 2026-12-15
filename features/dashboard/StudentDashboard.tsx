@@ -20,7 +20,7 @@ import type { WorkspaceAppearance } from "@/lib/domain/workspace-appearance";
 import type { StudioViewProps } from "@/features/studio/useStudioController";
 
 const aiOrder = [
-  "heading", "summary", "score", "progress", "quickActions", "focus",
+  "heading", "focus", "score", "progress", "quickActions",
   "studyPlan", "activity", "performance", "classrooms", "classroomResults", "recentResults",
 ] as const;
 
@@ -75,30 +75,26 @@ export function StudentDashboard({
     { label: "Reading & Writing", value: sectionAccuracy(RW_CATEGORIES), Icon: BookOpen },
     { label: "Math", value: sectionAccuracy(MATH_CATEGORIES), Icon: Calculator },
   ];
+  const focusMistakes = weakest ? totals?.[weakest]?.wrong : null;
   const needsBaseline = !examHistoryLoading && !examHistoryError &&
     !data.practices.length && !data.tests.length && !data.mockExams?.length;
 
   const sections = {
     heading: <header className="hybrid-student-welcome">
       <div>
-        <p className="student-welcome-eyebrow">Welcome back, {firstName} <span aria-hidden="true">👋</span></p>
+        <p className="student-welcome-eyebrow">Welcome back, {firstName}</p>
         <h2>Your SAT Journey</h2>
-        <p>Stay consistent, track your progress, and reach your target score.</p>
       </div>
       <button className="btn primary" type="button" onClick={() => navigate("exams")}>
         <FileCheck2 size={16} /> {snapshot.hasActiveExam ? "Resume exam" : "Launch exam"}
       </button>
     </header>,
-    summary: <div className="student-score-summary">
-      <DashboardStat tone="blue" icon={<Target size={23}/>} label="Target Score" value={data.target} detail="Your personal SAT goal"/>
-      <DashboardStat tone="violet" icon={<TrendingUp size={23}/>} label="Latest SAT Score" value={total ?? "—"} detail={scoreChange === null ? (total === null ? "Record your first test" : "Latest recorded test") : `${scoreChange > 0 ? "+" : ""}${scoreChange} points since previous test`}/>
-      <DashboardStat tone="lime" icon={<CalendarDays size={23}/>} label="Study this week" value={`${snapshot.weekMinutes} min`} detail={`${activeDays} active ${activeDays === 1 ? "day" : "days"}`}/>
-    </div>,
     score: <section className="student-score-card" aria-label="Your SAT progress">
       <div className="student-score-card__heading">
-        <div><h3>Your SAT Progress</h3><div className="student-score-card__number">{total ?? "—"}
+        <div><h3>Your SAT Progress</h3><div className="student-score-card__number">
+          {total ?? <span className="student-score-placeholder">No score yet</span>}
           {scoreChange !== null && <span className="student-score-delta" data-positive={scoreChange >= 0}>{scoreChange > 0 ? "+" : ""}{scoreChange}</span>}
-        </div><p>{total === null ? "Record a practice test to begin tracking your score." : "Latest recorded practice test"}</p></div>
+        </div><p>{total === null ? "Log a test result to see how close you are to your goal." : "Latest recorded practice test"}</p></div>
         <div className="student-score-card__target"><small>Target</small><strong>{data.target}</strong></div>
       </div>
       <progress value={scoreProgress} max={100} aria-label={total === null ? "No recorded SAT score yet" : `${scoreProgress}% of target score`} />
@@ -132,11 +128,12 @@ export function StudentDashboard({
     </section>,
     focus: <section className="hybrid-student-hero" aria-label="Your personalized learning journey">
       <div className="hybrid-student-hero__copy">
+        {!dynamic && <div className="student-focus-label"><Sparkles size={16} aria-hidden="true" />Personalized study</div>}
         <h3>Your next focus</h3>
         <p>{needsBaseline
-          ? `Take a ${DIAGNOSTIC_QUESTION_COUNT}-question diagnostic across Reading & Writing and Math. Use your results to build a study plan.`
+          ? `Start with ${DIAGNOSTIC_QUESTION_COUNT} Reading & Writing and Math questions. Your results will help you choose what to practice first.`
           : weakest
-          ? `${weakest} — revisit the concept, then check your understanding with new questions.`
+          ? `${weakest} has the most recorded mistakes${focusMistakes ? " (" + focusMistakes + ")" : ""}. Try a focused practice set, then review your answers.`
           : "Complete a practice set to see which skills may need more attention."}</p>
         <div className="hybrid-student-hero__actions">
           {needsBaseline ? <>
@@ -156,10 +153,13 @@ export function StudentDashboard({
           </>}
         </div>
       </div>
-      <div className="hybrid-student-hero__ring"
-        style={{"--hybrid-week-progress": `${weeklyProgress}%`} as CSSProperties}
-        aria-label={`${weeklyProgress} percent of weekly practice goal completed`}>
-        <span><strong>{weeklyProgress}%</strong><small>Weekly goal</small></span>
+      <div className="student-weekly-progress">
+        <div className="hybrid-student-hero__ring" role="img"
+          style={{"--hybrid-week-progress": `${weeklyProgress}%`} as CSSProperties}
+          aria-label={`${weeklyProgress} percent of weekly practice goal completed`}>
+          <span><strong>{weeklyProgress}%</strong><small>Weekly goal</small></span>
+        </div>
+        <span>{snapshot.weekMinutes} of {weeklyTarget} min</span>
       </div>
     </section>,
     studyPlan: <div className="dash-grid hybrid-student-top-panels">
@@ -184,7 +184,7 @@ export function StudentDashboard({
           </div>}
         </div>
         <div className="hybrid-task-footer">
-          <span>{data.tasks.filter(task => task.done).length}/{data.tasks.length} total study tasks completed</span>
+          {data.tasks.length > 0 && <span>{completedTasks}/{data.tasks.length} total study tasks completed</span>}
           <button className="btn ghost small" type="button" onClick={() => navigate("plan")}>
             Open study planner <ArrowRight size={14}/>
           </button>
@@ -215,7 +215,7 @@ export function StudentDashboard({
         </div>
       </DashboardPanel>
     </div>,
-    activity: <div className="dash-stats hybrid-metric-row">
+    activity: needsBaseline && !activeDays && !pendingTasks ? null : <div className="dash-stats hybrid-metric-row">
       <DashboardStat tone="blue" icon={<TrendingUp size={20}/>}
         label="Active days" value={activeDays}
         detail="Days with recorded study activity"/>
@@ -229,7 +229,7 @@ export function StudentDashboard({
         label="Open study tasks" value={pendingTasks}
         detail="Tasks not yet completed"/>
     </div>,
-    performance: <div className="dash-grid dash-grid--wide student-performance-grid">
+    performance: needsBaseline && !activeDays ? null : <div className="dash-grid dash-grid--wide student-performance-grid">
       <DashboardPanel title="Your Performance" detail="Results from saved practice tests"
         action={<button type="button" className="btn ghost small" onClick={() => navigate("history")}>
           View history <ArrowRight size={14}/>
@@ -256,7 +256,7 @@ export function StudentDashboard({
     </div>,
     classrooms: <StudentClassroomActions navigate={navigate} openClassroom={openClassroom}/>,
     classroomResults: <StudentResultsPanel openClassroom={openClassroom}/>,
-    recentResults: <div className="dash-grid">
+    recentResults: needsBaseline ? null : <div className="dash-grid">
       <DashboardPanel title="Recent SAT results"
         action={<button type="button" className="btn ghost small" onClick={() => navigate("add-test")}>Record a test <ArrowRight size={14}/></button>}>
         <TestsTable tests={[...tests].reverse().slice(0,4)} compact/>
@@ -273,9 +273,9 @@ export function StudentDashboard({
     : dashboardLayout === "progress" ? ["score", "progress", "performance"] : [];
   const sectionOrder = priority.length
     ? [
-        ...standardOrder.filter(section => section === "heading" || section === "summary"),
+        ...standardOrder.filter(section => section === "heading"),
         ...standardOrder.filter(section => priority.includes(section)).sort((a, b) => priority.indexOf(a) - priority.indexOf(b)),
-        ...standardOrder.filter(section => section !== "heading" && section !== "summary" && !priority.includes(section)),
+        ...standardOrder.filter(section => section !== "heading" && !priority.includes(section)),
       ]
     : standardOrder;
 

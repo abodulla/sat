@@ -1,0 +1,465 @@
+/* Student screens share a type scale and focus treatment. The timed runner
+   keeps its own layout, colors and keyboard controls. */
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) {
+  --ui-gap: clamp(14px, 1.5vw, 22px);
+  --ui-soft: color-mix(in srgb, var(--v2-accent) 8%, var(--v2-surface));
+
+  & .content {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  & .content :is(.btn, summary, a, [role="tab"]):focus-visible {
+    outline: 2px solid var(--studio-focus);
+    outline-offset: 2px;
+  }
+  & .content :is(.btn, summary, a, input, select, textarea) {
+    scroll-margin-top: 96px;
+  }
+  & .content :is(.btn, .field label, .field > span:first-child, .analytics-card-heading p, .dash-panel__head p, .dash-stat p) {
+    font-size: 13px;
+    line-height: 1.48;
+  }
+  & .content .btn.small {
+    min-height: 36px;
+    font-size: 12.5px;
+  }
+  & .content :is(
+    .analytics-header, .section-head, .mastery-workspace__header,
+    .student-exam-catalog__header, .practice-builder__header, .lesson-library__header,
+    .student-vocab__header, .sat-guide__header, .bank-library__header,
+    .role-operation-header
+  ) {
+    & h2 {font-size: clamp(23px, 2.2vw, 32px); letter-spacing: -.038em; line-height: 1.2;}
+    & p {font-size: 14px; line-height: 1.55; max-width: 66ch;}
+  }
+  & .content :is(.student-vocab__metric, .mastery-workspace__metric, .analytics-metric) {
+    & p, & small {font-size: 12px;line-height: 1.4;}
+  }
+  & .content :is(.student-vocab__empty, .mastery-workspace__empty, .lesson-library__empty, .role-operation-empty, .analytics-chart-empty, .hybrid-dashboard-empty) {
+    & p {font-size: 14px; line-height: 1.55; max-width: 48ch;}
+    & > svg:first-child {color: var(--v2-accent);}
+  }
+  & .content .table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--v2-border);
+    border-radius: var(--dynamic-radius, 12px);
+  }
+  & .content .table-wrapper .data-table {
+    margin: 0;
+    background: var(--v2-surface);
+    font-variant-numeric: tabular-nums;
+  }
+  & .content .table-wrapper .data-table th {
+    background: var(--v2-subtle);
+    font-size: 12px;
+    letter-spacing: .01em;
+    text-transform: none;
+    text-align: left;
+  }
+  & .content .table-wrapper .data-table td {
+    font-size: 13px;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+  & .content .student-access-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: clamp(20px, 4vw, 42px);
+  }
+  & .student-access-state > svg {
+    color: var(--v2-accent);
+    background: var(--ui-soft);
+    padding: 10px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+  & .student-access-state p {margin: 0; color: var(--v2-muted); width: 100%;}
+  & .student-score-entry {max-width: 900px; margin: 0 auto;}
+  & .student-score-entry .range-visual {
+    background: var(--ui-soft);
+    color: var(--v2-foreground);
+    border-color: var(--v2-border);
+    border-radius: var(--dynamic-radius, 14px);
+    flex-wrap: wrap;
+    gap: 8px 18px;
+  }
+  & .range-visual strong {color: var(--v2-accent); font-size: 28px;}
+  & .range-visual p {margin: 2px 0 0;}
+  & .range-visual .tiny {font-weight: 700; letter-spacing: .08em;}
+
+  /* Give the first useful action and recorded scores priority. */
+  & .hybrid-student-dashboard {
+    & .student-score-card::after {display: none;}
+    & .student-score-card__heading {align-items: flex-start;}
+    & .student-score-placeholder {font-size: 23px;letter-spacing: -.03em;line-height: 1.35;}
+    & .student-score-card__target {padding-left: 5px;}
+    & .student-score-card p {font-size: 13px; max-width: 38ch;}
+    & .student-score-card__link {min-height: 34px; font-size: 13px;}
+    & .student-weekly-progress {
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 10px;
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    & .hybrid-student-hero__ring {margin: 0;}
+    & .hybrid-student-hero__copy {min-width: 0;}
+    & .hybrid-student-hero__copy p {font-size: 14px; line-height: 1.6;}
+    & .student-subject-progress {min-width: 0;}
+    & .student-subject-row__label {flex-wrap: wrap;gap: 5px;}
+    & .student-quick-actions__grid button span {line-height: 1.4;}
+    & .dash-week__summary, & .hybrid-task-footer {flex-wrap: wrap; gap: 10px;}
+  }
+
+  /* More legible saved study work, messages and account controls. */
+  & .student-settings .student-profile-card h3 {font-size: 19px;letter-spacing: -.025em;}
+  & .student-settings .student-profile-goal {
+    background: var(--ui-soft);
+    border-color: color-mix(in srgb, var(--v2-accent) 26%, var(--v2-border));
+  }
+  & .student-settings .student-profile-goal input {font-weight: 700; font-size: 21px;}
+  & .student-settings .student-profile-footer {align-items: center;}
+  & .student-settings .appearance-settings__legend {font-size: 15px;}
+  & .student-settings .appearance-settings__controls {gap: 16px;}
+  & .student-settings .appearance-settings__controls label {
+    font-size: 13px;
+    font-weight: 620;
+    gap: 7px;
+  }
+  & .student-settings .appearance-settings__controls select {font: inherit; font-weight: 460;}
+  & .student-settings .appearance-settings__controls select:disabled {cursor: not-allowed;}
+  & .appearance-preview {padding: var(--ui-gap);}
+  & .appearance-preview__card {gap: 14px;padding: 16px;}
+  & .student-recovery-settings summary {font-weight: 680;font-size: 16px;}
+  & .student-private-messages-list button {
+    min-height: 56px;
+    padding: 12px;
+    line-height: 1.5;
+  }
+  & .role-operation-page .role-operation-header {padding: var(--ui-gap);}
+  & .role-operation-page .role-operation-empty {
+    padding: clamp(28px,5vw,60px) 18px;
+    text-align: center;
+  }
+  & .role-operation-empty p {margin-inline: auto;}
+  & .role-operation-empty > svg:first-child, & .hybrid-dashboard-empty > svg:first-child {
+    width: 42px;
+    height: 42px;
+    padding: 10px;
+    background: var(--ui-soft);
+    border-radius: var(--dynamic-radius, 14px);
+  }
+
+  /* One consistent subject menu and readable, keyboard-friendly options. */
+  & .content .study-agent-panel .study-agent-actions {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 12px;
+  }
+  & .content .study-agent-panel .study-agent-action {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    min-height: 70px;
+    background: var(--v2-surface);
+    border: 1px solid var(--v2-border);
+  }
+  & .study-agent-action > svg {color: var(--v2-accent);}
+  & .study-agent-action strong {line-height: 1.45;}
+  & .study-agent-action:disabled {opacity: 1; color: var(--v2-muted); background: var(--v2-subtle);}
+  & .study-agent-action:disabled > svg:last-child {visibility: hidden;}
+  & .content .study-agent-panel .study-agent-action:enabled:hover,
+  & .content .tutor-chat .tutor-suggestion:hover {
+    background: var(--ui-soft);
+    border-color: var(--v2-accent);
+  }
+  & .content .tutor-chat .tutor-suggestion {font-size: 13px;line-height: 1.5;}
+  & .tutor-chat .tutor-welcome h4 {font-size: 19px; letter-spacing: -.025em;}
+  & .tutor-chat .tutor-message p {font-size: 14px;line-height: 1.7;}
+  & .tutor-chat .tutor-mode-note {font-size: 12px;color: var(--v2-muted);}
+  & .content .academy-planner-item {padding-block: 18px;gap: 14px;}
+  & .academy-planner-item .academy-plan-number {
+    background: var(--ui-soft);
+    color: var(--v2-accent);
+    display: grid;
+    place-items: center;
+    border-radius: var(--dynamic-radius, 12px);
+    min-width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+  & .help-center__topics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
+    gap: 12px;
+  }
+  & .help-center__topics a {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 14px;
+    border: 1px solid var(--v2-border);
+    background: var(--v2-surface);
+    border-radius: var(--dynamic-radius, 12px);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 670;
+    color: var(--v2-foreground);
+  }
+  & .help-center__topics a:hover {border-color: var(--v2-accent);}
+  & .help-center__topics small {display: block; color: var(--v2-muted); font-weight: 500;}
+  & .help-center__topic-icon {
+    color: var(--v2-accent);
+    background: var(--ui-soft);
+    display: grid;
+    place-items: center;
+    border-radius: var(--dynamic-radius, 10px);
+    flex: 0 0 38px;
+    height: 38px;
+  }
+  & .help-center__header h2 {font-size: clamp(24px, 2.2vw, 32px); letter-spacing: -.035em;}
+  & .help-center__search {background: var(--v2-surface);min-height: 46px;max-width: 100%;}
+  & .help-center summary {padding-block: 15px;}
+}
+
+/* AI Workspace uses a quiet canvas behind the data and a single illustrated
+   recommendation. No promotional image is shown inside exam sessions. */
+.role-layout.role-student[data-workspace-variant="ai"][data-workspace-theme]:not([data-exam-session="active"]) {
+  & .main {background: var(--v2-background);}
+  & .topbar .workspace-experience-switch {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: auto;
+    height: 40px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+  & .topbar .hybrid-topbar-title {flex: 1 1 auto;}
+  & .topbar .top-right {flex-shrink: 0;}
+  & .sidebar .nav-group-label {font-size: 10px;letter-spacing: .085em;}
+  & .sidebar .nav-btn {min-height: 42px;}
+  & .sidebar .nav-btn > .icon {width: 31px; height: 31px;}
+  & .content .hybrid-student-dashboard {
+    grid-template-columns: minmax(0,1fr);
+    gap: var(--ui-gap);
+    & > * {min-width: 0;}
+    & .hybrid-student-welcome h2 {font-size: clamp(26px,2.5vw,36px);}
+    & .student-welcome-eyebrow {font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 550;}
+    & .hybrid-student-hero {
+      gap: 18px;
+      color: white;
+      background: linear-gradient(112deg,#27399a 0%,#414fcb 57%,#516ee8 100%);
+      border: 1px solid #687dfc66;
+      min-height: 216px;
+      padding: clamp(20px, 2.2vw, 32px);
+    }
+    & .hybrid-student-hero::after {
+      width: min(50%, 460px);
+      height: 100%;
+      top: 0;
+      right: 0;
+      background: url("/workspace-art/study-orbit.svg") center right / cover no-repeat;
+      border: none;
+      border-radius: 0;
+    }
+    & .student-focus-label {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      color: #d6f4ff;
+      font-size: 11px;
+      letter-spacing: .09em;
+      font-weight: 750;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+    & .hybrid-student-hero h3 {font-size: clamp(23px, 2vw, 30px); margin: 0; color: #fff;}
+    & .hybrid-student-hero p {margin: 8px 0 18px; color: #f0f4ff; max-width: 54ch;}
+    & .hybrid-student-hero__actions .hybrid-white-btn {color: #1b348a; background: white; border-color: white;}
+    & .hybrid-student-hero__actions .hybrid-outline-btn {color: #fff; border-color: #c5d8ff9e;}
+    & .hybrid-student-hero__actions .btn:hover {box-shadow: 0 0 0 2px #d7edff77;}
+    & .student-weekly-progress {position: relative;z-index: 1;margin-right: min(4vw, 48px);}
+    & .hybrid-student-hero__ring {
+      display: grid;
+      width: 132px;
+      height: 132px;
+      padding: 9px;
+      background: conic-gradient(#72f1d1 var(--hybrid-week-progress),#ffffff42 0);
+      box-shadow: 0 0 0 1px #fffbff33, 0 0 0 12px #d1ecff15;
+    }
+    & .hybrid-student-hero__ring > span {background: #26377d;}
+    & .hybrid-student-hero__ring strong {font-size: 32px;letter-spacing: -.045em;}
+    & .hybrid-student-hero__ring small {font-size: 12px; color: white;}
+    & .student-score-card {background: var(--v2-surface);border-color: var(--v2-border);padding: var(--ui-gap);}
+    & .student-score-card__heading {margin-bottom: 20px;}
+    & .student-score-card__target {align-self: center;}
+    & .student-score-card__heading h3 {margin-bottom: 17px;}
+    & .student-score-card__link {margin-top: 14px;}
+    & .student-overall-progress__body {grid-template-columns: 112px minmax(0,1fr);gap: 20px;}
+    & .student-progress-ring {width: 112px;height:112px;padding: 10px;}
+    & .student-quick-actions__grid button {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-rows: auto;
+      align-items: center;
+      min-height: 66px;
+    }
+    & .student-quick-actions__grid button > svg:first-child {grid-column: auto; width: 21px;}
+  }
+  &[data-workspace-theme="light"] .student-quick-actions__grid button:nth-child(2) {color: #006960;}
+  &[data-workspace-theme="dark"] .content .hybrid-student-dashboard .hybrid-student-hero {
+    background: linear-gradient(115deg,#142347,#1a347c 60%,#2b479d);
+  }
+  &[data-appearance-effects="plain"] .hybrid-student-dashboard .hybrid-student-hero::after {display: none;}
+
+  @media (min-width: 1210px) {
+    & .content .hybrid-student-dashboard {
+      grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr);
+      & > * {grid-column: 1/-1;}
+      & > :is(.student-score-card,.student-overall-progress) {grid-column: span 1;}
+    }
+  }
+  @media (max-width: 1160px) {
+    & .content .hybrid-student-dashboard .student-weekly-progress {margin-right: 0;}
+    & .topbar .workspace-experience-switch__label {display: none;}
+    & .topbar .workspace-experience-switch {width: 40px; padding: 0;}
+  }
+  @media (max-width: 780px) {
+    & .topbar {
+      display: flex;
+      flex-wrap: nowrap;
+      min-height: 60px;
+      height: auto;
+      gap: 6px;
+      padding: 8px;
+    }
+    & .topbar .top-right {gap: 4px; margin-left: 0;}
+    & .topbar .top-right > button {
+      width: 35px;
+      min-width: 35px;
+      height: 38px;
+      min-height: 38px;
+      border-radius: 10px;
+      padding: 0;
+    }
+    & .topbar .hybrid-topbar-title {gap: 4px;}
+    & .topbar .student-topbar-page h1 {
+      font-size: 15px;
+      white-space: normal;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+    & .topbar .top-right .hybrid-topbar-sync {display: none;}
+    & .hybrid-student-dashboard .hybrid-student-welcome {display: flex; align-items: center;gap: 12px;}
+    & .hybrid-student-welcome .btn {width: auto;}
+    & .content .hybrid-student-dashboard .student-quick-actions__grid {grid-template-columns: 1fr;}
+  }
+  @media (max-width: 620px) {
+    & .content .hybrid-student-dashboard {
+      & .hybrid-student-hero {flex-direction: column; align-items: stretch;}
+      & .hybrid-student-hero::after {opacity: .4;}
+      & .student-weekly-progress {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 12px;
+        border-top: 1px solid #ffffff47;
+      }
+      & .hybrid-student-hero__ring, & .hybrid-student-hero__ring > span {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 6px;
+        width: auto;
+        height: auto;
+        padding: 0;
+        background: transparent;
+        box-shadow: none;
+      }
+      & .hybrid-student-hero__ring strong {font-size: 16px;}
+      & .hybrid-student-hero__actions .btn {flex: 1 1 auto;}
+      & .student-overall-progress__body {grid-template-columns: minmax(0,1fr);}
+    }
+  }
+  @media (max-width: 460px) {
+    & .topbar .top-right {gap: 3px;}
+    & .topbar .top-right > button {display: inline-flex; justify-content: center; align-items: center; min-width: 32px; width: 32px;}
+    & .hybrid-student-welcome .btn {width: 100%;}
+  }
+}
+
+.role-layout.role-student[data-workspace-variant="dynamic"][data-workspace-theme]:not([data-exam-session="active"]) .dynamic-page {
+  & .hybrid-student-dashboard > .hybrid-student-hero {align-self: stretch;}
+  & .hybrid-student-dashboard .hybrid-student-hero__ring {padding: 0;margin: 0;}
+  & .hybrid-student-dashboard .hybrid-student-hero__ring small {font-size: 11px;}
+  & .student-weekly-progress {color: var(--dynamic-muted);}
+  & .hybrid-student-dashboard > .student-score-card {align-self: stretch;}
+  & .student-score-card progress {background: var(--dynamic-line);}
+  & .student-score-card progress::-webkit-progress-bar {background: var(--dynamic-line);}
+  & .student-score-card progress::-webkit-progress-value {background: var(--dynamic-accent);}
+  @media(max-width: 570px) {
+    & .hybrid-student-dashboard .student-overall-progress__body {grid-template-columns: minmax(0, 1fr);}
+    & .hybrid-student-dashboard .hybrid-student-hero {flex-wrap: wrap;}
+    & .hybrid-student-dashboard .student-weekly-progress {display: flex;align-items: center;}
+    & .hybrid-student-dashboard .hybrid-student-hero__ring small {font-size: 10px;}
+  }
+}
+
+/* This view is available even when neither workspace can be opened. */
+.role-layout[data-workspace-theme] .workspace-access {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px clamp(14px, 3vw, 36px) 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 36px);
+
+  & > header, & .workspace-access__notice, & .workspace-access__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  & > header {
+    border-bottom: 1px solid var(--v2-border);
+    padding-bottom: 20px;
+  }
+  & h1 {font-size: clamp(25px, 3vw, 34px); margin: 0 0 6px; letter-spacing: -.03em;}
+  & p {margin: 0; color: var(--v2-muted); line-height: 1.5;}
+  & .workspace-access__actions {justify-content: flex-start;}
+  & a {font-size: 14px; color: var(--v2-accent); font-weight: 600;}
+  & .btn {font-size: 14px; min-height: 42px;}
+  & :focus-visible {outline: 2px solid var(--studio-focus); outline-offset: 2px;}
+}
+@media (max-width: 430px) {
+  .workspace-access .hybrid-brand__wordmark small {display: none;}
+}
+
+.practice-builder__quick {display: none;}
+@media (max-width: 1140px) {
+  .role-layout.role-student .practice-builder__quick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--v2-border);
+    border-radius: var(--appearance-card-radius, var(--dynamic-radius, 14px));
+    background: var(--v2-surface);
+  }
+  .practice-builder__quick > span {display: grid; gap: 4px;}
+  .practice-builder__quick small {color: var(--v2-muted); font-size: 13px;}
+}
+@media (max-width: 540px) {
+  .practice-builder__quick .btn {width: 100%;}
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  Activity, BrainCircuit, Check, ClipboardList, GraduationCap, RefreshCcw, Target,
+  Activity, ArrowUpRight, BrainCircuit, Check, ClipboardList, GraduationCap, RefreshCcw, Target,
   Send, ShieldCheck, Sparkles,
 } from "lucide-react";
 import type { Data } from "@/lib/core";
@@ -250,21 +250,20 @@ export function StudyAgentPanel({
     <>
       <Head
         title="AI Study Agent"
-        description="A tool-using study assistant that reads your own progress, investigates completed mistakes, and drafts concrete study actions for your approval."
+        description="Explore your results, revisit mistakes and plan your next study session."
       />
       <section className="card study-agent-panel">
         <div className="card-title">
-          <h3><BrainCircuit size={21} /> Your AI Study Agent</h3>
-          <span className="tag lime">YOUR DATA, YOUR APPROVAL</span>
+          <h3><BrainCircuit size={21} /> What would you like to work on?</h3>
+          <span className="tag lime">You approve changes</span>
         </div>
         <div className="study-agent-status">
           <ShieldCheck size={19} aria-hidden="true"/>
           <div>
             <strong>Based on your saved work</strong>
             <p className="muted">
-              Reads only your signed-in workspace. Can inspect scores, finished mistakes,
-              available practice and current tasks. It cannot change grades, inspect
-              hidden answers, or schedule tasks without your approval.
+              The agent uses your scores, past mistakes and tasks. It can’t change grades
+              or see hidden answers. You review any tasks before adding them.
             </p>
           </div>
         </div>
@@ -279,9 +278,7 @@ export function StudyAgentPanel({
           <p className="muted" role="status">Checking AI model connection…</p>
         ) : !status.modelConnected ? (
           <p className="notice" role="status">
-            The AI Study Agent is not available yet. An administrator must finish
-            the secure AI service setup. This screen will not replace it with
-            scripted responses.
+            AI is currently unavailable. {status.signedIn && "You can still use your learning path below."}
           </p>
         ) : !status.signedIn ? (
           <p className="notice" role="status">
@@ -289,8 +286,7 @@ export function StudyAgentPanel({
           </p>
         ) : (
           <p className="study-agent-ready" role="status">
-            <Check size={15} /> The AI service is configured. Availability and usage limits
-            are checked when you run a task.
+            <Check size={15} /> AI connected. Usage limits are checked when you start a task.
           </p>
         )}
 
@@ -302,10 +298,11 @@ export function StudyAgentPanel({
         {initialMistake && (
           <p className="study-agent-ready" role="status">
             <BrainCircuit size={15} /> Selected completed question: {initialMistake.questionId}.
-            Review the prepared goal, then run the agent to investigate it.
+            {connected ? "Review the prepared goal, then run the agent to investigate it." : "Your question is selected for review when the agent is available."}
           </p>
         )}
-        {access?.features.agent === 0 ? null : <><div className="study-agent-actions">
+        {access?.features.agent === 0 ? null : <>
+        {connected && <div className="study-agent-actions">
           {(latestDiagnostic(data.practices) ? [DIAGNOSTIC_SUGGESTION, ...SUGGESTIONS] : SUGGESTIONS).map(item => {
             const Icon = item.icon;
             return (
@@ -314,13 +311,13 @@ export function StudyAgentPanel({
                 onClick={() => void run(item.goal)}>
                 <Icon size={21} aria-hidden="true" />
                 <strong>{item.label}</strong>
-                <span>Use my saved study data</span>
+                <ArrowUpRight size={16} aria-hidden />
               </button>
             );
           })}
-        </div>
+        </div>}
 
-        <form className="study-agent-form" onSubmit={(event: FormEvent) => {
+        {(connected || initialMistake || goal) && <form className="study-agent-form" onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void run();
         }}>
@@ -355,7 +352,7 @@ export function StudyAgentPanel({
               </button>
             </div>
           </div>
-        </form>
+        </form>}
 
         {error && <p className="notice" role="alert">{error}</p>}
         {busy && <p className="study-agent-loading" role="status">

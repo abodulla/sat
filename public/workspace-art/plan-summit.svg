@@ -1,0 +1,73 @@
+<svg viewBox="0 0 640 180" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff7d7"/><stop offset="1" stop-color="#ffb476"/>
+    </linearGradient>
+    <linearGradient id="light" x2=".4" y2="1">
+      <stop stop-color="#bccfff"/><stop offset="1" stop-color="#5878e0"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#5263cf"/><stop offset="1" stop-color="#232d82"/>
+    </linearGradient>
+    <linearGradient id="hill" x2="0" y2="1">
+      <stop stop-color="#2c509d"/><stop offset="1" stop-color="#172b64"/>
+    </linearGradient>
+    <path id="tree" d="M0 0l-4 12 2-1-4 10 3-2-5 11h16L3 19l3 2-4-10 2 1Z"/>
+    <path id="star" d="M0-7Q1 0 6 0Q1 0 0 7Q-1 0-6 0Q-1 0 0-7" fill="#fff"/>
+  </defs>
+  <g transform="translate(345 94)">
+    <circle r="81" fill="#ffe7cc" opacity=".09"/>
+    <circle r="62" fill="#ffdbb4" opacity=".16"/>
+    <circle r="46" fill="#ffe3bb" opacity=".3"/>
+    <circle r="35" fill="url(#sun)"/>
+  </g>
+  <g fill="#eef7ff">
+    <path opacity=".68" d="M111 98h161l-45-4-16-6-14 2-26-2-20 7Z"/>
+    <path opacity=".65" d="M493 67h160V52l-39 5-17-4-20 7-29-1-7 4Z"/>
+    <path opacity=".85" d="M251 86h75l-15-2-6-3-11 1-13-1Z"/>
+  </g>
+  <use xlink:href="#star" x="245" y="44"/>
+  <use xlink:href="#star" x="543" y="28"/>
+  <use xlink:href="#star" x="570" y="77"/>
+  <g fill="#fff">
+    <circle cx="286" cy="24" r="1.5"/><circle cx="187" cy="63" r="1.6"/>
+    <circle cx="320" cy="44" r="1"/><circle cx="397" cy="27" r="1.6"/>
+    <circle cx="569" cy="38" r="1.4"/><circle cx="506" cy="52" r="1.5"/>
+  </g>
+  <path d="M0 180l117-51 58-19 37 9 37-16 15 3 34-15 33 17 34-9 34 10 79 3 48-34 45 28 69-33v107Z" fill="#91abf6"/>
+  <path d="m150 180 89-50 20-3 65-29 53 28 25-4 51 9 72-24 12 3 45-20 14 1 44-14v103Z" fill="#647cde"/>
+  <path d="m524 111 58-21-15 13 9-1-35 18Z" fill="#bbd9ff"/>
+  <!-- Summit and pennant -->
+  <path d="M442 58V19" stroke="#303d85" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M443 21c14-6 22 8 38 2l-8 9 6 7c-17 6-22-8-36-2Z" fill="#ff7654"/>
+  <path d="M443 21c14-6 22 8 38 2-14 13-25 0-38 7Z" fill="#ffb067"/>
+  <path d="M234 180l54-43 48-14 42-31 12-3 17-17 10-1 25-19 14 12 18 4 40 38 11 1 76 73Z" fill="url(#light)"/>
+  <path d="m442 52 14 12 18 4 40 38 11 1 76 73H457l-22-56 17 9-20-37 16 10-5-27 22 17Z" fill="url(#shade)"/>
+  <path d="m442 52-25 19-10 1-17 17-12 3-22 16 32-11-6 11 27-24-4 14 20-21 2 8 11-18 8 13 3-8 24 20-11-18 29 13-17-19-18-4Z" fill="#f0f6ff"/>
+  <path d="m442 52-10 15-12 5-29 17 16-17 10-1Z" fill="#fff2d5"/>
+  <path d="m435 88-25 42-33 12 24-18 5-15 4 5Z" fill="#4764cc"/>
+  <path d="m473 92 38 35 18 6-15-27-23-19-29-13Z" fill="#7c97f1"/>
+  <path d="m436 72-23 36 9-8-21 24-25 12 17-14Z" fill="#d6e8ff"/>
+  <path d="m306 142 64-30-17 18-27 18Z" fill="#9cb7ff"/>
+  <path d="M0 180v-38l111-17 47-1 63 9 55 12 28-4 106 24 84-29 66-17 43-27 37-5v93Z" fill="url(#hill)"/>
+  <path d="m290 180 63-19 21 1 68-21 46 6 82 33Z" fill="#3a62be"/>
+  <path d="M516 180c-13-15-99-18-81-26 9-4 26-6 8-13 34 7 10 9 8 13-2 5 87 9 105 26Z" fill="#ffc77f"/>
+  <g fill="#1c3475">
+    <use xlink:href="#tree" transform="translate(218 116) scale(.8)"/>
+    <use xlink:href="#tree" transform="translate(240 122) scale(.65)"/>
+    <use xlink:href="#tree" transform="translate(253 116)"/>
+    <use xlink:href="#tree" transform="translate(580 89) scale(.75)"/>
+    <use xlink:href="#tree" transform="translate(594 80) scale(.9)"/>
+  </g>
+  <g fill="#132552">
+    <path d="m0 180 164-41 105 8 109 33Zm498 0 62-33 80-34v67Z"/>
+    <use xlink:href="#tree" transform="translate(280 123)"/>
+    <use xlink:href="#tree" transform="translate(303 139) scale(.8)"/>
+    <use xlink:href="#tree" transform="translate(313 129)"/>
+    <use xlink:href="#tree" transform="translate(548 119) scale(1.2)"/>
+    <use xlink:href="#tree" transform="translate(570 121) scale(.9)"/>
+    <use xlink:href="#tree" transform="translate(587 98) scale(1.4)"/>
+    <use xlink:href="#tree" transform="translate(618 67) scale(2)"/>
+    <use xlink:href="#tree" transform="translate(640 84) scale(1.5)"/>
+  </g>
+</svg>

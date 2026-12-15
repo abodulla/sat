@@ -97,6 +97,7 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
       ].map(({label,value,detail,Icon,tone})=><article key={label} className="card analytics-metric" data-tone={tone}><span className="analytics-icon"><Icon size={22} strokeWidth={1.8} aria-hidden="true"/></span><div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div></article>)}
     </section>
     {!result.sessions.length&&<p className="analytics-empty-banner"><ListChecks size={18} aria-hidden="true"/> No completed results in this selection. {range==="all"&&source==="all"?<button className="btn ghost small" onClick={()=>navigate("practice")}>Start practice <ArrowRight size={14}/></button>:<button className="btn ghost small" onClick={()=>{setRange("all");setSource("all");}}>Show all activity</button>}</p>}
+    {result.sessions.length > 0 && <>
     <div className="analytics-chart-grid">
       <section className="card analytics-card" aria-label="Accuracy trend">
         <div className="analytics-card-heading"><span className="analytics-icon"><ChartNoAxesCombined size={21} aria-hidden="true"/></span><div><h3>Accuracy trend</h3><p>Latest 12 completed sessions in this selection</p></div></div>
@@ -116,6 +117,7 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
       })}</div>
       {result.unclassified>0&&<p className="analytics-note">{fmt(result.unclassified)} legacy graded questions have no reliable subject breakdown; included in overall totals only.</p>}
     </section>
+    </>}
     <div className="analytics-detail-grid">
       <section className="card analytics-card" aria-label="Accuracy by SAT topic">
         <div className="analytics-card-heading"><span className="analytics-icon"><ListChecks size={21} aria-hidden="true"/></span><div><h3>Accuracy by SAT topic</h3><p>Observed results, not predicted mastery</p></div></div>

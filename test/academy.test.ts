@@ -9,6 +9,7 @@ import {
   roughScoreTrend,
   wrongAnswers,
   personalizedPlan,
+  suggestedSession,
   classLeaderboard,
   sanitizeAssignment,
 } from "../lib/academy.ts";
@@ -29,10 +30,12 @@ test("new progress starts with empty notebook and unearned badges", () => {
   assert.equal(determineBadges(data).filter((x) => x.earned).length, 0);
   assert.equal(roughScoreTrend(data), null);
   assert.equal(personalizedPlan(data).length, 4);
+  assert.equal(suggestedSession(data).basis, "starter");
 });
 test("demo data gets a non-official planning score range and category table", () => {
   const data = sampleWorkspace(new Date("2026-10-20T12:00:00Z"));
   assert.equal(topicAccuracy(data).length, 8);
+  assert.equal(suggestedSession(data).basis, "starter");
   const trend = roughScoreTrend(data);
   assert.ok(trend && trend.mid >= 400 && trend.mid <= 1600);
 });
@@ -114,6 +117,21 @@ test("leaderboard includes opted-in submissions only", () => {
   assert.equal(board[0].alias, "MathStar");
 });
 
+test("daily suggestions explain which topic has the lowest recorded practice accuracy", () => {
+  const data = emptyData();
+  data.practices.push({
+    id: "practice-1", date: "2026-09-23", section: "all", category: "all",
+    correct: 1, total: 2, seconds: 45, answers: { a: 1, b: 0 }, questionIds: ["a", "b"],
+    categoryStats: {
+      Algebra: { correct: 0, total: 1 },
+      "Craft & Structure": { correct: 1, total: 1 },
+    },
+  });
+  const suggestion = suggestedSession(data);
+  assert.equal(suggestion.basis, "accuracy");
+  assert.equal(suggestion.items[0].category, "Algebra");
+});
+
 test("smart study planner prioritizes unresolved SAT exam mistakes",()=>{
   const data=emptyData();
   data.mockExams=[{
@@ -130,6 +148,7 @@ test("smart study planner prioritizes unresolved SAT exam mistakes",()=>{
     }],
   }];
   const plan=personalizedPlan(data);
+  assert.equal(suggestedSession(data).basis, "mistakes");
   assert.equal(plan[0].category,"Algebra");
   assert.equal(plan[1].category,"Algebra");
   assert.equal(plan.reduce((sum,item)=>sum+item.minutes,0),60);

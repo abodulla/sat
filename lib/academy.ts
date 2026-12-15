@@ -226,6 +226,9 @@ export function roughScoreTrend(data: Data) {
   };
 }
 export function personalizedPlan(data: Data) {
+  return suggestedSession(data).items;
+}
+export function suggestedSession(data: Data) {
   const topics = topicAccuracy(data)
     .filter((t) => t.total > 0)
     .sort((a, b) => (a.percent ?? 100) - (b.percent ?? 100));
@@ -240,7 +243,7 @@ export function personalizedPlan(data: Data) {
     pending.find((c) => c.category !== weakest)?.category ??
     topics.find((t) => t.category !== weakest)?.category ??
     MATH_CATEGORIES[0];
-  return [
+  const items = [
     {
       title: `15 min: review ${weakest}`,
       category: weakest,
@@ -266,6 +269,8 @@ export function personalizedPlan(data: Data) {
       action: "tutor",
     },
   ];
+  const basis = pending.length ? "mistakes" : topics.length ? "accuracy" : "starter";
+  return { items, basis };
 }
 export function classLeaderboard(room: Classroom) {
   const tally = new Map<

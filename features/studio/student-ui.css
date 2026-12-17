@@ -229,10 +229,14 @@
   & .help-center summary {padding-block: 15px;}
 }
 
-/* AI Workspace uses a quiet canvas behind the data and a single illustrated
-   recommendation. No promotional image is shown inside exam sessions. */
+/* Keep the original student artwork visible on narrow screens, even on long pages. */
 .role-layout.role-student[data-workspace-variant="ai"][data-workspace-theme]:not([data-exam-session="active"]) {
-  & .main {background: var(--v2-background);}
+  @media (max-aspect-ratio: 4/3) {
+    &:not([data-appearance-effects="plain"]) > .main {
+      background-position: right top;
+      background-size: auto 100svh;
+    }
+  }
   & .topbar .workspace-experience-switch {
     display: inline-flex;
     flex-direction: row;

@@ -104,6 +104,14 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
       }));
       const fits = dimensions.document <= dimensions.viewport + 2 &&
         dimensions.content <= dimensions.main + 2;
+      if (id === "dashboard") {
+        const image = await root.locator(".main").evaluate(element => getComputedStyle(element).backgroundImage);
+        if (variant === "ai") {
+          assert.ok(image.includes(`/workspace-art/student-${theme}.svg`), `AI ${theme} artwork missing on ${device}`);
+        } else {
+          assert.ok(!image.includes("/workspace-art/student-"), "Dynamic keeps its own background");
+        }
+      }
       if (id === "practice" && viewport.width <= 360) {
         const quickStart = main.getByRole("button", { name: /^Start [0-9]+ questions$/ });
         await quickStart.waitFor();
@@ -485,6 +493,8 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
       await switchStudentWorkspace(page, variant);
       await premium.getByRole("button", { name: "View plans & billing", exact: true }).waitFor();
       assert.equal(await root.getAttribute("data-appearance-accent"), "custom");
+      assert.equal(await root.locator(".main").evaluate(element => getComputedStyle(element).backgroundImage),
+        "none", `Plain surfaces hide the ${variant} workspace artwork`);
       if (variant === "dynamic") {
         await page.setViewportSize(viewports.tablet);
         const sidebar = page.locator("#workspace-navigation");

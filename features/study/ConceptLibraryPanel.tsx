@@ -1,5 +1,6 @@
 "use client";
 
+import { SkillWorkshops } from "./SkillWorkshops";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, BookOpenCheck, Calculator, Check,
@@ -230,6 +231,7 @@ export function ConceptLibraryPanel({data,onChange,onToast,onFocus,initialFocus}
       <h2 ref={libraryHeading} tabIndex={-1}>SAT Concept Library</h2>
       <p>Study a concept, work through an example, and check your understanding.</p>
     </header>
+    <SkillWorkshops onFocus={onFocus}/>
     <section className="card lesson-library__progress" aria-label="Course progress">
       <div className="lesson-library__progress-main">
         <div className="lesson-library__progress-ring" role="img" aria-label={`${percent}% of lessons completed`} style={{"--sat-lesson-progress":percent+"%"} as CSSProperties}>

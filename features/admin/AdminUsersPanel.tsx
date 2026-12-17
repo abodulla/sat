@@ -6,10 +6,10 @@ import { request } from "@/lib/client/api";
 import type { AccountRole } from "@/lib/roles";
 import { ShieldCheck, UserRoundSearch } from "lucide-react";
 
-type AdminAudit={id:string;at:string;actorId:string;beforeRole:AccountRole;afterRole:AccountRole;changedFields:("name"|"role")[]};
+type AdminAudit={id:string;at:string;actorId:string;beforeRole:AccountRole;afterRole:AccountRole;changedFields:("name"|"role"|"extended-time-approved"|"extended-time-revoked")[]};
 type AdminUser={
   id:string; email:string; name:string; createdAt:string;
-  role:AccountRole;
+  role:AccountRole;extendedPracticeTime?:boolean;
 };
 type PendingRoleReview={
   id:string;email:string;name:string;
@@ -101,6 +101,18 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
     }
     await commitChanges(change);
   }
+  async function changeTiming(){
+    if(!user||!accountId||busy||review||!confirm((user.extendedPracticeTime?"Revoke":"Approve")+" 50% extra practice time for "+user.email+"? A running extension keeps its original deadline."))return;
+    setBusy(true);setError("");setNotice("");
+    const seq=++lookupSequence.current;
+    try {
+      const result=await request<{user:AdminUser;audit:AdminAudit[]}>("/api/admin/users","POST",{
+        email:user.email,targetAccountId:user.id,previousExtendedTime:!!user.extendedPracticeTime,extendedPracticeTime:!user.extendedPracticeTime,
+      },{accountId});
+      if(seq===lookupSequence.current){setUser(result.user);setAudit(result.audit);setNotice("Practice time approval updated.");}
+    }catch(err){if(seq===lookupSequence.current)setError((err as Error).message);}
+    finally{if(seq===lookupSequence.current)setBusy(false);}
+  }
   const requiredReviewWord=review?.nextRole==="admin"?"APPROVE":
     review?.previousRole==="admin"?"REVOKE":null;
   const protectedAdmin=Boolean(user?.role==="admin"&&!canManageAdmins);
@@ -175,6 +187,9 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
         {busy?"Saving…":role!==user.role?"Review role change":"Save user changes"}
       </button>
     </form>}
+    {user?.role==="student"&&!review&&<button type="button" className="btn secondary" disabled={busy||!accountId} onClick={()=>void changeTiming()}>
+      {user.extendedPracticeTime?"Revoke":"Approve"} 50% extra practice time
+    </button>}
     {user&&review&&<section className="card admin-role-review"
       role="region" aria-label="Review account role change">
       <h3>Review permission change</h3>
@@ -218,7 +233,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
       {audit.length?<div className="role-list" style={{marginTop:12}}>
         {audit.slice(0,10).map(entry=><div className="role-list-item" key={entry.id}>
           <div>
-            <strong>{entry.changedFields.includes("role") ?
+            <strong>{entry.changedFields.includes("extended-time-approved")?"Extra time approved":entry.changedFields.includes("extended-time-revoked")?"Extra time revoked":entry.changedFields.includes("role") ?
               `Role: ${entry.beforeRole} → ${entry.afterRole}` : "Display name updated"}</strong>
             <p><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time>
               {" · "}Admin {entry.actorId.slice(0,8)}…</p>

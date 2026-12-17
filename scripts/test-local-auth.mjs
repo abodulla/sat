@@ -5,6 +5,7 @@
  * Only source and dependencies are reused: accounts, mail, and Next output live
  * in a disposable directory. No .env files or external credentials are copied.
  */
+import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
 import { LocalFileStore } from "../lib/server/storage/local-file.ts";
 import { issueInvitation } from "../lib/server/auth/invitations.ts";
 import assert from "node:assert/strict";
@@ -1265,7 +1266,6 @@ async function run() {
       await phone.goto("/?view=mistakes",{waitUntil:"domcontentloaded"});
       await phone.getByRole("heading",{name:"Mistake-to-Mastery",exact:true}).first().waitFor();
       await phone.getByRole("button",{name:"Start fresh-question recovery",exact:true}).first().waitFor();
-      await phone.close();
       console.log("PASS: invited English desktop signup, saved goal, dropped autosave, Arabic-locale independent phone login, resume and mistake review.");
       const studied = await readWork();
       assert.equal(studied.activePractice,undefined);
@@ -1279,6 +1279,78 @@ async function run() {
       await page.getByRole("heading", {name:"SAT diagnostic results",exact:true}).waitFor();
       assert.equal(await page.locator(".review-item").count(), 16);
       console.log("PASS: Verified signup to diagnostic, plan preview and approval, practice, and saved review in one student account.");
+      // Keep the first signed-in phone as the writer and a separate browser
+      // session as the reader. A viewport resize alone cannot test recovery.
+      await phone.goto("/?view=concepts");
+      const videos=phone.locator("[data-workshops]");
+      await videos.locator("summary").first().click();
+      assert.equal(await videos.locator("option").count(),10);
+      for(let i=0;i<10;i++){
+        await videos.locator("select").selectOption(String(i));
+        const clip=videos.locator("video");
+        await clip.evaluate(async video=>{
+          video.muted=true;
+          await video.play();
+          if(!Number.isFinite(video.duration)||video.duration<50)throw Error("Video duration mismatch.");
+          video.currentTime=45;
+          await new Promise((resolve,reject)=>{
+            video.onseeked=resolve;
+            video.onerror=reject;
+          });
+          if(video.videoWidth!==960||video.currentTime<44)throw Error("Video did not decode.");
+          video.pause();
+        });
+      }
+      assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await phone.getByRole("button",{name:"Set up this challenge"}).click();
+      await phone.locator(".practice-builder").waitFor();
+      for(const mode of ["ai","dynamic"]){
+        await page.goto("/?view=dashboard");
+        await switchStudentWorkspace(page,mode);
+        await phone.goto("/?view=practice");
+        await phone.locator('.role-student[data-workspace-variant="'+mode+'"]').waitFor();
+        await phone.locator(".practice-builder").getByRole("button",{name:"5 questions",exact:true}).click();
+        await phoneButton("Start practice session").click();
+        await phone.locator(".practice-session button.option").first().waitFor();
+        const pending=phone.waitForRequest(r=>new URL(r.url()).pathname==="/api/workspace"&&r.method()==="PUT"&&r.postDataJSON().data.activePractice?.index===1);
+        await phone.context().setOffline(true);
+        await phone.locator(".practice-session button.option").nth(2).click();
+        await phone.getByRole("checkbox",{name:/I guessed/}).check();
+        await phoneButton("Next").click();
+        const offline=(await pending).postDataJSON().data.activePractice;
+        assert.equal(offline.answers[offline.questionIds[0]],2);
+        const synced=phone.waitForResponse(r=>new URL(r.url()).pathname==="/api/workspace"&&r.request().method()==="PUT"&&r.ok()&&r.request().postDataJSON().data.activePractice?.index===1);
+        await phone.context().setOffline(false);
+        await synced;
+        const cloud=(await readWork()).activePractice;
+        assert.equal(cloud.start,offline.start);
+        assert.equal(cloud.id,offline.id);
+        assert.deepEqual(cloud.guesses,[cloud.questionIds[0]]);
+        assert.deepEqual(cloud.answers,offline.answers);
+        await page.goto("/?view=practice");
+        await page.locator('.role-student[data-workspace-variant="'+mode+'"]').waitFor();
+        await action("Resume practice").click();
+        await action("Question 2, unanswered").waitFor();
+        await action("Previous").click();
+        assert.ok(await page.getByRole("checkbox",{name:/I guessed/}).isChecked());
+        assert.equal(await page.locator(".practice-session button.option").nth(2).getAttribute("aria-pressed"),"true");
+        await action("Next").click();
+        const completed=savedWork(data=>data.practices.some(set=>set.id===cloud.id));
+        await finishSet(5,1);
+        await completed;
+        const history=(await readWork()).practices.filter(set=>set.id===cloud.id);
+        assert.equal(history.length,1);
+        assert.equal(history[0].review[0].guessed,true);
+        assert.equal(history[0].review[0].selected,2);
+        assert.ok(history[0].seconds>=1);
+        await page.goto("/?view=mistakes");
+        await page.getByRole("button",{name:"Start fresh-question recovery",exact:true}).first().waitFor();
+        console.log("PASS: "+mode+" mobile offline, reconnect, saved position, time, guess and answer on desktop, submission and mistake review.");
+      }
+      await phone.close();
+      await page.goto("/?view=dashboard");
+      await switchStudentWorkspace(page,"ai");
+      assert.equal((await readWork()).practices.length,4);
       const { page: recoveryPage } = await openPage();
       await recoveryPage.goto("/?entry=login", {
         waitUntil: "domcontentloaded",

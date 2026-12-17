@@ -125,15 +125,17 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
           : d,
       );
   }, []);
+  const attemptId = active?.id;
+  const attemptToken = active?.accessToken;
   useEffect(() => {
-    if (!active) {
+    if (!attemptId || !attemptToken) {
       setExam(null);
       return;
     }
     let live = true;
     setBusy(true);
     setError("");
-    examRequest<MockExamView>(`/api/exams/${active.id}`, active.accessToken)
+    examRequest<MockExamView>(`/api/exams/${attemptId}`, attemptToken)
       .then((response) => {
         if (!live) return;
         const local=current.current.data.activeExam;
@@ -159,9 +161,9 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
     return () => {
       live = false;
     };
-  }, [active?.id, active?.accessToken, receive]);
+  }, [attemptId, attemptToken, receive]);
   useEffect(() => {
-    if (!exam?.module && !exam?.breakUntil) return;
+    if (!exam?.module?.deadline && !exam?.breakUntil) return;
     const tick=()=>setNow(Date.now()+offset.current);
     const timer = setInterval(tick, 1000);
     document.addEventListener("visibilitychange",tick);
@@ -188,7 +190,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
       const result = await examRequest<{
         accessToken: string;
         exam: MockExamView;
-      }>("/api/exams", undefined, { action: "start", format, ...(publishedForm?{formId:publishedForm.form.id,formModuleIndex:publishedForm.moduleIndex}:{}) },accountId);
+      }>("/api/exams", undefined, { action: "start", format, ...(publishedForm?{formId:publishedForm.form.id,formModuleIndex:publishedForm.moduleIndex,formSection:publishedForm.section}:{}) },accountId);
       if (!mounted.current) return false;
       setSelectedResult(null);
       queue.current = Promise.resolve();
@@ -415,8 +417,8 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
     [exam, receive, recovery],
   );
   useEffect(() => {
-    if (!active || !exam?.module || remaining !== 0 || busy) return;
-    const key = `${active.id}:${exam.moduleIndex}`;
+    if (!attemptId || !exam?.module || remaining !== 0 || busy) return;
+    const key = `${attemptId}:${exam.moduleIndex}`;
     if (timeoutSubmitted.current === key) return;
     if (timeoutRetry.retryAt > Date.now()) {
       const retryTimer = setTimeout(
@@ -429,7 +431,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
     }
     timeoutSubmitted.current = key;
     void submit(true);
-  }, [active?.id, exam?.moduleIndex, remaining, busy, submit, timeoutRetry]);
+  }, [attemptId, exam?.module, exam?.moduleIndex, remaining, busy, submit, timeoutRetry]);
   const restoreBrowserAnswers=async()=>{
     const session=current.current.data.activeExam;
     if (!session || !recovery || !exam?.module || busy ||

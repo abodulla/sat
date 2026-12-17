@@ -85,7 +85,7 @@ test("protected math keys agree with separate solutions", () => {
     7 - 4,
     6 / 2,
     "72 − 5t",
-    23 + 3 * 3,
+    23 + (9 - 6) * 3,
     6 / 1.5,
     (17 + 4) / 3,
     (905 - 8 * 85) / 5,
@@ -327,7 +327,7 @@ test("recalculate every supplemental math key from the printed givens and check 
     "right-triangles-trig": [0.72, "9/40"],
     circles: ["90°", Math.sqrt(121)],
   };
-  const math = [...supplemental, ...diagnostics, ...mastery].filter(q => q.section === "math");
+  const math = [...supplemental, ...diagnostics, ...mastery].filter(q => q.section === "math" && q.source!=="sat-studio-transfer").concat(read<Question>("content/archived-skills"));
   assert.equal(math.length, 201);
   for (const q of math) {
     const values = (q.prompt.match(/\d+/g) ?? []).map(Number);

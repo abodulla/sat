@@ -1,7 +1,7 @@
 "use client";
 
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { request } from "@/lib/client/api";
 import { fileDownload } from "@/lib/client/download";
-import { useConsentLinks } from "@/features/connections/useConsentLinks";
+import { familyViewCurrent, useConsentLinks } from "@/features/connections/useConsentLinks";
 import type { ConsentLink } from "@/features/connections/types";
 import type { Page } from "@/features/studio/model";
 import { ParentAssignments } from "./ParentAssignments";
@@ -58,13 +58,13 @@ export function ParentWorkspace({
   );
   const [email, setEmail] = useState("");
   const [exporting, setExporting] = useState(false);
-  const connected = links.filter(
-    (item) => item.status === "approved" && item.progress,
+  const connected = useMemo(
+    () => links.filter((item) => item.status === "approved" && item.progress), [links],
   );
   useEffect(() => {
     if (!loading && !loadFailed && !connected.some((item) => item.id === selectedId))
       setSelectedId(connected[0]?.id ?? "");
-  }, [links, loading, loadFailed, selectedId, setSelectedId]);
+  }, [connected, loading, loadFailed, selectedId, setSelectedId]);
   const child =
     connected.find((item) => item.id === selectedId) ?? connected[0] ?? null;
   const progress = child?.progress;
@@ -77,6 +77,11 @@ export function ParentWorkspace({
       const report = await request<{ csv: string }>("/api/account/report", "POST", { studentId }, {
         accountId: accountId ?? undefined,
       });
+      const original = connected.find(item => item.id === studentId);
+      if (!original || !(await familyViewCurrent([original], accountId ?? undefined))) {
+        refresh();
+        throw new Error("Sharing changed. Reopen this report.");
+      }
       fileDownload("sat-studio-shared-progress.csv", report.csv, "text/csv;charset=utf-8");
     } catch (error) {
       onToast(error instanceof Error ? error.message : "Could not export shared progress.", true);

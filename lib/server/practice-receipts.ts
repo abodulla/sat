@@ -1,0 +1,48 @@
+import "server-only";
+import { kvGet } from "./storage";
+import { hashToken } from "./auth/credentials";
+import { ApplicationError } from "./errors";
+import type { PracticeRecord } from "../domain/types";
+
+export const practiceReceiptKey = (account: string, id: string) =>
+  "practice-grade:" + account + ":" + id;
+type Receipt = { ready: boolean; fingerprint: string; submittedAt?: number };
+
+/** Personal imports can predate grading receipts. A grade still on file,
+ * however, must never be backdated or have its guesses erased by a stale tab.
+ * Only read receipts for new or edited items, in bounded batches. */
+export async function verifyPracticeChanges(
+  account: string,
+  previous: PracticeRecord[],
+  next: PracticeRecord[],
+) {
+  const existing = new Map(previous.map((row) => [row.id, row]));
+  const changed = next.filter(
+    (row) =>
+      /^[a-f0-9-]{36}$/i.test(row.id) &&
+      JSON.stringify(existing.get(row.id)) !== JSON.stringify(row),
+  );
+  for (let offset = 0; offset < changed.length; offset += 8) {
+    await Promise.all(
+      changed.slice(offset, offset + 8).map(async (row) => {
+        const receipt = await kvGet<Receipt>(
+          practiceReceiptKey(account, row.id),
+        );
+        if (!receipt) return;
+        if (
+          !receipt.ready ||
+          !Array.isArray(row.review) ||
+          (receipt.submittedAt !== undefined &&
+            Date.parse(row.date) !== receipt.submittedAt) ||
+          receipt.fingerprint !== hashToken(JSON.stringify(row.review)) ||
+          row.correct !== row.review.filter((q) => q.isCorrect).length ||
+          row.total !== row.review.length
+        )
+          throw new ApplicationError(
+            "This practice result differs from the confirmed grade. Reload before saving.",
+            409,
+          );
+      }),
+    );
+  }
+}

@@ -1,0 +1,6 @@
+[
+  {"id": "exam-b-linear-one-59", "skill": "linear-one", "category": "Algebra", "difficulty": "easy", "prompt": "A phone plan costs $21 plus $0.04 per message. A bill is $28 before taxes. How many messages were sent?", "explanation": "Subtract the fixed cost and divide seven by four hundredths.", "rights": "original", "source": "sat-studio-form-b", "answer": 175},
+  {"id": "exam-b-linear-systems-60", "skill": "linear-systems", "category": "Algebra", "difficulty": "medium", "prompt": "If p + 3q = 18 and p − q = 6, find p.", "explanation": "Subtract to find 4q = 12. Add three to six to obtain p.", "rights": "original", "source": "sat-studio-form-b", "answer": 9},
+  {"id": "exam-b-nonlinear-equations-61", "skill": "nonlinear-equations", "category": "Advanced Math", "difficulty": "hard", "prompt": "What is the sum of the two solutions to (x − 6)² = 17?", "explanation": "The roots are six plus and minus the same square root, so their sum is twelve.", "rights": "original", "source": "sat-studio-form-b", "answer": 12},
+  {"id": "exam-b-nonlinear-functions-62", "skill": "nonlinear-functions", "category": "Advanced Math", "difficulty": "medium", "prompt": "For f(x) = x² − 2x, find f(f(3)).", "explanation": "The first evaluation gives 9 − 6 = 3. The second repeats that input.", "rights": "original", "source": "sat-studio-form-b", "answer": 3}
+]

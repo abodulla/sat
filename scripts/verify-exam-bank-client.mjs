@@ -4,6 +4,7 @@
  * A set of independent explanation fingerprints protects old and new banks.
  */
 import assert from "node:assert/strict";
+import { contextPractice } from "../lib/content/context-practice.ts";
 import { satExamMathInputQuestions } from "../lib/domain/math-response.ts";
 import { readdir,readFile } from "node:fs/promises";
 import { join,resolve } from "node:path";
@@ -20,10 +21,11 @@ async function scripts(dir){
 // Check every edition, including numeric questions from interrupted legacy exams.
 const questions=(await Promise.all([
   "lib/content/mastery-skills.json", "lib/content/diagnostic-skills.json", "lib/content/practice-skills.json",
+  "lib/content/form-b-choices.json", "lib/content/form-b-numeric.json", "lib/content/archived-skills.json",
   "lib/content/exam-choices.json", "lib/content/exam-numeric.json",
   "lib/questions.json", "lib/content/sat-questions.json", "lib/content/sat-numeric.json",
 ].map(async file => JSON.parse(await readFile(resolve(file), "utf8"))))).flat();
-questions.push(...satExamMathInputQuestions);
+questions.push(...satExamMathInputQuestions, ...contextPractice);
 const fingerprints=[...new Set(questions.map(question=>question.explanation))];
 assert.ok(fingerprints.every(value=>typeof value==="string"&&value.trim()));
 assert.ok(fingerprints.length>=40,"SAT source bank has too few private explanations to audit.");

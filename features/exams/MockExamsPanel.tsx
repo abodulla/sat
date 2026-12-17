@@ -284,7 +284,7 @@ export function MockExamsPanel(props: Props) {
           breakActive={Boolean(!module&&exam?.breakUntil)}
           section={module?.section ?? null}
           title={module?.title??"Resume practice"}
-          moduleIndex={exam?.publishedForm?.moduleIndex??exam?.moduleIndex??0}
+          moduleIndex={exam?.publishedForm?.moduleIndex??((exam?.moduleIndex??0)+(exam?.publishedForm?.section==="math"?2:0))}
           standalone={exam?.publishedForm?.moduleIndex!==undefined}
           remaining={remaining}
           breakRemaining={breakRemaining}
@@ -304,7 +304,7 @@ export function MockExamsPanel(props: Props) {
           </div>}
         />
         {module&&remaining>0&&!recovery&&<div style={{textAlign:"end"}}>
-          {module.extended?<small>Extended practice time · 1.5×</small>:
+          {module.extended?<small>Extended practice time · 1.5×</small>:exam?.canExtend&&
             <button className="btn ghost small" type="button" disabled={busy}
               onClick={()=>{if(confirm("Add 50% extra practice time for this module?"))void controller.extend();}}>Extend practice time</button>}
         </div>}
@@ -703,7 +703,7 @@ export function MockExamsPanel(props: Props) {
                 onClick={() => controller.setSelectedResult(result)}
               >
                 <span>
-                  <strong>{result.publishedForm?result.publishedForm.form.title+(result.publishedForm.moduleIndex!==undefined?" · "+examModules("sat-practice",result.publishedForm.moduleIndex)[0].title:""):result.format === "sat-practice" ? "Full-length fixed" : result.format === "sat-adaptive" ? "Full-length adaptive" : result.format === "adaptive-practice" ? "Compact adaptive" : "Compact mock"}</strong>
+                  <strong>{result.publishedForm?result.publishedForm.form.title+(result.publishedForm.section?" · "+(result.publishedForm.section==="math"?"Math":"Reading & Writing"):result.publishedForm.moduleIndex!==undefined?" · "+examModules("sat-practice",result.publishedForm.moduleIndex)[0].title:""):result.format === "sat-practice" ? "Full-length fixed" : result.format === "sat-adaptive" ? "Full-length adaptive" : result.format === "adaptive-practice" ? "Compact adaptive" : "Compact mock"}</strong>
                   <small>{new Date(result.completedAt).toLocaleDateString()} · {result.correct}/{result.total} correct</small>
                 </span>
                 <span>Review results <ChevronRight size={16} aria-hidden="true" /></span>

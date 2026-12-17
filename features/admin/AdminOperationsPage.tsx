@@ -208,7 +208,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
                     <div>
                       <strong>{item.targetName}</strong>
                       <small>
-                        {item.changedFields.includes("role")
+                        {item.changedFields.includes("extended-time-approved")?"Extra time approved":item.changedFields.includes("extended-time-revoked")?"Extra time revoked":item.changedFields.includes("role")
                           ? item.beforeRole + " → " + item.afterRole
                           : "Account details updated"}
                       </small>

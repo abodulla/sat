@@ -23,6 +23,7 @@ type GovernanceReport = {
     status: "healthy" | "review-required";
     checks: string[];
   };
+  inventory:{name:string;actual:number;target:number;met:boolean}[];
   targets:{name:string;actual:number;target:number;met:boolean}[];
   active: {
     mastery:number;diagnostic:number;
@@ -111,7 +112,9 @@ export function AdminContentGovernancePanel() {
             </div>
 
             <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
-              <h4>Beta content coverage</h4>
+              <h4>Beta content inventory</h4>
+              {report?.inventory?.map(item=><div key={item.name}>{item.name} · <strong>{item.actual}/{item.target}</strong> {item.met?"Available":"Needs coverage"}</div>)}
+              <h4>Skill and format coverage</h4>
               {report?.targets?.map(item=><div key={item.name}>{item.name} · <strong>{item.actual}/{item.target}</strong> {item.met?"Met":"Needs coverage"}</div>)}
               <h4>Automated checks</h4>
               {Object.entries(summary.integrity).map(([key, value]) => (

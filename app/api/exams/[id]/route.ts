@@ -22,7 +22,7 @@ export async function GET(req: NextRequest, { params }: Context) {
     if (await isMockExamRequestLimited(address, user.id))
       return fail("Too many exam requests. Please try again later.", 429);
     const { id } = await params;
-    return json(await getMockExam(id, req.headers.get("x-exam-token") ?? "", user.id));
+    return json({...await getMockExam(id, req.headers.get("x-exam-token") ?? "", user.id),canExtend:user.extendedPracticeTime===true});
   } catch (error) {
     return fail(
       error instanceof Error ? error.message : "Mock exam is unavailable.",
@@ -40,14 +40,14 @@ export async function POST(req: NextRequest, { params }: Context) {
     if (await isMockExamRequestLimited(address, user.id))
       return fail("Too many exam requests. Please try again later.", 429);
     const { id } = await params;
-    return json(
-      await updateMockExam(
+    const input=await body(req);
+    if(input.action==="extend"&&user.extendedPracticeTime!==true)return fail("Extra practice time requires administrator approval.",403);
+    return json({...await updateMockExam(
         id,
         req.headers.get("x-exam-token") ?? "",
-        await body(req),
+        input,
         user.id,
-      ),
-    );
+      ),canExtend:user.extendedPracticeTime===true});
   } catch (error) {
     return fail(
       error instanceof Error ? error.message : "Unable to save exam.",

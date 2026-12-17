@@ -35,7 +35,7 @@ export function ExamResultsOverview({result,onBack,onOpenStudentPage}:Props){
     <header className="exam-results-heading">
       <span><CheckCircle2 size={15}/> ASSESSMENT COMPLETE</span>
       <h2>Your exam results</h2>
-      <p>{result.publishedForm?result.publishedForm.form.title+(result.publishedForm.moduleIndex!==undefined?" · "+result.modules[0]?.title:""):examLabel(result.format)} · {new Date(result.completedAt).toLocaleDateString()}.
+      <p>{result.publishedForm?result.publishedForm.form.title+(result.publishedForm.section?" · "+(result.publishedForm.section==="math"?"Math":"Reading & Writing"):result.publishedForm.moduleIndex!==undefined?" · "+result.modules[0]?.title:""):examLabel(result.format)} · {new Date(result.completedAt).toLocaleDateString()}.
         This result measures accuracy on SAT Studio practice questions,
         not an official or predicted SAT scaled score.</p>
     </header>

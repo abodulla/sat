@@ -54,7 +54,11 @@ export function breakCanResume(breakUntil: string, now = Date.now()) {
   return Number.isFinite(Date.parse(breakUntil)) && now >= Date.parse(breakUntil);
 }
 
-export function examModules(format: ExamFormat = "compact", standaloneModule?: number) {
+export function examModules(format: ExamFormat = "compact", standaloneModule?: number, section?:"rw"|"math") {
+  if(section!==undefined){
+    if(format!=="sat-practice" || standaloneModule!==undefined || !["rw","math"].includes(section))throw Error("Invalid SAT section.");
+    return SAT_PRACTICE_MODULES.filter(m=>m.section===section);
+  }
   if(standaloneModule!==undefined){
     if(format!=="sat-practice"||!isSatFormModuleIndex(standaloneModule))throw Error("Invalid standalone SAT module.");
     return [SAT_PRACTICE_MODULES[standaloneModule]];
@@ -426,8 +430,9 @@ export function gradeExamModule(
   format: ExamFormat = "compact",
   numericBank: readonly MathInputQuestion[] = [],
   standaloneModule?: number,
+  section?:"rw"|"math",
 ): MockExamModuleResult {
-  const module = examModules(format,standaloneModule)[index];
+  const module = examModules(format,standaloneModule,section)[index];
   if (!module) throw Error("Invalid exam module.");
   const review: ReviewItem[] = ids.map((id) => {
     const numeric = numericBank.find(q => q.id === id);
@@ -550,6 +555,7 @@ function normalizeReview(value: unknown): ReviewItem | null {
       numericAnswer: q.numericAnswer, explanation: q.explanation.slice(0, 5000),
       ...(reviewSkill(q)?{skill:reviewSkill(q)}:{}),
       ...(q.guessed===true?{guessed:true}:{}),
+      ...(date(q.answeredAt)?{answeredAt:String(q.answeredAt)}:{}),
       isCorrect: actual !== null && Math.abs(actual - expected) <= 1e-8,
     };
   }
@@ -582,6 +588,7 @@ function normalizeReview(value: unknown): ReviewItem | null {
     explanation: q.explanation.slice(0, 5000),
     ...(reviewSkill(q)?{skill:reviewSkill(q)}:{}),
       ...(q.guessed===true?{guessed:true}:{}),
+      ...(date(q.answeredAt)?{answeredAt:String(q.answeredAt)}:{}),
     isCorrect: q.selected === q.correct,
   };
 }
@@ -610,7 +617,7 @@ export function normalizeExamData(input: Record<string, unknown>): {
         const format: ExamFormat = record.format === "sat-practice" || record.format === "adaptive-practice" || record.format === "sat-adaptive" ? record.format : "compact";
         const publishedForm=record.publishedForm===undefined?undefined:normalizePublishedSatAttempt(record.publishedForm);
         if(record.publishedForm!==undefined&&(!publishedForm||format!=="sat-practice"))return [];
-        const definitions = examModules(format,publishedForm?.moduleIndex);
+        const definitions = examModules(format,publishedForm?.moduleIndex,publishedForm?.section);
         if(record.modules.length!==definitions.length)return [];
         const modules: MockExamModuleResult[] = [];
         for (let index = 0; index < definitions.length; index++) {

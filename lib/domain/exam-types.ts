@@ -14,6 +14,7 @@ export interface PublishedSatForm {
 }
 export interface PublishedSatAttempt {
   form: PublishedSatForm;
+  section?: "math" | "rw";
   /** Original module index (0–3). Omitted for a full exam. */
   moduleIndex?: number;
 }
@@ -67,6 +68,7 @@ export interface MockExamView {
   id: string;
   startedAt: string;
   serverNow: string;
+  canExtend?:boolean;
   /** Present only between R&W and Math on newly started SAT-length attempts. */
   breakUntil?: string;
   moduleIndex: number;
@@ -80,6 +82,7 @@ export interface MockExamView {
     durationSeconds: number;
     extended?: boolean;
     guessedIds?: string[];
+    answeredAt?: Record<string, string>;
     questions: ExamPublicQuestion[];
     answers: Record<string, number | string>;
   } | null;

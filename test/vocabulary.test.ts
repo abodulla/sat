@@ -19,10 +19,11 @@ const first = createVocabularyCard(
 
 test("starter deck adds distinct cards and can be added repeatedly without duplication", () => {
   const added = addStarterVocabulary([], day);
-  assert.equal(added.length, 40);
-  assert.equal(addStarterVocabulary(added, day).length, 40);
+  assert.equal(added.length, 352);
+  assert.equal(addStarterVocabulary(added, day).length, 352);
+  assert.deepEqual(parseImport({...emptyData(), vocabulary:added}).vocabulary,added);
   assert.ok(added.every(card => card.dueOn === day && card.source === "starter"));
-  assert.equal(dueVocabularyCards(added, day).length, 40);
+  assert.equal(dueVocabularyCards(added, day).length, 352);
 });
 
 test("review scheduling remembers difficulty and returns missed cards to today's due queue", () => {
@@ -64,7 +65,7 @@ test("vocabulary has bounded persistence and survives backup round-trips", () =>
   assert.deepEqual(parseImport(JSON.parse(JSON.stringify(data))), data);
   assert.throws(
     () => normalizeVocabularyData({vocabulary:Array.from({length:MAX_VOCABULARY_CARDS+1},()=>first)}),
-    /120-card/,
+    /500-card/,
   );
 });
 

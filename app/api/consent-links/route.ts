@@ -4,6 +4,7 @@ import { loggedInAccount } from "@/lib/cloud";
 import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import {
   listConsent,
+  familyViewCurrent,
   requestConsent,
   resendConsent,
   setParentSharing,
@@ -43,9 +44,11 @@ export async function POST(req: NextRequest) {
     if (!account) return fail("Sign in required.", 401);
     const conflict = accountContextConflict(req, account.id);
     if (conflict) return conflict;
-    const input = await body(req, 2048);
+    const input = await body(req, 4096);
     const kind = selectedKind(input.kind);
     if (!kind) return fail("Choose a valid connection type.", 400);
+    if (kind === "parent" && input.action === "recheck")
+      return json({ current: await familyViewCurrent(account, input.links) });
     if (input.action === "request" || input.action === "resend") {
       const ip = requestAddress(req);
       return json(

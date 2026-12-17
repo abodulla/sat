@@ -1,3 +1,5 @@
+import { contextPractice } from "./content/context-practice";
+import archived from "./content/archived-skills.json";
 import supplemental from "./content/practice-skills.json";
 import diagnostic from "./content/diagnostic-skills.json";
 import recovery from "./content/mastery-skills.json";
@@ -7,16 +9,17 @@ import { SAT_SKILLS } from "./domain/sat-skills";
 import { DIAGNOSTIC_DIFFICULTIES, DIAGNOSTIC_SECTIONS } from "./domain/diagnostic";
 import type { Question } from "./core";
 
-export const activeQuestions = [...authored,...supplemental] as Question[];
+export const activeQuestions = [...authored,...supplemental,...contextPractice] as Question[];
 export const diagnosticQuestions = diagnostic as Question[];
 export const masteryQuestions = recovery as Question[];
-export const studyQuestions = [...activeQuestions, ...diagnosticQuestions, ...masteryQuestions];
-const legacyQuestions = legacy as Question[];
+export const studyQuestions = [...activeQuestions, ...diagnosticQuestions, ...masteryQuestions, ...archived as Question[]];
+export const legacyQuestions = legacy as Question[];
 export const legacyActiveQuestions = legacyQuestions.filter(question => !question.retired);
 
 // Previously assigned IDs remain resolvable, while new draws use the authored bank.
 export const questions = [
   ...activeQuestions,
+  ...(archived as Question[]).filter(q=>q.id.startsWith("practice-")).map(q=>({...q,retired:true})),
   ...legacyQuestions.map(question => ({ ...question, retired: true })),
 ];
 
@@ -69,9 +72,19 @@ export function selectQuestions(
   }
   // Prefer unseen content; if the current bank is too small, fall back
   // to seen questions and let mastery verification ignore repeated IDs.
+  // Distribute mixed sets across skills even when a single deck is large.
+  const balance = (rows:Question[])=>{
+    const rounds = new Map<string,number>();
+    return rows.map(q=>{
+      const id=q.skill??q.category;
+      const round=rounds.get(id)??0;
+      rounds.set(id,round+1);
+      return {q,round};
+    }).sort((a,b)=>a.round-b.round).map(({q})=>q);
+  };
   const preferred = shuffled.filter(q=>!excluded.has(q.id));
   const fallback = freshOnly ? [] : shuffled.filter(q=>excluded.has(q.id));
-  return [...preferred,...fallback]
+  return [...balance(preferred),...balance(fallback)]
     .slice(0, Math.min(Math.max(1, count), 27))
     .map(publicQuestion);
 }

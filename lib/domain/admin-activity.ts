@@ -2,7 +2,7 @@ import type {AccountRole} from "../roles.ts";
 
 export type RoleAuditChange={
   id:string;at:string;actorId:string;beforeRole:AccountRole;afterRole:AccountRole;
-  changedFields:readonly ("role"|"name")[];
+  changedFields:readonly ("role"|"name"|"extended-time-approved"|"extended-time-revoked")[];
 };
 export type ActivityAccount={
   id:string;name:string;adminAudit?:readonly RoleAuditChange[];
@@ -10,7 +10,7 @@ export type ActivityAccount={
 export type AdminActivityEvent={
   id:string;at:string;targetName:string;actorRef:string;
   beforeRole:AccountRole;afterRole:AccountRole;
-  changedFields:("role"|"name")[];
+  changedFields:("role"|"name"|"extended-time-approved"|"extended-time-revoked")[];
 };
 /** Only use persisted server-created audit records. The UI never derives role
  * changes from user-controlled flags or guesses about account activity.
@@ -27,8 +27,8 @@ export function summarizeAdminActivity(
         !validRoles.includes(change.beforeRole)||!validRoles.includes(change.afterRole)||
         !Array.isArray(change.changedFields))return [];
       if(!canManageAdmins&&(change.beforeRole==="admin"||change.afterRole==="admin"))return [];
-      const changedFields=change.changedFields.filter((field):field is "role"|"name"=>
-        field==="role"||field==="name");
+      const changedFields=change.changedFields.filter((field):field is "role"|"name"|"extended-time-approved"|"extended-time-revoked"=>
+        field==="role"||field==="name"||field==="extended-time-approved"||field==="extended-time-revoked");
       if(!changedFields.length)return [];
       return [{id:change.id,at:change.at,targetName:account.name,
         actorRef:change.actorId.slice(0,8),beforeRole:change.beforeRole,

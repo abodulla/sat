@@ -3,10 +3,11 @@ import {
   requireFeature,
 } from "@/lib/server/entitlements/http";
 import { kvGet, kvSetNX, kvCompareAndSet } from "@/lib/server/storage";
+import {practiceReceiptKey} from "@/lib/server/practice-receipts";
 import {matchesDraw} from "@/lib/server/practice-draw";
 import { hashToken } from "@/lib/server/auth/credentials";
 import { NextRequest } from "next/server";
-import { questions, diagnosticQuestions, masteryQuestions } from "@/lib/questions";
+import { studyQuestions, legacyQuestions } from "@/lib/questions";
 import { gradePractice } from "@/lib/scoring";
 import {
   accountContextConflict,
@@ -26,19 +27,19 @@ export async function POST(req: NextRequest) {
     if (stale) return stale;
     const input = await body(req);
     const result = gradePractice(
-      [...questions,...diagnosticQuestions,...masteryQuestions],
+      [...studyQuestions, ...legacyQuestions],
       input.answers as Parameters<typeof gradePractice>[1],
     );
     if(result.review.some(q=>q.id.startsWith("mastery-")) &&
       !await matchesDraw(user.id,input.sessionId,result.review.map(q=>q.id)))return fail("Begin this independent check before grading.",403);
-    let submittedAt=Date.now();
+    const submittedAt=Date.now();
     if (input.sessionId !== undefined) {
       if (
         typeof input.sessionId !== "string" ||
         !/^[a-f0-9-]{36}$/i.test(input.sessionId)
       )
         return fail("Invalid session.", 400);
-      const key = "practice-grade:" + user.id + ":" + input.sessionId;
+      const key = practiceReceiptKey(user.id,input.sessionId);
       const fingerprint = hashToken(JSON.stringify(result.review));
       const pending = { fingerprint, ready: false,submittedAt };
       if (!(await kvSetNX(key, pending, 90))) {

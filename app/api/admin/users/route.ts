@@ -35,7 +35,7 @@ export async function GET(req:NextRequest) {
     if(!target)return fail("No account found for this email.",404);
     // Exact-email lookup also helps index older accounts without altering their records.
     try {await indexAccountForAdmin(target);}catch{}
-    return json({user:publicAccount(target,await resolvedAccountRole(target)),audit:target.adminAudit??[],canManageAdmins:isPrimaryAdminId(actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID)});
+    return json({user:{...publicAccount(target,await resolvedAccountRole(target)),extendedPracticeTime:target.extendedPracticeTime===true},audit:target.adminAudit??[],canManageAdmins:isPrimaryAdminId(actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID)});
   }catch {
     return fail("Could not retrieve account.",503);
   }
@@ -93,7 +93,17 @@ export async function POST(req:NextRequest) {
     const revoke=changingRole && requestedFinalRole!=="admin" && originalRole==="admin";
     const grantNonce=promote ? randomUUID() : undefined;
     if(promote || revoke)next.adminGrantNonce=grantNonce??randomUUID();
-    const changedFields:("name"|"role")[]=[];
+    const changedFields:("name"|"role"|"extended-time-approved"|"extended-time-revoked")[]=[];
+    if(input.extendedPracticeTime!==undefined){
+      if(req.headers.get("x-sat-account")!==actor.id || input.targetAccountId!==target.id ||
+        input.previousExtendedTime!==(target.extendedPracticeTime===true))return fail("Reload the selected record before changing time approval.",409);
+      if(originalRole!=="student"||changingRole||typeof input.extendedPracticeTime!=="boolean")
+        return fail("Select a student and review time approval separately.",400);
+      next.extendedPracticeTime=input.extendedPracticeTime;
+    }
+    if(requestedFinalRole!=="student")delete next.extendedPracticeTime;
+    if((next.extendedPracticeTime===true)!==(target.extendedPracticeTime===true))
+      changedFields.push(next.extendedPracticeTime?"extended-time-approved":"extended-time-revoked");
     if(next.name!==target.name)changedFields.push("name");
     if(requestedFinalRole!==originalRole)changedFields.push("role");
     if(changedFields.length)next.adminAudit=appendAdminAudit(target.adminAudit,
@@ -116,7 +126,7 @@ export async function POST(req:NextRequest) {
     // delayed delete that could erase a newer, independently approved grant.
     const role=await resolvedAccountRole(next);
     try {await indexAccountForAdmin(next);}catch{}
-    return json({user:publicAccount(next,role),audit:next.adminAudit??[],canManageAdmins:primary});
+    return json({user:{...publicAccount(next,role),extendedPracticeTime:next.extendedPracticeTime===true},audit:next.adminAudit??[],canManageAdmins:primary});
   } catch {
     return fail("Account update unavailable. Verify the saved role before retrying.",503);
   }

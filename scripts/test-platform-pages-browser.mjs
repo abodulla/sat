@@ -42,7 +42,7 @@ async function checkBrand(surface, theme) {
     "The SAT Studio logo must load at its natural proportions.");
 }
 
-export async function runPlatformPagesBrowser({ base, cookies, supportEmail, siblingCookie }) {
+export async function runPlatformPagesBrowser({ base, cookies, supportEmail, siblingCookie, connectFamily }) {
   assert.ok(["127.0.0.1", "localhost"].includes(new URL(base).hostname));
   const browser = await chromium.launch({ headless: true });
   const issues = [];
@@ -1078,38 +1078,31 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       }
       if (role === "parent") {
         // The selection should survive navigation, but revoked access must not.
-        const parentLinks = "**/api/consent-links?kind=parent";
-        const learners = ["First learner", "Second learner"].map((name, i) => ({
-          id: "link-" + i, name, status: "approved", shareAssignments: false,
-          progress: {
-            target: 1300 + i * 100, practiceSessions: 0, questionsAttempted: 0, practiceAccuracy: null,
-            tasksOpen: 0, tasksCompleted: 0, completedExams: 0, examAccuracy: null, calendar: [],
-            latestExam: null, latestScore: null, minutesPracticed: 0, weakestTopic: null, recordedTests: 0,
-          },
-        }));
-        await page.route(parentLinks, route => route.fulfill({
-          json: { kind: "parent", view: "outgoing", links: learners },
-        }));
-        try {
-          const selector = main.getByLabel("Choose a connected learner");
-          await openFromSearch("Overview");
-          await selector.selectOption("link-1");
-          await main.getByRole("button", { name: "Progress overview" }).click();
-          await main.getByText("1400", { exact: true }).waitFor();
-          assert.equal(await selector.inputValue(), "link-1");
-          await openFromSearch("Study Calendar");
-          await main.getByRole("heading", { name: /Second learner's planned study dates/ }).waitFor();
-          await openFromSearch("Assignment Overview");
-          await main.getByRole("heading", { name: "Assignment sharing is off" }).waitFor();
-          assert.equal(await selector.inputValue(), "link-1");
-          learners.pop();
-          await main.getByRole("button", { name: "Refresh", exact: true }).click();
-          await main.getByText(/First learner can share assignment summaries/).waitFor();
-          assert.equal(await selector.inputValue(), "link-0");
-          assert.equal(await main.getByText(/Second learner/).count(), 0);
-        } finally {
-          await page.unroute(parentLinks);
-        }
+        const {ids, revoke} = await connectFamily();
+        const selector = main.getByLabel("Choose a connected learner");
+        await openFromSearch("Overview");
+        await selector.selectOption(ids[1]);
+        await main.getByRole("button", { name: "Progress overview" }).click();
+        await main.getByText("1400", { exact: true }).waitFor();
+        assert.equal(await selector.inputValue(), ids[1]);
+        await openFromSearch("Study Calendar");
+        await main.getByRole("heading", { name: /Second learner's planned study dates/ }).waitFor();
+        await openFromSearch("Assignment Overview");
+        await main.getByRole("heading", { name: "Assignment sharing is off" }).waitFor();
+        assert.equal(await selector.inputValue(), ids[1]);
+        // A different signed-in device revokes access while this tab stays open.
+        await revoke(1);
+        const remaining = main.getByText(/First learner can share assignment summaries/);
+        await remaining.waitFor({timeout:10000});
+        assert.equal(await selector.inputValue(), ids[0]);
+        assert.equal(await main.getByText(/Second learner/).count(), 0);
+        await main.getByRole("button", { name: "Refresh", exact: true }).click();
+        await remaining.waitFor();
+        assert.equal(await selector.inputValue(), ids[0]);
+        await revoke(0);
+        await main.getByRole("heading", {name:"No approved learner connections yet"}).waitFor({timeout:10000});
+        assert.equal(await main.getByText(/First learner/).count(), 0);
+        console.log("PASS: multi-learner selection and live revocation from separate signed-in sessions.");
         await openFromSearch("connection requests");
         await main.getByLabel("Student's SAT Studio email").waitFor();
       }

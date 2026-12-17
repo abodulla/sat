@@ -1,4 +1,5 @@
 "use client";
+import { practiceDraft } from "@/lib/domain/practice-draft";
 import { request as req } from "@/lib/client/api";
 import type { Data, PracticeRecord, ReviewItem } from "@/lib/core";
 import type { PublicQuestion } from "@/lib/questions";
@@ -46,7 +47,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
     const {questions, count, ...preferences} = practice;
     const activePractice = {...preferences,id:practice.id,guesses:practice.guesses??[],questionIds:questions.map(q=>q.id)};
     changeData(d=>d.practices.some(p=>p.id===activePractice.id) ? d : {...d,activePractice});
-  }, [practice,studentId]);
+  }, [practice, studentId, changeData]);
   const loadPractice = async (setup: PracticeSetup) => {
     if (!studentId || practiceBusy) return;
     if (data?.activePractice && !confirm("Replace your unfinished practice session?")) return;
@@ -101,10 +102,10 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
     const generation = accountGeneration.current;
     setPracticeBusy(true);
     try {
-      const {questions} = await req<{questions:PublicQuestion[]}>("/api/questions?view=resume&id="+draft.id,
+      const {questions,savedDraft} = await req<{questions:PublicQuestion[]; savedDraft:typeof draft}>("/api/questions?view=resume&id="+draft.id,
         "GET",undefined,{accountId:studentId,timeoutMs:15000});
       if (generation!==accountGeneration.current || revision!==viewRevision.current || account.current!==studentId) return;
-      if(questions.length!==draft.questionIds.length || questions.some((q,i)=>q.id!==draft.questionIds[i]))
+      if(JSON.stringify(practiceDraft(draft))!==JSON.stringify(practiceDraft(savedDraft)) || questions.length!==draft.questionIds.length || questions.some((q,i)=>q.id!==draft.questionIds[i]))
         throw Error("Practice has changed. Reload before resuming.");
       setReview(null);
       setPractice({...draft,questions,count:questions.length});
@@ -168,7 +169,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
         category: categories.length === 1 ? categories[0] : "Mixed",
         correct: response.correct,
         total: response.total,
-        seconds: Math.max(0, Math.floor((submittedAt - practice.start) / 1000)),
+        seconds: Math.max(0, Math.floor(((response.submittedAt??submittedAt) - practice.start) / 1000)),
         categoryStats: response.categoryStats,
         answers: practice.answers,
         questionIds: practice.questions.map((q) => q.id),

@@ -16,6 +16,8 @@ export type Account = {
   email: string;
   name: string;
   passwordHash: string;
+  /** Administrator-approved practice timing. Never restored from student backups. */
+  extendedPracticeTime?: boolean;
   createdAt: string;
   role?: AccountRole;
   preferredExam?: ExamTrack;

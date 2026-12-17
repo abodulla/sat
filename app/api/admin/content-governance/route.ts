@@ -2,7 +2,10 @@ import {examChoices,examNumeric} from "@/lib/server/exam-bank";
 import {satExamMathInputQuestions} from "@/lib/domain/math-response";
 import { loggedInAccount } from "@/lib/cloud";
 import { fail, json } from "@/lib/http";
-import {betaContentTargets} from "@/lib/domain/beta-content";
+import { publishedForms } from "@/lib/server/published-sat-forms";
+import { workshops } from "@/lib/content/workshops";
+import { stat } from "node:fs/promises";
+import {betaInventory,betaContentTargets} from "@/lib/domain/beta-content";
 import { activeQuestions, questions, diagnosticQuestions,masteryQuestions } from "@/lib/questions";
 import { activeMathResponseQuestions } from "@/lib/server/sat-math-content";
 import { SAT_SKILLS } from "@/lib/domain/sat-skills";
@@ -18,7 +21,13 @@ export async function GET() {
     if (!actor) return fail("Sign in required.", 401);
     if (actor.role !== "admin") return fail("Administrator access required.", 403);
 
+    const available=new Set<string>();
+    await Promise.all(workshops.map(async ({skill})=>{
+      const video=await stat(process.cwd()+"/public/lessons/"+skill+".webm").catch(()=>null);
+      if(video?.isFile()&&video.size>0)available.add(skill);
+    }));
     return json({
+      inventory:betaInventory(activeQuestions,diagnosticQuestions,examChoices,examNumeric,publishedForms(),available),
       source: "platform-sat-practice-bank",
       generatedAt: new Date().toISOString(),
       summary: summarizeContentGovernance([...questions,...masteryQuestions,...diagnosticQuestions,...activeMathResponseQuestions,...satExamMathInputQuestions,...examChoices,...examNumeric]),

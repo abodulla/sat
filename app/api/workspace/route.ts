@@ -1,3 +1,4 @@
+import { verifyPracticeChanges } from "@/lib/server/practice-receipts";
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
@@ -46,6 +47,7 @@ export async function PUT(req: NextRequest) {
         if(!remaining) throw new ApplicationError("Duplicate practice session.",400);
         existing.set(p.id,remaining-1);
       }
+      await verifyPracticeChanges(user.id,current.practices,next.practices);
       if (JSON.stringify(next.activePractice)!==JSON.stringify(current.activePractice) && next.activePractice)
         await requireFeature(user,"practice.sets");
       if (user.role !== "student") return;

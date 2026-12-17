@@ -775,10 +775,10 @@ export async function runStudentCompletionBrowser({
     await catalog.getByRole("heading", { name: "SAT Exam Simulator", exact: true }).waitFor();
     assert.equal(await catalog.locator(".student-exam-format-card").count(), 2);
     await catalog.getByRole("button", {name:"Browse latest SAT exams",exact:true}).click();
-    const demoCard=catalog.locator(".latest-sat-form-card").filter({hasText:"SAT Studio Demo · Form A"});
-    await demoCard.getByText("Demo for testing · Original SAT Studio questions",{exact:true}).waitFor();
+    const demoCard=catalog.locator(".latest-sat-form-card").filter({hasText:"SAT Studio Practice · Form A"});
+    await demoCard.getByText("Original SAT Studio practice questions",{exact:true}).waitFor();
     await demoCard.getByRole("button",{name:"Open exam",exact:true}).click();
-    const formDialog=history.getByRole("dialog",{name:"SAT Studio Demo · Form A"});
+    const formDialog=history.getByRole("dialog",{name:"SAT Studio Practice · Form A"});
     await formDialog.getByRole("button",{name:"Start Full Exam",exact:true}).waitFor();
     assert.equal(await formDialog.locator(".sat-form-module-card").count(),4);
     await formDialog.getByRole("button",{name:"Start Math · Module 2",exact:true}).click();

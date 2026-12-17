@@ -1,3 +1,4 @@
+import { academicWords } from "../content/academic-words.ts";
 import { isDateKey, localDateKey } from "./study.ts";
 
 export type ReviewRating = "again" | "hard" | "good" | "easy";
@@ -16,8 +17,8 @@ export type VocabularyCard = {
   lastReviewedAt?: string;
 };
 
-export const MAX_VOCABULARY_CARDS = 120;
-export const MAX_VOCABULARY_BYTES = 128 * 1024;
+export const MAX_VOCABULARY_CARDS = 500;
+export const MAX_VOCABULARY_BYTES = 320 * 1024;
 
 const STARTER_WORDS = [
   ["ambivalent", "Having mixed or conflicting feelings about something.", "She felt ambivalent about leaving her hometown."],
@@ -60,6 +61,7 @@ const STARTER_WORDS = [
   ["salient", "Especially noticeable or relevant.", "The summary highlighted the most salient finding."],
   ["tentative", "Open to revision because certainty or agreement is limited.", "The researchers drew a tentative conclusion from the early data."],
   ["undermine", "To weaken something gradually or indirectly.", "The missing records undermined confidence in the estimate."],
+  ...academicWords,
 ] as const;
 
 export function todayVocabularyKey(now = new Date()): string {
@@ -175,7 +177,7 @@ function normalizeCard(value: unknown): VocabularyCard | null {
 export function normalizeVocabularyData(input: Record<string, unknown>): { vocabulary?: VocabularyCard[] } {
   if (!Array.isArray(input.vocabulary)) return {};
   if (input.vocabulary.length > MAX_VOCABULARY_CARDS)
-    throw new Error("Vocabulary backup exceeds the 120-card limit.");
+    throw new Error("Vocabulary backup exceeds the 500-card limit.");
   const seen = new Set<string>();
   const vocabulary = input.vocabulary.flatMap((value): VocabularyCard[] => {
     const card = normalizeCard(value);

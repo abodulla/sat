@@ -1,17 +1,17 @@
 import type { CuratedSatForm } from "./published-sat-forms.ts";
 
-/** Temporary testing form using only SAT Studio's protected original question bank.
- *  The date is the demo's creation date, not an official SAT administration.
+/** Independent practice form using SAT Studio’s protected original question bank.
+ *  The stored ID and demo flag preserve existing attempts and identify studio content.
  *  Fixed IDs ensure standalone modules match the full exam.
  */
 export const DEMO_SAT_FORM:CuratedSatForm={
   id:"studio-demo-form-a",
-  title:"SAT Studio Demo · Form A",
+  title:"SAT Studio Practice · Form A",
   examDate:"2026-12-08",
   region:"International",
   formCode:"A",
   demo:true,
-  rightsReview:"SAT Studio original exam-only questions; temporary demo for student testing.",
+  rightsReview:"SAT Studio original exam-only questions; independent practice form A.",
   questionSets:[
     ["exam-read-025","exam-read-005","exam-read-013","exam-read-033","exam-read-039","exam-read-026","exam-read-052","exam-read-057","exam-read-048","exam-read-022","exam-read-029","exam-read-015","exam-read-020","exam-read-009","exam-read-019","exam-read-037","exam-read-055","exam-read-042","exam-read-017","exam-read-050","exam-read-060","exam-read-056","exam-read-011","exam-read-002","exam-read-065","exam-read-064","exam-read-031"],
     ["exam-read-045","exam-read-059","exam-read-058","exam-read-027","exam-read-010","exam-read-038","exam-read-030","exam-read-061","exam-read-007","exam-read-006","exam-read-036","exam-read-054","exam-read-003","exam-read-047","exam-read-012","exam-read-068","exam-read-034","exam-read-051","exam-read-035","exam-read-049","exam-read-040","exam-read-024","exam-read-008","exam-read-023","exam-read-062","exam-read-043","exam-read-016"],

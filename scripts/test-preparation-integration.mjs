@@ -5,7 +5,7 @@ export async function verifyPreparation({
   request,
   registerAccount,
   student,
-  adminId,revokeDuringRead,
+  adminId,revokeDuringRead,deliveryCount,corruptBackup,setFixtureTime,
 }) {
   const peer = await registerAccount("peer", {
     email: "peer@example.test",
@@ -73,7 +73,10 @@ export async function verifyPreparation({
     (await request(path, { user: "peer-device" })).questions,
     questions,
   );
+  const resumed=await request(path, {user:"peer-device"});
+  assert.deepEqual(resumed.savedDraft,draft);
   await request(path, { ...actor, status: 409 });
+  await request(path, {user:"peer-device",expectedAccountId:student.user.id,status:409});
   await request("/api/workspace", {
     ...save,
     status: 400,
@@ -103,6 +106,19 @@ export async function verifyPreparation({
   );
   assert.equal(rollback.revision, device.revision);
 
+  // Both devices finish the same draft. An in-flight conflict can be retried,
+  // but cannot produce another receipt or silently replace a confirmed guess.
+  const gradeDraft = (user, status, guessed = true) =>
+    request("/api/practice/grade", { user, method:"POST", status,
+      expectedAccountId: peer.user.id, body:{sessionId:draft.id,
+      answers:ids.map((id,i)=>({id,answer:i===0?1:-1,guessed:i===0&&guessed}))}});
+  const simultaneous = await Promise.all(["peer","peer-device"].map(user=>gradeDraft(user,[200,409])));
+  const confirmed = await gradeDraft("peer-device",200);
+  assert.ok(simultaneous.some(r=>r.submittedAt === confirmed.submittedAt));
+  assert.ok(simultaneous.every(r=>r.error || r.submittedAt === confirmed.submittedAt));
+  assert.equal(confirmed.review[0].guessed,true);
+  await gradeDraft("peer",409,false);
+
   const accounts = {};
   for(const [user,role] of [["guardian-1","parent"],["guardian-2","parent"],["sibling","student"],["instructor-applicant","student"]]){
     accounts[user]=await registerAccount(user,{email:user+"@example.test",role,name:user==="sibling"?"ليلى أحمد":"Fixture "+user,password:"isolated-another-session",
@@ -128,6 +144,23 @@ export async function verifyPreparation({
   assert.equal(secondChild.name,"ليلى أحمد");
   assert.equal(secondChild.progress.practiceSessions,0);
   assert.equal(secondChild.progress.target,undefined);
+  const shareAttendance=enabled=>consent("sibling",{action:"sharing",scope:"attendance",requesterId:guardian.id,enabled});
+  await shareAttendance(true);
+  const attendanceOnly=(await projection("guardian-1")).find(l=>l.id===child.id);
+  assert.deepEqual(attendanceOnly.attendance,[]);
+  assert.equal(acceptsAssignments(attendanceOnly),false);
+  function acceptsAssignments(link){return link.shareAssignments||link.assignments!==undefined;}
+  assert.deepEqual(attendanceOnly.progress,{});
+  assert.equal((await projection("guardian-2"))[0].attendance,undefined);
+  const recheck=user=>consent(user,{action:"recheck", links:[{
+    id:child.id,requestedAt:attendanceOnly.requestedAt,updatedAt:attendanceOnly.updatedAt,
+    permissions:attendanceOnly.permissions}]});
+  assert.deepEqual(await recheck("guardian-1"),{current:true});
+  assert.deepEqual(await recheck("guardian-2"),{current:false});
+  await shareAttendance(false);
+  assert.deepEqual(await recheck("guardian-1"),{current:false});
+  assert.equal((await projection("guardian-1")).find(l=>l.id===child.id).attendance,undefined);
+  assert.equal((await projection("guardian-2"))[0].progress.practiceSessions,0);
   const report=(user,status)=>request("/api/account/report",{user,expectedAccountId:accounts[user].user.id,
     method:"POST",status,body:{studentId:peer.user.id}});
   await report("guardian-2",403);
@@ -141,12 +174,21 @@ export async function verifyPreparation({
   assert.equal((await request("/api/access-requests",{user:"instructor-applicant"})).request.status,"pending");
   await request("/api/student-chat",{user:"instructor-applicant",expectedAccountId:applicant.id,status:403});
   await request("/api/question-bank",{user:"instructor-applicant",status:403});
+  const outgoingBefore=deliveryCount();
   const backups="/api/workspace/backups";
   const date=(await request(backups,other)).backups[0].date;
   const {backup}=await request(backups+"?date="+date,other);
   const saved=await request("/api/workspace",{...other,method:"PUT",body:{data:{...device.data,target:1510},expectedRevision:rollback.revision}});
+  const restoreRequest={...other,method:"POST",body:{date,expectedRevision:saved.revision,expectedBackupRevision:backup.revision}};
+  const repair=corruptBackup(peer.user.id,date);
+  try {
+    await request(backups,{...restoreRequest,status:404});
+    assert.equal((await request("/api/workspace",other)).revision,saved.revision);
+  } finally {repair();}
   const rolled=await request(backups,{...other,method:"POST",body:{date,expectedRevision:saved.revision,expectedBackupRevision:backup.revision}});
   assert.deepEqual(rolled.data.activePractice,draft);
+  await report("guardian-1",403);
+  assert.equal((await projection("guardian-2"))[0].progress.practiceSessions,0);
   const checksum=(await request(backups,other)).rollback;
   assert.match(checksum,/^[a-f0-9]{64}$/);
   const undo={method:"POST",body:{date:"undo",expectedRevision:rolled.revision,expectedBackupRevision:checksum}};
@@ -156,6 +198,7 @@ export async function verifyPreparation({
   assert.deepEqual(undone.data.activePractice,draft);
   await request(backups,{...other,...undo,status:409});
   await report("guardian-1",403);
+  assert.equal(deliveryCount(),outgoingBefore,"Restore and undo may not trigger mail.");
   console.log("PASS: siblings, two guardians, pending instructor, revocation during export, account isolation, daily restore and version-bound undo.");
 
   // Move only fixture dates to exercise the full independent check without
@@ -164,7 +207,8 @@ export async function verifyPreparation({
   const history=[];
   const saveSet=async(id,answers,daysAgo)=>{
     const graded=await request("/api/practice/grade",{...other,method:"POST",body:{sessionId:id,answers}});
-    const date=new Date(Date.now()-daysAgo*86400000).toISOString();
+    const date=new Date(graded.submittedAt-daysAgo*86400000).toISOString();
+    if(daysAgo)setFixtureTime(peer.user.id,id,date);
     history.unshift({id,date,seconds:30,section:"math",category:"Problem Solving & Data Analysis",...graded,
       questionIds:answers.map(q=>q.id),answers:Object.fromEntries(answers.map(q=>[q.id,q.answer]))});
     const {data}=await request("/api/workspace",other);
@@ -184,6 +228,9 @@ export async function verifyPreparation({
   await request(pathFor(crypto.randomUUID()),{...other,status:409});
   history[0].date=new Date(Date.now()-49*3600000).toISOString();
   const beforeCheck=(await request("/api/workspace",other)).data;
+  await request("/api/workspace",{...other,method:"PUT",status:409,body:{data:{...beforeCheck,practices:history}}});
+  await request(pathFor(crypto.randomUUID()),{...other,status:409});
+  setFixtureTime(peer.user.id,buildId,history[0].date);
   await request("/api/workspace",{...other,method:"PUT",body:{data:{...beforeCheck,practices:history}}});
   const independentId=crypto.randomUUID();
   const independent=(await request(pathFor(independentId),other)).questions;
@@ -232,6 +279,23 @@ export async function verifyPreparation({
   assert.equal((await chat(admin)).posts[0].status,"escalated");
   await chat(admin,{action:"remove",postId:second});
   assert.deepEqual((await chat(admin)).posts,[]);
+  await chat(actor,{action:"appeal",postId:first});
+  await chat(other,{action:"appeal",postId:first},403);
+  assert.equal((await chat(admin)).cases[0].id,first);
+  await chat(admin,{action:"uphold",postId:first});
+  const appealMessage=await chat(other,{action:"send",text:"How do I graph a line?"});
+  assert.equal(appealMessage.audit,undefined);
+  const caseId=(await chat(admin)).posts[0].id;
+  await chat(admin,{action:"suspend",postId:caseId});
+  await chat(other,{action:"send",text:"Hidden"},403);
+  assert.equal((await chat(other)).suspended,true);
+  await chat(other,{action:"appeal",postId:caseId});
+  await chat(admin,{action:"grant",postId:caseId});
+  assert.equal((await chat(other)).suspended,false);
+  const log=(await chat(admin)).audit;
+  for(const action of ["send","approve","block","report","escalate","suspend","appeal","uphold","grant"])
+    assert.ok(log.some(entry=>entry.action===action));
+  assert.ok(!JSON.stringify(log).includes("How do I graph"));
   await chat(admin, { action: "pause" });
   assert.deepEqual((await chat(actor)).posts, []);
   await chat(other, { action: "send", text: "After pause" }, 409);

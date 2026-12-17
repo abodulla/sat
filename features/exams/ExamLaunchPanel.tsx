@@ -16,9 +16,9 @@ export function ExamLaunchPanel({format,publishedForm,busy,onStart,onCancel}:Pro
   const [step,setStep]=useState(0);
   const [confirmed,setConfirmed]=useState(false);
   const heading=useRef<HTMLHeadingElement>(null);
-  const fullLength=(format==="sat-practice"||format==="sat-adaptive")&&publishedForm?.moduleIndex===undefined;
+  const fullLength=(format==="sat-practice"||format==="sat-adaptive")&&!publishedForm?.section&&publishedForm?.moduleIndex===undefined;
   const adaptive=format==="sat-adaptive"||format==="adaptive-practice";
-  const modules=examModules(format,publishedForm?.moduleIndex);
+  const modules=examModules(format,publishedForm?.moduleIndex,publishedForm?.section);
   const questionCount=modules.reduce((sum,module)=>sum+module.count,0);
   const answerMinutes=modules.reduce((sum,module)=>sum+module.durationSeconds,0)/60;
   const breakMinutes=SAT_BREAK_SECONDS/60;
@@ -36,7 +36,7 @@ export function ExamLaunchPanel({format,publishedForm,busy,onStart,onCancel}:Pro
     <div className="exam-readiness__body" key={step}>
       <header className="exam-readiness__heading">
         <h2 id="exam-launch-title" ref={heading} tabIndex={-1}>{step===0?"Before you begin":step===1?"Directions & tools":"Ready to start?"}</h2>
-        <p>{publishedForm?publishedForm.form.title:FORMAT_TITLES[format]}{publishedForm?.moduleIndex!==undefined?" · "+modules[0].title:""}</p>
+        <p>{publishedForm?publishedForm.form.title:FORMAT_TITLES[format]}{publishedForm?.section?" · "+(publishedForm.section==="math"?"Math":"Reading & Writing"):publishedForm?.moduleIndex!==undefined?" · "+modules[0].title:""}</p>
       </header>
       {step===0&&<>
         <div className="exam-launch-facts" aria-label="Exam timing summary">

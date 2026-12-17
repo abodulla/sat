@@ -60,6 +60,7 @@ interface ExamSession {
   moduleIndex: number;
   moduleStartedAt: string;
   guessedIds?: string[];
+  answeredAt?: Record<string,string>;
   extended?:boolean;
   questionSets: string[][];
   answers: Record<string, number | string>;
@@ -157,7 +158,7 @@ async function load(id: string, token: string, authenticatedUserId: string) {
 }
 function view(session: ExamSession): MockExamView {
   const format = session.format ?? "compact";
-  const definitions = examModules(format,session.publishedForm?.moduleIndex);
+  const definitions = examModules(format,session.publishedForm?.moduleIndex,session.publishedForm?.section);
   const module = definitions[session.moduleIndex];
   const onBreak = Boolean(session.breakUntil);
   return {
@@ -197,6 +198,7 @@ function view(session: ExamSession): MockExamView {
             return publicQuestion(choice);
           }),
           answers: session.answers,
+          answeredAt:session.answeredAt??{},
           guessedIds:session.guessedIds??[],
         }
       : null,
@@ -218,10 +220,11 @@ async function locked<T>(id: string, operation: () => Promise<T>): Promise<T> {
     if (pending.get(id) === next) pending.delete(id);
   }
 }
-export async function startMockExam(format: ExamFormat, ownerId: string, form?:CuratedSatForm, standaloneModule?:number) {
+export async function startMockExam(format: ExamFormat, ownerId: string, form?:CuratedSatForm, standaloneModule?:number,section?:"rw"|"math") {
+  if(section && (!form || standaloneModule!==undefined)) throw Error("Invalid SAT section.");
   if((form&&format!=="sat-practice")||(standaloneModule!==undefined&&(!form||!isSatFormModuleIndex(standaloneModule))))
     throw Error("Invalid SAT form selection.");
-  const publishedForm:PublishedSatAttempt|undefined=form?{form:publicSatForm(form),...(standaloneModule!==undefined?{moduleIndex:standaloneModule}:{})}:undefined;
+  const publishedForm:PublishedSatAttempt|undefined=form?{form:publicSatForm(form),...(section?{section}:{}),...(standaloneModule!==undefined?{moduleIndex:standaloneModule}:{})}:undefined;
   const now = new Date().toISOString(),
     accessToken = randomBytes(32).toString("hex");
   const session: ExamSession = {
@@ -229,7 +232,7 @@ export async function startMockExam(format: ExamFormat, ownerId: string, form?:C
     format,
     contentEdition: "exam-v1",
     ...(publishedForm?{publishedForm}:{}),
-    ...((format === "sat-practice" || format === "sat-adaptive")&&standaloneModule===undefined ? { breakMode: "sat-10m" as const } : {}),
+    ...((format === "sat-practice" || format === "sat-adaptive")&&standaloneModule===undefined && !section ? { breakMode: "sat-10m" as const } : {}),
     ...((format === "sat-practice" || format === "sat-adaptive") ? { mathInputMode: "mixed-v1" as const } : {}),
     id: randomUUID(),
     tokenHash: digest(accessToken),
@@ -238,7 +241,7 @@ export async function startMockExam(format: ExamFormat, ownerId: string, form?:C
     moduleIndex: 0,
     moduleStartedAt: now,
     questionSets: form
-      ? (standaloneModule===undefined?form.questionSets:[form.questionSets[standaloneModule]]).map(set=>[...set])
+      ? (section?form.questionSets.slice(section==="rw"?0:2,section==="rw"?2:4):standaloneModule===undefined?form.questionSets:[form.questionSets[standaloneModule]]).map(set=>[...set])
       : format === "sat-practice" || format === "sat-adaptive"
       ? createMixedExamQuestionSets(examChoices, examNumeric, Math.random, format)
       : createExamQuestionSets(examChoices, Math.random, format),
@@ -273,7 +276,7 @@ export async function updateMockExam(
       () => load(id, token, authenticatedUserId),
       (session) => {
         const format = session.format ?? "compact";
-        const definitions = examModules(format,session.publishedForm?.moduleIndex);
+        const definitions = examModules(format,session.publishedForm?.moduleIndex,session.publishedForm?.section);
         if (
           !Number.isInteger(input.moduleIndex) ||
           Number(input.moduleIndex) < 0 ||
@@ -303,7 +306,7 @@ export async function updateMockExam(
         const deadline =
           Date.parse(session.moduleStartedAt) + module.durationSeconds * (session.extended ? 1500 : 1000);
         if(input.action==="extend"){
-          // SAT Studio self-timed practice allows one fixed accommodation per module.
+          // The route rechecks the signed-in account’s approval on every request.
           if(session.extended)return {value:view(session)};
           if(now>=deadline)throw Error("The deadline has passed.");
           session.extended=true;
@@ -313,6 +316,7 @@ export async function updateMockExam(
         if(input.action==="submit" && input.auto===true && now<deadline)
           return {value:view(session)};
         if (now < deadline) {
+          const previousAnswers=session.answers;
           const assigned = session.questionSets[session.moduleIndex].map(id => {
             const choice = choicesFor(session).find(q => q.id === id);
             const numeric = numericQuestionsFor(session).find(q => q.id === id);
@@ -370,6 +374,12 @@ export async function updateMockExam(
             }
             session.answers = { ...session.answers, ...checked };
           }
+          for(const [questionId,value] of Object.entries(session.answers)){
+            if(value===previousAnswers[questionId])continue;
+            session.answeredAt??={};
+            if(value===-1||String(value).trim()==="") delete session.answeredAt[questionId];
+            else session.answeredAt[questionId]=new Date(now).toISOString();
+          }
         }
         if (input.action !== "submit" && now >= deadline)
           return { value: view(session) };
@@ -389,10 +399,14 @@ export async function updateMockExam(
               format,
               numericQuestionsFor(session),
               session.publishedForm?.moduleIndex,
+              session.publishedForm?.section,
             ),
           );
-          for (const answer of session.modules.at(-1)!.review)
+          for (const answer of session.modules.at(-1)!.review) {
             if (session.guessedIds?.includes(answer.id)) answer.guessed=true;
+            if (session.answeredAt?.[answer.id]) answer.answeredAt=session.answeredAt[answer.id];
+          }
+          delete session.answeredAt;
           if(session.extended){
             const result=session.modules.at(-1)!;
             result.extended=true;

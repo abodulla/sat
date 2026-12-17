@@ -4,9 +4,21 @@ import { request } from "@/lib/client/api";
 import type { ConsentKind } from "@/lib/domain/consent-links";
 import type { ConsentLink, ConsentResponse } from "./types";
 
+const noConnections: ConsentLink[] = [];
+
+export async function familyViewCurrent(approved: ConsentLink[], accountId?: string) {
+  const links = approved.map(({id, requestedAt, updatedAt, permissions}) =>
+    ({ id, requestedAt, updatedAt, permissions }));
+  const result = await request<{current:boolean}>("/api/consent-links", "POST",
+    {kind:"parent", action:"recheck", links}, {accountId, timeoutMs:3000});
+  return result.current === true;
+}
+
 type Toast = (message: string, error?: boolean) => void;
 export function useConsentLinks(kind: ConsentKind, onToast: Toast, accountId?: string) {
-  const [links, setLinks] = useState<ConsentLink[]>([]);
+  const [snapshot,setSnapshot]=useState<{accountId?:string; kind:ConsentKind; links:ConsentLink[]}>();
+  const links=snapshot?.accountId === accountId && snapshot?.kind === kind ? snapshot.links : noConnections;
+  const generation=useRef(0);
   const [view, setView] = useState<ConsentResponse["view"]>("outgoing");
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -17,42 +29,59 @@ export function useConsentLinks(kind: ConsentKind, onToast: Toast, accountId?: s
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
   useEffect(() => {
+    const clear=()=>{generation.current++;setSnapshot(undefined);};
+    const invalidate=()=>{clear();refresh();};
     const onFocus = () => refresh();
+    const onVisibility=()=>{if(document.hidden)clear();else invalidate();};
+    const channel=typeof BroadcastChannel==="undefined"?null:new BroadcastChannel("sat-consent-changed");
+    if(channel)channel.onmessage=invalidate;
+    window.addEventListener("offline",clear);
+    window.addEventListener("online",invalidate);
+    window.addEventListener("pageshow",invalidate);
+    window.addEventListener("pagehide",clear);
+    document.addEventListener("visibilitychange",onVisibility);
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") refresh();
     }, 30_000);
     window.addEventListener("focus", onFocus);
     return () => {
+      channel?.close();
+      window.removeEventListener("offline",clear);
+      window.removeEventListener("online",invalidate);
+      window.removeEventListener("pageshow",invalidate);
+      window.removeEventListener("pagehide",clear);
+      document.removeEventListener("visibilitychange",onVisibility);
       window.clearInterval(timer);
       window.removeEventListener("focus", onFocus);
     };
   }, [refresh]);
   useEffect(() => {
     let mounted = true;
+    const epoch=++generation.current;
     // Background permission checks must not unmount open forms and discard drafts.
     setLoading(loadedKind.current !== kind);
     setError("");
     void request<ConsentResponse>("/api/consent-links?kind=" + kind, "GET", undefined, { timeoutMs: 15_000, accountId })
       .then((result) => {
-        if (mounted) {
+        if (mounted && epoch===generation.current) {
           loadedKind.current = kind;
           setLoadFailed(false);
-          setLinks(result.links);
+          setSnapshot({accountId,kind,links:result.links});
           setView(result.view);
         }
       })
       .catch((err) => {
-        if (mounted) {
+        if (mounted && epoch===generation.current) {
           loadedKind.current = null;
           setLoadFailed(true);
-          setLinks([]);
+          setSnapshot(undefined);
           setError(
             err instanceof Error && err.name !== "TimeoutError" ? err.message : "Connections took too long to load. Try again.",
           );
         }
       })
       .finally(() => {
-        if (mounted) {
+        if (mounted && epoch===generation.current) {
           setLoading(false);
         }
       });
@@ -60,6 +89,27 @@ export function useConsentLinks(kind: ConsentKind, onToast: Toast, accountId?: s
       mounted = false;
     };
   }, [accountId, kind, version]);
+  // A revocation from another device must also remove already displayed data.
+  // Never cache progress or leave a stale projection after a failed check.
+  useEffect(() => {
+    if (kind !== "parent" || view !== "outgoing" || !accountId) return;
+    const approved = links.filter(link => link.status === "approved");
+    if (!approved.length) return;
+    let live = true;
+    let checking = false;
+    const check = async () => {
+      if (checking || document.hidden) return;
+      checking = true;
+      const current = await familyViewCurrent(approved, accountId).catch(() => false);
+      checking = false;
+      if (!live || current) return;
+      generation.current++;
+      setSnapshot(undefined);
+      refresh();
+    };
+    const timer = window.setInterval(check, 2000);
+    return () => { live = false; window.clearInterval(timer); };
+  }, [accountId, kind, links, refresh, view]);
   async function mutate(action: string, payload: Record<string, unknown>) {
     if (mutationPending.current) return false;
     mutationPending.current = true;
@@ -71,6 +121,13 @@ export function useConsentLinks(kind: ConsentKind, onToast: Toast, accountId?: s
         status?: string;
         emailSent?: boolean;
       }>("/api/consent-links", "POST", { kind, action, ...payload }, { accountId });
+      generation.current++;
+      if(action==="withdraw"||action==="revoke"||action==="sharing"||action==="assignment-sharing")setSnapshot(undefined);
+      if(typeof BroadcastChannel!=="undefined"){
+        const channel=new BroadcastChannel("sat-consent-changed");
+        channel.postMessage(null);
+        channel.close();
+      }
       onToast(
         reply.message ?? "Connection updated.",
         reply.emailSent === false,

@@ -1,6 +1,7 @@
 import "server-only";
 import { examChoices,examNumeric } from "./exam-bank";
 import { publicSatForm,validCuratedSatForm,type CuratedSatForm } from "../domain/published-sat-forms";
+import { PRACTICE_FORM_B } from "../domain/practice-form-b";
 import { DEMO_SAT_FORM } from "../domain/demo-sat-form";
 
 /**
@@ -9,9 +10,8 @@ import { DEMO_SAT_FORM } from "../domain/demo-sat-form";
  * question sets may be presented as dated SAT forms.
  * Each form must contain all four ordered modules (27 / 27 / 22 / 22 items).
  */
-// Remove the explicitly labeled demo entry when the real exam library is ready.
-const CURATED_FORMS:readonly CuratedSatForm[]=[DEMO_SAT_FORM];
-function publishedForms(){
+const CURATED_FORMS:readonly CuratedSatForm[]=[DEMO_SAT_FORM,PRACTICE_FORM_B];
+export function publishedForms(){
   const counts=new Map<string,number>();
   for(const form of CURATED_FORMS)counts.set(form.id,(counts.get(form.id)??0)+1);
   return CURATED_FORMS.filter(form=>counts.get(form.id)===1&&validCuratedSatForm(form,examChoices,examNumeric))

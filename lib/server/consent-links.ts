@@ -92,11 +92,24 @@ async function approvedRecord(
   );
 }
 /** Recheck after the last asynchronous read, including other siblings' projections. */
-export async function stillShared(kind:ConsentKind,actorId:string,link:ConsentView) {
+export async function stillShared(kind:ConsentKind,actorId:string,link:Pick<ConsentView, "id" | "requestedAt" | "updatedAt" | "permissions">) {
   const grant=await approvedRecord(kind,link.id,actorId);
   if(!grant || grant.requestedAt!==link.requestedAt || grant.updatedAt!==link.updatedAt) return false;
   const allowed=guardianPermissions(grant);
   return kind==="center" || guardianScopes.every(scope=>!link.permissions?.[scope] || allowed[scope]);
+}
+/** A parent can revalidate the displayed grants without repeatedly reading
+ * learner workspaces, classrooms, or the full progress projection. */
+export async function familyViewCurrent(account: Account, links: unknown) {
+  if (account.role !== "parent")
+    throw new ApplicationError("Guardian access required.", 403);
+  if (!Array.isArray(links) || !links.length || links.length > MAX_LINKS.parent ||
+    links.some(link => !link || !allowedId(link.id) ||
+      typeof link.requestedAt !== "string" || typeof link.updatedAt !== "string" ||
+      !validPermissions(link.permissions)))
+    throw new ApplicationError("Invalid family view.", 400);
+  const checks = await Promise.all(links.map(link => stillShared("parent", account.id, link)));
+  return checks.every(Boolean);
 }
 /** Authorization only: callers receive no learner data or sharing details. */
 export async function hasApprovedParentConsent(

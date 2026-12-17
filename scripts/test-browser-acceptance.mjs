@@ -1237,8 +1237,8 @@ export async function runSatBrowserAcceptance({
     // Enter the independent SAT workspace before starting a full-length exam.
     await openDigitalSatExams(student);
     await student.getByRole("button",{name:"Browse latest SAT exams",exact:true}).click();
-    await student.locator(".latest-sat-form-card").filter({hasText:"SAT Studio Demo · Form A"}).getByRole("button",{name:"Open exam",exact:true}).click();
-    await student.getByRole("dialog",{name:"SAT Studio Demo · Form A"}).getByRole("button",{name:"Start Full Exam",exact:true}).click();
+    await student.locator(".latest-sat-form-card").filter({hasText:"SAT Studio Practice · Form A"}).getByRole("button",{name:"Open exam",exact:true}).click();
+    await student.getByRole("dialog",{name:"SAT Studio Practice · Form A"}).getByRole("button",{name:"Start Full Exam",exact:true}).click();
     await student.getByRole("heading",{name:"Before you begin",exact:true}).waitFor();
     await student.getByText("Allow 144 minutes for timed work and the scheduled break.", { exact: false }).waitFor();
     await student.getByRole("button",{name:"Continue to directions",exact:true}).click();

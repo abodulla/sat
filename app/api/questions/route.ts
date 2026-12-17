@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
           return q?[publicQuestion(q)]:[];
         });
         if(questions.length!==draft.questionIds.length) return fail("Some saved practice questions are no longer available.",409);
-        return json({questions});
+        return json({questions,savedDraft:draft});
       }
       const data=await getWorkspace(account.id);
       const seen=[

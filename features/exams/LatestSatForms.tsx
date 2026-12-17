@@ -28,9 +28,9 @@ export function LatestSatForms({onStart}:Props){
     if(selected&&dialog.current&&!dialog.current.open)dialog.current.showModal();
   },[selected]);
   function close(){dialog.current?.close();setSelected(null);launchButton.current?.focus();}
-  function start(moduleIndex?:number){
+  function start(moduleIndex?:number,section?:"rw"|"math"){
     if(!selected)return;
-    const attempt:PublishedSatAttempt={form:selected,...(moduleIndex!==undefined?{moduleIndex}:{})};
+    const attempt:PublishedSatAttempt={form:selected,...(section?{section}:{}),...(moduleIndex!==undefined?{moduleIndex}:{})};
     dialog.current?.close();
     onStart(attempt);
   }
@@ -47,7 +47,7 @@ export function LatestSatForms({onStart}:Props){
       {forms.map(form=><article className="card latest-sat-form-card" key={form.id}>
         <div className="latest-sat-form-icon"><FileText size={25} aria-hidden="true"/></div>
         <h4>{form.title}</h4>
-        <p>{form.demo?"Demo for testing · Original SAT Studio questions":`${new Date(form.examDate+"T00:00:00Z").toLocaleDateString("en-US",{month:"long",year:"numeric",timeZone:"UTC"})} · ${form.region} · ${form.formCode}`}</p>
+        <p>{form.demo?"Original SAT Studio practice questions":`${new Date(form.examDate+"T00:00:00Z").toLocaleDateString("en-US",{month:"long",year:"numeric",timeZone:"UTC"})} · ${form.region} · ${form.formCode}`}</p>
         <small>98 questions · 134 minutes</small>
         <button className="btn secondary" type="button" onClick={event=>{launchButton.current=event.currentTarget;setSelected(form);}}>Open exam <ChevronRight size={16} aria-hidden="true"/></button>
       </article>)}
@@ -56,7 +56,7 @@ export function LatestSatForms({onStart}:Props){
       onCancel={event=>{event.preventDefault();close();}} onClick={event=>{if(event.target===event.currentTarget)close();}}>
       <div className="sat-form-dialog__body">
         <header className="sat-form-dialog__header">
-          <div><h2 id="sat-form-title">{selected.title}</h2><p>98 questions · 134 minutes</p>{selected.demo&&<p>Demo exam — original practice questions, not a released SAT.</p>}</div>
+          <div><h2 id="sat-form-title">{selected.title}</h2><p>98 questions · 134 minutes</p>{selected.demo&&<p>Independent practice with original SAT Studio questions.</p>}</div>
           <button className="sat-form-close" type="button" onClick={close} aria-label="Close exam options"><X size={20} aria-hidden="true"/></button>
         </header>
         <article className="sat-form-full">
@@ -67,6 +67,9 @@ export function LatestSatForms({onStart}:Props){
         <div className="sat-form-module-grid">
           {(["rw","math"] as const).map(section=><section key={section} aria-label={section==="rw"?"Reading & Writing":"Math"}>
             <h3>{section==="rw"?"Reading & Writing":"Math"}</h3>
+            <button type="button" className="btn secondary" onClick={()=>start(undefined,section)}>
+              Start {section==="rw"?"Reading & Writing":"Math"} section · {section==="rw"?"54 questions · 64 min":"44 questions · 70 min"}
+            </button>
             {SAT_PRACTICE_MODULES.map((module,index)=>module.section===section?<article className="sat-form-module-card" key={module.title}>
               <div className="sat-form-card-top"><h4>{section==="rw"?"RW":"Math"} Module {index%2+1}</h4><span>{module.count} questions</span></div>
               <p>{module.durationSeconds/60} minutes</p>

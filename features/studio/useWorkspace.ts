@@ -16,7 +16,7 @@ import type { AccountSetup, SetupInput } from "@/lib/domain/account-setup";
 import { clearDraft } from "./onboarding/registrationDraft";
 import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { FormEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 type Dependencies = {
   showToast: (message: string, error?: boolean) => void;
   onAccountReady: (role: AccountRole) => void;
@@ -280,10 +280,10 @@ export function useWorkspace({
     window.addEventListener("beforeunload", warnOnExit);
     return () => window.removeEventListener("beforeunload", warnOnExit);
   }, [mode, saving, cloudConflict]);
-  function changeData(update: (previous: Data) => Data) {
+  const changeData = useCallback((update: (previous: Data) => Data) => {
     if (signingOut.current) return;
     setData((prev) => (prev ? update(prev) : prev));
-  }
+  }, []);
   const signin = async (
     e: FormEvent<HTMLFormElement>,
     studentOnboarding?: StudentOnboarding,

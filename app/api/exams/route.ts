@@ -27,13 +27,17 @@ export async function POST(req: NextRequest) {
     const form=typeof input.formId==="string"?findPublishedSatForm(input.formId):undefined;
     if(input.formId!==undefined&&!form)return fail("This SAT form is not published.",404);
     const formModuleIndex=isSatFormModuleIndex(input.formModuleIndex)?input.formModuleIndex:undefined;
+    const section=input.formSection;
+    if(section!==undefined&&(!form||formModuleIndex!==undefined||(section!=="rw"&&section!=="math")))
+      return fail("Invalid SAT section selection.",400);
     const address = requestAddress(req);
     if (await isMockExamStartLimited(address, user.id))
       return fail("Mock exam start limit reached. Try again in an hour.", 429);
-    const full = formModuleIndex === undefined &&
+    const full = section===undefined && formModuleIndex === undefined &&
       (input.format === "sat-adaptive" || input.format === "sat-practice");
     await requireFeature(user, full ? "exams.full" : "practice.sets", true);
-    return json(await startMockExam(input.format === "sat-practice" || input.format === "adaptive-practice" || input.format === "sat-adaptive" ? input.format : "compact", user.id,form,formModuleIndex), 201);
+    const started=await startMockExam(input.format === "sat-practice" || input.format === "adaptive-practice" || input.format === "sat-adaptive" ? input.format : "compact", user.id,form,formModuleIndex,section);
+    return json({...started,exam:{...started.exam,canExtend:user.extendedPracticeTime===true}},201);
   } catch (error) {
     return entitlementFailure(error) ?? fail(
       error instanceof Error ? error.message : "Mock exam is unavailable.",

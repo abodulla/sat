@@ -24,8 +24,10 @@ export function normalizePublishedSatAttempt(value:unknown):PublishedSatAttempt|
   if(!validId(form.id)||!validLabel(form.title,160)||!validDate(form.examDate)||
     (form.region!=="International"&&form.region!=="US")||!validLabel(form.formCode,40)||
     (form.demo!==undefined&&form.demo!==true)||
+    (input.section!==undefined && (input.moduleIndex!==undefined || (input.section!=="rw" && input.section!=="math"))) ||
     (input.moduleIndex!==undefined&&!isSatFormModuleIndex(input.moduleIndex)))return null;
   return {form:{id:form.id,title:form.title,examDate:form.examDate,region:form.region,formCode:form.formCode,...(form.demo===true?{demo:true as const}:{})},
+    ...(input.section==="rw" || input.section==="math"?{section:input.section}:{}),
     ...(isSatFormModuleIndex(input.moduleIndex)?{moduleIndex:input.moduleIndex}:{})};
 }
 export function publicSatForm(form:CuratedSatForm):PublishedSatForm{

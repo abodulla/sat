@@ -101,3 +101,50 @@ test("daily backup read detects corruption without returning modified progress",
   assert.equal(verifyDailyWorkspaceBackup(null,date),null);
   assert.equal(backup.data.target,1460);
 });
+
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { LocalFileStore } from "../lib/server/storage/local-file.ts";
+import { parseImport } from "../lib/domain/backups.ts";
+import { accountWorkspaceRevision, workspaceRevisionStatus } from "../lib/domain/workspace-revisions.ts";
+
+test("separate recovery store imports only progress, rejects stale rollback and keeps revoked access", async () => {
+  const root = await mkdtemp(join(tmpdir(), "sat-recovery-test-"));
+  try {
+    const original = new LocalFileStore(join(root, "source"));
+    const recovery = new LocalFileStore(join(root, "restore"));
+    const student = "fixture-student";
+    const key = "workspace:" + student;
+    const consent = "consent-links:v1:parent:" + student;
+    const revoked = [{actorId:"guardian", status:"revoked"}];
+    const current = {...emptyData(), name:"ليلى", target:1510};
+    const date = "2026-11-13";
+    const data = safeWorkspaceBackupData({...current, target:1430});
+    const snapshot = {date, savedAt:date+"T12:00:00Z", data, revision:workspaceRevision(data)};
+    const backup = "workspace-daily-backup:" + student + ":" + date;
+    await original.set(backup, snapshot);
+    await original.set(consent, [{actorId:"guardian", status:"approved"}]);
+    await recovery.set(consent, revoked);
+    await recovery.set(key, current);
+    const verified = verifyDailyWorkspaceBackup(await original.get(backup), date);
+    assert.ok(verified);
+    const restored = mergeRestoredWorkspaceKeepingActiveExam(parseImport({
+      ...verified.data, role:"admin", permissions:{scores:true}, consent:await original.get(consent),
+    }), current);
+    assert.equal("role" in restored || "consent" in restored || "permissions" in restored, false);
+    assert.equal(restored.target,1430);
+    assert.equal(workspaceRevisionStatus("other", accountWorkspaceRevision(student,restored)), "different-account");
+    assert.ok(await recovery.compareAndSet(key,current,restored));
+    const restarted = new LocalFileStore(join(root, "restore"));
+    assert.deepEqual(await restarted.get(key),restored);
+    assert.deepEqual(await restarted.get(consent),revoked);
+    assert.ok(await restarted.compareAndSet(key,restored,current));
+    assert.equal(await restarted.compareAndSet(key,restored,emptyData()),false);
+    assert.deepEqual(await restarted.get(key),current);
+    assert.deepEqual(await restarted.get(consent),revoked);
+    assert.deepEqual(await original.get(backup),snapshot);
+  } finally {
+    await rm(root,{recursive:true,force:true});
+  }
+});

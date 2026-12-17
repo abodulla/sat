@@ -474,7 +474,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           url: "**/api/consent-links?kind=parent",
           loading: "Loading family connections",
           error: "Family connections unavailable",
-          content: ".family-overview-metrics",
+          content: ".family-overview-metrics, .family-workspace .role-operation-empty",
         },
         center: {
           url: "**/api/consent-links?kind=center",
@@ -485,20 +485,31 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       };
       if (overviewRequests[role]) {
         const { url, loading, error, content } = overviewRequests[role];
+        // The guardian's first read starts after its subscription handshake.
+        // Finish the old document before isolating the outage to the reload.
+        const loaded = main.locator(content).first();
+        await loaded.waitFor();
         let releaseFailure;
         const failure = new Promise(resolve => { releaseFailure = resolve; });
-        await page.route(url, async route => {
+        const unavailable = async route => {
           await failure;
           await route.fulfill({ status: 503, json: { error: "Temporarily unavailable" } });
-        }, { times: 1 });
+        };
+        await page.route(url, unavailable);
         try {
+          const failed = page.waitForResponse(response =>
+            response.status() === 503 && response.url().endsWith(url.slice(2)),
+          );
           await page.reload();
           const loadingStatus = main.getByRole("status").filter({ hasText: loading });
           await loadingStatus.waitFor();
           assert.equal(await main.locator(content).count(), 0);
           releaseFailure();
+          await failed;
           const errorStatus = main.getByRole("alert").filter({ hasText: error });
           await errorStatus.waitFor();
+          assert.equal(await main.locator(content).count(), 0);
+          await page.unroute(url, unavailable);
           const received = page.waitForResponse(response =>
             response.ok() && response.url().endsWith(url.slice(2)),
           );
@@ -506,10 +517,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           await received;
           await errorStatus.waitFor({ state: "hidden" });
           await loadingStatus.waitFor({ state: "hidden" });
-          if (role !== "parent") await main.locator(content).first().waitFor();
+          await loaded.waitFor();
         } finally {
           releaseFailure();
-          await page.unroute(url);
+          await page.unroute(url, unavailable);
         }
       }
 

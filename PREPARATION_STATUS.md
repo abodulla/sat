@@ -68,4 +68,6 @@ Local checks use Node 24 and isolated Chromium. GitHub Actions uses Node 22. Run
 | API | `npm run test:integration` passed with loopback adapters |
 | Browser | `npm run test:local-auth -- --require-browser` and `SAT_BROWSER_TESTS=1 npm run test:integration` exercise real Chromium. The layout matrix spans 1,024 viewport checks |
 
+[The first live-update run](https://github.com/abodulla/sat/actions/runs/50178114338) passed the test and security jobs but timed out waiting for the guardian overview error. The first document could consume the one-shot simulated failure before reload. The revised check finishes the first read, holds the outage through the reload, verifies HTTP 503 and the error state with no data visible, then requires a successful manual retry and rendered data or an explicit empty state.
+
 For final revision evidence, match `git rev-parse HEAD` to the push run for **SAT Studio validation** on this branch. Inspect security, test and browser-acceptance and its artifact. Re-run any affected local checks and verify a new push run after repairs. The immutable run records the commit-specific outcome. Keep the gate open while subject specialists review keys, distractors, explanations and difficulty and the rights owner checks provenance. Confirm moderator coverage separately. No production changes are authorized by this checklist.

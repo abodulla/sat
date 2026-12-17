@@ -1,6 +1,6 @@
 # Preparation verification
 
-Scope is `dev-compined-workspaces`, starting at `696ea486a5eb4c96a8aef5e03dd932e651e3ee0b`. The work uses isolated fictional accounts. No live invitations, payments, releases or production configuration changes are part of this verification.
+Scope is `dev-compined-workspaces`, starting at `696ea486a5eb4c96a8aef5e03dd932e651e3ee0b`. Live guardian updates and the review packet continue from `49a182926a3d68eefe7cdc141392626bd6c60822`. The work uses isolated fictional accounts. No live invitations, payments, releases or production configuration changes are part of this verification.
 
 **Gate remains open.** The automated results below cover the application and isolated storage. Independent academic and rights review and real moderator staffing have no recorded approval. Keep chat and checkout closed.
 
@@ -10,10 +10,10 @@ Scope is `dev-compined-workspaces`, starting at `696ea486a5eb4c96a8aef5e03dd932e
 | --- | --- | --- |
 | WORK-01 | `scripts/test-local-auth.mjs` follows an invited learner through private verification, sign-in, saved goal, interrupted phone practice, desktop resume, grading and mistake review. It checks password reset, previous-session invalidation and login with changed credentials. | Passed locally in Dynamic and Studio AI |
 | BACKUP | `test/workspace-backups.test.ts` uses two independent storage directories. `scripts/test-preparation-integration.mjs` checks corrupted snapshots, the two revisions, conflicts, undo, revoked access, sibling isolation and no delivery during recovery. Browser acceptance covers typed confirmation, import and reload. | Isolated rehearsal passed |
-| SHARING | `scripts/test-completion-integration.mjs` checks real attendance records, separate assignments and score redaction. Preparation tests cover siblings, two guardians, credentials, mid-export withdrawal, report denial and guardian AI denial. Notifications use the current projection. There is no public learner-report sharing URL. | Server checks passed. An open remote view requires network propagation |
+| SHARING | `scripts/test-completion-integration.mjs` checks real attendance records, separate assignments and score redaction. Preparation tests cover siblings, two guardians, credentials, mid-export withdrawal, report denial and guardian AI denial. Notifications use the current projection. There is no public learner-report sharing URL. | Passed on loopback. A second browser session cleared a score while an earlier report was in flight, discarded that report and reconnected safely |
 | SAVE | `scripts/test-local-auth.mjs` uses Chromium offline mode and separate phone and desktop sessions in both modes. HTTP tests check draft equality, stale revisions, competing grading requests, identical retries and rejection of a changed guess. | Passed locally |
-| QA04 + WORK-04 | `test/beta-readiness.test.ts`, `test/exam-content.test.ts`, `test/vocabulary.test.ts`, browser playback and fixed-form API attempts. Admin content governance reports usable inventory separately from coverage and rights declarations. | Counts passed. Human review outstanding |
-| CHAT-PREP | `test/preparation.test.ts`, `test/beta-readiness.test.ts` and preparation integration cover eligibility, coverage expiry, handover, duplicate sends, approval, block, report, escalation, suspension, both appeal outcomes, expiry, audit and pause. | Isolated tests passed. Disabled pending staffing |
+| QA04 + WORK-04 | `test/beta-readiness.test.ts`, `test/exam-content.test.ts`, `test/vocabulary.test.ts`, browser playback, fixed-form API attempts and [item-level review evidence](docs/review/README.md). Admin content governance reports usable inventory separately from coverage and rights declarations. | Counts passed. Human review outstanding |
+| CHAT-PREP | `test/preparation.test.ts`, `test/beta-readiness.test.ts` and preparation integration cover eligibility, coverage expiry, handover, duplicate sends, approval, block, report, escalation, suspension, both appeal outcomes, expiry, audit and pause. | Isolated tests passed. Default configuration denies reading messages and sending. Disabled pending staffing |
 | EXAM | `scripts/test-integration.mjs` checks normal expiry, authorized extra time, refusal after revocation, server timestamps, stale timers, reconnect, concurrent submissions and one completion receipt. Browser acceptance includes the full break and numeric math. | Passed locally |
 | ROLES | API and browser suites cover student, parent, instructor, center and administrator. They check multiple guardians, sibling boundaries, branch isolation, pending staff and the primary-admin restriction. | Passed locally |
 | AC02 + WEB01 | Invitation claims are atomic, account-bound and single-use. Local auth and integration exercise private issuance, invalid invitations, verified email, session scope and recovery. | Passed locally |
@@ -38,11 +38,21 @@ Scope is `dev-compined-workspaces`, starting at `696ea486a5eb4c96a8aef5e03dd932e
 
 All active choice, diagnostic, mastery and protected pools undergo ID, normalized stem, answer, explanation, domain, difficulty and rights-declaration checks. The 196 protected items are disjoint between forms. The 212 mastery items are separate from practice. New practice draws balance skills despite the large context deck. Previous numbered variants remain readable for saved work. Legacy content does not count toward the minimums. Difficulty is an instructional estimate. The forms report practice performance and have no official SAT calibration.
 
+## Academic and rights evidence
+
+[Review instructions](docs/review/README.md) link the 1,710 item and assembly records, 30-skill coverage table and 33 source fingerprints. `npm run review:content` checks the edition. `npm run review:packet` builds a private offline copy with questions, comparison keys, videos and exportable notes. Keep that copy and any reviewer notes private. The shared register omits protected prompts and keys.
+
+Educators should prioritize the 319 Words in Context items among the 501 practice choices and evaluate answer uniqueness, distractors, difficulty and mixed-set balance. Obtain item-level author attestations or licensing records from the rights owner. The register traces 144 undeclared legacy items to repository history. They remain outside fresh draws. All decisions are pending.
+
 ## Evidence and continuation
 
 See [the recovery and moderation runbook](docs/PREPARATION-RECOVERY.md). The English UI was tested with desktop and mobile viewports, light and dark themes, Dynamic and Studio AI. Arabic coverage includes a phone with the ar-EG locale, Arabic names and chat text, and Arabic-digit contact filtering. The application has no separate translated Arabic interface.
 
-Server authorization is checked on each protected operation, including after asynchronous reads. The client discards cached consent on offline, page hide, account change or failed verification. Visible family pages recheck grants every two seconds. A remote device can briefly display an earlier response. Already delivered downloads cannot be recalled. Cross-device recovery requires at least one confirmed sync. The 30-day grading receipt protects recent submissions. Older imported personal records have no retroactive server proof.
+Server authorization is checked on each protected operation, including after asynchronous reads. A guardian opens an authenticated, uncached stream at `POST /api/consent-links/updates` before reading protected data. A change invalidates the display and pending reads, including pending exports and family gift choices. The client clears the view on disconnect, offline status, page hide, account change or failed verification. Reconnection requires a fresh read. The remaining 30-second refresh updates ordinary account data. An earlier isolated Chromium run cleared a score in 15 ms while a stale report was held back. Network delivery and loss detection still take time. Previously delivered downloads cannot be recalled.
+
+Redis publishes a guardian-specific invalidation in the same transaction as the successful grant change. File and private Blob storage without a relay notify in-process listeners and compare permission records every 500 ms for other workers. For immediate cross-worker delivery with private Blob, configure a separate Redis REST relay using `SAT_FAMILY_EVENTS_REST_URL` and `SAT_FAMILY_EVENTS_REST_TOKEN` on the server. This leaves storage selection unchanged. The relay carries a hashed channel and the word `changed`. A five-second comparison repairs missed publications. Check the actual host for stream buffering and relay availability before relying on hosted propagation. No hosted configuration was changed or tested.
+
+Cross-device recovery requires at least one confirmed sync. The 30-day grading receipt protects recent submissions. Older imported personal records have no retroactive server proof.
 
 Local checks use Node 24 and isolated Chromium. GitHub Actions uses Node 22. Run the following from the repository root with the browser tooling in `.github/workflows` installed.
 
@@ -50,9 +60,11 @@ Local checks use Node 24 and isolated Chromium. GitHub Actions uses Node 22. Run
 | --- | --- |
 | Type and source checks | `npm run typecheck -- --incremental false` and `npm run audit:source` passed. The latter lists 11 unused-file candidates for review |
 | Lint | Standalone ESLint 9 with typescript-eslint 8 and react-hooks 5 on app, components, features, lib, scripts and test. Zero errors and 23 dependency warnings. The project has no packaged lint script |
-| Unit tests | `npm test` passed 527 tests |
+| Unit tests | `npm test` passed 534 tests |
 | Production dependencies | `npm audit --omit=dev --audit-level=high` reported zero vulnerabilities |
 | Build and asset scan | `npm run build` and `npm run verify:exam-bank-client` passed. The scan checks 1,207 private explanations |
+| Live updates | `test/family-updates.test.ts` checks worker and guardian boundaries. With redis-server and redis-cli on PATH, `node --experimental-strip-types scripts/test-consent-redis.mjs` passed using a private Unix socket. Only the successful change published |
+| Review packet | Register checks and offline Chromium tests passed for key concealment, video decoding, note export, reimport and rejection of a mismatched edition |
 | API | `npm run test:integration` passed with loopback adapters |
 | Browser | `npm run test:local-auth -- --require-browser` and `SAT_BROWSER_TESTS=1 npm run test:integration` exercise real Chromium. The layout matrix spans 1,024 viewport checks |
 

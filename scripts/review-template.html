@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src data:; form-action 'none'; base-uri 'none'"
+  />
+  <title>SAT Studio · Private content review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    body {
+      margin: 0;
+      background: #f4f5f1;
+      color: #162f36;
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+    }
+    body > header {
+      background: #102f3b;
+      color: white;
+      padding: 18px max(5vw, 24px);
+    }
+    h1 {
+      font:
+        600 27px/1.25 Georgia,
+        serif;
+      margin: 6px 0;
+    }
+    h2 {
+      overflow-wrap: anywhere;
+      font:
+        600 23px/1.3 Georgia,
+        serif;
+      margin: 0.3em 0 0.6em;
+    }
+    h3 {
+      font-size: 17px;
+    }
+    small,
+    .meta {
+      font-size: 13px;
+    }
+    header small {
+      color: #ade1ce;
+      letter-spacing: 0.15em;
+    }
+    main {
+      margin: 20px auto;
+      padding: 0 18px;
+      max-width: 1340px;
+    }
+    article,
+    section {
+      border: 1px solid #cad7d2;
+      border-radius: 12px;
+      padding: 20px;
+      background: white;
+      min-width: 0;
+    }
+    .row,
+    .filters,
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+    }
+    .filters {
+      margin: 1.3em 0;
+    }
+    .filters label {
+      flex: 1 1 165px;
+    }
+    .actions {
+      margin-top: 1em;
+      align-items: center;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+    input,
+    select,
+    button,
+    textarea {
+      max-width: 100%;
+      font: inherit;
+      padding: 8px 12px;
+      border: 1px solid #97aca6;
+      border-radius: 6px;
+      background: white;
+      color: inherit;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0.5em 0;
+    }
+    input,
+    select,
+    textarea {
+      display: block;
+      width: 100%;
+      font-weight: 400;
+      margin-top: 5px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.48;
+      cursor: default;
+    }
+    .primary {
+      background: #066055;
+      color: white;
+      border-color: #066055;
+    }
+    :focus-visible {
+      outline: 3px solid #d78e1c;
+      outline-offset: 3px;
+    }
+    .row {
+      justify-content: space-between;
+    }
+    .meta,
+    details {
+      overflow-wrap: anywhere;
+    }
+    #prompt {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #key {
+      background: #e9f4f1;
+      border-left: 4px solid #066055;
+      padding: 15px;
+      overflow-wrap: anywhere;
+    }
+    video {
+      width: 100%;
+    }
+    details {
+      margin-top: 16px;
+      color: #35545b;
+    }
+    summary {
+      cursor: pointer;
+    }
+    #feedback {
+      color: #864600;
+      font-weight: 600;
+    }
+    .hint {
+      color: #455c64;
+      font-size: 14px;
+    }
+    @media (max-width: 760px) {
+      .grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      main {
+        padding: 0 10px;
+      }
+      article,
+      section {
+        padding: 16px;
+      }
+      .filters {
+        gap: 4px;
+      }
+    }
+  </style>
+  <header>
+    <small>SAT STUDIO &nbsp; / &nbsp; PRIVATE</small>
+    <h1>Academic and rights review</h1>
+    <div>
+      Keep this packet offline. Export your notes before closing. No decision
+      here changes what students can access.
+    </div>
+  </header>
+  <main>
+    <div class="row">
+      <strong id="summary"></strong>
+      <div class="actions">
+        <button id="import">Resume from file</button
+        ><button id="export" class="primary">Export notes</button>
+      </div>
+    </div>
+    <input type="file" accept=".json" id="file" hidden />
+    <div role="status" id="feedback"></div>
+    <div class="filters">
+      <label
+        >Review group<select id="group">
+          <option value="">All materials</option>
+        </select></label
+      >
+      <label
+        >Use<select id="state">
+          <option value="">All</option>
+          <option>Active</option>
+          <option>Legacy</option>
+          <option>Archive</option>
+        </select></label
+      >
+      <label
+        >Search IDs, skills or files<input type="search" id="search"
+      /></label>
+      <label>Jump to item<select id="jump"></select></label>
+    </div>
+    <div class="row">
+      <button id="back">← Previous</button><span id="count"></span
+      ><button id="next">Next →</button>
+    </div>
+    <p></p>
+    <div class="grid" id="workspace">
+      <article>
+        <div class="meta" id="topic"></div>
+        <h2 id="heading"></h2>
+        <div id="prompt" dir="auto"></div>
+        <div id="video"></div>
+        <div id="answer">
+          <label
+            >Independent solution and reasoning<textarea
+              id="solution"
+              rows="3"
+            ></textarea>
+          </label>
+          <button id="reveal">Compare with key</button>
+          <p id="key" hidden></p>
+        </div>
+        <details>
+          <summary>Source and fingerprint</summary>
+          <p class="meta" id="source"></p>
+        </details>
+      </article>
+      <section>
+        <h2>Reviewer notes</h2>
+        <label>Reviewer<input id="reviewer" autocomplete="off" /></label>
+        <p class="hint">
+          Check the result, distractors, explanation, reading level, skill,
+          difficulty and accessibility. For assemblies, inspect the linked
+          items.
+        </p>
+        <label
+          >Academic finding<select id="academic">
+            <option>Pending</option>
+            <option>Recommend acceptance</option>
+            <option>Needs revision</option>
+          </select></label
+        >
+        <label
+          >Academic evidence or correction<textarea
+            rows="3"
+            id="notes"
+          ></textarea>
+        </label>
+        <p class="hint">
+          Check authorship or the actual license, permitted use, territory,
+          expiry, attribution and any embedded assets. A source tag alone cannot
+          establish permission.
+        </p>
+        <label
+          >Rights finding<select id="rights">
+            <option>Pending</option>
+            <option>Evidence supplied</option>
+            <option>Hold for documentation</option>
+          </select></label
+        >
+        <label
+          >Rights reference and scope<textarea rows="3" id="basis"></textarea>
+        </label>
+        <button class="primary" id="record">Record finding</button>
+        <p class="hint" id="recorded"></p>
+      </section>
+    </div>
+  </main>
+  <script type="application/json" id="data">
+    <!--DATA-->
+  </script>
+  <script>
+    "use strict";
+    const get = (id) => document.getElementById(id);
+    const { rows, revision, films } = JSON.parse(get("data").textContent);
+    const fields = [
+      "reviewer",
+      "solution",
+      "academic",
+      "notes",
+      "rights",
+      "basis",
+    ];
+    let records = new Map(),
+      options = rows,
+      index = 0,
+      dirty = false,
+      edited = false,
+      revealed = false;
+    const say = (text) => (get("feedback").textContent = text);
+    const current = () => options[index];
+    function update() {
+      get("summary").textContent =
+        records.size + " of " + rows.length + " items with recorded notes";
+      get("count").textContent = options.length
+        ? index + 1 + " of " + options.length + " in view"
+        : "No matching items";
+      get("next").disabled = index >= options.length - 1;
+      get("back").disabled = index <= 0;
+      get("workspace").hidden = !options.length;
+      get("workspace").style.display = options.length ? "grid" : "none";
+    }
+    function draw() {
+      update();
+      say("");
+      get("video").replaceChildren();
+      const item = current();
+      if (!item) return;
+      const m = item.material;
+      get("jump").value = item.id;
+      get("heading").textContent = m.title || item.id;
+      get("topic").textContent = [
+        item.group,
+        item.state,
+        item.skill,
+        item.difficulty,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const pieces = [
+        m.passage,
+        m.prompt,
+        m.term,
+        m.summary,
+        m.rule,
+        m.example,
+        ...(m.tips ?? []),
+        ...(m.steps ?? []),
+      ].filter(Boolean);
+      if (m.options)
+        pieces.push(...m.options.map((t, i) => "ABCD"[i] + ". " + t));
+      if (m.cards) pieces.push(...m.cards.map(([h, b]) => h + "\n" + b));
+      if (m.modules)
+        m.modules.forEach((set, i) =>
+          pieces.push(
+            "Module " + (i + 1) + " · " + set.map((x) => x.id).join(", "),
+          ),
+        );
+      if (m.pool)
+        pieces.push(
+          "Draw " +
+            m.count +
+            (m.goal
+              ? " · Goal " + m.goal + " correct"
+              : " · One per domain at each of the two difficulty levels"),
+          m.pool.map((x) => x.id).join(", "),
+        );
+      get("prompt").textContent = pieces.join("\n\n");
+      if (m.videoSha256) {
+        const video = document.createElement("video");
+        video.controls = true;
+        video.preload = "metadata";
+        video.src = films[item.skill];
+        video.setAttribute("aria-label", m.title);
+        get("video").append(video);
+      }
+      get("source").textContent = [
+        item.id,
+        item.rights,
+        "History anchor " + item.ref,
+        ...item.paths,
+        "SHA-256 " + item.sha256,
+      ].join(" · ");
+      get("answer").hidden = !(m.options || m.term || m.answer !== undefined);
+      get("key").hidden = true;
+      get("key").textContent = "";
+      const prior = records.get(item.id);
+      for (const f of fields)
+        get(f).value =
+          prior?.[f] ??
+          (f === "reviewer"
+            ? get(f).value
+            : f === "rights" || f === "academic"
+              ? "Pending"
+              : "");
+      get("recorded").textContent = prior
+        ? "Recorded " + prior.at + " by " + prior.reviewer
+        : "No finding recorded.";
+      edited = false;
+      revealed = Boolean(prior?.compared);
+    }
+    function allowChange() {
+      return !edited || confirm("Discard the unrecorded changes to this item?");
+    }
+    function filter() {
+      const value = get("search").value.trim().toLowerCase();
+      options = rows.filter(
+        (r) =>
+          (!get("group").value || r.group === get("group").value) &&
+          (!get("state").value || r.state === get("state").value) &&
+          [r.id, r.skill, ...r.paths].join(" ").toLowerCase().includes(value),
+      );
+      get("jump").replaceChildren(
+        ...options.map((r) => new Option(r.id, r.id)),
+      );
+      index = 0;
+      draw();
+    }
+    for (const group of new Set(rows.map((r) => r.group)))
+      get("group").add(new Option(group, group));
+    for (const f of fields)
+      get(f).oninput = () => {
+        edited = true;
+      };
+    for (const id of ["group", "state", "search"])
+      get(id).onchange = () => {
+        if (allowChange()) filter();
+      };
+    get("jump").onchange = () => {
+      if (allowChange()) {
+        index = get("jump").selectedIndex;
+        draw();
+      } else get("jump").value = current().id;
+    };
+    for (const [id, dir] of [
+      ["back", -1],
+      ["next", 1],
+    ])
+      get(id).onclick = () => {
+        if (allowChange()) {
+          index += dir;
+          draw();
+        }
+      };
+    get("reveal").onclick = () => {
+      if (!get("solution").value.trim())
+        return say("Enter your own answer and reasoning first.");
+      const m = current().material;
+      const answer = m.options
+        ? "ABCD"[m.correct] + ". " + m.options[m.correct]
+        : (m.definition ?? m.answer);
+      get("key").textContent = [answer, m.explanation]
+        .filter((x) => x !== undefined)
+        .join(" · ");
+      get("key").hidden = false;
+      revealed = true;
+      say("");
+    };
+    get("record").onclick = () => {
+      const item = current();
+      const r = Object.fromEntries(fields.map((f) => [f, get(f).value.trim()]));
+      if (!r.reviewer) return say("Enter a reviewer name.");
+      if (
+        r.academic !== "Pending" &&
+        (!r.notes || (!get("answer").hidden && (!r.solution || !revealed)))
+      )
+        return say("Complete the comparison and enter academic evidence.");
+      if (r.rights !== "Pending" && !r.basis)
+        return say(
+          "Enter a reference or explain what documentation is missing.",
+        );
+      if (r.academic === "Pending" && r.rights === "Pending")
+        return say("Choose at least one finding.");
+      records.set(item.id, {
+        ...r,
+        id: item.id,
+        sha256: item.sha256,
+        at: new Date().toISOString(),
+        compared: revealed,
+      });
+      dirty = true;
+      edited = false;
+      draw();
+      say("Recorded in memory. Export notes to keep the work.");
+    };
+    get("export").onclick = () => {
+      if (edited) return say("Record your current finding first.");
+      const url = URL.createObjectURL(
+        new Blob(
+          [
+            JSON.stringify(
+              { revision, records: [...records.values()] },
+              null,
+              2,
+            ),
+          ],
+          { type: "application/json" },
+        ),
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sat-review-" + revision.slice(0, 12) + ".json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      dirty = false;
+      say("Check that your private notes downloaded before closing.");
+    };
+    get("import").onclick = () => {
+      if ((!dirty && !edited) || confirm("Replace the notes in this tab?"))
+        get("file").click();
+    };
+    get("file").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        if (file.size > 20000000) throw Error();
+        const input = JSON.parse(await file.text()),
+          next = new Map(),
+          known = new Map(rows.map((r) => [r.id, r.sha256]));
+        if (input.revision !== revision || !Array.isArray(input.records))
+          throw Error();
+        for (const r of input.records) {
+          if (
+            !known.has(r.id) ||
+            next.has(r.id) ||
+            known.get(r.id) !== r.sha256 ||
+            !fields.every((f) => typeof r[f] === "string")
+          )
+            throw Error();
+          next.set(r.id, r);
+        }
+        records = next;
+        dirty = false;
+        edited = false;
+        draw();
+        say("Notes loaded for this edition.");
+      } catch {
+        say(
+          "This file is invalid or belongs to another edition. No notes changed.",
+        );
+      }
+      e.target.value = "";
+    };
+    window.onbeforeunload = (e) => {
+      if (edited || dirty) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    };
+    filter();
+  </script>
+</html>

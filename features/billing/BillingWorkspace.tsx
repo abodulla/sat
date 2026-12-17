@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import { CircleHelp, CreditCard, Gift, ReceiptText, RefreshCw, ShieldCheck, Ticket } from "lucide-react";
+import { useFamilyUpdates } from "@/features/connections/useFamilyUpdates";
 import { MyPlanPanel } from "./MyPlanPanel";
 import styles from "./BillingWorkspace.module.css";
 import { SectionHeading } from "@/components/ui/StudioUI";
@@ -109,6 +110,13 @@ export function BillingWorkspace({
   });
   const pending = useRef(false);
   const loadSequence = useRef(0);
+  const clearRecipients = useCallback(() => {
+    loadSequence.current++;
+    setAccount(previous => previous ? {...previous, giftRecipients: []} : null);
+    setBeneficiaryId("");
+    setAcknowledged(false);
+  }, []);
+  const watch = useFamilyUpdates(role === "parent" ? accountId : undefined, clearRecipients);
   const attempt = useRef<SavedCheckoutAttempt | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
@@ -137,7 +145,7 @@ export function BillingWorkspace({
           timeoutMs: 20_000,
         }),
         request<AccountBilling>("/api/billing", "GET", undefined, {
-          timeoutMs: 20_000,
+          accountId, timeoutMs: 20_000,
         }),
       ]);
       let missingReturn = false;
@@ -208,9 +216,11 @@ export function BillingWorkspace({
     }
   }, [accountId, returnOrderId]);
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (role !== "parent" || watch.version) void load();
+    else if (watch.failed) {setLoading(false);setError("Reconnecting to confirm sharing permissions…");}
+  }, [load,role,watch.version,watch.failed]);
 
+  const recipients = role === "parent" && watch.version ? account?.giftRecipients ?? [] : [];
   const returnedOrder = account?.orders.find(
     (order) => order.id === returnOrderId,
   );
@@ -385,7 +395,7 @@ export function BillingWorkspace({
     if (
       role === "parent" &&
       !previousAttempt &&
-      !account.giftRecipients.some((child) => child.id === beneficiaryId)
+      !recipients.some((child) => child.id === beneficiaryId)
     )
       return;
     const chosen = {
@@ -773,7 +783,7 @@ export function BillingWorkspace({
                     its own term and does not extend an existing pass.
                   </p>
                   {role === "parent" &&
-                  !account?.giftRecipients.length &&
+                  !recipients.length &&
                   !savedAttempt ? (
                     <div className="notice">
                       <p>
@@ -808,7 +818,7 @@ export function BillingWorkspace({
                               }}
                             >
                               <option value="">Choose an approved child</option>
-                              {account?.giftRecipients.map((child) => (
+                              {recipients.map((child) => (
                                 <option key={child.id} value={child.id}>
                                   {child.name}
                                 </option>

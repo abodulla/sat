@@ -1,5 +1,6 @@
 import "server-only";
 import { kvGet, kvSetNX, kvCompareAndSet, rateLimited } from "./storage";
+import { writeFamilyGrant } from "./family-updates";
 import { hashToken } from "./auth/credentials";
 import { retryAtomicUpdate } from "../domain/atomic-update";
 import { ApplicationError } from "./errors";
@@ -46,6 +47,7 @@ function isTarget(kind: ConsentKind, role: string) {
 async function updateList<T, R>(
   keyName: string,
   change: (items: T[]) => { next?: T[]; result: R },
+  notifyParent?: string,
 ) {
   return retryAtomicUpdate<T[], R>(
     () => kvGet<T[]>(keyName),
@@ -53,6 +55,7 @@ async function updateList<T, R>(
     (old, next) =>
       old === null
         ? kvSetNX(keyName, next)
+        : notifyParent ? writeFamilyGrant(keyName, old, next, notifyParent)
         : kvCompareAndSet(keyName, old, next),
   );
 }
@@ -391,7 +394,7 @@ export async function setParentSharing(
       next: old.map((item) => (item.actorId === requesterId ? next : item)),
       result: null,
     };
-  });
+  }, requesterId);
   return {
     message: "Sharing preference updated.",
   };
@@ -511,7 +514,7 @@ export async function decideConsent(
       next: old.map((item) => (item.actorId === requesterId ? next : item)),
       result: next.status,
     };
-  });
+  }, kind === "parent" ? requesterId : undefined);
 }
 export type ParentSummary = ReturnType<typeof sharedProgress>;
 export type { CenterRoomSummary } from "../domain/consent-summaries";

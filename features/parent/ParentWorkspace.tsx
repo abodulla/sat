@@ -51,10 +51,11 @@ export function ParentWorkspace({
   navigate: (page: Page) => void;
   onToast: (message: string, error?: boolean) => void;
 }) {
-  const { links, loading, loadFailed, error, busy, refresh, mutate } = useConsentLinks(
+  const { links, loading, loadFailed, error, busy, refresh, mutate, generation } = useConsentLinks(
     "parent",
     onToast,
     accountId ?? undefined,
+    true,
   );
   const [email, setEmail] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -72,13 +73,14 @@ export function ParentWorkspace({
   const activity = progress?.practiceSessions !== undefined;
   async function exportProgress(studentId: string) {
     if (exporting) return;
+    const started = generation.current;
     setExporting(true);
     try {
       const report = await request<{ csv: string }>("/api/account/report", "POST", { studentId }, {
         accountId: accountId ?? undefined,
       });
       const original = connected.find(item => item.id === studentId);
-      if (!original || !(await familyViewCurrent([original], accountId ?? undefined))) {
+      if (!original || !(await familyViewCurrent([original], accountId ?? undefined)) || started !== generation.current) {
         refresh();
         throw new Error("Sharing changed. Reopen this report.");
       }

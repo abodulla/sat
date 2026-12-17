@@ -422,13 +422,12 @@ export function createBillingService(dependencies: BillingDependencies) {
     },
     async summary(actor: BillingActor) {
       purchaser(actor);
-      const [purchased, received, giftRecipients] = await Promise.all([
+      const [purchased, received] = await Promise.all([
         ordersAt(buyerIndex(actor.id)),
         ordersAt(beneficiaryIndex(actor.id)),
-        actor.role === "parent"
-          ? dependencies.recipients(actor.id)
-          : Promise.resolve([]),
       ]);
+      // Resolve live consent last, after the potentially slow order reads.
+      const giftRecipients = actor.role === "parent" ? await dependencies.recipients(actor.id) : [];
       const time = Date.parse(now()),
         state = configuration();
       return {

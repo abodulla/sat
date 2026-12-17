@@ -38,8 +38,23 @@ let failNextAccountWrite = false;
 let failNextExamWrite = false;
 let failNextExamHistoryWrite = false;
 let failStorageHealth = false;
+const subscribers = new Map();
 const fixture = createServer(async (req, res) => {
   try {
+    if (req.url.startsWith("/subscribe/")) {
+      assert.equal(req.method, "POST");
+      assert.equal(req.headers.authorization, "Bearer integration-fixture-only");
+      assert.equal(req.headers.accept,"text/event-stream");
+      const channel = req.url.slice("/subscribe/".length);
+      assert.match(channel,/^sat-family-v1-[0-9a-f]{64}$/);
+      const clients = subscribers.get(channel) ?? new Set();
+      clients.add(res);
+      subscribers.set(channel,clients);
+      res.on("close",()=>{clients.delete(res); if(!clients.size) subscribers.delete(channel);});
+      res.writeHead(200, {"Content-Type":"text/event-stream","Cache-Control":"no-store"});
+      res.write("data: subscribe," + channel + ",1\n\n");
+      return;
+    }
     // A large workspace CAS request can split a UTF-8 character across chunks.
     req.setEncoding("utf8");
     let raw = "";
@@ -120,6 +135,12 @@ const fixture = createServer(async (req, res) => {
         }
         if (values.get(atomicKey) === expectedValue) {
           values.set(atomicKey, nextValue);
+          if (commandArgs[1].includes("redis.call('PUBLISH'")) {
+            assert.ok(atomicKey.startsWith(storagePrefix + "consent-links:v1:parent:"));
+            const channel=commandArgs[6];
+            for(const client of subscribers.get(channel) ?? [])
+              client.write("data: message," + channel + ",changed\n\n");
+          }
           if (Number(ttl) > 0)
             expirations.set(atomicKey, Date.now() + Number(ttl) * 1000);
           else expirations.delete(atomicKey);
@@ -3760,6 +3781,32 @@ try {
   console.log("PASS: two disjoint protected forms, four complete sections, all 196 keyed items and durable receipts.");
   const {verifyPreparation}=await import("./test-preparation-integration.mjs");
   await verifyPreparation({request,registerAccount,student,adminId,
+    async openUpdates(user,id) {
+      const controller = new AbortController();
+      const response = await fetch(base+"/api/consent-links/updates", {
+        method:"POST",
+        headers:{cookie:cookieJars.get(user),origin:base,"x-sat-request":"1","x-sat-account":id},
+        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),
+      });
+      assert.equal(response.status,200);
+      assert.match(response.headers.get("cache-control"),/no-store/);
+      assert.match(response.headers.get("content-type"),/text\/event-stream/);
+      const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let data="";
+      async function next() {
+        while (!data.includes("\n\n")) {
+          const part=await reader.read();
+          assert.equal(part.done,false);
+          data+=part.value;
+        }
+        const end=data.indexOf("\n\n");
+        const event=data.slice(0,end);
+        data=data.slice(end+2);
+        return event;
+      }
+      assert.equal(await next(),"data: ready");
+      return {next,close:()=>controller.abort()};
+    },
     deliveryCount:()=>emailMessages.length,
     corruptBackup(userId,date){
       const key=storagePrefix+"workspace-daily-backup:"+userId+":"+date;
@@ -3801,6 +3848,8 @@ try {
   assert.doesNotMatch(JSON.stringify(sharedCoursework), /Private instructor attendance note|explanation|correctAnswer|passwordHash/);
 
   if (process.env.SAT_BROWSER_TESTS === "1") {
+    const { verifyReviewPacket } = await import("./test-review-packet.mjs");
+    await verifyReviewPacket();
     const { runPlatformPagesBrowser } = await import("./test-platform-pages-browser.mjs");
     const learningStarted = Date.now();
     await runPlatformPagesBrowser({
@@ -3821,7 +3870,10 @@ try {
           await request("/api/consent-links",{user:"parent",method:"POST",body:{kind:"parent",action:"request",email}});
           await decide(user,"approve");
         }
-        return {ids,revoke:i=>decide("browser-learner-"+i,"revoke")};
+        return {ids,revoke:i=>decide("browser-learner-"+i,"revoke"),
+          change:(i,scope,enabled)=>request("/api/consent-links",{user:"browser-learner-"+i,method:"POST",
+            body:{kind:"parent",action:"sharing",scope,enabled,requesterId:parent.user.id}})};
+
       },
       supportEmail,
       cookies: Object.fromEntries(

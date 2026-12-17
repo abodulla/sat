@@ -1078,20 +1078,54 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       }
       if (role === "parent") {
         // The selection should survive navigation, but revoked access must not.
-        const {ids, revoke} = await connectFamily();
+        const {ids, revoke, change} = await connectFamily();
         const selector = main.getByLabel("Choose a connected learner");
         await openFromSearch("Overview");
         await selector.selectOption(ids[1]);
         await main.getByRole("button", { name: "Progress overview" }).click();
         await main.getByText("1400", { exact: true }).waitFor();
         assert.equal(await selector.inputValue(), ids[1]);
+        // Hold a real permissioned HTTP result until *after* the student
+        // removes scores. Its late arrival must never repopulate the view.
+        const parentLinks = "**/api/consent-links?kind=parent";
+        let unblock, captured;
+        const release = new Promise(resolve=>{unblock=resolve;});
+        const read = new Promise(resolve=>{captured=resolve;});
+        await page.route(parentLinks,async route=>{
+          const response = await route.fetch();
+          captured();
+          await release;
+          await route.fulfill({response});
+        },{times:1});
+        const score = main.getByText("1400",{exact:true});
+        try {
+          await main.getByRole("button", { name:"Refresh", exact:true }).click();
+          await read;
+          const started = Date.now();
+          await change(1,"scores",false);
+          await score.waitFor({state:"detached",timeout:1500});
+          console.log("PASS: remote score withdrawal cleared an open view in " + (Date.now()-started) + " ms while an older report was held.");
+        } finally {unblock();}
+        await main.getByLabel("Choose a connected learner").waitFor();
+        await selector.selectOption(ids[1]);
+        await page.waitForTimeout(150);
+        assert.equal(await score.count(),0);
+        await page.context().setOffline(true);
+        await selector.waitFor({state:"detached",timeout:2000});
+        await change(1,"scores",true);
+        await page.context().setOffline(false);
+        await selector.selectOption(ids[1]);
+        await score.waitFor();
         await openFromSearch("Study Calendar");
         await main.getByRole("heading", { name: /Second learner's planned study dates/ }).waitFor();
         await openFromSearch("Assignment Overview");
         await main.getByRole("heading", { name: "Assignment sharing is off" }).waitFor();
         assert.equal(await selector.inputValue(), ids[1]);
         // A different signed-in device revokes access while this tab stays open.
+        const removed = main.getByText(/Second learner can share assignment summaries/);
+        await removed.waitFor();
         await revoke(1);
+        await removed.waitFor({state:"detached",timeout:1500});
         const remaining = main.getByText(/First learner can share assignment summaries/);
         await remaining.waitFor({timeout:10000});
         assert.equal(await selector.inputValue(), ids[0]);

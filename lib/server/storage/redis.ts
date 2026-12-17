@@ -1,7 +1,12 @@
+import { eventData } from "../../domain/event-data.ts";
 import type { KeyValueStore } from "./types.ts";
 const PREFIX = "sat-studio:next:v2:";
 export const REDIS_COMPARE_AND_SET_SCRIPT =
   "if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end if ARGV[3] ~= '' then redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3]) else redis.call('SET', KEYS[1], ARGV[2]) end return 1";
+// Publish inside the successful CAS. Other workers can only read the new
+// grant when they receive the signal, even if the caller loses the response.
+export const REDIS_NOTIFY_SCRIPT =
+  "if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end redis.call('SET', KEYS[1], ARGV[2]) redis.call('PUBLISH', ARGV[3], 'changed') return 1";
 export const REDIS_RATE_LIMIT_SCRIPT =
   "local count = redis.call('INCR', KEYS[1]); if count == 1 or redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end; return count";
 /** Redis REST adapter. The fetch dependency can be replaced in isolated tests. */
@@ -46,8 +51,10 @@ export class RedisStore implements KeyValueStore {
     await this.command(...args);
   }
   async setIfAbsent(key: string, value: unknown, ttlSeconds?: number) {
-    if (ttlSeconds !== undefined &&
-      (!Number.isInteger(ttlSeconds) || ttlSeconds < 1))
+    if (
+      ttlSeconds !== undefined &&
+      (!Number.isInteger(ttlSeconds) || ttlSeconds < 1)
+    )
       throw new TypeError("Storage expiry must be a positive integer.");
     return (
       (await this.command<string | null>(
@@ -89,6 +96,64 @@ export class RedisStore implements KeyValueStore {
       )) === 1
     );
   }
+  async notify(channel: string) {
+    await this.command<number>("PUBLISH", channel, "changed");
+  }
+
+  async compareAndNotify(
+    key: string,
+    expected: unknown[],
+    next: unknown[],
+    channel: string,
+  ) {
+    return (
+      (await this.command<number>(
+        "EVAL",
+        REDIS_NOTIFY_SCRIPT,
+        1,
+        PREFIX + key,
+        JSON.stringify(expected),
+        JSON.stringify(next),
+        channel,
+      )) === 1
+    );
+  }
+
+  /** Upstash REST subscriptions acknowledge the channel before any projection
+   * is requested. The server never forwards raw Redis messages or channels. */
+  async *subscribe(channel: string, signal: AbortSignal) {
+    const response = await this.fetcher(
+      this.url + "/subscribe/" + encodeURIComponent(channel),
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + this.token,
+          Accept: "text/event-stream",
+        },
+        cache: "no-store",
+        redirect: "error",
+        signal,
+      },
+    );
+    if (
+      !response.ok ||
+      !response.body ||
+      !response.headers.get("content-type")?.startsWith("text/event-stream")
+    )
+      throw new Error("Subscription unavailable.");
+    let active = false;
+    for await (const event of eventData(response.body)) {
+      if (!active && event === "subscribe," + channel + ",1") {
+        active = true;
+        yield "ready" as const;
+      } else if (active && event === "message," + channel + ",changed") {
+        yield "changed" as const;
+      } else if (event) {
+        throw new Error("Invalid subscription event.");
+      }
+    }
+  }
+
   async isRateLimited(key: string, max: number, windowSeconds: number) {
     if (
       !Number.isSafeInteger(max) ||

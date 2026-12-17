@@ -498,6 +498,12 @@ async function run() {
       body: { email, password: oldPassword },
     });
     assert.ok(signedIn.session, "A verified learner must be able to sign in.");
+    const chatAccount = {cookie:signedIn.session,headers:{"X-SAT-Account":signedIn.result.user.id}};
+    assert.deepEqual((await http("/api/student-chat",chatAccount)).result,
+      {disabled:true,paused:true,posts:[]});
+    await http("/api/student-chat",{...chatAccount,method:"POST",status:403,
+      body:{action:"send",text:"This must remain unavailable."}});
+    console.log("PASS: the default configuration hides chat and rejects even verified student writes.");
     assert.equal(
       (await http("/api/auth/me", { cookie: signedIn.session })).result.user
         .email,

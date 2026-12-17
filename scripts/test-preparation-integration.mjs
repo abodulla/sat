@@ -5,7 +5,7 @@ export async function verifyPreparation({
   request,
   registerAccount,
   student,
-  adminId,revokeDuringRead,deliveryCount,corruptBackup,setFixtureTime,
+  adminId,revokeDuringRead,deliveryCount,corruptBackup,setFixtureTime,openUpdates,
 }) {
   const peer = await registerAccount("peer", {
     email: "peer@example.test",
@@ -145,6 +145,26 @@ export async function verifyPreparation({
   assert.equal(secondChild.progress.practiceSessions,0);
   assert.equal(secondChild.progress.target,undefined);
   const shareAttendance=enabled=>consent("sibling",{action:"sharing",scope:"attendance",requesterId:guardian.id,enabled});
+  const updates="/api/consent-links/updates";
+  for(const [user,status,expectedAccountId] of [["guest",401],["peer",403,peer.user.id],
+    ["guardian-1",409],["guardian-1",409,child.id]]) {
+    await request(updates,{method:"POST",user,status,expectedAccountId});
+  }
+  await request(updates,{method:"POST",user:"guardian-1",status:403,expectedAccountId:guardian.id,requestOrigin:"https://different.example.test"});
+  const parentTwo = accounts["guardian-2"].user.id;
+  const monitor = await openUpdates("guardian-1",guardian.id);
+  const secondMonitor = await openUpdates("guardian-1",guardian.id);
+  const isolated = await openUpdates("guardian-2",parentTwo);
+  try {
+    await shareAttendance(true);
+    assert.equal(await monitor.next(),"data: changed");
+    assert.equal(await secondMonitor.next(),"data: changed");
+    await shareAttendance(false);
+    assert.equal(await monitor.next(),"data: changed");
+    // A heartbeat on an unrelated guardian's stream must be its first event.
+    assert.equal(await isolated.next(),"data: pulse");
+  } finally {monitor.close();secondMonitor.close();isolated.close();}
+  console.log("PASS: authenticated push reaches both guardian sessions without exposing learner data or notifying the other guardian.");
   await shareAttendance(true);
   const attendanceOnly=(await projection("guardian-1")).find(l=>l.id===child.id);
   assert.deepEqual(attendanceOnly.attendance,[]);

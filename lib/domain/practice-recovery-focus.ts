@@ -2,12 +2,15 @@
  * only the learner's saved, already graded practice answers.
  * A recommendation is not a diagnosis or an official SAT score estimate.
  */
+import {reviewSkill} from "./review-skill.ts";
 export type CompletedReview={
+  id?:string;skill?:string;
   section:"rw"|"math";
   category:string;
   isCorrect:boolean; guessed?:boolean;
 };
 export type MissedPracticeFocus={
+  skill?:string;
   section:"rw"|"math";category:string;
   missed:number;attempted:number;
 };
@@ -20,9 +23,10 @@ export function nextMissedPracticeFocus(
       typeof item.category!=="string"||!item.category.trim()||
       typeof item.isCorrect!=="boolean")continue;
     const category=item.category.trim();
-    const key=JSON.stringify([item.section,category]);
+    const skill=reviewSkill(item);
+    const key=JSON.stringify([item.section,category,skill]);
     const old=grouped.get(key);
-    const value=old??{section:item.section,category,missed:0,attempted:0};
+    const value=old??{section:item.section,category,...(skill?{skill}:{}),missed:0,attempted:0};
     value.attempted++;
     if(!item.isCorrect || item.guessed===true)value.missed++;
     grouped.set(key,value);

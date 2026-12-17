@@ -42,7 +42,7 @@ async function checkBrand(surface, theme) {
     "The SAT Studio logo must load at its natural proportions.");
 }
 
-export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
+export async function runPlatformPagesBrowser({ base, cookies, supportEmail, siblingCookie }) {
   assert.ok(["127.0.0.1", "localhost"].includes(new URL(base).hostname));
   const browser = await chromium.launch({ headless: true });
   const issues = [];
@@ -240,6 +240,13 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         const response = await page.goto(path);
         assert.equal(response?.status(), 200, path);
         await page.locator("#public-main h1").waitFor();
+        const publicCopy = await page.evaluate(() => [
+          document.title, document.body.innerText,
+          ...Array.from(document.querySelectorAll('meta[content]'), node => node.content),
+          ...Array.from(document.querySelectorAll('script[type="application/ld+json"]'), node => node.textContent),
+          ...Array.from(document.querySelectorAll('img[alt]'), node => node.alt),
+        ].join("\n"));
+        assert.doesNotMatch(publicCopy, /(?:EGP\s*(?:499|1,?299)\b|\b(?:499|1,?299)\s*EGP)/i, path);
         const links = await page
           .locator("a[href]")
           .evaluateAll((anchors) =>
@@ -676,11 +683,20 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         assert.equal(await main.locator(".bank-library__domain").count(), 4);
         assert.equal(await main.locator("[data-question-id]").count(), 0);
         await main.getByRole("button", { name: /^Problem Solving & Data Analysis / }).click();
-        await main.getByRole("heading",{name:"21 questions",exact:true}).waitFor();
+        await main.getByRole("heading",{name:"42 questions",exact:true}).waitFor();
         const drill=main.locator(".bank-drill");
         assert.equal(await main.locator("[data-question-id]").count(),1,"Only one question should render even when multiple results match.");
+        for(let number=1;number<28;number++){
+          await drill.locator(".bank-drill__position").getByText(new RegExp("Question "+number+" ")).waitFor();
+          await drill.getByRole("button",{name:"Skip question",exact:true}).click();
+        }
+        await drill.locator(".bank-drill__position").getByText(/Question 28/).waitFor();
+        const pageTwo=await drill.getAttribute("data-question-id");
+        await page.reload({waitUntil:"domcontentloaded"});
+        await main.locator('[data-question-id="'+pageTwo+'"]').waitFor();
+        await drill.locator(".bank-drill__position").getByText(/Question 28/).waitFor();
         await main.getByLabel("Skill",{exact:true}).selectOption("probability");
-        await main.getByRole("heading",{name:"3 questions",exact:true}).waitFor();
+        await main.getByRole("heading",{name:"6 questions",exact:true}).waitFor();
         await main.locator('[data-question-id="studio-math-038"]').waitFor();
         await drill.locator(".bank-question__option").nth(0).click();
         await drill.getByRole("button",{name:"Check answer",exact:true}).click();
@@ -722,6 +738,25 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         await bankSearch.fill("exactly one is square");
         await main.getByText(/What is the probability exactly one is square/).waitFor();
         await main.getByRole("heading",{name:"1 question",exact:true}).waitFor();
+        const selected=await drill.getAttribute("data-question-id");
+        const setSession=async cookie=>{
+          const [name,value]=cookie.split(";")[0].split("=");
+          await page.context().addCookies([{name,value,url:base,httpOnly:true,sameSite:"Lax"}]);
+          await page.goto("/?view=question-bank",{waitUntil:"domcontentloaded"});
+        };
+        await setSession(siblingCookie);
+        await main.locator(".bank-library__subject").first().waitFor();
+        assert.equal(await main.locator("[data-question-id]").count(),0);
+        await setSession(cookie);
+        await main.locator('[data-question-id="'+selected+'"]').waitFor();
+        for(const variant of ["dynamic","ai"]){
+          await switchStudentWorkspace(page,variant);
+          await page.reload({waitUntil:"domcontentloaded"});
+          await main.locator('[data-question-id="'+selected+'"]').waitFor();
+          assert.equal(await main.getByLabel("Difficulty").inputValue(),"hard");
+          assert.equal(await main.getByLabel("Skill",{exact:true}).inputValue(),"probability");
+          assert.equal(await bankSearch.inputValue(),"exactly one is square");
+        }
         const questionCard=main.locator("[data-question-id]");
         assert.equal(await questionCard.count(),1);
         assert.ok(await questionCard.evaluate(element=>element.classList.contains("bank-question--paper")));

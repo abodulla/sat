@@ -1,7 +1,7 @@
 import { entitlementFailure, requireFeature, verifyMeteredRead } from "@/lib/server/entitlements/http";
 import { json } from "@/lib/http";
 import { getWorkspace, loggedInAccount } from "@/lib/cloud";
-import { questions } from "@/lib/questions";
+import { questions, masteryQuestions } from "@/lib/questions";
 import { buildAdaptiveLearningPath } from "@/lib/domain/agent-learning-path";
 import { canUseStudyAgent } from "@/lib/roles";
 
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     verifyMeteredRead(request);
     await requireFeature(user, "study.adaptive", true);
     const workspace=await getWorkspace(user.id);
-    return json({path:buildAdaptiveLearningPath(workspace,questions)});
+    return json({path:buildAdaptiveLearningPath(workspace,[...questions,...masteryQuestions])});
   }catch(error){
     return entitlementFailure(error) ?? json({error:"Could not load your current learning path."},503);
   }

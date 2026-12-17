@@ -1,6 +1,7 @@
+import {SAT_SKILLS} from "./sat-skills.ts";
 import type { Data, Question } from "./types.ts";
 import { MATH_CATEGORIES, RW_CATEGORIES } from "./types.ts";
-import { masteryRecoveryCycles } from "./mastery-cycle.ts";
+import { masteryRecoveryCycles, recoveryPool, type MasteryRecovery } from "./mastery-cycle.ts";
 import { agentProgressSnapshot } from "./study-agent.ts";
 
 const CATEGORIES: readonly string[] = [...RW_CATEGORIES, ...MATH_CATEGORIES];
@@ -8,6 +9,7 @@ const QUESTION_ID = /^[A-Za-z0-9_-]{1,100}$/;
 
 export type AgentPracticeProposal = {
   category: string;
+  skill?: string;
   section: "rw" | "math";
   count: 5;
   difficulty: "all";
@@ -50,20 +52,36 @@ export function validateAgentPracticeProposal(value: unknown): AgentPracticeProp
       !p.rationale.trim())
     throw Error("Invalid practice proposal details.");
   return {
+    ...(SAT_SKILLS.some(s=>s.id===p.skill&&s.domain===p.category)?{skill:String(p.skill)}:{}),
     category: p.category, section, count: 5, difficulty: "all",
     freshOnly: true, freshAvailable: p.freshAvailable,
     rationale: p.rationale,
   };
 }
 
+export function freshPracticeCount(
+  bank: readonly Pick<Question, "id" | "category" | "section" | "retired" | "skill">[],
+  category: string, section: string, skill: string | undefined,
+  excluded: Set<string>, cycle?: MasteryRecovery,
+) {
+  const recovering = cycle?.skill && cycle.status !== "verified";
+  const pool = recovering ? recoveryPool(bank, cycle) : bank.filter(q => !q.id.startsWith("mastery-"));
+  const available = pool.filter(q => !q.retired && (!skill || q.skill === skill) &&
+    q.section === section && q.category === category && QUESTION_ID.test(q.id) && !excluded.has(q.id)).length;
+  return recovering ? Math.min(available, Math.max(1, cycle.required - cycle.newCorrect)) : available;
+}
+
 /** Only actual local question bank metadata and the signed-in learner's history
  * can authorize a proposed guided session. Never returns hidden answer keys. */
 export function proposeAgentPractice(
   data: Data,
-  originalBank: readonly Pick<Question, "id" | "category" | "section" | "retired">[],
+  originalBank: readonly Pick<Question, "id" | "category" | "section" | "retired" | "skill">[],
   args: Record<string, unknown>,
 ): { proposedPractice: AgentPracticeProposal | null; reason: string } {
-  const requested = args.category;
+  const selected = SAT_SKILLS.find(s => s.id === args.skill);
+  if (args.skill !== undefined && (!selected || (args.category && selected.domain !== args.category)))
+    throw Error("Choose a matching SAT skill and topic.");
+  const requested = args.category ?? selected?.domain;
   if (requested !== undefined && (typeof requested !== "string" ||
       !CATEGORIES.includes(requested)))
     throw Error("Choose a valid SAT topic.");
@@ -86,11 +104,11 @@ export function proposeAgentPractice(
     const section: "rw" | "math" =
       (RW_CATEGORIES as readonly string[]).includes(category) ? "rw" : "math";
     const excluded = new Set(recentPracticeExclusions(data, category));
-    const freshAvailable = originalBank.filter(q =>
-      !q.retired && q.category === category && q.section === section &&
-      QUESTION_ID.test(q.id) && !excluded.has(q.id)).length;
+    const cycle=masteryRecoveryCycles(data).find(item=>item.category===category && item.status!=="verified" && (!args.skill||item.skill===args.skill));
+    const skill=cycle?.skill??SAT_SKILLS.find(s=>s.id===args.skill&&s.domain===category)?.id;
+    const freshAvailable = freshPracticeCount(originalBank,category,section,skill,excluded,cycle);
     if (freshAvailable < 5) continue;
-    const cycle = masteryRecoveryCycles(data).find(item=>item.category === category);
+
     const rationale = cycle?.status === "needs-retry"
       ? "This skill has a recorded mistake and needs fresh independent practice."
       : cycle?.status === "building"
@@ -98,7 +116,7 @@ export function proposeAgentPractice(
         : "Your recorded practice accuracy suggests a targeted review may help.";
     return {
       proposedPractice: validateAgentPracticeProposal({
-        category, section, count:5, difficulty:"all", freshOnly:true,
+        category, skill, section, count:5, difficulty:"all", freshOnly:true,
         freshAvailable, rationale,
       }),
       reason:"A five-question guided setup is ready for review. No practice has started.",

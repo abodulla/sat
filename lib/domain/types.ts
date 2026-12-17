@@ -43,6 +43,8 @@ export interface TestRecord {
   notes: string;
 }
 export interface ReviewItem {
+  skill?: SatSkill;
+  assisted?: boolean;
   guessed?: boolean;
   id: string;
   section: Section;

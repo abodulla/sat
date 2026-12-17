@@ -1,3 +1,7 @@
+import { kvGet,kvSet } from "@/lib/server/storage";
+import { accountWorkspaceRevision,workspaceRevision } from "@/lib/domain/workspace-revisions";
+import {pruneMockExamHistory} from "@/lib/domain/mock-exams";
+import type {Data} from "@/lib/domain/types";
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
 import { assertWorkspaceRevisionAccount, getWorkspaceVersioned, saveWorkspaceVersioned } from "@/lib/server/workspaces";
@@ -10,6 +14,13 @@ import {
   readDailyWorkspaceBackup,
 } from "@/lib/server/workspace-backups";
 
+type Rollback={before:Data; checksum:string; after:string; expiresAt:number};
+const rollbackKey=(id:string,revision:string)=>"workspace-rollback:"+id+":"+workspaceRevision(revision);
+async function rollbackFor(id:string,revision:string) {
+  const item=await kvGet<Rollback>(rollbackKey(id,revision));
+  return item && item.after===revision && item.expiresAt>Date.now() &&
+    workspaceRevision(item.before)===item.checksum ? item : null;
+}
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -34,7 +45,9 @@ export async function GET(req: NextRequest) {
         ? json({ backup: snapshot })
         : fail("No cloud backup is available for that date.", 404);
     }
-    return json({ backups: await listDailyWorkspaceBackups(user.id) });
+    const {revision}=await getWorkspaceVersioned(user.id);
+    const undo=await rollbackFor(user.id,revision);
+    return json({ backups: await listDailyWorkspaceBackups(user.id), ...(undo?{rollback:undo.checksum}:{}) });
   } catch (error) {
     if (error instanceof RangeError) return fail(error.message, 400);
     return fail("Private backups are temporarily unavailable.", 503);
@@ -56,6 +69,16 @@ export async function POST(req: NextRequest) {
     if(user.role==="admin")
       return fail("Student or instructor workspace required.",403);
     const input=await body(req,2048);
+    if(input.date==="undo"){
+      assertWorkspaceRevisionAccount(user.id,input.expectedRevision);
+      const current=await getWorkspaceVersioned(user.id);
+      if(current.revision!==input.expectedRevision || current.data.activeExam)
+        return fail("Recent work has changed. Reload before undoing a restore.",409);
+      const item=await rollbackFor(user.id,current.revision);
+      if(!item || item.checksum!==input.expectedBackupRevision)return fail("No matching restore can be undone.",412);
+      const revision=await saveWorkspaceVersioned(user.id,item.before,current.revision);
+      return json({ok:true,data:item.before,revision,restoredDate:"undo"});
+    }
     if(typeof input.date!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(input.date))
       return fail("Choose a valid recovery date.",400);
     assertWorkspaceRevisionAccount(user.id, input.expectedRevision);
@@ -83,6 +106,14 @@ export async function POST(req: NextRequest) {
     const restored=mergeRestoredWorkspaceKeepingActiveExam(
       parseImport(snapshot.data),current.data,
     );
+    // No capabilities, consents or account records are part of this checkpoint.
+    // A failed checkpoint write aborts the restore. Lookup is bound to the
+    // resulting revision, so a subsequent save prevents an unsafe rollback.
+    const after=accountWorkspaceRevision(user.id,restored.mockExams?
+      {...restored,mockExams:pruneMockExamHistory(restored.mockExams)}:restored);
+    if(after!==current.revision)
+      await kvSet(rollbackKey(user.id,after),{before:current.data,after,
+        checksum:workspaceRevision(current.data),expiresAt:Date.now()+86400000},86400);
     const revision=await saveWorkspaceVersioned(
       user.id,restored,input.expectedRevision,
     );

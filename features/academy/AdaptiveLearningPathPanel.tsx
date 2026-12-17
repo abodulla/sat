@@ -6,6 +6,7 @@ import type { Data } from "@/lib/core";
 import type {
   AdaptiveLearningPath, LearningPathStep,
 } from "@/lib/domain/agent-learning-path";
+import { skillLabel } from "@/lib/domain/review-skill";
 import { validateAgentPracticeProposal } from "@/lib/domain/agent-practice";
 
 const STAGES:Record<LearningPathStep["stage"],string>={
@@ -20,7 +21,7 @@ export function AdaptiveLearningPathPanel({
   data,onFocus,
 }:{
   data:Data;
-  onFocus:(category:string,count?:number,freshOnly?:boolean)=>void;
+  onFocus:(category:string,count?:number,freshOnly?:boolean,filters?:{section:"math"|"rw"; difficulty:"all";skill?:string})=>void;
 }) {
   const [report,setReport]=useState<AdaptiveLearningPath|null>(null);
   const [error,setError]=useState("");
@@ -75,13 +76,13 @@ export function AdaptiveLearningPathPanel({
         a personal weakness ranking. The topics below are just starting points.
       </p>}
       <ol className="adaptive-learning-steps">
-        {report.steps.map(step=><li key={step.category} className="adaptive-learning-step">
+        {report.steps.map(step=><li key={step.skill ?? step.category} className="adaptive-learning-step">
           <div className="adaptive-learning-step-top">
             <span className="adaptive-learning-rank" aria-label={"Priority "+step.rank}>
               {step.rank}
             </span>
             <div>
-              <strong>{step.category}</strong>
+              <strong>{skillLabel(step.skill) ?? step.category}</strong>
               <p className="muted">
                 {step.section==="rw"?"Reading & Writing":"Math"} · {STAGES[step.stage]}
               </p>
@@ -103,7 +104,7 @@ export function AdaptiveLearningPathPanel({
           {step.practice ? <button type="button" className="btn secondary small"
             onClick={()=>{
               const proposal=validateAgentPracticeProposal(step.practice);
-              onFocus(proposal.category,proposal.count,true);
+              onFocus(proposal.category, proposal.count, true, {section:proposal.section,difficulty:"all",skill:proposal.skill});
             }}>
             <BookOpenCheck size={16}/> Review five-question fresh setup
           </button> : <small className="muted">

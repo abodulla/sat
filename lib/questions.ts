@@ -1,10 +1,16 @@
+import supplemental from "./content/practice-skills.json";
+import diagnostic from "./content/diagnostic-skills.json";
+import recovery from "./content/mastery-skills.json";
 import legacy from "./questions.json";
 import authored from "./content/sat-questions.json";
 import { SAT_SKILLS } from "./domain/sat-skills";
 import { DIAGNOSTIC_DIFFICULTIES, DIAGNOSTIC_SECTIONS } from "./domain/diagnostic";
 import type { Question } from "./core";
 
-export const activeQuestions = authored as Question[];
+export const activeQuestions = [...authored,...supplemental] as Question[];
+export const diagnosticQuestions = diagnostic as Question[];
+export const masteryQuestions = recovery as Question[];
+export const studyQuestions = [...activeQuestions, ...diagnosticQuestions, ...masteryQuestions];
 const legacyQuestions = legacy as Question[];
 export const legacyActiveQuestions = legacyQuestions.filter(question => !question.retired);
 
@@ -74,7 +80,8 @@ export function selectDiagnosticQuestions(excluded: ReadonlySet<string>) {
   return DIAGNOSTIC_SECTIONS.flatMap(({ section, categories }) =>
     categories.flatMap((category) =>
       DIAGNOSTIC_DIFFICULTIES.flatMap((difficulty) =>
-        selectQuestions(section, category, 1, difficulty, excluded),
+        diagnosticQuestions.filter(q=>q.section===section && q.category===category &&
+          q.difficulty.toLowerCase()===difficulty).sort((a,b)=>Number(excluded.has(a.id))-Number(excluded.has(b.id))).slice(0,1).map(publicQuestion),
       ),
     ),
   );

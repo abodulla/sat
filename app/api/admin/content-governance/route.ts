@@ -2,7 +2,8 @@ import {examChoices,examNumeric} from "@/lib/server/exam-bank";
 import {satExamMathInputQuestions} from "@/lib/domain/math-response";
 import { loggedInAccount } from "@/lib/cloud";
 import { fail, json } from "@/lib/http";
-import { activeQuestions, questions } from "@/lib/questions";
+import {betaContentTargets} from "@/lib/domain/beta-content";
+import { activeQuestions, questions, diagnosticQuestions,masteryQuestions } from "@/lib/questions";
 import { activeMathResponseQuestions } from "@/lib/server/sat-math-content";
 import { SAT_SKILLS } from "@/lib/domain/sat-skills";
 import { summarizeContentGovernance } from "@/lib/domain/content-governance";
@@ -20,8 +21,10 @@ export async function GET() {
     return json({
       source: "platform-sat-practice-bank",
       generatedAt: new Date().toISOString(),
-      summary: summarizeContentGovernance([...questions,...activeMathResponseQuestions,...satExamMathInputQuestions,...examChoices,...examNumeric]),
+      summary: summarizeContentGovernance([...questions,...masteryQuestions,...diagnosticQuestions,...activeMathResponseQuestions,...satExamMathInputQuestions,...examChoices,...examNumeric]),
+      targets:betaContentTargets(activeQuestions,diagnosticQuestions,masteryQuestions,examChoices,examNumeric),
       active: {
+        diagnostic:diagnosticQuestions.length, mastery:masteryQuestions.length,
         examQuestions:examChoices.length+examNumeric.length,
         choiceQuestions: activeQuestions.length,
         numericQuestions: activeMathResponseQuestions.length,
@@ -31,7 +34,7 @@ export async function GET() {
         ).length,
       },
       limitations: [
-        "Totals include practice, protected exam and legacy items. Checks detect duplicate text and invalid keys. Subject experts must confirm answer accuracy.",
+        "Totals include practice, diagnostic, mastery, protected exam and legacy items. Checks detect duplicate text and invalid keys. Subject experts must confirm answer accuracy.",
         "Legacy choices are retained for compatibility and excluded from new sessions.",
         "A rights declaration is not proof of ownership or a valid license.",
         "No question text, answer keys, explanations, or learner data are returned.",

@@ -2,13 +2,16 @@
  * Skill-level mastery analytics for completed practice and exam reviews.
  * Never treats raw accuracy as an official scaled SAT score.
  */
+import { reviewSkill } from "./review-skill.ts";
 export type MasteryReview = {
+  skill?:string; guessed?:boolean; assisted?:boolean;
   id: string;
   section: "rw" | "math";
   category: string;
   isCorrect: boolean;
 };
 export type SkillMastery = {
+  skill?:string;
   section: "rw" | "math";
   category: string;
   attempted: number;
@@ -18,16 +21,17 @@ export type SkillMastery = {
   nextAction: string;
 };
 export function analyzeSkillMastery(reviews: readonly MasteryReview[]): SkillMastery[] {
-  const groups = new Map<string, { section: "rw" | "math"; category: string; attempted: number; correct: number }>();
+  const groups = new Map<string, { section: "rw" | "math"; category: string; skill?:string; attempted: number; correct: number }>();
   for (const review of reviews) {
     if (!review || (review.section !== "rw" && review.section !== "math") ||
       typeof review.category !== "string" || !review.category.trim() ||
       typeof review.isCorrect !== "boolean") continue;
     const category = review.category.trim();
-    const key = JSON.stringify([review.section, category]);
-    const group = groups.get(key) ?? { section: review.section, category, attempted: 0, correct: 0 };
+    const skill=reviewSkill(review);
+    const key = JSON.stringify([review.section, category,skill]);
+    const group = groups.get(key) ?? { section: review.section, category, ...(skill?{skill}:{}), attempted: 0, correct: 0 };
     group.attempted += 1;
-    if (review.isCorrect) group.correct += 1;
+    if (review.isCorrect && !review.guessed && !review.assisted) group.correct += 1;
     groups.set(key, group);
   }
   return [...groups.values()].map(group => {

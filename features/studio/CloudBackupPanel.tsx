@@ -21,6 +21,7 @@ type Props={
 export function CloudBackupPanel({
   data,accountId,onRestore,restoring,restoreBlocked,
 }:Props){
+  const [rollback,setRollback]=useState<string>();
   const [items,setItems]=useState<BackupSummary[]>([]);
   const [loading,setLoading]=useState(true);
   const [downloading,setDownloading]=useState<string|null>(null);
@@ -46,9 +47,9 @@ export function CloudBackupPanel({
       const response=await fetch("/api/workspace/backups",{
         cache:"no-store",signal,headers:{"X-SAT-Request":"1","X-SAT-Account":accountId},
       });
-      const result=await response.json() as {backups?:BackupSummary[];error?:string};
+      const result=await response.json() as {rollback?:string;backups?:BackupSummary[];error?:string};
       if(!response.ok)throw Error(result.error??"Account snapshots are unavailable.");
-      if(!signal?.aborted)setItems(result.backups??[]);
+      if(!signal?.aborted){setItems(result.backups??[]);setRollback(result.rollback);}
     }catch(e){
       if(!signal?.aborted)setError(e instanceof Error?e.message:"Could not load backups.");
     }finally{
@@ -86,6 +87,7 @@ export function CloudBackupPanel({
     setError("");setNotice("");
     try{
       await onRestore(preview.date,preview.revision);
+      await refresh();
       setNotice("SAT progress restored.");
       setPreview(null);
       setConfirmation("");
@@ -109,6 +111,12 @@ export function CloudBackupPanel({
           <ShieldCheck size={18}/> Account recovery snapshots
         </h3>
         <p className="muted">Preview, download, or restore your saved SAT progress.</p>
+        {rollback&&<button type="button" className="btn secondary small" disabled={blocked||loading}
+          onClick={async()=>{
+            if(!confirm("Undo the last restore and return to your previous saved workspace?"))return;
+            try{await onRestore("undo",rollback);setRollback(undefined);setPreview(null);setNotice("Previous workspace restored.");}
+            catch(e){setError(e instanceof Error?e.message:"Could not undo restore.");}
+          }}>Undo last restore</button>}
       </div>
       <button type="button" className="btn ghost small"
         disabled={loading||Boolean(downloading)||restoring} onClick={()=>void refresh()}>

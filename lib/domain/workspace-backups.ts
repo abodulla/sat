@@ -43,9 +43,19 @@ export function mergeRestoredWorkspaceKeepingActiveExam(
   imported: Data,
   current: Data | null,
 ): Data {
-  return { ...imported,
+  // Keep completed attempts added since the snapshot. Preferences and editable
+  // plan fields still follow the version explicitly chosen by the learner.
+  const practices = [...(current?.practices ?? [])];
+  const completed = new Set(practices.map(p => p.id));
+  for (const record of imported.practices) {
+    if (completed.has(record.id)) continue;
+    completed.add(record.id);
+    practices.push(record);
+  }
+  const {activePractice, activeExam: _archivedExam, ...history}=imported;
+  const draft=current?.activePractice ?? activePractice;
+  return { ...history, practices,
     ...(current?.activeExam ? { activeExam: current.activeExam } : {}),
-    ...(current?.activePractice && !imported.practices.some(p=>p.id===current.activePractice?.id)
-      ? {activePractice:current.activePractice} : {}),
+    ...(draft && !completed.has(draft.id) ? {activePractice:draft} : {}),
   };
 }

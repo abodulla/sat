@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { request } from "@/lib/client/api";
 import type { chatView } from "@/lib/domain/student-chat";
 
-type View = ReturnType<typeof chatView> & { disabled?: boolean };
+type View = ReturnType<typeof chatView> & { disabled?: boolean;retentionDays?:number };
 export function StudentChat({
   accountId,
   admin = false,
@@ -17,6 +17,7 @@ export function StudentChat({
   const [text, setText] = useState("");
   const seq = useRef(0);
   const writing = useRef(false);
+  const messageId=useRef("");
   useEffect(() => {
     let live = true;
     const load = async () => {
@@ -46,6 +47,7 @@ export function StudentChat({
   async function act(action: string, postId?: string, reason?: string) {
     if (writing.current) return;
     writing.current = true;
+    if(action==="send"&&!messageId.current)messageId.current=crypto.randomUUID();
     seq.current++;
     setBusy(true);
     setNotice("");
@@ -58,13 +60,14 @@ export function StudentChat({
             action,
             postId,
             reason,
+            clientId: action==="send"?messageId.current:undefined,
             text: action === "send" ? text : undefined,
           },
           { accountId, timeoutMs: 15000 },
         ),
       );
       if (action === "send") {
-        setText("");
+        messageId.current="";setText("");
         setNotice("Submitted for moderator approval.");
       }
       if (action === "report") setNotice("Reported for review.");
@@ -97,6 +100,7 @@ export function StudentChat({
           before it appears. Keep contact details private.
         </p>
       )}
+      <small>Messages are retained for {view.retentionDays} days. Reported and escalated items may be held for up to 90 days for review.</small>
       {view.posts.map((post) => (
         <article
           className="card"
@@ -107,13 +111,13 @@ export function StudentChat({
             {admin ? post.status : post.mine ? "You" : "Student"} ·{" "}
             {new Date(post.at).toLocaleString()}
           </small>
-          <p>{post.text}</p>
+          <p dir="auto">{post.text}</p>
           {admin ? (
             <>
               {post.reasons?.length ? (
                 <p>Reports · {post.reasons.join(", ")}</p>
               ) : null}
-              {["approve", "remove", "suspend"].map((action) => (
+              {(post.status==="approved"?["escalate","remove","suspend"]:post.status==="escalated"?["approve","remove","suspend"]:["approve","escalate","remove","suspend"]).map((action) => (
                 <button
                   className="btn secondary"
                   disabled={busy}
@@ -171,7 +175,8 @@ export function StudentChat({
               required
               maxLength={500}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              dir="auto"
+              onChange={(e) => {messageId.current="";setText(e.target.value);}}
             />
           </label>
           <button className="btn primary" disabled={busy}>

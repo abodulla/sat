@@ -4,7 +4,7 @@ import { masteryRecoveryCycles } from "../lib/domain/mastery-cycle.ts";
 import type { PracticeRecord, ReviewItem } from "../lib/domain/types.ts";
 import type { MockExamResult } from "../lib/domain/exam-types.ts";
 const review=(id:string,correct:boolean):ReviewItem=>({
-  id,section:"rw",category:"Craft & Structure",prompt:"A question",
+  id,section:"rw",skill:"words-context",category:"Craft & Structure",prompt:"A question",
   passage:"",options:["one","two"],correct:0,selected:correct?0:1,
   explanation:"Explanation",isCorrect:correct,
 });
@@ -98,7 +98,50 @@ test("correct guesses open review and a single fresh sitting cannot verify maste
   practices.push(record("2026-11-03T01:00:00Z",review("q1",true)));
   assert.equal(cycle().status,"building");
   practices.push(record("2026-11-03T01:00:00Z",review("independent",true)));
+  assert.equal(cycle().status,"building", "24 hours is too early");
+  practices.push(record("2026-11-04T00:59:59Z",review("almost",true)));
+  assert.equal(cycle().status,"building");
+  practices.push(record("2026-11-04T01:00:00Z",review("independent48",true)));
   assert.equal(cycle().status,"verified");
-  practices.push(record("2026-11-04T02:00:00Z",guess));
+  practices.push(record("2026-11-05T02:00:00Z",guess));
   assert.equal(cycle().status,"needs-retry");
+});
+
+import { gradePractice } from "../lib/scoring.ts";
+import { readFileSync } from "node:fs";
+import { analyzeSkillMastery } from "../lib/domain/mastery.ts";
+import { emptyData } from "../lib/domain/workspace.ts";
+import { agentMasteryRecovery } from "../lib/domain/agent-mastery.ts";
+import { parseImport } from "../lib/domain/backups.ts";
+import type {Question} from "../lib/domain/types.ts";
+test("studio-math-030 cannot be mastered by 032 through 036, including old reviews without skill metadata",()=>{
+ const bank: Question[]=JSON.parse(readFileSync("lib/content/sat-questions.json","utf8"));
+ const data=emptyData();
+ const graded=[30,32,33,34,35,36].map((number,index)=>{
+   const question=bank.find(q=>q.id==="studio-math-0"+number)!;
+   const item=gradePractice(bank,[{id:question.id,answer:index?question.correct:(question.correct+1)%4}]).review[0];
+   assert.equal(item.skill,question.skill);
+   return item;
+ });
+ data.practices=graded.map((q,i)=>({...record("2026-01-0"+(i+1),q),section:"math"}));
+ const restored=parseImport(JSON.parse(JSON.stringify(data)));
+ assert.equal(restored.practices[0].review?.[0].skill,"ratios-rates");
+ assert.equal(analyzeSkillMastery(graded).length,4);
+ for(const legacy of [false,true]){
+   if(legacy) for(const practice of restored.practices) delete practice.review![0].skill;
+   const [cycle]=masteryRecoveryCycles(restored);
+   assert.equal(cycle.skill,"ratios-rates");
+   assert.equal(cycle.status,"needs-retry");
+   assert.equal(cycle.newCorrect,0);
+   assert.equal(agentMasteryRecovery(restored,{}).trackedSkills[0].distinctCorrectSinceLastMistake,0);
+ }
+});
+test("assistance, diagnostic answers, repeated IDs, guesses and unknown skills cannot certify mastery",()=>{
+ const miss=record("2026-01-01",review("error",false));
+ const records=[miss,record("2026-01-02",{...review("help",true),assisted:true}),
+    {...record("2026-01-03",review("baseline",true)),kind:"diagnostic" as const},
+    record("2026-01-04",review("help",true)),record("2026-01-05",review("independent",true))];
+ assert.equal(masteryRecoveryCycles({practices:records})[0].newCorrect,1);
+ for(const p of records) delete p.review![0].skill;
+ assert.equal(masteryRecoveryCycles({practices:records})[0].newCorrect,0);
 });

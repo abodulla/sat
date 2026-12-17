@@ -170,3 +170,27 @@ test("public pages and previews never advertise unapproved prices", () => {
       /(?:EGP\s*)?\b(?:499|1,?299)(?:00)?\b/i,
     );
 });
+
+import {retainChat} from "../lib/domain/student-chat.ts";
+test("staff applicants cannot post and blocked or reported content cannot bypass retention",()=>{
+  const at="2026-11-01T00:00:00Z";
+  const past=(days:number)=>Date.parse(at)+days*86400000;
+  const student={id:"learner",role:"student",emailVerifiedAt:at};
+  const admin={id:"admin",role:"admin"};
+  const other={...student,id:"second"};
+  const board=changeChat(emptyChat(),admin,{action:"resume"},"r",at);
+  assert.throws(()=>changeChat(board,{...student,staffRequest:{status:"pending"}},{action:"send",text:"Test"},"a",at));
+  changeChat(board,student,{action:"send",text:"Can I ask about slope?"},"one",at);
+  changeChat(board,student,{action:"send",text:"Can I ask about slope?"},"retry",at);
+  assert.equal(board.posts.length,1);
+  changeChat(board,admin,{action:"approve",postId:"one"},"approve",at);
+  changeChat(board,other,{action:"report",postId:"one",reason:"unsafe content"},"report",at);
+  assert.equal(chatView(board,admin).posts[0].status,"escalated");
+  assert.deepEqual(chatView(board,student).posts,[]);
+  changeChat(board,other,{action:"send",text:"Question two"},"two",at);
+  retainChat(board,past(8),7);
+  assert.deepEqual(board.posts.map(p=>p.id),["one"]);
+  retainChat(board,past(91),7);
+  assert.deepEqual(board.posts,[]);
+  assert.throws(()=>retainChat(board,past(91),0));
+});

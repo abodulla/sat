@@ -60,6 +60,7 @@ interface ExamSession {
   moduleIndex: number;
   moduleStartedAt: string;
   guessedIds?: string[];
+  extended?:boolean;
   questionSets: string[][];
   answers: Record<string, number | string>;
   modules: MockExamModuleResult[];
@@ -179,9 +180,10 @@ function view(session: ExamSession): MockExamView {
           title: module.title,
           section: module.section,
           deadline: new Date(
-            Date.parse(session.moduleStartedAt) + module.durationSeconds * 1000,
+            Date.parse(session.moduleStartedAt) + module.durationSeconds * (session.extended ? 1500 : 1000),
           ).toISOString(),
-          durationSeconds: module.durationSeconds,
+          durationSeconds: module.durationSeconds*(session.extended?1.5:1),
+          ...(session.extended?{extended:true}:{}),
           questions: session.questionSets[session.moduleIndex].map(id => {
             const numeric = numericQuestionsFor(session).find(q => q.id === id);
             if (numeric) return {
@@ -292,14 +294,24 @@ export async function updateMockExam(
           return { replacement: session, value: view(session) };
         }
         if (input.action !== "save" && input.action !== "save-one" &&
-            input.action !== "recover-one" && input.action !== "mark-guess" && input.action !== "submit")
+            input.action !== "recover-one" && input.action !== "extend" && input.action !== "mark-guess" && input.action !== "submit")
           throw Error("Unknown exam action.");
         if (session.breakUntil)
           throw Error("Finish the scheduled break and resume Math first.");
         const module = definitions[session.moduleIndex],
           now = Date.now();
         const deadline =
-          Date.parse(session.moduleStartedAt) + module.durationSeconds * 1000;
+          Date.parse(session.moduleStartedAt) + module.durationSeconds * (session.extended ? 1500 : 1000);
+        if(input.action==="extend"){
+          // SAT Studio self-timed practice allows one fixed accommodation per module.
+          if(session.extended)return {value:view(session)};
+          if(now>=deadline)throw Error("The deadline has passed.");
+          session.extended=true;
+          return {replacement:session,value:view(session)};
+        }
+        // A background tab may still be counting down the original deadline.
+        if(input.action==="submit" && input.auto===true && now<deadline)
+          return {value:view(session)};
         if (now < deadline) {
           const assigned = session.questionSets[session.moduleIndex].map(id => {
             const choice = choicesFor(session).find(q => q.id === id);
@@ -381,6 +393,12 @@ export async function updateMockExam(
           );
           for (const answer of session.modules.at(-1)!.review)
             if (session.guessedIds?.includes(answer.id)) answer.guessed=true;
+          if(session.extended){
+            const result=session.modules.at(-1)!;
+            result.extended=true;
+            result.seconds=Math.max(0,Math.min(seconds,module.durationSeconds*1.5));
+            delete session.extended;
+          }
           delete session.guessedIds;
           if ((format === "adaptive-practice" || format === "sat-adaptive") && (session.moduleIndex === 0 || session.moduleIndex === 2)) {
             const firstModule = session.modules[session.modules.length - 1];

@@ -54,7 +54,7 @@ async function verifyDiagnosticJourney(page) {
   await page.getByRole("button", { name: "Submit answers" }).click();
   await page.getByText("Answer all diagnostic questions before submitting. 16 left.").waitFor();
   assert.deepEqual((await workspace()).practices, []);
-  const bank = JSON.parse(await readFile(new URL("../lib/content/sat-questions.json", import.meta.url), "utf8"));
+  const bank = JSON.parse(await readFile(new URL("../lib/content/diagnostic-skills.json", import.meta.url), "utf8"));
   for (const [index, question] of questions.entries()) {
     const { correct } = bank.find(({ id }) => id === question.id);
     await page.locator("button.option").nth(question.category === "Algebra" ? (correct + 1) % 4 : correct).click();
@@ -1812,6 +1812,10 @@ export async function runSatBrowserAcceptance({
           request.postData()?.includes('"action":"submit"') &&
           interruptedTimedSubmit===0){
         interruptedTimedSubmit++;
+        assert.equal(request.postDataJSON().auto, true);
+        // The first POST never reaches the server. Expire the isolated
+        // module now so retry happens after both clocks have elapsed.
+        await expireCurrentSatModule(liveExam);
         await route.fulfill({
           status:503,contentType:"application/json",
           body:JSON.stringify({error:"Simulated interrupted connection"}),
@@ -1848,6 +1852,19 @@ export async function runSatBrowserAcceptance({
         "Header: "+JSON.stringify(visibleExam.slice(0,2))+
         " Alerts: "+JSON.stringify(prompts.slice(0,5)));
     }
+
+    const extend = student.getByRole("button",{name:"Extend practice time",exact:true});
+    student.once("dialog", dialog => void dialog.accept());
+    const extension = student.waitForResponse(response =>
+      new URL(response.url()).pathname === activeExamPath &&
+      response.request().method() === "POST" &&
+      response.request().postDataJSON().action === "extend" && response.ok());
+    await extend.click();
+    const extended = await (await extension).json();
+    assert.equal(extended.moduleIndex,1);
+    assert.equal(extended.module.durationSeconds,32 * 60 * 1.5);
+    await student.getByText("Extended practice time · 1.5×",{exact:true}).waitFor();
+    assert.equal(await extend.count(),0);
 
     // Manual submission is a separate, explicit action. This verifies
     // that reviewing an unanswered module never submits prematurely, but
@@ -1978,6 +1995,7 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("heading",{name:"Section performance",exact:true}).waitFor();
     assert.match(await student.locator(".exam-results-metric").first().innerText(),/\/98/);
     await student.getByText(/Student-produced Math responses:\s*\d+\/12 correct/).waitFor();
+    await student.getByText("Submission receipt · SAT-" + liveExam,{exact:true}).waitFor();
     console.log("PASS: Chromium full-length 98-question SAT journey, break recovery, numeric Math and completed results.");
 
     // Continue with a compact exam to cover the shorter flow, Math tools,

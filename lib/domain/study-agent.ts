@@ -142,6 +142,7 @@ export function validateAgentTasks(
   });
 }
 
+import { analyzeSkillMastery } from "./mastery.ts";
 export function agentProgressSnapshot(data: Data) {
   const latest = [...data.tests]
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -179,6 +180,8 @@ export function agentProgressSnapshot(data: Data) {
     completedMockExams: data.mockExams?.length ?? 0,
     openTasks: data.tasks.filter(task => !task.done).length,
     skillAccuracy: skills,
+    exactSkills: analyzeSkillMastery([...data.practices.flatMap(p=>p.review??[]),
+      ...(data.mockExams??[]).flatMap(e=>e.modules.flatMap(m=>m.review??[]))]).filter(s=>s.skill),
     latestDiagnostic: diagnostic ? {
       completedAt: diagnostic.date,
       correct: diagnostic.correct,

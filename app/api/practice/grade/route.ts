@@ -3,9 +3,10 @@ import {
   requireFeature,
 } from "@/lib/server/entitlements/http";
 import { kvGet, kvSetNX, kvCompareAndSet } from "@/lib/server/storage";
+import {matchesDraw} from "@/lib/server/practice-draw";
 import { hashToken } from "@/lib/server/auth/credentials";
 import { NextRequest } from "next/server";
-import { questions } from "@/lib/questions";
+import { questions, diagnosticQuestions, masteryQuestions } from "@/lib/questions";
 import { gradePractice } from "@/lib/scoring";
 import {
   accountContextConflict,
@@ -25,9 +26,12 @@ export async function POST(req: NextRequest) {
     if (stale) return stale;
     const input = await body(req);
     const result = gradePractice(
-      questions,
+      [...questions,...diagnosticQuestions,...masteryQuestions],
       input.answers as Parameters<typeof gradePractice>[1],
     );
+    if(result.review.some(q=>q.id.startsWith("mastery-")) &&
+      !await matchesDraw(user.id,input.sessionId,result.review.map(q=>q.id)))return fail("Begin this independent check before grading.",403);
+    let submittedAt=Date.now();
     if (input.sessionId !== undefined) {
       if (
         typeof input.sessionId !== "string" ||
@@ -36,7 +40,7 @@ export async function POST(req: NextRequest) {
         return fail("Invalid session.", 400);
       const key = "practice-grade:" + user.id + ":" + input.sessionId;
       const fingerprint = hashToken(JSON.stringify(result.review));
-      const pending = { fingerprint, ready: false };
+      const pending = { fingerprint, ready: false,submittedAt };
       if (!(await kvSetNX(key, pending, 90))) {
         const prior = await kvGet<typeof pending>(key);
         if (!prior?.ready || prior.fingerprint !== fingerprint)
@@ -45,7 +49,7 @@ export async function POST(req: NextRequest) {
             409,
           );
         await requireFeature(user, "practice.sets");
-        return json(result);
+        return json({...result,submittedAt:prior.submittedAt??submittedAt});
       }
       try {
         await requireFeature(user, "practice.sets", true);
@@ -57,7 +61,7 @@ export async function POST(req: NextRequest) {
         !(await kvCompareAndSet(
           key,
           pending,
-          { fingerprint, ready: true },
+          { fingerprint, ready: true, submittedAt },
           30 * 86400,
         ))
       )
@@ -71,7 +75,7 @@ export async function POST(req: NextRequest) {
         "Platform activity counter unavailable for practice grading.",
       );
     }
-    return json(result);
+    return json({...result,submittedAt});
   } catch (e) {
     return (
       entitlementFailure(e) ??

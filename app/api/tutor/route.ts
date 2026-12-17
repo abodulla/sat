@@ -115,7 +115,11 @@ export async function POST(req: NextRequest) {
       }
     }
     await requireFeature(learner, feature, true);
-    return json(await createTutorReply(input, question, savedReview));
+    const reply=await createTutorReply(input, question, savedReview);
+    const current=await loggedInAccount();
+    if(!current||current.id!==learner.id||current.role!==learner.role||!canUseStudyAgent(current.role))
+      return fail("Account access changed during the response.",403);
+    return json(reply);
   } catch (error) {
     const denied = entitlementFailure(error);
     if (denied) return denied;

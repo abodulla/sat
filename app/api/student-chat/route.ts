@@ -11,7 +11,7 @@ import {
 import { ApplicationError } from "@/lib/server/errors";
 import { retryAtomicUpdate } from "@/lib/domain/atomic-update";
 import {
-  chatEligible,
+  retainChat,chatEligible,
   chatView,
   changeChat,
   emptyChat,
@@ -29,11 +29,14 @@ async function handle(req: NextRequest, write: boolean) {
       return fail("Verified student access required.", 403);
     if (req.headers.get("x-sat-account") !== actor.id)
       return fail("Reopen your account.", 409);
-    if (process.env.SAT_STUDENT_CHAT_ENABLED !== "1")
+    if (process.env.SAT_STUDENT_CHAT_ENABLED !== "1" || process.env.SAT_CHAT_MODERATION_CONFIRMED !== "1")
       return write
         ? fail("Student chat is disabled.", 403)
         : json({ disabled: true, paused: true, posts: [] });
     const read = () => kvGet<ChatState>(key);
+    const days=Number(process.env.SAT_CHAT_RETENTION_DAYS??30);
+    const persist=(previous:ChatState|null,next:ChatState)=>
+      previous ? kvCompareAndSet(key, previous, next) : kvSetNX(key, next);
     if (write) {
       const input = await body(req, 4096);
       if (
@@ -53,14 +56,18 @@ async function handle(req: NextRequest, write: boolean) {
       await retryAtomicUpdate(
         read,
         (current) => ({
-          next: changeChat(current ?? emptyChat(), actor, input, id, at),
+          next: changeChat(retainChat(current ?? emptyChat(),Date.now(),days), actor, input, id, at),
           result: true,
         }),
-        (previous, next) =>
-          previous ? kvCompareAndSet(key, previous, next) : kvSetNX(key, next),
+        persist,
       );
     }
-    return json(chatView((await read()) ?? emptyChat(), actor));
+    const view=await retryAtomicUpdate(read,current=>{
+      const length=current?.posts.length??0;
+      const state=retainChat(current??emptyChat(),Date.now(),days);
+      return {result:chatView(state,actor),...(length===state.posts.length?{}:{next:state})};
+    },persist);
+    return json({...view,retentionDays:days});
   } catch (error) {
     return error instanceof ApplicationError
       ? fail(error.message, error.status)

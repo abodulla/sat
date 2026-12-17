@@ -288,7 +288,11 @@ export function PlanView({
     <details className="card workspace-disclosure">
       <summary>Score scenarios, readiness and review reminders</summary>
       <ScorePlannerPanel key={`${data.target}-${data.tests.length}-${data.tests[data.tests.length - 1]?.id ?? "none"}`} data={data} onLogTest={() => navigate("add-test")} onAddTask={addTask} />
-      <ReadinessMapPanel data={data} onFocus={focusPractice} />
+      <ReadinessMapPanel data={data} onFocus={(category, skill) =>
+        focusPractice(category, 5, false, {
+          section: (RW_CATEGORIES as readonly string[]).includes(category) ? "rw" : "math",
+          difficulty: "all", skill,
+        })} />
       <section className="card" style={{ marginBottom: 18 }}>
         <div className="card-title"><h3>Spaced review due</h3><span className="tag">{dueReviews.length} SKILLS TO REVISIT</span></div>
         <p className="muted">Review intervals are estimates based on your previous answers, not official SAT metrics.</p>

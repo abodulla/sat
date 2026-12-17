@@ -32,6 +32,7 @@ values.set(storagePrefix+"user:"+adminId,JSON.stringify({
 
 const expirations = new Map();
 const staleReads = new Map();
+let onStorageRead;
 let failNextWorkspaceWrite = false;
 let failNextAccountWrite = false;
 let failNextExamWrite = false;
@@ -45,6 +46,11 @@ const fixture = createServer(async (req, res) => {
     for await (const chunk of req) raw += chunk;
     const commandArgs = JSON.parse(raw);
     const [command, key, value, ...options] = commandArgs;
+    if(command==="GET" && onStorageRead?.key===key){
+      const callback=onStorageRead.run;
+      onStorageRead=undefined;
+      callback();
+    }
     if (failStorageHealth && command === "GET" && key === storagePrefix + "health:auth") {
       res.writeHead(503);
       res.end('{"error":"internal health provider fixture detail"}');
@@ -324,7 +330,7 @@ const app = spawn(
       SAT_TRUST_PROXY_HEADERS: "1",
       INSTRUCTOR_INVITE_CODE: "integration-instructor-invitation",
       SAT_ADMIN_ACCOUNT_IDS: adminId,
-      SAT_STUDENT_CHAT_ENABLED:"1",
+      SAT_STUDENT_CHAT_ENABLED:"1", SAT_CHAT_MODERATION_CONFIRMED:"1",
     },
     stdio: ["ignore", "pipe", "pipe"],
   },
@@ -3375,16 +3381,46 @@ try {
   assert.equal(standalone.exam.module.title,"Math · Module 2");
   assert.equal(standalone.exam.module.questions.length,22);
   assert.equal(standalone.exam.module.questions.filter(q=>q.answerType==="numeric").length,6);
-  const submitStandalone=()=>fetch(base+"/api/exams/"+standalone.exam.id,{
+  const examDevice=await request("/api/auth/login",{user:"exam-device",ip:"198.51.100.78",method:"POST",
+    body:{email:"student@example.test",password:"student-test-password"}});
+  assert.equal(examDevice.user.id,student.user.id);
+  const callStandalone=async(user,body,status=200)=>{
+    const r=await fetch(base+"/api/exams/"+standalone.exam.id,{
+      method:body?"POST":"GET",headers:{"content-type":"application/json","x-sat-request":"1",origin:base,
+        "x-exam-token":standalone.accessToken,cookie:cookieJars.get(user)},
+      ...(body?{body:JSON.stringify({...body,moduleIndex:0})}:{})});
+    assert.equal(r.status,status);
+    return r.json();
+  };
+  const extended=await callStandalone("student",{action:"extend"});
+  assert.equal(extended.module.durationSeconds,standalone.exam.module.durationSeconds*1.5);
+  assert.equal((await callStandalone("exam-device",{action:"extend"})).module.deadline,extended.module.deadline);
+  const confirmed=extended.module.questions.find(q=>q.options.length===4);
+  await callStandalone("student",{action:"save-one",questionId:confirmed.id,answer:3,expectedAnswer:null});
+  const beforeExpiry=await callStandalone("exam-device",{action:"submit",auto:true,answers:[]});
+  assert.equal(beforeExpiry.result,null,"An older browser timer cannot end an extended module.");
+  assert.equal(beforeExpiry.module.answers[confirmed.id],3);
+  const standaloneKey=storagePrefix+"mock-exam:"+standalone.exam.id;
+  const recoveredSession=JSON.parse(values.get(standaloneKey));
+  recoveredSession.moduleStartedAt=new Date(Date.now()-extended.module.durationSeconds*1000-1).toISOString();
+  values.set(standaloneKey,JSON.stringify(recoveredSession));
+  const submitStandalone=(user="student")=>fetch(base+"/api/exams/"+standalone.exam.id,{
     method:"POST",headers:{"content-type":"application/json","x-sat-request":"1",origin:base,
-      "x-exam-token":standalone.accessToken,cookie:cookieJars.get("student")},
-    body:JSON.stringify({action:"submit",moduleIndex:0,answers:[]}),
+      "x-exam-token":standalone.accessToken,cookie:cookieJars.get(user)},
+    body:JSON.stringify({action:"submit",moduleIndex:0,answers:[{id:confirmed.id,answer:0}]}),
   });
-  const [moduleResponse,repeatResponse]=await Promise.all([submitStandalone(),submitStandalone()]);
+  const [moduleResponse,repeatResponse]=await Promise.all([submitStandalone(),submitStandalone("exam-device")]);
   assert.equal(moduleResponse.status,200);
   assert.equal(repeatResponse.status,200);
   const moduleResult=await moduleResponse.json();
   assert.deepEqual((await repeatResponse.json()).result,moduleResult.result);
+  assert.equal(moduleResult.result.receiptId,"SAT-"+standalone.exam.id);
+  assert.equal(moduleResult.result.modules[0].timedOut,true);
+  assert.equal(moduleResult.result.modules[0].extended,true);
+  assert.equal(moduleResult.result.modules[0].review.find(r=>r.id===confirmed.id).selected,3);
+  assert.deepEqual((await callStandalone("exam-device")).result,moduleResult.result);
+  assert.deepEqual((await (await submitStandalone("exam-device")).json()).result,moduleResult.result);
+  console.log("PASS: two devices at extended expiry, stale timer, reconnect, retry, one server receipt and latest confirmed answer.");
   const savedHistory=await request("/api/exams/history",{user:"student"});
   assert.equal(savedHistory.records.filter(r=>r.id===standalone.exam.id).length,1);
   assert.equal(moduleResult.result.total,22);
@@ -3489,16 +3525,18 @@ try {
     "/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2",
     { user: "student" },
   );
-  assert.equal(scopedBank.total, 3);
+  assert.equal(scopedBank.total, 6);
   assert.equal(scopedBank.nextOffset, 2);
   const nextPage = await request(
     "/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2&offset=2",
     { user: "student" },
   );
-  const catalogItems = [...scopedBank.questions, ...nextPage.questions];
-  assert.equal(new Set(catalogItems.map(q => q.id)).size, 3);
+  assert.equal(nextPage.nextOffset,4);
+  const finalPage=await request("/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2&offset=4",{user:"student"});
+  const catalogItems = [...scopedBank.questions, ...nextPage.questions,...finalPage.questions];
+  assert.equal(new Set(catalogItems.map(q => q.id)).size, 6);
   assert.ok(catalogItems.every(q => q.skill === "probability" && !("correct" in q) && !("explanation" in q)));
-  assert.equal(nextPage.nextOffset, null);
+  assert.equal(finalPage.nextOffset, null);
   const search = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("labeling never matches"), { user: "student" });
   assert.equal(search.total, 0);
   const specific = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("exactly one is square"), { user: "student" });
@@ -3637,13 +3675,24 @@ try {
     "Teacher sees only one committed grade after retries.");
 
   const {verifyPreparation}=await import("./test-preparation-integration.mjs");
-  await verifyPreparation({request,registerAccount,student,adminId});
+  await verifyPreparation({request,registerAccount,student,adminId,
+    revokeDuringRead(studentId,parentId){
+      onStorageRead={key:storagePrefix+"workspace:"+studentId,run(){
+        const key=storagePrefix+"consent-links:v1:parent:"+studentId;
+        const grants=JSON.parse(values.get(key));
+        grants.find(g=>g.actorId===parentId).status="revoked";
+        values.set(key,JSON.stringify(grants));
+      }};
+    }
+  });
   const completionFixtures = await testCompletionIntegration({
     request, registerAccount, values, expirations, storagePrefix, emailMessages,
     student, room, examResult: exam.result,
   });
   const billingFixtures = await testBillingIntegration({ request, registerAccount, paymob: paymobFixture, base });
   const centerFixtures = await testCenterIntegration({ request, registerAccount, legacyRoomId: room.id });
+  await request("/api/center/classrooms/"+centerFixtures.roomId,{user:"center",status:403});
+  assert.ok(!JSON.stringify(await request("/api/center/classrooms",{user:"center"})).includes(centerFixtures.roomId));
   await testProfileIntegration({ request, values, storagePrefix });
   const courseworkCallsBefore = modelRequests.length;
   await request("/api/agent", { method: "POST", user: "managed-student", body: { goal: "Plan study around my classroom sessions" } });
@@ -3656,7 +3705,7 @@ try {
     const { runPlatformPagesBrowser } = await import("./test-platform-pages-browser.mjs");
     const learningStarted = Date.now();
     await runPlatformPagesBrowser({
-      base,
+      base, siblingCookie:cookieJars.get("sibling"),
       supportEmail,
       cookies: Object.fromEntries(
         [["student", "student"], ["instructor", "teacher"], ["parent", "parent"], ["center", "center"], ["admin", "admin"]]

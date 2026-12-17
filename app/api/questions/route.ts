@@ -1,7 +1,9 @@
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import {getWorkspaceVersioned,getWorkspace} from "@/lib/server/workspaces";
-import { activeQuestions,publicQuestion,listQuestions, selectDiagnosticQuestions, selectQuestions } from "@/lib/questions";
+import {matchesDraw} from "@/lib/server/practice-draw";
+import {masteryRecoveryCycles, recoveryPool} from "@/lib/domain/mastery-cycle";
+import { studyQuestions, masteryQuestions,publicQuestion,listQuestions, selectDiagnosticQuestions, selectQuestions } from "@/lib/questions";
 import { RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
 import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
 import { satSkills } from "@/lib/domain/sat-skills";
@@ -20,18 +22,40 @@ export async function GET(req: NextRequest) {
         const {data}=await getWorkspaceVersioned(account.id);
         const draft=data.activePractice;
         if(!draft || draft.id!==req.nextUrl.searchParams.get("id")) return fail("Reload your saved practice before resuming.",409);
+        if(draft.questionIds.some(id=>id.startsWith("mastery-")) && !await matchesDraw(account.id,draft.id,draft.questionIds))
+          return fail("The saved check has expired. Start a fresh check.",409);
         const questions=draft.questionIds.flatMap(id=>{
-          const q=activeQuestions.find(item=>item.id===id);
+          const q=studyQuestions.find(item=>item.id===id);
           return q?[publicQuestion(q)]:[];
         });
         if(questions.length!==draft.questionIds.length) return fail("Some saved practice questions are no longer available.",409);
         return json({questions});
       }
       const data=await getWorkspace(account.id);
-      return readQuestions(req,view,[
+      const seen=[
         ...data.practices.flatMap(p=>[...(p.questionIds??[]),...(p.review??[]).map(q=>q.id)]),
         ...(data.mockExams??[]).flatMap(exam=>exam.modules.flatMap(m=>m.review.map(q=>q.id))),
-      ]);
+      ];
+      const skill=req.nextUrl.searchParams.get("skill");
+      if (skill && skill!=="all" && !view) {
+        const cycle=masteryRecoveryCycles(data).find(c=>c.skill===skill && c.status!=="verified");
+        if(cycle && req.nextUrl.searchParams.get("category")===cycle.category &&
+           req.nextUrl.searchParams.get("section")===cycle.section) {
+          const requested=Number(req.nextUrl.searchParams.get("count")??5);
+          if(!Number.isInteger(requested)||requested<1||requested>27)return fail("Invalid question count.");
+          const used=new Set([...seen,...(req.nextUrl.searchParams.get("exclude")??"").split(",")]);
+          const delayed=!!cycle.checkAfter && Date.now()>=Date.parse(cycle.checkAfter);
+          const available=recoveryPool(masteryQuestions,cycle).filter(q=>!used.has(q.id));
+          if(!available.length && cycle.checkAfter && !delayed)
+            return fail("Independent check opens 48 hours after the first correct answer.",409);
+          const draw=available.slice(0,Math.min(requested,Math.max(1,cycle.required-cycle.newCorrect)));
+          const sessionId=req.nextUrl.searchParams.get("sessionId")??crypto.randomUUID();
+          if(draw.length && !await matchesDraw(account.id,sessionId,draw.map(q=>q.id),true))
+            return fail("This practice session is already assigned. Reload it before continuing.",409);
+          return json({sessionId,questions:draw.map(publicQuestion)});
+        }
+      }
+      return readQuestions(req, view, seen);
     }
     return readQuestions(req, view);
   } catch (error) {

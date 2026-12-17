@@ -23,7 +23,9 @@ type GovernanceReport = {
     status: "healthy" | "review-required";
     checks: string[];
   };
+  targets:{name:string;actual:number;target:number;met:boolean}[];
   active: {
+    mastery:number;diagnostic:number;
     examQuestions:number;
     choiceQuestions: number;
     numericQuestions: number;
@@ -95,6 +97,8 @@ export function AdminContentGovernancePanel() {
                 <div><span>Active multiple-choice</span><strong>{report.active.choiceQuestions}</strong></div>
                 <div><span>Active numeric-entry</span><strong>{report.active.numericQuestions}</strong></div>
                 <div><span>Skills with practice</span><strong>{report.active.skillsWithPractice}</strong></div>
+                <div><span>Diagnostic questions</span><strong>{report.active.diagnostic}</strong></div>
+                <div><span>Mastery questions</span><strong>{report.active.mastery}</strong></div>
                 <div><span>Protected exam questions</span><strong>{report.active.examQuestions}</strong></div>
                 <div><span>Duplicate content</span><strong>{summary.integrity.duplicateContent}</strong></div>
                 <div><span>Legacy choices retained</span><strong>{report.active.legacyChoiceQuestions}</strong></div>
@@ -107,6 +111,8 @@ export function AdminContentGovernancePanel() {
             </div>
 
             <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
+              <h4>Beta content coverage</h4>
+              {report?.targets?.map(item=><div key={item.name}>{item.name} · <strong>{item.actual}/{item.target}</strong> {item.met?"Met":"Needs coverage"}</div>)}
               <h4>Automated checks</h4>
               {Object.entries(summary.integrity).map(([key, value]) => (
                 <div className="role-operation-row" key={key}>

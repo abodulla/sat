@@ -1,4 +1,5 @@
 import type { Data, ReviewItem } from "./types.ts";
+import {reviewSkill} from "./review-skill.ts";
 import { masteryRecoveryCycles } from "./mastery-cycle.ts";
 import { AGENT_CATEGORIES } from "./study-agent.ts";
 import { MISTAKE_REASONS } from "./mistakes.ts";
@@ -37,12 +38,12 @@ export function agentReviewedMistake(
     MISTAKE_REASONS.some(known=>known===ownCause) && ownCause!=="unknown"
     ? ownCause : null;
   const cycle=masteryRecoveryCycles(data).find(item=>
-    item.section===q.section && item.category===q.category);
+    item.section===q.section && item.category===q.category && item.skill===reviewSkill(q));
   return {
     found: true as const,
     questionId:id,
     section:q.section,
-    category:q.category,
+    category:q.category,skill:reviewSkill(q),
     completedOn:found.date,
     question:q.prompt.slice(0,650),
     passage:q.passage?.slice(0,1100) ?? "",
@@ -79,11 +80,12 @@ export function agentMasteryRecovery(
       !AGENT_CATEGORIES.some(item=>item===category))
     throw Error("Unknown SAT practice category.");
   const cycles=masteryRecoveryCycles(data);
-  const filtered=category && category!=="General"
-    ? cycles.filter(item=>item.category===category) : cycles;
+  const filtered=cycles.filter(item =>
+    (!category || category==="General" || category===item.category) &&
+    (args.skill===undefined || item.skill===args.skill));
   return {
     trackedSkills:filtered.slice(0,12).map(item=>({
-      category:item.category,
+      category:item.category,skill:item.skill,checkAfter:item.checkAfter,
       section:item.section,
       status:item.status,
       distinctCorrectSinceLastMistake:item.newCorrect,
@@ -92,7 +94,7 @@ export function agentMasteryRecovery(
     })),
     totalTracked:filtered.length,
     needsNewPractice:filtered.filter(item=>item.status!=="verified").length,
-    methodology:"After a mistake or guess, answer five distinct new practice questions correctly. Include an independent answer in a later session at least 24 hours after the first success. A later mistake resets that skill's progress. This is an educational rule, not official SAT scoring.",
+    methodology:"After a mistake or guess, answer five distinct new questions for the same skill correctly without assistance. Include an independent answer in a later session at least 48 hours after the first success. A later mistake resets that skill's progress. This is an educational rule, not official SAT scoring.",
     noEvidence:filtered.length===0
       ? "No qualifying completed practice review exists for this selection. Do not invent mastery results."
       : null,

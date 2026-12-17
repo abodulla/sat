@@ -11,6 +11,7 @@ export type CoachFollowupRecord = {
   coachedQuestionIds: string[];
 };
 export type CoachFollowupReport = {
+  skill?: string;
   category: string;
   completedAt: string;
   coaching: { correct: number; total: 3; countsForMastery: false };
@@ -43,15 +44,17 @@ export function coachFollowupReport(
 ): CoachFollowupReport {
   const finished = Date.parse(previous.completedAt);
   if (!Number.isFinite(finished)) throw Error("Invalid lesson completion time.");
-  const lookup = new Map(bank.filter(q=>q.category===previous.category)
-    .map(q=>[q.id,q]));
   const coached = new Set(previous.coachedQuestionIds);
+  const topics = bank.filter(q => q.category === previous.category);
+  const skills = new Set(topics.filter(q => coached.has(q.id) && q.skill).map(q => q.skill));
+  const [skill] = skills.size === 1 ? skills : [];
+  const lookup = new Map(topics.filter(q => !skills.size || skills.has(q.skill)).map(q=>[q.id,q]));
   const seenBefore = new Set<string>(coached);
   const after: typeof data.practices = [];
   for (const practice of data.practices) {
     const when = Date.parse(practice.date);
     if (!Number.isFinite(when)) continue;
-    if (when <= finished) {
+    if (when <= finished || practice.kind === "diagnostic") {
       for (const review of practice.review ?? [])
         if (lookup.has(review.id)) seenBefore.add(review.id);
     } else after.push(practice);
@@ -70,15 +73,19 @@ export function coachFollowupReport(
           !Number.isInteger(answer.selected) || answer.selected < -1 ||
           answer.selected >= original.options.length)
         continue;
+      if (answer.assisted) {
+        seenBefore.add(answer.id);
+        continue;
+      }
       scored.add(answer.id);
       sessions.add(practice.id);
-      if (answer.selected===original.correct) freshCorrect++;
+      if (answer.selected===original.correct && !answer.assisted && !answer.guessed) freshCorrect++;
       else freshMistakes++;
     }
   }
-  const recovery = masteryRecoveryCycles(data)
-    .find(item=>item.category===previous.category);
-  const suggested = proposeAgentPractice(data, bank, {category:previous.category});
+  const recovery = skill && masteryRecoveryCycles(data)
+    .find(item=>item.skill===skill && item.category===previous.category);
+  const suggested = proposeAgentPractice(data, bank, {category:previous.category, skill});
   const independent = {
     sessions:sessions.size,
     freshQuestions:scored.size,
@@ -93,7 +100,7 @@ export function coachFollowupReport(
         ? "Good progress. Answer more distinct, unseen original questions in Practice Lab before judging recovery."
         : "You have at least five distinct correct independent answers recorded after the lesson. Review your Practice Lab mastery status; coaching itself does not count.";
   return {
-    category:previous.category,
+    category:previous.category, skill,
     completedAt:previous.completedAt,
     coaching:{
       correct:previous.lessonCorrect,

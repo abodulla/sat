@@ -9,7 +9,7 @@ import {
 import type { PracticeRecord, ReviewItem } from "../lib/domain/types.ts";
 
 const wrong: ReviewItem = {
-  id:"original-mistake-1", section:"rw", category:"Craft & Structure",
+  id:"original-mistake-1", skill:"text-structure-purpose", section:"rw", category:"Craft & Structure",
   passage:"An author compares two interpretations of a short story.",
   prompt:"What is the author's main purpose?",
   options:["To present a viewpoint","To introduce statistics","To give a command","To describe a process"],
@@ -68,7 +68,7 @@ test("mastery verification uses five fresh distinct questions, not the missed qu
       {...wrong,id:"new-3",isCorrect:true},
       {...wrong,id:"new-3",isCorrect:true},
     ]),
-    practice("2026-11-03",[
+    practice("2026-11-04",[
       {...wrong,id:"new-4",isCorrect:true},
       {...wrong,id:"new-5",isCorrect:true},
       {...wrong,id:"original-mistake-1",isCorrect:true},
@@ -80,7 +80,7 @@ test("mastery verification uses five fresh distinct questions, not the missed qu
   assert.equal(result.trackedSkills[0].status,"verified");
   assert.equal(result.needsNewPractice,0);
   assert.equal(agentReviewedMistake(data,{questionId:wrong.id}).found,true);
-  data.practices.push(practice("2026-11-04",[
+  data.practices.push(practice("2026-11-05",[
     {...wrong,id:"later-mistake-2"},
   ]));
   const reset=agentMasteryRecovery(data,{category:"Craft & Structure"});

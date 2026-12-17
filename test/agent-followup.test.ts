@@ -108,3 +108,31 @@ test("follow-up rejects fake future key content and malformed lesson date",()=>{
     ...baseline,completedAt:"not-a-date",
   },workspace,bank),/Invalid lesson completion time/);
 });
+
+test("coaching follow-up keeps ratios evidence separate from other math and unreleased checks", () => {
+  const read = (file: string): Question[] =>
+    JSON.parse(readFileSync("lib/content/" + file + ".json", "utf8"));
+  const study = [...read("sat-questions"), ...read("mastery-skills")];
+  const ratio = study.find(q => q.id === "studio-math-030")!;
+  const unrelated = study.filter(q => /^studio-math-03[2-6]$/.test(q.id));
+  const checks = study.filter(q => q.id.startsWith("mastery-ratios-rates-"));
+  const previous = { ...baseline, category: ratio.category, coachedQuestionIds: [ratio.id] };
+  const workspace = emptyData();
+  workspace.practices = [
+    practice("miss", "2026-11-09T18:01:00Z", [{...answer(ratio,false),isCorrect:false}]),
+    practice("unrelated", "2026-11-09T19:00:00Z", unrelated.map(q=>({...answer(q),isCorrect:true}))),
+  ];
+  const first = coachFollowupReport(previous, workspace, study);
+  assert.equal(first.skill, "ratios-rates");
+  assert.equal(first.recovery?.status, "needs-retry");
+  assert.equal(first.independentPractice.freshQuestions, 0);
+  assert.equal(first.practiceProposal?.freshAvailable, checks.length - 2);
+  workspace.practices.push(practice("try", "2026-11-09T20:00:00Z", [
+    {...answer(checks[0]),isCorrect:true,assisted:true},
+    {...answer(checks[1]),isCorrect:true},
+  ]));
+  const later = coachFollowupReport(previous, workspace, study);
+  assert.equal(later.independentPractice.freshCorrect, 1);
+  assert.equal(later.recovery?.distinctCorrect, 1);
+  assert.equal(later.practiceProposal, null);
+});

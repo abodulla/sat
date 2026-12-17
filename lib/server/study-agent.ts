@@ -1,9 +1,10 @@
 import "server-only";
+import { SAT_SKILLS } from "../domain/sat-skills";
 import type { Data } from "../domain/types.ts";
 import type { FeatureId } from "../domain/entitlements";
 import { entitlements, entitlementActor } from "./entitlements";
 import type { Account } from "./auth/accounts";
-import { activeQuestions, questions } from "../questions";
+import { activeQuestions, questions, masteryQuestions } from "../questions";
 import { kvGet } from "./storage";
 import { proposeAgentPractice } from "../domain/agent-practice.ts";
 import { buildAdaptiveLearningPath } from "../domain/agent-learning-path.ts";
@@ -80,10 +81,11 @@ const TOOLS = [
     type: "function",
     function: {
       name: "get_mastery_recovery",
-      description: "Read verified recovery progress for a skill based on five DISTINCT fresh correct practice answers since the learner's latest mistake. No score prediction.",
+      description: "Read recovery by exact skill. Five fresh correct answers must include a later independent check at least 48 hours after the first success. Never infer verification from a count alone.",
       parameters: {
         type: "object",
         properties: {
+          skill: { type: "string", enum: SAT_SKILLS.map(s => s.id) },
           category: { type: "string", enum: [...AGENT_CATEGORIES] },
         },
         required: [], additionalProperties: false,
@@ -150,6 +152,7 @@ const TOOLS = [
       parameters: {
         type: "object",
         properties: {
+          skill: { type: "string", enum: SAT_SKILLS.map(s => s.id) },
           category: { type: "string", enum: [...AGENT_CATEGORIES].filter(x => x !== "General") },
         },
         required: [], additionalProperties: false,
@@ -272,7 +275,7 @@ function toolsForUser(workspace: Data, account: Account): AgentToolExecutor {
       case "get_personalized_learning_path":
         return {
           summary:"Checked a prioritized, independently evidenced learning path across SAT skills",
-          value:buildAdaptiveLearningPath(workspace,questions),
+          value:buildAdaptiveLearningPath(workspace,[...questions, ...masteryQuestions]),
         };
       case "get_progress_snapshot":
         return {
@@ -330,6 +333,7 @@ function toolsForUser(workspace: Data, account: Account): AgentToolExecutor {
         const availability = AGENT_CATEGORIES.filter(name => name !== "General")
           .map(category => ({
             category,
+            skills: SAT_SKILLS.filter(s => s.domain === category).map(({id,label}) => ({id,label})),
             available: activeQuestions.filter(item => item.category === category).length,
           }));
         return {
@@ -342,7 +346,7 @@ function toolsForUser(workspace: Data, account: Account): AgentToolExecutor {
         };
       }
       case "recommend_fresh_practice": {
-        const proposal = proposeAgentPractice(workspace, questions, args);
+        const proposal = proposeAgentPractice(workspace, [...questions,...masteryQuestions], args);
         return {
           summary: proposal.proposedPractice
             ? "Prepared a five-question fresh-topic setup for learner approval"

@@ -91,6 +91,13 @@ async function approvedRecord(
     ) ?? null
   );
 }
+/** Recheck after the last asynchronous read, including other siblings' projections. */
+export async function stillShared(kind:ConsentKind,actorId:string,link:ConsentView) {
+  const grant=await approvedRecord(kind,link.id,actorId);
+  if(!grant || grant.requestedAt!==link.requestedAt || grant.updatedAt!==link.updatedAt) return false;
+  const allowed=guardianPermissions(grant);
+  return kind==="center" || guardianScopes.every(scope=>!link.permissions?.[scope] || allowed[scope]);
+}
 /** Authorization only: callers receive no learner data or sharing details. */
 export async function hasApprovedParentConsent(
   parentId: string,
@@ -134,7 +141,14 @@ async function sendConsentInvitation(
   kind: ConsentKind,
   target: Account,
   ip: string,
+  actorId: string,
 ) {
+  const [latest,actor,recipient]=await Promise.all([
+    kvGet<ConsentRecord[]>(key(kind,target.id)),accountForId(actorId),accountForId(target.id)
+  ]);
+  if(!latest?.some(r=>r.actorId===actorId&&r.status==="pending") ||
+      !actor||!recipient||!canRequestConsent(kind,actor.role??"",recipient.role??"")||recipient.email!==target.email)
+    throw new ApplicationError("The connection has changed.",409);
   const link = platformLoginUrl();
   const isCenter = kind === "center";
   const subject = isCenter
@@ -242,7 +256,7 @@ export async function requestConsent(
   }
   if (active && created) {
     try {
-      await sendConsentInvitation(kind, target!, ip);
+      await sendConsentInvitation(kind, target!, ip, actor.id);
     } catch {
       // Delivery is best-effort. The request remains visible in the target
       // workspace and an email failure must never alter consent state.
@@ -312,7 +326,7 @@ export async function resendConsent(
       409,
     );
   try {
-    await sendConsentInvitation(kind, target, ip);
+    await sendConsentInvitation(kind, target, ip, actor.id);
     return {
       emailSent: true,
       message:
@@ -653,9 +667,11 @@ export async function listConsent(kind: ConsentKind, user: Account) {
       return { ...base, name: target.name, classrooms } satisfies ConsentView;
     }),
   );
+  const confirmed=await Promise.all(links.map(async item=>
+    item?.status==="approved" && !(await stillShared(kind,user.id,item))?null:item));
   return {
     view: "outgoing" as const,
     kind,
-    links: links.flatMap((item) => (item ? [item] : [])),
+    links: confirmed.flatMap((item) => (item ? [item] : [])),
   };
 }

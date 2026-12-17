@@ -296,6 +296,27 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
       queueAnswerSave(session,moduleIndex,id,value);
     }
   };
+  useEffect(()=>{
+    if(!saveState.failed||saveState.pending||busy||recovery||remaining<=0)return;
+    const retry=()=>retryUnsavedAnswers();
+    window.addEventListener("online",retry);
+    return ()=>window.removeEventListener("online",retry);
+  });
+  const extend = async () => {
+    if(!active||busy||!exam?.module||remaining<=0||recovery||exam.module.extended)return;
+    setBusy(true);
+    try{
+      const saved=await examRequest<MockExamView>("/api/exams/"+active.id,active.accessToken,
+        {action:"extend",moduleIndex:exam.moduleIndex},accountId);
+      if(!mounted.current||current.current.data.activeExam?.id!==saved.id)return;
+      if(saved.moduleIndex!==exam.moduleIndex||!saved.module)return receive(saved);
+      offset.current=Date.parse(saved.serverNow)-Date.now();
+      setNow(Date.parse(saved.serverNow));
+      setExam(prev=>prev?.module&&prev.id===saved.id&&prev.moduleIndex===saved.moduleIndex
+        ? {...saved,module:{...saved.module!,answers:prev.module.answers}}:prev);
+    }catch(e){current.current.onToast((e as Error).message,true);}
+    finally{setBusy(false);}
+  };
   const answer = (id: string, value: number | string) => {
     const session = current.current.data.activeExam;
     if (!session || !exam?.module || remaining <= 0 || submitting.current ||
@@ -349,7 +370,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
           `/api/exams/${session.id}`,
           session.accessToken,
           {
-            action: "submit",
+            action: "submit",auto,
             expectedAnswers:confirmedAnswers.current,
             moduleIndex: exam.moduleIndex,
             answers: Object.entries(
@@ -360,6 +381,13 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
             ).map(([id, answer]) => ({ id, answer })),
           },
         );
+        if(auto && response.module && response.moduleIndex===exam.moduleIndex){
+          timeoutSubmitted.current="";
+          offset.current=Date.parse(response.serverNow)-Date.now();
+          setNow(Date.parse(response.serverNow));
+          setExam(prev=>prev?.module?{...response,module:{...response.module!,answers:prev.module.answers}}:prev);
+          return;
+        }
         receive(response);
       } catch (error) {
         const message=(error as Error).message;
@@ -554,7 +582,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
     busy,
     error,
     saveState,
-    retryUnsavedAnswers,
+    retryUnsavedAnswers,extend,
     remaining,
     breakRemaining,
     recovery,

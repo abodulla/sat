@@ -14,7 +14,13 @@ const read = <T>(name: string): T[] =>
   JSON.parse(readFileSync("lib/" + name + ".json", "utf8"));
 const choices = read<Question>("content/exam-choices");
 const numeric = read<MathInputQuestion>("content/exam-numeric");
+import {betaContentTargets} from "../lib/domain/beta-content.ts";
+import {reviewSkill} from "../lib/domain/review-skill.ts";
+const supplemental=read<Question>("content/practice-skills");
+const diagnostics=read<Question>("content/diagnostic-skills");
+const mastery=read<Question>("content/mastery-skills");
 const bank = [
+  ...supplemental,...diagnostics,...mastery,
   ...read<Question>("questions"),
   ...read<Question>("content/sat-questions"),
   ...read<MathInputQuestion>("content/sat-numeric"),
@@ -25,7 +31,8 @@ const bank = [
 
 test("all practice, legacy and protected pools have distinct IDs and complete material", () => {
   const report = summarizeContentGovernance(bank);
-  assert.equal(report.totalQuestions, 432);
+  assert.equal(report.totalQuestions, 735);
+  assert.equal(report.rights.reviewRequired,144);
   assert.ok(
     Object.values(report.integrity).every((count) => count === 0),
     JSON.stringify(report.integrity),
@@ -235,4 +242,99 @@ test("historic Math keys remain correct for interrupted exams and saved reviews"
       10 ** 2 / 4,
     ],
   );
+});
+
+test("ten operational coverage measures, isolated pools and compatibility of historic skill mappings",()=>{
+ const practice=[...read<Question>("content/sat-questions"),...supplemental];
+ const targets=betaContentTargets(practice,diagnostics,mastery,choices,numeric);
+ assert.equal(targets.length,10);
+ assert.deepEqual(targets.filter(t=>!t.met),[]);
+ for(const item of [...practice,...diagnostics,...mastery,...choices]){
+   assert.equal(reviewSkill({...item,skill:undefined}),item.skill,item.id);
+   assert.equal(item.rights,"original");
+   assert.ok(item.options[item.correct]&&item.explanation.length>=25,item.id);
+   const comparable=item.options.map(option=>{
+     const frac=option.match(/^(\d+)\/(\d+)$/);
+     return frac?Number(frac[1])/Number(frac[2]):option.normalize("NFKC").toLowerCase().trim();
+   });
+   assert.equal(new Set(comparable).size,4,item.id);
+ }
+});
+
+test("recalculate every supplemental math key from the printed givens and check the reserved items", () => {
+  // Solve the printed problem independently of its explanation or answer order.
+  const solve: Record<string, (givens: number[], text: string) => string | number> = {
+    "linear-one": ([fee, rate, cost]) => (cost - fee) / rate,
+    "linear-two": ([a, b, total, x]) => (total - a * x) / b,
+    "linear-functions": ([x1, y1, x2, y2, x]) => y1 + (x - x1) * (y2 - y1) / (x2 - x1),
+    "linear-systems": ([sum, difference]) => (sum + difference) / 2,
+    "linear-inequalities": ([a, b, bound]) => Math.ceil((bound - b) / a) - 1,
+    "equivalent-expressions": ([a, b, c]) => a * c + b,
+    "nonlinear-equations": ([sum, product]) => (sum - Math.sqrt(sum ** 2 - 4 * product)) / 2,
+    "nonlinear-functions": ([a, h, k, x]) => a * (x - h) ** 2 + k,
+    "ratios-rates": ([count, duration, time]) => count / duration * time,
+    percentages: ([count, percent]) => count * percent / 100,
+    "one-variable-data": ([n, mean, reduced]) => n * mean - (n - 1) * reduced,
+    "two-variable-data": ([m, b, x, actual]) => actual - (m * x + b),
+    probability: ([, seniors, chess]) => chess + "/" + seniors,
+    "inference-margin": ([estimate, margin]) => estimate + margin,
+    "statistical-claims": (_, text) => "All " + text.match(/sample of \d+ (.+?) in a county/)?.[1] + " in the county",
+    "area-volume": ([a, b, c]) => a * b * c / 2,
+    "lines-angles-triangles": ([a, b]) => 180 - (180 - a - b),
+    "right-triangles-trig": ([a, b]) => Math.sqrt(a ** 2 + b ** 2),
+    circles: ([circumference, degrees]) => circumference * degrees / 360,
+  };
+  // The third and fifth exercises use different representations of each skill.
+  const transfer: Record<string, (string | number)[]> = {
+    "linear-one": [8 / 2, (510 - 174) / 24],
+    "linear-two": ["2x + y = 1", "3a + 2s = 110"],
+    "linear-functions": [6 - 3 / 1.5, "$" + (940 + 2 * (940 - 700) / 3).toLocaleString("en-US")],
+    "linear-systems": [-4 * 9 / 6, (71 - 3 * 12) / (8 - 3)],
+    "linear-inequalities": [5 + 3 * 2 - 1, Math.floor((950 - 320) / 45)],
+    "equivalent-expressions": ["x¹⁰", "x + 2"],
+    "nonlinear-equations": [12 ** 2 / 4, (Math.sqrt(16 + 4 * 96) - 4) / 2],
+    "nonlinear-functions": [12 / Math.sqrt(108 / 12), 4],
+    "ratios-rates": [1200 / (450 / 5 / 3 * 5), 14 * 15 / 4],
+    percentages: [25 * 100 / 125 + "%", (840 - 714) * 100 / 840 + "%"],
+    "one-variable-data": [(8 * 74 + 12 * 84) / 20, "Standard deviation"],
+    "two-variable-data": [4.2 + 1.6 * 9 - 2, "Predicted initial depth"],
+    probability: ["7/20", "1/4"],
+    "inference-margin": [0.46, 4 * 2 + " minutes"],
+    "statistical-claims": ["Comparing plan effects for the volunteers", "Self-selection of respondents"],
+    "area-volume": ["27/8", 2 * 126 / 18],
+    "lines-angles-triangles": [180 * 8 / 15 + "°", 180 - 117 + "°"],
+    "right-triangles-trig": ["12/13", 39 * 5 / 13],
+    circles: [Math.sqrt(11 + 4 ** 2 + 3 ** 2), 36 * 360 / 144 + "°"],
+  };
+  const reserved: Record<string, (string | number)[]> = {
+    "linear-one": [4 * 11 - 5, 19 + 7],
+    "linear-two": ["2x + y = 6", "−10"],
+    "linear-functions": ["Percentage points lost each hour", 9 + 4 * 2],
+    "linear-systems": [14 / 2, "$" + (19 - 13) / 2],
+    "linear-inequalities": [Math.ceil((95 - 33) / 8), "x ≤ −5"],
+    "equivalent-expressions": ["(5x − 9)(5x + 9)", "2a⁵"],
+    "nonlinear-equations": [(1 + Math.sqrt(49)) / 2, Math.sqrt((103 - 5) / 2)],
+    "nonlinear-functions": ["12 · 3ᵈ", 17],
+    "ratios-rates": [1.75 * 3600 / 1000, 640 * 3 / 10],
+    percentages: [120 * 80 / 100 + "%", "$" + 54 / 0.9],
+    "one-variable-data": [(2 + 3 * 5 + 5 * 3) / 10, "Median"],
+    "two-variable-data": ["Strong positive association", "A decrease of $" + 2 * 35],
+    probability: ["3/28", "1/2"],
+    "inference-margin": [(85 - 71) / 2, "Increasing the random sample size"],
+    "statistical-claims": ["Random assignment to treatments", "Other factors may affect both reading and scores."],
+    "area-volume": [27 * 49 / 9, 3 ** 2 * 11 + "π"],
+    "lines-angles-triangles": [(180 - 34) / 2 + "°", (12 + 18) / (7 - 4)],
+    "right-triangles-trig": [0.72, "9/40"],
+    circles: ["90°", Math.sqrt(121)],
+  };
+  const math = [...supplemental, ...diagnostics, ...mastery].filter(q => q.section === "math");
+  assert.equal(math.length, 201);
+  for (const q of math) {
+    const values = (q.prompt.match(/\d+/g) ?? []).map(Number);
+    const check = q.id.match(/^mastery-.*-0([67])$/);
+    const variant = q.id.match(/^mastery-.*-0([35])$/);
+    const expected = check ? reserved[q.skill!][Number(check[1]) - 6] :
+      variant ? transfer[q.skill!][variant[1] === "3" ? 0 : 1] : solve[q.skill!](values, q.prompt);
+    assert.equal(q.options[q.correct], String(expected).replace(/^-/, "−"), q.id);
+  }
 });

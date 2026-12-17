@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { centerReportCsv } from "@/lib/domain/consent-summaries";
 import { csvField } from "@/lib/domain/gradebook";
-import { listConsent, type ConsentView } from "@/lib/server/consent-links";
+import { listConsent, stillShared, type ConsentView } from "@/lib/server/consent-links";
 import { loggedInAccount } from "@/lib/server/auth/sessions";
 import { entitlements } from "@/lib/server/entitlements";
 import {
@@ -45,6 +45,9 @@ export function POST(request: NextRequest) {
           403,
         );
       await entitlements.require(actor, "reports.detailed", { consume: true });
+      for (const link of links.filter(item=>item.status==="approved"))
+        if(!await stillShared("center",actor.id,link))
+          throw new EntitlementFailure("scope_forbidden","Classroom access changed. Reopen this report.",403);
       return { csv: centerReportCsv(classrooms) };
     }
     const link = links.find(
@@ -72,6 +75,8 @@ export function POST(request: NextRequest) {
       ["Study tasks completed", progress.tasksCompleted],
     ];
     await entitlements.require(actor, "reports.detailed", { consume: true });
+    if(!await stillShared("parent",actor.id,link))
+      throw new EntitlementFailure("scope_forbidden","Sharing changed. Reopen this report.",403);
     return {
       csv: rows.filter(row=>row[1] !== undefined).map((row) => row.map(v=>csvField(v ?? "")).join(",")).join("\r\n") + "\r\n",
     };

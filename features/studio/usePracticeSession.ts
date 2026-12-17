@@ -56,8 +56,9 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
       account.current === studentId && generation === accountGeneration.current;
     setPracticeBusy(true);
     try {
+      const id=crypto.randomUUID();
       const query = new URLSearchParams(setup.kind === "diagnostic" ? { view: "diagnostic" } : {
-        section: setup.section,
+        sessionId:id,section: setup.section,
         category: setup.category,
         skill: setup.skill ?? "all",
         count: String(setup.count),
@@ -79,7 +80,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
         showToast("Only "+result.questions.length+" fresh questions remain for this selection.");
       setReview(null);
       setPractice({
-        ...setup, id:crypto.randomUUID(),guesses:[],
+        ...setup, id,guesses:[],
         questions: result.questions,
         answers: {},
         index: 0,
@@ -143,13 +144,14 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
       const response = await req<{
         correct: number;
         total: number;
-        review: ReviewItem[];
+        submittedAt?:number;review: ReviewItem[];
         categoryStats: Record<string, { correct: number; total: number }>;
       }>("/api/practice/grade", "POST", {
         sessionId:practice.id,
         answers: practice.questions.map((q) => ({
           id: q.id,
           answer: practice.answers[q.id] ?? -1,
+          assisted: practice.assisted?.includes(q.id) ?? false,
           guessed: practice.guesses?.includes(q.id) ?? false,
         })),
       }, {accountId:studentId,timeoutMs:20000});
@@ -161,7 +163,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
       const session: PracticeRecord = {
         ...(practice.kind ? { kind: practice.kind } : {}),
         id: practice.id,
-        date: new Date(submittedAt).toISOString(),
+        date: new Date(response.submittedAt??submittedAt).toISOString(),
         section: sections.length === 1 ? sections[0] : "all",
         category: categories.length === 1 ? categories[0] : "Mixed",
         correct: response.correct,

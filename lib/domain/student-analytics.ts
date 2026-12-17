@@ -1,3 +1,4 @@
+import {analyzeSkillMastery} from "./mastery.ts";
 import { completedLearningSessions } from "./learning-evidence.ts";
 import { RW_CATEGORIES, MATH_CATEGORIES, type Data, type Section } from "./types.ts";
 
@@ -73,6 +74,11 @@ export function studentAnalytics(data:Pick<Data,"practices"|"mockExams">,range:A
   }
   const priority=[...topics].filter(topic=>topic.total>=2&&topic.correct<topic.total)
     .sort((a,b)=>a.correct/a.total-b.correct/b.total||b.total-a.total||a.category.localeCompare(b.category)).slice(0,3);
-  return {sessions,overall,subjects,topics,seconds,priority,
+  const selected=new Set(sessions.map(s=>s.source+":"+s.id));
+  const skills=analyzeSkillMastery([
+    ...data.practices.filter(p=>selected.has("practice:"+p.id)).flatMap(p=>p.review??[]),
+    ...(data.mockExams??[]).filter(e=>selected.has("sat-exam:"+e.id)).flatMap(e=>e.modules.flatMap(m=>m.review??[]))
+  ]).filter(s=>s.skill);
+  return {sessions,overall,subjects,topics,skills,seconds,priority,
     unclassified:Math.max(0,overall.total-subjects.rw.total-subjects.math.total)};
 }

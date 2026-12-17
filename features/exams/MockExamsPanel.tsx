@@ -138,6 +138,7 @@ export function MockExamsPanel(props: Props) {
         <ExamResultsOverview result={selectedResult}
           onBack={()=>{controller.setSelectedResult(null);setCatalogSection(null);}}
           onOpenStudentPage={props.onOpenStudentPage}/>
+        <p className="muted" style={{overflowWrap:"anywhere"}}>Submission receipt · {selectedResult.receiptId??"SAT-"+selectedResult.id}</p>
         <div className="exam-module-grid">
           {selectedResult.modules.map((result) => (
             <article className="card" key={result.index}>
@@ -175,7 +176,7 @@ export function MockExamsPanel(props: Props) {
             this is not a calibrated score prediction.
           </p>
           {focusReport && focusReport.practiceNext.length ? (
-            <div className="exam-module-grid">
+        <div className="exam-module-grid">
               {focusReport.practiceNext.map(skill => (
                 <div className="exam-module-description" key={skill.section + ":" + skill.category}>
                   <strong>{skill.category}</strong>
@@ -302,6 +303,11 @@ export function MockExamsPanel(props: Props) {
             {saveState.failed>0&&remaining>0&&!busy&&!recovery&&<button type="button" className="exam-header-tool" onClick={controller.retryUnsavedAnswers}>Retry unsaved answers</button>}
           </div>}
         />
+        {module&&remaining>0&&!recovery&&<div style={{textAlign:"end"}}>
+          {module.extended?<small>Extended practice time · 1.5×</small>:
+            <button className="btn ghost small" type="button" disabled={busy}
+              onClick={()=>{if(confirm("Add 50% extra practice time for this module?"))void controller.extend();}}>Extend practice time</button>}
+        </div>}
         {finalFive&&!warningDismissed&&<div className="exam-five-minute-alert" role="status">
           <Clock3 size={19} aria-hidden="true"/>
           <span><strong>5 minutes or less remaining</strong><small>Review unanswered questions before this module ends.</small></span>

@@ -18,7 +18,7 @@
   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;
 }
 .role-layout .family-stat-grid>.card{
-  display:flex;flex-direction:column;align-items:start;gap:9px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:9px;
   min-width:0;border:1px solid var(--v2-border);
   background:var(--v2-surface);padding:19px 20px;
 }
@@ -74,7 +74,7 @@
 .role-layout .family-link-form h3 {font-size:18px;color:var(--v2-foreground);}
 .role-layout .family-link-form p{color:var(--v2-muted);font-size:12px;line-height:1.65;margin-top:5px;}
 .role-layout .family-link-form form {
-  display:flex;align-items:end;gap:12px;flex-wrap:wrap;
+  display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;
 }
 .role-layout .family-link-form .field{display:grid;gap:8px;flex:1;min-width:min(100%,250px);}
 .role-layout .family-link-form .field span{
@@ -85,7 +85,7 @@
   background:var(--v2-subtle);color:var(--v2-foreground);
 }
 .role-layout .consent-safety-intro{
-  display:flex;align-items:start;gap:13px;
+  display:flex;align-items:flex-start;gap:13px;
   background:var(--v2-selection);border:1px solid var(--v2-border);
   padding:18px 20px;
 }

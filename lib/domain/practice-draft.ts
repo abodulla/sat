@@ -11,6 +11,7 @@ export type PracticeDraft = {
   questionIds: string[];
   answers: Record<string, number>;
   guesses: string[];
+  assisted?: string[];
   index: number;
   start: number;
   timerMinutes: number;
@@ -65,7 +66,8 @@ export function practiceDraft(
         !questionIds.includes(q) || !Number.isInteger(a) || a < 0 || a > 3,
     ) ||
     !Array.isArray(guesses) ||
-    guesses.some((q) => !questionIds.includes(q))
+    guesses.some((q) => !questionIds.includes(q)) ||
+    (value.assisted!==undefined && (!Array.isArray(value.assisted)||value.assisted.some(q=>!questionIds.includes(q))))
   )
     throw new TypeError("Invalid practice draft.");
   return {
@@ -79,6 +81,7 @@ export function practiceDraft(
     questionIds,
     answers,
     guesses: [...new Set(guesses)],
+    ...(value.assisted ? {assisted:[...new Set(value.assisted)]}:{}),
     index,
     start,
     timerMinutes,

@@ -59,6 +59,9 @@ export async function POST(req: NextRequest) {
     // progress summary, grades or notes supplied by the browser.
     const workspace = await getWorkspace(user.id);
     const reply = await executeStudyAgent(workspace, input, user);
+    const current=await loggedInAccount();
+    if(!current||current.id!==user.id||current.role!==user.role||!canUseStudyAgent(current.role))
+      return fail("Account access changed during the response.",403);
     return json(reply);
   } catch (error) {
     const denied = entitlementFailure(error);

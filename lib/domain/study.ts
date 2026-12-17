@@ -163,6 +163,7 @@ export function normalizeTaskSchedule(
   return result;
 }
 
+import {reviewSkill} from "./review-skill.ts";
 function normalizeReviewedQuestion(value: unknown): ReviewItem | null {
   if (typeof value !== "object" || value === null) return null;
   const q = value as Record<string, unknown>;
@@ -184,6 +185,7 @@ function normalizeReviewedQuestion(value: unknown): ReviewItem | null {
       options: [], selected: -1, correct: -1,
       answerType: "numeric", numericResponse: q.numericResponse,
       numericAnswer: q.numericAnswer, explanation: q.explanation.slice(0, 4000),
+      ...(reviewSkill(q)?{skill:reviewSkill(q)}:{}),
       isCorrect: actual !== null && Math.abs(actual - expected) <= 1e-8,
     };
   }
@@ -220,6 +222,7 @@ function normalizeReviewedQuestion(value: unknown): ReviewItem | null {
     correct,
     selected,
     explanation: q.explanation.slice(0, 4000),
+    ...(reviewSkill(q)?{skill:reviewSkill(q)}:{}),
     isCorrect: correct === selected,
   };
 }

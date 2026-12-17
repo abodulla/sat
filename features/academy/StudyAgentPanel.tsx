@@ -30,7 +30,7 @@ interface Props {
   onChange: (update: (data: Data) => Data) => void;
   onToast: (message: string, error?: boolean) => void;
   onOpenPlans: () => void;
-  onFocus: (category: string, count?: number, freshOnly?: boolean) => void;
+  onFocus: (category: string, count?: number, freshOnly?: boolean, filters?:{section:"math"|"rw"; difficulty:"all";skill?:string}) => void;
 }
 
 type AgentStatus = {
@@ -398,7 +398,7 @@ export function StudyAgentPanel({
             <button className="btn primary" type="button" disabled={busy}
               onClick={() => {
                 const proposal = validateAgentPracticeProposal(pendingPractice);
-                onFocus(proposal.category, proposal.count, true);
+                onFocus(proposal.category, proposal.count, true, {section:proposal.section,difficulty:"all",skill:proposal.skill});
                 setPendingPractice(null);
               }}>
               <Check size={16}/> Review five-question setup in Practice Lab

@@ -1,7 +1,7 @@
 import "server-only";
 import { hashToken } from "./auth/credentials";
 import { kvGet, kvSet } from "./storage";
-import { questions } from "../questions";
+import { questions, masteryQuestions } from "../questions";
 import { coachFollowupReport, type CoachFollowupRecord } from "../domain/agent-followup";
 import { validateCoachCategory } from "../domain/agent-lesson";
 import type { Data } from "../domain/types";
@@ -18,5 +18,5 @@ export async function getUserCoachFollowup(userId:string,workspace:Data) {
   const record=await kvGet<CoachFollowupRecord>(key(userId));
   if(!record)return null;
   validateCoachCategory(record.category);
-  return coachFollowupReport(record,workspace,questions);
+  return coachFollowupReport(record,workspace,[...questions, ...masteryQuestions]);
 }

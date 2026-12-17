@@ -4,6 +4,7 @@ export type ChatActor = {
   id: string;
   role?: string;
   requestedAccessRole?: string;
+  staffRequest?:{status:string};
   emailVerifiedAt?: string;
   emailVerificationRequired?: boolean;
 };
@@ -12,7 +13,8 @@ type Post = {
   author: string;
   text: string;
   at: string;
-  status: "pending" | "approved" | "reported" | "removed";
+  clientId?:string;
+  status: "pending" | "approved" | "reported" | "escalated" | "removed";
   reports: { by: string; reason: string; at: string }[];
   reviewedBy?: string;
 };
@@ -32,10 +34,19 @@ export const emptyChat = (): ChatState => ({
 export function chatEligible(actor: ChatActor) {
   return (
     actor.role === "student" &&
-    !actor.requestedAccessRole &&
+    !actor.requestedAccessRole && actor.staffRequest?.status!=="pending" &&
     Boolean(actor.emailVerifiedAt) &&
     !actor.emailVerificationRequired
   );
+}
+export function retainChat(state:ChatState, now:number, days:number){
+  if(!Number.isInteger(days)||days<1||days>30) throw new ApplicationError("Invalid retention period.",503);
+  state.posts=state.posts.filter(p=>{
+    const hold=p.status==="escalated" || p.status==="reported";
+    const last=hold ? p.reports.at(-1)?.at??p.at : p.at;
+    return Date.parse(last)>now-(hold?90:days)*86400000;
+  });
+  return state;
 }
 function visible(state: ChatState, user: string, post: Post) {
   return (
@@ -52,9 +63,10 @@ export function chatView(state: ChatState, actor: ChatActor) {
   if (!admin && (!chatEligible(actor) || state.suspended.includes(actor.id)))
     throw new ApplicationError("Verified student access required.", 403);
   const posts = admin
-    ? state.posts.filter(
-        (p) => p.status === "pending" || p.status === "reported",
-      )
+    ? state.posts.filter(p=>p.status!=="removed").sort((a,b)=>{
+        const priority={escalated:0,reported:1,pending:2,approved:3,removed:4};
+        return priority[a.status]-priority[b.status];
+      })
     : state.paused
       ? []
       : state.posts.filter((p) => visible(state, actor.id, p)).slice(-50);
@@ -85,13 +97,18 @@ export function changeChat(
       return { ...state, paused: action === "pause", changedBy: actor.id };
     if (
       !post ||
-      !["pending", "reported"].includes(post.status) ||
-      (action !== "approve" && action !== "remove" && action !== "suspend")
+      post.status==="removed" || (action==="approve" && post.status==="approved") ||
+      (action !== "approve" && action !== "remove" && action !== "suspend" && action!=="escalate")
     )
       throw new ApplicationError("Choose an open moderation item.", 403);
+    if(action==="escalate"){
+      post.status="escalated";post.reviewedBy=actor.id;
+      return state;
+    }
     if (action === "suspend" && !state.suspended.includes(post.author))
       state.suspended.push(post.author);
     post.status = action === "approve" ? "approved" : "removed";
+    if(post.status==="removed")post.text="";
     post.reviewedBy = actor.id;
     return state;
   }
@@ -104,12 +121,21 @@ export function changeChat(
     if (
       !text ||
       text.length > 500 ||
-      /@|https?:|www\.|(?:\d[\s().+-]*){7}/i.test(text)
+      /@|https?:|www\.|(?:\p{Nd}[\s().+-]*){7}/iu.test(text.normalize("NFKC").replace(/\p{Cf}/gu, ""))
     )
       throw new ApplicationError(
         "Use up to 500 characters without links or contact information.",
         400,
       );
+    const clientId=typeof input.clientId==="string"?input.clientId:undefined;
+    if(clientId!==undefined&&!/^[0-9a-f-]{36}$/i.test(clientId)) throw new ApplicationError("Invalid message ID.",400);
+    const existing=state.posts.find(p=>p.author===actor.id && (
+      (clientId && p.clientId===clientId) ||
+      (p.text===text && Date.parse(at)-Date.parse(p.at)<30000)));
+    if(existing){
+      if(existing.text!==text && existing.status!=="removed") throw new ApplicationError("Message ID already used.",409);
+      return state;
+    }
     // Never evict unresolved reports to accommodate new messages.
     if (state.posts.length >= 500) {
       const oldest = state.posts.findIndex(
@@ -122,6 +148,7 @@ export function changeChat(
     state.posts.push({
       id,
       author: actor.id,
+      ...(clientId?{clientId}:{}),
       text,
       at,
       status: "pending",
@@ -139,6 +166,8 @@ export function changeChat(
     )
   )
     throw new ApplicationError("This action is unavailable.", 403);
+  if(action==="report" && state.blocks.some(([a,b])=>a===actor.id&&b===post.author) && !post.reports.some(r=>r.by===actor.id))
+    throw new ApplicationError("This action is unavailable.",403);
   if (action === "block") {
     if (!state.blocks.some(([a, b]) => a === actor.id && b === post.author))
       state.blocks.push([actor.id, post.author]);
@@ -156,7 +185,7 @@ export function changeChat(
       throw new ApplicationError("Choose a report reason.", 400);
     if (!post.reports.some((r) => r.by === actor.id)) {
       post.reports.push({ by: actor.id, at, reason });
-      post.status = "reported";
+      post.status = reason==="unsafe content"||reason==="personal information"?"escalated":"reported";
     }
   }
   return state;

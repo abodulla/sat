@@ -10,8 +10,9 @@ import {
 import { completedMistakes, filterCompletedMistakes, paginateCompletedMistakes, summarizeCompletedMistakes,
   type MistakeSectionFilter, type MistakeSourceFilter } from "@/lib/domain/completed-mistakes";
 import { masteryRecoveryCycles } from "@/lib/domain/mastery-cycle";
+import {reviewSkill,skillLabel} from "@/lib/domain/review-skill";
 import { analyzeSkillMastery } from "@/lib/domain/mastery";
-import { CONCEPT_LESSONS } from "@/lib/domain/concepts";
+import { CONCEPT_LESSONS,conceptLessonSkill } from "@/lib/domain/concepts";
 import { fmtDate } from "@/features/academy/shared";
 import type { MistakeReason } from "@/lib/domain/mistakes";
 import type { StudioViewProps } from "../useStudioController";
@@ -59,8 +60,8 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
   const itemKey=entry?entry.session.source+":"+entry.session.id+":"+entry.review.id+":"+currentPage:"";
   const solutionOpen=expanded===itemKey;
   const saved=Boolean(review&&data.bookmarks?.some(item=>item.question.id===review.id));
-  const currentCycle=review?cycles.find(cycle=>cycle.section===review.section&&cycle.category===review.category):undefined;
-  const relatedLesson=review?CONCEPT_LESSONS.find(lesson=>lesson.category===review.category&&lesson.section===review.section):undefined;
+  const currentCycle=review?cycles.find(cycle=>cycle.section===review.section&&cycle.category===review.category&&cycle.skill===reviewSkill(review)):undefined;
+  const relatedLesson=review?CONCEPT_LESSONS.find(lesson=>lesson.category===review.category&&lesson.section===review.section&&(!reviewSkill(review)|| conceptLessonSkill(lesson)===reviewSkill(review))):undefined;
   const verified=cycles.filter(cycle=>cycle.status==="verified").length;
   const needsRecovery=cycles.length-verified;
   const visibleCycles=cycles.filter(cycle=>recoveryFilter==="all"||(recoveryFilter==="verified"?cycle.status==="verified":cycle.status!=="verified"));
@@ -69,8 +70,8 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
   function resetPosition(){setPage(1);setExpanded(null);}
   function clearFilters(){setSection("all");setSource("all");setCategory("all");setQuery("");resetPosition();}
   function move(next:number){setPage(Math.min(pageCount,Math.max(1,next)));setExpanded(null);}
-  function startTopic(topic:string,subject:"rw"|"math",fresh:boolean){
-    focusPractice(topic,5,fresh,{section:subject,difficulty:"all"});
+  function startTopic(topic:string,subject:"rw"|"math",fresh:boolean,skill?:string){
+    focusPractice(topic,5,fresh,{section:subject,difficulty:"all",skill});
   }
 
   return <div className="mastery-workspace">
@@ -185,11 +186,12 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
           </section>
           <section className="card mastery-workspace__next" aria-labelledby="mastery-next-title">
             <div className="mastery-workspace__card-heading"><span className="mastery-workspace__section-icon"><Target size={21} aria-hidden="true"/></span><h3 id="mastery-next-title">Recover this topic</h3></div>
+            {reviewSkill(review)&&<p>{skillLabel(reviewSkill(review))}</p>}
             {currentCycle&&<div className="mastery-workspace__mini-progress">
               <div><strong>{Math.min(currentCycle.newCorrect,currentCycle.required)}/{currentCycle.required}</strong><span>{currentCycle.status==="verified"?"Improvement verified":"New correct answers"}</span></div>
               <progress max={currentCycle.required} value={Math.min(currentCycle.required,currentCycle.newCorrect)} aria-label={review.category+" recovery progress"}/>
             </div>}
-            <button type="button" className="btn primary" onClick={()=>startTopic(review.category,review.section,currentCycle?.status!=="verified")}>{currentCycle?.status==="verified"?"Maintain this topic":"Start fresh-question recovery"} <ArrowRight size={16} aria-hidden="true"/></button>
+            <button type="button" className="btn primary" onClick={()=>startTopic(review.category,review.section,currentCycle?.status!=="verified",reviewSkill(review))}>{currentCycle?.status==="verified"?"Maintain this topic":"Start fresh-question recovery"} <ArrowRight size={16} aria-hidden="true"/></button>
             {relatedLesson&&<button type="button" className="btn secondary" onClick={()=>openLessonForMistake(relatedLesson.id)}><BookOpenCheck size={16} aria-hidden="true"/> Study lesson: {relatedLesson.title}</button>}
             <button type="button" className="btn ghost" onClick={()=>openTutor("study",review.id)}><MessageCircle size={16} aria-hidden="true"/> Ask the SAT Study Tutor</button>
             <button type="button" className="btn ghost" aria-label={"Investigate this completed mistake with AI for "+review.category} onClick={()=>openAgentForMistake(review.id)}><BrainCircuit size={16} aria-hidden="true"/> Investigate with AI Agent</button>
@@ -203,20 +205,20 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
       </div>}
     </section>:<div className="mastery-workspace__progress-view">
       <section className="card mastery-workspace__recovery" aria-label="Mistake-to-Mastery practice verification">
-        <div className="mastery-workspace__card-heading"><span className="mastery-workspace__section-icon"><Target size={22} aria-hidden="true"/></span><div><h3>Verify your improvement</h3><p>After a mistake or guess, get five new questions right. Include a fresh answer in a separate session at least 24 hours after the first success.</p></div></div>
+        <div className="mastery-workspace__card-heading"><span className="mastery-workspace__section-icon"><Target size={22} aria-hidden="true"/></span><div><h3>Verify your improvement</h3><p>After a mistake or guess, answer five new questions in that exact skill correctly without help. Include a fresh answer in a separate session at least 48 hours after the first success.</p></div></div>
         <div className="mastery-workspace__recovery-filter" role="group" aria-label="Recovery status">
           {([{id:"all",label:"All topics"},{id:"open",label:"In recovery"},{id:"verified",label:"Verified"}] as const).map(item=><button key={item.id} type="button" aria-pressed={recoveryFilter===item.id} onClick={()=>setRecoveryFilter(item.id)}>{item.label}</button>)}
         </div>
         <div className="mastery-workspace__recovery-grid">
-          {visibleCycles.map(cycle=><article className="mastery-topic" key={cycle.section+":"+cycle.category} data-verified={cycle.status==="verified"}>
+          {visibleCycles.map(cycle=><article className="mastery-topic" key={cycle.section+":"+(cycle.skill??cycle.category)} data-verified={cycle.status==="verified"}>
             <div className="mastery-topic__top"><span className="mastery-topic__icon">{cycle.status==="verified"?<CheckCircle2 size={21} aria-hidden="true"/>:<Target size={21} aria-hidden="true"/>}</span><span>{sectionName(cycle.section)}</span></div>
-            <h4>{cycle.category}</h4>
+            <h4>{skillLabel(cycle.skill)??cycle.category}</h4>
             <div className="mastery-topic__status"><strong>{cycle.status==="verified"?"Improvement verified":cycle.status==="building"?"Building mastery":"Practice needed"}</strong><span>{Math.min(cycle.newCorrect,cycle.required)}/{cycle.required}</span></div>
             <div className="mastery-topic__segments" aria-hidden="true">{Array.from({length:cycle.required},(_,index)=><span key={index} data-done={index<cycle.newCorrect}/>)}</div>
             <progress className="mastery-workspace__sr-only" max={cycle.required} value={Math.min(cycle.newCorrect,cycle.required)} aria-label={cycle.category+" recovery progress"}/>
             {cycle.status==="building" && cycle.checkAfter && <p>Independent check from {new Date(cycle.checkAfter).toLocaleString()}</p>}
             <p>Latest mistake or guess: {fmtDate(cycle.lastMistakeAt)} · {cycle.lastMistakeSource==="exam"?"SAT exam":"Practice"}</p>
-            <button type="button" className="btn secondary" onClick={()=>startTopic(cycle.category,cycle.section,cycle.status!=="verified")}>{cycle.status==="verified"?"Maintain this skill":"Start fresh-question recovery"} <ArrowRight size={16} aria-hidden="true"/></button>
+            <button type="button" className="btn secondary" onClick={()=>startTopic(cycle.category,cycle.section,cycle.status!=="verified",cycle.skill)}>{cycle.status==="verified"?"Maintain this skill":"Start fresh-question recovery"} <ArrowRight size={16} aria-hidden="true"/></button>
           </article>)}
         </div>
         {visibleCycles.length===0&&<p className="mastery-workspace__empty-note">{cycles.length===0?"Recovery topics appear after your first completed mistake.":"No topics match this status."}</p>}
@@ -224,12 +226,12 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
       </section>
       <section className="card mastery-workspace__skills" aria-label="Skill mastery">
         <div className="mastery-workspace__card-heading"><span className="mastery-workspace__section-icon"><TrendingUp size={22} aria-hidden="true"/></span><div><h3>Topic proficiency</h3><p>Based on completed answers. Proficiency requires at least eight answers and 85% accuracy.</p></div></div>
-        {skills.length>0?<div className="mastery-workspace__skill-grid">{skills.map(skill=><article className="mastery-skill" key={skill.section+":"+skill.category} data-mastery={skill.mastery}>
-          <div className="mastery-skill__header"><div><span>{sectionName(skill.section)}</span><h4>{skill.category}</h4></div><strong>{skill.accuracy}%</strong></div>
+        {skills.length>0?<div className="mastery-workspace__skill-grid">{skills.map(skill=><article className="mastery-skill" key={skill.section+":"+(skill.skill??skill.category)} data-mastery={skill.mastery}>
+          <div className="mastery-skill__header"><div><span>{sectionName(skill.section)}</span><h4>{skillLabel(skill.skill)??skill.category}</h4></div><strong>{skill.accuracy}%</strong></div>
           <progress max={100} value={skill.accuracy} aria-label={skill.category+" accuracy"}/>
           <div className="mastery-skill__label"><span>{skill.correct}/{skill.attempted} correct</span><strong>{skill.mastery.replace("-"," ")}</strong></div>
           <p>{skill.nextAction}</p>
-          <button type="button" className="btn ghost small" onClick={()=>startTopic(skill.category,skill.section,false)}>Practice this skill <ArrowRight size={15} aria-hidden="true"/></button>
+          <button type="button" className="btn ghost small" onClick={()=>startTopic(skill.category,skill.section,false,skill.skill)}>Practice this skill <ArrowRight size={15} aria-hidden="true"/></button>
         </article>)}</div>:<p className="mastery-workspace__empty-note">Complete a practice session to see topic proficiency.</p>}
       </section>
     </div>}

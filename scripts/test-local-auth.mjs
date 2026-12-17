@@ -683,9 +683,9 @@ async function run() {
       browser = await chromium.launch({ headless: true });
       const contexts = [];
       const responseChecks = [];
-      const openPage = async () => {
+      const openPage = async (locale="en-US") => {
         const context = await browser.newContext({
-          baseURL: base,
+          locale, baseURL: base,
           viewport: { width: 1365, height: 950 },
         });
         contexts.push(context);
@@ -1219,20 +1219,54 @@ async function run() {
       await page.getByRole("navigation", {name:"Start a study session"}).getByRole("button", {name:"Start a practice set"}).click();
       await page.locator(".practice-builder").getByRole("button", {name:"5 questions",exact:true}).click();
       await action("Start practice session").click();
+      let dropped=false;
+      await page.route("**/api/workspace", route=>{
+        if(!dropped && route.request().method()==="PUT" && route.request().postDataJSON().data.activePractice?.index===1) {
+          dropped=true;
+          return route.abort("connectionreset");
+        }
+        return route.continue();
+      });
       const draftSaved=savedWork(data=>data.activePractice?.index===1 && data.activePractice.guesses.length===1);
       await page.locator(".practice-session button.option").first().click();
       await page.getByRole("checkbox",{name:/I guessed/}).check();
       await action("Next").click();
       await draftSaved;
       const draft=(await readWork()).activePractice;
-      await page.reload({waitUntil:"domcontentloaded"});
-      await action("Resume practice").click();
-      await page.getByRole("button",{name:"Question 2, unanswered",exact:true}).waitFor();
-      await action("Previous").click();
-      assert.ok(await page.getByRole("checkbox",{name:/I guessed/}).isChecked());
-      assert.equal(await page.locator(".practice-session button.option").first().getAttribute("aria-pressed"),"true");
-      await action("Next").click();
-      await finishSet(5,1);
+      assert.ok(dropped,"A failed practice save is automatically retried");
+      const {page:phone}=await openPage("ar-EG");
+      await phone.setViewportSize({width:390,height:844});
+      await phone.goto("/?entry=login",{waitUntil:"domcontentloaded"});
+      await phone.getByLabel("Email address",{exact:true}).fill(uiEmail);
+      await phone.locator("#auth-password").fill(oldPassword);
+      await phone.getByRole("button",{name:"Sign in",exact:true}).click();
+      await phone.locator(".role-layout.role-student").waitFor();
+      await phone.goto("/?view=practice",{waitUntil:"domcontentloaded"});
+      const phoneButton=name=>phone.getByRole("button",{name,exact:true});
+      await phoneButton("Resume practice").click();
+      await phoneButton("Question 2, unanswered").waitFor();
+      await phoneButton("Previous").click();
+      assert.ok(await phone.getByRole("checkbox",{name:/I guessed/}).isChecked());
+      assert.equal(await phone.locator(".practice-session button.option").first().getAttribute("aria-pressed"),"true");
+      assert.equal((await readWork()).activePractice.start,draft.start);
+      assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await phoneButton("Next").click();
+      for(let i=1;i<5;i++){
+        await phoneButton("Question "+(i+1)+", unanswered").waitFor();
+        await phone.locator(".practice-session button.option").first().click();
+        if(i<4)await phoneButton("Next").click();
+      }
+      const wrote=phone.waitForResponse(r=>new URL(r.url()).pathname==="/api/workspace" && r.request().method()==="PUT" &&
+        r.ok() && r.request().postDataJSON().data.practices.some(p=>p.id===draft.id));
+      await phoneButton("Submit answers").click();
+      await wrote;
+      await phone.getByRole("heading",{name:"Answer-by-answer review",exact:true}).waitFor();
+      assert.equal(await phone.locator(".review-item .answer-feedback p").count(),5);
+      await phone.goto("/?view=mistakes",{waitUntil:"domcontentloaded"});
+      await phone.getByRole("heading",{name:"Mistake-to-Mastery",exact:true}).first().waitFor();
+      await phone.getByRole("button",{name:"Start fresh-question recovery",exact:true}).first().waitFor();
+      await phone.close();
+      console.log("PASS: invited English desktop signup, saved goal, dropped autosave, Arabic-locale independent phone login, resume and mistake review.");
       const studied = await readWork();
       assert.equal(studied.activePractice,undefined);
       assert.equal(studied.practices[0].id,draft.id);

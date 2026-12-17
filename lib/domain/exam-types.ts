@@ -36,9 +36,11 @@ export interface MockExamModuleResult {
   total: number;
   seconds: number;
   timedOut: boolean;
+  extended?: boolean;
   review: ReviewItem[];
 }
 export interface MockExamResult {
+  receiptId?: string;
   format?: ExamFormat;
   publishedForm?: PublishedSatAttempt;
   id: string;
@@ -76,6 +78,7 @@ export interface MockExamView {
     section: Section;
     deadline: string;
     durationSeconds: number;
+    extended?: boolean;
     guessedIds?: string[];
     questions: ExamPublicQuestion[];
     answers: Record<string, number | string>;

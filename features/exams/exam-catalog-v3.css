@@ -46,7 +46,7 @@
   color:var(--v2-muted);line-height:1.7;font-size:12px;
 }
 .role-layout.role-student:not([data-exam-session="active"]) .exam-catalog-card .card-title{
-  margin:0;display:flex;align-items:start;justify-content:space-between;gap:11px;
+  margin:0;display:flex;align-items:flex-start;justify-content:space-between;gap:11px;
 }
 .role-layout.role-student:not([data-exam-session="active"]) .exam-catalog-card .card-title h3{
   color:var(--v2-foreground);font-size:clamp(17px,1.6vw,20px);line-height:1.4;

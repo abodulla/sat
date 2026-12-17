@@ -1,6 +1,7 @@
 import type { Data, Question, Section } from "./types.ts";
 import { RW_CATEGORIES, MATH_CATEGORIES } from "./types.ts";
-import { recentPracticeExclusions, validateAgentPracticeProposal, type AgentPracticeProposal } from "./agent-practice.ts";
+import { masteryRecoveryCycles } from "./mastery-cycle.ts";
+import { freshPracticeCount, recentPracticeExclusions, validateAgentPracticeProposal, type AgentPracticeProposal } from "./agent-practice.ts";
 
 const CATEGORIES: readonly string[] = [...RW_CATEGORIES, ...MATH_CATEGORIES];
 
@@ -9,6 +10,7 @@ export type LearningStage =
   | "explore" | "maintain";
 
 export interface LearningPathStep {
+  skill?: string;
   category: string;
   section: Section;
   stage: LearningStage;
@@ -36,6 +38,7 @@ export interface AdaptiveLearningPath {
 }
 
 type Stat = {
+  skill?:string; category?:string;
   distinctAttempted: number;
   distinctCorrect: number;
   distinctWrong: number;
@@ -93,14 +96,16 @@ export function buildAdaptiveLearningPath(
           review.selected < -1 || review.selected >= original.options.length)
         continue;
       const category=original.category;
-      let stat=stats.get(category);
+      const key=original.skill??category;
+      let stat=stats.get(key);
       if (!stat) {
         stat={
           distinctAttempted:0,distinctCorrect:0,distinctWrong:0,
           seen:new Set(),recoverSeen:new Set(),
           newCorrectSinceLastMiss:0,lastMissDate:null,
         };
-        stats.set(category,stat);
+        stats.set(key,{...stat,category,skill:original.skill});
+        stat=stats.get(key)!;
       }
       const firstAttempt=!stat.seen.has(original.id);
       stat.seen.add(original.id);
@@ -109,7 +114,7 @@ export function buildAdaptiveLearningPath(
       // Deduplicate the original question for independent skill accuracy.
       if (firstAttempt) {
         stat.distinctAttempted++;
-        if (correct)stat.distinctCorrect++;
+        if (correct && !review.guessed && !review.assisted)stat.distinctCorrect++;
         else stat.distinctWrong++;
       }
       // A new mistake resets recovery even when the question was attempted
@@ -118,7 +123,7 @@ export function buildAdaptiveLearningPath(
         stat.lastMissDate=practice.date;
         stat.newCorrectSinceLastMiss=0;
         stat.recoverSeen.clear();
-      } else if (stat.lastMissDate && firstAttempt &&
+      } else if (!review.assisted && practice.kind!=="diagnostic" && stat.lastMissDate && firstAttempt &&
           !stat.recoverSeen.has(original.id)) {
         stat.recoverSeen.add(original.id);
         stat.newCorrectSinceLastMiss++;
@@ -126,15 +131,14 @@ export function buildAdaptiveLearningPath(
     }
   }
 
+  const cycles = masteryRecoveryCycles(data);
   const makeStep=(category:string,stat:Stat):LearningPathStep=>{
     const section:Section =
       (RW_CATEGORIES as readonly string[]).includes(category)?"rw":"math";
     const stage=stageFor(stat);
     const excluded=new Set(recentPracticeExclusions(data,category));
-    const available=[...originals.values()].filter(q=>
-      !q.retired && q.section===section && q.category===category &&
-      !excluded.has(q.id)).length;
-    const freshAvailable=available;
+    const cycle = stat.skill ? cycles.find(c => c.skill === stat.skill) : undefined;
+    const freshAvailable = freshPracticeCount([...originals.values()],category,section,stat.skill,excluded,cycle);
     const rationale=stage==="review-mistake"
       ? "A previously missed original question is recorded. Review the explanation and rebuild with independent questions."
       :stage==="check-recovery"
@@ -146,7 +150,7 @@ export function buildAdaptiveLearningPath(
             : "Your recorded results are strong. Use varied practice to maintain the skill.";
     const practice=freshAvailable>=5
       ?validateAgentPracticeProposal({
-        category,section,count:5,difficulty:"all",freshOnly:true,
+        category,skill:stat.skill,section,count:5,difficulty:"all",freshOnly:true,
         freshAvailable,rationale,
       }):null;
     const action=practice
@@ -155,12 +159,14 @@ export function buildAdaptiveLearningPath(
         :stage==="check-recovery"
           ?"Check recovery with another independent five-question set."
           :"Complete five recently unseen original questions and reassess.")
+      :cycle?.status === "building"
+        ? "Open Mistake-to-Mastery to continue. The independent check opens 48 hours after the first correct answer."
       :"Fewer than five recently unseen questions remain in this topic. Review existing explanations or try another topic.";
     const explanation=stat.distinctAttempted===0
       ? "No submitted original Practice Lab questions are recorded for this topic; this is an exploratory recommendation, not an identified weakness."
       :rationale;
     return {
-      category,section,stage,rank:0,
+      category,skill:stat.skill,section,stage,rank:0,
       evidence:{
         distinctAttempted:stat.distinctAttempted,
         distinctCorrect:stat.distinctCorrect,
@@ -179,7 +185,7 @@ export function buildAdaptiveLearningPath(
     stage==="review-mistake"?0:stage==="build-confidence"?1:
     stage==="explore"?2:stage==="check-recovery"?3:4;
 
-  const relevant=[...stats.entries()].map(([category,stat])=>makeStep(category,stat))
+  const relevant=[...stats.entries()].map(([category,stat])=>makeStep(stat.category??category,stat))
     .sort((a,b)=>rank(a.stage)-rank(b.stage) ||
       (a.evidence.observedAccuracy??100)-(b.evidence.observedAccuracy??100) ||
       b.evidence.distinctWrong-a.evidence.distinctWrong ||

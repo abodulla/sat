@@ -41,6 +41,8 @@ function readBankLocation(key:string) {
     return {section:section.id,category,skill,
       difficulty:["easy","medium","hard"].includes(value.difficulty) ? value.difficulty as PracticeSetup["difficulty"] : "all" as const,
       search:typeof value.search==="string"?value.search.slice(0,150):"",
+      id:typeof value.id==="string"?value.id.slice(0,100):"",
+      loaded:Number.isSafeInteger(value.loaded)?Math.max(0,value.loaded):0,
       index:Number.isSafeInteger(value.index)&&value.index>=0?value.index:0};
   } catch { return null; }
 }
@@ -88,18 +90,18 @@ export function QuestionBankView({
   const locationHeading = useRef<HTMLHeadingElement>(null);
   const focusLocation = useRef(false);
   const filterKey = JSON.stringify([sectionFilter, categoryFilter, difficultyFilter, skillFilter, search]);
-  const position = useRef({key:filterKey,index:saved?.index ?? 0});
-  const remember = useCallback((index:number) => {
+  const position = useRef({key:filterKey,id:saved?.id??"",loaded:saved?.loaded??0,index:saved?.index ?? 0});
+  const remember = useCallback((index:number,id="",loaded=0) => {
     const key = JSON.stringify([sectionFilter,categoryFilter,difficultyFilter,skillFilter,searchQuery]);
-    position.current = {key,index};
+    position.current = {key,index,id,loaded};
     if(accountId) try {
       localStorage.setItem(storageKey,JSON.stringify({section:sectionFilter,category:categoryFilter,
-        difficulty:difficultyFilter,skill:skillFilter,search:searchQuery,index}));
+        difficulty:difficultyFilter,skill:skillFilter,search:searchQuery,index,id,loaded}));
     } catch { /* Browser storage is optional. */ }
   },[accountId,storageKey,sectionFilter,categoryFilter,difficultyFilter,skillFilter,searchQuery]);
   useEffect(()=>{
     const key = JSON.stringify([sectionFilter,categoryFilter,difficultyFilter,skillFilter,searchQuery]);
-    remember(position.current.key===key ? position.current.index : 0);
+    if(position.current.key!==key) remember(0);
   },[remember,sectionFilter,categoryFilter,difficultyFilter,skillFilter,searchQuery]);
   const currentResults = loadedKey === filterKey && !searchPending;
   const visibleQuestions = currentResults ? questions : [];
@@ -126,12 +128,17 @@ export function QuestionBankView({
       const result = await page();
       if (requestId !== requestSequence.current) return false;
       while (!offset && position.current.key===filterKey && result.nextOffset!==null &&
-             result.nextOffset<=Math.min(position.current.index,result.total-1)) {
+             (result.nextOffset<=Math.min(Math.max(position.current.index,position.current.loaded-1),result.total-1) ||
+             (position.current.id && !result.questions.some(q=>q.id===position.current.id)))) {
         params.set("offset",String(result.nextOffset));
         const next = await page();
         if (requestId !== requestSequence.current) return false;
         result.questions.push(...next.questions);
         result.nextOffset=next.nextOffset;
+      }
+      if(!offset && position.current.key===filterKey && position.current.id){
+        const selected=result.questions.findIndex(q=>q.id===position.current.id);
+        if(selected>=0) position.current.index=selected;
       }
       setQuestions((current) => offset > 0 ? [...current, ...result.questions] : result.questions);
       setTotal(result.total);

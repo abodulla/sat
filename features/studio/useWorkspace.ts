@@ -534,11 +534,17 @@ export function useWorkspace({
       showToast(`Save retry failed: ${(e as Error).message}`,true);
     }
   };
+  const retryAttempts=useRef(0);
   useEffect(()=>{
-    if(!cloudSaveError || cloudBlocked.current || mode!=="cloud" || saving)return;
+    if(!cloudSaveError){retryAttempts.current=0;return;}
+    if(cloudBlocked.current || mode!=="cloud" || saving)return;
     const retry=()=>void retryCloudSave();
     window.addEventListener("online",retry);
-    return ()=>window.removeEventListener("online",retry);
+    const timer=retryAttempts.current<4 && navigator.onLine ? window.setTimeout(()=>{
+      retryAttempts.current++;
+      retry();
+    },2000*2**retryAttempts.current):undefined;
+    return ()=>{window.clearTimeout(timer);window.removeEventListener("online",retry);};
   },[cloudSaveError,mode,saving]);
   const refreshProfile = async () => {
     if (mode !== "cloud" || profileLock.current || !cloudAccountId.current) return;
@@ -664,7 +670,7 @@ export function useWorkspace({
         if(cloudAccountId.current)
           localStorage.removeItem(recoveryKey(cloudAccountId.current));
       }catch {}
-      showToast("Your "+result.restoredDate+" backup was restored and confirmed in your account.");
+      showToast(result.restoredDate==="undo"?"Previous workspace restored.":"Your "+result.restoredDate+" backup was restored and confirmed in your account.");
     }catch(e){
       if(e instanceof ApiError && e.status===409){
         cloudBlocked.current=true;

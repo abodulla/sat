@@ -15,7 +15,7 @@ export function ReviewPanel({
 }: {
   record: PracticeRecord;
   onAgain: () => void;
-  onPracticeMisses?: (category: string) => void;
+  onPracticeMisses?: (category: string,skill?:string,section?:"rw"|"math") => void;
   onOpenPlan?: () => void;
   onBookmark?: (question: ReviewItem) => void;
   savedQuestionIds?: string[];
@@ -85,7 +85,7 @@ export function ReviewPanel({
               {" "}answered in {missedFocus.category}. A fresh question set helps you
               check your understanding, not memorize the same answers.</p>
             <button type="button" className="btn primary"
-              onClick={()=>onPracticeMisses(missedFocus.category)}>
+              onClick={()=>onPracticeMisses(missedFocus.category,missedFocus.skill,missedFocus.section)}>
               Practice this missed skill
             </button>
           </div>

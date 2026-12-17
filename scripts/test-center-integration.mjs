@@ -233,6 +233,12 @@ export async function testCenterIntegration({
   ).classroom;
   assert.equal(classroom.members.length, 1);
   assert.equal(classroom.pendingMembers.length, 0);
+  // Branches use separate center accounts. Knowing another branch's room,
+  // enrollment and revision must never authorize roster access or a write.
+  const otherBranch = await request("/api/center/classrooms", { user: "center" });
+  assert.ok(!JSON.stringify(otherBranch).includes(roomId));
+  assert.ok(!JSON.stringify(otherBranch).includes(learner.user.id));
+  await request(`/api/center/classrooms/${roomId}`, { user: "center", status: 403 });
   const startsAt = new Date(Date.now() + 3600000).toISOString();
   const endsAt = new Date(Date.now() + 7200000).toISOString();
   const event = {
@@ -244,6 +250,11 @@ export async function testCenterIntegration({
     startsAt,
     endsAt,
   };
+  await request(`/api/center/classrooms/${roomId}`, {
+    method: "POST", user: "center", status: 403,
+    body: { ...event, expectedRevision: classroom.revision },
+  });
+  console.log("PASS: independent center branches cannot enumerate, read or modify each other's classrooms.");
   classroom = (
     await request(`/api/center/classrooms/${roomId}`, {
       method: "POST",

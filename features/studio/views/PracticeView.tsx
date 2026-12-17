@@ -47,7 +47,7 @@ export function PracticeView({
   return review ? (
     <ReviewPanel
       record={review}
-      onPracticeMisses={category=>focusPractice(category,5,true)}
+      onPracticeMisses={(category,skill,section)=>focusPractice(category,5,true,{section:section??"all",difficulty:"all",skill})}
       onOpenPlan={() => navigate("plan")}
       onBookmark={saveBookmark}
       savedQuestionIds={data.bookmarks?.map((b) => b.question.id)}
@@ -146,6 +146,18 @@ export function PracticeView({
                 return {...p,guesses:checked?[...guesses,id]:guesses};
               });
             }}/> I guessed · include in mistake review
+        </label>
+        <label className="checkline">
+          <input type="checkbox" disabled={practiceBusy}
+            checked={practice.assisted?.includes(practice.questions[practice.index].id) ?? false}
+            onChange={event=>{
+              const checked = event.target.checked;
+              setPractice(p=>{
+                const id=p.questions![p.index].id;
+                const assisted=(p.assisted??[]).filter(q=>q!==id);
+                return {...p,assisted:checked?[...assisted,id]:assisted};
+              });
+            }}/> I used help · exclude from independent mastery
         </label>
         <div className="practice-bottom">
           <button

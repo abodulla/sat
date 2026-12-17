@@ -1,6 +1,6 @@
 import type { Question, ReviewItem } from "./core";
 
-export type Submission = { guessed?:boolean; id: string; answer: number };
+export type Submission = { assisted?:boolean; guessed?:boolean; id: string; answer: number };
 export type GradeResult = {
   correct: number;
   total: number;
@@ -32,6 +32,8 @@ export function gradePractice(
       id: q.id,
       section: q.section,
       category: q.category,
+      ...(q.skill ? {skill:q.skill} : {}),
+      ...(submitted.assisted === true ? {assisted:true} : {}),
       passage: q.passage,
       prompt: q.prompt,
       options: q.options,

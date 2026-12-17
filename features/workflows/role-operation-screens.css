@@ -50,7 +50,7 @@
   font-weight:850;overflow-wrap:anywhere;
 }
 .role-layout .role-operation-section-head {
-  display:flex;justify-content:space-between;align-items:end;
+  display:flex;justify-content:space-between;align-items:flex-end;
   gap:12px;flex-wrap:wrap;
 }
 .role-layout .role-operation-section-head h3 {

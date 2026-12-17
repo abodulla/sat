@@ -1,3 +1,4 @@
+import { reviewSkill } from "./review-skill.ts";
 import type { Question, ReviewItem } from "./types.ts";
 import { parseMathResponse, type MathInputQuestion } from "./math-response.ts";
 import type {
@@ -434,7 +435,7 @@ export function gradeExamModule(
       const response = typeof answers[id] === "string" ? answers[id] as string : "";
       const parsed = parseMathResponse(response);
       return {
-        id: numeric.id, section: "math", category: numeric.category,
+        id: numeric.id, section: "math", category: numeric.category, ...(numeric.skill?{skill:numeric.skill}:{}),
         passage: "", prompt: numeric.prompt, options: [],
         selected: -1, correct: -1, answerType: "numeric",
         numericResponse: response, numericAnswer: String(numeric.answer),
@@ -450,6 +451,7 @@ export function gradeExamModule(
       id: q.id,
       section: q.section,
       category: q.category,
+      ...(q.skill ? {skill:q.skill} : {}),
       passage: q.passage,
       prompt: q.prompt,
       options: q.options,
@@ -483,6 +485,7 @@ export function completeExam(
     ...(format !== "compact" ? { format } : {}),
     ...(publishedForm ? { publishedForm } : {}),
     id,
+    receiptId: "SAT-"+id,
     startedAt,
     completedAt,
     correct: modules.reduce((n, m) => n + m.correct, 0),
@@ -545,6 +548,7 @@ function normalizeReview(value: unknown): ReviewItem | null {
       options: [], selected: -1, correct: -1,
       answerType: "numeric", numericResponse: q.numericResponse,
       numericAnswer: q.numericAnswer, explanation: q.explanation.slice(0, 5000),
+      ...(reviewSkill(q)?{skill:reviewSkill(q)}:{}),
       ...(q.guessed===true?{guessed:true}:{}),
       isCorrect: actual !== null && Math.abs(actual - expected) <= 1e-8,
     };
@@ -576,7 +580,8 @@ function normalizeReview(value: unknown): ReviewItem | null {
     selected: Number(q.selected),
     correct: Number(q.correct),
     explanation: q.explanation.slice(0, 5000),
-    ...(q.guessed===true?{guessed:true}:{}),
+    ...(reviewSkill(q)?{skill:reviewSkill(q)}:{}),
+      ...(q.guessed===true?{guessed:true}:{}),
     isCorrect: q.selected === q.correct,
   };
 }
@@ -626,10 +631,11 @@ export function normalizeExamData(input: Record<string, unknown>): {
             correct: valid.filter((q) => q.isCorrect).length,
             total: valid.length,
             seconds: Math.min(
-              definitions[index].durationSeconds,
+              definitions[index].durationSeconds*(raw.extended===true?1.5:1),
               Math.max(0, Number(raw.seconds) || 0),
             ),
             timedOut: raw.timedOut === true,
+            ...(raw.extended===true?{extended:true}:{}),
             review: valid,
           });
         }

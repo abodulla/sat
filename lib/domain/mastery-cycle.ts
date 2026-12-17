@@ -1,3 +1,5 @@
+import { reviewSkill } from "./review-skill.ts";
+import type { SatSkill } from "./sat-skills.ts";
 import type { Data, ReviewItem } from "./types.ts";
 /**
  * Verified improvement requires *new* correct practice questions after the
@@ -9,6 +11,7 @@ import type { Data, ReviewItem } from "./types.ts";
 export type MasteryRecovery = {
   section: "rw" | "math";
   category: string;
+  skill?: SatSkill;
   lastMistakeAt: string;
   lastMistakeSource: "practice" | "exam";
   mistakenQuestionId: string;
@@ -17,10 +20,20 @@ export type MasteryRecovery = {
   required: number;
   status: "needs-retry" | "building" | "verified";
 };
+/** Reserve the last two items for a delayed independent check. This is also
+ * used for agent recommendations so they cannot promise unreleased items. */
+export function recoveryPool<T extends { skill?: string; id: string }>(
+  items: readonly T[], cycle: MasteryRecovery, now = Date.now(),
+) {
+  const pool = items.filter(q => q.skill === cycle.skill && q.id.startsWith("mastery-"));
+  return cycle.checkAfter && now >= Date.parse(cycle.checkAfter) ? pool : pool.slice(0, -2);
+}
+
 type ReviewEvent = {
   at: number;
   date: string;
   source: "practice" | "exam";
+  diagnostic?:boolean;
   sessionId: string;
   review: ReviewItem;
 };
@@ -34,7 +47,7 @@ export function masteryRecoveryCycles(
     if(!Number.isFinite(at) || !Array.isArray(practice.review))continue;
     for(const review of practice.review){
       events.push({at,date:practice.date,source:"practice",
-        sessionId:practice.id,review});
+        sessionId:practice.id,diagnostic:practice.kind==="diagnostic",review});
     }
   }
   for(const exam of data.mockExams??[]){
@@ -63,24 +76,25 @@ export function masteryRecoveryCycles(
        typeof review.id!=="string" || !review.id ||
        typeof review.isCorrect!=="boolean")continue;
     const category=review.category.trim();
-    const key=JSON.stringify([review.section,category]);
+    const skill=reviewSkill(review);
+    const key=JSON.stringify([review.section,category,skill]);
     const previous=everSeen.get(key)??new Set<string>();
     const alreadyAttempted=previous.has(review.id);
     if(!review.isCorrect || review.guessed===true){
       cycles.set(key,{
-        section:review.section,category,
+        section:review.section,category,...(skill?{skill}:{}),
         lastMistakeAt:event.date,lastMistakeSource:event.source,
         mistakenQuestionId:review.id,
         newCorrect:0,required,status:"needs-retry",
       });
     }else{
       const cycle=cycles.get(key);
-      if(cycle && event.source==="practice" &&
+      if(skill && cycle && !review.assisted && !event.diagnostic && event.source==="practice" &&
          event.at>Date.parse(cycle.lastMistakeAt) &&
          review.id!==cycle.mistakenQuestionId && !alreadyAttempted){
         if(!cycle.newCorrect){
           firstSession.set(key,event.sessionId);
-          cycle.checkAfter=new Date(event.at+24*60*60*1000).toISOString();
+          cycle.checkAfter=new Date(event.at+48*60*60*1000).toISOString();
         }
         cycle.newCorrect++;
         if(cycle.status!=="verified") cycle.status=cycle.newCorrect>=cycle.required &&

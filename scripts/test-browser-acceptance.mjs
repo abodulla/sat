@@ -277,6 +277,7 @@ export async function runSatBrowserAcceptance({
     await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
     await onboarding.getByRole("button",{name:"Create account",exact:true}).click();
     await onboarding.getByRole("heading",{name:"Create your account"}).waitFor();
+    await onboarding.getByLabel("Private invitation link").fill(base+"/?entry=register#invite="+"a".repeat(64));
     await onboarding.getByLabel("Email address").fill("presenter@example.test");
     await onboarding.locator("#auth-password").fill("isolated-test-password");
     await onboarding.getByLabel("Confirm password").fill("isolated-test-password");
@@ -1717,6 +1718,27 @@ export async function runSatBrowserAcceptance({
     assert.equal(new Set(questionIds).size,questionIds.length);
     await bankQuestions.first().getByRole("button",{name:"Reveal answer",exact:true}).click();
     await bankQuestions.first().getByText("Solution & Explanation").waitFor();
+    await bankQuestions.first().locator(".bank-drill__primary-actions button").last().click();
+    await restorePage.locator(".bank-drill__position").getByText(/Question 2/).waitFor();
+    const secondId=await bankQuestions.first().getAttribute("data-question-id");
+    await restorePage.reload({waitUntil:"domcontentloaded"});
+    await restorePage.locator(".bank-drill__position").getByText(/Question 2/).waitFor();
+    assert.equal(await bankQuestions.first().getAttribute("data-question-id"),secondId);
+    const difficulty=restorePage.locator("#question-bank-difficulty");
+    const skill=restorePage.locator("#question-bank-skill");
+    const search=restorePage.locator("#question-bank-search");
+    await difficulty.selectOption("medium");
+    await skill.selectOption("words-context");
+    await search.fill("traced");
+    await bankQuestions.first().getByText(/What does .traced. mean in context/).waitFor();
+    await restoreNav.getByRole("button",{name:"Overview",exact:true}).click();
+    await search.waitFor({state:"detached"});
+    await restoreNav.getByRole("button",{name:"Question Bank",exact:true}).click();
+    await bankQuestions.first().getByText(/What does .traced. mean in context/).waitFor();
+    assert.equal(await difficulty.inputValue(),"medium");
+    assert.equal(await skill.inputValue(),"words-context");
+    assert.equal(await search.inputValue(),"traced");
+    console.log("PASS: Question Bank position on reload and scoped search, difficulty and skill after navigation.");
 
     await openStudentSettings(restorePage);
     await restorePage.getByLabel("Location (optional)").fill("Cairo, Egypt");

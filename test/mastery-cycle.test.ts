@@ -83,3 +83,22 @@ test("a later SAT exam mistake restarts a verified practice recovery",()=>{
   assert.equal(outcome[0].lastMistakeAt,later.completedAt);
   assert.equal(outcome[0].newCorrect,0);
 });
+
+test("correct guesses open review and a single fresh sitting cannot verify mastery",()=>{
+  const guess = {...review("guessed",true),guessed:true};
+  const first=record("2026-11-01T01:00:00Z",guess);
+  const set=record("2026-11-02T01:00:00Z",review("q0",true));
+  set.review=Array.from({length:5},(_,i)=>review("q"+i,true));
+  const practices=[first,set];
+  const cycle=()=>masteryRecoveryCycles({practices})[0];
+  assert.equal(cycle().mistakenQuestionId,"guessed");
+  assert.equal(cycle().newCorrect,5);
+  assert.equal(cycle().status,"building");
+  practices.push(record("2026-11-03T00:59:59Z",review("early",true)));
+  practices.push(record("2026-11-03T01:00:00Z",review("q1",true)));
+  assert.equal(cycle().status,"building");
+  practices.push(record("2026-11-03T01:00:00Z",review("independent",true)));
+  assert.equal(cycle().status,"verified");
+  practices.push(record("2026-11-04T02:00:00Z",guess));
+  assert.equal(cycle().status,"needs-retry");
+});

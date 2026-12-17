@@ -6,6 +6,7 @@ import { examAnswerSaveConfirmed, findExamRecoveryCandidates, updateExamAnswerDr
 import type { MockExamView, MockExamResult, PublishedSatAttempt } from "@/lib/domain/exam-types";
 
 type Props = {
+  accountId:string|null;
   data: Data;
   onChange: (update: (previous: Data) => Data) => void;
   onToast: (message: string, error?: boolean) => void;
@@ -14,6 +15,7 @@ async function examRequest<T>(
   url: string,
   token?: string,
   payload?: unknown,
+  accountId?:string|null,
 ): Promise<T> {
   const response = await fetch(url, {
     method: payload === undefined ? "GET" : "POST",
@@ -22,6 +24,7 @@ async function examRequest<T>(
     signal: AbortSignal.timeout(20_000),
     headers: {
       "X-SAT-Request": "1",
+      ...(accountId?{"X-SAT-Account":accountId}:{}),
       ...(token ? { "X-Exam-Token": token } : {}),
       ...(payload === undefined ? {} : { "Content-Type": "application/json" }),
     },
@@ -32,7 +35,7 @@ async function examRequest<T>(
     throw Error(result.error ?? "Unable to contact the exam service.");
   return result as T;
 }
-export function useMockExam({ data, onChange, onToast }: Props) {
+export function useMockExam({ accountId,data, onChange, onToast }: Props) {
   const [exam, setExam] = useState<MockExamView | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -56,6 +59,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     answerDraft = useRef<ExamAnswerDraft | null>(null),
     queue = useRef<Promise<unknown>>(Promise.resolve()),
     failedAnswers = useRef(new Map<string,number|string>()),
+    starting = useRef(false),
+    confirmedAnswers = useRef<Record<string,number|string>>({}),
     submitting = useRef(false),
     timeoutSubmitted = useRef("");
   const active = data.activeExam;
@@ -67,6 +72,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     setRecovery(null);
     setTimeoutRetry({ attempts: 0, retryAt: 0 });
     // Only a trusted server transition replaces the current module's draft.
+    confirmedAnswers.current={...response.module?.answers};
     answerDraft.current = response.module ? {
       examId: response.id,
       moduleIndex: response.moduleIndex,
@@ -156,8 +162,15 @@ export function useMockExam({ data, onChange, onToast }: Props) {
   }, [active?.id, active?.accessToken, receive]);
   useEffect(() => {
     if (!exam?.module && !exam?.breakUntil) return;
-    const timer = setInterval(() => setNow(Date.now() + offset.current), 1000);
-    return () => clearInterval(timer);
+    const tick=()=>setNow(Date.now()+offset.current);
+    const timer = setInterval(tick, 1000);
+    document.addEventListener("visibilitychange",tick);
+    window.addEventListener("pageshow",tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange",tick);
+      window.removeEventListener("pageshow",tick);
+    };
   }, [exam?.module?.deadline, exam?.breakUntil]);
   const remaining = exam?.module
     ? Math.max(0, Math.ceil((Date.parse(exam.module.deadline) - now) / 1000))
@@ -166,6 +179,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     ? Math.max(0, Math.ceil((Date.parse(exam.breakUntil) - now) / 1000))
     : 0;
   const start = async (format: "compact" | "sat-practice" | "adaptive-practice" | "sat-adaptive" = "compact",publishedForm?:PublishedSatAttempt) => {
+    if (!accountId || starting.current || active) return false;
+    starting.current=true;
 
     setBusy(true);
     setError("");
@@ -173,7 +188,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       const result = await examRequest<{
         accessToken: string;
         exam: MockExamView;
-      }>("/api/exams", undefined, { action: "start", format, ...(publishedForm?{formId:publishedForm.form.id,formModuleIndex:publishedForm.moduleIndex}:{}) });
+      }>("/api/exams", undefined, { action: "start", format, ...(publishedForm?{formId:publishedForm.form.id,formModuleIndex:publishedForm.moduleIndex}:{}) },accountId);
       if (!mounted.current) return false;
       setSelectedResult(null);
       queue.current = Promise.resolve();
@@ -193,6 +208,8 @@ export function useMockExam({ data, onChange, onToast }: Props) {
           flaggedQuestionIds: [],
         },
       }));
+      offset.current=Date.parse(result.exam.serverNow)-Date.now();
+      setNow(Date.parse(result.exam.serverNow));
       setExam(result.exam);
       return true;
     } catch (error) {
@@ -200,6 +217,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       current.current.onToast((error as Error).message, true);
       return false;
     } finally {
+      starting.current=false;
       setBusy(false);
     }
   };
@@ -221,6 +239,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       return examRequest<MockExamView>(
         `/api/exams/${session.id}`,session.accessToken,{
           action:"save-one",moduleIndex,questionId:id,answer:value,
+          expectedAnswer:confirmedAnswers.current[id]??null,
         },
       );
     });
@@ -234,6 +253,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       const confirmed=Boolean(saved && examAnswerSaveConfirmed(
         saved,session.id,moduleIndex,id,value,
       ));
+      if(confirmed && draft?.examId===session.id && draft.moduleIndex===moduleIndex) confirmedAnswers.current[id]=value;
       if(currentValue){
         if(confirmed)failedAnswers.current.delete(id);
         else failedAnswers.current.set(id,value);
@@ -324,12 +344,13 @@ export function useMockExam({ data, onChange, onToast }: Props) {
       setBusy(true);
       setError("");
       try {
-        await queue.current.catch(() => {});
+        if (!auto) await queue.current.catch(() => {});
         const response = await examRequest<MockExamView>(
           `/api/exams/${session.id}`,
           session.accessToken,
           {
             action: "submit",
+            expectedAnswers:confirmedAnswers.current,
             moduleIndex: exam.moduleIndex,
             answers: Object.entries(
               answerDraft.current?.examId === session.id &&
@@ -483,6 +504,19 @@ export function useMockExam({ data, onChange, onToast }: Props) {
         ? { ...d, activeExam: { ...d.activeExam, questionIndex } }
         : d,
     );
+  const markGuess = async (id:string,guessed:boolean) => {
+    if(!active || !exam?.module || busy || recovery || remaining<=0)return;
+    setBusy(true);
+    try {
+      const saved=await examRequest<MockExamView>("/api/exams/"+active.id,active.accessToken,
+        {action:"mark-guess",moduleIndex:exam.moduleIndex,questionId:id,guessed});
+      if(saved.moduleIndex!==exam.moduleIndex || !saved.module || Boolean(saved.module.guessedIds?.includes(id))!==guessed)
+        throw Error("Guess marker could not be saved before the deadline.");
+      setExam(previous=>previous?.id===saved.id && previous.module && previous.moduleIndex===saved.moduleIndex ?
+        {...previous,module:{...previous.module,guessedIds:saved.module?.guessedIds}} : previous);
+    } catch(error){current.current.onToast((error as Error).message,true);}
+    finally{setBusy(false);}
+  };
   const toggleFlag = (id: string) => {
     if (!exam?.module || remaining <= 0 || !exam.module.questions.some((q) => q.id === id)) return;
     current.current.onChange((d) => {
@@ -532,6 +566,7 @@ export function useMockExam({ data, onChange, onToast }: Props) {
     submit,
     move,
     toggleFlag,
+    markGuess,
     discard,
     selectedResult,
     setSelectedResult,

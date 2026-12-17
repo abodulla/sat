@@ -18,12 +18,13 @@ const valid: Question = {
 test("content governance reports only aggregate structural and rights metadata", () => {
   const summary = summarizeContentGovernance([
     { ...valid, rights: "original" } as Question,
-    { ...valid, id: "math-1", section: "math", category: "Algebra" },
+    { ...valid, id: "math-1", section: "math" as const, category: "Algebra" as const },
   ]);
   assert.equal(summary.totalQuestions, 2);
   assert.deepEqual(summary.sections, { readingWriting: 1, math: 1 });
   assert.deepEqual(summary.integrity, {
     duplicateIds: 0,
+    duplicateContent: 1,
     missingPrompts: 0,
     invalidOptionSets: 0,
     invalidAnswerKeys: 0,

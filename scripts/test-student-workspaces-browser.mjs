@@ -338,6 +338,8 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
           await openPage(id, label);
           await page.locator(rootSelector(variantAttribute, variant)).waitFor();
           assert.equal(await root.getAttribute(themeAttribute), theme);
+          if (id==="question-bank" && await main.locator(".bank-library__breadcrumbs").count())
+            await main.locator(".bank-library__breadcrumbs button").first().click();
           const expectedHeading = variant === "dynamic" && id === "dashboard" ? "Study overview" : heading;
           await main.getByRole("heading", { name: expectedHeading, exact: true }).first().waitFor();
           if (id === "billing") {

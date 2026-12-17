@@ -99,7 +99,7 @@ export function useWorkspace({
       try {
         const result = await req<{revision: string}>("/api/workspace", "PUT", {
           data: snapshot, expectedRevision,
-        });
+        }, {accountId:cloudAccountId.current??undefined,timeoutMs:20000});
         revisionRef.current = result.revision;
         confirmedCloudData.current = snapshot;
         setCloudSaveError(null);
@@ -133,10 +133,12 @@ export function useWorkspace({
     setCloudSaveError(null);
     setSaving(false);
     let candidate: Data | null = null;
+    let matchesRevision=false;
     try {
       const key = recoveryKey(userId);
       const raw = localStorage.getItem(key);
       candidate = readRecoveryPayload(raw);
+      matchesRevision=Boolean(candidate && raw && revision && JSON.parse(raw).revision===revision);
       if (raw && !candidate) localStorage.removeItem(key);
       if (candidate && JSON.stringify(candidate) === JSON.stringify(serverData)) {
         localStorage.removeItem(key);
@@ -145,7 +147,7 @@ export function useWorkspace({
     } catch {
       // Restricted browser storage should not prevent sign-in.
     }
-    if (candidate) {
+    if (candidate && !matchesRevision) {
       cloudBlocked.current = true;
       setCloudConflict("An unsaved workspace copy was recovered from this browser. Download it before loading the latest saved version.");
     }
@@ -203,7 +205,7 @@ export function useWorkspace({
     if (cloudAccountId.current) {
       try {
         // Keep a recovery copy until the matching snapshot is confirmed by the server.
-        localStorage.setItem(recoveryKey(cloudAccountId.current), recoveryPayload(data));
+        localStorage.setItem(recoveryKey(cloudAccountId.current), recoveryPayload(data, undefined, revisionRef.current));
       } catch {
         showToast("Browser recovery storage is unavailable. Keep this tab open until syncing finishes.", true);
       }
@@ -213,7 +215,10 @@ export function useWorkspace({
       return;
     }
     setSaving(true);
-    const timer = setTimeout(() => {
+    let pending=true;
+    const flush = () => {
+      if(!pending) return;
+      pending=false;
       if (signingOut.current) return; // Sign-out flushes the current snapshot.
       cloudWriteQueue.current!
         .enqueue(data)
@@ -229,9 +234,15 @@ export function useWorkspace({
           setCloudSaveError("Your SAT progress has not been confirmed by your account. Check your connection and retry syncing.");
           showToast(`Save failed: ${e.message}`, true);
         });
-    }, 650);
+    };
+    const timer = setTimeout(flush, data.activePractice || data.activeExam ? 180 : 650);
+    const hide = () => { if (document.hidden) flush(); };
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("pagehide", flush);
     return () => {
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("pagehide", flush);
     };
   }, [data, mode, showToast]);
   // Keep unsaved work in the revisioned recovery queue. Never hydrate a
@@ -278,6 +289,7 @@ export function useWorkspace({
     studentOnboarding?: StudentOnboarding,
     signupExperience?: WorkspaceExperience,
     setup?: SetupInput,
+    invitation?:string,
   ) => {
     e.preventDefault();
     setAuthBusy(true);
@@ -291,7 +303,7 @@ export function useWorkspace({
         revision?: string;
       }>(`/api/auth/${authMode}`, "POST",
         authMode === "register"
-          ? {...authInput,setup,role:onboardingRole==="instructor"?"student":onboardingRole,
+          ? {...authInput,setup,invitation,role:onboardingRole==="instructor"?"student":onboardingRole,
               requestedRole:onboardingRole==="instructor"?"instructor":undefined,
               ...(onboardingRole==="student" ? {studentOnboarding, workspaceExperience: signupExperience} : {})}
           : authInput);
@@ -522,6 +534,12 @@ export function useWorkspace({
       showToast(`Save retry failed: ${(e as Error).message}`,true);
     }
   };
+  useEffect(()=>{
+    if(!cloudSaveError || cloudBlocked.current || mode!=="cloud" || saving)return;
+    const retry=()=>void retryCloudSave();
+    window.addEventListener("online",retry);
+    return ()=>window.removeEventListener("online",retry);
+  },[cloudSaveError,mode,saving]);
   const refreshProfile = async () => {
     if (mode !== "cloud" || profileLock.current || !cloudAccountId.current) return;
     const accountId = cloudAccountId.current;

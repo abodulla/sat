@@ -18,6 +18,7 @@ type Attempt = {
 type Progress = {attempts:Record<string,Attempt>;streak:number;best:number;checked:number;correct:number};
 const initialProgress:Progress={attempts:{},streak:0,best:0,checked:0,correct:0};
 type Props = {
+  initialIndex:number; onPosition:(index:number)=>void;
   questions:PublicQuestion[];
   total:number;
   hasMore:boolean;
@@ -32,8 +33,9 @@ function formatClock(seconds:number){
   return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
 }
 
-export function BankQuestionDrill({questions,total,hasMore,loading,onLoadMore,savedQuestionIds,onBookmark,onFocusPractice}:Props){
-  const [index,setIndex]=useState(0);
+export function BankQuestionDrill({initialIndex,onPosition,questions,total,hasMore,loading,onLoadMore,savedQuestionIds,onBookmark,onFocusPractice}:Props){
+  const [index,setIndex]=useState(()=>Math.min(initialIndex,questions.length-1));
+  useEffect(()=>onPosition(index),[index,onPosition]);
   const [selections,setSelections]=useState<Record<string,number>>({});
   const [progress,setProgress]=useState<Progress>(initialProgress);
   const [solutionOpen,setSolutionOpen]=useState(true);

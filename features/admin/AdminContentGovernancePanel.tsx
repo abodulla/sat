@@ -13,6 +13,7 @@ type GovernanceReport = {
     sections: { readingWriting: number; math: number };
     integrity: {
       duplicateIds: number;
+      duplicateContent:number;
       missingPrompts: number;
       invalidOptionSets: number;
       invalidAnswerKeys: number;
@@ -23,6 +24,7 @@ type GovernanceReport = {
     checks: string[];
   };
   active: {
+    examQuestions:number;
     choiceQuestions: number;
     numericQuestions: number;
     legacyChoiceQuestions: number;
@@ -69,7 +71,7 @@ export function AdminContentGovernancePanel() {
           <div>
             <h3><FileCheck2 size={19} /> Platform SAT question bank audit</h3>
             <p className="muted">
-              Live structural checks and rights-metadata coverage for the built-in practice bank.
+              Structural checks and rights declarations for practice and exam items.
             </p>
           </div>
           <button className="btn secondary small" type="button" disabled={loading}
@@ -93,6 +95,8 @@ export function AdminContentGovernancePanel() {
                 <div><span>Active multiple-choice</span><strong>{report.active.choiceQuestions}</strong></div>
                 <div><span>Active numeric-entry</span><strong>{report.active.numericQuestions}</strong></div>
                 <div><span>Skills with practice</span><strong>{report.active.skillsWithPractice}</strong></div>
+                <div><span>Protected exam questions</span><strong>{report.active.examQuestions}</strong></div>
+                <div><span>Duplicate content</span><strong>{summary.integrity.duplicateContent}</strong></div>
                 <div><span>Legacy choices retained</span><strong>{report.active.legacyChoiceQuestions}</strong></div>
               </div>
             )}

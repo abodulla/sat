@@ -81,7 +81,7 @@ export function ReviewPanel({
         {missedFocus && onPracticeMisses && (
           <div className="dash-focus" style={{marginTop:18}}>
             <strong>Turn your mistakes into a new practice session</strong>
-            <p className="muted">{missedFocus.missed} missed out of {missedFocus.attempted}
+            <p className="muted">{missedFocus.missed} missed or guessed out of {missedFocus.attempted}
               {" "}answered in {missedFocus.category}. A fresh question set helps you
               check your understanding, not memorize the same answers.</p>
             <button type="button" className="btn primary"
@@ -103,7 +103,7 @@ export function ReviewPanel({
                 QUESTION {i + 1} · {q.category}
               </span>
               <span className={`pill ${q.isCorrect ? "green" : "orange"}`}>
-                {q.isCorrect ? "Correct" : "Review needed"}
+                {q.guessed ? (q.isCorrect ? "Correct · guessed" : "Review needed · guessed") : q.isCorrect ? "Correct" : "Review needed"}
               </span>
             </div>
             {q.passage && <div className="passage">{q.passage}</div>}

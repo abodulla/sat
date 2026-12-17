@@ -5,7 +5,7 @@
 export type CompletedReview={
   section:"rw"|"math";
   category:string;
-  isCorrect:boolean;
+  isCorrect:boolean; guessed?:boolean;
 };
 export type MissedPracticeFocus={
   section:"rw"|"math";category:string;
@@ -24,7 +24,7 @@ export function nextMissedPracticeFocus(
     const old=grouped.get(key);
     const value=old??{section:item.section,category,missed:0,attempted:0};
     value.attempted++;
-    if(!item.isCorrect)value.missed++;
+    if(!item.isCorrect || item.guessed===true)value.missed++;
     grouped.set(key,value);
   }
   return [...grouped.values()].filter(item=>item.missed>0)

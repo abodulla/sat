@@ -73,6 +73,11 @@ export function AuthView({
 }:AuthProps) {
   const [flow,setFlow]=useState<RecoveryFlow>("standard");
   const [signupStep,setSignupStep]=useState(0);
+  const [invitation,setInvitation]=useState("");
+  useEffect(()=>{
+    if(authMode==="register") setInvitation(new URLSearchParams(location.hash.slice(1)).get("invite")??"");
+    else setInvitation("");
+  },[authMode]);
   const [stepDirection,setStepDirection]=useState<"forward"|"backward">("forward");
   const [academicProfile,setAcademicProfile]=useState<StudentAcademicProfile>({});
   const [includeBaseline,setIncludeBaseline]=useState(false);
@@ -334,6 +339,7 @@ export function AuthView({
     if(signupStep===0 && savedDraft){clearDraft();setSavedDraft(null);}
 
     if(signupStep===0){
+      if(!/^[0-9a-f]{64}$/.test(invitation)){setError("Open your private invitation link to continue.");return;}
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authInput.email.trim())){setError("Enter a valid email address.");return;}
       if(authInput.password.length<8||authInput.password.length>128){setError("Choose a password between 8 and 128 characters.");return;}
       if(authInput.password!==confirmPassword){setError("Your passwords do not match.");return;}
@@ -373,9 +379,11 @@ export function AuthView({
       ...(onboardingRole==="instructor" && specialty.trim()?{specialty:specialty.trim()}:{}),
       ...((onboardingRole==="instructor"||onboardingRole==="center")&&organization.trim()?{organization:organization.trim()}:{}),
     };
-    const result=await signin(event, preferences, onboardingRole === "student" ? workspaceExperience : undefined,setup);
+    const result=await signin(event, preferences, onboardingRole === "student" ? workspaceExperience : undefined,setup,invitation);
     if(result?.error){setError(result.error);return;}
     if(result?.verificationRequired){
+      setInvitation("");
+      window.history.replaceState(null,"","/?entry=login");
       setEmailForReset(result.email??authInput.email);
       setMessageDelivery(result.emailDelivery??emailDelivery);
       setConfirmPassword("");setShowPassword(false);setPhoto("");
@@ -553,6 +561,11 @@ export function AuthView({
                   <button type="button" className="btn ghost" onClick={()=>{clearDraft();setSavedDraft(null);}}>Discard draft</button>
                 </div>:null}
 
+                <p>Registration is by invitation only. Use the invited email and role.</p>
+                {!/^[0-9a-f]{64}$/.test(invitation) && <label className="field">Private invitation link
+                  <input type="password" autoComplete="off" placeholder="Paste your invitation link"
+                    onChange={e=>setInvitation(new URLSearchParams(e.target.value.trim().split("#")[1]??"").get("invite")??"")}/>
+                </label>}
                 {credentials}
                 <p id="password-rules" className="platinum-auth-password-checks">
                   <span data-met={authInput.password.length>=8}>Use at least 8 characters.</span>

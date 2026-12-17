@@ -1,6 +1,5 @@
 import "server-only";
-import { activeQuestions } from "../questions";
-import { activeMathResponseQuestions } from "./sat-math-content";
+import { examChoices,examNumeric } from "./exam-bank";
 import { publicSatForm,validCuratedSatForm,type CuratedSatForm } from "../domain/published-sat-forms";
 import { DEMO_SAT_FORM } from "../domain/demo-sat-form";
 
@@ -15,7 +14,7 @@ const CURATED_FORMS:readonly CuratedSatForm[]=[DEMO_SAT_FORM];
 function publishedForms(){
   const counts=new Map<string,number>();
   for(const form of CURATED_FORMS)counts.set(form.id,(counts.get(form.id)??0)+1);
-  return CURATED_FORMS.filter(form=>counts.get(form.id)===1&&validCuratedSatForm(form,activeQuestions,activeMathResponseQuestions))
+  return CURATED_FORMS.filter(form=>counts.get(form.id)===1&&validCuratedSatForm(form,examChoices,examNumeric))
     .sort((a,b)=>Number(Boolean(a.demo))-Number(Boolean(b.demo))||b.examDate.localeCompare(a.examDate)||a.title.localeCompare(b.title));
 }
 export function listPublishedSatForms(){return publishedForms().map(publicSatForm);}

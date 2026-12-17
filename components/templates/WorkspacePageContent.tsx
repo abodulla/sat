@@ -1,4 +1,5 @@
 "use client";
+import {StudentChat} from "@/features/connections/StudentChat";
 import { useEffect, useState, type ReactNode } from "react";
 import type { WorkspaceAppearance } from "@/lib/domain/workspace-appearance";
 import type { Page } from "@/features/studio/model";
@@ -154,7 +155,7 @@ export function WorkspacePageContent({
         ))}
 
       {/* ADMINISTRATOR WORKSPACE */}
-      {accountRole === "admin" && page === "admin-users" && <AdminUsersPanel onOpenApprovals={() => navigate("admin-approvals")} />}
+      {accountRole === "admin" && page === "admin-users" && <AdminUsersPanel accountId={accountId} onOpenApprovals={() => navigate("admin-approvals")} />}
       {accountRole === "admin" && page === "admin-roles" && (
         <AdminOperationsPage screen="roles" />
       )}
@@ -334,7 +335,7 @@ export function WorkspacePageContent({
         <IncomingConnections accountId={accountId} kind="parent" onToast={controller.showToast} />
       )}
       {page === "question-bank" && (
-        <QuestionBankView
+        <QuestionBankView key={accountId} accountId={accountId}
           data={data}
           savedQuestionIds={data.bookmarks?.map((b) => b.question.id)}
           onBookmark={controller.saveBookmark}
@@ -367,6 +368,8 @@ export function WorkspacePageContent({
           onFocus={controller.focusPractice}
         />
       )}
+      {accountId && ((accountRole==="student" && page==="settings") || (accountRole==="admin" && page==="admin-security")) &&
+        <StudentChat key={accountId} accountId={accountId} admin={accountRole==="admin"}/>}
       {page === "settings" && <SettingsView {...viewProps} appearanceSettings={appearanceSettings} />}
       {page === "calendar" && (
         <CalendarPanel
@@ -410,7 +413,7 @@ export function WorkspacePageContent({
         />
       )}
       {page === "exams" && (
-        <MockExamsPanel
+        <MockExamsPanel accountId={accountId}
           onBookmark={controller.saveBookmark}
           savedQuestionIds={data.bookmarks?.map(
             (bookmark) => bookmark.question.id,

@@ -53,7 +53,7 @@ export function POST(request: NextRequest) {
         item.status === "approved" &&
         item.progress,
     );
-    if (!link?.progress)
+    if (!link?.progress || (!link.permissions?.scores && !link.permissions?.activity))
       throw new EntitlementFailure(
         "scope_forbidden",
         "This learner has not shared progress with your account.",
@@ -63,17 +63,17 @@ export function POST(request: NextRequest) {
     const rows = [
       ["Learner", link.name ?? ""],
       ["Recorded scores", progress.recordedTests],
-      ["Latest recorded score", progress.latestScore?.score ?? ""],
+      ["Latest recorded score", link.permissions.scores ? progress.latestScore?.score ?? "" : undefined],
       ["Practice sessions", progress.practiceSessions],
       ["Practice questions attempted", progress.questionsAttempted],
-      ["Practice accuracy (%)", progress.practiceAccuracy ?? ""],
+      ["Practice accuracy (%)", link.permissions.scores ? progress.practiceAccuracy ?? "" : undefined],
       ["Completed exams", progress.completedExams],
-      ["Exam accuracy (%)", progress.examAccuracy ?? ""],
+      ["Exam accuracy (%)", link.permissions.scores ? progress.examAccuracy ?? "" : undefined],
       ["Study tasks completed", progress.tasksCompleted],
     ];
     await entitlements.require(actor, "reports.detailed", { consume: true });
     return {
-      csv: rows.map((row) => row.map(csvField).join(",")).join("\r\n") + "\r\n",
+      csv: rows.filter(row=>row[1] !== undefined).map((row) => row.map(v=>csvField(v ?? "")).join(",")).join("\r\n") + "\r\n",
     };
   });
 }

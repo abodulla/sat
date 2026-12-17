@@ -15,7 +15,21 @@ type PendingRoleReview={
   id:string;email:string;name:string;
   previousRole:AccountRole;nextRole:AccountRole;
 };
-export function AdminUsersPanel({onOpenApprovals}:{onOpenApprovals:()=>void}){
+export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|null;onOpenApprovals:()=>void}){
+  const [invite,setInvite]=useState("");
+  const [issuing,setIssuing]=useState(false);
+  const [inviteError,setInviteError]=useState("");
+  async function issue(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!accountId || issuing) return;
+    const form = new FormData(event.currentTarget);
+    setIssuing(true);setInvite("");setInviteError("");
+    try {
+      const {path}=await request<{path:string}>("/api/admin/invitations","POST",Object.fromEntries(form),{accountId,timeoutMs:15000});
+      setInvite(location.origin+path);
+    } catch(error) {setInviteError((error as Error).message);}
+    finally {setIssuing(false);}
+  }
   const [email,setEmail]=useState("");
   const [user,setUser]=useState<AdminUser|null>(null);
   const [name,setName]=useState("");
@@ -91,6 +105,20 @@ export function AdminUsersPanel({onOpenApprovals}:{onOpenApprovals:()=>void}){
     review?.previousRole==="admin"?"REVOKE":null;
   const protectedAdmin=Boolean(user?.role==="admin"&&!canManageAdmins);
   return <div className="role-dashboard">
+    <details className="card">
+      <summary>Registration invitation</summary>
+      <p>Generate a private, single-use link valid for 48 hours. No email is sent. Instructor access still requires approval.</p>
+      <form className="field" onSubmit={issue} onChange={()=>setInvite("")}>
+        <label>Invited email<input name="email" type="email" required disabled={issuing} maxLength={180}/></label>
+        <label>Invitation role<select name="role" disabled={issuing}>
+          <option value="student">Student</option><option value="parent">Parent</option>
+          <option value="center">Learning center</option><option value="instructor">Instructor applicant</option>
+        </select></label>
+        <button type="submit" className="btn secondary" disabled={issuing}>Generate link</button>
+        {inviteError && <Alert>{inviteError}</Alert>}
+        {invite && <label>Private invitation link<input readOnly value={invite} onFocus={e=>e.target.select()}/></label>}
+      </form>
+    </details>
     <AdminDirectoryPanel revision={directoryRevision} onSelect={loadAccount}/>
     <section className="card" aria-label="Admin account management">
     <div className="card-title">

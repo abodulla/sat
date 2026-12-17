@@ -2,16 +2,16 @@
 
 ## Prepaid pass decision
 
-Launch with two Egyptian-pound passes for individual SAT learners. Each is a one-time purchase with a term that begins on confirmed payment. A parent can buy a pass for a student with an approved connection.
+Two prepaid passes are proposed for individual SAT learners. Pricing awaits approval and checkout remains disabled. Each is a one-time purchase with a term that begins on confirmed payment. A parent can buy a pass for a student with an approved connection.
 
 | Pass | Term | Price | Included human feedback |
 | --- | ---: | ---: | --- |
-| SAT Feedback Pass | 30 days | EGP 499 | One written review of a completed SAT Studio practice exam. |
-| SAT Feedback Pass Plus | 90 days | EGP 1,299 | Three written reviews of completed SAT Studio practice exams. |
+| SAT Feedback Pass | 30 days | Pending approval | One written review of a completed SAT Studio practice exam. |
+| SAT Feedback Pass Plus | 90 days | Pending approval | Three written reviews of completed SAT Studio practice exams. |
 
-Each review identifies two priority skills and gives the learner a seven-day practice plan. The standard pass lets a student try one review. The longer pass supports repeated review and costs about 13% less per review than buying the standard pass three times. The prices assume the operator can staff written feedback. Staff should confirm capacity, delivery commitments, fees, and published refund terms before opening sales.
+Each review identifies two priority skills and gives the learner a seven-day practice plan. The standard pass lets a student try one review. The longer pass supports repeated review. Staff should confirm capacity, delivery commitments, fees, and published refund terms before opening sales.
 
-The pass authorizes the beneficiary to request these human reviews during the paid term. Automated practice, exams, and the existing study tools continue under the current account permissions. The published benefit text and the verified pass support manual fulfillment. Admins should enter the catalog only when ready for merchant testing. Use `49900` and `129900` piastres for the respective prices and keep live checkout closed through staging validation. [Paymob setup](PAYMENTS-SETUP.md)
+The pass authorizes the beneficiary to request these human reviews during the paid term. Automated practice, exams, and the existing study tools continue under the current account permissions. The published benefit text and the verified pass support manual fulfillment. Admins should enter the catalog only when ready for merchant testing. Use only approved prices and keep checkout disabled until separately authorized. [Paymob setup](PAYMENTS-SETUP.md)
 
 ## Customer support
 

@@ -3,15 +3,15 @@ export const LAUNCH_PAGES = {
     label: "Pricing",
     title: "SAT Studio pricing",
     description:
-      "See the planned EGP prices for written SAT practice exam reviews.",
+      "Explore the planned passes for written SAT practice exam reviews.",
     intro: "These passes are planned offers. Checkout is in testing and live purchases are closed.",
     sections: [
       {
-        title: "SAT Feedback Pass · EGP 499",
+        title: "SAT Feedback Pass",
         body: "One written review of a completed SAT Studio practice exam. You can request the review during the 30-day pass term.",
       },
       {
-        title: "SAT Feedback Pass Plus · EGP 1,299",
+        title: "SAT Feedback Pass Plus",
         body: "Three written reviews of completed SAT Studio practice exams. You can request them during the 90-day pass term.",
       },
       {

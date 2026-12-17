@@ -1,3 +1,5 @@
+import {examChoices,examNumeric} from "@/lib/server/exam-bank";
+import {satExamMathInputQuestions} from "@/lib/domain/math-response";
 import { loggedInAccount } from "@/lib/cloud";
 import { fail, json } from "@/lib/http";
 import { activeQuestions, questions } from "@/lib/questions";
@@ -18,8 +20,9 @@ export async function GET() {
     return json({
       source: "platform-sat-practice-bank",
       generatedAt: new Date().toISOString(),
-      summary: summarizeContentGovernance(questions),
+      summary: summarizeContentGovernance([...questions,...activeMathResponseQuestions,...satExamMathInputQuestions,...examChoices,...examNumeric]),
       active: {
+        examQuestions:examChoices.length+examNumeric.length,
         choiceQuestions: activeQuestions.length,
         numericQuestions: activeMathResponseQuestions.length,
         legacyChoiceQuestions: questions.length - activeQuestions.length,
@@ -28,7 +31,7 @@ export async function GET() {
         ).length,
       },
       limitations: [
-        "Structural checks and declaration counts cover stored multiple-choice items. The active totals also show numeric-entry practice and skill coverage.",
+        "Totals include practice, protected exam and legacy items. Checks detect duplicate text and invalid keys. Subject experts must confirm answer accuracy.",
         "Legacy choices are retained for compatibility and excluded from new sessions.",
         "A rights declaration is not proof of ownership or a valid license.",
         "No question text, answer keys, explanations, or learner data are returned.",

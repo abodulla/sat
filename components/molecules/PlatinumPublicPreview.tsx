@@ -110,7 +110,7 @@ function PricingPreview() {
   const offer=LAUNCH_PAGES.pricing.sections[plus?1:0];
   return <PlatinumPreviewFrame title="Explore planned passes" description="Compare the review allowance and term before launch." label="Planned pricing" footer={<><ExampleNote>Checkout remains closed</ExampleNote><Link href="#planned-passes">Full comparison <ArrowRight size={13} aria-hidden="true"/></Link></>}>
     <Choices label="Planned feedback pass" items={[{label:"Feedback Pass",value:"standard"},{label:"Feedback Pass Plus",value:"plus"}]} value={pass} onChange={setPass}/>
-    <div className={styles.previewMetrics}><Metric value={plus?"EGP 1,299":"EGP 499"} label="Planned price"/><Metric value={plus?"90 days":"30 days"} label="Pass term"/></div>
+    <div className={styles.previewMetrics}><Metric value={plus?"Three reviews":"One review"} label="Included"/><Metric value={plus?"90 days":"30 days"} label="Pass term"/></div>
     <div className={styles.previewInset} role="status"><h3>{plus?"3 written reviews":"1 written review"}</h3><p>{offer.body}</p><div className={styles.previewRow}><LockKeyhole size={16} aria-hidden="true"/><strong>One-time purchase</strong><span>No automatic renewal</span></div></div>
     <p className={styles.previewHint}>No purchase can be made from this preview.</p>
   </PlatinumPreviewFrame>;

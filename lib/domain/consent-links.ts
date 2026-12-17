@@ -10,6 +10,7 @@ export type ConsentRecord = {
   requestedAt: string;
   updatedAt: string;
   /** Optional on legacy records. Assignment details require a separate opt-in. */
+  permissions?: GuardianPermissions;
   shareAssignments?: boolean;
   lastEmailAttemptAt?: string;
 };
@@ -49,7 +50,7 @@ export function updateAssignmentSharing(
     throw Error(
       "Approve the parent connection before changing assignment sharing.",
     );
-  return { ...record, shareAssignments: share, updatedAt: now };
+  return { ...record, ...(record.permissions ? { permissions: {...record.permissions, assignments: share} } : {}), shareAssignments: share, updatedAt: now };
 }
 export function canRequestConsent(
   kind: ConsentKind,
@@ -205,5 +206,35 @@ export function parentProgressSummary(data: {
     calendar: [...calendar.values()]
       .sort((a, b) => a.day.localeCompare(b.day))
       .slice(-60),
+  };
+}
+
+export const guardianScopes = ["scores", "activity", "assignments", "attendance", "calendar"] as const;
+export type GuardianScope = typeof guardianScopes[number];
+export type GuardianPermissions = Record<GuardianScope, boolean>;
+export const privatePermissions: GuardianPermissions = {
+  scores: false, activity: false, assignments: false, attendance: false, calendar: false,
+};
+export function guardianPermissions(record: ConsentRecord): GuardianPermissions {
+  if (record.status !== "approved") return privatePermissions;
+  // Older approvals explicitly shared the original aggregate study summary.
+  if (record.permissions !== undefined) return validPermissions(record.permissions) ? record.permissions : privatePermissions;
+  return {
+    scores: true, activity: true, assignments: record.shareAssignments === true,
+    attendance: false, calendar: true,
+  };
+}
+export function validPermissions(value: unknown): value is GuardianPermissions {
+  return !!value && typeof value === "object" && Object.keys(value).length === guardianScopes.length &&
+    guardianScopes.every(scope => typeof (value as GuardianPermissions)[scope] === "boolean");
+}
+export function sharedProgress(summary: ReturnType<typeof parentProgressSummary>, allowed: GuardianPermissions) {
+  const {target,latestScore,recordedTests,examAccuracy,latestExam,practiceAccuracy,weakestTopic,
+    completedExams,examQuestionsAttempted,practiceSessions,questionsAttempted,minutesPracticed,
+    tasksOpen,tasksCompleted,calendar} = summary;
+  return {
+    ...(allowed.scores ? {target,latestScore,recordedTests,examAccuracy,latestExam,practiceAccuracy,weakestTopic} : {}),
+    ...(allowed.activity ? {completedExams,examQuestionsAttempted,practiceSessions,questionsAttempted,minutesPracticed,tasksOpen,tasksCompleted} : {}),
+    ...(allowed.calendar ? {calendar} : {}),
   };
 }

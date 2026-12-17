@@ -1,6 +1,6 @@
 import type {
   ConsentKind,
-  parentProgressSummary,
+  sharedProgress, GuardianPermissions,
 } from "@/lib/domain/consent-links";
 import type {
   CenterRoomSummary,
@@ -16,7 +16,9 @@ export type ConsentLink = {
   resendAvailableAt?: string | null;
   shareAssignments?: boolean;
   assignments?: ParentAssignmentSummary[];
-  progress?: ReturnType<typeof parentProgressSummary>;
+  permissions?: GuardianPermissions;
+  attendance?: {roomName:string;date:string;status:string}[];
+  progress?: ReturnType<typeof sharedProgress>;
   classrooms?: CenterRoomSummary[];
 };
 export type ConsentResponse = {

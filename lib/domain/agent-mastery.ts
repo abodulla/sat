@@ -6,14 +6,14 @@ import { MISTAKE_REASONS } from "./mistakes.ts";
 /** Uses only submitted practice and completed exams; excludes active exam state. */
 function completedMisses(data: Pick<Data,"practices"|"mockExams">) {
   const misses: {date:string; review:ReviewItem}[] = [];
-  for (const practice of data.practices.slice(-150)) {
+  for (const practice of data.practices) {
     for (const review of practice.review ?? [])
-      if (review && !review.isCorrect) misses.push({date:practice.date,review});
+      if (review && (!review.isCorrect || review.guessed===true)) misses.push({date:practice.date,review});
   }
-  for (const exam of (data.mockExams ?? []).slice(-30)) {
+  for (const exam of (data.mockExams ?? [])) {
     for (const module of exam.modules)
       for (const review of module.review)
-        if (review && !review.isCorrect)
+        if (review && (!review.isCorrect || review.guessed===true))
           misses.push({date:exam.completedAt,review});
   }
   return misses.sort((a,b)=>b.date.localeCompare(a.date));
@@ -92,7 +92,7 @@ export function agentMasteryRecovery(
     })),
     totalTracked:filtered.length,
     needsNewPractice:filtered.filter(item=>item.status!=="verified").length,
-    methodology:"After a mistake, answer five distinct *new* original practice questions correctly. A later mistake resets that skill's progress. This is an educational rule, not official SAT scoring.",
+    methodology:"After a mistake or guess, answer five distinct new practice questions correctly. Include an independent answer in a later session at least 24 hours after the first success. A later mistake resets that skill's progress. This is an educational rule, not official SAT scoring.",
     noEvidence:filtered.length===0
       ? "No qualifying completed practice review exists for this selection. Do not invent mastery results."
       : null,

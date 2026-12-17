@@ -1,4 +1,5 @@
 import "server-only";
+import { examChoices,examNumeric } from "./exam-bank";
 import {
   createHash,
   randomBytes,
@@ -46,7 +47,7 @@ interface ExamSession {
   ownerId?: string;
   format?: ExamFormat;
   publishedForm?: PublishedSatAttempt;
-  contentEdition?: "phase3";
+  contentEdition?: "phase3" | "exam-v1";
   /** Versioned opt-in: pre-upgrade sessions never gain a surprise break. */
   breakMode?: "sat-10m";
   mathInputMode?: "mixed-v1";
@@ -58,13 +59,18 @@ interface ExamSession {
   expiresAt: number;
   moduleIndex: number;
   moduleStartedAt: string;
+  guessedIds?: string[];
   questionSets: string[][];
   answers: Record<string, number | string>;
   modules: MockExamModuleResult[];
   result: MockExamResult | null;
 }
+function choicesFor(session: ExamSession) {
+  return session.contentEdition==="exam-v1" ? examChoices : questions;
+}
 function numericQuestionsFor(session: ExamSession) {
   if (session.mathInputMode !== "mixed-v1") return [];
+  if(session.contentEdition==="exam-v1") return examNumeric;
   return session.contentEdition === "phase3"
     ? activeMathResponseQuestions
     : satExamMathInputQuestions;
@@ -184,11 +190,12 @@ function view(session: ExamSession): MockExamView {
               passage: "", prompt: numeric.prompt, options: [],
               answerType: "numeric" as const,
             };
-            const choice = questions.find(q => q.id === id);
+            const choice = choicesFor(session).find(q => q.id === id);
             if (!choice) throw Error("Exam question is unavailable.");
             return publicQuestion(choice);
           }),
           answers: session.answers,
+          guessedIds:session.guessedIds??[],
         }
       : null,
     result: session.result,
@@ -218,7 +225,7 @@ export async function startMockExam(format: ExamFormat, ownerId: string, form?:C
   const session: ExamSession = {
     ownerId,
     format,
-    contentEdition: "phase3",
+    contentEdition: "exam-v1",
     ...(publishedForm?{publishedForm}:{}),
     ...((format === "sat-practice" || format === "sat-adaptive")&&standaloneModule===undefined ? { breakMode: "sat-10m" as const } : {}),
     ...((format === "sat-practice" || format === "sat-adaptive") ? { mathInputMode: "mixed-v1" as const } : {}),
@@ -231,8 +238,8 @@ export async function startMockExam(format: ExamFormat, ownerId: string, form?:C
     questionSets: form
       ? (standaloneModule===undefined?form.questionSets:[form.questionSets[standaloneModule]]).map(set=>[...set])
       : format === "sat-practice" || format === "sat-adaptive"
-      ? createMixedExamQuestionSets(activeQuestions, activeMathResponseQuestions, Math.random, format)
-      : createExamQuestionSets(activeQuestions, Math.random, format),
+      ? createMixedExamQuestionSets(examChoices, examNumeric, Math.random, format)
+      : createExamQuestionSets(examChoices, Math.random, format),
     answers: {},
     modules: [],
     result: null,
@@ -285,7 +292,7 @@ export async function updateMockExam(
           return { replacement: session, value: view(session) };
         }
         if (input.action !== "save" && input.action !== "save-one" &&
-            input.action !== "recover-one" && input.action !== "submit")
+            input.action !== "recover-one" && input.action !== "mark-guess" && input.action !== "submit")
           throw Error("Unknown exam action.");
         if (session.breakUntil)
           throw Error("Finish the scheduled break and resume Math first.");
@@ -295,18 +302,32 @@ export async function updateMockExam(
           Date.parse(session.moduleStartedAt) + module.durationSeconds * 1000;
         if (now < deadline) {
           const assigned = session.questionSets[session.moduleIndex].map(id => {
-            const choice = questions.find(q => q.id === id);
+            const choice = choicesFor(session).find(q => q.id === id);
             const numeric = numericQuestionsFor(session).find(q => q.id === id);
             const item = choice ?? numeric;
             if (!item) throw Error("Exam question is unavailable.");
             return item;
           });
-          if (input.action === "save-one" || input.action === "recover-one") {
+          if (input.action==="mark-guess") {
+            const id=input.questionId;
+            if(typeof id!=="string" || !assigned.some(q=>q.id===id) || typeof input.guessed!=="boolean")
+              throw Error("Invalid guess marker.");
+            const guesses=new Set(session.guessedIds);
+            if (input.guessed) guesses.add(id);
+            else guesses.delete(id);
+            session.guessedIds=[...guesses];
+          } else if (input.action === "save-one" || input.action === "recover-one") {
             // Patch just one assigned question; never erase other saved answers.
             const changed = validateExamAnswers(assigned, [{
               id: input.questionId,
               answer: input.answer,
             }]);
+            if (input.action === "save-one" && Object.hasOwn(input,"expectedAnswer")) {
+              const questionId = input.questionId as string;
+              const actual = session.answers[questionId] ?? null;
+              if (actual !== input.expectedAnswer && actual !== changed[questionId])
+                throw Error("Another device changed this answer. Reload to compare saved answers.");
+            }
             if (input.action === "recover-one") {
               // Browser recovery is conditional: it cannot overwrite a newer
               // answer from another tab after the recovery prompt was shown.
@@ -325,13 +346,20 @@ export async function updateMockExam(
             // browser snapshot, rather than silently deleting them.
             // Explicit -1 / empty numeric input still clears an answer.
             const checked = validateExamAnswers(assigned, input.answers);
-            session.answers = input.action === "submit"
-              ? { ...session.answers, ...checked }
-              : checked;
+            if (input.expectedAnswers !== undefined) {
+              const expected = input.expectedAnswers;
+              if (!expected || typeof expected!=="object" || Array.isArray(expected))
+                throw Error("Invalid saved-answer snapshot.");
+              for (const [questionId,value] of Object.entries(checked)) {
+                const previous = (expected as Record<string,unknown>)[questionId];
+                if (previous !== session.answers[questionId] && value !== session.answers[questionId])
+                  throw Error("Saved answers changed on another device. Reload before submitting.");
+              }
+            }
+            session.answers = { ...session.answers, ...checked };
           }
         }
-        if ((input.action === "save" || input.action === "save-one" ||
-             input.action === "recover-one") && now >= deadline)
+        if (input.action !== "submit" && now >= deadline)
           return { value: view(session) };
         // Late payloads cannot change answers. Only answers saved before the deadline are graded.
         if (input.action === "submit") {
@@ -340,7 +368,7 @@ export async function updateMockExam(
           );
           session.modules.push(
             gradeExamModule(
-              questions,
+              choicesFor(session),
               session.questionSets[session.moduleIndex],
               session.answers,
               session.moduleIndex,
@@ -351,9 +379,12 @@ export async function updateMockExam(
               session.publishedForm?.moduleIndex,
             ),
           );
+          for (const answer of session.modules.at(-1)!.review)
+            if (session.guessedIds?.includes(answer.id)) answer.guessed=true;
+          delete session.guessedIds;
           if ((format === "adaptive-practice" || format === "sat-adaptive") && (session.moduleIndex === 0 || session.moduleIndex === 2)) {
             const firstModule = session.modules[session.modules.length - 1];
-            const choiceBank = session.contentEdition === "phase3" ? activeQuestions : legacyActiveQuestions;
+            const choiceBank = session.contentEdition === "exam-v1" ? examChoices : session.contentEdition === "phase3" ? activeQuestions : legacyActiveQuestions;
             session.questionSets[session.moduleIndex + 1] =
               session.mathInputMode === "mixed-v1" && firstModule.section === "math"
                 ? selectAdaptiveMixedMathQuestions(

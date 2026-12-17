@@ -223,7 +223,7 @@ export async function testCompletionIntegration({
   await request("/api/consent-links", {
     method: "POST",
     user: "student",
-    body: { kind: "parent", action: "approve", requesterId: parent.user.id },
+    body: { kind: "parent", action: "approve", permissions:{scores:true,activity:true,calendar:true,attendance:false,assignments:false}, requesterId: parent.user.id },
   });
   let links = await request("/api/consent-links?kind=parent", {
     user: "completion-parent",
@@ -297,6 +297,27 @@ export async function testCompletionIntegration({
     ),
     "The parent projection omits answers, private feedback and other learners.",
   );
+  const changeScope = async (scope, enabled) => {
+    await request("/api/consent-links", {
+      method: "POST",
+      user: "student",
+      body: { kind: "parent", action: "sharing", requesterId: parent.user.id, scope, enabled },
+    });
+    links = await request("/api/consent-links?kind=parent", { user: "completion-parent" });
+  };
+  assert.equal(link().attendance, undefined);
+  assert.ok(link().assignments.some((item) => item.total > 0));
+  await changeScope("scores", false);
+  assert.ok(link().assignments.length > 0);
+  assert.ok(link().assignments.every(({ correct, total, accuracy }) =>
+    correct === null && total === null && accuracy === null));
+  await changeScope("attendance", true);
+  assert.deepEqual(link().attendance, [
+    { roomName: "Integration SAT Classroom", date: "2026-10-27", status: "present" },
+  ]);
+  await changeScope("attendance", false);
+  assert.equal(link().attendance, undefined);
+  await changeScope("scores", true);
   await request("/api/consent-links", {
     method: "POST",
     user: "student",

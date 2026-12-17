@@ -1,3 +1,4 @@
+import { practiceDraft } from "./practice-draft.ts";
 import { normalizeStudentProfile } from "./account-profile.ts";
 import { normalizeStudyData, normalizeTaskSchedule } from "./study.ts";
 import { normalizeMistakeReasons } from "./mistakes.ts";
@@ -100,6 +101,7 @@ export function parseImport(input: unknown): Data {
       answers: p.answers || {},
       questionIds: p.questionIds || [],
     }));
+  const activePractice = practiceDraft(x.activePractice);
   const tasks = x.tasks
     .filter((t) => t && typeof t.title === "string")
     .map((t) => ({
@@ -115,6 +117,7 @@ export function parseImport(input: unknown): Data {
     target: validTarget(Number(x.target)) ? Number(x.target) : 1500,
     tests,
     practices,
+    ...(activePractice && !practices.some(p=>p.id===activePractice.id) ? {activePractice} : {}),
     tasks,
     ...normalizeStudentProfile(x.studentProfile),
     ...normalizeStudyData(input as Record<string, unknown>),

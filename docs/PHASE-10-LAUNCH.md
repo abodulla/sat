@@ -12,7 +12,7 @@ The launch candidate includes `/pricing`, `/privacy`, `/terms`, and `/refunds`. 
 
 ## Pricing and checkout
 
-The [Phase 6 offer](PHASE-6-OPERATIONS.md) lists the 30-day SAT Feedback Pass at EGP 499 for one written review and the 90-day SAT Feedback Pass Plus at EGP 1,299 for three. The pricing page labels these as planned offers and provides no purchase action. Keep Paymob in test mode. Verify sandbox checkout, signed callbacks, provider inquiry and refunds on staging. Opening live sales requires separate approval of sales terms, staff capacity and merchant configuration. See [Paymob setup](PAYMENTS-SETUP.md).
+The [proposed passes](PHASE-6-OPERATIONS.md) have no approved prices. Keep public pages and previews free of proposed amounts and leave checkout disabled. Keep Paymob in test mode. Verify sandbox checkout, signed callbacks, provider inquiry and refunds on staging. Opening live sales requires separate approval of sales terms, staff capacity and merchant configuration. See [Paymob setup](PAYMENTS-SETUP.md).
 
 ## Launch monitoring
 

@@ -152,7 +152,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   teachers: {
     navLabel: "Teachers",
     title: "Teach SAT preparation in your own classroom",
-    lead: "Organize rosters, assignments and feedback in one workspace. Request instructor access when you sign up.",
+    lead: "Organize rosters, assignments and feedback in one workspace. Request instructor access through an invitation.",
     sections: [
       {
         id: "teacher-onboarding",

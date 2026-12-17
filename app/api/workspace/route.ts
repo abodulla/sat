@@ -35,8 +35,19 @@ export async function PUT(req: NextRequest) {
       return fail("This SAT Studio tab is outdated. Export any unsaved work, then reload before saving.", 428);
     if (typeof input.expectedRevision !== "string")
       return fail("Invalid workspace revision.", 400);
-    const data = parseImport(input.data);
+    let data;
+    try { data = parseImport(input.data); }
+    catch { return fail("Invalid workspace data.",400); }
     const revision = await saveWorkspaceVersioned(user.id, data, input.expectedRevision, async (current, next) => {
+      const existing=new Map<string,number>();
+      for (const p of current.practices) existing.set(p.id,(existing.get(p.id)??0)+1);
+      for (const p of next.practices) {
+        const remaining=existing.get(p.id)??1;
+        if(!remaining) throw new ApplicationError("Duplicate practice session.",400);
+        existing.set(p.id,remaining-1);
+      }
+      if (JSON.stringify(next.activePractice)!==JSON.stringify(current.activePractice) && next.activePractice)
+        await requireFeature(user,"practice.sets");
       if (user.role !== "student") return;
       // Keep unrelated saves available when a pass expires. Compare with the
       // same record protected by the conditional write, never browser claims.

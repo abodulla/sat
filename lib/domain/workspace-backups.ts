@@ -43,6 +43,9 @@ export function mergeRestoredWorkspaceKeepingActiveExam(
   imported: Data,
   current: Data | null,
 ): Data {
-  if (!current?.activeExam) return imported;
-  return { ...imported, activeExam: current.activeExam };
+  return { ...imported,
+    ...(current?.activeExam ? { activeExam: current.activeExam } : {}),
+    ...(current?.activePractice && !imported.practices.some(p=>p.id===current.activePractice?.id)
+      ? {activePractice:current.activePractice} : {}),
+  };
 }

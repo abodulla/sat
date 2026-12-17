@@ -19,6 +19,7 @@ export function PracticeView({
   practiceBusy,
   finishPractice,
   beginPractice,
+  resumePractice,
   focusPractice,
   navigate,
   openDiagnostic,
@@ -36,6 +37,7 @@ export function PracticeView({
   | "practiceBusy"
   | "finishPractice"
   | "beginPractice"
+  | "resumePractice"
   | "focusPractice"
   | "navigate"
   | "openDiagnostic"
@@ -119,6 +121,7 @@ export function PracticeView({
             <button
               key={`${practice.questions![practice.index].id}-${i}`}
               className={`option ${practice.answers[practice.questions![practice.index].id] === i ? "selected" : ""}`}
+              disabled={practiceBusy}
               aria-pressed={practice.answers[practice.questions![practice.index].id] === i}
               onClick={() =>
                 setPractice((p) => ({
@@ -132,6 +135,18 @@ export function PracticeView({
             </button>
           ))}
         </div>
+        <label className="checkline">
+          <input type="checkbox" disabled={practiceBusy}
+            checked={practice.guesses?.includes(practice.questions[practice.index].id) ?? false}
+            onChange={event=>{
+              const checked = event.target.checked;
+              setPractice(p=>{
+                const id=p.questions![p.index].id;
+                const guesses=(p.guesses??[]).filter(q=>q!==id);
+                return {...p,guesses:checked?[...guesses,id]:guesses};
+              });
+            }}/> I guessed · include in mistake review
+        </label>
         <div className="practice-bottom">
           <button
             className="btn ghost"
@@ -168,8 +183,10 @@ export function PracticeView({
             className="btn-link"
             disabled={practiceBusy}
             onClick={() => {
-              if (confirm("End this session without saving?"))
+              if (confirm("Discard this unfinished session?")) {
+                changeData(d=>d.activePractice?.id===practice.id ? {...d,activePractice:undefined} : d);
                 setPractice(startSetup());
+              }
             }}
           >
             End session
@@ -178,6 +195,12 @@ export function PracticeView({
       </div>
     </>
   ) : (
+    <>
+    {data.activePractice && <section className="card">
+      <h3>Unfinished {data.activePractice.kind==="diagnostic"?"diagnostic":"practice"}</h3>
+      <p>Question {data.activePractice.index+1} of {data.activePractice.questionIds.length} · {Object.keys(data.activePractice.answers).length} answered</p>
+      <button className="btn primary" disabled={practiceBusy} onClick={resumePractice}>Resume practice</button>
+    </section>}
     <PracticeSetBuilder
       practice={practice}
       setPractice={setPractice}
@@ -187,5 +210,6 @@ export function PracticeView({
       changeData={changeData}
       showToast={showToast}
     />
+    </>
   );
 }

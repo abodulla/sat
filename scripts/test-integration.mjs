@@ -324,6 +324,7 @@ const app = spawn(
       SAT_TRUST_PROXY_HEADERS: "1",
       INSTRUCTOR_INVITE_CODE: "integration-instructor-invitation",
       SAT_ADMIN_ACCOUNT_IDS: adminId,
+      SAT_STUDENT_CHAT_ENABLED:"1",
     },
     stdio: ["ignore", "pipe", "pipe"],
   },
@@ -402,12 +403,18 @@ async function waitForAccountMail(email, start) {
   }
   assert.fail("Expected a new message in the isolated account mailbox.");
 }
+function fixtureInvitation(account, expiresAt=Date.now()+3600000) {
+  const token = createHash("sha256").update(crypto.randomUUID()).digest("hex");
+  values.set(storagePrefix+"registration-invite:"+createHash("sha256").update(token).digest("hex"),
+    JSON.stringify({email:account.email.toLowerCase(), role:account.requestedRole??account.role??"student", expiresAt, issuedBy:"fixture"}));
+  return token;
+}
 let registrationIpCounter=100;
 async function registerAccount(user,account,{ip}={}) {
   const registrationIp=ip??("198.51.100."+(registrationIpCounter++));
   const start = emailMessages.length;
   const created=await request("/api/auth/register",{
-    method:"POST",user,status:202,ip:registrationIp,body:account,
+    method:"POST",user,status:202,ip:registrationIp,body:{...account,invitation:fixtureInvitation(account)},
   });
   assert.equal(created.verificationRequired,true);
   assert.equal(created.email,account.email);
@@ -526,11 +533,17 @@ try {
   const pendingEmail="pending-verification@example.test";
   const pendingPassword="pending-verification-password";
   const pendingIp="198.51.100.90";
+  const probe = {name:"Invite Test",email:pendingEmail,role:"student",password:pendingPassword};
+  const invitation = fixtureInvitation(probe);
+  for (const extra of [{},{invitation:fixtureInvitation(probe,Date.now()-1)},
+      {invitation,role:"parent"},{invitation,email:"another@example.test"}])
+    await request("/api/auth/register",{method:"POST",ip:"198.51.100.83",status:403,body:{...probe,...extra}});
   const pendingRegistration=await request("/api/auth/register",{
     method:"POST",user:"pending-email",status:202,ip:pendingIp,
-    body:{name:"Pending Verification",email:pendingEmail,password:pendingPassword,
+    body:{invitation,name:"Pending Verification",email:pendingEmail,password:pendingPassword,
       role:"student",preferredExam:"sat",workspaceExperience:"dynamic",setup:{method:"practice"}},
   });
+  await request("/api/auth/register",{method:"POST",ip:pendingIp,status:403,body:{...probe,invitation}});
   assert.equal(pendingRegistration.emailDelivery,"resend");
   const firstMessage = await waitForAccountMail(pendingEmail,0);
   const firstLink = firstMessage.text.match(/https?:\/\/[^\s]+/)?.[0];
@@ -1888,17 +1901,17 @@ try {
   assert.equal(incoming.links[0].id,parent.user.id);
   await request("/api/consent-links",{
     method:"POST",user:"parent",status:403,
-    body:{kind:"parent",action:"approve",requesterId:parent.user.id},
+    body:{kind:"parent",action:"approve",permissions:{scores:true,activity:true,calendar:true,attendance:false,assignments:false},requesterId:parent.user.id},
   });
   await request("/api/consent-links",{
     method:"POST",user:"student",requestOrigin:"https://attacker.example",status:403,
-    body:{kind:"parent",action:"approve",requesterId:parent.user.id},
+    body:{kind:"parent",action:"approve",permissions:{scores:true,activity:true,calendar:true,attendance:false,assignments:false},requesterId:parent.user.id},
   });
   assert.equal((await request("/api/consent-links?kind=parent",{user:"parent"})).links[0].status,"pending",
     "Cross-origin approval must leave the parent request pending.");
   await request("/api/consent-links",{
     method:"POST",user:"student",
-    body:{kind:"parent",action:"approve",requesterId:parent.user.id},
+    body:{kind:"parent",action:"approve",permissions:{scores:true,activity:true,calendar:true,attendance:false,assignments:false},requesterId:parent.user.id},
   });
   parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});
   assert.equal(parentLinks.links[0].status,"approved");
@@ -1907,10 +1920,30 @@ try {
     (await request("/api/workspace",{user:"student"})).data.target);
   assert.ok(!("practices" in parentLinks.links[0].progress),
     "Parent receives summaries only; no individual answer records.");
+  const toggleShare = (scope,enabled,user="student",status=200)=>request("/api/consent-links",{
+    method:"POST",user,status,body:{kind:"parent",action:"sharing",scope,enabled,requesterId:parent.user.id},
+  });
+  await toggleShare("scores",true,"parent",403);
+  await toggleShare("unknown",true,"student",400);
+  for(const scope of ["scores","activity","calendar"]) await toggleShare(scope,false);
+  const parentView=async()=> (await request("/api/consent-links?kind=parent",{user:"parent"})).links[0];
+  for (const [scope,field] of [["scores","target"],["activity","practiceSessions"],["calendar","calendar"],["assignments"],["attendance"]]) {
+    await toggleShare(scope,true);
+    const item=await parentView();
+    assert.equal(item.assignments!==undefined,scope==="assignments");
+    assert.equal(item.attendance!==undefined,scope==="attendance");
+    for (const key of ["target","practiceSessions","calendar"]) assert.equal(key in item.progress,key===field);
+    await toggleShare(scope,false);
+    assert.deepEqual((await parentView()).progress,{});
+  }
   const sharedParentReport = {
     user: "parent", expectedAccountId: parent.user.id, method: "POST",
     body: { studentId: student.user.id },
   };
+  await request("/api/account/report",{...sharedParentReport,status:403});
+  await toggleShare("activity",true);
+  assert.doesNotMatch((await request("/api/account/report",sharedParentReport)).csv,/score|accuracy/i);
+  await toggleShare("scores",true);
   const { csv: familyReport } = await request("/api/account/report", sharedParentReport);
   assert.match(familyReport, /Practice sessions/);
   assert.doesNotMatch(familyReport, /test@example|passwordHash|correct answer/i);
@@ -3006,6 +3039,12 @@ try {
   assert.ok(allTopic.questions.length >= 5);
   assert.ok(allTopic.questions.every(question =>
     !("correct" in question) && !("explanation" in question)));
+  const sessionId=crypto.randomUUID();
+  const grading={method:"POST",user:"student",body:{sessionId,answers:[{id:"studio-rw-001",answer:3,guessed:true}]}};
+  const graded=await request("/api/practice/grade",grading);
+  assert.equal(graded.review[0].guessed,true);
+  assert.deepEqual(await request("/api/practice/grade",grading),graded);
+  await request("/api/practice/grade",{...grading,status:409,body:{sessionId,answers:[{id:"studio-rw-001",answer:1}]}});
   // Retired duplicates still grade work issued before retirement. New sets omit them.
   const priorQuestions = [
     { id: "rw-extended-011", answer: 1 }, { id: "rw-adaptive-005", answer: 3 },
@@ -3178,6 +3217,11 @@ try {
       assert.equal(patched.module.answers[first],3);
       assert.equal(patched.module.answers[second],2,
         "A recovery from an old tab must not overwrite newer saved answers.");
+      await examCall("POST",{action:"save-one",moduleIndex,questionId:first,answer:2,expectedAnswer:1},400);
+      await examCall("POST",{action:"submit",moduleIndex,answers:[{id:first,answer:1}],expectedAnswers:{[first]:1}},400);
+      assert.equal((await examCall("GET")).module.answers[first],3);
+      await examCall("POST",{action:"mark-guess",moduleIndex,questionId:first,guessed:true});
+      assert.deepEqual((await examCall("GET")).module.guessedIds,[first]);
       const third = exam.module.questions[2].id;
       await examCall("POST",{action:"recover-one",moduleIndex,
         questionId:third,answer:1});
@@ -3283,6 +3327,7 @@ try {
         "An older module patch must never roll back module progress.");
     }
   }
+  assert.equal(exam.result.modules[0].review[0].guessed,true);
   assert.equal(exam.result.modules[1].review[0].selected,2,
     "Partial final submissions must retain previously server-saved answers.");
   assert.equal(exam.result.modules[2].review[0].selected,-1,
@@ -3330,13 +3375,18 @@ try {
   assert.equal(standalone.exam.module.title,"Math · Module 2");
   assert.equal(standalone.exam.module.questions.length,22);
   assert.equal(standalone.exam.module.questions.filter(q=>q.answerType==="numeric").length,6);
-  const moduleResponse=await fetch(base+"/api/exams/"+standalone.exam.id,{
+  const submitStandalone=()=>fetch(base+"/api/exams/"+standalone.exam.id,{
     method:"POST",headers:{"content-type":"application/json","x-sat-request":"1",origin:base,
       "x-exam-token":standalone.accessToken,cookie:cookieJars.get("student")},
     body:JSON.stringify({action:"submit",moduleIndex:0,answers:[]}),
   });
+  const [moduleResponse,repeatResponse]=await Promise.all([submitStandalone(),submitStandalone()]);
   assert.equal(moduleResponse.status,200);
+  assert.equal(repeatResponse.status,200);
   const moduleResult=await moduleResponse.json();
+  assert.deepEqual((await repeatResponse.json()).result,moduleResult.result);
+  const savedHistory=await request("/api/exams/history",{user:"student"});
+  assert.equal(savedHistory.records.filter(r=>r.id===standalone.exam.id).length,1);
   assert.equal(moduleResult.result.total,22);
   assert.equal(moduleResult.result.modules.length,1);
   assert.equal(moduleResult.result.publishedForm.form.demo,true);
@@ -3415,7 +3465,12 @@ try {
   assert.equal(fullView.breakUntil, undefined);
   const authoredChoice = JSON.parse(await readFile(new URL("../lib/content/sat-questions.json", import.meta.url), "utf8"));
   const authoredNumeric = JSON.parse(await readFile(new URL("../lib/content/sat-numeric.json", import.meta.url), "utf8"));
-  const keys = new Map([...authoredChoice.map(q => [q.id, q.correct]),
+  const protectedChoice=JSON.parse(await readFile(new URL("../lib/content/exam-choices.json",import.meta.url),"utf8"));
+  const protectedNumeric=JSON.parse(await readFile(new URL("../lib/content/exam-numeric.json",import.meta.url),"utf8"));
+  const privateId=protectedChoice[0].id;
+  await request("/api/practice/grade",{method:"POST",user:"student",status:400,body:{answers:[{id:privateId,answer:0}]}});
+  await request("/api/questions/"+privateId+"/explanation",{user:"student",status:404});
+  const keys = new Map([...protectedChoice.map(q=>[q.id,q.correct]),...protectedNumeric.map(q=>[q.id,String(q.answer)]),...authoredChoice.map(q => [q.id, q.correct]),
     ...authoredNumeric.map(q => [q.id, String(q.answer)])]);
   const numericDrill = await request("/api/exams/math-input");
   assert.equal(numericDrill.questions.length, 12);
@@ -3500,7 +3555,7 @@ try {
     const math = await submit(2, firstMath.module.questions, high ? 14 : 13);
     const secondNumeric = math.module.questions.filter(q => q.answerType === "numeric");
     assert.equal(secondNumeric.length, 6);
-    assert.ok(secondNumeric.every(q => q.id.startsWith("studio-numeric-")));
+    assert.ok(secondNumeric.every(q => q.id.startsWith("exam-numeric-")));
     const done = await submit(3);
     assert.equal(done.result.format, "sat-adaptive");
     assert.equal(done.result.total, 98);
@@ -3581,6 +3636,8 @@ try {
     .room.submissions.filter(item=>item.assignmentId===timedId).length,1,
     "Teacher sees only one committed grade after retries.");
 
+  const {verifyPreparation}=await import("./test-preparation-integration.mjs");
+  await verifyPreparation({request,registerAccount,student,adminId});
   const completionFixtures = await testCompletionIntegration({
     request, registerAccount, values, expirations, storagePrefix, emailMessages,
     student, room, examResult: exam.result,
@@ -3714,7 +3771,7 @@ try {
     const browserVerificationPassword="browser-verification-password";
     const browserVerification=await request("/api/auth/register",{
       method:"POST",user:"browser-verification",status:202,ip:"198.51.100.212",
-      body:{name:"Browser Verification Learner",email:browserVerificationEmail,
+      body:{name:"Browser Verification Learner",email:browserVerificationEmail,invitation:fixtureInvitation({email:browserVerificationEmail}),
         password:browserVerificationPassword,role:"student",preferredExam:"sat"},
     });
     assert.equal(browserVerification.emailDelivery,"resend");

@@ -5,6 +5,8 @@
  * Only source and dependencies are reused: accounts, mail, and Next output live
  * in a disposable directory. No .env files or external credentials are copied.
  */
+import { LocalFileStore } from "../lib/server/storage/local-file.ts";
+import { issueInvitation } from "../lib/server/auth/invitations.ts";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -410,11 +412,13 @@ async function run() {
     assert.equal(guest.result.user, null);
     assert.equal(guest.result.storageProvider, "local-file-dev");
     assert.equal(guest.result.emailDelivery, "local-outbox");
+    const invite = async (email, role = "student") => (await issueInvitation(
+      new LocalFileStore(join(directory, ".sat-studio-local")), email, role, "fixture")).token;
     const registered = await http("/api/auth/register", {
       method: "POST",
       status: 202,
       body: {
-        name: "Isolated Local Learner",
+        name: "Isolated Local Learner", invitation: await invite(email),
         email,
         password: oldPassword,
         role: "student",
@@ -424,7 +428,7 @@ async function run() {
     assert.equal(registered.result.emailDelivery, "local-outbox");
     assert.ok(!("emailSent" in registered.result || "emailSavedLocally" in registered.result));
     const duplicate = await http("/api/auth/register", {
-      method:"POST",status:202,body:{email,name:"Other user",password:newPassword,role:"parent"},
+      method:"POST",status:202,body:{invitation:await invite(email,"parent"),email,name:"Other user",password:newPassword,role:"parent"},
     });
     assert.deepEqual(duplicate.result,registered.result,"Signup must not disclose an existing address.");
     sessionAbsent(duplicate);
@@ -506,7 +510,7 @@ async function run() {
       method: "POST",
       status: 202,
       body: {
-        name: "Pending Local Learner",
+        name: "Pending Local Learner", invitation: await invite(pendingEmail),
         email: pendingEmail,
         password: oldPassword,
         role: "student",
@@ -724,7 +728,7 @@ async function run() {
       const { page, context } = await openPage();
       const uiEmail = "local-auth-browser@example.test";
       await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
-      await page.goto("/?entry=register", {
+      await page.goto("/?entry=register#invite="+await invite(uiEmail), {
         waitUntil: "domcontentloaded",
         timeout: 90000,
       });
@@ -1186,9 +1190,9 @@ async function run() {
         includesChange(response.request().postDataJSON().data));
       const readWork = async () => (await http("/api/workspace", { cookie: oldUiCookie })).result.data;
       const action = name => page.getByRole("button", {name, exact:true});
-      const finishSet = async count => {
+      const finishSet = async (count, start=0) => {
         const session = page.locator(".practice-session");
-        for (let i = 0; i < count; ++i) {
+        for (let i = start; i < count; ++i) {
           await session.getByRole("button", {name: "Question " + (i+1) + ", unanswered", exact:true}).waitFor();
           await session.locator("button.option").first().click();
           if (i+1 < count) await action("Next").click();
@@ -1215,8 +1219,24 @@ async function run() {
       await page.getByRole("navigation", {name:"Start a study session"}).getByRole("button", {name:"Start a practice set"}).click();
       await page.locator(".practice-builder").getByRole("button", {name:"5 questions",exact:true}).click();
       await action("Start practice session").click();
-      await finishSet(5);
+      const draftSaved=savedWork(data=>data.activePractice?.index===1 && data.activePractice.guesses.length===1);
+      await page.locator(".practice-session button.option").first().click();
+      await page.getByRole("checkbox",{name:/I guessed/}).check();
+      await action("Next").click();
+      await draftSaved;
+      const draft=(await readWork()).activePractice;
+      await page.reload({waitUntil:"domcontentloaded"});
+      await action("Resume practice").click();
+      await page.getByRole("button",{name:"Question 2, unanswered",exact:true}).waitFor();
+      await action("Previous").click();
+      assert.ok(await page.getByRole("checkbox",{name:/I guessed/}).isChecked());
+      assert.equal(await page.locator(".practice-session button.option").first().getAttribute("aria-pressed"),"true");
+      await action("Next").click();
+      await finishSet(5,1);
       const studied = await readWork();
+      assert.equal(studied.activePractice,undefined);
+      assert.equal(studied.practices[0].id,draft.id);
+      assert.equal(studied.practices[0].review[0].guessed,true);
       assert.deepEqual(studied.practices.map(set => set.total).sort((a,b) => a-b), [5,16]);
       assert.deepEqual(studied.tests, initializedWorkspace.tests);
       assert.ok(studied.tasks.some(task => task.generatedPlan), "Practice preserves approved work");

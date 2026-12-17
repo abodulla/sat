@@ -12,6 +12,7 @@ export type MasteryRecovery = {
   lastMistakeAt: string;
   lastMistakeSource: "practice" | "exam";
   mistakenQuestionId: string;
+  checkAfter?: string;
   newCorrect: number;
   required: number;
   status: "needs-retry" | "building" | "verified";
@@ -53,6 +54,7 @@ export function masteryRecoveryCycles(
     Number(a.source==="practice")-Number(b.source==="practice") ||
     a.sessionId.localeCompare(b.sessionId));
   const cycles=new Map<string,MasteryRecovery>();
+  const firstSession=new Map<string,string>();
   const everSeen=new Map<string,Set<string>>();
   for(const event of events){
     const review=event.review;
@@ -64,7 +66,7 @@ export function masteryRecoveryCycles(
     const key=JSON.stringify([review.section,category]);
     const previous=everSeen.get(key)??new Set<string>();
     const alreadyAttempted=previous.has(review.id);
-    if(!review.isCorrect){
+    if(!review.isCorrect || review.guessed===true){
       cycles.set(key,{
         section:review.section,category,
         lastMistakeAt:event.date,lastMistakeSource:event.source,
@@ -76,8 +78,14 @@ export function masteryRecoveryCycles(
       if(cycle && event.source==="practice" &&
          event.at>Date.parse(cycle.lastMistakeAt) &&
          review.id!==cycle.mistakenQuestionId && !alreadyAttempted){
+        if(!cycle.newCorrect){
+          firstSession.set(key,event.sessionId);
+          cycle.checkAfter=new Date(event.at+24*60*60*1000).toISOString();
+        }
         cycle.newCorrect++;
-        cycle.status=cycle.newCorrect>=cycle.required?"verified":"building";
+        if(cycle.status!=="verified") cycle.status=cycle.newCorrect>=cycle.required &&
+          event.sessionId!==firstSession.get(key) && event.at>=Date.parse(cycle.checkAfter!)
+            ? "verified":"building";
       }
     }
     previous.add(review.id);

@@ -9,7 +9,7 @@ export function RecoveryPanel({data,onFocus}:{data:Data;
   return <section className="card" aria-label="Mistake-to-Mastery practice verification" style={{marginBottom:18}}>
     <div className="card-title"><h3>Mistake-to-Mastery: verify your improvement</h3>
       <span className="tag lime">FRESH PRACTICE</span></div>
-    <p className="muted">Completed SAT practice exams and regular practice both reveal mistakes. Review the explanation, then answer five new, distinct practice questions correctly in later sessions. Correct exam answers and repeated questions do not count as recovery. A later mistake restarts the check. This is a learning guideline, not an official SAT score.</p>
+    <p className="muted">Completed SAT practice exams and regular practice both reveal mistakes. Review the explanation, then answer five distinct new questions correctly, including one in a later session at least 24 hours after the first success. Correct exam answers and repeated questions do not count as recovery. A later mistake or guess restarts the check. This is a learning guideline, not an official SAT score.</p>
     {cycles.length===0?<p className="muted">Your personal recovery plan appears after you review missed practice questions.</p>:
       <div className="academy-stack">{cycles.map(c=><div className="academy-topic" key={c.section+c.category}>
         <div className="academy-row"><strong>{c.category}</strong>

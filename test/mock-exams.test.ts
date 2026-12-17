@@ -483,8 +483,8 @@ test("published forms require complete rights-reviewed unique ordered SAT module
 
 
 test("demo uses 98 unique original questions, six numeric items per Math module and preserves its label",()=>{
-  const choices=JSON.parse(readFileSync(new URL("../lib/content/sat-questions.json",import.meta.url),"utf8"));
-  const numeric=JSON.parse(readFileSync(new URL("../lib/content/sat-numeric.json",import.meta.url),"utf8"));
+  const choices=JSON.parse(readFileSync(new URL("../lib/content/exam-choices.json",import.meta.url),"utf8"));
+  const numeric=JSON.parse(readFileSync(new URL("../lib/content/exam-numeric.json",import.meta.url),"utf8"));
   assert.equal(validCuratedSatForm(DEMO_SAT_FORM,choices,numeric),true);
   assert.deepEqual(DEMO_SAT_FORM.questionSets.map(set=>set.length),[27,27,22,22]);
   assert.equal(new Set(DEMO_SAT_FORM.questionSets.flat()).size,98);

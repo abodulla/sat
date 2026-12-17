@@ -97,7 +97,7 @@ export const CONCEPT_LESSONS: readonly ConceptLesson[] = [
     example:"The first method was slow. However, it produced more accurate results.",
     tips:["'However' signals contrast; 'therefore' signals a result.","Read both sentences before choosing a transition."],
     checks:[
-      {prompt:"The material is inexpensive. ___, it is widely available.",options:["Nevertheless","Similarly","On the contrary","Despite"],correct:1,explanation:"'Similarly' adds another advantage rather than opposing the first."},
+      {prompt:"The material is inexpensive. ___, it is widely available.",options:["Nevertheless","In addition","On the contrary","Despite"],correct:1,explanation:"‘In addition’ introduces a second advantage."},
       {prompt:"The sample was contaminated. ___, the researchers repeated the experiment.",options:["For example","In contrast","Consequently","Likewise"],correct:2,explanation:"Repeating the experiment is a consequence of contamination."}
     ]
   },
@@ -229,8 +229,8 @@ export const CONCEPT_LESSONS: readonly ConceptLesson[] = [
     example:"Legs 5 and 12 give a hypotenuse √(25 + 144) = 13.",
     tips:["Check that the triangle has a 90° angle.","The hypotenuse is always the longest side."],
     checks:[
-      {prompt:"A right triangle has legs 6 and 8. What is its hypotenuse?",options:["10","12","14","16"],correct:0,explanation:"c² = 36 + 64 = 100, so c = 10."},
-      {prompt:"A right triangle's hypotenuse is 13 and one leg is 5. Find the other leg.",options:["6","8","10","12"],correct:3,explanation:"The unknown leg squared is 13² - 5² = 144, so the leg is 12."}
+      {prompt:"A right triangle has legs 9 and 12. What is its hypotenuse?",options:["15","18","21","25"],correct:0,explanation:"c² = 81 + 144 = 225, so c = 15."},
+      {prompt:"A right triangle's hypotenuse is 41 and one leg is 9. Find the other leg.",options:["30","32","36","40"],correct:3,explanation:"The unknown leg squared is 41² − 9² = 1,600, so the leg is 40."}
     ]
   },
   ...phase3Lessons,

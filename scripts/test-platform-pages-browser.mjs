@@ -188,7 +188,8 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     }else if(path==="/pricing"){
       const demo=region("Explore planned passes");
       await demo.getByRole("button",{name:"Feedback Pass Plus",exact:true}).click();
-      await demo.getByText("EGP 1,299",{exact:true}).waitFor();
+      await demo.getByText("Three reviews",{exact:true}).waitFor();
+      assert.doesNotMatch(await page.locator("body").innerText(), /EGP\s*(499|1,?299)/i);
       await demo.getByText("90 days",{exact:true}).waitFor();
       await demo.getByText("Checkout remains closed",{exact:true}).waitFor();
     }else if(["/privacy","/terms","/refunds"].includes(path)){

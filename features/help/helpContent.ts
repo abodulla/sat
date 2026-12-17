@@ -9,7 +9,7 @@ export const HELP_TOPICS = [
       {
         question: "Which account should I choose?",
         answer:
-          "Choose Student for SAT practice and classroom work, Parent to request access to a learner, or Learning center to coordinate instructors and classrooms. Instructors can request access when signing up. Verify your email and sign in to submit the request. An administrator must approve it before you can teach.",
+          "Open your private invitation link and use the invited email and role. Choose Student for SAT practice and classroom work, Parent to request access to a learner, or Learning center to coordinate instructors and classrooms. Instructors can request access when signing up. Verify your email and sign in to submit the request. An administrator must approve it before you can teach.",
       },
       {
         question: "Where is my verification or password reset link?",

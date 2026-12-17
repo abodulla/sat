@@ -16,7 +16,7 @@ export type AgentPracticeProposal = {
   rationale: string;
 };
 
-/** Mirrors the 25-item exclusion limit in the existing Practice API. */
+/** Keep the request within the practice API limits. The server checks full history. */
 export function recentPracticeExclusions(
   data: Pick<Data, "practices">,
   category: string,
@@ -29,7 +29,7 @@ export function recentPracticeExclusions(
           QUESTION_ID.test(review.id) && !seen.has(review.id)) {
         ids.push(review.id);
         seen.add(review.id);
-        if (ids.length >= 25) return ids;
+        if (ids.length >= 300 || ids.join(",").length >= 5800) return ids;
       }
     }
   }

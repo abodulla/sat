@@ -76,11 +76,11 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
   return <div className="mastery-workspace">
     <header className="mastery-workspace__header">
       <h2>Mistake-to-Mastery</h2>
-      <p>Understand your mistakes, practice the underlying topics, and verify your improvement.</p>
+      <p>Review mistakes and guesses, practice the underlying topics, and verify your improvement.</p>
     </header>
     <section className="mastery-workspace__metrics" aria-label="Mistake and recovery statistics">
       {[
-        {label:"Missed answers",value:summary.totalQuestions,detail:summary.sessions+" completed sessions",Icon:ListChecks,tone:"blue"},
+        {label:"Missed or guessed",value:summary.totalQuestions,detail:summary.sessions+" completed sessions",Icon:ListChecks,tone:"blue"},
         {label:"Topics to recover",value:needsRecovery,detail:"Fresh-question practice needed",Icon:Target,tone:"amber"},
         {label:"Verified topics",value:verified,detail:"Improvement confirmed",Icon:CheckCircle2,tone:"teal"},
       ].map(({label,value,detail,Icon,tone})=><div key={label} className="card mastery-workspace__metric" data-tone={tone}>
@@ -141,6 +141,7 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
           <div className={`mastery-question__body${review.passage?.trim()?" has-passage":""}`}>
             {review.passage?.trim()&&<div className="mastery-question__passage" aria-label="Question passage" style={{whiteSpace:"pre-wrap"}}>{review.passage}</div>}
             <div className="mastery-question__content">
+              {review.guessed && <span className="tag">Marked as a guess</span>}
               <h3 id="mastery-question-heading">{review.prompt}</h3>
               {review.answerType==="numeric"?<div className="mastery-question__numeric">
                 <div data-result="wrong"><span><X size={16} aria-hidden="true"/> Your answer</span><strong>{review.numericResponse||"Skipped"}</strong></div>
@@ -202,7 +203,7 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
       </div>}
     </section>:<div className="mastery-workspace__progress-view">
       <section className="card mastery-workspace__recovery" aria-label="Mistake-to-Mastery practice verification">
-        <div className="mastery-workspace__card-heading"><span className="mastery-workspace__section-icon"><Target size={22} aria-hidden="true"/></span><div><h3>Verify your improvement</h3><p>Five distinct new correct practice answers after the latest mistake confirm recovery. A later mistake restarts the check.</p></div></div>
+        <div className="mastery-workspace__card-heading"><span className="mastery-workspace__section-icon"><Target size={22} aria-hidden="true"/></span><div><h3>Verify your improvement</h3><p>After a mistake or guess, get five new questions right. Include a fresh answer in a separate session at least 24 hours after the first success.</p></div></div>
         <div className="mastery-workspace__recovery-filter" role="group" aria-label="Recovery status">
           {([{id:"all",label:"All topics"},{id:"open",label:"In recovery"},{id:"verified",label:"Verified"}] as const).map(item=><button key={item.id} type="button" aria-pressed={recoveryFilter===item.id} onClick={()=>setRecoveryFilter(item.id)}>{item.label}</button>)}
         </div>
@@ -213,7 +214,8 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
             <div className="mastery-topic__status"><strong>{cycle.status==="verified"?"Improvement verified":cycle.status==="building"?"Building mastery":"Practice needed"}</strong><span>{Math.min(cycle.newCorrect,cycle.required)}/{cycle.required}</span></div>
             <div className="mastery-topic__segments" aria-hidden="true">{Array.from({length:cycle.required},(_,index)=><span key={index} data-done={index<cycle.newCorrect}/>)}</div>
             <progress className="mastery-workspace__sr-only" max={cycle.required} value={Math.min(cycle.newCorrect,cycle.required)} aria-label={cycle.category+" recovery progress"}/>
-            <p>Latest mistake: {fmtDate(cycle.lastMistakeAt)} · {cycle.lastMistakeSource==="exam"?"SAT exam":"Practice"}</p>
+            {cycle.status==="building" && cycle.checkAfter && <p>Independent check from {new Date(cycle.checkAfter).toLocaleString()}</p>}
+            <p>Latest mistake or guess: {fmtDate(cycle.lastMistakeAt)} · {cycle.lastMistakeSource==="exam"?"SAT exam":"Practice"}</p>
             <button type="button" className="btn secondary" onClick={()=>startTopic(cycle.category,cycle.section,cycle.status!=="verified")}>{cycle.status==="verified"?"Maintain this skill":"Start fresh-question recovery"} <ArrowRight size={16} aria-hidden="true"/></button>
           </article>)}
         </div>

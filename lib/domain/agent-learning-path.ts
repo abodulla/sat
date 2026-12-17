@@ -114,7 +114,7 @@ export function buildAdaptiveLearningPath(
       }
       // A new mistake resets recovery even when the question was attempted
       // before; repeating a correct answer can never grow recovery.
-      if (!correct) {
+      if (!correct || review.guessed===true) {
         stat.lastMissDate=practice.date;
         stat.newCorrectSinceLastMiss=0;
         stat.recoverSeen.clear();

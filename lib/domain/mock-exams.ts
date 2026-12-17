@@ -545,6 +545,7 @@ function normalizeReview(value: unknown): ReviewItem | null {
       options: [], selected: -1, correct: -1,
       answerType: "numeric", numericResponse: q.numericResponse,
       numericAnswer: q.numericAnswer, explanation: q.explanation.slice(0, 5000),
+      ...(q.guessed===true?{guessed:true}:{}),
       isCorrect: actual !== null && Math.abs(actual - expected) <= 1e-8,
     };
   }
@@ -575,6 +576,7 @@ function normalizeReview(value: unknown): ReviewItem | null {
     selected: Number(q.selected),
     correct: Number(q.correct),
     explanation: q.explanation.slice(0, 5000),
+    ...(q.guessed===true?{guessed:true}:{}),
     isCorrect: q.selected === q.correct,
   };
 }

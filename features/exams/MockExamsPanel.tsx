@@ -37,6 +37,7 @@ import { examFocusReport,filteredExamReview,type ExamReviewFilter } from "@/lib/
 import { isAnsweredExamQuestion,unansweredExamQuestionIndexes,nextExamReviewIndex } from "@/lib/domain/exam-answer-progress";
 
 type Props = {
+  accountId:string|null;
   data: Data;
   onChange: (update: (previous: Data) => Data) => void;
   onToast: (message: string, error?: boolean) => void;
@@ -497,6 +498,12 @@ export function MockExamsPanel(props: Props) {
                       <input type="range" min={0} max={100} value={annotations.guidePosition}
                         onChange={event=>annotations.setGuidePosition(Number(event.target.value))}/>
                     </label>}
+                    <label className="checkline">
+                      <input type="checkbox" disabled={remaining===0||busy||Boolean(recovery)}
+                        checked={module?.guessedIds?.includes(question.id)??false}
+                        onChange={event=>void controller.markGuess(question.id,event.target.checked)}/>
+                      I guessed · review after the exam
+                    </label>
                     <h3 tabIndex={-1} ref={questionHeading}><HighlightedExamText text={question.prompt} id={questionId+":prompt"} ranges={annotations.highlights} notes={annotations.notes}/></h3>
                 {question.answerType === "numeric" ? (
                   <label className="field">

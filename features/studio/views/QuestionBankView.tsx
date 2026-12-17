@@ -31,7 +31,22 @@ const sections = [
     descriptions: ["Linear equations, inequalities, and systems", "Nonlinear equations and equivalent expressions", "Ratios, statistics, and probability", "Area, circles, triangles, and trigonometry"] },
 ] as const;
 
+function readBankLocation(key:string) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? "null");
+    const section = sections.find(item => item.id === value?.section);
+    if (!section) return null;
+    const category = section.domains.find(item=>item===value.category) ?? null;
+    const skill = category && satSkills(section.id,category).find(s=>s.id===value.skill)?.id || "all";
+    return {section:section.id,category,skill,
+      difficulty:["easy","medium","hard"].includes(value.difficulty) ? value.difficulty as PracticeSetup["difficulty"] : "all" as const,
+      search:typeof value.search==="string"?value.search.slice(0,150):"",
+      index:Number.isSafeInteger(value.index)&&value.index>=0?value.index:0};
+  } catch { return null; }
+}
+
 type Props = {
+  accountId:string|null;
   data: Data;
   savedQuestionIds?: string[];
   onBookmark?: (review: ReviewItem) => void;
@@ -43,20 +58,23 @@ type Props = {
 };
 
 export function QuestionBankView({
+  accountId,
   data,
   savedQuestionIds = [],
   onBookmark,
   onFocusPractice,
   onNavigate,
 }: Props) {
-  const [sectionFilter, setSectionFilter] = useState<Section | null>(null);
-  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const storageKey = "sat-bank-v1:"+accountId;
+  const [saved] = useState(()=>accountId ? readBankLocation(storageKey) : null);
+  const [sectionFilter, setSectionFilter] = useState<Section | null>(saved?.section ?? null);
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(saved?.category ?? null);
   const section = sections.find((item) => item.id === sectionFilter);
-  const [difficultyFilter, setDifficultyFilter] = useState<PracticeSetup["difficulty"]>("all");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [difficultyFilter, setDifficultyFilter] = useState<PracticeSetup["difficulty"]>(saved?.difficulty ?? "all");
+  const [searchQuery, setSearchQuery] = useState(saved?.search ?? "");
   const search = useDeferredValue(searchQuery);
   const searchPending = search !== searchQuery;
-  const [skillFilter, setSkillFilter] = useState("all");
+  const [skillFilter, setSkillFilter] = useState<string>(saved?.skill ?? "all");
   const availableSkills = sectionFilter && categoryFilter ? satSkills(sectionFilter, categoryFilter) : [];
 
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
@@ -70,6 +88,19 @@ export function QuestionBankView({
   const locationHeading = useRef<HTMLHeadingElement>(null);
   const focusLocation = useRef(false);
   const filterKey = JSON.stringify([sectionFilter, categoryFilter, difficultyFilter, skillFilter, search]);
+  const position = useRef({key:filterKey,index:saved?.index ?? 0});
+  const remember = useCallback((index:number) => {
+    const key = JSON.stringify([sectionFilter,categoryFilter,difficultyFilter,skillFilter,searchQuery]);
+    position.current = {key,index};
+    if(accountId) try {
+      localStorage.setItem(storageKey,JSON.stringify({section:sectionFilter,category:categoryFilter,
+        difficulty:difficultyFilter,skill:skillFilter,search:searchQuery,index}));
+    } catch { /* Browser storage is optional. */ }
+  },[accountId,storageKey,sectionFilter,categoryFilter,difficultyFilter,skillFilter,searchQuery]);
+  useEffect(()=>{
+    const key = JSON.stringify([sectionFilter,categoryFilter,difficultyFilter,skillFilter,searchQuery]);
+    remember(position.current.key===key ? position.current.index : 0);
+  },[remember,sectionFilter,categoryFilter,difficultyFilter,skillFilter,searchQuery]);
   const currentResults = loadedKey === filterKey && !searchPending;
   const visibleQuestions = currentResults ? questions : [];
   const isLoading = Boolean(categoryFilter && (loading || !currentResults || searchPending));
@@ -89,10 +120,19 @@ export function QuestionBankView({
       difficulty: difficultyFilter, skill: skillFilter, q: search, offset: String(offset), count: "27",
     });
     try {
-      const result = await request<{ questions: PublicQuestion[]; total: number; nextOffset: number | null }>(
-        `/api/questions?${params}`, "GET", undefined, { timeoutMs: 12000 },
+      const page = () => request<{ questions: PublicQuestion[]; total: number; nextOffset: number | null }>(
+        `/api/questions?${params}`, "GET", undefined, { timeoutMs: 12000, accountId:accountId??undefined },
       );
+      const result = await page();
       if (requestId !== requestSequence.current) return false;
+      while (!offset && position.current.key===filterKey && result.nextOffset!==null &&
+             result.nextOffset<=Math.min(position.current.index,result.total-1)) {
+        params.set("offset",String(result.nextOffset));
+        const next = await page();
+        if (requestId !== requestSequence.current) return false;
+        result.questions.push(...next.questions);
+        result.nextOffset=next.nextOffset;
+      }
       setQuestions((current) => offset > 0 ? [...current, ...result.questions] : result.questions);
       setTotal(result.total);
       setNextOffset(result.nextOffset);
@@ -107,7 +147,7 @@ export function QuestionBankView({
     } finally {
       if (requestId === requestSequence.current) setLoading(false);
     }
-  }, [sectionFilter, categoryFilter, difficultyFilter, skillFilter, search, filterKey]);
+  }, [accountId, sectionFilter, categoryFilter, difficultyFilter, skillFilter, search, filterKey]);
 
   useEffect(() => {
     void loadQuestions();
@@ -271,6 +311,7 @@ export function QuestionBankView({
 
         {visibleQuestions.length>0&&<BankQuestionDrill
           key={filterKey}
+          initialIndex={position.current.key===filterKey ? position.current.index : 0} onPosition={remember}
           questions={visibleQuestions}
           total={total}
           hasMore={nextOffset!==null}

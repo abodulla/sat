@@ -6,7 +6,7 @@ import {
   listConsent,
   requestConsent,
   resendConsent,
-  setParentAssignmentSharing,
+  setParentSharing,
   decideConsent,
   forgetUnavailableConsent,
   forgetInactiveConsent,
@@ -54,17 +54,18 @@ export async function POST(req: NextRequest) {
           : await resendConsent(kind, account, input.targetId, ip),
       );
     }
-    if (input.action === "assignment-sharing") {
+    if (input.action === "assignment-sharing" || input.action === "sharing") {
       if (kind !== "parent")
         return fail(
-          "Assignment sharing is available only for student-parent connections.",
+          "Guardian sharing is available only for student-parent connections.",
           400,
         );
       return json(
-        await setParentAssignmentSharing(
+        await setParentSharing(
           account,
           input.requesterId,
-          input.shareAssignments,
+          input.action === "sharing" ? input.enabled : input.shareAssignments,
+          input.action === "sharing" ? input.scope ?? null : "assignments",
         ),
       );
     }
@@ -87,6 +88,7 @@ export async function POST(req: NextRequest) {
           action: input.action,
           requesterId: input.requesterId,
           targetId: input.targetId,
+          permissions:input.permissions,
           shareAssignments: input.shareAssignments,
         }),
       });

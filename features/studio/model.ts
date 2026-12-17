@@ -65,6 +65,8 @@ export type Page =
   | "methodology";
 export type SectionChoice = "rw" | "math" | "all";
 export type PracticeSetup = {
+  id?: string;
+  guesses?: string[];
   kind?: "diagnostic";
   section: SectionChoice;
   category: string;

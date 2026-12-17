@@ -11,7 +11,7 @@ import {
   parentProgressSummary,
   consentReminderAvailableAt,
   reserveConsentReminder,
-  updateAssignmentSharing,
+  updateAssignmentSharing, guardianPermissions, guardianScopes, validPermissions, privatePermissions, sharedProgress, type GuardianPermissions, type GuardianScope,
   type ConsentIndexEntry,
   type ConsentKind,
   type ConsentRecord,
@@ -142,7 +142,7 @@ async function sendConsentInvitation(
     : "A parent requested SAT progress access";
   const description = isCenter
     ? "A learning center requested permission to view aggregate classroom summaries."
-    : "A parent requested permission to view your SAT progress summary. Assignment details are shared only if you separately allow them.";
+    : "A parent requested a connection. You choose whether to share scores, activity, attendance and calendar data. Assignment details are shared only if you separately allow them.";
   await sendPlatformEmail(
     {
       to: target.email,
@@ -328,18 +328,19 @@ export async function resendConsent(
   }
 }
 
-/** Only the student may expand or reduce assignment sharing on an approved parent link. */
-export async function setParentAssignmentSharing(
+/** Only the student may change individual permissions on an approved parent link. */
+export async function setParentSharing(
   actor: Account,
   requesterId: unknown,
   share: unknown,
+  scope: unknown = "assignments",
 ) {
   if (actor.role !== "student")
     throw new ApplicationError(
-      "Only the student can change assignment sharing.",
+      "Only the student can change sharing.",
       403,
     );
-  if (!allowedId(requesterId) || typeof share !== "boolean")
+  if (!allowedId(requesterId) || typeof share !== "boolean" || !guardianScopes.includes(scope as GuardianScope))
     throw new ApplicationError(
       "Choose a valid parent and sharing preference.",
       400,
@@ -356,20 +357,16 @@ export async function setParentAssignmentSharing(
         "This connection has changed. Refresh and try again.",
         409,
       );
-    const next = updateAssignmentSharing(
-      prior,
-      share,
-      new Date().toISOString(),
-    );
+    const now = new Date().toISOString();
+    const next = scope === "assignments" ? updateAssignmentSharing(prior, share, now)
+      : {...prior, permissions: {...guardianPermissions(prior), [scope as GuardianScope]:share}, updatedAt:now};
     return {
       next: old.map((item) => (item.actorId === requesterId ? next : item)),
       result: null,
     };
   });
   return {
-    message: share
-      ? "Assignment summaries are now shared with this parent."
-      : "Assignment sharing is off. Your aggregate progress is still shared.",
+    message: "Sharing preference updated.",
   };
 }
 
@@ -436,6 +433,7 @@ export async function decideConsent(
     action: "approve" | "decline" | "revoke" | "withdraw";
     requesterId?: unknown;
     targetId?: unknown;
+    permissions?: unknown;
     shareAssignments?: unknown;
   },
 ) {
@@ -476,15 +474,19 @@ export async function decideConsent(
         409,
       );
     }
-    if (kind === "parent" && input.action === "approve")
-      next.shareAssignments = input.shareAssignments === true;
+    if (kind === "parent" && input.action === "approve") {
+      if (input.permissions !== undefined && !validPermissions(input.permissions))
+        throw new ApplicationError("Review your sharing preferences.", 400);
+      next.permissions = input.permissions ?? {...privatePermissions, assignments:input.shareAssignments === true};
+      next.shareAssignments = next.permissions.assignments;
+    }
     return {
       next: old.map((item) => (item.actorId === requesterId ? next : item)),
       result: next.status,
     };
   });
 }
-export type ParentSummary = ReturnType<typeof parentProgressSummary>;
+export type ParentSummary = ReturnType<typeof sharedProgress>;
 export type { CenterRoomSummary } from "../domain/consent-summaries";
 export type ConsentView = {
   id: string;
@@ -495,6 +497,8 @@ export type ConsentView = {
   updatedAt?: string;
   resendAvailableAt?: string | null;
   shareAssignments?: boolean;
+  permissions?: GuardianPermissions;
+  attendance?: {roomName:string;date:string;status:string}[];
   progress?: ParentSummary;
   classrooms?: CenterRoomSummary[];
   assignments?: ParentAssignmentSummary[];
@@ -534,9 +538,7 @@ async function visibleCenterRooms(
   return details.flatMap((item) => (item ? [item] : []));
 }
 
-async function visibleParentAssignments(
-  student: Account,
-): Promise<ParentAssignmentSummary[]> {
+async function visibleParentRooms(student: Account) {
   const rooms = (await userClassrooms(student)).filter(
     (item) => item.role === "student",
   );
@@ -558,10 +560,7 @@ async function visibleParentAssignments(
       }
     }),
   );
-  return parentAssignmentSummaries(
-    details.flatMap((room) => (room ? [room] : [])),
-    student.id,
-  );
+  return details.flatMap((room) => room?.members.some(m=>m.id===student.id) ? [room] : []);
 }
 
 export async function listConsent(kind: ConsentKind, user: Account) {
@@ -580,8 +579,8 @@ export async function listConsent(kind: ConsentKind, user: Account) {
           updatedAt: item.updatedAt,
           ...(kind === "parent"
             ? {
-                shareAssignments:
-                  item.status === "approved" && item.shareAssignments === true,
+                permissions: guardianPermissions(item),
+                shareAssignments: guardianPermissions(item).assignments,
               }
             : {}),
         } satisfies ConsentView;
@@ -627,23 +626,26 @@ export async function listConsent(kind: ConsentKind, user: Account) {
       };
       if (current.status !== "approved") return base satisfies ConsentView;
       if (kind === "parent") {
-        const [data, assignments] = await Promise.all([
-          getWorkspace(target.id),
-          current.shareAssignments === true
-            ? visibleParentAssignments(target)
-            : Promise.resolve(undefined),
+        const allowed = guardianPermissions(current);
+        const [data, rooms] = await Promise.all([
+          allowed.activity || allowed.calendar || allowed.scores ? getWorkspace(target.id) : undefined,
+          allowed.assignments || allowed.attendance ? visibleParentRooms(target) : [],
         ]);
         // A different browser might have revoked the consent during the read.
         const fresh = await approvedRecord(kind, target.id, user.id);
-        if (!fresh) return null;
-        const shareAssignments =
-          current.shareAssignments === true && fresh.shareAssignments === true;
+        if (!fresh || fresh.requestedAt !== current.requestedAt) return null;
+        const permissions = {...guardianPermissions(fresh)};
+        for (const scope of guardianScopes) permissions[scope] &&= allowed[scope];
+        const assignments = permissions.assignments ? parentAssignmentSummaries(rooms,target.id)
+          .map(item=>permissions.scores ? item : {...item, correct:null,total:null,accuracy:null}) : undefined;
+        const attendance = permissions.attendance ? rooms.flatMap(room=>
+          (room.attendance??[]).filter(mark=>mark.studentId===target.id)
+            .map(({date,status})=>({roomName:room.name,date,status}))) : undefined;
         return {
           ...base,
           name: target.name,
-          progress: parentProgressSummary(data),
-          shareAssignments,
-          ...(shareAssignments ? { assignments } : {}),
+          progress: data ? sharedProgress(parentProgressSummary(data),permissions) : {},
+          permissions, shareAssignments:permissions.assignments, assignments, attendance,
         } satisfies ConsentView;
       }
       const classrooms = await visibleCenterRooms(target, user.id);

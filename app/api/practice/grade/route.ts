@@ -1,8 +1,19 @@
-import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
+import {
+  entitlementFailure,
+  requireFeature,
+} from "@/lib/server/entitlements/http";
+import { kvGet, kvSetNX, kvCompareAndSet } from "@/lib/server/storage";
+import { hashToken } from "@/lib/server/auth/credentials";
 import { NextRequest } from "next/server";
 import { questions } from "@/lib/questions";
 import { gradePractice } from "@/lib/scoring";
-import { accountContextConflict, fail, json, sameOrigin, body } from "@/lib/http";
+import {
+  accountContextConflict,
+  fail,
+  json,
+  sameOrigin,
+  body,
+} from "@/lib/http";
 import { loggedInAccount } from "@/lib/cloud";
 import { recordPlatformActivity } from "@/lib/server/platform-activity";
 export async function POST(req: NextRequest) {
@@ -17,15 +28,54 @@ export async function POST(req: NextRequest) {
       questions,
       input.answers as Parameters<typeof gradePractice>[1],
     );
-    await requireFeature(user, "practice.sets", true);
+    if (input.sessionId !== undefined) {
+      if (
+        typeof input.sessionId !== "string" ||
+        !/^[a-f0-9-]{36}$/i.test(input.sessionId)
+      )
+        return fail("Invalid session.", 400);
+      const key = "practice-grade:" + user.id + ":" + input.sessionId;
+      const fingerprint = hashToken(JSON.stringify(result.review));
+      const pending = { fingerprint, ready: false };
+      if (!(await kvSetNX(key, pending, 90))) {
+        const prior = await kvGet<typeof pending>(key);
+        if (!prior?.ready || prior.fingerprint !== fingerprint)
+          return fail(
+            "This session is being graded or already has different answers. Reload before resubmitting.",
+            409,
+          );
+        await requireFeature(user, "practice.sets");
+        return json(result);
+      }
+      try {
+        await requireFeature(user, "practice.sets", true);
+      } catch (error) {
+        await kvCompareAndSet(key, pending, pending, 1);
+        throw error;
+      }
+      if (
+        !(await kvCompareAndSet(
+          key,
+          pending,
+          { fingerprint, ready: true },
+          30 * 86400,
+        ))
+      )
+        return fail("Grading could not be confirmed. Retry shortly.", 503);
+    } else await requireFeature(user, "practice.sets", true);
     try {
       await recordPlatformActivity("practice-grade");
     } catch {
       // Optional telemetry must never make a valid practice result unavailable.
-      console.warn("Platform activity counter unavailable for practice grading.");
+      console.warn(
+        "Platform activity counter unavailable for practice grading.",
+      );
     }
     return json(result);
   } catch (e) {
-    return entitlementFailure(e) ?? fail(e instanceof Error ? e.message : "Invalid submission.");
+    return (
+      entitlementFailure(e) ??
+      fail(e instanceof Error ? e.message : "Invalid submission.")
+    );
   }
 }

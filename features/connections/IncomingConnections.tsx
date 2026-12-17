@@ -7,7 +7,7 @@ import {
   UserRoundX,
 } from "lucide-react";
 import { useConsentLinks } from "./useConsentLinks";
-import type { ConsentKind } from "@/lib/domain/consent-links";
+import { type ConsentKind, guardianScopes, privatePermissions, type GuardianPermissions } from "@/lib/domain/consent-links";
 import { InstructorClassroomProposals } from "@/features/center/InstructorClassroomProposals";
 
 export function IncomingConnections({
@@ -25,17 +25,15 @@ export function IncomingConnections({
     accountId,
   );
   const parent = kind === "parent";
-  const [assignmentChoices, setAssignmentChoices] = useState<
-    Record<string, boolean>
-  >({});
-  const decide = (action: "approve" | "decline" | "revoke", id: string) => {
-    const sharing =
-      parent && action === "approve" && assignmentChoices[id] === true;
-    const detail =
-      action === "approve" && parent
-        ? sharing
-          ? " This parent will see aggregate progress and classroom assignment titles, due dates, submission status and numeric results."
-          : " This parent will see aggregate progress only. Assignment summaries remain private."
+  const [choices,setChoices] = useState<Record<string,GuardianPermissions>>({});
+  // A new request from the same guardian starts with every category private.
+  const choiceKey = (item: { id: string; requestedAt: string }) =>
+    JSON.stringify([accountId, item.id, item.requestedAt]);
+  const decide = (action: "approve" | "decline" | "revoke", item: { id: string; requestedAt: string }) => {
+    const { id } = item;
+    const selected = choices[choiceKey(item)] ?? privatePermissions;
+    const detail = action === "approve" && parent
+      ? " Shared categories: " + (guardianScopes.filter(scope=>selected[scope]).join(", ") || "none") + "."
         : action === "revoke" && !parent
           ? " This stops classroom summary sharing and all center management for classrooms assigned to you. Student enrollment and teaching records are preserved."
           : "";
@@ -52,21 +50,7 @@ export function IncomingConnections({
       return;
     void mutate(action, {
       requesterId: id,
-      ...(parent && action === "approve" ? { shareAssignments: sharing } : {}),
-    });
-  };
-  const changeSharing = (id: string, share: boolean) => {
-    if (
-      !window.confirm(
-        share
-          ? "Share classroom assignment titles, due dates, submission status and numeric results with this parent? Your answers and teacher notes remain private."
-          : "Stop sharing assignment summaries with this parent? Aggregate progress sharing will remain active.",
-      )
-    )
-      return;
-    void mutate("assignment-sharing", {
-      requesterId: id,
-      shareAssignments: share,
+      ...(parent && action === "approve" ? { permissions: selected } : {}),
     });
   };
   return (
@@ -79,7 +63,7 @@ export function IncomingConnections({
           <h2>{parent ? "Parent Connections" : "Center Invitations"}</h2>
           <p>
             {parent
-              ? "Choose which parents can view your aggregate study progress. Assignment summaries need your separate permission. You can stop sharing at any time."
+              ? "Choose what each parent may see. You can stop sharing at any time."
               : "An approved connection shares class-level activity, attendance counts and session dates. Management of a new center classroom needs your separate approval below."}
           </p>
         </div>
@@ -139,30 +123,25 @@ export function IncomingConnections({
                   {item.status}
                 </span>
               </div>
-              {parent && item.status === "pending" && (
-                <label className="checkline">
-                  <input
-                    type="checkbox"
-                    checked={assignmentChoices[item.id] === true}
-                    disabled={busy || loading}
-                    onChange={(event) =>
-                      setAssignmentChoices((previous) => ({
-                        ...previous,
-                        [item.id]: event.target.checked,
-                      }))
-                    }
-                  />
-                  Also share classroom assignment titles, due dates, submission
-                  status and numeric results. Answers and teacher notes stay
-                  private.
-                </label>
-              )}
-              {parent && item.status === "approved" && (
-                <p className="muted">
-                  {item.shareAssignments
-                    ? "Sharing aggregate progress and assignment summaries."
-                    : "Sharing aggregate progress only. Assignment summaries are private."}
-                </p>
+              {parent && (item.status === "pending" || item.status === "approved") && (
+                <fieldset>
+                  <legend>Share with this guardian</legend>
+                  {guardianScopes.map(scope => <label className="checkline" key={scope}>
+                    <input type="checkbox" disabled={busy || loading}
+                      checked={(item.status === "approved" ? item.permissions : choices[choiceKey(item)])?.[scope] === true}
+                      onChange={event=>{
+                        const enabled = event.target.checked;
+                        if(item.status === "approved")
+                          void mutate("sharing",{requesterId:item.id,scope,enabled});
+                        else {
+                          const key = choiceKey(item);
+                          setChoices(old => ({...old, [key]: {...(old[key] ?? privatePermissions), [scope]: enabled}}));
+                        }
+                      }}/>
+                    {{scores:"Scores and accuracy",activity:"Practice and task activity",assignments:"Assignment titles, deadlines and status",attendance:"Class attendance",calendar:"Study calendar"}[scope]}
+                  </label>)}
+                  <small>Assignment results require both assignments and scores.</small>
+                </fieldset>
               )}
               <div className="consent-link-actions">
                 {item.status === "pending" && (
@@ -171,7 +150,7 @@ export function IncomingConnections({
                       type="button"
                       className="btn primary small"
                       disabled={busy}
-                      onClick={() => decide("approve", item.id)}
+                      onClick={() => decide("approve", item)}
                     >
                       <UserRoundCheck size={15} /> Approve
                     </button>
@@ -179,7 +158,7 @@ export function IncomingConnections({
                       type="button"
                       className="btn secondary small"
                       disabled={busy}
-                      onClick={() => decide("decline", item.id)}
+                      onClick={() => decide("decline", item)}
                     >
                       <UserRoundX size={15} /> Decline
                     </button>
@@ -190,23 +169,9 @@ export function IncomingConnections({
                     type="button"
                     className="btn secondary small"
                     disabled={busy}
-                    onClick={() => decide("revoke", item.id)}
+                    onClick={() => decide("revoke", item)}
                   >
                     Revoke access
-                  </button>
-                )}
-                {parent && item.status === "approved" && (
-                  <button
-                    type="button"
-                    className="btn secondary small"
-                    disabled={busy || loading}
-                    onClick={() =>
-                      changeSharing(item.id, !item.shareAssignments)
-                    }
-                  >
-                    {item.shareAssignments
-                      ? "Stop sharing assignments"
-                      : "Share assignment summaries"}
                   </button>
                 )}
                 {item.status !== "approved" && item.status !== "pending" && (

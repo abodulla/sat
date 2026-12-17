@@ -68,6 +68,8 @@ export function ParentWorkspace({
   const child =
     connected.find((item) => item.id === selectedId) ?? connected[0] ?? null;
   const progress = child?.progress;
+  const scores = progress?.recordedTests !== undefined;
+  const activity = progress?.practiceSessions !== undefined;
   async function exportProgress(studentId: string) {
     if (exporting) return;
     setExporting(true);
@@ -199,6 +201,11 @@ export function ParentWorkspace({
                 </button>
               </section>
             )}
+            {child?.attendance && (screen === "overview" || screen === "progress") && <section className="card family-insight"><h3>Attendance</h3>
+              {child.attendance.length===0 ? "No attendance recorded." : child.attendance.map((mark,i)=><p key={i}>{mark.date} · {mark.roomName} · {mark.status}</p>)}
+            </section>}
+            {child && !scores && !activity && (screen === "overview" || screen === "progress") && <p>Scores and activity are private.</p>}
+            {child && !progress?.calendar && screen === "calendar" && <p>Calendar sharing is off.</p>}
             {progress && screen === "overview" && (
               <>
                 <div className="role-operation-section-head">
@@ -213,7 +220,7 @@ export function ParentWorkspace({
                   </div>
                 </div>
                 <div className="family-stat-grid">
-                  <div className="card">
+                  {scores && <div className="card">
                     <small>Latest recorded test</small>
                     <strong>{progress.latestScore?.score ?? "—"}</strong>
                     <span>
@@ -221,26 +228,26 @@ export function ParentWorkspace({
                         ? "Recorded " + progress.latestScore.date
                         : "No test recorded"}
                     </span>
-                  </div>
-                  <div className="card">
+                  </div>}
+                  {activity && <div className="card">
                     <small>Questions practiced</small>
                     <strong>{progress.questionsAttempted}</strong>
                     <span>{progress.practiceSessions} sessions</span>
-                  </div>
-                  <div className="card">
+                  </div>}
+                  {activity && <div className="card">
                     <small>Open study tasks</small>
                     <strong>{progress.tasksOpen}</strong>
                     <span>{progress.tasksCompleted} completed</span>
-                  </div>
-                  <div className="card">
+                  </div>}
+                  {activity && <div className="card">
                     <small>Completed SAT exams</small>
                     <strong>{progress.completedExams}</strong>
                     <span>
-                      {progress.examAccuracy === null
+                      {progress.examAccuracy == null
                         ? "No completed exam yet"
                         : progress.examAccuracy + "% overall answer accuracy"}
                     </span>
-                  </div>
+                  </div>}
                 </div>
                 <div className="family-shortcuts">
                   <button
@@ -264,20 +271,20 @@ export function ParentWorkspace({
                 </div>
               </>
             )}
-            {child && progress && screen === "progress" && (
+            {child && progress && (scores || activity) && screen === "progress" && (
               <>
                 <button type="button" className="btn secondary small" disabled={exporting} onClick={() => void exportProgress(child.id)}>
                   <Download size={16} /> {exporting ? "Preparing report…" : "Export progress report"}
                 </button>
                 <div className="family-stat-grid">
-                  <div className="card">
+                  {scores && <div className="card">
                     <small>Latest recorded result</small>
                     <strong>{progress.latestScore?.score ?? "—"}</strong>
                     <span>
                       {progress.latestScore?.date ?? "No test scores yet"}
                     </span>
-                  </div>
-                  <div className="card">
+                  </div>}
+                  {scores && <div className="card">
                     <small>Observed practice accuracy</small>
                     <strong>
                       {progress.practiceAccuracy === null
@@ -285,28 +292,27 @@ export function ParentWorkspace({
                         : progress.practiceAccuracy + "%"}
                     </strong>
                     <span>
-                      {progress.questionsAttempted} answered questions
+                      {activity && <>{progress.questionsAttempted} answered questions</>}
                     </span>
-                  </div>
-                  <div className="card">
+                  </div>}
+                  {activity && <div className="card">
                     <small>Total practice time</small>
                     <strong>{progress.minutesPracticed} min</strong>
                     <span>
                       {progress.practiceSessions} completed practice sessions
                     </span>
-                  </div>
-                  <div className="card">
+                  </div>}
+                  {scores && <div className="card">
                     <small>Goal score</small>
                     <strong>{progress.target}</strong>
                     <span>Set by the learner</span>
-                  </div>
+                  </div>}
                 </div>
-                <section className="card family-insight">
+                {scores && <section className="card family-insight">
                   <h3>Completed examination practice</h3>
                   {progress.latestExam ? (
                     <p>
-                      {progress.completedExams} completed exams ·{" "}
-                      {progress.examQuestionsAttempted} graded questions ·{" "}
+                      {activity && <>{progress.completedExams} completed exams · {progress.examQuestionsAttempted} graded questions · </>}
                       {progress.examAccuracy}% overall accuracy. Latest result:{" "}
                       {progress.latestExam.correct} /{" "}
                       {progress.latestExam.total} correct on{" "}
@@ -323,8 +329,8 @@ export function ParentWorkspace({
                     separate from recorded SAT scores and do not expose
                     examination questions.
                   </p>
-                </section>
-                <section className="card family-insight">
+                </section>}
+                {scores && <section className="card family-insight">
                   <h3>
                     <GraduationCap size={19} /> What to focus on next
                   </h3>
@@ -349,15 +355,14 @@ export function ParentWorkspace({
                     This is a learning summary, not an official SAT score
                     forecast or a comparison with other students.
                   </p>
-                </section>
-                <section className="card family-insight">
+                </section>}
+                {activity && <section className="card family-insight">
                   <h3>
                     <CheckCircle2 size={19} /> Study consistency
                   </h3>
                   <p>
                     {progress.tasksCompleted} completed tasks ·{" "}
-                    {progress.tasksOpen} open tasks. Test results recorded:{" "}
-                    {progress.recordedTests}.
+                    {progress.tasksOpen} open tasks.
                   </p>
                   <button
                     className="btn secondary"
@@ -365,10 +370,10 @@ export function ParentWorkspace({
                   >
                     Review calendar <ArrowRight size={15} />
                   </button>
-                </section>
+                </section>}
               </>
             )}
-            {progress && screen === "calendar" && (
+            {progress?.calendar && screen === "calendar" && (
               <>
                 <section className="card family-insight">
                   <h3>
@@ -515,7 +520,7 @@ export function ParentWorkspace({
             <div>
               <h3>Connection requests</h3>
               <p>
-                Students approve progress sharing. They decide separately whether to share classroom assignments.
+                Students choose whether to share scores, activity, assignments, attendance and calendar details.
               </p>
             </div>
           </div>
@@ -581,8 +586,8 @@ export function ParentWorkspace({
                 {item.status === "approved" && (
                   <p className="muted">
                     {item.shareAssignments
-                      ? "Progress and assignment summaries shared by the learner."
-                      : "Progress shared. Assignment summaries need the learner's separate permission."}
+                      ? "Assignment summaries shared by the learner."
+                      : "Assignment sharing is off."}
                   </p>
                 )}
                 {item.id &&

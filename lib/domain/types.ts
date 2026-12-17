@@ -43,6 +43,7 @@ export interface TestRecord {
   notes: string;
 }
 export interface ReviewItem {
+  guessed?: boolean;
   id: string;
   section: Section;
   category: string;
@@ -115,4 +116,5 @@ export interface Data {
   conceptProgress?: ConceptProgress[];
   mockExams?: MockExamResult[];
   activeExam?: ActiveMockExam;
+  activePractice?: import("./practice-draft.ts").PracticeDraft;
 }

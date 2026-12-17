@@ -2,7 +2,7 @@ import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/ht
 import { NextRequest } from "next/server";
 import { requestAddress } from "@/lib/server/request-address";
 import { loggedInAccount } from "@/lib/cloud";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict,body, fail, json, sameOrigin } from "@/lib/http";
 import { startMockExam, isMockExamStartLimited } from "@/lib/server/mock-exams";
 import { findPublishedSatForm } from "@/lib/server/published-sat-forms";
 import { isSatFormModuleIndex } from "@/lib/domain/published-sat-forms";
@@ -13,6 +13,8 @@ export async function POST(req: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to start SAT exams.", 401);
+    const conflict=accountContextConflict(req,user.id);
+    if(conflict)return conflict;
     if (user.role !== "student") return fail("Student access required.", 403);
     const input = await body(req);
     if (input.action !== "start") return fail("Unknown exam action.");

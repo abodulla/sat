@@ -1,6 +1,7 @@
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
-import { listQuestions, selectDiagnosticQuestions, selectQuestions } from "@/lib/questions";
+import {getWorkspaceVersioned,getWorkspace} from "@/lib/server/workspaces";
+import { activeQuestions,publicQuestion,listQuestions, selectDiagnosticQuestions, selectQuestions } from "@/lib/questions";
 import { RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
 import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
 import { satSkills } from "@/lib/domain/sat-skills";
@@ -14,13 +15,31 @@ export async function GET(req: NextRequest) {
     const stale = accountContextConflict(req, account.id);
     if (stale) return stale;
     await requireFeature(account, view === "bank" ? "questions.bank" : "practice.sets");
+    if(view==="resume" || req.nextUrl.searchParams.get("freshOnly")==="1") {
+      if(view==="resume") {
+        const {data}=await getWorkspaceVersioned(account.id);
+        const draft=data.activePractice;
+        if(!draft || draft.id!==req.nextUrl.searchParams.get("id")) return fail("Reload your saved practice before resuming.",409);
+        const questions=draft.questionIds.flatMap(id=>{
+          const q=activeQuestions.find(item=>item.id===id);
+          return q?[publicQuestion(q)]:[];
+        });
+        if(questions.length!==draft.questionIds.length) return fail("Some saved practice questions are no longer available.",409);
+        return json({questions});
+      }
+      const data=await getWorkspace(account.id);
+      return readQuestions(req,view,[
+        ...data.practices.flatMap(p=>[...(p.questionIds??[]),...(p.review??[]).map(q=>q.id)]),
+        ...(data.mockExams??[]).flatMap(exam=>exam.modules.flatMap(m=>m.review.map(q=>q.id))),
+      ]);
+    }
     return readQuestions(req, view);
   } catch (error) {
     return entitlementFailure(error) ?? fail("Questions are temporarily unavailable.", 503);
   }
 }
 
-function readQuestions(req: NextRequest, view: string | null) {
+function readQuestions(req: NextRequest, view: string | null, seen:string[]=[]) {
   const section = req.nextUrl.searchParams.get("section") || "rw";
   const category = req.nextUrl.searchParams.get("category") || "all";
   const count = Number(req.nextUrl.searchParams.get("count") || 8);
@@ -30,7 +49,7 @@ function readQuestions(req: NextRequest, view: string | null) {
   const freshOnly = req.nextUrl.searchParams.get("freshOnly") || "0";
   if (excluded.length > 6000 || (excluded && excluded.split(",").length > 300))
     return fail("Too many excluded questions.");
-  const excludedIds = new Set(excluded.split(",").filter(Boolean));
+  const excludedIds = new Set([...seen,...excluded.split(",").filter(Boolean)]);
   if (view === "diagnostic") {
     const questions = selectDiagnosticQuestions(excludedIds);
     if (questions.length !== DIAGNOSTIC_QUESTION_COUNT)

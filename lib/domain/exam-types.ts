@@ -76,6 +76,7 @@ export interface MockExamView {
     section: Section;
     deadline: string;
     durationSeconds: number;
+    guessedIds?: string[];
     questions: ExamPublicQuestion[];
     answers: Record<string, number | string>;
   } | null;

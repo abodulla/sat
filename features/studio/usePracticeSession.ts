@@ -17,6 +17,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
   const [elapsed, setElapsed] = useState(0);
   const [practiceBusy, setPracticeBusy] = useState(false);
   const [review, setReview] = useState<PracticeRecord | null>(null);
+  const submitting = useRef(false);
   const account = useRef(studentId);
   const viewRevision = useRef(0);
   const accountGeneration = useRef(0);
@@ -40,8 +41,15 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
     const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
   }, [practice.questions, practice.start]);
+  useEffect(() => {
+    if (!studentId || !practice.id || !practice.questions) return;
+    const {questions, count, ...preferences} = practice;
+    const activePractice = {...preferences,id:practice.id,guesses:practice.guesses??[],questionIds:questions.map(q=>q.id)};
+    changeData(d=>d.practices.some(p=>p.id===activePractice.id) ? d : {...d,activePractice});
+  }, [practice,studentId]);
   const loadPractice = async (setup: PracticeSetup) => {
     if (!studentId || practiceBusy) return;
+    if (data?.activePractice && !confirm("Replace your unfinished practice session?")) return;
     const revision = viewRevision.current;
     const generation = accountGeneration.current;
     const isCurrentAccount = () =>
@@ -60,16 +68,18 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
       const recentlySeen = data ? recentPracticeExclusions(data, setup.category) : [];
       if (recentlySeen.length) query.set("exclude",recentlySeen.join(","));
       const result = await req<{ questions: PublicQuestion[] }>(
-        `/api/questions?${query}`,
+        `/api/questions?${query}`, "GET", undefined, {accountId:studentId,timeoutMs:15000},
       );
       if (!isCurrentAccount() || revision !== viewRevision.current) return;
-      if (!result.questions.length || (setup.freshOnly && result.questions.length < setup.count))
+      if (!result.questions.length)
         throw new Error(setup.freshOnly
           ? "Not enough fresh questions remain for this skill. Choose another skill or regular practice."
           : "No questions found for those filters.");
+      if (setup.freshOnly && result.questions.length < setup.count)
+        showToast("Only "+result.questions.length+" fresh questions remain for this selection.");
       setReview(null);
       setPractice({
-        ...setup,
+        ...setup, id:crypto.randomUUID(),guesses:[],
         questions: result.questions,
         answers: {},
         index: 0,
@@ -83,12 +93,32 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
       if (isCurrentAccount()) setPracticeBusy(false);
     }
   };
+  const resumePractice = async () => {
+    const draft = data?.activePractice;
+    if (!studentId || !draft || practiceBusy) return;
+    const revision = viewRevision.current;
+    const generation = accountGeneration.current;
+    setPracticeBusy(true);
+    try {
+      const {questions} = await req<{questions:PublicQuestion[]}>("/api/questions?view=resume&id="+draft.id,
+        "GET",undefined,{accountId:studentId,timeoutMs:15000});
+      if (generation!==accountGeneration.current || revision!==viewRevision.current || account.current!==studentId) return;
+      if(questions.length!==draft.questionIds.length || questions.some((q,i)=>q.id!==draft.questionIds[i]))
+        throw Error("Practice has changed. Reload before resuming.");
+      setReview(null);
+      setPractice({...draft,questions,count:questions.length});
+    } catch(error) {
+      if (generation===accountGeneration.current) showToast((error as Error).message,true);
+    } finally {
+      if (generation===accountGeneration.current) setPracticeBusy(false);
+    }
+  };
   const beginPractice = () => loadPractice(practice);
   const beginDiagnostic = () => loadPractice({
     ...startSetup(), kind: "diagnostic", section: "all", count: DIAGNOSTIC_QUESTION_COUNT,
   });
   const finishPractice = async () => {
-    if (!studentId || !practice.questions || practiceBusy) return;
+    if (!studentId || !practice.questions || !practice.id || practiceBusy || submitting.current) return;
     const revision = viewRevision.current;
     const generation = accountGeneration.current;
     const isCurrentAccount = () =>
@@ -106,6 +136,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
       !confirm(`${unanswered} questions are unanswered. Submit anyway?`)
     )
       return;
+    submitting.current = true;
     const submittedAt = Date.now();
     setPracticeBusy(true);
     try {
@@ -115,11 +146,13 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
         review: ReviewItem[];
         categoryStats: Record<string, { correct: number; total: number }>;
       }>("/api/practice/grade", "POST", {
+        sessionId:practice.id,
         answers: practice.questions.map((q) => ({
           id: q.id,
           answer: practice.answers[q.id] ?? -1,
+          guessed: practice.guesses?.includes(q.id) ?? false,
         })),
-      });
+      }, {accountId:studentId,timeoutMs:20000});
       if (!isCurrentAccount()) return;
       const categories = [
         ...new Set(practice.questions.map((q) => q.category)),
@@ -127,7 +160,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
       const sections = [...new Set(practice.questions.map((q) => q.section))];
       const session: PracticeRecord = {
         ...(practice.kind ? { kind: practice.kind } : {}),
-        id: crypto.randomUUID(),
+        id: practice.id,
         date: new Date(submittedAt).toISOString(),
         section: sections.length === 1 ? sections[0] : "all",
         category: categories.length === 1 ? categories[0] : "Mixed",
@@ -139,7 +172,10 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
         questionIds: practice.questions.map((q) => q.id),
         review: response.review,
       };
-      changeData((d) => ({ ...d, practices: [session, ...d.practices] }));
+      changeData((d) => d.practices.some(p=>p.id===session.id) ? d : ({
+        ...d, activePractice:d.activePractice?.id===session.id ? undefined : d.activePractice,
+        practices: [session, ...d.practices],
+      }));
       if (revision === viewRevision.current) {
         setReview(session);
         setPractice(startSetup());
@@ -150,10 +186,12 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
     } catch (e) {
       if (isCurrentAccount()) showToast((e as Error).message, true);
     } finally {
+      submitting.current = false;
       if (isCurrentAccount()) setPracticeBusy(false);
     }
   };
   return {
+    resumePractice,
     practice,
     setPractice,
     elapsed,

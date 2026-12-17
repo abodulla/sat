@@ -10,8 +10,8 @@ export function recoveryKey(accountId: string): string {
   return PREFIX + accountId;
 }
 
-export function recoveryPayload(data: Data, updatedAt = new Date().toISOString()): string {
-  return JSON.stringify({updatedAt, data});
+export function recoveryPayload(data: Data, updatedAt = new Date().toISOString(), revision?:string|null): string {
+  return JSON.stringify({updatedAt, data, revision});
 }
 
 export function readRecoveryPayload(

@@ -48,6 +48,7 @@ export interface ClassQuestion {
   explanation: string;
 }
 export interface ClassAssignment {
+  extensions?: Record<string, string>;
   followUpOf?: string;
   withholdSolutions?: boolean;
   releaseAt?: string;
@@ -117,7 +118,7 @@ export type StudentClassroom = Omit<
 };
 
 export function sanitizeAssignment(a: ClassAssignment): PublicAssignment {
-  const { customQuestions, ...safe } = a;
+  const { customQuestions, extensions: _extensions, ...safe } = a;
   return {
     ...safe,
     questions: customQuestions.map(

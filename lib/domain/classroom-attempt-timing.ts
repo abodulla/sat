@@ -38,3 +38,16 @@ export function classroomSubmitRetryDelay(attempt:number): number {
   const n=Number.isFinite(attempt)?Math.max(1,Math.floor(attempt)):1;
   return Math.min(30_000,3_000*2**Math.min(n-1,4));
 }
+
+/** A later class deadline supersedes shorter individual extensions.
+ * Resolve this before projecting a deadline to a learner or guardian.
+ * The timed attempt itself is never restarted or lengthened. */
+export function learnerDeadline(
+  assignment: { dueAt: string | null; extensions?: Record<string, string> },
+  learnerId: string,
+): string | null {
+  const extension = assignment.extensions?.[learnerId];
+  return assignment.dueAt && extension && Date.parse(extension) > Date.parse(assignment.dueAt)
+    ? extension
+    : assignment.dueAt;
+}

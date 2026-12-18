@@ -1,3 +1,4 @@
+import { learnerDeadline } from "@/lib/domain/classroom-attempt-timing";
 import {loggedInAccount} from "@/lib/cloud";
 import {getRoomForUser,userClassrooms} from "@/lib/classrooms";
 import {buildStudentClassroomTodos,type StudentTodoRoom} from "@/lib/domain/classroom-todos";
@@ -21,7 +22,7 @@ export async function GET(){
         if(role!=="student")return null;
         return {id:room.id,name:room.name,teacherName:room.teacherName,
           assignments:room.assignments.map(a=>({
-            id:a.id,title:a.title,kind:a.kind,dueAt:a.dueAt,
+            id:a.id,title:a.title,kind:a.kind,dueAt:learnerDeadline(a,user.id),
             count:a.questionIds.length+a.customQuestions.length,
           })),
           submissions:room.submissions.filter(item=>item.studentId===user.id)

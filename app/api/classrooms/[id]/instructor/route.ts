@@ -1,8 +1,10 @@
+import { learnerDeadline } from "@/lib/domain/classroom-attempt-timing";
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import {
   getRoomForUser,
   assignmentBank,
+  publishClassroomFollowUp,
   editClassroom,
 } from "@/lib/classrooms";
 import { loggedInAccount, kvGet, kvSetNX } from "@/lib/cloud";
@@ -54,7 +56,17 @@ export async function POST(
           delete activity.withholdSolutions;
           delete activity.releaseAt;
         } else {
-          if (!activity.dueAt || input.expectedDue !== activity.dueAt)
+          const learnerId = input.learnerId;
+          if (
+            learnerId !== undefined &&
+            (typeof learnerId !== "string" ||
+              !current.members.some((member) => member.id === learnerId))
+          )
+            throw new ApplicationError("Choose an enrolled student.", 400);
+          const dueAt = learnerId
+            ? learnerDeadline(activity, learnerId)
+            : activity.dueAt;
+          if (!dueAt || input.expectedDue !== dueAt)
             throw new ApplicationError("Deadline changed. Refresh first.", 409);
           const next =
             typeof input.deadline === "string"
@@ -62,14 +74,34 @@ export async function POST(
               : NaN;
           if (
             !Number.isFinite(next) ||
-            next <= Math.max(Date.now(), Date.parse(activity.dueAt))
+            next <= Math.max(Date.now(), Date.parse(dueAt))
           )
             throw new ApplicationError("Choose a later deadline.");
           if (activity.releaseAt && Date.parse(activity.releaseAt) < next)
             throw new ApplicationError(
               "The deadline cannot pass scheduled solution release.",
             );
-          activity.dueAt = new Date(next).toISOString();
+          const deadline = new Date(next).toISOString();
+          if (learnerId) {
+            if (
+              current.submissions.some(
+                (s) =>
+                  s.assignmentId === activity.id && s.studentId === learnerId,
+              )
+            )
+              throw new ApplicationError(
+                "This learner has already submitted.",
+                409,
+              );
+            activity.extensions = {
+              ...activity.extensions,
+              [learnerId]: deadline,
+            };
+          } else {
+            activity.dueAt = deadline;
+            for (const [id, date] of Object.entries(activity.extensions ?? {}))
+              if (Date.parse(date) <= next) delete activity.extensions![id];
+          }
         }
         return { changed: true, result: true };
       });
@@ -87,53 +119,55 @@ export async function POST(
       );
       if (!skills.size)
         return fail("Choose an activity with mapped SAT skills.");
-      const result = await editClassroom(id, (current) => {
-        requireClassroomOwner(current, user);
-        if (!current.assignments.some((a) => a.id === source.id))
-          throw new ApplicationError("Activity changed.", 409);
-        const existing = current.assignments.find(
-          (a) => a.followUpOf === source.id,
-        );
-        if (existing) return { changed: false, result: existing.id };
-        if (current.assignments.length >= 150)
-          throw new ApplicationError("Classroom activity limit reached.");
-        const used = new Set(current.assignments.flatMap((a) => a.questionIds));
-        const candidates = activeQuestions.filter(
-          (q) => q.skill && skills.has(q.skill) && !used.has(q.id),
-        );
-        // Interleave skills before filling the remaining slots.
-        const counts = new Map<string, number>();
-        const questionIds = candidates
-          .map((q) => {
-            const round = counts.get(q.skill!) ?? 0;
-            counts.set(q.skill!, round + 1);
-            return { id: q.id, round };
-          })
-          .sort((a, b) => a.round - b.round)
-          .slice(0, 5)
-          .map((q) => q.id);
-        if (!questionIds.length)
-          throw new ApplicationError(
-            "No new questions remain for these skills.",
-            409,
+      const result = await publishClassroomFollowUp(
+        id,
+        user,
+        (current, used) => {
+          if (!current.assignments.some((a) => a.id === source.id))
+            throw new ApplicationError("Activity changed.", 409);
+          const existing = current.assignments.find(
+            (a) => a.followUpOf === source.id,
           );
-        current.assignments.push({
-          id: freshId,
-          followUpOf: source.id,
-          title,
-          description: "Review the skills from " + source.title,
-          section: source.section,
-          kind: "assignment",
-          difficulty: "all",
-          questionIds,
-          customQuestions: [],
-          durationMinutes: source.durationMinutes,
-          dueAt: null,
-          createdAt: new Date().toISOString(),
-          materialsDeclaration: "original",
-        });
-        return { changed: true, result: freshId };
-      });
+          if (existing) return { changed: false, result: existing.id };
+          if (current.assignments.length >= 150)
+            throw new ApplicationError("Classroom activity limit reached.");
+          const candidates = activeQuestions.filter(
+            (q) => q.skill && skills.has(q.skill) && !used.has(q.id),
+          );
+          // Interleave skills before filling the remaining slots.
+          const counts = new Map<string, number>();
+          const questionIds = candidates
+            .map((q) => {
+              const round = counts.get(q.skill!) ?? 0;
+              counts.set(q.skill!, round + 1);
+              return { id: q.id, round };
+            })
+            .sort((a, b) => a.round - b.round)
+            .slice(0, 5)
+            .map((q) => q.id);
+          if (!questionIds.length)
+            throw new ApplicationError(
+              "No new questions remain for these skills.",
+              409,
+            );
+          current.assignments.push({
+            id: freshId,
+            followUpOf: source.id,
+            title,
+            description: "Review the skills from " + source.title,
+            section: source.section,
+            kind: "assignment",
+            difficulty: "all",
+            questionIds,
+            customQuestions: [],
+            durationMinutes: source.durationMinutes,
+            dueAt: null,
+            createdAt: new Date().toISOString(),
+            materialsDeclaration: "original",
+          });
+          return { changed: true, result: freshId };
+        },
+      );
       return json({ id: result });
     }
     const submission = room.submissions.find(

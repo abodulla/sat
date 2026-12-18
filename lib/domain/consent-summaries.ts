@@ -1,3 +1,4 @@
+import { learnerDeadline } from "./classroom-attempt-timing.ts";
 import type { Classroom } from "../academy.ts";
 import {
   classroomSubmissionKey,
@@ -37,7 +38,8 @@ export function parentAssignmentSummaries(
         const submission = mine.get(
           classroomSubmissionKey(studentId, assignment.id),
         );
-        const deadline = assignment.dueAt ? Date.parse(assignment.dueAt) : NaN;
+        const dueAt = learnerDeadline(assignment, studentId);
+        const deadline = dueAt ? Date.parse(dueAt) : NaN;
         return {
           roomId: room.id,
           roomName: room.name,

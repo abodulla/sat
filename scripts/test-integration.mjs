@@ -3737,9 +3737,31 @@ try {
   const heldAttempt=(action,answers)=>request(`/api/classrooms/${room.id}/attempt`,{method:"POST",user:"student",body:{action,assignmentId:heldId,answers,optInLeaderboard:false,alias:"Learner"}});
   const openedHeld=await heldAttempt("start");
   assert.equal(openedHeld.assignment.dueAt,extend.deadline);
+  const personal={...extend,learnerId:student.user.id,expectedDue:extend.deadline,
+    deadline:new Date(Date.now()+14400000).toISOString()};
+  await privateRequest("teacher",{...personal,learnerId:"unknown"},400);
+  await privateRequest("teacher2",personal,403);
+  await privateRequest("teacher",personal);
+  await privateRequest("teacher",personal,409);
+  const laterGroupDue=new Date(Date.now()+10800000).toISOString();
+  await privateRequest("teacher",{...extend,expectedDue:extend.deadline,deadline:laterGroupDue});
+  const activityFor=async user=>(await request("/api/classrooms/"+room.id,{user})).room.assignments.find(a=>a.id===heldId);
+  const teacherDeadline=await activityFor("teacher");
+  assert.equal(teacherDeadline.dueAt,laterGroupDue);
+  assert.equal(teacherDeadline.extensions[student.user.id],personal.deadline);
+  const ownDeadline=await activityFor("student");
+  assert.equal(ownDeadline.dueAt,personal.deadline);
+  assert.ok(!("extensions" in ownDeadline));
+  const extendedTodos=await request("/api/dashboard/student-todos",{user:"student"});
+  assert.equal(extendedTodos.todos.find(t=>t.id===heldId).dueAt,personal.deadline);
+  const resumedHeld=await heldAttempt("start");
+  assert.equal(resumedHeld.startedAt,openedHeld.startedAt);
+  assert.equal(resumedHeld.assignment.dueAt,personal.deadline);
   const choices=openedHeld.questions.map(q=>({id:q.id,answer:1}));
   const held=(await heldAttempt("submit",choices)).submission;
   assert.deepEqual(held.review,[]);
+  await privateRequest("teacher",{...personal,expectedDue:personal.deadline,
+    deadline:new Date(Date.now()+18000000).toISOString()},409);
   assert.deepEqual((await heldAttempt("submit",choices)).submission.review,[]);
   const reveal={action:"release",assignmentId:heldId,expectedRelease:null};
   await privateRequest("student",reveal,403);
@@ -3811,7 +3833,34 @@ try {
   assert.equal(followA.id,followB.id);
   const secondPreview=await privateRequest("teacher",{...previewInput,assignmentId:followA.id});
   assert.ok(secondPreview.questions.length && secondPreview.questions.every(q=>!preview.questions.some(old=>old.id===q.id)));
-  console.log("PASS: teacher-only previews, private notes, competing follow-ups and student redaction.");
+  // Two isolated copies share a roster and owner. Race their publications against
+  // each other, then remove the temporary rooms before the browser journeys.
+  const sharedRoom=JSON.parse(values.get(roomStorageKey));
+  const ownerIndex=storagePrefix+"academy-index:"+sharedRoom.teacherId;
+  const priorIndex=values.get(ownerIndex);
+  const peers=[crypto.randomUUID(),crypto.randomUUID()];
+  const sharedActivity={...sharedRoom.assignments.find(a=>a.id===assignment.id),
+    questionIds:["math-practice-001","math-practice-009","math-practice-017"],customQuestions:[]};
+  try {
+    for(const id of peers) values.set(storagePrefix+"academy-room:"+id,JSON.stringify({
+      ...sharedRoom,id,assignments:[sharedActivity],submissions:[],
+    }));
+    values.set(ownerIndex,JSON.stringify([...JSON.parse(priorIndex),...peers]));
+    const sets=await Promise.all(peers.map(async id=>{
+      const url="/api/classrooms/"+id+"/instructor";
+      const {id:newId}=await request(url,{method:"POST",user:"teacher",body:followUp});
+      const {questions}=await request(url,{method:"POST",user:"teacher",
+        body:{action:"preview",assignmentId:newId}});
+      return questions.map(item=>item.id);
+    }));
+    assert.equal(sets[0].length,5);
+    assert.equal(sets[1].length,5);
+    assert.equal(new Set(sets.flat()).size,10);
+  } finally {
+    values.set(ownerIndex,priorIndex);
+    for(const id of peers) values.delete(storagePrefix+"academy-room:"+id);
+  }
+  console.log("PASS: teacher-only previews, private notes, individual deadlines, overlapping follow-ups and student redaction.");
   // Exercise both fixed forms and each complete two-module section. Use a
   // separate learner so these ten attempts never affect other history checks.
   await registerAccount("form-reader",{name:"Form Reader",role:"student",email:"form-reader@example.test",password:"isolated-form-reader"});

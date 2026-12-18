@@ -39,6 +39,7 @@ import { assertCompleteClassroomQuestionSet, patchClassroomAnswerDraft, validate
 import { publishedBankSnapshots } from "./server/teacher-bank";
 import { distinctQuestionChoices, questionMatchesActivity } from "./domain/classroom-question-selection";
 import {
+  learnerDeadline,
   classroomAttemptTimedOut,
   classroomSubmissionWindowClosed,
   classroomTimedAnswers,
@@ -79,6 +80,56 @@ export async function editClassroom<T>(
     throw error;
   }
 }
+/** Serialize this owner's follow-up publications across rooms, including
+ * overlapping rosters. The lease uses no student data and expires on failure.
+ * Never consult another instructor's classes or an individual practice log. */
+export async function publishClassroomFollowUp(
+  id: string,
+  owner: Account,
+  change: (room: Classroom, used: Set<string>) => { result: string; changed: boolean },
+) {
+  const key = "follow-up-publisher:" + owner.id;
+  const token = randomUUID();
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const start = Date.now();
+    const previous = await kvGet<string>(key);
+    const acquired = previous === null
+      ? await kvSetNX(key, token, 90)
+      : previous === "free" && await kvCompareAndSet(key, previous, token, 90);
+    if (!acquired) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      continue;
+    }
+    try {
+      const ids = (await kvGet<string[]>(indexKey(owner.id))) ?? [];
+      const others = await Promise.all(ids.filter(roomId => roomId !== id).map(async roomId => {
+        const other = await kvGet<Classroom>(roomKey(roomId));
+        if (!other || other.teacherId !== owner.id) return null;
+        return {
+          members: other.members.map(m => m.id),
+          questions: other.assignments.flatMap(a => a.questionIds),
+        };
+      }));
+      return await editClassroom(id, current => {
+        requireClassroomOwner(current, owner);
+        if (Date.now() - start > 60000)
+          throw new ApplicationError("Classroom review timed out. Try again.", 409);
+        const roster = new Set(current.members.map(m => m.id));
+        const used = new Set(current.assignments.flatMap(a => a.questionIds));
+        for (const other of others) {
+          if (!other?.members.some(member => roster.has(member))) continue;
+          for (const question of other.questions) used.add(question);
+        }
+        return change(current, used);
+      });
+    } finally {
+      // A failed cleanup can only delay another publication until expiry.
+      await kvCompareAndSet(key, token, "free", 1).catch(() => false);
+    }
+  }
+  throw new ApplicationError("Another follow-up is being published. Refresh and retry.", 409);
+}
+
 async function indexClassroomForAdmin(room: Classroom) {
   const key = adminClassroomIndexKey(accountBucket(room.id));
   const entry: AdminClassroomRef = {
@@ -534,6 +585,8 @@ export function safeRoom(
         : (room.attendance ?? []).filter((mark) => mark.studentId === uid),
     assignments: room.assignments.map((a) => ({
       ...sanitizeAssignment(a),
+      ...(role === "teacher" ? (a.extensions ? { extensions: a.extensions } : {})
+        : { dueAt: learnerDeadline(a, uid) }),
       questions: [],
       customQuestionCount: a.customQuestions.length,
       count: a.questionIds.length + a.customQuestions.length,
@@ -809,7 +862,8 @@ export async function startAttempt(
     throw Error("Only enrolled students can take assignments.");
   const a = room.assignments.find((a) => a.id === assignmentId);
   if (!a) throw Error("Activity not found.");
-  if (a.dueAt && Date.now() > Date.parse(a.dueAt))
+  const dueAt = learnerDeadline(a, user.id);
+  if (dueAt && Date.now() > Date.parse(dueAt))
     throw Error("This activity is past its deadline.");
   if (
     room.submissions.some(
@@ -836,7 +890,7 @@ export async function startAttempt(
       description: a.description,
       kind: a.kind,
       durationMinutes: a.durationMinutes,
-      dueAt: a.dueAt,
+      dueAt,
     },
     startedAt,
     questions: bank.map(publicQuestion),
@@ -906,7 +960,8 @@ export async function submitAttempt(
     (s) => s.assignmentId === a.id && s.studentId === user.id,
   );
   if (existing) return learnerSubmission(a,existing);
-  if (a.dueAt && Date.now() > Date.parse(a.dueAt))
+  const dueAt = learnerDeadline(a, user.id);
+  if (dueAt && Date.now() > Date.parse(dueAt))
     throw Error("This activity has closed.");
   const startedAt = await kvGet<string>(attemptKey(room.id, a.id, user.id));
   if (!startedAt) throw Error("Start the activity before submitting.");
@@ -965,7 +1020,8 @@ export async function submitAttempt(
     );
     if (priorSubmission)
       return {result:priorSubmission,changed:false};
-    if (liveAssignment.dueAt && Date.now() > Date.parse(liveAssignment.dueAt))
+    const liveDueAt = learnerDeadline(liveAssignment, user.id);
+    if (liveDueAt && Date.now() > Date.parse(liveDueAt))
       throw Error("This activity has closed.");
     if (classroomSubmissionWindowClosed(startedAt,liveAssignment.durationMinutes))
       throw Error("Time limit exceeded.");

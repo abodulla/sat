@@ -1,3 +1,4 @@
+import { learnerDeadline } from "@/lib/domain/classroom-attempt-timing";
 import "server-only";
 import { loggedInAccount } from "./auth/sessions";
 import { getRoomForUser, userClassrooms } from "../classrooms";
@@ -37,7 +38,7 @@ export async function studentStudyCommitmentsEvidence(userId: string) {
             id: assignment.id,
             title: assignment.title,
             kind: assignment.kind,
-            dueAt: assignment.dueAt,
+            dueAt: learnerDeadline(assignment,actor.id),
             durationMinutes: assignment.durationMinutes,
           })),
           events: room.events ?? [],

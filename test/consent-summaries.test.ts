@@ -372,3 +372,14 @@ test("calendar export uses UTC, escapes content and folds Unicode safely", () =>
   for (const line of ics.split("\r\n"))
     assert.ok(new TextEncoder().encode(line).length <= 75);
 });
+
+test("guardian sees only the linked learner's deadline, without the extension roster", () => {
+  const classroom = room();
+  const activity = classroom.assignments[0];
+  activity.extensions = { child: "2026-12-04T12:00:00.000Z" };
+  const due = (id: string) => parentAssignmentSummaries([classroom],id)
+    .find(item => item.assignmentId === activity.id);
+  assert.equal(due("child")?.dueAt,activity.extensions.child);
+  assert.equal(due("other")?.dueAt,"2026-12-01T12:00:00.000Z");
+  assert.ok(!JSON.stringify(due("other")).includes("extensions"));
+});

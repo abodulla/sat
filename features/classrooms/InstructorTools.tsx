@@ -1,9 +1,12 @@
 "use client";
+import { learnerDeadline } from "@/lib/domain/classroom-attempt-timing";
 import { useState } from "react";
 import { request } from "@/lib/client/api";
 type Item = { id: string; passage: string; prompt: string; options: string[] };
 type Note = { text: string; revision: string | null };
 export function InstructorTools({
+  members = [],
+  extensions,
   dueAt,
   hold,
   releaseAt,
@@ -13,6 +16,8 @@ export function InstructorTools({
   refresh,
   copy,
 }: {
+  members?: { id: string; name: string }[];
+  extensions?: Record<string, string>;
   dueAt?: string | null;
   hold?: boolean;
   releaseAt?: string;
@@ -22,6 +27,12 @@ export function InstructorTools({
   refresh: () => Promise<unknown>;
   copy?: (text: string) => void;
 }) {
+  const [learnerId, setLearnerId] = useState("");
+  const learner = members.find((member) => member.id === learnerId);
+  const expectedDue = learnerDeadline(
+    { dueAt: dueAt ?? null, extensions },
+    learnerId,
+  );
   const [deadline, setDeadline] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [note, setNote] = useState<Note | null>(null);
@@ -39,7 +50,11 @@ export function InstructorTools({
     if (
       action === "extend" &&
       !window.confirm(
-        "Extend the deadline for the whole class? Existing timers and grades stay unchanged.",
+        learner
+          ? "Extend the deadline only for " +
+              learner.name +
+              "? The quiz timer will not restart."
+          : "Extend the deadline for the whole class? Later individual extensions, timers and grades stay unchanged.",
       )
     )
       return;
@@ -61,7 +76,11 @@ export function InstructorTools({
           assignmentId,
           submissionId,
           ...(action === "extend"
-            ? { expectedDue: dueAt, deadline: new Date(deadline).toISOString() }
+            ? {
+                expectedDue,
+                learnerId: learnerId || undefined,
+                deadline: new Date(deadline).toISOString(),
+              }
             : {}),
           ...(action === "release"
             ? { expectedRelease: releaseAt ?? null }
@@ -122,7 +141,36 @@ export function InstructorTools({
           </div>
           {dueAt && (
             <details>
-              <summary>Extend deadline for this class</summary>
+              <summary>Extend deadline</summary>
+              <label className="field">
+                Apply extension to
+                <select
+                  value={learnerId}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setLearnerId(e.target.value);
+                    setDeadline("");
+                    setMessage("");
+                  }}
+                >
+                  <option value="">Whole class</option>
+                  {members.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name} · {member.id.slice(-6)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {expectedDue && (
+                <small>
+                  Current deadline {new Date(expectedDue).toLocaleString()}
+                </small>
+              )}
+              {learnerId && !learner && (
+                <p role="alert">
+                  This student is no longer enrolled. Choose another recipient.
+                </p>
+              )}
               <label className="field">
                 New deadline
                 <input
@@ -134,7 +182,7 @@ export function InstructorTools({
               <button
                 type="button"
                 className="btn secondary small"
-                disabled={busy || !deadline}
+                disabled={busy || !deadline || Boolean(learnerId && !learner)}
                 onClick={() => void run("extend")}
               >
                 Confirm extension

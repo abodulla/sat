@@ -1,8 +1,9 @@
+import { learnerDeadline } from "./classroom-attempt-timing.ts";
 /** Private classroom gradebook. Work from instructor-authorized room snapshots only. */
 import { classroomSubmissionKey, latestClassroomSubmissions } from "./classroom-submission-index.ts";
 export interface GradebookRoom {
   members: readonly {id: string; name: string}[];
-  assignments: readonly {id: string; title: string; dueAt: string | null}[];
+  assignments: readonly {id: string; title: string; dueAt: string | null; extensions?: Record<string, string>}[];
   submissions: readonly {
     id: string; studentId: string; assignmentId: string;
     submittedAt: string; correct: number; total: number;
@@ -43,7 +44,8 @@ export function buildGradebook(
   const output: GradebookRow[] = [];
   for (const student of members) for (const assignment of assignments) {
     const recorded = submissions.get(classroomSubmissionKey(student.id,assignment.id));
-    const deadline = assignment.dueAt === null ? null : validDate(assignment.dueAt);
+    const dueAt = learnerDeadline(assignment, student.id);
+    const deadline = dueAt === null ? null : validDate(dueAt);
     const status: GradebookStatus = recorded ? "submitted" :
       deadline !== null && deadline < now ? "overdue" : "pending";
     if (filter.status && filter.status !== status) continue;
@@ -55,7 +57,7 @@ export function buildGradebook(
       studentId:student.id, studentName:student.name,
       submissionId:recorded?.id??null,
       assignmentId:assignment.id, assignmentTitle:assignment.title,
-      dueAt:assignment.dueAt, status,
+      dueAt, status,
       correct:recorded?.correct ?? null,
       total:recorded?.total ?? null,
       accuracy:recorded ? Math.round(100*recorded.correct/recorded.total) : null,

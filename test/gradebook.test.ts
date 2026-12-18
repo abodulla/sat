@@ -139,3 +139,16 @@ test("gradebook ignores orphaned, malformed and older duplicate submission snaps
   assert.ok(!gradebookCsv(rows).includes("old"));
 });
 
+
+test("a personal extension affects one gradebook row and never shortens a class deadline", () => {
+  const activity = { ...room.assignments[0], extensions: {
+    s1:"2026-10-30T12:00:00.000Z",s2:"2026-10-20T12:00:00.000Z",
+  }};
+  const rows = buildGradebook({ ...room, assignments: [activity], submissions: [] },
+    {},new Date("2026-10-28T12:00:00Z"));
+  assert.equal(rows.find(row => row.studentId==="s1")?.status,"pending");
+  assert.equal(rows.find(row => row.studentId==="s1")?.dueAt,activity.extensions.s1);
+  assert.equal(rows.find(row => row.studentId==="s2")?.status,"overdue");
+  assert.equal(rows.find(row => row.studentId==="s2")?.dueAt,activity.dueAt);
+  assert.ok(!JSON.stringify(rows).includes("extensions"));
+});

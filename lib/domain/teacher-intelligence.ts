@@ -1,3 +1,4 @@
+import { learnerDeadline } from "./classroom-attempt-timing.ts";
 import { latestClassroomSubmissions } from "./classroom-submission-index.ts";
 
 /**
@@ -6,7 +7,7 @@ import { latestClassroomSubmissions } from "./classroom-submission-index.ts";
  */
 export interface InsightRoom {
   members: readonly { id: string; name: string }[];
-  assignments: readonly { id: string; title: string; dueAt: string | null }[];
+  assignments: readonly { id: string; title: string; dueAt: string | null; extensions?: Record<string, string> }[];
   submissions: readonly {
     studentId: string; assignmentId: string; submittedAt: string;
     correct: number; total: number;
@@ -45,9 +46,10 @@ export function teacherIntelligence(room: InsightRoom, asOf = new Date()) {
   const students: StudentInsight[] = room.members.map(member => {
     const mine = validSubmissions.filter(s => s.studentId === member.id);
     const completedIds = new Set(mine.map(s => s.assignmentId));
-    const overdue = room.assignments.filter(a => !!a.dueAt &&
-      Number.isFinite(Date.parse(a.dueAt)) && Date.parse(a.dueAt) < now &&
-      !completedIds.has(a.id)).length;
+    const overdue = room.assignments.filter(a => {
+      const dueAt = learnerDeadline(a, member.id);
+      return dueAt && Date.parse(dueAt) < now && !completedIds.has(a.id);
+    }).length;
     const total = mine.reduce((n,s) => n+s.total,0);
     const correct = mine.reduce((n,s) => n+s.correct,0);
     const accuracy = total ? Math.round(correct/total*100) : null;

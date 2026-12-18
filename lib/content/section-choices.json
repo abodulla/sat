@@ -1,0 +1,3270 @@
+[
+  {
+    "id": "section-rw-001",
+    "section": "rw",
+    "skill": "words-context",
+    "category": "Craft & Structure",
+    "difficulty": "Easy",
+    "prompt": "Which choice best expresses the meaning of the capitalized word in context?",
+    "passage": "No rain fell for weeks, so the coastal fog was a WELCOME source of moisture for seedlings.",
+    "options": [
+      "appreciated",
+      "expected",
+      "formal",
+      "sufficient"
+    ],
+    "correct": 0,
+    "explanation": "The drought makes extra moisture desirable, even if it is insufficient.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-002",
+    "section": "rw",
+    "skill": "words-context",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "prompt": "Which choice best expresses the meaning of the capitalized word in context?",
+    "passage": "It took three seasons to TRACE the river otters’ return from the delta to the uplands using camera records.",
+    "options": [
+      "draw",
+      "cause",
+      "reconstruct",
+      "erase"
+    ],
+    "correct": 2,
+    "explanation": "Camera records let the team piece together the animals’ return.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-003",
+    "section": "rw",
+    "skill": "text-structure-purpose",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "prompt": "Why mention the trucks?",
+    "passage": "A single freight train looks imposing. Yet its engine hauls cargo that might otherwise require dozens of trucks.",
+    "options": [
+      "To put the train’s capacity in perspective",
+      "To explain engine design",
+      "To question the train’s safety",
+      "To indicate the cargo’s origin"
+    ],
+    "correct": 0,
+    "explanation": "The comparison counters an impression based on size alone.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-004",
+    "section": "rw",
+    "skill": "cross-text",
+    "category": "Craft & Structure",
+    "difficulty": "Hard",
+    "prompt": "What would the second writer most likely question?",
+    "passage": "Text 1. Repainting the tower will attract visitors because residents favor bright colors. Text 2. Visitors in a recent survey ranked opening hours above appearance.",
+    "options": [
+      "Whether the tower needs paint",
+      "Whether residents notice color",
+      "Whether residents’ tastes predict visitor decisions",
+      "Whether visitors take surveys"
+    ],
+    "correct": 2,
+    "explanation": "The second text identifies a different audience and a different priority.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-005",
+    "section": "rw",
+    "skill": "central-ideas",
+    "category": "Information & Ideas",
+    "difficulty": "Easy",
+    "prompt": "Which choice best states the main idea?",
+    "passage": "Neighbors built shaded benches near the bus stop. Soon a chess group and a lunchtime book club began meeting there as well.",
+    "options": [
+      "A transit improvement became a gathering place.",
+      "A club funded a bus route.",
+      "Commuters abandoned the benches.",
+      "Chess replaced reading."
+    ],
+    "correct": 0,
+    "explanation": "The two groups use seating originally built for passengers.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-006",
+    "section": "rw",
+    "skill": "central-ideas",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which choice best states the main idea?",
+    "passage": "Sampling a wetland only in daylight missed three species detected by night recorders. The night surveys, however, missed several birds common at noon.",
+    "options": [
+      "Combining survey times gives a fuller picture.",
+      "The wetland supports only birds.",
+      "Night surveys captured every species.",
+      "Birds were absent at noon."
+    ],
+    "correct": 0,
+    "explanation": "Each schedule detected species the other missed.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-007",
+    "section": "rw",
+    "skill": "inferences",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which conclusion is best supported by the text?",
+    "passage": "Every signed print from the artist’s first workshop bears a blue seal. The signed print found in the attic has an unmarked margin and no seal anywhere.",
+    "options": [
+      "The artist never signed prints.",
+      "The attic was a workshop.",
+      "The print belongs to the first workshop.",
+      "The print lacks a defining feature of the first workshop."
+    ],
+    "correct": 3,
+    "explanation": "An absent seal conflicts with the stated feature of all signed prints from that workshop.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-008",
+    "section": "rw",
+    "skill": "inferences",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which conclusion is best supported by the text?",
+    "passage": "For several nights, mice visited feeders under bushes more often than exposed feeders. Swapping the feeder units left the pattern unchanged.",
+    "options": [
+      "Location may matter more than the particular feeder.",
+      "Bushes prevented feeding.",
+      "Mice always avoid open spaces.",
+      "The feeders contained different foods."
+    ],
+    "correct": 0,
+    "explanation": "Preference persisted with the location after the units moved.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-009",
+    "section": "rw",
+    "skill": "quantitative-evidence",
+    "category": "Information & Ideas",
+    "difficulty": "Easy",
+    "prompt": "Which statement accurately describes the data?",
+    "passage": "Seedlings alive after ten days out of 40 per group were 32 in sand, 29 in clay and 36 in loam.",
+    "options": [
+      "Clay outperformed sand.",
+      "Loam had the highest survival.",
+      "Every seedling survived.",
+      "Sand and loam tied."
+    ],
+    "correct": 1,
+    "explanation": "The largest count is 36, with equal initial group sizes.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-010",
+    "section": "rw",
+    "skill": "quantitative-evidence",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which statement accurately describes the data?",
+    "passage": "Library visits in January and February were 80 and 100 at East and 150 and 165 at West.",
+    "options": [
+      "East had more visits in February.",
+      "West lost visits.",
+      "East gained more visits than West.",
+      "Both gained 15 visits."
+    ],
+    "correct": 2,
+    "explanation": "East gained 20 visits, compared with 15 at West.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-011",
+    "section": "rw",
+    "skill": "textual-evidence",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which finding most directly supports the argument?",
+    "passage": "A historian argues that a factory trained workers on site instead of hiring only experienced weavers.",
+    "options": [
+      "Finished rugs traveled by rail.",
+      "The factory used wool.",
+      "The manager had woven rugs for years.",
+      "Payroll records show beginners receiving instruction during shifts."
+    ],
+    "correct": 3,
+    "explanation": "Paying beginners for instruction directly documents workplace training.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-012",
+    "section": "rw",
+    "skill": "rhetorical-synthesis",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which choice emphasizes a similarity?",
+    "passage": "Notes • The Kora ferry runs daily. • The Vale ferry runs on weekends. • Both transport bicycles.",
+    "options": [
+      "Both ferries carry bicycles.",
+      "Vale runs on weekends.",
+      "Only Kora runs daily.",
+      "Kora operates more frequently."
+    ],
+    "correct": 0,
+    "explanation": "Bicycle transport is the feature the two services share.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-013",
+    "section": "rw",
+    "skill": "rhetorical-synthesis",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which sentence identifies the interval between adaptation and premiere?",
+    "passage": "Notes • A poem appeared in 1921. • A composer adapted it in 1940. • The song premiered in 1942.",
+    "options": [
+      "The composer adapted a poem.",
+      "The poem appeared in 1921.",
+      "The premiere preceded the adaptation.",
+      "The song premiered two years after adaptation."
+    ],
+    "correct": 3,
+    "explanation": "Subtracting 1940 from 1942 gives the requested two years.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-014",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Easy",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "The tunnel flooded overnight. ____ the morning trains followed a different route.",
+    "options": [
+      "Similarly,",
+      "For instance,",
+      "Nevertheless,",
+      "Consequently,"
+    ],
+    "correct": 3,
+    "explanation": "The flooding explains why trains took a detour.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-015",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "The original glaze appears nearly black indoors. ____ sunlight reveals streaks of green.",
+    "options": [
+      "Likewise,",
+      "However,",
+      "Specifically,",
+      "Therefore,"
+    ],
+    "correct": 1,
+    "explanation": "The different appearances under the two lighting conditions contrast.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-016",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "Several tools came from the kitchen. ____ the sculptor used a whisk to texture clay.",
+    "options": [
+      "As a result,",
+      "Conversely,",
+      "For example,",
+      "Instead,"
+    ],
+    "correct": 2,
+    "explanation": "The whisk illustrates the broader category of kitchen tools.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-017",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "The first trial measured changes in leaf area. ____ the second tracked the same plants’ root growth, extending the analysis below ground.",
+    "options": [
+      "In addition,",
+      "By contrast with all prior findings,",
+      "As a consequence,",
+      "In other words,"
+    ],
+    "correct": 0,
+    "explanation": "The second trial adds another measurement to the first.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-018",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Easy",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The exhibit featured three ____ a sextant, a compass, and a telescope.",
+    "options": [
+      "instruments,",
+      "instruments",
+      "instruments;",
+      "instruments:"
+    ],
+    "correct": 3,
+    "explanation": "A colon introduces a list after the complete statement.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-019",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The ceramics were ____ the textiles remained intact.",
+    "options": [
+      "damaged,",
+      "damaged and,",
+      "damaged",
+      "damaged;"
+    ],
+    "correct": 3,
+    "explanation": "A semicolon separates two independent clauses without a conjunction.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-020",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "After comparing the two ____ Amina selected the lighter fabric.",
+    "options": [
+      "samples and",
+      "samples:",
+      "samples,",
+      "samples;"
+    ],
+    "correct": 2,
+    "explanation": "A comma closes the introductory phrase before the main clause.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-021",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The ship’s captain, a veteran of many Atlantic ____ ordered the sails lowered.",
+    "options": [
+      "crossings;",
+      "crossings,",
+      "crossings",
+      "crossings:"
+    ],
+    "correct": 1,
+    "explanation": "The second comma closes the nonessential description of the captain.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-022",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The canopy blocked the sun ____ it did little to stop the wind.",
+    "options": [
+      ", but",
+      ",",
+      "but,",
+      "; but,"
+    ],
+    "correct": 0,
+    "explanation": "Use a comma and coordinating conjunction to join the two clauses.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-023",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Easy",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The collection of postcards ____ in a cedar box today.",
+    "options": [
+      "are resting",
+      "rest",
+      "rests",
+      "have rested"
+    ],
+    "correct": 2,
+    "explanation": "The singular head noun collection takes the singular verb rests.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-024",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "By the time the first guests arrived yesterday, the cooks ____ all the bread.",
+    "options": [
+      "had baked",
+      "bake",
+      "will bake",
+      "are baking"
+    ],
+    "correct": 0,
+    "explanation": "Past perfect marks an action completed before the guests arrived.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-025",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "Walking along the rocky shore, ____",
+    "options": [
+      "Nora noticed a fossil.",
+      "a fossil was visible.",
+      "the tide rose.",
+      "a fossil caught Nora’s attention."
+    ],
+    "correct": 0,
+    "explanation": "Nora must immediately follow the modifier because she is walking.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-026",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "Each of the two laboratories ____ a separate ventilation system.",
+    "options": [
+      "are using",
+      "has",
+      "have",
+      "were using"
+    ],
+    "correct": 1,
+    "explanation": "Each is singular even though laboratories is plural.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-027",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The guide explains how to select a seed, prepare the soil, and ____",
+    "options": [
+      "watered the bed.",
+      "the bed is watered.",
+      "water the bed.",
+      "watering the bed."
+    ],
+    "correct": 2,
+    "explanation": "The list uses parallel base verbs after the shared infinitive marker.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-028",
+    "section": "rw",
+    "skill": "words-context",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "prompt": "Which choice best expresses the meaning of the capitalized word in context?",
+    "passage": "Rather than accepting the estimate immediately, the panel decided to WEIGH the evidence over several days.",
+    "options": [
+      "announce",
+      "consider",
+      "measure in grams",
+      "carry"
+    ],
+    "correct": 1,
+    "explanation": "The panel is evaluating evidence before deciding.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-029",
+    "section": "rw",
+    "skill": "words-context",
+    "category": "Craft & Structure",
+    "difficulty": "Hard",
+    "prompt": "Which choice best expresses the meaning of the capitalized word in context?",
+    "passage": "A sudden lull in engine noise AFFORDED the crew an opportunity to hear the faint signal.",
+    "options": [
+      "provided",
+      "required",
+      "delayed",
+      "purchased"
+    ],
+    "correct": 0,
+    "explanation": "The quiet interval made listening possible.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-030",
+    "section": "rw",
+    "skill": "text-structure-purpose",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "prompt": "What purpose does the opening question serve?",
+    "passage": "Must every old wall be restored? Some architects deliberately preserve patches of exposed brick to show how structures change.",
+    "options": [
+      "It asks for the age of the wall.",
+      "It rejects all restoration.",
+      "It introduces an assumption the example challenges.",
+      "It promises a repair estimate."
+    ],
+    "correct": 2,
+    "explanation": "The architects provide a counterexample to universal restoration.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-031",
+    "section": "rw",
+    "skill": "cross-text",
+    "category": "Craft & Structure",
+    "difficulty": "Hard",
+    "prompt": "How does Text 2 bear on Text 1?",
+    "passage": "Text 1. The masks were ceremonial because the wood is rare. Text 2. Rare wood was also used in everyday spoons found nearby.",
+    "options": [
+      "It verifies a ceremonial use.",
+      "It weakens the inference from material to purpose.",
+      "It shows that masks were spoons.",
+      "It dates the masks."
+    ],
+    "correct": 1,
+    "explanation": "The everyday spoons show that rare wood need not signal ceremonial use.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-032",
+    "section": "rw",
+    "skill": "central-ideas",
+    "category": "Information & Ideas",
+    "difficulty": "Easy",
+    "prompt": "Which choice best states the main idea?",
+    "passage": "A town replaced a sloping path with steps. After wheelchair users raised concerns, the town added a gently graded ramp beside the steps.",
+    "options": [
+      "Steps made the slope gentler.",
+      "Residents demanded fewer paths.",
+      "The town removed its ramp.",
+      "Public feedback led to a more accessible route."
+    ],
+    "correct": 3,
+    "explanation": "The new ramp responded to concerns about wheelchair access.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-033",
+    "section": "rw",
+    "skill": "central-ideas",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which choice best states the main idea?",
+    "passage": "A poet wrote several endings for each sonnet. Surviving notebooks reveal that the shortest ending often required the most revisions.",
+    "options": [
+      "All endings had the same length.",
+      "The poet disliked sonnets.",
+      "Brevity sometimes resulted from extensive editing.",
+      "The notebooks contain only finished work."
+    ],
+    "correct": 2,
+    "explanation": "The drafts link short endings to repeated revision.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-034",
+    "section": "rw",
+    "skill": "inferences",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which conclusion is best supported by the text?",
+    "passage": "When the lab covered a sensor with opaque tape, the recorded signal vanished. Transparent film of the same thickness had little effect.",
+    "options": [
+      "The sensor never worked.",
+      "Light reaching the sensor may be important.",
+      "Thickness alone explains the signal.",
+      "Tape increased the signal."
+    ],
+    "correct": 1,
+    "explanation": "Opacity, rather than shared thickness, changes the result.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-035",
+    "section": "rw",
+    "skill": "inferences",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which conclusion is best supported by the text?",
+    "passage": "Fossil pollen from a valley shows pine declining while grass increased. No samples were taken from the neighboring highlands.",
+    "options": [
+      "Pine disappeared everywhere.",
+      "The valley always lacked pine.",
+      "The highlands may have followed a different pattern.",
+      "Grass caused the decline."
+    ],
+    "correct": 2,
+    "explanation": "A local sample cannot establish a regional trend.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-036",
+    "section": "rw",
+    "skill": "quantitative-evidence",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which statement accurately describes the data?",
+    "passage": "In workshops A, B and C respectively, 9 of 10, 14 of 20 and 16 of 20 students completed their models.",
+    "options": [
+      "A and B tied.",
+      "A had the largest completion percentage.",
+      "B had the most completions.",
+      "C reached 90% completion."
+    ],
+    "correct": 1,
+    "explanation": "Percentages are 90%, 70% and 80%, respectively.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-037",
+    "section": "rw",
+    "skill": "quantitative-evidence",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which statement accurately describes the data?",
+    "passage": "Along a coast, stations north, central and south recorded winter temperatures of 6, 9 and 12°C and summer temperatures of 20, 21 and 22°C.",
+    "options": [
+      "The central station was warmest.",
+      "The north warmed least.",
+      "The north–south gap was smaller in summer.",
+      "The gap was constant."
+    ],
+    "correct": 2,
+    "explanation": "The gap fell from six degrees in winter to two in summer.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-038",
+    "section": "rw",
+    "skill": "textual-evidence",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which result would best support this claim?",
+    "passage": "A botanist suspects that a certain vine grows toward moisture rather than light.",
+    "options": [
+      "The soil dried quickly.",
+      "Vines grew toward a lamp beside water.",
+      "Most vines grew leaves.",
+      "Vines bent toward damp soil away from a lamp."
+    ],
+    "correct": 3,
+    "explanation": "Separating the two cues makes growth toward water informative.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-039",
+    "section": "rw",
+    "skill": "rhetorical-synthesis",
+    "category": "Expression of Ideas",
+    "difficulty": "Easy",
+    "prompt": "Which choice compares the recording counts?",
+    "passage": "Notes • Dana recorded 14 bird calls. • Salim recorded 18. • Both worked at dawn.",
+    "options": [
+      "Salim began at dawn.",
+      "Dana recorded calls.",
+      "Salim recorded four more calls than Dana.",
+      "Both worked early."
+    ],
+    "correct": 2,
+    "explanation": "Only the difference of four directly compares the counts.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-040",
+    "section": "rw",
+    "skill": "rhetorical-synthesis",
+    "category": "Expression of Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which sentence explains the decision while acknowledging a benefit of slate?",
+    "passage": "Notes • Slate resists heat. • Slate is heavy. • A roof frame had limited capacity. • Builders chose lighter metal.",
+    "options": [
+      "A roof requires a frame.",
+      "Slate resists heat.",
+      "Metal was selected for its color.",
+      "Though heat resistant, slate was too heavy for the frame."
+    ],
+    "correct": 3,
+    "explanation": "The concession identifies the benefit and the weight explains the decision.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-041",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "Lina mapped the orchard using a drone. ____ Omar surveyed the neighboring field from the air.",
+    "options": [
+      "As a consequence,",
+      "Similarly,",
+      "Instead,",
+      "Even so,"
+    ],
+    "correct": 1,
+    "explanation": "Both surveys used aerial observation.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-042",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Easy",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "The bridge will reopen on Friday. ____ pedestrians must use the temporary crossing.",
+    "options": [
+      "Likewise,",
+      "Until then,",
+      "In other words,",
+      "For example,"
+    ],
+    "correct": 1,
+    "explanation": "The temporary arrangement applies before the stated reopening.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-043",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "The pots are porous. ____ water can seep through tiny openings in their walls.",
+    "options": [
+      "In other words,",
+      "Nevertheless,",
+      "Meanwhile,",
+      "On the contrary,"
+    ],
+    "correct": 0,
+    "explanation": "The next sentence restates the meaning of porous.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-044",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "The archive lacks the original map. ____ a detailed copy preserves the boundaries researchers need.",
+    "options": [
+      "For this reason,",
+      "Similarly,",
+      "In particular,",
+      "Even so,"
+    ],
+    "correct": 3,
+    "explanation": "The copy makes the research possible despite the loss.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-045",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The old mill still ____ its wheels no longer turn.",
+    "options": [
+      "stands: but",
+      "stands, but",
+      "stands but,",
+      "stands,"
+    ],
+    "correct": 1,
+    "explanation": "A comma comes before the coordinating conjunction joining complete clauses.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-046",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Easy",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "Before the curtain ____ the orchestra tuned its instruments.",
+    "options": [
+      "rose:",
+      "rose,",
+      "rose;",
+      "rose and"
+    ],
+    "correct": 1,
+    "explanation": "The introductory dependent clause ends after rose.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-047",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The river ____ once a major trade route — now carries only small boats.",
+    "options": [
+      "—",
+      "is",
+      ",",
+      ";"
+    ],
+    "correct": 0,
+    "explanation": "A matching pair of dashes encloses the nonessential description.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-048",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The survey included a single ____ how often do you cycle to work?",
+    "options": [
+      "question,",
+      "question and",
+      "question:",
+      "question;"
+    ],
+    "correct": 2,
+    "explanation": "A colon follows a complete clause and introduces the question.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-049",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "Although the prototype was inexpensive, it had one flaw ____ battery lasted only minutes.",
+    "options": [
+      ": its",
+      "its",
+      ", its",
+      ": and its"
+    ],
+    "correct": 0,
+    "explanation": "The clause following the colon explains the single flaw.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-050",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Easy",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The baskets beside the door ____ fresh herbs every morning.",
+    "options": [
+      "has held",
+      "hold",
+      "is holding",
+      "holds"
+    ],
+    "correct": 1,
+    "explanation": "The plural subject baskets requires hold.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-051",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "Yesterday the team weighed the samples and ____ the results.",
+    "options": [
+      "records",
+      "recorded",
+      "recording",
+      "will record"
+    ],
+    "correct": 1,
+    "explanation": "Both coordinated verbs describe events completed yesterday.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-052",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The two musicians tuned ____ instruments before rehearsal.",
+    "options": [
+      "its",
+      "their",
+      "there",
+      "they’re"
+    ],
+    "correct": 1,
+    "explanation": "The possessive determiner their refers to both musicians.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-053",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "Designed to retain winter heat, ____",
+    "options": [
+      "heat escapes slowly.",
+      "the gardeners use a greenhouse.",
+      "the greenhouse has thick walls.",
+      "engineers added thick walls."
+    ],
+    "correct": 2,
+    "explanation": "The greenhouse is the object designed to retain heat.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-054",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "Several of the paintings that ____ in this gallery are on loan.",
+    "options": [
+      "has hung",
+      "is hanging",
+      "hangs",
+      "hang"
+    ],
+    "correct": 3,
+    "explanation": "The relative clause modifies plural paintings, so use hang.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-055",
+    "section": "rw",
+    "skill": "words-context",
+    "category": "Craft & Structure",
+    "difficulty": "Easy",
+    "prompt": "Which choice best expresses the meaning of the capitalized word in context?",
+    "passage": "The librarian RESERVED a table so the debate club would have a place to meet.",
+    "options": [
+      "removed",
+      "paid for",
+      "set aside",
+      "decorated"
+    ],
+    "correct": 2,
+    "explanation": "The librarian kept a table available for a particular group.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-056",
+    "section": "rw",
+    "skill": "words-context",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "prompt": "Which choice best expresses the meaning of the capitalized word in context?",
+    "passage": "With just two surviving letters, the biographer could offer only a TENTATIVE account of the friendship.",
+    "options": [
+      "provisional",
+      "hostile",
+      "definitive",
+      "lengthy"
+    ],
+    "correct": 0,
+    "explanation": "Limited evidence prevents a firm conclusion.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-057",
+    "section": "rw",
+    "skill": "text-structure-purpose",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "prompt": "How does the second sentence function?",
+    "passage": "Most fires leave blackened wood. In this case, a layer of pale ash was the only trace of the blaze.",
+    "options": [
+      "It questions whether wood burns.",
+      "It repeats a general rule.",
+      "It describes an exception.",
+      "It supplies a cause."
+    ],
+    "correct": 2,
+    "explanation": "The unusual ash contrasts with the usual blackened wood.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-058",
+    "section": "rw",
+    "skill": "cross-text",
+    "category": "Craft & Structure",
+    "difficulty": "Hard",
+    "prompt": "What does Text 2 contribute?",
+    "passage": "Text 1. A new bus line reduced traffic because car counts fell after it opened. Text 2. A major employer shifted to remote work the same week.",
+    "options": [
+      "Evidence that traffic rose",
+      "Proof that commuters dislike buses",
+      "A proposed change in bus fares",
+      "Another possible explanation for the decline"
+    ],
+    "correct": 3,
+    "explanation": "Working from home could also reduce commuting by car.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-059",
+    "section": "rw",
+    "skill": "central-ideas",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which choice best states the main idea?",
+    "passage": "For years, scholars studied the printed text of a travel journal. Handwritten notes in a newly found copy show that readers corrected its maps and suggested alternate routes.",
+    "options": [
+      "The journal never included maps.",
+      "Readers agreed with every route.",
+      "Annotations reveal active engagement by readers.",
+      "Travel journals were always handwritten."
+    ],
+    "correct": 2,
+    "explanation": "The corrections and suggestions are direct evidence of reader participation.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-060",
+    "section": "rw",
+    "skill": "central-ideas",
+    "category": "Information & Ideas",
+    "difficulty": "Easy",
+    "prompt": "Which choice best states the main idea?",
+    "passage": "In summer, the garden hosts outdoor concerts. In winter, its glasshouse becomes a venue for poetry readings.",
+    "options": [
+      "Concerts take place only indoors.",
+      "Poetry replaced music entirely.",
+      "The glasshouse closes in winter.",
+      "The garden provides cultural events across seasons."
+    ],
+    "correct": 3,
+    "explanation": "The passage links different art events to different seasons.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-061",
+    "section": "rw",
+    "skill": "inferences",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which conclusion is best supported by the text?",
+    "passage": "A dye faded rapidly on cotton but remained bright on wool after both fabrics spent equal time in sunlight.",
+    "options": [
+      "The dye must be artificial.",
+      "Every dye fades on wool.",
+      "Fabric type may affect how long the dye lasts.",
+      "Cotton received more sunlight."
+    ],
+    "correct": 2,
+    "explanation": "The same exposure produced different results on different fabrics.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-062",
+    "section": "rw",
+    "skill": "inferences",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which conclusion is best supported by the text?",
+    "passage": "A potter’s accounts list clay purchases every spring for ten years. During the eleventh spring, the purchase column is blank, and a note mentions leftover clay.",
+    "options": [
+      "All clay was imported.",
+      "A missing purchase need not imply a halt in production.",
+      "The potter closed permanently.",
+      "Spring production always doubled."
+    ],
+    "correct": 1,
+    "explanation": "Existing supplies could allow production without a new purchase.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-063",
+    "section": "rw",
+    "skill": "quantitative-evidence",
+    "category": "Information & Ideas",
+    "difficulty": "Easy",
+    "prompt": "Which statement accurately describes the data?",
+    "passage": "A festival screened 12 features, 19 shorts and 7 documentaries in three nonoverlapping categories.",
+    "options": [
+      "Shorts outnumbered features by seven.",
+      "Documentaries were most numerous.",
+      "The festival screened 40 films.",
+      "Shorts were fewer than features."
+    ],
+    "correct": 0,
+    "explanation": "Subtract 12 from 19 to get a difference of seven.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-064",
+    "section": "rw",
+    "skill": "quantitative-evidence",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which statement accurately describes the data?",
+    "passage": "A shop sold 60 of 100 printed bags and 45 of 60 plain bags.",
+    "options": [
+      "Plain bags sold at a higher proportion of stock.",
+      "Both sold at 60%.",
+      "More plain bags sold in total.",
+      "No printed bags remained."
+    ],
+    "correct": 0,
+    "explanation": "The plain sale rate was 75%, above the printed rate of 60%.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-065",
+    "section": "rw",
+    "skill": "textual-evidence",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which observation best supports that explanation?",
+    "passage": "A scientist argues that a bird learns its call from surrounding adults rather than inheriting an exact call.",
+    "options": [
+      "Eggs hatch in spring.",
+      "The birds have similar feathers.",
+      "Nestlings raised by another flock copy its distinctive calls.",
+      "Adults call most often at dawn."
+    ],
+    "correct": 2,
+    "explanation": "Imitating the foster flock separates social influence from inheritance.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-066",
+    "section": "rw",
+    "skill": "rhetorical-synthesis",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which choice highlights a design difference?",
+    "passage": "Notes • The first telescope used mirrors. • The second used lenses. • Both stood on the same hill.",
+    "options": [
+      "The first telescope stood outdoors.",
+      "The hill supported two telescopes.",
+      "One telescope used mirrors and the other lenses.",
+      "Both were on a hill."
+    ],
+    "correct": 2,
+    "explanation": "Mirrors and lenses are the contrasting optical components.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-067",
+    "section": "rw",
+    "skill": "rhetorical-synthesis",
+    "category": "Expression of Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which sentence cautions against a simple comparison?",
+    "passage": "Notes • A 2019 survey sampled large farms only. • The 2024 survey included small farms. • Average yield fell.",
+    "options": [
+      "The change in farm sizes sampled may affect the yield comparison.",
+      "Small farms always have lower yields.",
+      "Average yield fell by 2024.",
+      "Large farms were studied in 2019."
+    ],
+    "correct": 0,
+    "explanation": "Different sampling frames complicate interpretation of the change.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-068",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Easy",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "An unexpected frost killed the blossoms. ____ the orchard produced little fruit that year.",
+    "options": [
+      "For instance,",
+      "Likewise,",
+      "In contrast,",
+      "As a result,"
+    ],
+    "correct": 3,
+    "explanation": "The small harvest followed from the loss of blossoms.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-069",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "The poet rarely names a city. ____ street sounds make the urban setting unmistakable.",
+    "options": [
+      "Thus,",
+      "In other words,",
+      "Nevertheless,",
+      "For example,"
+    ],
+    "correct": 2,
+    "explanation": "The setting is clear despite the lack of a city name.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-070",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "The crew first cleaned the hull. ____ they applied a protective coating.",
+    "options": [
+      "Next,",
+      "Instead,",
+      "Conversely,",
+      "For instance,"
+    ],
+    "correct": 0,
+    "explanation": "The actions are consecutive steps in a process.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-071",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "The radio play employs several sound effects to evoke distance. ____ the voices fade as characters leave the station.",
+    "options": [
+      "Accordingly,",
+      "Specifically,",
+      "Yet,",
+      "In comparison,"
+    ],
+    "correct": 1,
+    "explanation": "Fading voices are one specific example of the general technique.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-072",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "Researchers studied the island’s ____ they also mapped its caves.",
+    "options": [
+      "birds;",
+      "birds,",
+      "birds and,",
+      "birds"
+    ],
+    "correct": 0,
+    "explanation": "The two complete clauses can be separated by a semicolon.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-073",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Easy",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "To reduce noise ____ workers lined the room with felt.",
+    "options": [
+      "and",
+      ",",
+      ";",
+      ":"
+    ],
+    "correct": 1,
+    "explanation": "The comma separates the opening purpose phrase from workers.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-074",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The telescope, which arrived ____ needs a new mount.",
+    "options": [
+      "yesterday,",
+      "yesterday;",
+      "yesterday:",
+      "yesterday"
+    ],
+    "correct": 0,
+    "explanation": "A closing comma marks the end of the inserted relative clause.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-075",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "We needed two things before ____ a compass and a detailed map.",
+    "options": [
+      "departure and",
+      "departure,",
+      "departure:",
+      "departure;"
+    ],
+    "correct": 2,
+    "explanation": "The complete opening statement introduces an explanatory list.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-076",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The sky grew darker ____ no rain fell.",
+    "options": [
+      "yet,",
+      ": yet",
+      ",",
+      ", yet"
+    ],
+    "correct": 3,
+    "explanation": "A comma precedes yet when it connects independent clauses.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-077",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Easy",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The instruments in this case ____ regular cleaning.",
+    "options": [
+      "require",
+      "has required",
+      "is requiring",
+      "requires"
+    ],
+    "correct": 0,
+    "explanation": "The subject instruments is plural despite the singular case.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-078",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "Last week the editor ____ three new chapters for the anthology.",
+    "options": [
+      "selects",
+      "is selecting",
+      "selected",
+      "will select"
+    ],
+    "correct": 2,
+    "explanation": "The phrase last week places the completed selection in the past.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-079",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "To compare the two inks fairly, ____",
+    "options": [
+      "identical paper was needed.",
+      "both inks dried slowly.",
+      "the paper was identical.",
+      "Leila used identical paper."
+    ],
+    "correct": 3,
+    "explanation": "Leila is the person performing the comparison.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-080",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The river has changed ____ course twice since the last survey.",
+    "options": [
+      "it’s",
+      "its’",
+      "its",
+      "their"
+    ],
+    "correct": 2,
+    "explanation": "The singular possessive its modifies course and needs no apostrophe.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-081",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The grant supports collecting samples, testing them, and ____",
+    "options": [
+      "published results.",
+      "to publish results.",
+      "publishing results.",
+      "results are published."
+    ],
+    "correct": 2,
+    "explanation": "The coordinated activities all use the same gerund form.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-082",
+    "section": "rw",
+    "skill": "words-context",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "prompt": "Which choice best expresses the meaning of the capitalized word in context?",
+    "passage": "The inspector’s KEEN eye detected a hairline crack that several others had missed.",
+    "options": [
+      "eager",
+      "perceptive",
+      "ordinary",
+      "painful"
+    ],
+    "correct": 1,
+    "explanation": "Detecting a nearly invisible flaw demonstrates acute observation.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-083",
+    "section": "rw",
+    "skill": "words-context",
+    "category": "Craft & Structure",
+    "difficulty": "Hard",
+    "prompt": "Which choice best expresses the meaning of the capitalized word in context?",
+    "passage": "The new measurements QUALIFY the team’s conclusion by limiting it to shallow water.",
+    "options": [
+      "authorize",
+      "replace entirely",
+      "restrict",
+      "confirm without limits"
+    ],
+    "correct": 2,
+    "explanation": "The new evidence narrows the conditions of the earlier claim.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-084",
+    "section": "rw",
+    "skill": "text-structure-purpose",
+    "category": "Craft & Structure",
+    "difficulty": "Medium",
+    "prompt": "How is the passage organized?",
+    "passage": "A seed can travel inside a bird, cling to fur, or float across a lake. No single route accounts for every new plant colony.",
+    "options": [
+      "A puzzle is solved by a calculation.",
+      "Two authors debate a policy.",
+      "Examples lead to a general statement.",
+      "A claim is withdrawn."
+    ],
+    "correct": 2,
+    "explanation": "Several dispersal examples support the broader point about varied routes.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-085",
+    "section": "rw",
+    "skill": "cross-text",
+    "category": "Craft & Structure",
+    "difficulty": "Hard",
+    "prompt": "Which conclusion follows from considering both texts?",
+    "passage": "Text 1. The square is deserted because it lacks seating. Text 2. Even after benches were installed, the square remained empty during hot afternoons.",
+    "options": [
+      "Heat cannot affect visitors.",
+      "The square never received benches.",
+      "The benches filled every afternoon.",
+      "Seating alone may be insufficient."
+    ],
+    "correct": 3,
+    "explanation": "The second observation tests and limits the first explanation.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-086",
+    "section": "rw",
+    "skill": "central-ideas",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which choice best states the main idea?",
+    "passage": "Instead of printing new signs every season, a museum uses reusable frames fitted with removable panels. Staff now change a single panel when information changes.",
+    "options": [
+      "Visitors design the exhibits.",
+      "The museum stopped displaying information.",
+      "Modular signs simplify updates.",
+      "Every sign is replaced daily."
+    ],
+    "correct": 2,
+    "explanation": "Changing one panel illustrates the convenience of the modular design.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-087",
+    "section": "rw",
+    "skill": "central-ideas",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which choice best states the main idea?",
+    "passage": "The novelist tells the same event through three narrators. Their accounts conflict over minor details but converge on the decision that changed the town.",
+    "options": [
+      "Each narrator describes a different century.",
+      "All narrators deny the event.",
+      "Different perspectives highlight a shared turning point.",
+      "The novel avoids the town’s history."
+    ],
+    "correct": 2,
+    "explanation": "The accounts agree on the central decision despite smaller differences.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-088",
+    "section": "rw",
+    "skill": "inferences",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which conclusion is best supported by the text?",
+    "passage": "A trail counter registers only bicycles passing through a narrow gate. Cyclists can also enter the trail from two ungated side paths.",
+    "options": [
+      "The gate counts pedestrians as bicycles.",
+      "The side paths prohibit bicycles.",
+      "Every cyclist uses the gate.",
+      "Gate counts may underestimate total cycling visits."
+    ],
+    "correct": 3,
+    "explanation": "Visits through the side paths escape measurement.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-089",
+    "section": "rw",
+    "skill": "inferences",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which conclusion is best supported by the text?",
+    "passage": "In a study, students chose whether to attend optional workshops. Attendees later earned higher marks, but they also had higher marks before the workshops began.",
+    "options": [
+      "Initial differences complicate attributing the gap to workshops.",
+      "Attendance reduced marks.",
+      "All students attended.",
+      "The groups started with identical marks."
+    ],
+    "correct": 0,
+    "explanation": "An existing advantage provides an alternative explanation for the later difference.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-090",
+    "section": "rw",
+    "skill": "quantitative-evidence",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which statement accurately describes the data?",
+    "passage": "Solar output for March, April and May was 30, 48 and 45 units. Wind output was 42, 39 and 46 units over those months.",
+    "options": [
+      "Wind declined every month.",
+      "The sources tied in March.",
+      "Solar exceeded wind only in April.",
+      "Solar peaked in May."
+    ],
+    "correct": 2,
+    "explanation": "Only April has a solar value above the corresponding wind value.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-091",
+    "section": "rw",
+    "skill": "quantitative-evidence",
+    "category": "Information & Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which statement accurately describes the data?",
+    "passage": "Of 80 planted oaks, 60 survived. Of 120 planted elms, 84 survived.",
+    "options": [
+      "Elms had the higher survival rate.",
+      "Oaks had fewer survivors but a higher survival rate.",
+      "Oaks had more survivors.",
+      "Both rates were 75%."
+    ],
+    "correct": 1,
+    "explanation": "The oak rate was 75% versus 70% for elms, despite fewer surviving oaks.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-092",
+    "section": "rw",
+    "skill": "textual-evidence",
+    "category": "Information & Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which discovery would best support this view?",
+    "passage": "A curator believes the painting once had a wider border.",
+    "options": [
+      "An early photograph shows ornament beyond the current edges.",
+      "The frame was recently cleaned.",
+      "Several visitors liked the border.",
+      "The painter favored blue."
+    ],
+    "correct": 0,
+    "explanation": "The photograph directly documents material outside today’s edges.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-093",
+    "section": "rw",
+    "skill": "rhetorical-synthesis",
+    "category": "Expression of Ideas",
+    "difficulty": "Easy",
+    "prompt": "Which choice emphasizes a shared starting point?",
+    "passage": "Notes • The Arin trail is 6 km long. • The Boro trail is 9 km long. • Both start at the station.",
+    "options": [
+      "The trails differ in length.",
+      "Boro is longer than Arin.",
+      "Arin is six kilometers long.",
+      "Both trails begin at the station."
+    ],
+    "correct": 3,
+    "explanation": "Only the station detail identifies where both trails begin.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-094",
+    "section": "rw",
+    "skill": "rhetorical-synthesis",
+    "category": "Expression of Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which sentence connects a change to the year it first appeared?",
+    "passage": "Notes • The atlas appeared in 1880. • A revised edition came out in 1895. • Only the revision included rail lines.",
+    "options": [
+      "The revision came later.",
+      "Rail lines first appeared in the atlas in 1895.",
+      "The atlas had two editions.",
+      "The 1880 atlas depicted rail lines."
+    ],
+    "correct": 1,
+    "explanation": "The year of the revision identifies when rail lines were added.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-095",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Easy",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "The water level fell below the intake pipe. ____ the pump stopped drawing water.",
+    "options": [
+      "Likewise,",
+      "Therefore,",
+      "For example,",
+      "In contrast,"
+    ],
+    "correct": 1,
+    "explanation": "The exposed intake explains the interrupted water supply.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-096",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "Some maps emphasize roads. ____ others highlight elevation with bands of color.",
+    "options": [
+      "Consequently,",
+      "By contrast,",
+      "For instance,",
+      "In other words,"
+    ],
+    "correct": 1,
+    "explanation": "The maps display different kinds of information.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-097",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Hard",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "The team hoped to scan the manuscript directly. The binding proved too fragile. ____ they photographed each visible page from above.",
+    "options": [
+      "Instead,",
+      "In summary,",
+      "Likewise,",
+      "For example,"
+    ],
+    "correct": 0,
+    "explanation": "Photography replaced the intended scanning method.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-098",
+    "section": "rw",
+    "skill": "transitions",
+    "category": "Expression of Ideas",
+    "difficulty": "Medium",
+    "prompt": "Which transition most logically completes the text?",
+    "passage": "The choir visited several historic venues. ____ it performed in a restored railway hall.",
+    "options": [
+      "For instance,",
+      "Meanwhile,",
+      "As a result,",
+      "Nevertheless,"
+    ],
+    "correct": 0,
+    "explanation": "The railway hall is one example of a historic venue.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-099",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The garden contains three fragrant ____ mint, thyme, and basil.",
+    "options": [
+      "herbs:",
+      "herbs,",
+      "herbs",
+      "herbs;"
+    ],
+    "correct": 0,
+    "explanation": "A full introductory clause precedes the list, so use a colon.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-100",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The lead engineer — a specialist in solar ____ supervised the test.",
+    "options": [
+      "power:",
+      "power,",
+      "power;",
+      "power —"
+    ],
+    "correct": 3,
+    "explanation": "The second dash closes the inserted description.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-101",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Easy",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "When the last train departed ____ the platform lights dimmed.",
+    "options": [
+      "and",
+      ",",
+      ";",
+      ":"
+    ],
+    "correct": 1,
+    "explanation": "A comma follows the introductory time clause.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-102",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The mural spans the entire ____ its colors are visible from afar.",
+    "options": [
+      "wall",
+      "wall,",
+      "wall;",
+      "wall and,"
+    ],
+    "correct": 2,
+    "explanation": "The complete statements can stand on either side of a semicolon.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-103",
+    "section": "rw",
+    "skill": "boundaries",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The trail was steep ____ the group reached the summit early.",
+    "options": [
+      ",",
+      "but,",
+      "and,",
+      ", but"
+    ],
+    "correct": 3,
+    "explanation": "A comma followed by but connects the contrasting clauses.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-104",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Easy",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "Neither of the proposed routes ____ through the marsh.",
+    "options": [
+      "passes",
+      "have passed",
+      "pass",
+      "are passing"
+    ],
+    "correct": 0,
+    "explanation": "Neither is the singular subject of the sentence.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-105",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "Before the gallery opened in 2010, its founder ____ art for decades.",
+    "options": [
+      "will collect",
+      "had collected",
+      "is collecting",
+      "collects"
+    ],
+    "correct": 1,
+    "explanation": "The collection period precedes the past opening event.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-106",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The foxes sheltered ____ young beneath a fallen log.",
+    "options": [
+      "they’re",
+      "their",
+      "its",
+      "there"
+    ],
+    "correct": 1,
+    "explanation": "The plural possessive determiner their refers to the foxes.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-107",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Hard",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "After reviewing all the applications, ____",
+    "options": [
+      "the result was announced.",
+      "two finalists were chosen.",
+      "the committee chose two finalists.",
+      "a decision followed."
+    ],
+    "correct": 2,
+    "explanation": "The committee performs the action described in the introductory phrase.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-rw-108",
+    "section": "rw",
+    "skill": "form-structure-sense",
+    "category": "Standard English Conventions",
+    "difficulty": "Medium",
+    "prompt": "Which choice completes the text according to Standard English conventions?",
+    "passage": "The device can measure pressure, track temperature, and ____",
+    "options": [
+      "humidity is recorded.",
+      "recording humidity.",
+      "recorded humidity.",
+      "record humidity."
+    ],
+    "correct": 3,
+    "explanation": "The modal can applies to three parallel base verbs.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-001",
+    "section": "math",
+    "skill": "linear-one",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "If a number minus 13 equals 29, what is twice the number?",
+    "passage": "",
+    "options": [
+      "42",
+      "84",
+      "32",
+      "16"
+    ],
+    "correct": 1,
+    "explanation": "Add 13 to get 42 and then double that result.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-003",
+    "section": "math",
+    "skill": "linear-two",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "Which slope belongs to a line parallel to 7x + 2y = 1?",
+    "passage": "",
+    "options": [
+      "−2/7",
+      "−3.5",
+      "2/7",
+      "3.5"
+    ],
+    "correct": 1,
+    "explanation": "Solving for y gives a slope of −7/2. Parallel lines share the slope.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-004",
+    "section": "math",
+    "skill": "linear-functions",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "If d(t) = 360 − 45t gives remaining kilometers, how many kilometers are left after 4 hours?",
+    "passage": "",
+    "options": [
+      "135",
+      "225",
+      "180",
+      "315"
+    ],
+    "correct": 2,
+    "explanation": "Subtract 4 × 45 kilometers from the starting distance 360.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-005",
+    "section": "math",
+    "skill": "linear-systems",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "If 2x + 3y = 14 and 5x − 3y = 7, what is 3y?",
+    "passage": "",
+    "options": [
+      "11",
+      "8",
+      "6",
+      "3"
+    ],
+    "correct": 1,
+    "explanation": "Adding gives x = 3. Substituting into the first equation leaves 3y = 8.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-007",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "What is the coefficient of t² in (3t − 1)(4t + 7)?",
+    "passage": "",
+    "options": [
+      "20",
+      "12",
+      "−7",
+      "17"
+    ],
+    "correct": 1,
+    "explanation": "Only the product of 3t and 4t contributes to the squared term.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-008",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "Which value is the maximum of 18 − (x − 9)²?",
+    "passage": "",
+    "options": [
+      "−9",
+      "18",
+      "9",
+      "27"
+    ],
+    "correct": 1,
+    "explanation": "The subtracted square reaches its minimum of zero at x = 9.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-009",
+    "section": "math",
+    "skill": "nonlinear-equations",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "How many distinct real roots does x² + 4x + 6 = 0 have?",
+    "passage": "",
+    "options": [
+      "1",
+      "0",
+      "2",
+      "4"
+    ],
+    "correct": 1,
+    "explanation": "The discriminant is 16 − 24, which is negative.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-011",
+    "section": "math",
+    "skill": "percentages",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "prompt": "A $50 ticket is discounted by $8. What percent of the original price is saved?",
+    "passage": "",
+    "options": [
+      "8",
+      "16",
+      "42",
+      "20"
+    ],
+    "correct": 1,
+    "explanation": "Divide 8 by 50 and multiply by 100 to convert to percent.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-012",
+    "section": "math",
+    "skill": "probability",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A fair number cube labeled 1 through 6 is rolled. What is the probability of a prime number?",
+    "passage": "",
+    "options": [
+      "1/2",
+      "1/3",
+      "2/3",
+      "5/6"
+    ],
+    "correct": 0,
+    "explanation": "The primes 2, 3 and 5 occupy three of six faces.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-014",
+    "section": "math",
+    "skill": "two-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "prompt": "A trend line predicts sales of 25 + 7d. How much do predicted sales increase over 3 more days?",
+    "passage": "",
+    "options": [
+      "28",
+      "7",
+      "46",
+      "21"
+    ],
+    "correct": 3,
+    "explanation": "Multiply the slope of 7 per day by 3 days.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-015",
+    "section": "math",
+    "skill": "inference-margin",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A poll reports 53% approval with a margin of error of 4 percentage points. Which value falls outside the indicated interval?",
+    "passage": "",
+    "options": [
+      "58%",
+      "56%",
+      "49%",
+      "52%"
+    ],
+    "correct": 0,
+    "explanation": "The interval extends from 49% through 57%, excluding 58%.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-016",
+    "section": "math",
+    "skill": "statistical-claims",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "Which study design best supports a causal comparison of two watering methods?",
+    "passage": "",
+    "options": [
+      "Voluntary poll",
+      "Single observation",
+      "Historical survey",
+      "Randomized trial"
+    ],
+    "correct": 3,
+    "explanation": "Randomly assigning plants to methods reduces systematic differences between groups.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-018",
+    "section": "math",
+    "skill": "area-volume",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "A sphere has radius 3. Using V = 4πr³/3, find its volume.",
+    "passage": "",
+    "options": [
+      "12π",
+      "36π",
+      "27π",
+      "108π"
+    ],
+    "correct": 1,
+    "explanation": "Cube 3 to get 27 and multiply by 4π/3.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-019",
+    "section": "math",
+    "skill": "lines-angles-triangles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Easy",
+    "prompt": "Two angles forming a straight line differ by 40°. What is the larger angle in degrees?",
+    "passage": "",
+    "options": [
+      "140",
+      "70",
+      "110",
+      "100"
+    ],
+    "correct": 2,
+    "explanation": "Their sum is 180°. Half of 180 + 40 gives the larger angle.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-020",
+    "section": "math",
+    "skill": "right-triangles-trig",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "The legs of a right triangle are 9 and 40. What is the sine of the smaller acute angle?",
+    "passage": "",
+    "options": [
+      "9/41",
+      "40/9",
+      "9/40",
+      "40/41"
+    ],
+    "correct": 0,
+    "explanation": "The hypotenuse is √1681 = 41. The smaller angle faces the shorter leg.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-022",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "A bank balance grows by 5% each year. Which factor multiplies the starting balance after two years?",
+    "passage": "",
+    "options": [
+      "1.25",
+      "1.1025",
+      "1.1",
+      "2.1"
+    ],
+    "correct": 1,
+    "explanation": "Annual compounding multiplies by 1.05 twice.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-023",
+    "section": "math",
+    "skill": "linear-functions",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "A table shows f(−2) = 12 and f(2) = 4 for a linear rule. What is f(0)?",
+    "passage": "",
+    "options": [
+      "8",
+      "16",
+      "4",
+      "6"
+    ],
+    "correct": 0,
+    "explanation": "Zero is the midpoint of the inputs, so average the outputs.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-025",
+    "section": "math",
+    "skill": "linear-inequalities",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "Which is the greatest integer x with 7x + 2 < 5x + 16?",
+    "passage": "",
+    "options": [
+      "9",
+      "7",
+      "8",
+      "6"
+    ],
+    "correct": 3,
+    "explanation": "The strict inequality simplifies to x < 7.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-026",
+    "section": "math",
+    "skill": "linear-two",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "A line of slope 4 crosses the y-axis at −6. What is the x-intercept?",
+    "passage": "",
+    "options": [
+      "6",
+      "1.5",
+      "4",
+      "−1.5"
+    ],
+    "correct": 1,
+    "explanation": "Set 4x − 6 equal to zero and solve x = 6/4.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-027",
+    "section": "math",
+    "skill": "linear-systems",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "Two pens and three clips cost $7. Two pens and five clips cost $9. What is one clip’s price in dollars?",
+    "passage": "",
+    "options": [
+      "3",
+      "2",
+      "1",
+      "4"
+    ],
+    "correct": 2,
+    "explanation": "The $2 difference buys two additional clips.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-029",
+    "section": "math",
+    "skill": "nonlinear-equations",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "What is the greater solution of x² − 5x − 14 = 0?",
+    "passage": "",
+    "options": [
+      "14",
+      "−2",
+      "2",
+      "7"
+    ],
+    "correct": 3,
+    "explanation": "Factoring yields (x − 7)(x + 2), with roots 7 and −2.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-030",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "If m − n = 4 and m² − n² = 56, find m + n.",
+    "passage": "",
+    "options": [
+      "14",
+      "28",
+      "12",
+      "7"
+    ],
+    "correct": 0,
+    "explanation": "Factor the difference of squares and divide 56 by 4.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-031",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "For g(t) = 3(2ᵗ) + 1, what is g(3)?",
+    "passage": "",
+    "options": [
+      "27",
+      "25",
+      "24",
+      "19"
+    ],
+    "correct": 1,
+    "explanation": "Evaluate the power first. Three times 8 plus 1 is 25.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-033",
+    "section": "math",
+    "skill": "percentages",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "Production falls from 800 units to 680 units. What percentage of the earlier output remains?",
+    "passage": "",
+    "options": [
+      "15",
+      "85",
+      "80",
+      "88"
+    ],
+    "correct": 1,
+    "explanation": "Divide 680 by 800. The ratio 0.85 corresponds to 85%.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-034",
+    "section": "math",
+    "skill": "probability",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "Among 50 tickets, 20 are orange and 8 of those are winners. What is the conditional probability of winning given an orange ticket drawn uniformly?",
+    "passage": "",
+    "options": [
+      "0.4",
+      "0.16",
+      "0.6",
+      "0.2"
+    ],
+    "correct": 0,
+    "explanation": "Among the 20 orange tickets, 8 win. Divide 8 by 20.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-036",
+    "section": "math",
+    "skill": "two-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "Paired measurements are (1, 3), (2, 5), (3, 7). Which rule fits every pair?",
+    "passage": "",
+    "options": [
+      "y=x+2",
+      "y=3x",
+      "y=2x+1",
+      "y=2x−1"
+    ],
+    "correct": 2,
+    "explanation": "Each increase of one in x adds two to y. Substitution gives intercept 1.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-037",
+    "section": "math",
+    "skill": "statistical-claims",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A random sample of students from one college reports preferred lunch times. Which population is directly represented?",
+    "passage": "",
+    "options": [
+      "All city residents",
+      "That college’s students",
+      "Every college student",
+      "Only faculty"
+    ],
+    "correct": 1,
+    "explanation": "The sampling frame consists of students at that college.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-038",
+    "section": "math",
+    "skill": "inference-margin",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "prompt": "A survey estimate of 42 minutes has a margin of error of 3 minutes. What is the lower endpoint in minutes?",
+    "passage": "",
+    "options": [
+      "45",
+      "41",
+      "39",
+      "42"
+    ],
+    "correct": 2,
+    "explanation": "Subtract the margin of 3 from the estimate of 42.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-040",
+    "section": "math",
+    "skill": "area-volume",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "A square courtyard of side 12 has a centered square pond of side 8. What area remains outside the pond?",
+    "passage": "",
+    "options": [
+      "16",
+      "80",
+      "64",
+      "32"
+    ],
+    "correct": 1,
+    "explanation": "Subtract the pond’s area of 64 from the courtyard’s 144.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-041",
+    "section": "math",
+    "skill": "lines-angles-triangles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "The side lengths of two similar triangles have ratio 4 to 7. If the smaller perimeter is 36, find the larger.",
+    "passage": "",
+    "options": [
+      "48",
+      "72",
+      "56",
+      "63"
+    ],
+    "correct": 3,
+    "explanation": "Perimeters have the same ratio. Multiply 36 by 7/4.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-042",
+    "section": "math",
+    "skill": "right-triangles-trig",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Easy",
+    "prompt": "In a 45°–45°–90° triangle, one leg is 8. What is the other leg?",
+    "passage": "",
+    "options": [
+      "4",
+      "8√2",
+      "16",
+      "8"
+    ],
+    "correct": 3,
+    "explanation": "Equal acute angles face sides of equal length.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-044",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "Which expression equals (6x²y)/(3xy) for positive x and y?",
+    "passage": "",
+    "options": [
+      "3x",
+      "2y",
+      "2xy",
+      "2x"
+    ],
+    "correct": 3,
+    "explanation": "Cancel the common factor 3xy from numerator and denominator.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-045",
+    "section": "math",
+    "skill": "linear-functions",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "A taxi charges $4 initially and $3 per mile. What is the fare for 7 miles in dollars?",
+    "passage": "",
+    "options": [
+      "25",
+      "21",
+      "31",
+      "28"
+    ],
+    "correct": 0,
+    "explanation": "Add the initial $4 to 7 times $3.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-047",
+    "section": "math",
+    "skill": "linear-two",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "The line through (1, 2) and (3, k) is perpendicular to y = −x/3. Find k.",
+    "passage": "",
+    "options": [
+      "6",
+      "8",
+      "5",
+      "−4"
+    ],
+    "correct": 1,
+    "explanation": "A perpendicular slope is 3. A run of 2 adds 6 to the starting height 2.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-048",
+    "section": "math",
+    "skill": "linear-systems",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "If 2a + b = 23 and a − b = 4, what is b?",
+    "passage": "",
+    "options": [
+      "5",
+      "11",
+      "9",
+      "7"
+    ],
+    "correct": 0,
+    "explanation": "Adding gives 3a = 27, so a is 9 and b is 5.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-049",
+    "section": "math",
+    "skill": "linear-inequalities",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "A lift holds no more than 600 kg. What is the largest number of identical 80 kg loads it can carry?",
+    "passage": "",
+    "options": [
+      "8",
+      "9",
+      "7",
+      "6"
+    ],
+    "correct": 2,
+    "explanation": "Seven loads weigh 560 kg, while eight weigh 640 kg.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-051",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "Which expression is equivalent to (a + 4)² − a²?",
+    "passage": "",
+    "options": [
+      "16",
+      "4a+16",
+      "8a+16",
+      "8a+8"
+    ],
+    "correct": 2,
+    "explanation": "Expanding and canceling the squared terms leaves 8a + 16.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-052",
+    "section": "math",
+    "skill": "nonlinear-equations",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "A positive number squared is 6 more than itself. Find the number.",
+    "passage": "",
+    "options": [
+      "4",
+      "6",
+      "3",
+      "2"
+    ],
+    "correct": 2,
+    "explanation": "Factor x² − x − 6 into (x − 3)(x + 2) and take the positive root.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-053",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "Which output is impossible for y = 5 + 2ˣ with real x?",
+    "passage": "",
+    "options": [
+      "7",
+      "6",
+      "5",
+      "9"
+    ],
+    "correct": 2,
+    "explanation": "All real powers of 2 are positive. Adding 5 always gives more than 5.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-055",
+    "section": "math",
+    "skill": "probability",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "prompt": "Eight of 25 randomly shuffled cards have stars. What is the probability the first card has a star?",
+    "passage": "",
+    "options": [
+      "0.25",
+      "0.68",
+      "0.32",
+      "0.08"
+    ],
+    "correct": 2,
+    "explanation": "All positions are equally likely, so use 8/25.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-056",
+    "section": "math",
+    "skill": "percentages",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "A jacket marked up 25% from cost sells for $90 after a 10% discount on the marked price. What was the cost in dollars?",
+    "passage": "",
+    "options": [
+      "85",
+      "80",
+      "75",
+      "81"
+    ],
+    "correct": 1,
+    "explanation": "The combined multiplier is 1.25 × 0.9 = 1.125. Divide 90 by it.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-058",
+    "section": "math",
+    "skill": "statistical-claims",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "Which method is least likely to introduce selection bias in estimating a school’s average commute?",
+    "passage": "",
+    "options": [
+      "Survey the nearest homes",
+      "Ask bus riders only",
+      "Poll one sports team",
+      "Randomly sample the entire roster"
+    ],
+    "correct": 3,
+    "explanation": "Sampling the roster gives each student a chance to be selected.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-059",
+    "section": "math",
+    "skill": "inference-margin",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "For comparable random samples and a fixed confidence level, margin of error scales as 1/√n. What sample size reduces a margin by half from n = 100?",
+    "passage": "",
+    "options": [
+      "200",
+      "50",
+      "800",
+      "400"
+    ],
+    "correct": 3,
+    "explanation": "To double the denominator √n, multiply n by four.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-060",
+    "section": "math",
+    "skill": "two-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A fitted line for output versus hours has slope −1.2. What change does it predict for an increase of 5 hours?",
+    "passage": "",
+    "options": [
+      "−6",
+      "−0.24",
+      "6",
+      "0.24"
+    ],
+    "correct": 0,
+    "explanation": "Multiply the slope by the input difference, −1.2 × 5.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-062",
+    "section": "math",
+    "skill": "area-volume",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "A cone and cylinder share the same circular base and height. If their combined volume is 80, what is the cone’s volume?",
+    "passage": "",
+    "options": [
+      "40",
+      "60",
+      "10",
+      "20"
+    ],
+    "correct": 3,
+    "explanation": "The cylinder holds three times the cone. Divide the total into four equal parts.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-063",
+    "section": "math",
+    "skill": "circles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "What is the y-coordinate of the center of (x + 1)² + (y − 6)² = 16?",
+    "passage": "",
+    "options": [
+      "−6",
+      "−1",
+      "6",
+      "4"
+    ],
+    "correct": 2,
+    "explanation": "Compare with (y − k)² to read k = 6.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-064",
+    "section": "math",
+    "skill": "lines-angles-triangles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Easy",
+    "prompt": "A right triangle has one angle of 38°. What is the other acute angle in degrees?",
+    "passage": "",
+    "options": [
+      "52",
+      "62",
+      "142",
+      "42"
+    ],
+    "correct": 0,
+    "explanation": "The acute angles sum to 90°, so subtract 38.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-066",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "Simplify (5z + 1) − (2z − 9).",
+    "passage": "",
+    "options": [
+      "7z−8",
+      "7z+10",
+      "3z−8",
+      "3z+10"
+    ],
+    "correct": 3,
+    "explanation": "Distribute the negative sign to obtain 5z + 1 − 2z + 9.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-067",
+    "section": "math",
+    "skill": "linear-one",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "Solve 9 + 2(t + 1) = 25 for t.",
+    "passage": "",
+    "options": [
+      "7",
+      "8",
+      "6",
+      "9"
+    ],
+    "correct": 0,
+    "explanation": "Subtract 9 and halve to get t + 1 = 8.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-069",
+    "section": "math",
+    "skill": "linear-two",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "The point (5, −1) lies on kx − 3y = 18. What is k?",
+    "passage": "",
+    "options": [
+      "5",
+      "4",
+      "3",
+      "2"
+    ],
+    "correct": 2,
+    "explanation": "Substitute to obtain 5k + 3 = 18. Divide 15 by 5.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-070",
+    "section": "math",
+    "skill": "linear-inequalities",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "How many integers are strictly between the solutions of 2x = −6 and 4x = 20?",
+    "passage": "",
+    "options": [
+      "6",
+      "7",
+      "8",
+      "9"
+    ],
+    "correct": 1,
+    "explanation": "The endpoints are −3 and 5. Count −2 through 4.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-071",
+    "section": "math",
+    "skill": "linear-systems",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "A vendor sells 30 cups at $2 or $5 each for a total of $96. How many were sold at $5?",
+    "passage": "",
+    "options": [
+      "12",
+      "10",
+      "15",
+      "18"
+    ],
+    "correct": 0,
+    "explanation": "At $2 each the revenue would be $60. Divide the $36 extra by the $3 difference.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-073",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Easy",
+    "prompt": "Which expression equals 2(x + 1) + 3(x − 2)?",
+    "passage": "",
+    "options": [
+      "5x−4",
+      "5x+4",
+      "5x−1",
+      "6x−4"
+    ],
+    "correct": 0,
+    "explanation": "Collect 2x and 3x, then combine 2 and −6.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-074",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "A parabola has vertex (4, 11) and opens downward. What is the largest possible y-value?",
+    "passage": "",
+    "options": [
+      "4",
+      "−4",
+      "11",
+      "−11"
+    ],
+    "correct": 2,
+    "explanation": "For a downward-opening parabola the vertex gives the maximum output.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-075",
+    "section": "math",
+    "skill": "nonlinear-equations",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "For positive x, x + 9/x = 6. What is x?",
+    "passage": "",
+    "options": [
+      "1",
+      "6",
+      "9",
+      "3"
+    ],
+    "correct": 3,
+    "explanation": "Multiplication by x gives (x − 3)² = 0.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-077",
+    "section": "math",
+    "skill": "ratios-rates",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "At 72 km per hour, how many meters does a car travel in one second?",
+    "passage": "",
+    "options": [
+      "36",
+      "12",
+      "20",
+      "72"
+    ],
+    "correct": 2,
+    "explanation": "Divide 72,000 meters by 3,600 seconds.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-078",
+    "section": "math",
+    "skill": "one-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "A list has mean 28. Replacing 10 by 40 raises the mean to 31. How many values are in the list?",
+    "passage": "",
+    "options": [
+      "3",
+      "10",
+      "6",
+      "30"
+    ],
+    "correct": 1,
+    "explanation": "The sum increases by 30 and the mean by 3, so 30 divided by 3 gives the count.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-080",
+    "section": "math",
+    "skill": "inference-margin",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "The estimated share is 0.64 with a margin of 0.03. What is the width of the full interval?",
+    "passage": "",
+    "options": [
+      "0.06",
+      "0.67",
+      "0.03",
+      "0.61"
+    ],
+    "correct": 0,
+    "explanation": "The distance from 0.61 to 0.67 is twice the margin.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-081",
+    "section": "math",
+    "skill": "statistical-claims",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "prompt": "Which approach randomly assigns subjects to treatments?",
+    "passage": "",
+    "options": [
+      "Group them by age alone",
+      "Assign by arrival time",
+      "Let subjects choose",
+      "Use a fair coin for each subject"
+    ],
+    "correct": 3,
+    "explanation": "Independent coin tosses use chance to determine each assignment.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-082",
+    "section": "math",
+    "skill": "two-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "A prediction equation is y = 3x + 4. Which observation has the largest absolute residual?",
+    "passage": "",
+    "options": [
+      "(2,15)",
+      "(1,7)",
+      "(3,14)",
+      "(5,17)"
+    ],
+    "correct": 0,
+    "explanation": "The absolute errors are 5, 0, 1 and 2, respectively.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-084",
+    "section": "math",
+    "skill": "circles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "Two concentric circles have radii 7 and 4. What is the area between them?",
+    "passage": "",
+    "options": [
+      "33π",
+      "9π",
+      "11π",
+      "65π"
+    ],
+    "correct": 0,
+    "explanation": "Subtract π times 16 from π times 49.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-085",
+    "section": "math",
+    "skill": "area-volume",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "A rectangular box is 8 cm long and 5 cm wide. Its volume is 360 cm³. What is its height in cm?",
+    "passage": "",
+    "options": [
+      "9",
+      "8",
+      "12",
+      "10"
+    ],
+    "correct": 0,
+    "explanation": "Divide the volume by the base area of 40 square centimeters.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-086",
+    "section": "math",
+    "skill": "lines-angles-triangles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "Two corresponding angles on parallel lines measure (2x + 7)° and 73°. What is x?",
+    "passage": "",
+    "options": [
+      "40",
+      "30",
+      "33",
+      "37"
+    ],
+    "correct": 2,
+    "explanation": "Corresponding angles are equal, giving 2x = 66.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  },
+  {
+    "id": "section-math-088",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "The model p(t) = 12(1.08)ᵗ uses time in months. What is the monthly growth rate as a percentage?",
+    "passage": "",
+    "options": [
+      "108",
+      "1.08",
+      "8",
+      "12"
+    ],
+    "correct": 2,
+    "explanation": "Subtract 1 from the multiplier and convert 0.08 to 8%.",
+    "rights": "original",
+    "source": "sat-studio-sections"
+  }
+]

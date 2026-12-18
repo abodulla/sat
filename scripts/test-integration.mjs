@@ -3556,6 +3556,7 @@ try {
   const protectedNumeric=JSON.parse(await readFile(new URL("../lib/content/exam-numeric.json",import.meta.url),"utf8"));
   protectedChoice.push(...JSON.parse(await readFile(new URL("../lib/content/form-b-choices.json",import.meta.url),"utf8")));
   protectedNumeric.push(...JSON.parse(await readFile(new URL("../lib/content/form-b-numeric.json",import.meta.url),"utf8")));
+  for(const [type,pool] of [["choices",protectedChoice],["numeric",protectedNumeric]])pool.push(...JSON.parse(await readFile(new URL("../lib/content/section-"+type+".json",import.meta.url),"utf8")));
   const privateId=protectedChoice[0].id;
   await request("/api/practice/grade",{method:"POST",user:"student",status:400,body:{answers:[{id:privateId,answer:0}]}});
   await request("/api/questions/"+privateId+"/explanation",{user:"student",status:404});
@@ -3728,14 +3729,16 @@ try {
     "Teacher sees only one committed grade after retries.");
 
   // Exercise both fixed forms and each complete two-module section. Use a
-  // separate learner so these six attempts never affect other history checks.
+  // separate learner so these ten attempts never affect other history checks.
   await registerAccount("form-reader",{name:"Form Reader",role:"student",email:"form-reader@example.test",password:"isolated-form-reader"});
-  const fixedForms=(await request("/api/exams/forms",{user:"form-reader"})).forms;
+  const {forms:fixedForms,sections:separate}=await request("/api/exams/forms",{user:"form-reader"});
+  assert.equal(separate.length,2);
+  await request("/api/exams",{user:"form-reader",method:"POST",status:400,body:{action:"start",format:"sat-practice",formId:separate[0].id}});
   assert.equal(fixedForms.length,2);
   const usedByForm=new Set();
-  for(const form of fixedForms){
+  for(const form of [...fixedForms,...separate]){
     const fullIds=[];
-    for(const section of [undefined,"rw","math"]){
+    for(const section of separate.includes(form)?["rw","math"]:[undefined,"rw","math"]){
       const {exam:initial,accessToken}=await request("/api/exams",{user:"form-reader",method:"POST",status:201,
         body:{action:"start",format:"sat-practice",formId:form.id,formSection:section}});
       const submit=async body=>{
@@ -3771,14 +3774,15 @@ try {
       assert.equal(view.result.correct,count);
       assert.equal(view.result.total,count);
       assert.equal(view.result.publishedForm.section,section);
-      if(section)assert.deepEqual(ids,section==="rw"?fullIds.slice(0,54):fullIds.slice(54));
+      if(section && !separate.includes(form))assert.deepEqual(ids,section==="rw"?fullIds.slice(0,54):fullIds.slice(54));
       else for(const id of ids){assert.ok(!usedByForm.has(id));usedByForm.add(id);fullIds.push(id);}
     }
   }
   const formHistory=await request("/api/exams/history",{user:"form-reader"});
-  assert.equal(formHistory.records.length,6);
-  assert.equal(formHistory.records.filter(r=>r.modules.length===2).length,4);
-  console.log("PASS: two disjoint protected forms, four complete sections, all 196 keyed items and durable receipts.");
+  assert.equal(usedByForm.size,392);
+  assert.equal(formHistory.records.length,10);
+  assert.equal(formHistory.records.filter(r=>r.modules.length===2).length,8);
+  console.log("PASS: two disjoint protected forms, four section slices and four independent sections, all 392 keyed items and durable receipts.");
   const {verifyPreparation}=await import("./test-preparation-integration.mjs");
   await verifyPreparation({request,registerAccount,student,adminId,
     async openUpdates(user,id) {

@@ -1,6 +1,10 @@
 import "server-only";
 import type { Question } from "../domain/types";
 import type { MathInputQuestion } from "../domain/math-response";
+import standalone from "../content/section-choices.json";
+import grid from "../content/section-numeric.json";
+export const sectionChoices=standalone as Question[];
+export const sectionNumeric=grid as MathInputQuestion[];
 import additional from "../content/form-b-choices.json";
 import entries from "../content/form-b-numeric.json";
 import choices from "../content/exam-choices.json";

@@ -23,6 +23,7 @@ import { useWorkspace } from "./useWorkspace";
 import { mayOpenPage, workspacePageFromUrl } from "./navigation";
 import type { ClassroomSection } from "@/features/classrooms/types";
 export function useStudioController(onSignedOut: () => void) {
+  const [tutorDraft,setTutorDraft]=useState("");
   const [tutorQuestion, setTutorQuestion] = useState<string | null>(null);
   const [agentFocus, setAgentFocus] = useState<{questionId: string; version: number} | null>(null);
   const [conceptFocus,setConceptFocus]=useState<{lessonId:string;version:number}|null>(null);
@@ -352,7 +353,9 @@ export function useStudioController(onSignedOut: () => void) {
   const openTutor = (
     context: "study" | "studio" | "methodology" = "study",
     questionId?: string,
+    draft="",
   ) => {
+    setTutorDraft(draft);
     setTutorContext(context);
     setTutorQuestion(questionId ?? null);
     navigate("tutor");
@@ -495,7 +498,7 @@ export function useStudioController(onSignedOut: () => void) {
     showToast,
     changeData,
     setTutorQuestion,
-    tutorQuestion,
+    tutorQuestion,tutorDraft,
     updateProfile,
     profileBusy,
     profileError,

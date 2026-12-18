@@ -1,5 +1,5 @@
 import "server-only";
-import { examChoices,examNumeric } from "./exam-bank";
+import { examChoices,examNumeric,sectionChoices,sectionNumeric } from "./exam-bank";
 import {
   createHash,
   randomBytes,
@@ -47,7 +47,7 @@ interface ExamSession {
   ownerId?: string;
   format?: ExamFormat;
   publishedForm?: PublishedSatAttempt;
-  contentEdition?: "phase3" | "exam-v1";
+  contentEdition?: "phase3" | "exam-v1" | "sections-v1";
   /** Versioned opt-in: pre-upgrade sessions never gain a surprise break. */
   breakMode?: "sat-10m";
   mathInputMode?: "mixed-v1";
@@ -68,10 +68,12 @@ interface ExamSession {
   result: MockExamResult | null;
 }
 function choicesFor(session: ExamSession) {
+  if(session.contentEdition==="sections-v1") return sectionChoices;
   return session.contentEdition==="exam-v1" ? examChoices : questions;
 }
 function numericQuestionsFor(session: ExamSession) {
   if (session.mathInputMode !== "mixed-v1") return [];
+  if(session.contentEdition==="sections-v1") return sectionNumeric;
   if(session.contentEdition==="exam-v1") return examNumeric;
   return session.contentEdition === "phase3"
     ? activeMathResponseQuestions
@@ -221,6 +223,8 @@ async function locked<T>(id: string, operation: () => Promise<T>): Promise<T> {
   }
 }
 export async function startMockExam(format: ExamFormat, ownerId: string, form?:CuratedSatForm, standaloneModule?:number,section?:"rw"|"math") {
+  const reserved=form?.id.startsWith("studio-sections-");
+  if(reserved && !section)throw Error("Choose a complete subject section.");
   if(section && (!form || standaloneModule!==undefined)) throw Error("Invalid SAT section.");
   if((form&&format!=="sat-practice")||(standaloneModule!==undefined&&(!form||!isSatFormModuleIndex(standaloneModule))))
     throw Error("Invalid SAT form selection.");
@@ -230,7 +234,7 @@ export async function startMockExam(format: ExamFormat, ownerId: string, form?:C
   const session: ExamSession = {
     ownerId,
     format,
-    contentEdition: "exam-v1",
+    contentEdition: reserved?"sections-v1":"exam-v1",
     ...(publishedForm?{publishedForm}:{}),
     ...((format === "sat-practice" || format === "sat-adaptive")&&standaloneModule===undefined && !section ? { breakMode: "sat-10m" as const } : {}),
     ...((format === "sat-practice" || format === "sat-adaptive") ? { mathInputMode: "mixed-v1" as const } : {}),

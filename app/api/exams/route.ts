@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
     if(input.formId!==undefined&&!form)return fail("This SAT form is not published.",404);
     const formModuleIndex=isSatFormModuleIndex(input.formModuleIndex)?input.formModuleIndex:undefined;
     const section=input.formSection;
+    if(form?.id.startsWith("studio-sections-") && section===undefined)return fail("Choose a complete subject section.",400);
     if(section!==undefined&&(!form||formModuleIndex!==undefined||(section!=="rw"&&section!=="math")))
       return fail("Invalid SAT section selection.",400);
     const address = requestAddress(req);

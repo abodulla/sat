@@ -9,6 +9,7 @@ import { academicWords } from "../lib/content/academic-words.ts";
 import { contextPractice } from "../lib/content/context-practice.ts";
 import { workshops } from "../lib/content/workshops.ts";
 import { DEMO_SAT_FORM } from "../lib/domain/demo-sat-form.ts";
+import { SECTION_PAIRS } from "../lib/domain/section-sets.ts";
 import { PRACTICE_FORM_B } from "../lib/domain/practice-form-b.ts";
 import { examModules } from "../lib/domain/mock-exams.ts";
 import { normalizePublishedSatAttempt } from "../lib/domain/published-sat-forms.ts";
@@ -29,12 +30,14 @@ const supplemental = read("practice-skills");
 const practice = [
   ...read("sat-questions"),
   ...supplemental,
+  ...read("math-practice"),
   ...contextPractice,
 ];
 const diagnostic = read("diagnostic-skills"),
   mastery = read("mastery-skills");
-const exam = [...read("exam-choices"), ...read("form-b-choices")];
+const exam = [...read("exam-choices"), ...read("form-b-choices"), ...read("section-choices")];
 const numeric = [
+  ...read<MathInputQuestion>("section-numeric"),
   ...read<MathInputQuestion>("exam-numeric"),
   ...read<MathInputQuestion>("form-b-numeric"),
 ];
@@ -76,11 +79,13 @@ test("inventory excludes archive, checks actual materials and reports shortages"
     exam,
     numeric,
     forms,
-    videos,
+    videos, SECTION_PAIRS,
   );
+  assert.equal(practice.filter(q=>q.section==="math").length,250);
+  assert.equal(betaInventory(practice, diagnostic, exam, numeric, forms, videos, forms)[3].actual,0);
   assert.deepEqual(
     report.map((m) => m.actual),
-    [501, 2, 1, 4, 352, 37, 10, 352, 5, 10],
+    [637, 2, 1, 4, 352, 37, 10, 352, 5, 10],
   );
   assert.deepEqual(
     report.map((m) => m.target),
@@ -116,7 +121,7 @@ test("inventory excludes archive, checks actual materials and reports shortages"
 
 test("each fixed module spans all four domains and three difficulty levels", () => {
   const items = new Map([...exam, ...numeric].map(q => [q.id, q]));
-  for (const form of forms) {
+  for (const form of [...forms,...SECTION_PAIRS]) {
     for (const [index, ids] of form.questionSets.entries()) {
       const rows = ids.map(id => items.get(id)!);
       assert.equal(new Set(rows.map(q => q.category)).size, 4, form.id);

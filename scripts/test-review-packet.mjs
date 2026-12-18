@@ -30,9 +30,9 @@ export async function verifyReviewPacket() {
     });
     const html = await readFile(packet, "utf8");
     await page.setContent(html);
-    assert.equal(await page.locator("#jump option").count(), 1710);
+    assert.equal(await page.locator("#jump option").count(), 2046);
     await page.selectOption("#group", "Protected exam");
-    assert.equal(await page.locator("#jump option").count(), 196);
+    assert.equal(await page.locator("#jump option").count(), 392);
     await page.click("#reveal");
     assert.equal(await page.locator("#key").innerText(), "");
     await page.fill("#solution", "Isolated test reasoning");

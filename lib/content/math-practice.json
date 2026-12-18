@@ -157,7 +157,7 @@
     "skill": "linear-two",
     "category": "Algebra",
     "difficulty": "Easy",
-    "prompt": "A line passes through (2, 7) and (6, 15). What is its slope?",
+    "prompt": "A hiking path rises 8 meters over 4 horizontal meters. Which number is its slope as a ratio?",
     "passage": "",
     "options": [
       "4",
@@ -166,7 +166,7 @@
       "8"
     ],
     "correct": 1,
-    "explanation": "The rise is 8 and the run is 4, giving a slope of 2.",
+    "explanation": "Slope is the ratio of vertical rise to horizontal run, so divide 8 by 4.",
     "rights": "original",
     "source": "sat-studio-beta-math"
   },

@@ -115,6 +115,7 @@ export function betaInventory(
   numeric: readonly MathInputQuestion[],
   forms: readonly CuratedSatForm[],
   videos: ReadonlySet<string>,
+  sectionPairs: readonly CuratedSatForm[] = [],
 ) {
   const metric = (name: string, actual: number, target: number) => ({
     name,
@@ -156,6 +157,12 @@ export function betaInventory(
     for (const id of f.questionSets.flat()) ids.add(id);
     return true;
   });
+  const separate = sectionPairs.filter(pair=>{
+    if(!validCuratedSatForm(pair,choices.filter(valid),numeric.filter(q=>q.rights==="original"&&Number.isFinite(q.answer)))||
+      pair.questionSets.flat().some(id=>ids.has(id)))return false;
+    pair.questionSets.flat().forEach(id=>ids.add(id));
+    return true;
+  });
   const complete = DIAGNOSTIC_SECTIONS.every((s) =>
     s.categories.every((category) =>
       DIAGNOSTIC_DIFFICULTIES.every((d) =>
@@ -180,7 +187,7 @@ export function betaInventory(
     ),
     metric("Complete SAT practice exams", full.length, 2),
     metric("Diagnostic", Number(complete), 1),
-    metric("Two-module section exams", full.length * 2, 4),
+    metric("Independent two-module section exams", separate.length * 2, 4),
     metric(
       "Vocabulary words",
       new Set(cards.map((c) => c.term.toLowerCase())).size,

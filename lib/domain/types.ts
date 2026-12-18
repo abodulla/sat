@@ -105,6 +105,7 @@ export interface Bookmark {
   question: ReviewItem;
 }
 export interface Data {
+  geometry?: import("./geometry.ts").GeometryState;
   mistakeReasons?: Record<string, import("./mistakes.ts").MistakeReason>;
   name: string;
   studentProfile?: import("./account-profile.ts").StudentProfile;

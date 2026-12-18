@@ -4,27 +4,27 @@
 
 ## Start with the evidence
 
-- [Item register](ITEMS.csv) lists 1,710 review records. Each row contains an ID, use, source, history anchor, content fingerprint and two pending decisions.
-- [Skill coverage](COVERAGE.csv) breaks down all 30 skills by difficulty and pool. The most concentrated area is Words in context, with 319 of the 501 practice choices. Of these, 312 also appear as vocabulary examples. Prioritize the quality of their distractors and the balance of mixed sets.
-- [File fingerprints](FILES.csv) identify 33 source and media files by SHA-256. Hashes allow reviewers to detect changes and bind notes to an edition. Copyright ownership needs separate evidence.
+- [Item register](ITEMS.csv) lists 2,046 review records. Each row contains an ID, use, source, history anchor, content fingerprint and two pending decisions.
+- [Skill coverage](COVERAGE.csv) breaks down all 30 skills by difficulty and pool. The most concentrated area is Words in context, with 319 of the 637 practice choices. Of these, 312 also appear as vocabulary examples. Prioritize the quality of their distractors and the balance of mixed sets.
+- [File fingerprints](FILES.csv) identify 37 source and media files by SHA-256. Hashes allow reviewers to detect changes and bind notes to an edition. Copyright ownership needs separate evidence.
 
 ### What the counts include
 
 | Material | Records | Review focus |
 | --- | ---: | --- |
-| Active choice practice | 501 | 213 easy, 224 medium, 64 hard. Re-solve each item and challenge each distractor |
+| Active choice practice | 637 | 235 easy, 294 medium, 108 hard. Re-solve each item and challenge each distractor |
 | Numeric drill bank | 24 | Equivalent fractions and decimals, rounding instructions and accepted tolerance |
 | Diagnostic items | 32 | Balance across eight domains and two difficulty levels |
 | Independent mastery items | 212 | Exact skill, fresh wording and separation from everyday practice |
-| Protected exam items | 196 | Two disjoint forms. Check answerability, reasonable pacing and the explanation |
+| Protected exam items | 392 | Two disjoint forms and four independent sections. Check answerability, reasonable pacing and the explanation |
 | Historical records without a rights declaration | 144 | Hold outside fresh draws. Trace the source and scope of any permission before reuse |
 | Replaced numeric variants | 106 | Compatibility for historic reviews and interrupted work |
 | Vocabulary and flashcards | 352 | One record for each term, definition and example used by both features |
 | Written lessons and checks | 111 | 37 lessons and 74 separately keyed checks |
 | Silent videos and transcripts | 10 | Check each of the six text screens against the transcript, readability, seeking and playback |
 | Guides and practice challenges | 15 | Five step-by-step guides and ten skill-linked goals |
-| Assembled assessments | 7 | One diagnostic, two complete forms and four section selections from those forms |
-| **Total review records** | **1,710** | Includes assemblies and archived material. The current question bank accounts for 965 records |
+| Assembled assessments | 11 | One diagnostic, two complete forms, four section selections from those forms and four separate section exams |
+| **Total review records** | **2,046** | Includes assemblies and archived material. The current question bank accounts for 1,297 records |
 
 The admin inventory counts the ten beta deliverables. Its historical governance summary includes the older choice bank and practice variants. The review register also covers superseded diagnostic and mastery variants, checks, media and assemblies. A single item can serve two formats without being counted twice as a distinct question.
 

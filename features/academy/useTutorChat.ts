@@ -18,11 +18,12 @@ export function useTutorChat(
   initialContext: TutorContext = "study",
   initialQuestion?: string | null,
   accountId?: string | null,
+  initialDraft="",
 ) {
   const [context, setContext] = useState<TutorContext>(initialContext);
   const [questionId, setQuestionId] = useState(initialQuestion || "");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(initialDraft);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const sending = useRef(false);

@@ -1,9 +1,9 @@
 import { duplicateAudit } from "@/lib/domain/duplicate-audit";
-import {examChoices,examNumeric} from "@/lib/server/exam-bank";
+import {examChoices as originalChoices,examNumeric as originalNumeric,sectionChoices,sectionNumeric} from "@/lib/server/exam-bank";
 import {satExamMathInputQuestions} from "@/lib/domain/math-response";
 import { loggedInAccount } from "@/lib/cloud";
 import { fail, json } from "@/lib/http";
-import { publishedForms } from "@/lib/server/published-sat-forms";
+import { publishedForms,sectionPairs } from "@/lib/server/published-sat-forms";
 import { workshops } from "@/lib/content/workshops";
 import { stat } from "node:fs/promises";
 import {betaInventory,betaContentTargets} from "@/lib/domain/beta-content";
@@ -22,6 +22,7 @@ export async function GET() {
     if (!actor) return fail("Sign in required.", 401);
     if (actor.role !== "admin") return fail("Administrator access required.", 403);
 
+    const examChoices=[...originalChoices,...sectionChoices],examNumeric=[...originalNumeric,...sectionNumeric];
     const available=new Set<string>();
     await Promise.all(workshops.map(async ({skill})=>{
       const video=await stat(process.cwd()+"/public/lessons/"+skill+".webm").catch(()=>null);
@@ -29,7 +30,7 @@ export async function GET() {
     }));
     return json({
       duplicates:duplicateAudit({practice:[...activeQuestions,...activeMathResponseQuestions],mastery:masteryQuestions,diagnostic:diagnosticQuestions,protected:[...examChoices,...examNumeric]}),
-      inventory:betaInventory(activeQuestions,diagnosticQuestions,examChoices,examNumeric,publishedForms(),available),
+      inventory:betaInventory(activeQuestions,diagnosticQuestions,examChoices,examNumeric,publishedForms(),available,sectionPairs()),
       source: "platform-sat-practice-bank",
       generatedAt: new Date().toISOString(),
       summary: summarizeContentGovernance([...questions,...masteryQuestions,...diagnosticQuestions,...activeMathResponseQuestions,...satExamMathInputQuestions,...examChoices,...examNumeric]),

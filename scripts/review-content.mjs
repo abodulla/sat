@@ -13,6 +13,7 @@ import { phase3Lessons } from "../lib/content/sat-lessons.ts";
 import { CONCEPT_LESSONS, conceptLessonSkill } from "../lib/domain/concepts.ts";
 import { satExamMathInputQuestions } from "../lib/domain/math-response.ts";
 import { DEMO_SAT_FORM } from "../lib/domain/demo-sat-form.ts";
+import { SECTION_PAIRS } from "../lib/domain/section-sets.ts";
 import { PRACTICE_FORM_B } from "../lib/domain/practice-form-b.ts";
 import { addStarterVocabulary } from "../lib/domain/vocabulary.ts";
 import {
@@ -98,6 +99,9 @@ function questions(group, state, filename, baseline, rows) {
 }
 const origin = (q) =>
   q.source === "sat-studio-transfer" ? edition.expansion : edition.skills;
+questions("Practice", "Active", "content/math-practice.json", "04d6872");
+questions("Protected exam","Active","content/section-choices.json","7557ac3");
+questions("Protected exam","Active","content/section-numeric.json","7557ac3");
 questions("Practice", "Active", "content/sat-questions.json", edition.core);
 questions("Practice", "Active", "content/practice-skills.json", origin);
 questions(
@@ -150,8 +154,8 @@ questions(
 
 const audit = summarizeContentGovernance(active);
 assert.equal(audit.status, "healthy");
-assert.equal(active.length, 965);
-assert.equal(practice.length, 501);
+assert.equal(active.length, 1297);
+assert.equal(practice.length, 637);
 for (const item of active) {
   const skill = SAT_SKILLS.find((s) => s.id === item.skill);
   assert.equal(skill?.domain, item.category, item.id);
@@ -266,6 +270,12 @@ for (const form of [DEMO_SAT_FORM, PRACTICE_FORM_B]) {
       { section, modules: modules.slice(offset, offset + 2) },
     );
 }
+for(const pair of SECTION_PAIRS){
+  const modules=pair.questionSets.map(refs);
+  for(const [section,index] of [["rw",0],["math",2]]) register(pair.id+"-"+section,
+    "Independent section","Active",["lib/domain/section-sets.ts"],"7557ac3","Linked material",
+    {section,modules:modules.slice(index,index+2)});
+}
 register(
   "diagnostic-draw",
   "Diagnostic assembly",
@@ -288,7 +298,7 @@ register(
 const rows = [...catalog.values()];
 assert.equal(rows.filter((r) => r.rights === "No declaration").length, 144);
 assert.equal(rows.filter((r) => r.state === "Archive").length, 106);
-assert.equal(rows.length, 1710);
+assert.equal(rows.length, 2046);
 const csv = (lines) =>
   lines
     .map((line) =>
@@ -392,7 +402,7 @@ console.log(
     rows.length +
     " review records with source references, " +
     sources.size +
-    " files, 965 current questions, 144 legacy records with missing rights declarations.",
+    " files, 1297 current questions, 144 legacy records with missing rights declarations.",
 );
 if (mode === "--packet") {
   const dir = mkdtempSync(join(tmpdir(), "sat-content-review-"));

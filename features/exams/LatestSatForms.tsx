@@ -7,6 +7,7 @@ import {SAT_PRACTICE_MODULES,SAT_BREAK_SECONDS} from "@/lib/domain/mock-exams";
 type Props={onStart:(attempt:PublishedSatAttempt)=>void};
 export function LatestSatForms({onStart}:Props){
   const [forms,setForms]=useState<PublishedSatForm[]|null>(null);
+  const [sections,setSections]=useState<PublishedSatForm[]>([]);
   const [selected,setSelected]=useState<PublishedSatForm|null>(null);
   const [error,setError]=useState("");
   const [retry,setRetry]=useState(0);
@@ -18,9 +19,9 @@ export function LatestSatForms({onStart}:Props){
     void fetch("/api/exams/forms",{cache:"no-store",signal:abort.signal,headers:{"X-SAT-Request":"1"}})
       .then(async response=>{
         if(!response.ok)throw Error("Could not load published exams.");
-        return response.json() as Promise<{forms:PublishedSatForm[]}>;
+        return response.json() as Promise<{forms:PublishedSatForm[];sections?:PublishedSatForm[]}>;
       })
-      .then(payload=>{if(!abort.signal.aborted)setForms(payload.forms);})
+      .then(payload=>{if(!abort.signal.aborted){setForms(payload.forms);setSections(payload.sections??[]);}})
       .catch(()=>{if(!abort.signal.aborted)setError("Could not load published exams.");});
     return()=>abort.abort();
   },[retry]);
@@ -52,6 +53,17 @@ export function LatestSatForms({onStart}:Props){
         <button className="btn secondary" type="button" onClick={event=>{launchButton.current=event.currentTarget;setSelected(form);}}>Open exam <ChevronRight size={16} aria-hidden="true"/></button>
       </article>)}
     </div>}
+    {forms&&!error&&sections.length>0&&<>
+      <h3>Independent section exams</h3>
+      <p>Each set uses different questions from Forms A and B. Complete two timed modules in one subject.</p>
+      <div className="latest-sat-form-grid">{sections.map(form=><article className="card latest-sat-form-card" key={form.id}>
+        <h4>{form.title}</h4>
+        {(["rw","math"] as const).map(section=><button className="btn secondary" key={section} type="button"
+          onClick={()=>onStart({form,section})}>
+          {section==="rw"?"Reading & Writing · 54 questions · 64 min":"Math · 44 questions · 70 min"}
+        </button>)}
+      </article>)}</div>
+    </>}
     {selected&&<dialog className="sat-form-dialog" ref={dialog} aria-labelledby="sat-form-title"
       onCancel={event=>{event.preventDefault();close();}} onClick={event=>{if(event.target===event.currentTarget)close();}}>
       <div className="sat-form-dialog__body">

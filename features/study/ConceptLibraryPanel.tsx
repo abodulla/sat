@@ -1,5 +1,6 @@
 "use client";
 
+import { GeometryLab } from "./GeometryLab";
 import { SkillWorkshops } from "./SkillWorkshops";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
@@ -26,6 +27,7 @@ type Props = {
   onFocus: (category: string, count: number, freshOnly: boolean,
     filters: Pick<PracticeSetup, "section" | "difficulty" | "skill">,
   ) => void;
+  askGeometry:(prompt:string)=>void;
   initialFocus?: {lessonId:string;version:number}|null;
 };
 
@@ -106,7 +108,7 @@ function LessonCheck({
   </section>;
 }
 
-export function ConceptLibraryPanel({data,onChange,onToast,onFocus,initialFocus}:Props){
+export function ConceptLibraryPanel({data,onChange,onToast,onFocus,initialFocus,askGeometry}:Props){
   const [section,setSection]=useState<"all"|"rw"|"math">("all");
   const [category,setCategory]=useState("all");
   const [status,setStatus]=useState<CompletionFilter>("all");
@@ -231,6 +233,9 @@ export function ConceptLibraryPanel({data,onChange,onToast,onFocus,initialFocus}
       <h2 ref={libraryHeading} tabIndex={-1}>SAT Concept Library</h2>
       <p>Study a concept, work through an example, and check your understanding.</p>
     </header>
+    <GeometryLab value={data.geometry} save={geometry=>onChange(prev=>({...prev,geometry}))}
+      practice={skill=>onFocus("Geometry & Trigonometry",5,true,{section:"math",difficulty:"all",skill})}
+      tutor={askGeometry}/>
     <SkillWorkshops onFocus={onFocus}/>
     <section className="card lesson-library__progress" aria-label="Course progress">
       <div className="lesson-library__progress-main">

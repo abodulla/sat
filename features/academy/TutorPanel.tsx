@@ -52,16 +52,17 @@ export function TutorPanel({
   data,
   accountId,
   accessNotice,
-  initialQuestion,
+  initialQuestion,initialDraft,
   initialContext = "study",
 }: {
   data: Data;
   accountId?: string | null;
   accessNotice?: ReactNode;
+  initialDraft?:string;
   initialQuestion?: string | null;
   initialContext?: TutorContext;
 }) {
-  const chat = useTutorChat(initialContext, initialQuestion, accountId);
+  const chat = useTutorChat(initialContext, initialQuestion, accountId, initialDraft);
   const reviews = useMemo(() => savedTutorReviews(data), [data]);
   const selected = reviews.find((review) => review.id === chat.questionId);
   const context = CONTEXTS.find((item) => item.id === chat.context)!;

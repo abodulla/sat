@@ -20,6 +20,7 @@ async function scripts(dir){
 }
 // Check every edition, including numeric questions from interrupted legacy exams.
 const questions=(await Promise.all([
+  "lib/content/math-practice.json","lib/content/section-choices.json","lib/content/section-numeric.json",
   "lib/content/mastery-skills.json", "lib/content/diagnostic-skills.json", "lib/content/practice-skills.json",
   "lib/content/form-b-choices.json", "lib/content/form-b-numeric.json", "lib/content/archived-skills.json",
   "lib/content/exam-choices.json", "lib/content/exam-numeric.json",

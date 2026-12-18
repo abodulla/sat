@@ -1,3 +1,4 @@
+import { geometryState } from "./geometry.ts";
 import { practiceDraft } from "./practice-draft.ts";
 import { normalizeStudentProfile } from "./account-profile.ts";
 import { normalizeStudyData, normalizeTaskSchedule } from "./study.ts";
@@ -122,6 +123,7 @@ export function parseImport(input: unknown): Data {
     ...normalizeStudentProfile(x.studentProfile),
     ...normalizeStudyData(input as Record<string, unknown>),
     ...normalizeVocabularyData(input as Record<string, unknown>),
+    ...(geometryState(x.geometry) ? {geometry:geometryState(x.geometry)} : {}),
     ...normalizeConceptData(input as Record<string, unknown>),
     ...normalizeExamData(input as Record<string, unknown>),
     ...normalizeMistakeReasons(input as Record<string, unknown>),

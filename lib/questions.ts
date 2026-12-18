@@ -1,3 +1,4 @@
+import mathPractice from "./content/math-practice.json";
 import { contextPractice } from "./content/context-practice";
 import archived from "./content/archived-skills.json";
 import supplemental from "./content/practice-skills.json";
@@ -9,7 +10,10 @@ import { SAT_SKILLS } from "./domain/sat-skills";
 import { DIAGNOSTIC_DIFFICULTIES, DIAGNOSTIC_SECTIONS } from "./domain/diagnostic";
 import type { Question } from "./core";
 
-export const activeQuestions = [...authored,...supplemental,...contextPractice] as Question[];
+// Keep the larger vocabulary exercise deck searchable and available to direct
+// skill practice. Mixed draws start from a section-balanced core.
+export const coreQuestions=[...authored,...supplemental,...mathPractice,...contextPractice.slice(0,175)] as Question[];
+export const activeQuestions = [...coreQuestions,...contextPractice.slice(175)] as Question[];
 export const diagnosticQuestions = diagnostic as Question[];
 export const masteryQuestions = recovery as Question[];
 export const studyQuestions = [...activeQuestions, ...diagnosticQuestions, ...masteryQuestions, ...archived as Question[]];
@@ -65,7 +69,8 @@ export function selectQuestions(
 ) {
   const pool = matchingQuestions(section, category, difficulty, skill);
   // Fisher–Yates: every available question can be selected.
-  const shuffled = [...pool];
+  const core = new Set(coreQuestions);
+  const shuffled = skill==="all" && category==="all" ? pool.filter(q=>core.has(q)) : [...pool];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];

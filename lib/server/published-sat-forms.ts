@@ -1,5 +1,6 @@
 import "server-only";
-import { examChoices,examNumeric } from "./exam-bank";
+import { SECTION_PAIRS } from "../domain/section-sets";
+import { examChoices,examNumeric,sectionChoices,sectionNumeric } from "./exam-bank";
 import { publicSatForm,validCuratedSatForm,type CuratedSatForm } from "../domain/published-sat-forms";
 import { PRACTICE_FORM_B } from "../domain/practice-form-b";
 import { DEMO_SAT_FORM } from "../domain/demo-sat-form";
@@ -17,5 +18,8 @@ export function publishedForms(){
   return CURATED_FORMS.filter(form=>counts.get(form.id)===1&&validCuratedSatForm(form,examChoices,examNumeric))
     .sort((a,b)=>Number(Boolean(a.demo))-Number(Boolean(b.demo))||b.examDate.localeCompare(a.examDate)||a.title.localeCompare(b.title));
 }
+export function sectionPairs(){
+  return SECTION_PAIRS.filter(pair=>validCuratedSatForm(pair,sectionChoices,sectionNumeric));
+}
 export function listPublishedSatForms(){return publishedForms().map(publicSatForm);}
-export function findPublishedSatForm(id:string){return publishedForms().find(form=>form.id===id);}
+export function findPublishedSatForm(id:string){return [...publishedForms(),...sectionPairs()].find(form=>form.id===id);}

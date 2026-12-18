@@ -405,6 +405,7 @@ export function WorkspacePageContent({
       )}
       {page === "concepts" && (
         <ConceptLibraryPanel
+          askGeometry={prompt=>controller.openTutor("study",undefined,prompt)}
           initialFocus={controller.conceptFocus}
           data={data}
           onChange={controller.changeData}

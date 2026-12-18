@@ -9,7 +9,7 @@ test("review register matches the source bank, linked assemblies and video bytes
     ["--experimental-strip-types", "scripts/review-content.mjs", "--check"],
     { encoding: "utf8" },
   );
-  assert.match(result, /1710 review records/);
+  assert.match(result, /2046 review records/);
 });
 
 test("shared review metadata carries no keys, questions, auto-approvals or private notes", () => {
@@ -19,7 +19,7 @@ test("shared review metadata carries no keys, questions, auto-approvals or priva
     header,
     /prompt|passage|answer|correct|options|explanation|reviewer|notes/i,
   );
-  assert.equal(rows.length, 1710);
+  assert.equal(rows.length, 2046);
   assert.equal(rows.filter((row) => row.includes('"Legacy"')).length, 144);
   assert.equal(rows.filter((row) => row.includes('"Archive"')).length, 106);
   for (const row of rows)

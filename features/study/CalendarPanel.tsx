@@ -195,10 +195,13 @@ export function CalendarPanel(props: CalendarProps) {
             return <button key={date} type="button" className={styles.day}
               aria-current={date === today ? "date" : undefined}
               data-today={date === today} aria-pressed={date === selectedDate}
-              aria-description={formatDay(date) + ", " + events.length + (events.length === 1 ? " calendar item" : " calendar items") + (events.length ? ": " + events.slice(0, 3).map(event => event.title).join(", ") : "")}
               onClick={() => selectDate(date)}>
-              <span className={styles.dateLine}><span className={styles.dateNumber}>{dateAt(date).getDate()}</span>{events.length > 0 && <span className={styles.dayCount}>{events.length}</span>}</span>
-              <span className={styles.eventList}>
+              <span className={styles.accessibleDate}>
+                {formatDay(date)}, {events.length} {events.length === 1 ? "calendar item" : "calendar items"}
+                {events.length > 0 && ": " + shown.map(event => event.title).join(", ")}
+              </span>
+              <span className={styles.dateLine} aria-hidden="true"><span className={styles.dateNumber}>{dateAt(date).getDate()}</span>{events.length > 0 && <span className={styles.dayCount}>{events.length}</span>}</span>
+              <span className={styles.eventList} aria-hidden="true">
                 {shown.map(event => <span key={event.key} className={styles.event} data-kind={event.kind} data-done={event.done}>
                   <i className={styles.dot} data-kind={event.kind} /><span>{event.title}</span>
                 </span>)}

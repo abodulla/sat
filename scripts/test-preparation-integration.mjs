@@ -268,7 +268,15 @@ export async function verifyPreparation({
   assert.equal((await cases(other)).cases.length,0);
   const claim={id:ticket,action:"claim",revision:1};
   await cases(other,claim,403);
+  const assist=(who,body,status=200)=>request("/api/assistant",{...who,method:"POST",body,status});
+  const summary={kind:"case",subject:ticket,requestId:crypto.randomUUID(),confirmed:true};
+  await assist(actor,summary,403);
+  await assist(admin,summary,403);
   await cases(admin,claim);
+  await assist(admin,{...summary,confirmed:false},400);
+  const draftResponse=await assist(admin,summary);
+  assert.match(draftResponse.draft,/Review/);
+  await assist(admin,summary,409);
   await cases(admin,claim,409);
   await cases(admin,{id:ticket,action:"respond",response:"Independent review required.",revision:2});
   await cases(admin,{id:ticket,action:"approve",revision:3},403);

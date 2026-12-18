@@ -22,7 +22,7 @@
 "lib/domain/diagnostic.ts","58899a9a7dafe38a6263df75fccea3301a9d8648ed425092d7f7fe74f5e86824"
 "lib/domain/math-response.ts","0727f9d657aedea41d4bb92a53d801bada84731c0e0855c8d3d5f24e0d3949f3"
 "lib/domain/practice-form-b.ts","c213ed265ddd022ca66df7b0c97b189adbb65386ba113fbcc217f005b3c6ff79"
-"lib/domain/section-sets.ts","a09a74a9b11be82232a9b6c2a4ad84d837b8e5a75853bed5bc2bc6a9e4278a68"
+"lib/domain/section-sets.ts","c2bd52a381cdb68337d621821fb70acc92136e35c40b73f36a49e65ed6f75e54"
 "lib/domain/vocabulary.ts","c76a494e244c3b81cb54d41e201ad7859980832874855840432484ce1bdabd2c"
 "lib/questions.json","d8e6c7ef397f49d5f0bc7f4e0b9a2ac73419157660292ba81902b53fd76f6047"
 "lib/questions.ts","46f2c31da72c899ee1c1da8ab266fb5da6bc4dae658835bc11d77721081406f7"

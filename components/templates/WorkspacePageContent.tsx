@@ -1,4 +1,5 @@
 "use client";
+import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
 import {StudentChat} from "@/features/connections/StudentChat";
 import { useEffect, useState, type ReactNode } from "react";
 import type { WorkspaceAppearance } from "@/lib/domain/workspace-appearance";
@@ -134,6 +135,8 @@ export function WorkspacePageContent({
         />
       )}
       {/* DASHBOARDS */}
+      {accountId&&accountRole==="instructor"&&page==="instructor-lessons"&&<ReviewedDraft key={accountId} accountId={accountId} kind="lesson"/>}
+      {accountId&&accountRole==="admin"&&page==="admin-analytics"&&<ReviewedDraft key={accountId} accountId={accountId} kind="quality"/>}
       {page === "help" && <HelpCenter role={accountRole} onNavigate={navigate} />}
       {accountId && (page==="help" || (accountRole==="admin" && page==="admin-security")) && <CaseDesk key={accountId} accountId={accountId} admin={accountRole==="admin"}/>}
       {page === "dashboard" && accountRole !== "parent" &&

@@ -1,52 +1,159 @@
 import { ApplicationError } from "../server/errors.ts";
-export type RoomResource={id:string;name:string;location:string;capacity:number;equipment:string;accessible:boolean};
-export type Booking={id:string;roomId:string;start:number;end:number;seats:number};
-export type SiteCalendar={rooms:RoomResource[];bookings:Booking[]};
-export const vacant=(state:SiteCalendar,id:string,start:number,end:number)=>
-  !state.bookings.some(b=>b.roomId===id&&b.start<end&&start<b.end);
-export function roomMatches(state:SiteCalendar,filter:{location:string;equipment:string;accessible:boolean;seats:number;start:number;end:number;freeOnly:boolean}){
-  const lower=(s:string)=>s.trim().normalize("NFKC").toLowerCase();
-  const equipment=lower(filter.equipment).split(",").filter(t=>t.trim());
-  return state.rooms.filter(r=>r.capacity>=filter.seats&&(!filter.accessible||r.accessible)&&
-    lower(r.location).includes(lower(filter.location))&&equipment.every(term=>lower(r.equipment).split(",").some(v=>lower(v)===term.trim())))
-    .map(room=>({...room,free:vacant(state,room.id,filter.start,filter.end)}))
-    .filter(r=>!filter.freeOnly||r.free).sort((a,b)=>Number(b.free)-Number(a.free)||a.capacity-b.capacity||a.name.localeCompare(b.name));
+export type RoomResource = {
+  id: string;
+  name: string;
+  location: string;
+  capacity: number;
+  equipment: string;
+  accessible: boolean;
+};
+export type Booking = {
+  id: string;
+  roomId: string;
+  start: number;
+  end: number;
+  seats: number;
+};
+export type SiteCalendar = { rooms: RoomResource[]; bookings: Booking[] };
+export const vacant = (
+  state: SiteCalendar,
+  id: string,
+  start: number,
+  end: number,
+) =>
+  !state.bookings.some(
+    (b) => b.roomId === id && b.start < end && start < b.end,
+  );
+export function roomMatches(
+  state: SiteCalendar,
+  filter: {
+    location: string;
+    equipment: string;
+    accessible: boolean;
+    seats: number;
+    start: number;
+    end: number;
+    freeOnly: boolean;
+  },
+) {
+  const lower = (s: string) => s.trim().normalize("NFKC").toLowerCase();
+  const equipment = lower(filter.equipment)
+    .split(",")
+    .filter((t) => t.trim());
+  return state.rooms
+    .filter(
+      (r) =>
+        r.capacity >= filter.seats &&
+        (!filter.accessible || r.accessible) &&
+        lower(r.location).includes(lower(filter.location)) &&
+        equipment.every((term) =>
+          lower(r.equipment)
+            .split(",")
+            .some((v) => lower(v) === term.trim()),
+        ),
+    )
+    .map((room) => ({
+      ...room,
+      free: vacant(state, room.id, filter.start, filter.end),
+    }))
+    .filter((r) => !filter.freeOnly || r.free)
+    .sort(
+      (a, b) =>
+        Number(b.free) - Number(a.free) ||
+        a.capacity - b.capacity ||
+        a.name.localeCompare(b.name),
+    );
 }
-function text(s:unknown,max=80){
-  if(typeof s!=="string"||!s.trim()||s.length>max||/[\x00-\x1f]/.test(s))throw new ApplicationError("Check the room details.");
+function text(s: unknown, max = 80) {
+  if (
+    typeof s !== "string" ||
+    !s.trim() ||
+    s.length > max ||
+    /[\x00-\x1f]/.test(s)
+  )
+    throw new ApplicationError("Check the room details.");
   return s.trim();
 }
-const size=(n:unknown)=>{
-  if(typeof n!=="number"||!Number.isInteger(n)||n<1||n>1000)throw new ApplicationError("Use a whole number of seats from 1 to 1,000.");
+const size = (n: unknown) => {
+  if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > 1000)
+    throw new ApplicationError("Use a whole number of seats from 1 to 1,000.");
   return n;
 };
-export function changeRooms(state:SiteCalendar,input:Record<string,unknown>,now:number):SiteCalendar{
-  const id=input.id;
-  if(typeof id!=="string"||!/^[a-f0-9]{8}-[a-f0-9-]{27}$/i.test(id))throw new ApplicationError("Invalid request ID.");
-  const rooms=state.rooms;
-  const bookings=state.bookings.filter(b=>b.end>now);
-  if(input.action==="add"){
-    if(typeof input.accessible!=="boolean")throw new ApplicationError("Specify accessibility.");
-    const room={id,name:text(input.name),location:text(input.location),capacity:size(input.capacity),accessible:input.accessible,equipment:input.equipment===""?"":text(input.equipment,200)};
-    const previous=rooms.find(r=>r.id===id);
-    if(previous&&JSON.stringify(previous)===JSON.stringify(room))return state;
-    if(rooms.length>=200||previous||rooms.some(r=>r.name.toLowerCase()===room.name.toLowerCase()&&r.location.toLowerCase()===room.location.toLowerCase()))throw new ApplicationError("Room already exists or room limit reached.",409);
-    return {rooms:[...rooms,room],bookings};
+export function changeRooms(
+  state: SiteCalendar,
+  input: Record<string, unknown>,
+  now: number,
+): SiteCalendar {
+  const id = input.id;
+  if (typeof id !== "string" || !/^[a-f0-9]{8}-[a-f0-9-]{27}$/i.test(id))
+    throw new ApplicationError("Invalid request ID.");
+  const rooms = state.rooms;
+  const bookings = state.bookings.filter((b) => b.end > now);
+  if (input.action === "add") {
+    if (typeof input.accessible !== "boolean")
+      throw new ApplicationError("Specify accessibility.");
+    const room = {
+      id,
+      name: text(input.name),
+      location: text(input.location),
+      capacity: size(input.capacity),
+      accessible: input.accessible,
+      equipment: input.equipment === "" ? "" : text(input.equipment, 200),
+    };
+    const previous = rooms.find((r) => r.id === id);
+    if (previous && JSON.stringify(previous) === JSON.stringify(room))
+      return state;
+    if (
+      rooms.length >= 200 ||
+      previous ||
+      rooms.some(
+        (r) =>
+          r.name.toLowerCase() === room.name.toLowerCase() &&
+          r.location.toLowerCase() === room.location.toLowerCase(),
+      )
+    )
+      throw new ApplicationError(
+        "Room already exists or room limit reached.",
+        409,
+      );
+    return { rooms: [...rooms, room], bookings };
   }
-  if(input.action==="cancel")return {rooms,bookings:bookings.filter(b=>b.id!==id)};
-  if(input.action==="remove"){
-    if(bookings.some(b=>b.roomId===id))throw new ApplicationError("Cancel active bookings first.",409);
-    return {rooms:rooms.filter(r=>r.id!==id),bookings};
+  if (input.action === "cancel")
+    return { rooms, bookings: bookings.filter((b) => b.id !== id) };
+  if (input.action === "remove") {
+    if (bookings.some((b) => b.roomId === id))
+      throw new ApplicationError("Cancel active bookings first.", 409);
+    return { rooms: rooms.filter((r) => r.id !== id), bookings };
   }
-  const room=rooms.find(r=>r.id===input.roomId);
-  if(!room||input.action!=="reserve")throw new ApplicationError("Choose an existing room.");
-  const {start,end}=input;
-  const seats=size(input.seats);
-  if(typeof start!=="number"||typeof end!=="number"||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end<=start||end-start>86400000||start>now+366*86400000||seats>room.capacity)throw new ApplicationError("Choose a valid time and capacity.");
-  const next={id,roomId:room.id,start,end,seats};
-  const existing=bookings.find(b=>b.id===id);
-  if(existing&&JSON.stringify(next)===JSON.stringify(existing))return state;
-  if(start<now)throw new ApplicationError("Choose a future start.");
-  if(existing||bookings.length>=2000||!vacant(state,room.id,start,end))throw new ApplicationError("Reservation conflict or booking limit reached. Refresh the calendar.",409);
-  return {rooms,bookings:[...bookings,next]};
+  const room = rooms.find((r) => r.id === input.roomId);
+  if (!room || input.action !== "reserve")
+    throw new ApplicationError("Choose an existing room.");
+  const { start, end } = input;
+  const seats = size(input.seats);
+  if (
+    typeof start !== "number" ||
+    typeof end !== "number" ||
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end) ||
+    end <= start ||
+    end - start > 86400000 ||
+    start > now + 366 * 86400000 ||
+    seats > room.capacity
+  )
+    throw new ApplicationError("Choose a valid time and capacity.");
+  const next = { id, roomId: room.id, start, end, seats };
+  const existing = bookings.find((b) => b.id === id);
+  if (existing && JSON.stringify(next) === JSON.stringify(existing))
+    return state;
+  if (start < now) throw new ApplicationError("Choose a future start.");
+  if (
+    existing ||
+    bookings.length >= 2000 ||
+    !vacant(state, room.id, start, end)
+  )
+    throw new ApplicationError(
+      "Reservation conflict or booking limit reached. Refresh the calendar.",
+      409,
+    );
+  return { rooms, bookings: [...bookings, next] };
 }

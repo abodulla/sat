@@ -203,6 +203,12 @@ const modelFixture = createServer(async (req,res)=>{
     assert.ok(raw.length<35_000);
     const payload=JSON.parse(raw);
     if(payload.model==="sat-fixture-tutor"){
+      if(payload.messages[0].content.startsWith("SAT Studio draft for human review.")){
+        assert.doesNotMatch(raw,/example.test|sample problem|student-test-password|private student/i);
+        res.writeHead(200,{"content-type":"application/json"});
+        res.end(JSON.stringify({choices:[{message:{content:"Review the supplied facts before taking the next step."}}]}));
+        return;
+      }
       const success=payload.messages.at(-1)?.content==="What does the distributive property do?";
       res.writeHead(success?200:503,{"content-type":"application/json"});
       res.end(JSON.stringify(success?{choices:[{message:{content:"Multiply each term inside the parentheses by the outside factor."}}]}:{}));
@@ -329,6 +335,7 @@ const app = spawn(
       TZ: "UTC",
       NEXT_TELEMETRY_DISABLED: "1",
       OPENAI_API_KEY: "",
+      SAT_ENABLE_ROLE_DRAFTS:"1",
       SAT_TUTOR_TEST_MODE:"isolated-http-fixture",
       SAT_AGENT_TEST_MODE: "isolated-http-fixture",
       SAT_AGENT_FIXTURE_URL:
@@ -1976,8 +1983,12 @@ try {
     user: "parent", expectedAccountId: parent.user.id, method: "POST",
     body: { studentId: student.user.id },
   };
+  const familyAssist=(status=200)=>request("/api/assistant",{...sharedParentReport,status,
+    body:{kind:"family",subject:student.user.id,confirmed:true,requestId:crypto.randomUUID()}});
+  await familyAssist(403);
   await request("/api/account/report",{...sharedParentReport,status:403});
   await toggleShare("activity",true);
+  assert.match((await familyAssist()).draft,/Review/);
   assert.doesNotMatch((await request("/api/account/report",sharedParentReport)).csv,/score|accuracy/i);
   await toggleShare("scores",true);
   const { csv: familyReport } = await request("/api/account/report", sharedParentReport);
@@ -1996,7 +2007,20 @@ try {
   parentLinks=await request("/api/consent-links?kind=parent",{user:"parent"});
   assert.equal(parentLinks.links[0].status,"revoked");
   assert.equal(parentLinks.links[0].progress,undefined);
+  await familyAssist(403);
   await request("/api/account/report", { ...sharedParentReport, status: 403 });
+  const teacherAssist={user:"teacher",expectedAccountId:teacherRegistration.user.id,method:"POST"};
+  await request("/api/assistant",{...teacherAssist,status:403,body:{kind:"family",subject:student.user.id,confirmed:true,requestId:crypto.randomUUID()}});
+  for(const kind of ["lesson","quiz","rubric","feedback","intervention"])
+    assert.match((await request("/api/assistant",{...teacherAssist,body:{kind,topic:"Triangles",confirmed:true,requestId:crypto.randomUUID()}})).draft,/Review/);
+  const facility={user:"center",expectedAccountId:center.user.id,method:"POST"};
+  const roomSeed={action:"add",id:crypto.randomUUID(),name:"Local venue",location:"Campus",capacity:24,accessible:true,equipment:"Board"};
+  await request("/api/center/rooms",{...teacherAssist,status:403,body:roomSeed});
+  await request("/api/center/rooms",{...facility,body:roomSeed});
+  const meeting={action:"reserve",roomId:roomSeed.id,start:Date.now()+3600000,end:Date.now()+5400000,seats:22};
+  await Promise.all([1,2].map(()=>request("/api/center/rooms",{...facility,body:{...meeting,id:crypto.randomUUID()},status:[200,409]})));
+  assert.equal((await request("/api/center/rooms",{user:"center",expectedAccountId:center.user.id})).bookings.length,1);
+  assert.match((await request("/api/assistant",{...facility,body:{kind:"rooms",confirmed:true,requestId:crypto.randomUUID()}})).draft,/Review/);
 
   await request("/api/consent-links",{
     method:"POST",user:"center",requestOrigin:"https://attacker.example",status:403,

@@ -1,5 +1,6 @@
 "use client";
 
+import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
@@ -280,6 +281,7 @@ export function ParentWorkspace({
             )}
             {child && progress && (scores || activity) && screen === "progress" && (
               <>
+                {accountId&&<ReviewedDraft key={[accountId,child.id,child.updatedAt,JSON.stringify(child.permissions)].join(":")} accountId={accountId} kind="family" subject={child.id}/>}
                 <button type="button" className="btn secondary small" disabled={exporting} onClick={() => void exportProgress(child.id)}>
                   <Download size={16} /> {exporting ? "Preparing report…" : "Export progress report"}
                 </button>

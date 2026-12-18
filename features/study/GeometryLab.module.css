@@ -1,19 +1,99 @@
-.lab {min-width:0;overflow-wrap:anywhere}
-.lab summary{font-weight:700;cursor:pointer;padding:8px}
-.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:20px;align-items:start}
-.grid svg {display:block;width:100%;max-width:400px;margin:auto;border-radius:16px;background:color-mix(in srgb,#409ef5 8%,transparent)}
-.grid label {display:block;margin-block:10px}
-.grid input {width:100%;display:block;min-height:30px}
-.grid li{font-size:1.1rem;font-weight:600;margin-block:8px}
-.actions {display:flex;flex-wrap:wrap;gap:6px;margin-block:12px}
-.actions button {border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-radius:10px;min-height:42px;padding:8px 12px;font:inherit;font-size:.9rem;background:transparent;color:inherit;cursor:pointer}
-.actions button[aria-pressed=true],.actions button:hover{background:#224f96;color:white}
-.actions button:focus-visible {outline:3px solid #ca820a;outline-offset:2px}
-.edge,.selected{stroke:currentColor;stroke-width:3;cursor:pointer;fill:none;stroke-linecap:round}
-.selected{stroke:#138676;stroke-width:6}
-@media (prefers-reduced-motion:no-preference){
- .grid li,.copy{animation:appear .45s ease-out}
- .selected{animation:trace .55s ease-out;stroke-dasharray:300}
+.lab {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-@keyframes trace{from{stroke-dashoffset:300}to{stroke-dashoffset:0}}
-@keyframes appear{from{opacity:0;transform:translateY(6px)}}
+.lab summary {
+  font-weight: 700;
+  cursor: pointer;
+  padding: 8px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.grid svg {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  border-radius: 16px;
+  background: color-mix(in srgb, #409ef5 8%, transparent);
+}
+.grid label {
+  display: block;
+  margin-block: 10px;
+}
+.grid input {
+  width: 100%;
+  display: block;
+  min-height: 30px;
+}
+.grid li {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-block: 8px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 12px;
+}
+.actions button {
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 10px;
+  min-height: 42px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 0.9rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.actions button[aria-pressed="true"],
+.actions button:hover {
+  background: #224f96;
+  color: white;
+}
+.actions button:focus-visible {
+  outline: 3px solid #ca820a;
+  outline-offset: 2px;
+}
+.edge,
+.selected {
+  stroke: currentColor;
+  stroke-width: 3;
+  cursor: pointer;
+  fill: none;
+  stroke-linecap: round;
+}
+.selected {
+  stroke: #138676;
+  stroke-width: 6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grid li,
+  .copy {
+    animation: appear 0.45s ease-out;
+  }
+  .selected {
+    animation: trace 0.55s ease-out;
+    stroke-dasharray: 300;
+  }
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 300;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

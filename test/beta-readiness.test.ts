@@ -351,3 +351,16 @@ test("a suspended learner can appeal after message expiry without republishing e
   assert.equal(chatView(renewed,learner).suspended,false);
   assert.deepEqual(chatView(renewed,admin).posts,[]);
 });
+
+test("practice answer order cannot predict a run of protected section answers", () => {
+  const sequence = (file:string) => read(file).map(q=>q.correct).join("");
+  const section = sequence("section-choices");
+  const publicItems = sequence("math-practice");
+  assert.equal(section.length,172);
+  assert.equal(publicItems.length,136);
+  // Twelve consecutive identical positions are unlikely under independent
+  // four-way shuffles. Check shifted blocks as well as matching prefixes.
+  for(let i=0;i+12<=publicItems.length;i++){
+    assert.ok(!section.includes(publicItems.slice(i,i+12)), "Repeated answer positions starting at practice item "+(i+1));
+  }
+});

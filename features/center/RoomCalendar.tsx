@@ -1,4 +1,5 @@
 "use client";
+import { ClassroomVenues } from "./ClassroomVenues";
 import { ReviewedDraft } from "@/features/academy/ReviewedDraft";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { request } from "@/lib/client/api";
@@ -74,8 +75,8 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
         />
       )}
       <p>
-        Reserve physical space for your center. Classroom events and student
-        enrollment are managed separately. Times use this device’s time zone.
+        Reserve a room independently or link it to a scheduled class. Times use
+        this device’s time zone.
       </p>
       <button
         type="button"
@@ -141,6 +142,12 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
               </button>
             </form>
           </details>
+          <ClassroomVenues
+            accountId={accountId}
+            state={state}
+            busy={busy}
+            sync={sync}
+          />
           {state.rooms.length === 0 ? (
             <p>Add a room to check availability.</p>
           ) : (
@@ -279,6 +286,7 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                   <div className="role-list-item" key={b.id}>
                     <span>
                       {state.rooms.find((r) => r.id === b.roomId)?.name} ·{" "}
+                      {b.link && <strong>Class session · </strong>}
                       {b.seats} seats · {new Date(b.start).toLocaleString()} –{" "}
                       {new Date(b.end).toLocaleString()}
                     </span>

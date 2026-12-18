@@ -1,4 +1,5 @@
 import "server-only";
+import {hasApprovedCenterConsent} from "./server/consent-links";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { kvGet, kvSet, kvSetNX, kvDel, type Account } from "./cloud";
 import { kvCompareAndSet } from "./server/storage";
@@ -70,6 +71,11 @@ export async function editClassroom<T>(
       async (room) => {
         if (!room) throw new ApplicationError("Classroom not found.", 404);
         const edit = await change(room);
+        if(edit.changed && room.events?.some(e=>e.venue&&Date.parse(e.endsAt??"")>Date.now()&&e.venue.capacity<room.members.length)){
+          if(room.centerManagement && await hasApprovedCenterConsent(room.centerManagement.centerId,room.teacherId))
+            throw new ApplicationError("A reserved room is full. Move the session to a larger room first.",409);
+          for(const event of room.events) delete event.venue;
+        }
         return { result: edit.result, ...(edit.changed ? { next: room } : {}) };
       },
       (previous, next) => kvCompareAndSet(roomKey(id), previous, next),
@@ -664,9 +670,12 @@ export async function mutateClassroomEvent(
   // Generate exactly one stable identity per user request, outside CAS retry.
   const generatedId=action==="create"?randomUUID():targetId!;
   const timestamp=new Date().toISOString();
-  return editClassroom<{id:string}>(id,room=>{
+  return editClassroom<{id:string}>(id,async room=>{
     requireClassroomOwner(room,user);
     const previous=room.events??[];
+    const linked=previous.find(event=>event.id===targetId);
+    if(linked?.venue&&Date.parse(linked.endsAt??"")>Date.now()&&room.centerManagement&&await hasApprovedCenterConsent(room.centerManagement.centerId,room.teacherId))
+      throw new ApplicationError("Ask your center to cancel the linked room reservation first.",409);
     if(action==="delete"){
       if(!previous.some(event=>event.id===targetId))
         throw new ApplicationError("Calendar event not found.",404);

@@ -7,6 +7,7 @@ export type ClassroomEvent = {
   kind: ClassroomEventKind;
   startsAt: string;
   endsAt: string | null;
+  venue?: {id:string;name:string;location:string;capacity:number};
   createdAt: string;
   createdBy: string;
 };
@@ -65,7 +66,7 @@ export function classroomAgenda(
   assignments: readonly {id:string;title:string;description:string;dueAt:string|null}[],
 ): ClassroomAgendaItem[] {
   const manual = events.map(event=>({
-    id:event.id,source:"event" as const,title:event.title,description:event.description,
+    id:event.id,source:"event" as const,title:event.title,description:[event.description,event.venue && event.venue.name + " · " + event.venue.location].filter(Boolean).join(" · "),
     kind:event.kind,startsAt:event.startsAt,endsAt:event.endsAt,
   }));
   const deadlines = assignments.flatMap(item => {

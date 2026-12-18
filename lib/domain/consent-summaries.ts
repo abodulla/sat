@@ -91,6 +91,7 @@ export type CenterRoomSummary = {
   events: {
     id: string;
     title: string;
+    venue?:string;
     startsAt: string;
     endsAt: string | null;
     kind: string;
@@ -138,6 +139,7 @@ export function centerRoomSummary(
       .map((event) => ({
         id: event.id,
         title: event.title,
+        ...(event.venue?{venue:event.venue.name+' · '+event.venue.location}:{}),
         startsAt: event.startsAt,
         endsAt: event.endsAt ?? null,
         kind: event.kind,
@@ -264,6 +266,7 @@ export function centerScheduleIcs(
     if (event.endsAt && Number.isFinite(Date.parse(event.endsAt)))
       lines.push("DTEND:" + timestamp(event.endsAt));
     lines.push(
+      ...(event.venue?["LOCATION:"+escape(event.venue)]:[]),
       "SUMMARY:" + escape(event.title),
       "DESCRIPTION:" + escape(event.roomName + " · " + event.instructorName),
       "END:VEVENT",

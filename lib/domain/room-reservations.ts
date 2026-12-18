@@ -9,12 +9,26 @@ export type RoomResource = {
 };
 export type Booking = {
   id: string;
+  link?: { classId: string; eventId: string };
   roomId: string;
   start: number;
   end: number;
   seats: number;
 };
-export type SiteCalendar = { rooms: RoomResource[]; bookings: Booking[] };
+export type Branch = {
+  id: string;
+  name: string;
+  location: string;
+  classIds: string[];
+};
+export const sameSite = (a: string, b: string) =>
+  a.trim().normalize("NFKC").toLowerCase() ===
+  b.trim().normalize("NFKC").toLowerCase();
+export type SiteCalendar = {
+  branches?: Branch[];
+  rooms: RoomResource[];
+  bookings: Booking[];
+};
 export const vacant = (
   state: SiteCalendar,
   id: string,
@@ -89,6 +103,64 @@ export function changeRooms(
     throw new ApplicationError("Invalid request ID.");
   const rooms = state.rooms;
   const bookings = state.bookings.filter((b) => b.end > now);
+  const branches = state.branches ?? [];
+  if (input.action === "addBranch") {
+    const name = text(input.name),
+      location = text(input.location);
+    if (
+      branches.length >= 100 ||
+      branches.some(
+        (b) =>
+          b.id === id ||
+          sameSite(name, b.name) ||
+          sameSite(location, b.location),
+      )
+    )
+      throw new ApplicationError(
+        "Choose a unique branch name and location. The limit is 100.",
+        409,
+      );
+    return {
+      ...state,
+      bookings,
+      branches: [...branches, { id, name, location, classIds: [] }],
+    };
+  }
+  if (input.action === "removeBranch") {
+    if (branches.find((b) => b.id === id)?.classIds.length)
+      throw new ApplicationError(
+        "Unassign classrooms before removing a branch.",
+        409,
+      );
+    return {
+      ...state,
+      bookings,
+      branches: branches.filter((b) => b.id !== id),
+    };
+  }
+  if (input.action === "place") {
+    if (
+      input.branchId !== null &&
+      !branches.some((b) => b.id === input.branchId)
+    )
+      throw new ApplicationError("Choose a branch.");
+    if (bookings.some((b) => b.link?.classId === id))
+      throw new ApplicationError(
+        "Cancel linked bookings before moving this classroom.",
+        409,
+      );
+    return {
+      ...state,
+      bookings,
+      branches: branches.map((b) => ({
+        ...b,
+        classIds: [
+          ...b.classIds.filter((c) => c !== id),
+          ...(input.branchId === b.id ? [id] : []),
+        ],
+      })),
+    };
+  }
   if (input.action === "add") {
     if (typeof input.accessible !== "boolean")
       throw new ApplicationError("Specify accessibility.");
@@ -116,14 +188,14 @@ export function changeRooms(
         "Room already exists or room limit reached.",
         409,
       );
-    return { rooms: [...rooms, room], bookings };
+    return { ...state, rooms: [...rooms, room], bookings };
   }
   if (input.action === "cancel")
-    return { rooms, bookings: bookings.filter((b) => b.id !== id) };
+    return { ...state, rooms, bookings: bookings.filter((b) => b.id !== id) };
   if (input.action === "remove") {
     if (bookings.some((b) => b.roomId === id))
       throw new ApplicationError("Cancel active bookings first.", 409);
-    return { rooms: rooms.filter((r) => r.id !== id), bookings };
+    return { ...state, rooms: rooms.filter((r) => r.id !== id), bookings };
   }
   const room = rooms.find((r) => r.id === input.roomId);
   if (!room || input.action !== "reserve")
@@ -155,5 +227,5 @@ export function changeRooms(
       "Reservation conflict or booking limit reached. Refresh the calendar.",
       409,
     );
-  return { rooms, bookings: [...bookings, next] };
+  return { ...state, rooms, bookings: [...bookings, next] };
 }

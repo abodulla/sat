@@ -342,6 +342,7 @@ export async function testCenterIntegration({
   );
   await (await import("./test-meeting-integration.mjs")).testMeetings({request,registerAccount,roomId,teacher,learner});
   await (await import("./test-institution.mjs")).testInstitution({request,teacher,center,roomId,learner});
+  await (await import("./test-venues.mjs")).testVenues({request,roomId,center,event});
   const approvedProposal = (
     await request("/api/center/instructor-proposals", { user: teacherUser })
   ).proposals.find((item) => item.id === roomId);

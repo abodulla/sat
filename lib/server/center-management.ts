@@ -299,6 +299,7 @@ export async function setCenterClassroomManagement(
         409,
       );
     delete room.centerStaff;
+    for(const event of room.events??[]) delete event.venue;
     room.centerManagement = { ...room.centerManagement, status, revision };
     return { changed: true, result: undefined };
   });
@@ -507,6 +508,8 @@ export async function mutateManagedClassroom(
     } else if (input.action === "event") {
       const events = room.events ?? [];
       const previous = events.find((event) => event.id === eventId);
+      if (previous?.venue && Date.parse(previous.endsAt??"")>Date.now())
+        throw new ApplicationError("Cancel the linked room reservation first.",409);
       if (eventAction !== "create" && !previous)
         throw new ApplicationError("Calendar event not found.", 404);
       room.events =

@@ -179,7 +179,7 @@ export function CenterSchedule({
             <div>
               <strong>{event.title}</strong>
               <small>
-                {event.roomName} · {event.instructorName}
+                {event.roomName} · {event.instructorName}{event.venue && " · " + event.venue}
               </small>
             </div>
             <span className="tag">{event.kind}</span>

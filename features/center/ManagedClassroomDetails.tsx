@@ -347,6 +347,7 @@ export function ManagedClassroomDetails({
                       ? " – " + new Date(event.endsAt).toLocaleString()
                       : ""}
                   </p>
+                  {event.venue && <p>{event.venue}</p>}
                   {event.description && <p>{event.description}</p>}
                   <div className="consent-link-actions">
                     <button

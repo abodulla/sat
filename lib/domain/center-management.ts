@@ -112,6 +112,7 @@ export function managedClassroomProjection(
       id: event.id,
       title: event.title,
       description: event.description,
+      ...(event.venue?{venue:event.venue.name+' · '+event.venue.location}:{}),
       kind: event.kind,
       startsAt: event.startsAt,
       endsAt: event.endsAt,

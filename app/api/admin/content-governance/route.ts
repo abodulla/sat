@@ -1,3 +1,4 @@
+import { duplicateAudit } from "@/lib/domain/duplicate-audit";
 import {examChoices,examNumeric} from "@/lib/server/exam-bank";
 import {satExamMathInputQuestions} from "@/lib/domain/math-response";
 import { loggedInAccount } from "@/lib/cloud";
@@ -27,6 +28,7 @@ export async function GET() {
       if(video?.isFile()&&video.size>0)available.add(skill);
     }));
     return json({
+      duplicates:duplicateAudit({practice:[...activeQuestions,...activeMathResponseQuestions],mastery:masteryQuestions,diagnostic:diagnosticQuestions,protected:[...examChoices,...examNumeric]}),
       inventory:betaInventory(activeQuestions,diagnosticQuestions,examChoices,examNumeric,publishedForms(),available),
       source: "platform-sat-practice-bank",
       generatedAt: new Date().toISOString(),

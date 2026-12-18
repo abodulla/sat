@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { completedMistakes, filterCompletedMistakes, paginateCompletedMistakes, summarizeCompletedMistakes,
   type MistakeSectionFilter, type MistakeSourceFilter } from "@/lib/domain/completed-mistakes";
+import { smartRevision } from "@/lib/domain/smart-revision";
 import { masteryRecoveryCycles } from "@/lib/domain/mastery-cycle";
 import {reviewSkill,skillLabel} from "@/lib/domain/review-skill";
 import { analyzeSkillMastery } from "@/lib/domain/mastery";
@@ -51,6 +52,7 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
   },[wrong]);
   if(accountId && !access.result) return access.status;
   const cycles=access.result?.cycles ?? masteryRecoveryCycles(data);
+  const queue=smartRevision(data,cycles);
   const topics=[...frequency.keys()].sort((a,b)=>(frequency.get(b)??0)-(frequency.get(a)??0)||a.localeCompare(b));
   const selectedCategory=topics.includes(category)?category:"all";
   const filtered=filterCompletedMistakes(wrong,{section,source,category:selectedCategory,query});
@@ -89,6 +91,14 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
         <div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>
       </div>)}
     </section>
+    <details className="card">
+      <summary style={{cursor:"pointer"}}>Smart Revision Queue · {queue.filter(q=>q.ready).length} due</summary>
+      {queue.length===0&&<p>Complete a practice set or exam to schedule your first review.</p>}
+      {queue.map(q=><div key={q.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",paddingBlock:10}}>
+        <div><strong>{q.label}</strong><div>{q.reason} · {q.ready?"Due now":new Date(q.due).toLocaleString()}</div></div>
+        {q.ready&&<button className="btn secondary small" type="button" onClick={()=>startTopic(q.domain,q.section,true,q.id)}>Practice {q.label}</button>}
+      </div>)}
+    </details>
     <div className="mastery-workspace__tabs" role="group" aria-label="Mistake-to-Mastery view">
       <button type="button" aria-pressed={view==="review"} onClick={()=>setView("review")}><BookOpenCheck size={18} aria-hidden="true"/> Review mistakes</button>
       <button type="button" aria-pressed={view==="mastery"} onClick={()=>setView("mastery")}><TrendingUp size={18} aria-hidden="true"/> Mastery &amp; recovery</button>

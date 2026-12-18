@@ -23,6 +23,7 @@ type GovernanceReport = {
     status: "healthy" | "review-required";
     checks: string[];
   };
+  duplicates:{exact:number;numericVariants:number;reusedDiagrams:number;protectedOverlap:number};
   inventory:{name:string;actual:number;target:number;met:boolean}[];
   targets:{name:string;actual:number;target:number;met:boolean}[];
   active: {
@@ -112,6 +113,11 @@ export function AdminContentGovernancePanel() {
             </div>
 
             <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
+              {report?.duplicates&&<>
+                <h4>Active content overlap</h4>
+                <p>Exact repeats · {report.duplicates.exact} · Changed numbers · {report.duplicates.numericVariants} · Shared diagrams · {report.duplicates.reusedDiagrams} · Protected overlaps · {report.duplicates.protectedOverlap}</p>
+                <p className="muted">Review flagged items before release. Automated checks compare normalized text and diagram source.</p>
+              </>}
               <h4>Beta content inventory</h4>
               {report?.inventory?.map(item=><div key={item.name}>{item.name} · <strong>{item.actual}/{item.target}</strong> {item.met?"Available":"Needs coverage"}</div>)}
               <h4>Skill and format coverage</h4>

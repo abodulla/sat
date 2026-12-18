@@ -1,4 +1,4 @@
-import { claimGeneration, confirmActor } from "@/lib/server/ai-requests";
+import { claimGeneration, confirmActor, checkStudyWindow } from "@/lib/server/ai-requests";
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
@@ -44,6 +44,7 @@ export async function POST(req:NextRequest) {
     const action=input.action;
     if(action!=="start"&&action!=="answer")
       return fail("Invalid teaching action.",400);
+    await checkStudyWindow(user);
     const access = await authorizeStudyFeature(user, "coach",
       action === "answer" ? "ai.explanations" : "ai.tutoring");
     if (!cloudEnabled || !studyAgentProvider())

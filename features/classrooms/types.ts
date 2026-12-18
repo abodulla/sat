@@ -32,6 +32,8 @@ export interface RoomSummary {
   status?: "pending" | "approved";
 }
 export interface ActivitySummary {
+  withholdSolutions?:boolean;
+  releaseAt?:string;
   id: string;
   title: string;
   description: string;

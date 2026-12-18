@@ -36,6 +36,45 @@ export async function POST(
     const { room } = await getRoomForUser(id, user);
     requireClassroomOwner(room, user);
     const input = await body(req, 8192);
+    if (input.action === "extend" || input.action === "release") {
+      await editClassroom(id, (current) => {
+        requireClassroomOwner(current, user);
+        const activity = current.assignments.find(
+          (item) => item.id === input.assignmentId,
+        );
+        if (!activity) throw new ApplicationError("Activity not found.", 404);
+        if (input.action === "release") {
+          if (!activity.withholdSolutions)
+            return { changed: false, result: true };
+          if ((activity.releaseAt ?? null) !== input.expectedRelease)
+            throw new ApplicationError(
+              "Release schedule changed. Refresh first.",
+              409,
+            );
+          delete activity.withholdSolutions;
+          delete activity.releaseAt;
+        } else {
+          if (!activity.dueAt || input.expectedDue !== activity.dueAt)
+            throw new ApplicationError("Deadline changed. Refresh first.", 409);
+          const next =
+            typeof input.deadline === "string"
+              ? Date.parse(input.deadline)
+              : NaN;
+          if (
+            !Number.isFinite(next) ||
+            next <= Math.max(Date.now(), Date.parse(activity.dueAt))
+          )
+            throw new ApplicationError("Choose a later deadline.");
+          if (activity.releaseAt && Date.parse(activity.releaseAt) < next)
+            throw new ApplicationError(
+              "The deadline cannot pass scheduled solution release.",
+            );
+          activity.dueAt = new Date(next).toISOString();
+        }
+        return { changed: true, result: true };
+      });
+      return json({ updated: true });
+    }
     if (input.action === "preview" || input.action === "follow-up") {
       const source = room.assignments.find((a) => a.id === input.assignmentId);
       if (!source) return fail("Activity not found.", 404);

@@ -1,4 +1,4 @@
-import { claimGeneration, confirmActor } from "@/lib/server/ai-requests";
+import { claimGeneration, confirmActor, checkStudyWindow } from "@/lib/server/ai-requests";
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
     if (conflict) return conflict;
     if (!canUseStudyAgent(user.role))
       return fail("Student or instructor workspace required.", 403);
+    await checkStudyWindow(user);
     const access = await authorizeStudyFeature(user, "agent");
     if (!studyAgentProvider()) return fail(
       "AI agent has no model connection. Configure Vercel AI Gateway or a provider API key.", 503,

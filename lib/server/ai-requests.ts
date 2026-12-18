@@ -2,7 +2,14 @@ import "server-only";
 import { hashToken } from "./auth/credentials";
 import { kvSetNX } from "./storage";
 import { ApplicationError } from "./errors";
-import { loggedInAccount } from "./auth/sessions";
+import { loggedInAccount, getWorkspace } from "../cloud";
+export async function checkStudyWindow(actor: Account) {
+  if (actor.role === "student" && (await getWorkspace(actor.id)).activeExam)
+    throw new ApplicationError(
+      "Finish or leave the saved exam before using study assistance.",
+      409,
+    );
+}
 import type { Account } from "./auth/accounts";
 
 /** Browser retries carry the original UUID. Legacy requests may omit it. */
@@ -33,5 +40,6 @@ export async function confirmActor(actor: Account) {
       "Account access changed during the response.",
       403,
     );
+  await checkStudyWindow(current);
   return current;
 }

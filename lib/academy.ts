@@ -49,6 +49,8 @@ export interface ClassQuestion {
 }
 export interface ClassAssignment {
   followUpOf?: string;
+  withholdSolutions?: boolean;
+  releaseAt?: string;
   id: string;
   title: string;
   description: string;

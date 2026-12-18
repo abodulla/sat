@@ -3219,6 +3219,10 @@ try {
     (await request("/api/workspace", { user: "student" })).data,
     activeWorkspace,
   );
+  for (const path of ["/api/tutor","/api/agent","/api/agent/lesson"]) {
+    await request(path,{user:"student",method:"POST",status:409,
+      body:{message:"Explain the next step",goal:"Help me study",action:"start",category:"Algebra"}});
+  }
   const examHeaders = {
     "content-type": "application/json",
     "x-sat-request": "1",
@@ -3719,6 +3723,28 @@ try {
   // Classroom deadline acceptance: on-time autosaved answers are graded,
   // while new choices transmitted during the one-minute network grace are
   // ignored. A lost submission response can be retried idempotently.
+  const originalDue=new Date(Date.now()+3600000).toISOString();
+  const {id:heldId}=await request(`/api/classrooms/${room.id}/assignments`,{
+    method:"POST",user:"teacher",status:201,body:{title:"Private review",description:"Held review check",
+      kind:"quiz",section:"math",difficulty:"all",count:2,durationMinutes:10,materialsDeclaration:"original",
+      dueAt:originalDue,withholdSolutions:true,customQuestions:[],bankQuestionIds:[]}});
+  const extend={action:"extend",assignmentId:heldId,expectedDue:originalDue,deadline:new Date(Date.now()+7200000).toISOString()};
+  await privateRequest("student",extend,403);
+  await privateRequest("teacher",extend);
+  await privateRequest("teacher",extend,409);
+  const heldAttempt=(action,answers)=>request(`/api/classrooms/${room.id}/attempt`,{method:"POST",user:"student",body:{action,assignmentId:heldId,answers,optInLeaderboard:false,alias:"Learner"}});
+  const openedHeld=await heldAttempt("start");
+  assert.equal(openedHeld.assignment.dueAt,extend.deadline);
+  const choices=openedHeld.questions.map(q=>({id:q.id,answer:1}));
+  const held=(await heldAttempt("submit",choices)).submission;
+  assert.deepEqual(held.review,[]);
+  assert.deepEqual((await heldAttempt("submit",choices)).submission.review,[]);
+  const reveal={action:"release",assignmentId:heldId,expectedRelease:null};
+  await privateRequest("student",reveal,403);
+  await privateRequest("teacher",reveal);
+  const released=(await heldAttempt("submit",choices)).submission;
+  assert.equal(held.id,released.id);
+  assert.equal(released.review.length,2);
   const timedCreated=await request(`/api/classrooms/${room.id}/assignments`,{
     method:"POST",user:"teacher",status:201,
     body:{

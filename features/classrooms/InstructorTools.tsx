@@ -4,24 +4,45 @@ import { request } from "@/lib/client/api";
 type Item = { id: string; passage: string; prompt: string; options: string[] };
 type Note = { text: string; revision: string | null };
 export function InstructorTools({
+  dueAt,
+  hold,
+  releaseAt,
   roomId,
   assignmentId,
   submissionId,
   refresh,
   copy,
 }: {
+  dueAt?: string | null;
+  hold?: boolean;
+  releaseAt?: string;
   roomId: string;
   assignmentId?: string;
   submissionId?: string;
   refresh: () => Promise<unknown>;
   copy?: (text: string) => void;
 }) {
+  const [deadline, setDeadline] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [note, setNote] = useState<Note | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   async function run(action: string) {
     if (busy) return;
+    if (
+      action === "release" &&
+      !window.confirm(
+        "Release answer reviews to everyone who submits this activity? This cannot be undone.",
+      )
+    )
+      return;
+    if (
+      action === "extend" &&
+      !window.confirm(
+        "Extend the deadline for the whole class? Existing timers and grades stay unchanged.",
+      )
+    )
+      return;
     if (
       action === "follow-up" &&
       !window.confirm(
@@ -39,11 +60,25 @@ export function InstructorTools({
           action,
           assignmentId,
           submissionId,
+          ...(action === "extend"
+            ? { expectedDue: dueAt, deadline: new Date(deadline).toISOString() }
+            : {}),
+          ...(action === "release"
+            ? { expectedRelease: releaseAt ?? null }
+            : {}),
           ...(action === "save-note" ? note : {}),
         },
       );
       if (action === "preview") setItems(result.questions);
-      else if (action === "follow-up") {
+      else if (action === "extend" || action === "release") {
+        setDeadline("");
+        setMessage(
+          action === "extend"
+            ? "Deadline extended."
+            : "Answer reviews released.",
+        );
+        await refresh();
+      } else if (action === "follow-up") {
         setMessage("Follow-up published. Each activity has one follow-up.");
         try {
           await refresh();
@@ -85,6 +120,45 @@ export function InstructorTools({
               Publish fresh follow-up
             </button>
           </div>
+          {dueAt && (
+            <details>
+              <summary>Extend deadline for this class</summary>
+              <label className="field">
+                New deadline
+                <input
+                  type="datetime-local"
+                  value={deadline}
+                  onChange={(e) => setDeadline(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn secondary small"
+                disabled={busy || !deadline}
+                onClick={() => void run("extend")}
+              >
+                Confirm extension
+              </button>
+            </details>
+          )}
+          {hold && (!releaseAt || Date.parse(releaseAt) > Date.now()) && (
+            <div>
+              <p>
+                {releaseAt
+                  ? "Reviews scheduled for " +
+                    new Date(releaseAt).toLocaleString()
+                  : "Reviews held for manual release."}
+              </p>
+              <button
+                type="button"
+                className="btn secondary small"
+                disabled={busy}
+                onClick={() => void run("release")}
+              >
+                Release answer reviews
+              </button>
+            </div>
+          )}
           {items.length > 0 && (
             <section aria-label="Student preview">
               <p>Practice view only. No timer, submission or grade.</p>

@@ -538,7 +538,8 @@ export function safeRoom(
     submissions:
       role === "teacher"
         ? room.submissions
-        : room.submissions.filter((s) => s.studentId === uid),
+        : room.submissions.filter((s) => s.studentId === uid).map(s=>
+            learnerSubmission(room.assignments.find(a=>a.id===s.assignmentId),s)) ,
     leaderboard: classLeaderboard(room),
   };
 }
@@ -757,7 +758,13 @@ export async function addAssignment(
   const needed = Math.max(0, count - allCustomQuestions.length),
     questionIds = seed.slice(0, needed).map((q) => q.id);
   assertCompleteClassroomQuestionSet(questionIds.length + allCustomQuestions.length, count);
+  const scheduled=input.withholdSolutions===true?clean(input.releaseAt,36):"";
+  if(scheduled&&(!Number.isFinite(Date.parse(scheduled))||Date.parse(scheduled)<=Date.now()||
+    (dueAt&&Date.parse(scheduled)<Date.parse(dueAt))))
+    throw new ApplicationError("Choose a future solution release at or after the deadline.");
   const assignment: ClassAssignment = {
+    ...(input.withholdSolutions===true?{withholdSolutions:true,
+       ...(scheduled?{releaseAt:new Date(scheduled).toISOString()}:{})}:{}),
     id: randomUUID(),
     title,
     description,
@@ -778,6 +785,12 @@ export async function addAssignment(
     current.assignments.push(assignment);
     return { result: assignment, changed: true };
   });
+}
+// Never return an unreleased review through the initial grade, roster detail or retry.
+function learnerSubmission(activity:ClassAssignment|undefined,submission:ClassroomSubmission){
+  if(activity && (!activity.withholdSolutions || (activity.releaseAt&&Date.parse(activity.releaseAt)<=Date.now())))
+    return submission;
+  return {...submission,review:[]};
 }
 export function assignmentBank(a: ClassAssignment): Question[] {
   const bank = questions.filter((q) => a.questionIds.includes(q.id));
@@ -889,7 +902,7 @@ export async function submitAttempt(
   const existing = room.submissions.find(
     (s) => s.assignmentId === a.id && s.studentId === user.id,
   );
-  if (existing) return existing;
+  if (existing) return learnerSubmission(a,existing);
   if (a.dueAt && Date.now() > Date.parse(a.dueAt))
     throw Error("This activity has closed.");
   const startedAt = await kvGet<string>(attemptKey(room.id, a.id, user.id));
@@ -959,5 +972,5 @@ export async function submitAttempt(
   // Cleanup is best-effort; a completed grade must never be rolled back
   // if removing the short-lived draft encounters a storage interruption.
   try { await kvDel(draftKey(room.id,a.id,user.id)); } catch {}
-  return saved;
+  return learnerSubmission(a,saved);
 }

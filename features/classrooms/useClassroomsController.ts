@@ -86,6 +86,8 @@ export function useClassroomsController({
     [difficulty, setDifficulty] = useState<Difficulty>("all"),
     [count, setCount] = useState(10),
     [duration, setDuration] = useState(25),
+    [withholdSolutions,setWithholdSolutions]=useState(false),
+    [releaseAt,setReleaseAt]=useState(""),
     [dueAt, setDueAt] = useState(""),
     [customOpen, setCustomOpen] = useState(false),
     [customPrompt, setCustomPrompt] = useState(""),
@@ -320,6 +322,8 @@ export function useClassroomsController({
         difficulty,
         count,
         durationMinutes: duration,
+        withholdSolutions,
+        releaseAt: withholdSolutions&&releaseAt?new Date(releaseAt).toISOString():null,
         dueAt: dueAt ? new Date(dueAt).toISOString() : null,
         customQuestions,
         bankQuestionIds,
@@ -330,7 +334,7 @@ export function useClassroomsController({
       setCustomQuestions([]);
       setBankQuestionIds([]);
       setRightsConfirmed(false);
-      setDueAt("");
+      setDueAt("");setWithholdSolutions(false);setReleaseAt("");
       onToast("Activity published to your students.");
       await refreshRoom();
       return true;
@@ -518,6 +522,7 @@ export function useClassroomsController({
     code,
     review,
     count,
+    withholdSolutions,setWithholdSolutions,releaseAt,setReleaseAt,
     dueAt,
     now,
     start,

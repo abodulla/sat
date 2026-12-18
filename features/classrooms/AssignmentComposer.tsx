@@ -22,6 +22,7 @@ export function AssignmentComposer({
   setCount,
   duration,
   setDuration,
+  withholdSolutions,setWithholdSolutions,releaseAt,setReleaseAt,
   dueAt,
   setDueAt,
   setCustomOpen,
@@ -61,6 +62,7 @@ export function AssignmentComposer({
   | "setCount"
   | "duration"
   | "setDuration"
+  | "withholdSolutions" | "setWithholdSolutions" | "releaseAt" | "setReleaseAt"
   | "dueAt"
   | "setDueAt"
   | "setCustomOpen"
@@ -175,6 +177,11 @@ export function AssignmentComposer({
               onChange={(e) => setDueAt(e.target.value)}
             />
           </label>
+          <label><input type="checkbox" style={{width:"auto"}} checked={withholdSolutions}
+            onChange={e=>setWithholdSolutions(e.target.checked)}/> Show scores immediately and hold answer reviews</label>
+          {withholdSolutions&&<label className="field">Release reviews at (leave blank for manual release)
+            <input type="datetime-local" min={dueAt||undefined} value={releaseAt} onChange={e=>setReleaseAt(e.target.value)}/>
+          </label>}
         </div>
         <button
           type="button"

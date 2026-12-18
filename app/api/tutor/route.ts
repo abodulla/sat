@@ -1,4 +1,4 @@
-import { claimGeneration, confirmActor } from "@/lib/server/ai-requests";
+import { claimGeneration, confirmActor, checkStudyWindow } from "@/lib/server/ai-requests";
 import {
   entitlementFailure,
   requireFeature,
@@ -58,6 +58,7 @@ export async function POST(req: NextRequest) {
       if (conflict) return conflict;
     }
     const learner = user && canUseStudyAgent(user.role) ? user : null;
+    if(learner)await checkStudyWindow(learner);
     const ip = requestAddress(req);
     const key = hashToken(user?.id ?? ip);
     const limited = cloudEnabled

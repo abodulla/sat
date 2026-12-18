@@ -270,6 +270,7 @@ export function StudentClassroomDetail({
           <button type="button" className="btn ghost" onClick={()=>onReview(null)}>Close review</button>
         </div>
         <strong className="student-classroom-review__score">{review.correct}/{review.total} correct</strong>
+        {!review.review.length&&<p role="status">Your instructor has held the answer review. Refresh the classroom after release.</p>}
         {review.review.map((item,index)=><article key={index} className="student-classroom-review__question">
           <span className={item.isCorrect?"student-classroom-pill is-done":"student-classroom-pill is-open"}>
             {item.isCorrect?"Correct":"Review"} · {item.category}

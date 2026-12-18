@@ -32,16 +32,17 @@ export function useStudentAppearance(accountId: string | null) {
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState(false);
   const access = saved?.accountId === accountId ? saved?.access : undefined;
+  const preferences=access?.preferences;
   const snapshot = useMemo(
     () =>
-      access && {
-        revision: access.preferences.revision,
+      preferences && {
+        revision: preferences.revision,
         appearance: appearanceFromPreferences(
-          access.preferences.values,
+          preferences.values,
           defaultWorkspaceAppearance,
         ),
       },
-    [access?.preferences],
+    [preferences],
   );
   const sequence = useRef(0);
 
@@ -78,16 +79,15 @@ export function useStudentAppearance(accountId: string | null) {
     }
   }, [accountId]);
 
+  const invalidate = useCallback(() => { sequence.current++; }, []);
   useEffect(() => {
     setError("");
     setConflict(false);
     setBusy(false);
     setSaved(null);
     if (accountId) void load();
-    return () => {
-      sequence.current++;
-    };
-  }, [accountId, load]);
+    return invalidate;
+  }, [accountId, load, invalidate]);
 
   useEffect(() => {
     if (!accountId || !access) return;

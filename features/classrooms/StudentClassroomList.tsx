@@ -126,7 +126,7 @@ export function StudentClassroomList({
       {memberships.length > 0 && !listError && <div className={styles.toolbar}>
         <div className="analytics-segment" role="group" aria-label={ui("Filter classrooms")}>
           {([{ id: "all", label: "All classes", count: memberships.length }, { id: "approved", label: "Enrolled", count: approved.length }, { id: "pending", label: "Pending", count: pending.length }] as const).map(item =>
-            <button type="button" key={item.id} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label} · {item.count}</button>)}
+            <button type="button" key={item.id} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{ui(item.label)} · {item.count}</button>)}
         </div>
         <label className={styles.search}><Search size={16} aria-hidden="true" /><input type="search" aria-label={ui("Search classrooms")} placeholder={ui("Search classes or instructors")} value={query} onChange={event => setQuery(event.target.value)} /></label>
         <label className={styles.sort}>{ui("Sort by")}<select value={sort} onChange={event => setSort(event.target.value as Sort)}>

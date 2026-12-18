@@ -61,12 +61,12 @@ function StudyPreview() {
           <h2>{ui("Try a study session")}</h2>
           <p>{ui("Explore an example before creating an account.")}</p>
           <div className={styles.tabs} role="group" aria-label={ui("Study preview tools")}>
-            {tools.map(({id,label,icon:Icon}) => <button key={id} type="button" aria-pressed={active===id} onClick={()=>setActive(id)}><Icon size={15} aria-hidden="true"/>{label}</button>)}
+            {tools.map(({id,label,icon:Icon}) => <button key={id} type="button" aria-pressed={active===id} onClick={()=>setActive(id)}><Icon size={15} aria-hidden="true"/>{ui(label)}</button>)}
           </div>
           <div className={styles.demo}>
             {active === "practice" && <>
               <div className={styles.demoTop}><strong>{ui("Math · Algebra")}</strong><span>{ui("Example question")}</span></div>
-              <div className={styles.equation}>3x + 5 = 17</div>
+              <div className={styles.equation} dir="ltr">3x + 5 = 17</div>
               <div className={styles.answers} role="group" aria-label={ui("Choose the value of x")}>
                 {[3,4,5,6].map((value,i)=><button className={styles.answer} key={value} type="button" aria-pressed={answer===value} onClick={()=>setAnswer(value)}><span className={styles.answerLetter} aria-hidden="true">{"ABCD"[i]}</span><span>{value}</span></button>)}
               </div>
@@ -74,14 +74,14 @@ function StudyPreview() {
             </>}
             {active === "exam" && <>
               <div className={styles.demoTop}><strong>{ui("Full practice exam")}</strong><span>{ui("134 min of testing")}</span></div>
-              <div className={styles.demoExam}>{formatModules.slice(0,2).map(m=><div key={m.title}><span>{m.title}</span><strong>{m.time}</strong><small>{m.questions}</small></div>)}</div>
+              <div className={styles.demoExam}>{formatModules.slice(0,2).map(m=><div key={m.title}><span>{ui(m.title)}</span><strong>{ui(m.time)}</strong><small>{ui(m.questions)}</small></div>)}</div>
               <div className={styles.break}><Coffee size={14} aria-hidden="true"/> {ui("10-minute scheduled break")}</div>
-              <div className={styles.demoExam}>{formatModules.slice(3).map(m=><div key={m.title}><span>{m.title}</span><strong>{m.time}</strong><small>{m.questions}</small></div>)}</div>
+              <div className={styles.demoExam}>{formatModules.slice(3).map(m=><div key={m.title}><span>{ui(m.title)}</span><strong>{ui(m.time)}</strong><small>{ui(m.questions)}</small></div>)}</div>
             </>}
             {active === "plan" && <>
               <div className={styles.demoTop}><strong>{ui("Example study plan")}</strong><span role="status">{count} {ui("of 3 complete")}</span></div>
               <div className={styles.progress} aria-hidden="true"><i style={{width:(count/3*100)+"%"}}/></div>
-              {exampleTasks.map((task,i)=><label className={styles.task} key={task}><input type="checkbox" checked={tasks[i]} onChange={event=>{const checked=event.target.checked;setTasks(previous=>previous.map((value,j)=>j===i?checked:value));}}/><span>{task}</span>{tasks[i]&&<CheckCircle2 size={15} aria-hidden="true"/>}</label>)}
+              {exampleTasks.map((task,i)=><label className={styles.task} key={task}><input type="checkbox" checked={tasks[i]} onChange={event=>{const checked=event.target.checked;setTasks(previous=>previous.map((value,j)=>j===i?checked:value));}}/><span>{ui(task)}</span>{tasks[i]&&<CheckCircle2 size={15} aria-hidden="true"/>}</label>)}
               <p className={styles.feedback}>{ui("This sample checklist is not saved to an account.")}</p>
             </>}
           </div>
@@ -129,7 +129,7 @@ export function PublicLandingPage({
 
         <div className="public-main">
           <section className={styles.section} id="digital-sat" aria-labelledby="public-digital-title">
-            <div className={styles.statStrip} data-platinum-surface="card" aria-label={ui("Digital SAT full practice format")}>{[["98","Questions"],["4","Timed modules"],["134 min","Testing time"]].map(([value,label])=><div className={styles.stat} key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
+            <div className={styles.statStrip} data-platinum-surface="card" aria-label={ui("Digital SAT full practice format")}>{[["98","Questions"],["4","Timed modules"],["134 min","Testing time"]].map(([value,label])=><div className={styles.stat} key={label}><strong>{ui(value)}</strong><span>{ui(label)}</span></div>)}</div>
             <div className={styles.lead}>
               <div>
                 <span className={styles.eyebrow}>{ui("01 / Exam format")}</span><h2 id="public-digital-title">{ui("Practice the Digital SAT format")}</h2>
@@ -146,9 +146,9 @@ export function PublicLandingPage({
                     <Icon size={19} aria-hidden="true" />
                     <span>{isBreak ? ui("Break") : String(index < 2 ? index + 1 : index).padStart(2, "0")}</span>
                   </div>
-                  <strong>{time}</strong>
-                  <h3>{title}</h3>
-                  <p>{questions}</p>
+                  <strong>{ui(time)}</strong>
+                  <h3>{ui(title)}</h3>
+                  <p>{ui(questions)}</p>
                 </li>
               ))}
             </ol>

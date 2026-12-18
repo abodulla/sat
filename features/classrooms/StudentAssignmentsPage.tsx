@@ -119,7 +119,7 @@ export function StudentAssignmentsPage({ accountId, openClassroom, onOpenClassro
     return () => { window.clearInterval(timer); window.removeEventListener("focus", tick); };
   }, []);
   const directory = !resource.error && !resource.loading ? resource.data : null;
-  const items = directory?.assignments ?? [];
+  const items = useMemo(() => directory?.assignments ?? [], [directory?.assignments]);
   const summary = assignmentSummary(items, now);
   const filtered = useMemo(() => filterStudentAssignments(items, filters, now), [items, filters, now]);
   const next = filterStudentAssignments(items, { ...DEFAULT_FILTERS, status: "open" }, now)[0];

@@ -1,4 +1,5 @@
 "use client";
+import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 
 import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useMemo, useState } from "react";
@@ -95,13 +96,16 @@ export function StudentClassroomDetail({
     return rank(a) - rank(b) || deadline(a) - deadline(b) || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
   });
 
+  const reviewAssignment = useCommittedCallback((id: string) => {
+    const submission = room.submissions.find(item=>item.assignmentId===id);
+    if (submission) onReview(submission);
+  });
   useEffect(()=>{
     if (focusAssignmentId) {
       setTab("assignments");
       setStatus("all");
       setQuery("");
-      const submission=room.submissions.find(item=>item.assignmentId===focusAssignmentId);
-      if(submission)onReview(submission);
+      reviewAssignment(focusAssignmentId);
       const frame=requestAnimationFrame(()=>
         document.getElementById("student-classroom-activity-"+focusAssignmentId)
           ?.scrollIntoView({block:"center",behavior:"smooth"}));
@@ -111,10 +115,10 @@ export function StudentClassroomDetail({
     else if(focusSection==="calendar")setTab("calendar");
     else if(focusSection==="resources")setTab("resources");
     else if(focusSection==="feedback"||focusSection==="analytics")setTab("progress");
-  },[room.id,focusAssignmentId,focusSection]);
+  },[room.id,focusAssignmentId,focusSection,reviewAssignment]);
 
   useEffect(() => {
-    if (review && tab === "assignments") {
+    if (review?.id && tab === "assignments") {
       document.getElementById("student-classroom-review")?.scrollIntoView({block: "start"});
     }
   }, [review?.id, tab]);
@@ -198,7 +202,7 @@ export function StudentClassroomDetail({
         return <button type="button" key={item.id} onClick={()=>selectTab(item.id)}
           aria-current={tab===item.id?"page":undefined}
           className={tab===item.id?"is-active":""}>
-          <Icon size={17} aria-hidden="true"/>{item.label}
+          <Icon size={17} aria-hidden="true"/>{ui(item.label)}
           {item.id==="assignments"&&open.length>0&&<small>{open.length}</small>}
           {item.id==="updates"&&(room.announcements?.length??0)>0&&<small>{room.announcements.length}</small>}
           {item.id==="resources"&&(room.files?.length??0)>0&&<small>{room.files!.length}</small>}

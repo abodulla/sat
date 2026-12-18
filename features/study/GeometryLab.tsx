@@ -20,8 +20,8 @@ export function GeometryLab({
   practice: (skill: string) => void;
   tutor: (draft: string) => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
-  const state = value ?? startGeometry;
+  const { t: ui, ar } = useInterfaceLanguage();
+  const state = value ?? (ar ? { ...startGeometry, arabic: true } : startGeometry);
   const { shape, part, step, arabic, explored } = state;
   const square = shape === "square";
   const { a, b, c, angle, area, proof, skill } = geometryProof(state);

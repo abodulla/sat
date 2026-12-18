@@ -29,7 +29,7 @@ export function ClassroomAttendance({
   const [date,setDate]=useState(localDay);
   const [busyId,setBusyId]=useState<string|null>(null);
   const [filter,setFilter]=useState<"all"|"unmarked"|"marked">("all");
-  const marks=room.attendance??[];
+  const marks=useMemo(()=>room.attendance??[],[room.attendance]);
   const selected=useMemo(()=>new Map(marks.filter(item=>item.date===date).map(item=>[item.studentId,item])),[marks,date]);
   const enrolled=room.members;
   const visible=enrolled.filter(member=>filter==="all" ||

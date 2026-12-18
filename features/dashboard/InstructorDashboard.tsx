@@ -502,7 +502,7 @@ export function InstructorDashboard({
                     <span className="instructor-toolkit-icon">
                       <Icon size={19} />
                     </span>
-                    <strong>{item.label}</strong>
+                    <strong>{ui(item.label)}</strong>
 
                     <span className="instructor-toolkit-link">
                       {detail ?? "Open workspace"} <ArrowUpRight size={14} />

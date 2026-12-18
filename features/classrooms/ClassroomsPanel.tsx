@@ -15,7 +15,7 @@ export function ClassroomsPanel(
 ) {
   const { t: ui } = useInterfaceLanguage();
   const controller = useClassroomsController(props);
-  const { activity, room } = controller;
+  const { activity, room, openRoom } = controller;
   const { mode, classroomFocus } = props;
   const lastFocus = useRef<number | null>(null);
   useEffect(() => {
@@ -26,8 +26,8 @@ export function ClassroomsPanel(
     )
       return;
     lastFocus.current = classroomFocus.version;
-    void controller.openRoom(classroomFocus.roomId);
-  }, [mode, classroomFocus?.roomId, classroomFocus?.version]);
+    void openRoom(classroomFocus.roomId);
+  }, [mode, classroomFocus, openRoom]);
   if (mode !== "cloud")
     return (
       <div className="student-analytics">

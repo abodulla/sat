@@ -77,17 +77,17 @@ export function AdaptiveLearningPathPanel({
       <ol className="adaptive-learning-steps">
         {report.steps.map(step=><li key={step.skill ?? step.category} className="adaptive-learning-step">
           <div className="adaptive-learning-step-top">
-            <span className="adaptive-learning-rank" aria-label={"Priority "+step.rank}>
+            <span className="adaptive-learning-rank" aria-label={ui("Priority")+" "+step.rank}>
               {step.rank}
             </span>
             <div>
-              <strong>{skillLabel(step.skill) ?? step.category}</strong>
+              <strong>{ui(skillLabel(step.skill) ?? step.category)}</strong>
               <p className="muted">
-                {step.section==="rw"?ui("Reading & Writing"):ui("Math")} · {STAGES[step.stage]}
+                {step.section==="rw"?ui("Reading & Writing"):ui("Math")} · {ui(STAGES[step.stage])}
               </p>
             </div>
           </div>
-          <p className="adaptive-learning-reason">{step.explanation}</p>
+          <p className="adaptive-learning-reason">{ui(step.explanation)}</p>
           <div className="adaptive-learning-evidence">
             {step.evidence.observedAccuracy===null
               ? <span>{ui("No recorded original question attempts")}</span>
@@ -99,7 +99,7 @@ export function AdaptiveLearningPathPanel({
                 </span>}
               </>}
           </div>
-          <p className="muted">{step.action}</p>
+          <p className="muted">{ui(step.action)}</p>
           {step.practice ? <button type="button" className="btn secondary small"
             onClick={()=>{
               const proposal=validateAgentPracticeProposal(step.practice);
@@ -111,7 +111,7 @@ export function AdaptiveLearningPathPanel({
           </small>}
         </li>)}
       </ol>
-      <p className="muted adaptive-learning-disclaimer">{report.explanation}</p>
+      <p className="muted adaptive-learning-disclaimer">{ui(report.explanation)}</p>
     </>}
     <div className="adaptive-learning-agent-note">
       <BrainCircuit size={17}/>

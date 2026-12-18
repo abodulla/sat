@@ -88,7 +88,7 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
     </header>
     <section className="analytics-controls" aria-label={ui("Analytics filters")}>
       <div className="analytics-segment" role="group" aria-label={ui("Activity date range")}>
-        {([{id:"7",label:"7 days"},{id:"30",label:"30 days"},{id:"all",label:"All time"}] as const).map(item=><button key={item.id} type="button" aria-pressed={range===item.id} onClick={()=>setRange(item.id)}>{item.label}</button>)}
+        {([{id:"7",label:"7 days"},{id:"30",label:"30 days"},{id:"all",label:"All time"}] as const).map(item=><button key={item.id} type="button" aria-pressed={range===item.id} onClick={()=>setRange(item.id)}>{ui(item.label)}</button>)}
       </div>
       <label className="analytics-source"><span>{ui("Activity")}</span><span><select aria-label={ui("Activity source")} value={source} onChange={event=>setSource(event.target.value as AnalyticsSource)}><option value="all">{ui("Practice & exams")}</option><option value="practice">{ui("Practice only")}</option><option value="sat-exam">{ui("SAT exams only")}</option></select><ChevronDown size={15} aria-hidden="true"/></span></label>
     </section>
@@ -98,7 +98,7 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
         {label:"Overall accuracy",value:accuracy===null?"—":accuracy+"%",detail:fmt(result.overall.correct)+" correct answers",Icon:Target,tone:"teal"},
         {label:"Completed sessions",value:fmt(result.sessions.length),detail:"Graded practice and exams",Icon:CheckCircle2,tone:"violet"},
         {label:"Answering time",value:timeLabel(result.seconds),detail:"Recorded session durations",Icon:Clock3,tone:"amber"},
-      ].map(({label,value,detail,Icon,tone})=><article key={label} className="card analytics-metric" data-tone={tone}><span className="analytics-icon"><Icon size={22} strokeWidth={1.8} aria-hidden="true"/></span><div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div></article>)}
+      ].map(({label,value,detail,Icon,tone})=><article key={label} className="card analytics-metric" data-tone={tone}><span className="analytics-icon"><Icon size={22} strokeWidth={1.8} aria-hidden="true"/></span><div><span>{ui(label)}</span><strong>{value}</strong><small>{ui(detail)}</small></div></article>)}
     </section>
     {!result.sessions.length&&<p className="analytics-empty-banner"><ListChecks size={18} aria-hidden="true"/> {ui("No completed results in this selection.")} {range==="all"&&source==="all"?<button className="btn ghost small" onClick={()=>navigate("practice")}>{ui("Start practice")} <ArrowRight size={14}/></button>:<button className="btn ghost small" onClick={()=>{setRange("all");setSource("all");}}>{ui("Show all activity")}</button>}</p>}
     {result.sessions.length > 0 && <>
@@ -126,7 +126,7 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
       <section className="card analytics-card" aria-label={ui("Accuracy by SAT topic")}>
         <div className="analytics-card-heading"><span className="analytics-icon"><ListChecks size={21} aria-hidden="true"/></span><div><h3>{ui("Accuracy by SAT topic")}</h3><p>{ui("Observed results, not predicted mastery")}</p></div></div>
         <div className="analytics-segment analytics-topic-filter" role="group" aria-label={ui("Topic subject")}>
-          {([{id:"all",label:"All topics"},{id:"rw",label:"Reading & Writing"},{id:"math",label:"Math"}] as const).map(item=><button type="button" key={item.id} aria-pressed={subject===item.id} onClick={()=>setSubject(item.id)}>{item.label}</button>)}
+          {([{id:"all",label:"All topics"},{id:"rw",label:"Reading & Writing"},{id:"math",label:"Math"}] as const).map(item=><button type="button" key={item.id} aria-pressed={subject===item.id} onClick={()=>setSubject(item.id)}>{ui(item.label)}</button>)}
         </div>
         <div className="analytics-topics">{visibleTopics.map(topic=>{
           const value=percent(topic);return <article className="analytics-topic" key={topic.category}>
@@ -144,7 +144,7 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
         </section>
         <section className="card analytics-card" aria-label={ui("Study consistency and achievements")}><div className="analytics-card-heading"><span className="analytics-icon"><Flame size={21}/></span><div><h3>{ui("Study consistency")}</h3><p>{ui("All-time study activity")}</p></div></div>
           <div className="analytics-streak"><strong>{streak}</strong><span>{ui("day")}{streak===1?"":ui("s")} {ui("study streak")}</span></div>
-          <details className="analytics-achievements"><summary><Trophy size={17}/> {ui("Achievements")} <span>{badges.filter(b=>b.earned).length}/{badges.length}</span><ChevronDown size={15}/></summary><ul>{badges.map(b=><li key={b.label}><Trophy size={15} className={b.earned?"earned":""}/><div><strong>{b.label}</strong><small>{b.earned?ui("Earned"):b.detail}</small></div></li>)}</ul></details>
+          <details className="analytics-achievements"><summary><Trophy size={17}/> {ui("Achievements")} <span>{badges.filter(b=>b.earned).length}/{badges.length}</span><ChevronDown size={15}/></summary><ul>{badges.map(b=><li key={b.label}><Trophy size={15} className={b.earned?"earned":""}/><div><strong>{ui(b.label)}</strong><small>{b.earned?ui("Earned"):b.detail}</small></div></li>)}</ul></details>
         </section>
       </aside>
     </div>

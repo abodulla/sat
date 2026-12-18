@@ -24,11 +24,12 @@ export function HelpCenter({
   const [query, setQuery] = useState("");
   const searchId = useId();
   const searchField = useRef<HTMLInputElement>(null);
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const normalize = (text: string) => text.toLowerCase().normalize("NFKD").replace(/[\u064B-\u065F\u0670\u0640]/g, "");
+  const terms = normalize(query.trim()).split(/\s+/).filter(Boolean);
   const topics = HELP_TOPICS.flatMap((topic) => {
     const guides = topic.guides.filter(({ question, answer }) =>
       terms.every((term) =>
-        `${topic.title} ${question} ${answer}`.toLowerCase().includes(term),
+        normalize(`${topic.title} ${question} ${answer} ${ui(topic.title)} ${ui(question)} ${ui(answer)}`).includes(term),
       ),
     );
     return guides.length ? [{ ...topic, guides }] : [];
@@ -76,12 +77,12 @@ export function HelpCenter({
         )}
         {isWorkspace && <a href="/help#contact-support" target="_blank" rel="noopener noreferrer">{ui("Support options (new tab)")}</a>}
         </div>
-        {!isWorkspace && <PlatinumPreviewFrame title={ui("Find an answer")} description="Pick a common question or search by topic." label="Live guide search" footer={<><span>{ui("Searches the help library")}</span><a href="#contact-support">{supportEmail ? ui("Support contact") : ui("Support options")} <Mail size={13} aria-hidden="true"/></a></>}>
+        {!isWorkspace && <PlatinumPreviewFrame title={ui("Find an answer")} description={ui("Pick a common question or search by topic.")} label={ui("Live guide search")} footer={<><span>{ui("Searches the help library")}</span><a href="#contact-support">{supportEmail ? ui("Support contact") : ui("Support options")} <Mail size={13} aria-hidden="true"/></a></>}>
           <div className={previewStyles.choices} role="group" aria-label={ui("Quick guide searches")}>
-            {["Password reset","Exam history","Join a classroom"].map(term=><button type="button" key={term} aria-pressed={query===term.toLowerCase()} onClick={()=>{setQuery(term.toLowerCase());searchField.current?.focus();}}>{term}</button>)}
+            {["Password reset","Exam history","Join a classroom"].map(ui).map(term=><button type="button" key={term} aria-pressed={query===term.toLowerCase()} onClick={()=>{setQuery(term.toLowerCase());searchField.current?.focus();}}>{term}</button>)}
           </div>
           <div className={previewStyles.demoTop} style={{marginTop:12}}><strong>{query.trim()?ui("Matching topics"):ui("Available topics")}</strong><span>{resultCount} {resultCount === 1 ? ui("guide") : ui("guides")}</span></div>
-          <div className={previewStyles.previewStack}>{topics.length?topics.slice(0,3).map(({id,title,guides})=>{const Icon=HELP_ICONS[id]??CircleHelp;return <a href={"#"+id} key={id} className={previewStyles.previewRow}><Icon size={16} aria-hidden="true"/><strong>{title}</strong><span>{guides.length} {guides.length===1?ui("guide"):ui("guides")}</span></a>;}):<p className={previewStyles.previewHint}>{ui("Try another search term.")}</p>}</div>
+          <div className={previewStyles.previewStack}>{topics.length?topics.slice(0,3).map(({id,title,guides})=>{const Icon=HELP_ICONS[id]??CircleHelp;return <a href={"#"+id} key={id} className={previewStyles.previewRow}><Icon size={16} aria-hidden="true"/><strong>{ui(title)}</strong><span>{guides.length} {guides.length===1?ui("guide"):ui("guides")}</span></a>;}):<p className={previewStyles.previewHint}>{ui("Try another search term.")}</p>}</div>
         </PlatinumPreviewFrame>}
       </header>
       {role && onNavigate && (
@@ -93,7 +94,7 @@ export function HelpCenter({
               className="btn secondary"
               onClick={() => onNavigate(page)}
             >
-              {label}
+              {ui(label)}
             </button>
           ))}
         </nav>
@@ -104,7 +105,7 @@ export function HelpCenter({
             const Icon = HELP_ICONS[id] ?? CircleHelp;
             return <a href={`#${id}`} key={id} className={isWorkspace ? undefined : styles.helpTile}>
               {showTopicDetails && <span className={isWorkspace ? "help-center__topic-icon" : styles.icon}><Icon size={20} aria-hidden="true" /></span>}
-              <span>{title}{showTopicDetails && <small>{guides.length} {guides.length === 1 ? ui("guide") : ui("guides")}</small>}</span>
+              <span>{ui(title)}{showTopicDetails && <small>{guides.length} {guides.length === 1 ? ui("guide") : ui("guides")}</small>}</span>
             </a>;
           })}
         </nav>
@@ -112,11 +113,11 @@ export function HelpCenter({
       {!resultCount && <p>{ui("No guides match your search. Try a different term.")}</p>}
       {topics.map(({ id, title, guides }) => (
         <section id={id} key={id} data-platinum-surface={isWorkspace ? undefined : "card"}>
-          <TopicTitle>{title}</TopicTitle>
+          <TopicTitle>{ui(title)}</TopicTitle>
           {guides.map(({ question, answer }) => (
             <details key={question}>
-              <summary>{question}</summary>
-              <p>{answer}</p>
+              <summary>{ui(question)}</summary>
+              <p>{ui(answer)}</p>
             </details>
           ))}
         </section>

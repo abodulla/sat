@@ -41,12 +41,39 @@ export async function rtl(base, jars) {
         document.querySelector("main h1")?.closest('[lang="ar"]'),
       );
       assert.match(await title.innerText(), /[\u0600-\u06ff]/, path);
+      const previewCopy = await page.locator("main").innerText();
+      assert.doesNotMatch(
+        previewCopy,
+        /Interactive preview|Questions per module|Plan the next session|Explore what each connected role|Choose a topic and question count|Full practice exam|Build a skill|Document guide|Planned pricing|Live guide search|Practice the Digital SAT module structure/i,
+        path,
+      );
       await page.evaluate(() => document.fonts.ready);
       assert.ok(
         await page.evaluate(() => document.documentElement.scrollWidth <= 360),
         path,
       );
     }
+    await page.goto("/help");
+    const guides = page.locator(".help-center");
+    const search = guides.getByRole("searchbox");
+    const accountHelp = guides
+      .locator("summary")
+      .filter({ hasText: "إعادة تعيين كلمة المرور" });
+    await accountHelp.waitFor();
+    assert.equal(await guides.locator("summary").count(), 17);
+    for (const topic of [
+      "إعادة تعيين كلمة المرور",
+      "سجل الاختبارات",
+      "الانضمام إلى صف",
+    ]) {
+      await guides.getByRole("button", { name: topic, exact: true }).click();
+      assert.equal(await search.inputValue(), topic);
+      await guides.locator("summary").first().waitFor();
+    }
+    await search.fill("اعادة تعيين كَلِمَة المرور");
+    await accountHelp.press("Enter");
+    await guides.getByText(/صندوق الوارد ومجلد الرسائل/).waitFor();
+    assert.equal(await guides.locator("summary").count(), 1);
     await page.goto("/?entry=login");
     await page.getByRole("heading", { name: "مرحبًا بعودتك" }).waitFor();
     for (const [role, n] of Object.entries({

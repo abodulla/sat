@@ -119,7 +119,7 @@ function FeaturePreview({ kind }: { kind: Preview }) {
         <div className={styles.week}>
           {["Mon", "Tue", "Wed", "Thu", "Fri"].map((day, index) => (
             <div className={styles.day} key={day}>
-              <span>{day}</span><i>{index % 2 === 0 ? <BookOpen size={13} /> : <span>—</span>}</i>
+              <span>{ui(day)}</span><i>{index % 2 === 0 ? <BookOpen size={13} /> : <span>—</span>}</i>
             </div>
           ))}
         </div>
@@ -188,13 +188,13 @@ export function StudentFeatureShowcase() {
                   </div>
                   <div>
                     <h3>{ui(cardTitle)}</h3>
-                    <p>{feature.description}</p>
+                    <p>{ui(feature.description)}</p>
                   </div>
                   <div className={styles.visual} aria-hidden="true"><FeaturePreview kind={feature.preview} /></div>
                   <div className={styles.actions}>
                     {feature.actions.map(({ label, view }) => (
                       <a key={view} className={styles.link} href={"/?entry=login&view=" + view}>
-                        {label}<ArrowRight size={16} aria-hidden="true" />
+                        {ui(label)}<ArrowRight size={16} aria-hidden="true" />
                       </a>
                     ))}
                   </div>

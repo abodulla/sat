@@ -72,7 +72,7 @@ export const HELP_TOPICS = [
       {
         question: "What can a parent see?",
         answer:
-          "A student approves a request in Parent Connections to share progress and study activity. Sharing assignment titles, deadlines, submission status and results requires separate permission. The student can turn off assignment sharing or revoke the connection. Answers and instructor comments stay private.",
+          "In Parent Connections, a student approves each guardian and independently controls scores, study activity, assignments, attendance and calendar access. Sharing assignment titles, deadlines, submission status and results requires separate permission. The student can turn off assignment sharing or revoke the connection. Answers and instructor comments stay private.",
       },
       {
         question: "When can a learning center manage a class?",

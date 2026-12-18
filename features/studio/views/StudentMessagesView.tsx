@@ -126,11 +126,12 @@ export function StudentMessagesView({
 
   useEffect(() => {
     mounted.current = true;
+    const requests=sendRequests.current;
     void loadConversations();
     return () => {
       mounted.current = false;
       listRequest.current?.abort();
-      for (const request of sendRequests.current.values()) request.abort();
+      for (const request of requests.values()) request.abort();
     };
   }, [loadConversations]);
 

@@ -239,9 +239,9 @@ export function QuestionBankView({
             {label:"Practice accuracy",value:attempted?`${Math.round(correct*100/attempted)}%`:"—",Icon:ChartNoAxesCombined,tone:"teal",destination:"insights" as const},
             {label:"Saved questions",value:savedQuestionIds.length.toLocaleString(),Icon:Bookmark,tone:"violet",destination:"bookmarks" as const},
           ].map(({label,value,Icon,tone,destination})=><button type="button" className="card bank-library__stat" data-tone={tone} key={label}
-            onClick={()=>onNavigate(destination)} aria-label={`${label} ${value}. ${destination==="bookmarks"?"Open saved questions":"View analytics"}`}>
+            onClick={()=>onNavigate(destination)} aria-label={`${ui(label)} ${value}. ${ui(destination==="bookmarks"?"Open saved questions":"View analytics")}`}>
             <span className="bank-library__stat-icon"><Icon size={22} strokeWidth={1.8} aria-hidden="true"/></span>
-            <span className="bank-library__stat-details"><span>{label}</span>{" "}<strong>{value}</strong></span>
+            <span className="bank-library__stat-details"><span>{ui(label)}</span>{" "}<strong>{value}</strong></span>
             <ChevronRight size={17} aria-hidden="true"/>
           </button>)}
         </section>
@@ -253,7 +253,7 @@ export function QuestionBankView({
               <span className="bank-library__domain-count">{satSkills(section.id,domain).length} {ui("skills")}</span>
             </span>
             <strong>{ui(domain)}</strong>
-            <span className="bank-library__domain-description">{section.descriptions[index]}</span>
+            <span className="bank-library__domain-description">{ui(section.descriptions[index])}</span>
             <span className="bank-library__domain-open">{ui("Browse questions")} <ArrowRight size={17} aria-hidden="true"/></span>
           </button>)}
         </div>

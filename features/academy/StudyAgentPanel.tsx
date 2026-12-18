@@ -106,8 +106,9 @@ export function StudyAgentPanel({
   const [teachingCategory, setTeachingCategory] = useState<string | null>(null);
   const [followupRefresh,setFollowupRefresh] = useState(0);
   const approvalLock = useRef(false);
+  const mistakeId = initialMistake?.questionId;
   useEffect(() => {
-    if (!initialMistake || !/^[a-zA-Z0-9_-]{1,120}$/.test(initialMistake.questionId))
+    if (!mistakeId || !/^[a-zA-Z0-9_-]{1,120}$/.test(mistakeId))
       return;
     setHistory([]);
     setPending(null);
@@ -117,7 +118,7 @@ export function StudyAgentPanel({
     setResult(null);
     setGoal(
       "Investigate my already-graded missed question with ID " +
-      initialMistake.questionId +
+      mistakeId +
       ". First call inspect_reviewed_mistake for this exact question, " +
       "then get_mastery_recovery for that skill. Explain what the correct " +
       "approach is, use my own reflection tag only if I provided one, " +
@@ -125,7 +126,7 @@ export function StudyAgentPanel({
       "unknown, and show how to verify progress using different " +
       "practice questions. Do not reveal active exam answers.",
     );
-  }, [initialMistake?.questionId, initialMistake?.version]);
+  }, [mistakeId, initialMistake?.version]);
 
 
   useEffect(() => {

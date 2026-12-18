@@ -40,7 +40,7 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
   const [page,setPage]=useState(1);
   const [expanded,setExpanded]=useState<string|null>(null);
   const [recoveryFilter,setRecoveryFilter]=useState<"all"|"open"|"verified">("all");
-  const wrong=useMemo(()=>completedMistakes(data),[data.practices,data.mockExams]);
+  const wrong=useMemo(()=>completedMistakes(data),[data]);
   const summary=useMemo(()=>summarizeCompletedMistakes(wrong),[wrong]);
   const access=useLearningFeature(accountId,"mastery.recovery");
   const skills=useMemo(()=>analyzeSkillMastery([
@@ -90,15 +90,15 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
         {label:"Verified topics",value:verified,detail:"Improvement confirmed",Icon:CheckCircle2,tone:"teal"},
       ].map(({label,value,detail,Icon,tone})=><div key={label} className="card mastery-workspace__metric" data-tone={tone}>
         <span className="mastery-workspace__metric-icon"><Icon size={24} strokeWidth={1.8} aria-hidden="true"/></span>
-        <div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>
+        <div><span>{ui(label)}</span><strong>{value}</strong><small>{ui(detail)}</small></div>
       </div>)}
     </section>
     <details className="card">
       <summary style={{cursor:"pointer"}}>{ui("Smart Revision Queue ·")} {queue.filter(q=>q.ready).length} {ui("due")}</summary>
       {queue.length===0&&<p>{ui("Complete a practice set or exam to schedule your first review.")}</p>}
       {queue.map(q=><div key={q.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",paddingBlock:10}}>
-        <div><strong>{q.label}</strong><div>{q.reason} · {q.ready?ui("Due now"):new Date(q.due).toLocaleString()}</div></div>
-        {q.ready&&<button className="btn secondary small" type="button" onClick={()=>startTopic(q.domain,q.section,true,q.id)}>{ui("Practice")} {q.label}</button>}
+        <div><strong>{ui(q.label)}</strong><div>{ui(q.reason)} · {q.ready?ui("Due now"):new Date(q.due).toLocaleString()}</div></div>
+        {q.ready&&<button className="btn secondary small" type="button" onClick={()=>startTopic(q.domain,q.section,true,q.id)}>{ui("Practice")} {ui(q.label)}</button>}
       </div>)}
     </details>
     <div className="mastery-workspace__tabs" role="group" aria-label={ui("Mistake-to-Mastery view")}>
@@ -192,7 +192,7 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
             <p>{ui("Choose your own reflection.")}</p>
             <div className="mastery-workspace__reason-options" role="group" aria-label={"Mistake cause for "+review.category}>
               {REASONS.map(reason=><button key={reason.id} type="button" aria-pressed={(data.mistakeReasons?.[review.id]??"unknown")===reason.id} onClick={()=>tagMistake(review.id,reason.id as MistakeReason)}>
-                <span className="mastery-workspace__reason-mark">{(data.mistakeReasons?.[review.id]??"unknown")===reason.id&&<Check size={13} strokeWidth={2.7} aria-hidden="true"/>}</span><span>{reason.label}</span>
+                <span className="mastery-workspace__reason-mark">{(data.mistakeReasons?.[review.id]??"unknown")===reason.id&&<Check size={13} strokeWidth={2.7} aria-hidden="true"/>}</span><span>{ui(reason.label)}</span>
               </button>)}
             </div>
           </section>
@@ -219,7 +219,7 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
       <section className="card mastery-workspace__recovery" aria-label={ui("Mistake-to-Mastery practice verification")}>
         <div className="mastery-workspace__card-heading"><span className="mastery-workspace__section-icon"><Target size={22} aria-hidden="true"/></span><div><h3>{ui("Verify your improvement")}</h3><p>{ui("After a mistake or guess, answer five new questions in that exact skill correctly without help. Include a fresh answer in a separate session at least 48 hours after the first success.")}</p></div></div>
         <div className="mastery-workspace__recovery-filter" role="group" aria-label={ui("Recovery status")}>
-          {([{id:"all",label:"All topics"},{id:"open",label:"In recovery"},{id:"verified",label:"Verified"}] as const).map(item=><button key={item.id} type="button" aria-pressed={recoveryFilter===item.id} onClick={()=>setRecoveryFilter(item.id)}>{item.label}</button>)}
+          {([{id:"all",label:"All topics"},{id:"open",label:"In recovery"},{id:"verified",label:"Verified"}] as const).map(item=><button key={item.id} type="button" aria-pressed={recoveryFilter===item.id} onClick={()=>setRecoveryFilter(item.id)}>{ui(item.label)}</button>)}
         </div>
         <div className="mastery-workspace__recovery-grid">
           {visibleCycles.map(cycle=><article className="mastery-topic" key={cycle.section+":"+(cycle.skill??cycle.category)} data-verified={cycle.status==="verified"}>

@@ -1,4 +1,5 @@
 "use client";
+import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { InstructorTools } from "./InstructorTools";
 import { useEffect, useState } from "react";
@@ -24,9 +25,8 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
    setEditing(null);setDraft("");setEditingRevision(null);
    setConflict(false);setNeedsRefresh(false);
  },[room.id]);
- useEffect(()=>{
-   if(!target||room.role!=="teacher")return;
-   const submission=room.submissions.find(item=>item.id===target.id);
+ const focusFeedback=useCommittedCallback((id:string)=>{
+   const submission=room.submissions.find(item=>item.id===id);
    if(!submission)return;
    setEditing(submission.id);
    setDraft(submission.teacherFeedback??"");
@@ -37,7 +37,11 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
        ?.scrollIntoView({behavior:"smooth",block:"center"});
    });
    return()=>cancelAnimationFrame(handle);
- },[target?.id,target?.version,room.id]);
+ });
+ const targetId=target?.id;
+ useEffect(()=>{
+   if(targetId && room.role==="teacher")return focusFeedback(targetId);
+ },[targetId,target?.version,room.id,room.role,focusFeedback]);
  if(room.role!=="teacher" || room.submissions.length===0)return null;
  const beginEdit=(submission:RoomDetail["submissions"][number])=>{
    setEditing(submission.id);

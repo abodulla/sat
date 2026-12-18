@@ -9,7 +9,7 @@ import {
   LogOut,
   PanelLeftClose,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { HELP_NAVIGATION, navigationForRole } from "@/features/studio/navigation";
 import type { useStudioController } from "@/features/studio/useStudioController";
@@ -42,7 +42,7 @@ export function WorkspaceSidebar({
   const {language,t}=useLanguage();
   const name = accountName || data.name;
   const HelpIcon = HELP_NAVIGATION.icon;
-  const navigationGroups = navigationForRole(accountRole, activeTrack);
+  const navigationGroups = useMemo(() => navigationForRole(accountRole, activeTrack), [accountRole, activeTrack]);
   const [closedGroups, setClosedGroups] = useState<string[]>([]);
   const sidebar = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -71,7 +71,7 @@ export function WorkspaceSidebar({
           ),
       ),
     );
-  }, [page, accountRole]);
+  }, [page, navigationGroups]);
   function toggleGroup(label: string) {
     setClosedGroups((previous) =>
       previous.includes(label)

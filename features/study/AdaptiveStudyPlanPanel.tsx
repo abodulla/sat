@@ -76,7 +76,7 @@ export function AdaptiveStudyPlanPanel({
     || targetDate !== (preferences.targetDate ?? "");
 
   useEffect(() => {
-    setMinutes(studyPreferences(data).weekdayMinutes.map(String));
+    setMinutes(savedAvailability.split(","));
     setTargetDate(data.studyPreferences?.targetDate ?? "");
   }, [savedAvailability, data.studyPreferences?.targetDate]);
 
@@ -223,7 +223,7 @@ export function AdaptiveStudyPlanPanel({
         aria-current={stage === item.id ? "step" : undefined}
         data-active={stage === item.id} data-complete={index < activeIndex}>
         <span className={styles.stepNumber}>{index < activeIndex ? <Check size={15} aria-hidden="true" /> : index + 1}</span>
-        <div><strong>{item.label}</strong><small>{item.detail}</small></div>
+        <div><strong>{ui(item.label)}</strong><small>{ui(item.detail)}</small></div>
       </div>)}
     </div>
 
@@ -256,13 +256,13 @@ export function AdaptiveStudyPlanPanel({
             {weekdays.map((day, index) => {
               const isRest = minutes[index].trim() !== "" && Number(minutes[index]) === 0;
               return <div className={styles.availabilityDay} key={day}>
-                <label htmlFor={"adaptive-minutes-" + index}>{day}</label>
-                <input type="range" aria-label={day + " study minutes slider"} min={0} max={240} step={1}
+                <label htmlFor={"adaptive-minutes-" + index}>{ui(day)}</label>
+                <input type="range" aria-label={ui(day) + " " + ui("study minutes slider")} min={0} max={240} step={1}
                   disabled={locked} value={Math.max(0, Math.min(240, Number(minutes[index]) || 0))}
                   onChange={event => setDayMinutes(index, event.target.value)} />
                 <input id={"adaptive-minutes-" + index} type="number" min={0} max={240} step={1} required
                   disabled={locked} value={minutes[index]} onChange={event => setDayMinutes(index, event.target.value)} />
-                <button className={styles.rest} type="button" disabled={locked} aria-label={(isRest ? "Restore study time for " : "Set rest day on ") + day}
+                <button className={styles.rest} type="button" disabled={locked} aria-label={ui(isRest ? "Restore study time for" : "Set rest day on") + " " + ui(day)}
                   aria-pressed={isRest} onClick={() => setDayMinutes(index, isRest ? String(previousMinutes.current[index] || 60) : "0")}>{isRest ? ui("Resting") : ui("Rest")}</button>
               </div>;
             })}

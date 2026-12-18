@@ -100,13 +100,13 @@ function Benefits({
             return (
               <div key={id} className={styles.allowance}>
                 <div>
-                  <strong>{FEATURES[id]}</strong>
+                  <strong>{ui(FEATURES[id])}</strong>
                   <span>
                     {usage.remaining} {ui("of")} {usage.limit} {ui("remaining")}
                   </span>
                 </div>
                 <progress
-                  aria-label={FEATURES[id] + " remaining"}
+                  aria-label={ui(FEATURES[id]) + " " + ui("remaining")}
                   max={usage.limit}
                   value={usage.remaining}
                 />
@@ -137,7 +137,7 @@ function Benefits({
                 <span>
                   <Icon size={19} aria-hidden />
                 </span>
-                {title}
+                {ui(title)}
               </h4>
               <ul>
                 {items.map((id) => {
@@ -152,7 +152,7 @@ function Benefits({
                         aria-hidden
                       />
                       <span>
-                        {FEATURES[id]}
+                        {ui(FEATURES[id])}
                         {allowed ? (
                           <span className={styles.sr}> {ui("included")}</span>
                         ) : (
@@ -288,7 +288,7 @@ function ComparePlans({
           <tbody>
             {eligible.map((feature) => (
               <tr key={feature}>
-                <th scope="row">{FEATURES[feature]}</th>
+                <th scope="row">{ui(FEATURES[feature])}</th>
                 {columns.map((plan) => {
                   const benefit = plan.benefits[feature];
                   return (
@@ -420,7 +420,7 @@ export function MyPlanPanel({ accountId }: { accountId: string }) {
                 id={id + "-tab-" + index}
                 aria-controls={id + "-panel-" + index}
                 aria-selected={index === tab}
-                aria-label={label}
+                aria-label={ui(label)}
                 tabIndex={tab === index ? 0 : -1}
                 onClick={() => setTab(index)}
                 onKeyDown={(event) => {
@@ -437,8 +437,8 @@ export function MyPlanPanel({ accountId }: { accountId: string }) {
                 }}
               >
                 <Icon size={17} aria-hidden />
-                <span>{label}</span>
-                <span>{compact}</span>
+                <span>{ui(label)}</span>
+                <span>{ui(compact)}</span>
               </button>
             ))}
           </div>

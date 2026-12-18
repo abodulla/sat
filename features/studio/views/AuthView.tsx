@@ -2,7 +2,7 @@
 
 import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import {useLanguage,MenuLanguage} from "@/features/studio/Language";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Building2, CalendarDays, CheckCircle2, Eye, EyeOff,
   GraduationCap, Presentation, Mail, ShieldCheck, Users, Sigma, Target,
@@ -98,12 +98,12 @@ export function AuthView({
   const [explanation,setExplanation]=useState("");
   const [organization,setOrganization]=useState("");
   const [details,setDetails]=useState({preference:"",qualification:"",coordinator:"",documentation:""});
-  const roleDetails = {
+  const roleDetails = useMemo(()=>({
     ...(onboardingRole!=="student" && details.preference.trim()?{preference:details.preference.trim()}:{}),
     ...(onboardingRole==="instructor" && details.qualification.trim()?{qualification:details.qualification.trim()}:{}),
     ...(onboardingRole==="center" && details.coordinator.trim()?{coordinator:details.coordinator.trim()}:{}),
     ...(onboardingRole==="center" && details.documentation.trim()?{documentation:details.documentation.trim()}:{}),
-  };
+  }),[onboardingRole,details]);
   const profileField=(key:keyof typeof details,label:string)=><label className="field">{ui(label)} {ui("(optional)")}
     <input maxLength={100} value={details[key]} onChange={e=>setDetails({...details,[key]:e.target.value})}/>
   </label>;
@@ -113,7 +113,7 @@ export function AuthView({
   const [studentProfile,setStudentProfile]=useState<SignupProfile>({focus:["math","rw"]});
   const [photo,setPhoto]=useState("");
   const [resumeStep,setResumeStep]=useState(1);
-  const profile = onboardingRole==="student" ? studentProfile : onboardingRole==="instructor"&&tutor ? {tutor:true} : {};
+  const profile = useMemo(()=>onboardingRole==="student" ? studentProfile : onboardingRole==="instructor"&&tutor ? {tutor:true} : {},[onboardingRole,studentProfile,tutor]);
   const [remember,setRemember]=useState(false);
   const [savedDraft,setSavedDraft]=useState<RegistrationDraft|null>(null);
   const [eligible,setEligible]=useState<Record<WorkspaceExperience,boolean>>();
@@ -167,7 +167,7 @@ export function AuthView({
       specialty:onboardingRole==="instructor"?specialty:"",
     });
     if (!saved) {setRemember(false);setError("Tab storage is unavailable. You can continue without saving a draft.");}
-  },[remember,authMode,flow,authBusy,onboardingRole,signupStep,authInput.name,authInput.email,academicProfile,targetScore,targetDate,studyDays,studyMinutes,includeBaseline,baselineDraft,workspaceExperience,reading,math,method,explanation,organization,specialty,details,tutor,studentProfile,resumeStep]);
+  },[remember,authMode,flow,authBusy,onboardingRole,signupStep,authInput.name,authInput.email,academicProfile,targetScore,targetDate,studyDays,studyMinutes,includeBaseline,baselineDraft,workspaceExperience,reading,math,method,explanation,organization,specialty,roleDetails,profile,studentProfile,resumeStep]);
 
   function resume() {
     const draft=readDraft();

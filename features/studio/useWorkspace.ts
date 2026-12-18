@@ -1,4 +1,5 @@
 "use client";
+import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 import { type Mode } from "@/features/studio/model";
 import { ApiError, request as req } from "@/lib/client/api";
 import { recoveryKey, recoveryPayload, readRecoveryPayload } from "@/lib/client/cloud-recovery";
@@ -161,6 +162,7 @@ export function useWorkspace({
     setProfileConflict(false);
   }
 
+  const accountLoaded=useCommittedCallback(onAccountReady);
   useEffect(() => {
     let live = true;
     (async () => {
@@ -185,7 +187,7 @@ export function useWorkspace({
           setCloudEnabled(true);
           setAccountRole(result.user.role);
           setAccountName(result.user.name);
-          onAccountReady(result.user.role);
+          accountLoaded(result.user.role);
           hydrateCloudAccount(result.user, result.data, result.revision);
           return;
         }
@@ -199,7 +201,7 @@ export function useWorkspace({
     return () => {
       live = false;
     };
-  }, [sessionLoadAttempt]);
+  }, [sessionLoadAttempt, accountLoaded]);
   useEffect(() => {
     if (mode !== "cloud" || !data || data === confirmedCloudData.current) return;
     if (cloudAccountId.current) {
@@ -535,18 +537,19 @@ export function useWorkspace({
       showToast(`Save retry failed: ${(e as Error).message}`,true);
     }
   };
+  const retryLatest=useCommittedCallback(retryCloudSave);
   const retryAttempts=useRef(0);
   useEffect(()=>{
     if(!cloudSaveError){retryAttempts.current=0;return;}
     if(cloudBlocked.current || mode!=="cloud" || saving)return;
-    const retry=()=>void retryCloudSave();
+    const retry=()=>void retryLatest();
     window.addEventListener("online",retry);
     const timer=retryAttempts.current<4 && navigator.onLine ? window.setTimeout(()=>{
       retryAttempts.current++;
       retry();
     },2000*2**retryAttempts.current):undefined;
     return ()=>{window.clearTimeout(timer);window.removeEventListener("online",retry);};
-  },[cloudSaveError,mode,saving]);
+  },[cloudSaveError,mode,saving,retryLatest]);
   const refreshProfile = async () => {
     if (mode !== "cloud" || profileLock.current || !cloudAccountId.current) return;
     const accountId = cloudAccountId.current;

@@ -1,4 +1,5 @@
 "use client";
+import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 import type { AssignmentKind, Difficulty } from "@/lib/academy";
 import { confirmedClassroomAnswerSave } from "@/lib/domain/classroom-answer-drafts";
 import { request } from "@/lib/client/api";
@@ -476,6 +477,7 @@ export function useClassroomsController({
       setBusy(false);
     }
   };
+  const submitExpired = useCommittedCallback(()=>submit(true));
   useEffect(()=>{
     if (!room || !activity || remaining>0 || busy ||
         timedSubmitClosed || submitting.current) return;
@@ -489,8 +491,8 @@ export function useClassroomsController({
       return ()=>clearTimeout(timer);
     }
     autoSubmitKey.current=key;
-    void submit(true);
-  },[room,activity,remaining,busy,timedSubmitClosed,timedRetry,submit]);
+    void submitExpired();
+  },[room,activity,remaining,busy,timedSubmitClosed,timedRetry,submitExpired]);
   return {
     bankQuestionIds,
     toggleBankQuestion,

@@ -1,6 +1,6 @@
 "use client";
 import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Download, RefreshCw, ShieldCheck, RotateCcw, Eye, X } from "lucide-react";
 import { fileDownload } from "@/lib/client/download";
 import { ApiError } from "@/lib/client/api";
@@ -43,7 +43,7 @@ export function CloudBackupPanel({
     return payload.backup;
   }
 
-  const refresh=async(signal?:AbortSignal)=>{
+  const refresh=useCallback(async(signal?:AbortSignal)=>{
     setLoading(true);setError("");
     try{
       const response=await fetch("/api/workspace/backups",{
@@ -57,13 +57,13 @@ export function CloudBackupPanel({
     }finally{
       if(!signal?.aborted)setLoading(false);
     }
-  };
+  },[accountId]);
 
   useEffect(()=>{
     const controller=new AbortController();
     void refresh(controller.signal);
     return()=>controller.abort();
-  },[]);
+  },[refresh]);
 
   async function download(date:string){
     setDownloading(date);setError("");setNotice("");

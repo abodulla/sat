@@ -20,7 +20,7 @@ export function CourseworkList({
   emptyText?: string;
 }) {
   const { t: ui } = useInterfaceLanguage();
-  if (!items.length) return <p className="muted">{emptyText}</p>;
+  if (!items.length) return <p className="muted">{ui(emptyText)}</p>;
   return (
     <div className="academy-stack">
       {items.map((item) => (

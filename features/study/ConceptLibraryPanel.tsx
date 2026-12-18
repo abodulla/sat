@@ -154,12 +154,13 @@ export function ConceptLibraryPanel({data,onChange,onToast,onFocus,initialFocus,
   const hasFilters=section!=="all"||category!=="all"||status!=="all"||Boolean(term);
 
   useEffect(()=>{if(selectedId)lessonHeading.current?.focus();},[selectedId]);
+  const focusId = initialFocus?.lessonId;
   useEffect(()=>{
-    if(!initialFocus)return;
-    const lesson=CONCEPT_LESSONS.find(item=>item.id===initialFocus.lessonId);
+    if(!focusId)return;
+    const lesson=CONCEPT_LESSONS.find(item=>item.id===focusId);
     if(!lesson)return;
     setSection(lesson.section);setCategory("all");setStatus("all");setQuery("");setSelectedId(lesson.id);
-  },[initialFocus?.lessonId,initialFocus?.version]);
+  },[focusId,initialFocus?.version]);
 
   function clearFilters(){
     setSection("all");setCategory("all");setStatus("all");setQuery("");

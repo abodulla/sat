@@ -72,6 +72,7 @@ export function BankQuestionDrill({initialIndex,onPosition,questions,total,hasMo
     if(!id||locked||pending||moving||finished)return;
     const clock={id,started:performance.now()};
     activeClock.current=clock;
+    const elapsed=elapsedMs.current;
     const tick=()=>{
       const seconds=elapsedFor(id);
       setDisplayTime(previous=>previous.id===id&&previous.seconds===seconds?previous:{id,seconds});
@@ -80,7 +81,7 @@ export function BankQuestionDrill({initialIndex,onPosition,questions,total,hasMo
     const interval=window.setInterval(tick,250);
     return ()=>{
       window.clearInterval(interval);
-      elapsedMs.current[id]=(elapsedMs.current[id]??0)+Math.max(0,performance.now()-clock.started);
+      elapsed[id]=(elapsed[id]??0)+Math.max(0,performance.now()-clock.started);
       if(activeClock.current===clock)activeClock.current=null;
     };
   },[id,locked,pending,moving,finished]);

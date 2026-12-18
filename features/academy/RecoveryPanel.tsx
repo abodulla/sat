@@ -8,7 +8,7 @@ import { masteryRecoveryCycles } from "@/lib/domain/mastery-cycle";
 export function RecoveryPanel({data,onFocus}:{data:Data;
   onFocus:(category:string,count?:number,freshOnly?:boolean,filters?:{section:"math"|"rw";difficulty:"all";skill?:string})=>void}) {
   const { t: ui } = useInterfaceLanguage();
-  const cycles=useMemo(()=>masteryRecoveryCycles(data),[data.practices,data.mockExams]);
+  const cycles=useMemo(()=>masteryRecoveryCycles(data),[data]);
   return <section className="card" aria-label={ui("Mistake-to-Mastery practice verification")} style={{marginBottom:18}}>
     <div className="card-title"><h3>{ui("Mistake-to-Mastery: verify your improvement")}</h3>
       <span className="tag lime">{ui("FRESH PRACTICE")}</span></div>

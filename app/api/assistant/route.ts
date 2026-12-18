@@ -1,3 +1,4 @@
+import { recordUsage, efficiencyFacts } from "@/lib/server/provider-cost";
 import type { NextRequest } from "next/server";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 import { kvGet, loggedInAccount, rateLimited } from "@/lib/cloud";
@@ -86,6 +87,7 @@ async function context(
     if (kind === "quality")
       return {
         facts: {
+          providerUsage: await efficiencyFacts(),
           closedCases: cases.filter((c) => c.status === "closed").length,
           totalCases: cases.length,
           awaitingReview: cases.filter((c) => c.status === "review").length,
@@ -165,9 +167,9 @@ export async function POST(req: NextRequest) {
         ],
       }),
     });
-    const reply = response.ok
-      ? (await response.json())?.choices?.[0]?.message?.content
-      : null;
+    const payload = response.ok ? await response.json() : null;
+    if (response.ok) await recordUsage("drafts",provider.model,payload);
+    const reply = payload?.choices?.[0]?.message?.content;
     if (
       typeof reply !== "string" ||
       reply.trim().length < 10 ||

@@ -625,6 +625,11 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
               .getByRole("heading", { level: 1, name: role === "student" && label === "Overview" ? "Dashboard" : label, exact: true })
               .waitFor();
             await main.locator("h2:visible, h3:visible").first().waitFor();
+            if (role === "admin" && label === "Platform Analytics") {
+              const costs = main.getByRole("region",{name:"AI usage and estimated cost"});
+              await costs.getByRole("heading",{name:"Workspace drafts"}).waitFor();
+              await costs.getByText(/Estimated cost for priced responses/).first().waitFor();
+            }
             const integrationScreen = role === "admin" && label === "Integrations";
             if (integrationScreen)
               await main.getByRole("button", { name: "Send delivery test" }).waitFor();

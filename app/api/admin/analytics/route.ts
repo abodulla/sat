@@ -1,3 +1,4 @@
+import { providerReport } from "@/lib/server/provider-cost";
 import { loggedInAccount } from "@/lib/cloud";
 import { fail, json } from "@/lib/http";
 import { listAdminAccountsByRole } from "@/lib/server/account-directory";
@@ -17,13 +18,14 @@ export async function GET() {
     if (!actor) return fail("Sign in to access administration.", 401);
     if (actor.role !== "admin") return fail("Administrator access required.", 403);
 
-    const [roleDirectories, classrooms, dailyActivity] = await Promise.all([
+    const [roleDirectories, classrooms, dailyActivity, providerUsage] = await Promise.all([
       Promise.all(ROLES.map(async (role) => {
         const result = await listAdminAccountsByRole(role, 0, 1);
         return [role, result.totalIndexed] as const;
       })),
       listAdminClassrooms(0, 1),
       readPlatformActivity(30),
+      providerReport().catch(() => null),
     ]);
     const accountsByRole = Object.fromEntries(roleDirectories) as Record<AccountRole, number>;
     const indexedAccounts = Object.values(accountsByRole).reduce((sum, count) => sum + count, 0);
@@ -34,6 +36,7 @@ export async function GET() {
     }), { signIns: 0, workspaceSaves: 0, practiceGrades: 0 });
 
     return json({
+      providerUsage,
       generatedAt: new Date().toISOString(),
       coverage: "Counts include indexed accounts and classrooms only. Older records may be missing until their owner signs in or opens the classroom workspace.",
       accounts: {

@@ -14,6 +14,7 @@ export function createAgentModelCall(
   provider: ChatCompletionProvider,
   tools: readonly unknown[],
   fetcher: typeof fetch = fetch,
+  observe?: (payload: unknown) => Promise<void>,
 ): AgentModelCall {
   return async (messages, toolChoice): Promise<AgentModelResponse> => {
     const response = await fetcher(provider.endpoint, {
@@ -43,6 +44,7 @@ export function createAgentModelCall(
         };
       }[];
     };
+    await observe?.(payload);
     const message = payload.choices?.[0]?.message;
     if (!message || (typeof message.content !== "string" &&
         !Array.isArray(message.tool_calls)))

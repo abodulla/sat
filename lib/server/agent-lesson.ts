@@ -1,3 +1,4 @@
+import { recordUsage } from "./provider-cost.ts";
 import "server-only";
 import { studyAgentProvider } from "./study-agent.ts";
 import type { CoachFeedback } from "../domain/agent-lesson.ts";
@@ -70,6 +71,7 @@ export async function coachNarration(context: Opening | Answer): Promise<string>
   const payload=await response.json() as {
     choices?:{message?:{content?:unknown}}[];
   };
+  await recordUsage("coach",provider.model,payload);
   const message=payload.choices?.[0]?.message?.content;
   if(typeof message!=="string"||!message.trim())
     throw Error("The AI teaching model returned no explanation.");

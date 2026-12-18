@@ -1,6 +1,7 @@
 import "server-only";
 
 type ServiceWarning =
+  | "provider-count-unavailable"
   | "account-storage-unavailable"
   | "database-probe-failed"
   | "study-agent-request-failed"

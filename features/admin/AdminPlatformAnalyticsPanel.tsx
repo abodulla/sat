@@ -5,7 +5,11 @@ import { Activity, BarChart3, RefreshCcw, Users } from "lucide-react";
 import { Alert } from "@/components/atoms/Alert";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 
+import { ProviderCosts } from "./ProviderCosts";
+import type { CostReport } from "@/lib/domain/provider-cost";
+
 type AnalyticsReport = {
+  providerUsage: CostReport | null;
   generatedAt: string;
   coverage: string;
   accounts: {
@@ -43,6 +47,7 @@ export function AdminPlatformAnalyticsPanel() {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setReport(null);
     setError("");
     void dashboardJson<AnalyticsReport>("/api/admin/analytics", controller.signal)
       .then((value) => {
@@ -110,6 +115,7 @@ export function AdminPlatformAnalyticsPanel() {
           </>
         ) : null}
       </section>
+      {report && <ProviderCosts report={report.providerUsage} />}
       {report && (
         <section className="card">
           <h3>Data coverage and privacy</h3>

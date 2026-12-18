@@ -34,7 +34,7 @@ export const draftTasks = {
     "Compare the available room sizes, step-free access and current reservations. Suggest scheduling checks. Do not assume future availability or make a booking.",
   case: "Summarize the assigned case's workflow and identify its remaining review and escalation steps. Do not speculate about the underlying report or recommend a disciplinary outcome.",
   quality:
-    "Review the supplied service counts, identify coverage gaps and suggest ways to reduce redundant requests. No prices or provider costs have been supplied. Do not invent them.",
+    "Review service counts and the last seven complete UTC days of reported input, cached and output tokens. Compare usage drivers and recommend ways to reduce redundant calls. Flag incomplete coverage. No prices or costs have been supplied. Never invent spending or savings.",
 };
 export type DraftKind = keyof typeof draftTasks;
 export type AssistantRole = "instructor" | "parent" | "center" | "admin";

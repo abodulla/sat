@@ -17,7 +17,7 @@ const notices = {
     "Only room capacities, accessibility and counts of reservations go to the provider.",
   case: "Only the assigned case category, workflow steps and review rule go to the provider. Report text stays private.",
   quality:
-    "Only aggregate case counts go to the provider. Financial data is unavailable here.",
+    "Only aggregate case counts and token totals from the last seven complete UTC days go to the provider. Prices and spending stay private.",
 };
 const noticesAr: Record<keyof typeof notices, string> = {
   lesson:
@@ -27,7 +27,7 @@ const noticesAr: Record<keyof typeof notices, string> = {
   rooms: "لا تُرسل إلا سعة القاعات وإمكانية الوصول إليها وأعداد الحجوزات.",
   case: "لا تُرسل إلا فئة الحالة المسندة إليك وخطوات التعامل معها وشروط المراجعة. يبقى نص البلاغ خاصًا.",
   quality:
-    "لا تُرسل إلا أعداد الحالات الإجمالية. البيانات المالية غير متاحة هنا.",
+    "تُرسل أعداد الحالات وإجمالي رموز الاستخدام فقط خلال آخر سبعة أيام كاملة بالتوقيت العالمي. تبقى الأسعار ومبالغ الإنفاق خاصة.",
 };
 const tasksAr: Record<DraftKind, string> = {
   lesson: "درس",

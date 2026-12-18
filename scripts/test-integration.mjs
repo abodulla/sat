@@ -206,7 +206,12 @@ const modelFixture = createServer(async (req,res)=>{
       if(payload.messages[0].content.startsWith("SAT Studio draft for human review.")){
         assert.doesNotMatch(raw,/example.test|sample problem|student-test-password|private student/i);
         res.writeHead(200,{"content-type":"application/json"});
-        res.end(JSON.stringify({choices:[{message:{content:"Review the supplied facts before taking the next step."}}]}));
+        if(payload.messages[0].content.includes("usage drivers")){
+          assert.ok(JSON.parse(payload.messages[1].content).providerUsage);
+          assert.doesNotMatch(payload.messages[1].content,/estimatedUsd|priced|sat-fixture|@/i);
+        }
+        res.end(JSON.stringify({usage:{prompt_tokens:100,completion_tokens:20,prompt_tokens_details:{cached_tokens:40}},
+          choices:[{message:{content:"Review the supplied facts before taking the next step."}}]}));
         return;
       }
       const success=payload.messages.at(-1)?.content==="What does the distributive property do?";
@@ -336,6 +341,7 @@ const app = spawn(
       NEXT_TELEMETRY_DISABLED: "1",
       OPENAI_API_KEY: "",
       SAT_ENABLE_ROLE_DRAFTS:"1",
+      SAT_AI_USD_PER_MILLION:JSON.stringify({"sat-fixture-tutor":{input:2,cached:1,output:5}}),
       SAT_TUTOR_TEST_MODE:"isolated-http-fixture",
       SAT_AGENT_TEST_MODE: "isolated-http-fixture",
       SAT_AGENT_FIXTURE_URL:
@@ -2017,6 +2023,21 @@ try {
   for(const kind of ["lesson","quiz","rubric","feedback","intervention"])
     assert.match((await request("/api/assistant",{...teacherAssist,body:{kind,topic:"Triangles",confirmed:true,requestId:crypto.randomUUID()}})).draft,/Review/);
   const facility={user:"center",expectedAccountId:center.user.id,method:"POST"};
+  const adminDraft={user:"admin",method:"POST",expectedAccountId:adminId,body:{kind:"quality",confirmed:true,requestId:crypto.randomUUID()}};
+  const priorDrafts=(await request("/api/admin/analytics",{user:"admin"})).providerUsage.services.drafts;
+  assert.ok(priorDrafts.responses>0);
+  assert.match((await request("/api/assistant",adminDraft)).draft,/Review/);
+  await request("/api/assistant",{...adminDraft,status:409});
+  await request("/api/assistant",{...adminDraft,user:"teacher",expectedAccountId:teacherAssist.expectedAccountId,status:403});
+  const totals=(await request("/api/admin/analytics",{user:"admin"})).providerUsage;
+  const pricedDrafts=totals.services.drafts;
+  assert.equal(pricedDrafts.responses,priorDrafts.responses+1);
+  assert.equal(pricedDrafts.priced,pricedDrafts.responses);
+  assert.equal(pricedDrafts.input,pricedDrafts.responses*100);
+  assert.equal(pricedDrafts.cached,pricedDrafts.responses*40);
+  assert.ok(Math.abs(pricedDrafts.estimatedUsd-pricedDrafts.responses*0.00026)<1e-12);
+  assert.doesNotMatch(JSON.stringify(totals),/sat-fixture|example.test|Review the supplied facts/);
+  console.log("PASS: provider reports exclude identities and text, price cached inputs separately and ignore duplicate generations.");
   const roomSeed={action:"add",id:crypto.randomUUID(),name:"Local venue",location:"Campus",capacity:24,accessible:true,equipment:"Board"};
   await request("/api/center/rooms",{...teacherAssist,status:403,body:roomSeed});
   await request("/api/center/rooms",{...facility,body:roomSeed});

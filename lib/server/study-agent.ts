@@ -1,3 +1,4 @@
+import { recordUsage } from "./provider-cost.ts";
 import "server-only";
 import { SAT_SKILLS } from "../domain/sat-skills";
 import type { Data } from "../domain/types.ts";
@@ -388,7 +389,7 @@ export async function executeStudyAgent(workspace: Data, input: AgentInput, acco
   return runStudyAgent(
     input,
     AGENT_SYSTEM_INSTRUCTION + "\nToday (UTC): " + today,
-    createAgentModelCall(provider, tools),
+    createAgentModelCall(provider, tools, fetch, payload => recordUsage("agent",provider.model,payload)),
     toolsForUser(workspace, account),
   );
 }

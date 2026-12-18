@@ -9,7 +9,7 @@ import type { Account } from "@/lib/server/auth/accounts";
 export async function PUT(req: NextRequest) {
   if (!sameOrigin(req)) return fail("Request verification failed.", 403);
   try {
-    const actor = await loggedInAccount();
+    const actor = await loggedInAccount({centerReview:true});
     if (!actor) return fail("Your session expired. Sign in again.", 401);
     if (req.headers.get("x-sat-account") !== actor.id)
       return fail("Reopen your account.", 409);

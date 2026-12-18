@@ -13,6 +13,7 @@ export async function testCenterIntegration({
     role: "center",
     preferredExam: "sat",
   });
+  await (await import("./test-center-review.mjs")).approveFixtureCenter(request,"managed-center",center.user.id);
   await registerAccount("managed-teacher", {
     name: "Managed Fixture Instructor",
     email: "managed-teacher@example.test",

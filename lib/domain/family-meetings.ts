@@ -6,6 +6,7 @@ export type Meeting = {
   start: number;
   end: number;
   revision: string;
+  location?: string;
   booking?: { guardian: string; learner: string; grant: string };
 };
 export type MeetingView = Omit<Meeting, "booking"> & {
@@ -46,6 +47,12 @@ export function changeMeetings(
       throw new ApplicationError(
         "Choose a future meeting within 90 days and a valid duration.",
       );
+    const location =
+      typeof input.location === "string" ? input.location.trim() : "";
+    if (location.length > 100 || /[\x00-\x1f]|https?:|www\.|@/i.test(location))
+      throw new ApplicationError(
+        "Use a short room or location name without links.",
+      );
     const end = start + minutes * 60000;
     if (
       current.length >= 80 ||
@@ -55,9 +62,17 @@ export function changeMeetings(
         "Time unavailable or the instructor has reached the meeting limit.",
         409,
       );
-    return [...current, { id: revision, revision, start, end, roomId }].sort(
-      (a, b) => a.start - b.start,
-    );
+    return [
+      ...current,
+      {
+        id: revision,
+        revision,
+        start,
+        end,
+        roomId,
+        ...(location ? { location } : {}),
+      },
+    ].sort((a, b) => a.start - b.start);
   }
   const slot = current.find(
     (row) => row.id === input.id && row.roomId === roomId,

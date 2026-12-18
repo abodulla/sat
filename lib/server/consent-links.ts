@@ -1,4 +1,5 @@
 import "server-only";
+import {centerRestricted} from "../domain/center-review";
 import { kvGet, kvSetNX, kvCompareAndSet, rateLimited } from "./storage";
 import { writeFamilyGrant } from "./family-updates";
 import { hashToken } from "./auth/credentials";
@@ -61,7 +62,7 @@ async function updateList<T, R>(
 }
 async function accountForId(id: string): Promise<Account | null> {
   const account = await kvGet<Account>("user:" + id);
-  return account
+  return account&&!centerRestricted(account)
     ? { ...account, role: await resolvedAccountRole(account) }
     : null;
 }

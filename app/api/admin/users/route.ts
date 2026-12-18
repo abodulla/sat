@@ -1,3 +1,5 @@
+import {verifyPromotion} from "@/lib/server/admin-invitations";
+import {ApplicationError} from "@/lib/server/errors";
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { appendAdminAudit,makeAdminAuditEntry } from "@/lib/domain/admin-audit";
@@ -91,7 +93,12 @@ export async function POST(req:NextRequest) {
     // privilege generation. Any old or delayed grant then fails validation.
     const promote=changingRole && requestedFinalRole==="admin" && originalRole!=="admin";
     const revoke=changingRole && requestedFinalRole!=="admin" && originalRole==="admin";
+    if(promote){
+      try{await verifyPromotion(target,actor.id,staffRequest,input.staffReview!==undefined);}
+      catch(error){if(error instanceof ApplicationError)return fail(error.message,error.status);throw error;}
+    }
     const grantNonce=promote ? randomUUID() : undefined;
+    if(revoke&&target.adminInvitation)next.adminInvitation={...target.adminInvitation,withdrawn:true};
     if(promote || revoke)next.adminGrantNonce=grantNonce??randomUUID();
     const changedFields:("name"|"role"|"extended-time-approved"|"extended-time-revoked")[]=[];
     if(input.extendedPracticeTime!==undefined){

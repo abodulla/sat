@@ -28,7 +28,7 @@ export async function GET(
   const { action } = await params;
   if (action !== "me") return fail("Not found.", 404);
   try {
-    const account = await loggedInAccount();
+    const account = await loggedInAccount({centerReview:true});
     const emailDelivery = emailDeliveryForRequest(emailRequestContext(req));
     const provider = googleProvider(process.env);
     const googleEnabled = Boolean(cloudEnabled && provider && provider.origin === req.nextUrl.protocol + "//" + req.headers.get("host"));

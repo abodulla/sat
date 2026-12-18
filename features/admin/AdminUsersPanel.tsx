@@ -1,4 +1,5 @@
 "use client";
+import { InternalInvitation } from "./InternalInvitation";
 import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useRef,useState, type FormEvent } from "react";
 import { AdminDirectoryPanel } from "./AdminDirectoryPanel";
@@ -154,6 +155,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
     {error&&<Alert>{error}</Alert>}
     {notice&&<p role="status" className="notice">{notice}</p>}
     {user&&protectedAdmin&&<p className="notice" role="status">{ui("Only the primary administrator may modify another administrator account.")}</p>}
+    {user&&accountId&&user.id!==accountId&&(user.role==="instructor"||user.role==="student")&&<InternalInvitation key={user.id} accountId={accountId} target={user.id} primary={canManageAdmins}/>}
     {user&&<form onSubmit={save} style={{display:"grid",gap:14,marginTop:20}}>
       <div className="range-visual" style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
         <div><strong>{user.email}</strong>

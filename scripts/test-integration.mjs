@@ -341,6 +341,7 @@ const app = spawn(
       NEXT_TELEMETRY_DISABLED: "1",
       OPENAI_API_KEY: "",
       SAT_ENABLE_ROLE_DRAFTS:"1",
+      SAT_REQUIRE_CENTER_REVIEW:"1",
       SAT_AI_USD_PER_MILLION:JSON.stringify({"sat-fixture-tutor":{input:2,cached:1,output:5}}),
       SAT_TUTOR_TEST_MODE:"isolated-http-fixture",
       SAT_AGENT_TEST_MODE: "isolated-http-fixture",
@@ -1198,11 +1199,19 @@ try {
   assert.equal(reviewedInstructor?.requestedRole,"instructor");
   // Simulate the applicant cancelling that instructor request and asking for
   // admin instead before a promoted (non-primary) administrator clicks decline.
-  await request("/api/access-requests",{user:"pending-student",method:"DELETE"});
+  const cancelInstructor={user:"pending-student",method:"DELETE",expectedAccountId:reviewedInstructor.id,body:{
+    expectedRole:reviewedInstructor.requestedRole,
+    expectedRequestId:reviewedInstructor.requestId,
+    expectedRequestedAt:reviewedInstructor.requestedAt,
+  }};
+  await request("/api/access-requests",{...cancelInstructor,expectedAccountId:adminId,status:409});
+  assert.equal((await request("/api/access-requests",cancelInstructor)).request.status,"cancelled");
   const replacementAdmin=await request("/api/access-requests",{
     user:"pending-student",method:"POST",body:{role:"admin"},
   });
   assert.equal(replacementAdmin.request.status,"pending");
+  await request("/api/access-requests",{...cancelInstructor,status:409});
+  assert.equal((await request("/api/access-requests",{user:"pending-student"})).request.requestId,replacementAdmin.request.requestId);
   const nonPrimaryDecline=await request("/api/admin/access-requests",{
     user:"invite-probe",method:"POST",status:403,
     body:{id:reviewedInstructor.id,action:"decline",
@@ -1236,6 +1245,7 @@ try {
     method:"POST",user:"invite-probe",status:403,
     body:{email:"admin-fixture@example.test",name:"Not permitted"},
   });
+  await (await import("./test-admin-invitations.mjs")).checkInternalInvitations({request,registerAccount,issuerId:probeId});
   const raceApplicant=await registerAccount("staff-race",{
     email:"staff-race@example.test",name:"Concurrent Staff Review",password:"staff-review-test-password",
     role:"student",preferredExam:"sat",requestedRole:"instructor",
@@ -1756,6 +1766,7 @@ try {
     name:"Test Learning Center",email:"center@example.test",
     password:"center-fixture-password",role:"center",preferredExam:"sat",
   },{ip:"198.51.100.82"});
+  await (await import("./test-center-review.mjs")).approveFixtureCenter(request,"center",center.user.id);
   assert.equal(parent.user.role,"parent");
   assert.equal(center.user.role,"center");
   assert.equal(parent.user.workspaceExperience, undefined);
@@ -4006,6 +4017,7 @@ try {
   assert.ok(sharedCoursework.commitments.some(item => item.roomId === centerFixtures.roomId && item.title === "Managed SAT workshop"));
   assert.doesNotMatch(JSON.stringify(sharedCoursework), /Private instructor attendance note|explanation|correctAnswer|passwordHash/);
 
+  await (await import("./test-center-review.mjs")).testCenterReview({request,registerAccount});
   if (process.env.SAT_AXE_TESTS === "1") {
     const { inspectAccessibility } = await import("./test-accessibility.mjs");
     const sessions = new Map(cookieJars);

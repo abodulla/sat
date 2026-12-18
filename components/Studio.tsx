@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
+import { CenterGate } from "@/features/center/CenterReview";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { StudioError } from "@/components/atoms/StudioStatus";
 import { PlatinumPageLoader } from "@/components/atoms/PlatinumPageLoader";
@@ -75,14 +76,15 @@ export default function Studio() {
       setAuthPageOpen(true);
     }
   }, [setAuthMode]);
+  const { setMobileOpen } = controller;
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 781px)");
     function closeDrawerAtDesktop() {
-      if (desktop.matches) controller.setMobileOpen(false);
+      if (desktop.matches) setMobileOpen(false);
     }
     desktop.addEventListener("change", closeDrawerAtDesktop);
     return () => desktop.removeEventListener("change", closeDrawerAtDesktop);
-  }, [controller.setMobileOpen]);
+  }, [setMobileOpen]);
 
   if (mode === "loading")
     return <PlatinumPageLoader message="Preparing your workspace…" />;
@@ -180,6 +182,7 @@ export default function Studio() {
       theme={theme} toggleTheme={toggleTheme}/>;
 
   return (
+    <CenterGate accountId={accountRole==="center"?session.accountId:null} logout={()=>void controller.logout()}>
     <WorkspaceEligibility.Provider value={eligible ?? {ai:true, dynamic:true}}>
       {controller.logoutBusy && (
         <PlatinumPageLoader message="Signing out…" />
@@ -251,5 +254,6 @@ export default function Studio() {
       )}
       {toastMessage && <Toast {...toastMessage} />}
     </WorkspaceEligibility.Provider>
+    </CenterGate>
   );
 }

@@ -57,13 +57,15 @@ export async function testMeetings({
   });
   await request(familyUrl, { ...parent, status: 403 });
   await sharing("sharing", { scope: "assignments", enabled: true });
-  const offer = { action: "offer", start: Date.now() + 36000000, minutes: 30 };
+  const offer = { action: "offer", location:"Office 4", start: Date.now() + 36000000, minutes: 30 };
+  await act({...offer,location:"https://example.test"},400);
   await act(offer);
   await act({ ...offer, start: offer.start + 60000 }, 409);
   const slot = (await request(familyUrl, parent)).offices.find(
     (item) => item.id === roomId,
   ).slots[0];
   assert.ok(!slot.booked);
+  assert.equal(slot.location,"Office 4");
   const booking = { action: "book", id: slot.id, revision: slot.revision };
   const races = await Promise.all([
     reserve(booking, [200, 409]),

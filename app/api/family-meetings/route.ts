@@ -87,6 +87,24 @@ async function readOffice(
   }
   const fresh = await roomFor(id, actor, student);
   if (fresh.teacherId !== room.teacherId) throw denied();
+  // A cancellation, change of learner or revoked grant can race a directory lookup.
+  const booked = slots.filter((slot) => slot.booked);
+  if (booked.length) {
+    const latest = await kvGet<Meeting[]>(key(fresh.teacherId));
+    await Promise.all(
+      booked.map(async (slot) => {
+        const current = latest?.find(
+          (m) => m.id === slot.id && m.roomId === id,
+        );
+        if (
+          !current ||
+          current.revision !== slot.revision ||
+          !(await validBooking(current, fresh))
+        )
+          throw denied();
+      }),
+    );
+  }
   return { id, name: fresh.name, teacher: fresh.teacherName, slots };
 }
 async function handle(req: NextRequest) {

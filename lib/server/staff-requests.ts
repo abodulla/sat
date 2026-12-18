@@ -1,4 +1,5 @@
 import "server-only";
+import {candidateInvitation,approvalRequired} from "./admin-invitations";
 import {randomUUID} from "node:crypto";
 import {kvGet,kvSetNX,kvCompareAndSet} from "./storage";
 import {retryAtomicUpdate} from "../domain/atomic-update";
@@ -29,7 +30,7 @@ async function indexRequest(id:string,createdAt:string){
 export async function submitStaffRequest(
   id:string,
   role:RequestedStaffRole,
-  { fromRegistration = false } = {},
+  { fromRegistration = false, invitation }: {fromRegistration?:boolean;invitation?:unknown} = {},
 ){
   const now=new Date().toISOString();
   await indexRequest(id,now);
@@ -47,6 +48,11 @@ export async function submitStaffRequest(
       if(fromRegistration)delete next.requestedAccessRole;
       if(eligible&&current?.status!=="pending")
         next.staffRequest={...newStaffRequest(role,now),requestId:randomUUID()};
+      if(role==="admin"&&approvalRequired(account)){
+        const invite=await candidateInvitation(account);
+        if(!invite||invite.id!==invitation||!next.staffRequest?.requestId)throw new ApplicationError("Accept a current internal invitation first.",403);
+        next.adminInvitation={...account.adminInvitation!,request:next.staffRequest.requestId};
+      }
       return {result:next.staffRequest??current,next};
     },
     (old,next)=>old!==null?kvCompareAndSet(accountKey(id),old,next):Promise.resolve(false),

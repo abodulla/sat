@@ -12,6 +12,7 @@ import type { AccountSetup } from "../../domain/account-setup";
 export type Account = {
   googleSubject?: string;
   setup?: AccountSetup;
+  centerReview?:import("../../domain/center-review").CenterReview;
   id: string;
   email: string;
   name: string;
@@ -26,6 +27,7 @@ export type Account = {
   adminAudit?: AdminAuditEntry[];
   /** Matches the currently issued admin grant; a revocation invalidates old grants. */
   adminGrantNonce?: string;
+  adminInvitation?: import("../admin-invitations").InternalInvitation;
   /** Incremented on password reset to invalidate previously issued sessions. */
   sessionVersion?: number;
   /** New public registrations cannot sign in until their email is verified. */

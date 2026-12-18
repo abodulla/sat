@@ -129,6 +129,9 @@ export async function authenticate(
         ? { workspaceExperience: experience }
         : {}),
       emailVerificationRequired: true,
+      ...(role==="center"&&(process.env.VERCEL||process.env.SAT_STAGING==="1"||process.env.SAT_REQUIRE_CENTER_REVIEW==="1")?{
+        centerReview:{status:"pending" as const,revision:randomId(),at:new Date().toISOString(),note:"",history:[]},
+      }:{}),
       ...(requestedAccessRole ? { requestedAccessRole } : {}),
     };
     // Neither delivery outcomes nor existing email claims are public account lookups.

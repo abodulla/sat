@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
+import { CenterReview } from "@/features/center/CenterReview";
 import { SponsoredSeats } from "@/features/center/SponsoredSeats";
 import {useEffect,useState} from "react";
 import {Building2,ChevronLeft,ChevronRight,RefreshCcw} from "lucide-react";
@@ -41,6 +42,7 @@ export function AdminCentersDirectoryPanel({accountId}:{accountId?:string|null})
             <p style={{overflowWrap:"anywhere"}}>{center.email}</p>
             <small className="muted">{ui("Registered")} {new Date(center.createdAt).toLocaleDateString()}</small>
           </div>
+          {accountId&&<CenterReview target={center.id} accountId={accountId}/>}
           {accountId&&<SponsoredSeats center={center.id} accountId={accountId}/>}
           <span className="tag">{ui("Learning center")}</span>
         </article>)}

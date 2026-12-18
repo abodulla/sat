@@ -1,6 +1,7 @@
 "use client";
 
 import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
+import { WeeklyReminder } from "./CalendarReminder";
 import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
 import { FamilyReminders } from "./FamilyReminders";
 import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
@@ -433,6 +434,7 @@ export function ParentWorkspace({
         )}
       {screen === "notifications" && !loading && !loadFailed && (
         <>
+          {connected.length>0&&<WeeklyReminder/>}
           {connected.map(learner => <FamilyReminders key={learner.id} learner={learner} />)}
           <section className="card family-insight">
             <h3>

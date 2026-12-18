@@ -1,4 +1,6 @@
 "use client";
+import { downloadReminder } from "./CalendarReminder";
+import { request } from "@/lib/client/api";
 import { useState } from "react";
 import { useLanguage } from "@/features/studio/Language";
 import { useScopedResource } from "@/features/connections/useScopedResource";
@@ -13,6 +15,38 @@ export function FamilyMeetings({
 }) {
   const { ar, language } = useLanguage();
   const t = (en: string, arabic: string) => (ar ? arabic : en);
+  async function remind(roomId: string, slot: Office["slots"][number]) {
+    tell("");
+    try {
+      const latest = await request<{ offices: Office[] }>(
+        "/api/family-meetings" +
+          (learner ? "?learner=" + encodeURIComponent(learner) : ""),
+        "GET",
+        undefined,
+        { accountId },
+      );
+      const current = latest.offices
+        .find((r) => r.id === roomId)
+        ?.slots.find(
+          (s) => s.id === slot.id && s.revision === slot.revision && s.booked,
+        );
+      if (!current) throw new Error();
+      downloadReminder(current.start, current.end, false, ar);
+      tell(
+        t(
+          "Import the file in your calendar. Remove it there if the meeting changes.",
+          "استورد الملف في تقويمك واحذفه منه إذا تغيّر الموعد.",
+        ),
+      );
+    } catch {
+      tell(
+        t(
+          "Refresh and check the booking before downloading.",
+          "حدّث الصفحة وتحقّق من الحجز قبل التنزيل.",
+        ),
+      );
+    }
+  }
   const { value, error, update, busy } = useScopedResource<{
     offices: Office[];
   }>(
@@ -46,8 +80,8 @@ export function FamilyMeetings({
       </p>
       <p className="muted">
         {t(
-          "Times use your device’s time zone. Agree on a meeting place separately.",
-          "تظهر الأوقات حسب توقيت جهازك. اتفقوا على مكان اللقاء بشكل منفصل.",
+          "Times use your device’s time zone. Calendar reminders contain the time only.",
+          "تظهر الأوقات حسب توقيت جهازك. تتضمن تذكيرات التقويم الموعد فقط.",
         )}
       </p>
       <button
@@ -102,6 +136,7 @@ export function FamilyMeetings({
                     action: "offer",
                     roomId: room.id,
                     start,
+                    location: data.get("location"),
                     minutes: Number(data.get("minutes")),
                   });
               }}
@@ -117,6 +152,13 @@ export function FamilyMeetings({
                     <option key={n}>{n}</option>
                   ))}
                 </select>
+              </label>
+              <label className="field">
+                {t(
+                  "Meeting place shared with eligible guardians (optional)",
+                  "مكان اللقاء الظاهر لأولياء الأمور المخوّلين (اختياري)",
+                )}
+                <input name="location" maxLength={100} />
               </label>
               <button className="btn secondary small" disabled={busy}>
                 {t("Offer meeting", "إتاحة موعد")}
@@ -139,7 +181,18 @@ export function FamilyMeetings({
                 </time>{" "}
                 · {(s.end - s.start) / 60000} {t("min", "دقيقة")} ·{" "}
                 {s.booked ? t("Booked", "محجوز") : t("Open", "متاح")}{" "}
-                <bdi>{s.participant}</bdi>{" "}
+                {s.location && <bdi>{s.location} · </bdi>}
+                <bdi>{s.participant}</bdi>
+                {s.booked && (
+                  <button
+                    type="button"
+                    className="btn ghost small"
+                    disabled={busy}
+                    onClick={() => void remind(room.id, s)}
+                  >
+                    {t("Download meeting reminder", "تنزيل تذكير اللقاء")}
+                  </button>
+                )}{" "}
                 <button
                   className="btn secondary small"
                   disabled={busy}

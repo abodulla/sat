@@ -19,7 +19,7 @@ export async function establishSession(userId: string, version = 0, factor?: str
     maxAge: SESSION_AGE,
   });
 }
-export async function loggedInAccount(): Promise<Account | null> {
+export async function loggedInAccount(options?:{centerReview?:boolean}): Promise<Account | null> {
   if (!cloudEnabled) return null;
   const value = (await cookies()).get("sat_session_next")?.value;
   if (!value) return null;
@@ -36,6 +36,7 @@ export async function loggedInAccount(): Promise<Account | null> {
   // Never trust a persisted "admin" role. The allowlist and admin-issued
   // grant are checked against server storage on every authenticated request.
   const role = await resolvedAccountRole(persisted);
+  if(role==="center"&&persisted.centerReview&&persisted.centerReview.status!=="approved"&&!options?.centerReview)return null;
   if (role === "admin") {
     const policy = adminFactor(userId, persisted.adminGrantNonce);
     if (policy === false || (policy && (typeof session === "string" || session.factor !== policy.binding))) return null;

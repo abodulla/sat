@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 export async function testCenterIntegration({
   request,
   registerAccount,
-  legacyRoomId,
+  legacyRoomId,base,cookieJars,
 }) {
   const center = await registerAccount("managed-center", {
     name: "Managed Fixture Center",
@@ -36,6 +36,23 @@ export async function testCenterIntegration({
   const centerUser = "managed-center",
     teacherUser = "managed-teacher",
     studentUser = "managed-student";
+  const resource="/api/center/rooms";
+  await request(resource,{user:teacherUser,status:403});
+  await request(resource,{user:studentUser,status:403});
+  const roomRecord={id:randomUUID(),action:"add",name:"Lab",location:"North",capacity:12,equipment:"screen",accessible:true};
+  const book=(body,status=200)=>request(resource,{user:centerUser,method:"POST",body,status});
+  await book(roomRecord);
+  const start=Date.now()+3600000;
+  const hold={action:"reserve",roomId:roomRecord.id,start,end:start+900000,seats:12};
+  const reserve=async()=>{
+    const response=await fetch(base+resource,{method:"POST",headers:{"content-type":"application/json","x-sat-request":"1",origin:base,cookie:cookieJars.get(centerUser)},body:JSON.stringify({...hold,id:randomUUID()})});
+    return response.status;
+  };
+  assert.deepEqual((await Promise.all([reserve(),reserve()])).sort(),[200,409]);
+  const calendar=await request(resource,{user:centerUser});
+  assert.equal(calendar.bookings.length,1);
+  await book({action:"cancel",id:calendar.bookings[0].id});
+  await book({action:"remove",id:roomRecord.id});
   const proposal = {
     action: "propose",
     idempotencyKey: randomUUID(),

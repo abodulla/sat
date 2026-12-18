@@ -35,3 +35,7 @@ Lessons includes a bilingual Geometry Lab with adjustable lengths, selectable pa
 ## 4 · Instructor
 
 Published activities support student preview without opening an attempt or revealing keys. An instructor can confirm one same-skill follow-up per activity, excluding questions already assigned in that room. Private notes use a separate instructor, classroom and submission key with stale-write checks. Copying text to feedback does not publish it. Save feedback releases the reviewed text to the learner. The 40-question shortage test now uses hard Reading and Writing (27 available), since hard Math now has 81. The same rejection is required. Scheduled solution release, extensions and cross-class deduplication remain separate work.
+
+## 5 · Family and center
+
+The Families page simulates two guardians with separate, initially private settings using fictional data only. The signed-in guardian projection and live revocation path are unchanged. The center calendar now holds a separate inventory of physical rooms and equipment. Filter by location, minimum seats, equipment, step-free access and a future time. Reservations use conditional storage updates and half-open time ranges. Cancel a reservation before removing its room. Booking space does not create a class, enroll a learner or grant roster access. Delegated staff, linked timetable capacity, sponsored seats and broader institutional workflows still need end-to-end verification.

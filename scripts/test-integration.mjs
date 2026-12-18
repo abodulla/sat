@@ -3593,16 +3593,21 @@ try {
     "/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2",
     { user: "student" },
   );
-  assert.equal(scopedBank.total, 6);
+  assert.equal(scopedBank.total, 14);
   assert.equal(scopedBank.nextOffset, 2);
   const nextPage = await request(
     "/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2&offset=2",
     { user: "student" },
   );
   assert.equal(nextPage.nextOffset,4);
-  const finalPage=await request("/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2&offset=4",{user:"student"});
-  const catalogItems = [...scopedBank.questions, ...nextPage.questions,...finalPage.questions];
-  assert.equal(new Set(catalogItems.map(q => q.id)).size, 6);
+  const catalogItems=[...scopedBank.questions,...nextPage.questions];
+  let finalPage=nextPage;
+  for(let offset=4;offset<scopedBank.total;offset+=2){
+    assert.equal(finalPage.nextOffset,offset);
+    finalPage=await request("/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2&offset="+offset,{user:"student"});
+    catalogItems.push(...finalPage.questions);
+  }
+  assert.equal(new Set(catalogItems.map(q=>q.id)).size,14);
   assert.ok(catalogItems.every(q => q.skill === "probability" && !("correct" in q) && !("explanation" in q)));
   assert.equal(finalPage.nextOffset, null);
   const search = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("labeling never matches"), { user: "student" });
@@ -3860,7 +3865,7 @@ try {
     student, room, examResult: exam.result,
   });
   const billingFixtures = await testBillingIntegration({ request, registerAccount, paymob: paymobFixture, base });
-  const centerFixtures = await testCenterIntegration({ request, registerAccount, legacyRoomId: room.id });
+  const centerFixtures = await testCenterIntegration({base,cookieJars, request, registerAccount, legacyRoomId: room.id });
   await request("/api/center/classrooms/"+centerFixtures.roomId,{user:"center",status:403});
   assert.ok(!JSON.stringify(await request("/api/center/classrooms",{user:"center"})).includes(centerFixtures.roomId));
   await testProfileIntegration({ request, values, storagePrefix });

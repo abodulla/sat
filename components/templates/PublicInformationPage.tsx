@@ -1,3 +1,4 @@
+import { FamilySharing } from "@/features/marketing/FamilySharing";
 import { ArrowRight, BookOpen, ShieldCheck } from "lucide-react";
 import { StudentFeatureShowcase } from "./StudentFeatureShowcase";
 import { PublicWebsiteHeader } from "@/components/organisms/PublicWebsiteHeader";
@@ -32,9 +33,11 @@ export function PublicInformationPage({ pageKey }: { pageKey: PublicPageKey }) {
         </>} />
         <nav className="public-page-index" id="page-content" aria-label="Sections on this page">
           {page.sections.map(({ id, title }) => <a key={id} href={`#${id}`}>{title}</a>)}
+          {pageKey==="families"&&<a href="#sharing-preview">Try sharing</a>}
           {page.links && <a href="#public-official-links">External resources</a>}
           {page.questions && <a href="#frequently-asked-questions">Common questions</a>}
         </nav>
+        {pageKey==="families"&&<FamilySharing/>}
         {pageKey === "students" ? <StudentFeatureShowcase /> : <>
           <p className={styles.note}>Examples show how each tool works.</p>
           {page.sections.map(({ id, title, cards }, index) => (

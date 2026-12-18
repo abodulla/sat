@@ -1,4 +1,5 @@
 "use client";
+import { RoomCalendar } from "./RoomCalendar";
 
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { useState, type FormEvent } from "react";
@@ -552,7 +553,9 @@ export function CenterWorkspace({
             </>
           )}
           {screen === "calendar" && (
+            <> {accountId&&<RoomCalendar key={accountId} accountId={accountId}/>}
             <CenterSchedule accountId={accountId} rooms={classrooms} onToast={onToast} />
+            </>
           )}
           {screen === "students" && (
             <>

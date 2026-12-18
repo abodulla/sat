@@ -38,7 +38,7 @@ Published activities support student preview without opening an attempt or revea
 
 ## 5 · Family and center
 
-The Families page simulates two guardians with separate, initially private settings using fictional data only. The signed-in guardian projection and live revocation path are unchanged. The center calendar now holds a separate inventory of physical rooms and equipment. Filter by location, minimum seats, equipment, step-free access and a future time. Reservations use conditional storage updates and half-open time ranges. Cancel a reservation before removing its room. Booking space does not create a class, enroll a learner or grant roster access. Delegated staff, linked timetable capacity, sponsored seats and broader institutional workflows still need end-to-end verification.
+The Families page simulates two guardians with separate, initially private settings using fictional data only. The signed-in guardian projection and live revocation path are unchanged. The center calendar now holds a separate inventory of physical rooms and equipment. Filter by location, minimum seats, equipment, step-free access and a future time. Reservations use conditional storage updates and half-open time ranges. Cancel a reservation before removing its room. Booking space does not create a class, enroll a learner or grant roster access. Centers can set a 1–200 student limit on a managed class. Both instructor and center approval check the limit inside the atomic edit. New requests may wait at capacity. No applicant gains access automatically. Delegated staff, linked timetable capacity, sponsored seats and broader institutional workflows still need end-to-end verification.
 
 ## 6 · Administration and community
 
@@ -78,12 +78,20 @@ Counts are structural. All new items need independent solving and human decision
 | Identity | Local auth browser passed invited signup, refusal before verification, password reset, session revocation and cross-device recovery. Hosted email, Google login, factor provisioning, second-person privileged grants and account lifecycle trials remain open. |
 | Academic | Structural inventory passes. Rights, calibration, independent review and Arabic content signoff are missing. |
 | Saved work | Offline retry in Dynamic and Studio AI passed on loopback. Verify actual different devices and deployed storage. |
-| Permissions | Integration covers enrollment, owner isolation, parent scope withdrawal during export, sibling isolation, staff decisions, chat moderation and case access. Verify delegated staff and last-seat contention. |
+| Permissions | Integration covers enrollment, owner isolation, parent scope withdrawal during export, sibling isolation, staff decisions, chat moderation and case access. The last-seat race now admits one of two applicants and keeps the other waiting. Delegated staff and cross-campus operations remain unverified. |
 | Plans and AI | Sandbox transactions only. Role fixtures and local checks cannot verify live provider reliability, charges or academic accuracy. |
 | Accessibility | Automated scans and simulated viewports cannot certify assistive technology, physical touch, all RTL screens or 200% zoom. |
 | Quality | Student matrix passed 1,024 browser viewport cases after fixing section controls that overlapped and overflowed on Dynamic. Report all unresolved findings before release. |
 | Recovery | Local snapshots, import, conflict handling, undo and receipt tests. A hosted restore and rollback rehearsal remains due. |
 | Staffing | Named live moderators, escalation owners, independent reviewers and support coverage are unconfirmed. Community remains closed. |
+
+### Local evidence
+
+The code at 1f8bcbf passed a production build and the loopback API suite. A dedicated isolated authenticator server rejected a previously issued session, denied password-only entry, and redeemed exactly one of two concurrent requests using the same valid code. Other regressions include concurrent admissions, hold and release across repeated submissions, renewed permissions before draft delivery, rejecting AI during saved exams, and two allowed Tutor responses under six concurrent requests.
+
+The client bundle scan checked 120 JavaScript assets against 1,539 private explanations. Local Chromium with axe-core ran the WCAG 2.0, 2.1 and 2.2 A and AA rule tags on all 12 public paths plus login and registration. The rerun found zero automated violations there after fixing setup step names and the language switch. A single desktop loopback pass measured 75–477 ms to the load event on the public routes, median 141 ms. These are cold and warm localhost navigations, not field performance or a load test. No external monitoring or device results are implied. The five role dashboards, expanded Arabic Geometry Lab and Tutor also had zero violations under these rules. The keyboard search accepted Arabic queries in every role and hid user management outside administration. The Arabic lab fit 320 CSS pixels.
+
+The expanded problem-solving bank invalidated two old result labels. Browser checks now assert exactly 82 domain problems and 14 probability problems and still require paging, correct selection, account isolation and persisted filters. Geometry Lab saves the explored square even after a reset, so the round-trip test asserts that exact record in addition to the previous workspace fields. The relevant workflow's results for this branch head are authoritative for full browser acceptance.
 
 ### Reproduction and continuation
 

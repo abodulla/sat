@@ -19,8 +19,41 @@ const notices = {
   quality:
     "Only aggregate case counts go to the provider. Financial data is unavailable here.",
 };
+const noticesAr: Record<keyof typeof notices, string> = {
+  lesson:
+    "اختر مهمة وموضوعًا. يُرسل إلى مزوّد الخدمة موضوع الدرس ونوع المسودة فقط. يُخصم الرد الناجح من رصيد المعلّم الذكي.",
+  family:
+    "لا يُرسل إلا إجمالي نشاط الدراسة والدرجات التي شاركها هذا الطالب. لا تُرسل الأسماء أو الملاحظات الشخصية.",
+  rooms: "لا تُرسل إلا سعة القاعات وإمكانية الوصول إليها وأعداد الحجوزات.",
+  case: "لا تُرسل إلا فئة الحالة المسندة إليك وخطوات التعامل معها وشروط المراجعة. يبقى نص البلاغ خاصًا.",
+  quality:
+    "لا تُرسل إلا أعداد الحالات الإجمالية. البيانات المالية غير متاحة هنا.",
+};
+const tasksAr: Record<DraftKind, string> = {
+  lesson: "درس",
+  quiz: "اختبار قصير",
+  rubric: "معايير التقييم",
+  intervention: "خطة دعم",
+  feedback: "ملاحظات للطالب",
+  family: "ملخص الدراسة",
+  rooms: "اقتراحات الجدولة",
+  case: "خطوات معالجة الحالة",
+  quality: "جودة الخدمة",
+};
+const topicsAr: Record<(typeof teachingTopics)[number], string> = {
+  "Linear equations": "المعادلات الخطية",
+  Quadratics: "المعادلات التربيعية",
+  Triangles: "المثلثات",
+  Ratios: "النسب",
+  Probability: "الاحتمالات",
+  "Reading evidence": "الأدلة من النص",
+  Inference: "الاستنتاج",
+  Transitions: "أدوات الربط",
+  "Subject–verb agreement": "التوافق بين الفعل والفاعل",
+  Punctuation: "علامات الترقيم",
+};
 export function ReviewedDraft({ accountId, kind, subject }: Props) {
-  const { ar } = useLanguage();
+  const { ar, language } = useLanguage();
   const [pending, setPending] = useState(false),
     [draft, setDraft] = useState(""),
     [error, setError] = useState("");
@@ -54,30 +87,38 @@ export function ReviewedDraft({ accountId, kind, subject }: Props) {
   }
   return (
     <details
+      {...language}
       className="card"
       style={{ marginBlock: 12, overflowWrap: "anywhere" }}
     >
       <summary style={{ cursor: "pointer" }}>
         {ar ? "مسودة للمراجعة" : "AI draft for review"} ·{" "}
-        {kind === "lesson"
-          ? "Teaching materials"
-          : kind === "family"
-            ? "Study summary"
-            : kind === "rooms"
-              ? "Scheduling suggestions"
-              : kind === "case"
-                ? "Case workflow"
-                : "Service quality"}
+        {ar
+          ? kind === "lesson"
+            ? "مواد التدريس"
+            : tasksAr[kind]
+          : kind === "lesson"
+            ? "Teaching materials"
+            : kind === "family"
+              ? "Study summary"
+              : kind === "rooms"
+                ? "Scheduling suggestions"
+                : kind === "case"
+                  ? "Case workflow"
+                  : "Service quality"}
       </summary>
       <p>
-        {notices[kind as keyof typeof notices] ?? notices.lesson} Review and
-        edit the result before using it. Nothing is sent to another user or
-        applied automatically.
+        {ar
+          ? (noticesAr[kind as keyof typeof noticesAr] ?? noticesAr.lesson)
+          : (notices[kind as keyof typeof notices] ?? notices.lesson)}{" "}
+        {ar
+          ? "راجع المسودة وعدّلها قبل استخدامها. لن تُرسل إلى أي مستخدم ولن تُطبّق تلقائيًا."
+          : "Review and edit the result before using it. Nothing is sent to another user or applied automatically."}
       </p>
       {kind === "lesson" && (
         <div className="form-grid">
           <label>
-            Draft type
+            {ar ? "نوع المسودة" : "Draft type"}
             <select
               disabled={pending}
               value={action}
@@ -87,12 +128,14 @@ export function ReviewedDraft({ accountId, kind, subject }: Props) {
               }}
             >
               {teachingDrafts.map((d) => (
-                <option key={d}>{d}</option>
+                <option key={d} value={d}>
+                  {ar ? tasksAr[d] : d}
+                </option>
               ))}
             </select>
           </label>
           <label>
-            Teaching topic
+            {ar ? "موضوع الدرس" : "Teaching topic"}
             <select
               disabled={pending}
               value={topic}
@@ -102,7 +145,9 @@ export function ReviewedDraft({ accountId, kind, subject }: Props) {
               }}
             >
               {teachingTopics.map((d) => (
-                <option key={d}>{d}</option>
+                <option key={d} value={d}>
+                  {ar ? topicsAr[d] : d}
+                </option>
               ))}
             </select>
           </label>
@@ -114,12 +159,18 @@ export function ReviewedDraft({ accountId, kind, subject }: Props) {
         disabled={pending}
         onClick={() => void run()}
       >
-        {pending ? "Preparing…" : "Confirm and generate"}
+        {ar
+          ? pending
+            ? "جارٍ الإعداد…"
+            : "تأكيد وإنشاء المسودة"
+          : pending
+            ? "Preparing…"
+            : "Confirm and generate"}
       </button>
       {error && <p role="alert">{error}</p>}
       {draft && (
         <label className="field">
-          Editable draft
+          {ar ? "مسودة قابلة للتعديل" : "Editable draft"}
           <textarea
             dir="auto"
             rows={8}

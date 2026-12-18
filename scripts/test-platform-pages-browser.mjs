@@ -276,6 +276,20 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           assert.equal(await preview.getByLabel("Scores",{exact:true}).isChecked(),true);
           await preview.getByRole("button",{name:"Revoke all for this guardian"}).click();
           await preview.getByText("No shared records.").waitFor();
+          if(device==="desktop"){
+            const toggle=page.locator(".public-desktop-nav .menu-language");
+            await toggle.click();
+            await preview.getByRole("heading",{name:"جرّب المشاركة العائلية"}).waitFor();
+            assert.equal(await preview.getAttribute("dir"),"rtl");
+            await preview.locator("select").selectOption("1");
+            assert.equal(await preview.getByLabel("تقويم الدراسة").isChecked(),true);
+            assert.equal(await preview.getByLabel("الدرجات ونسبة الإجابات الصحيحة").isChecked(),false);
+            await preview.getByRole("button",{name:"إلغاء كل أذونات ولي الأمر هذا"}).click();
+            await preview.getByText("لا توجد سجلات مشتركة.").waitFor();
+            await preview.locator("select").selectOption("0");
+            await toggle.click();
+            await preview.getByText("No shared records.").waitFor();
+          }
         }
         if (path === "/pricing") {
           await page.getByText("These passes are planned offers. Checkout is in testing and live purchases are closed.", { exact: true }).waitFor();

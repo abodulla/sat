@@ -64,6 +64,10 @@ const STARTER_WORDS = [
   ...academicWords,
 ] as const;
 
+export function lookupStudyWord(term:string){
+  return STARTER_WORDS.find(([word])=>word===term.toLowerCase());
+}
+
 export function todayVocabularyKey(now = new Date()): string {
   return localDateKey(now);
 }

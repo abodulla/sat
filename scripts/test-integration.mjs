@@ -202,6 +202,12 @@ const modelFixture = createServer(async (req,res)=>{
     for await(const chunk of req)raw+=chunk;
     assert.ok(raw.length<35_000);
     const payload=JSON.parse(raw);
+    if(payload.model==="sat-fixture-tutor"){
+      const success=payload.messages.at(-1)?.content==="What does the distributive property do?";
+      res.writeHead(success?200:503,{"content-type":"application/json"});
+      res.end(JSON.stringify(success?{choices:[{message:{content:"Multiply each term inside the parentheses by the outside factor."}}]}:{}));
+      return;
+    }
     assert.equal(payload.model,"sat-fixture-agent");
     // The SAT AI coach uses a scoped lesson/feedback prompt without agent tools.
     // Reject old EST/ACT prompt shapes so the SAT-only product cannot regress.
@@ -323,6 +329,7 @@ const app = spawn(
       TZ: "UTC",
       NEXT_TELEMETRY_DISABLED: "1",
       OPENAI_API_KEY: "",
+      SAT_TUTOR_TEST_MODE:"isolated-http-fixture",
       SAT_AGENT_TEST_MODE: "isolated-http-fixture",
       SAT_AGENT_FIXTURE_URL:
         "http://127.0.0.1:"+modelFixture.address().port+"/v1/chat/completions",
@@ -1864,7 +1871,7 @@ try {
   assert.equal(integrations.services.accountStorage.reachable, true);
   assert.equal(integrations.services.aiStudyAgent.configured, true);
   assert.deepEqual(integrations.services.aiTutor, {
-    configured: false, runtimeAvailability: "not-probed",
+    configured: true, runtimeAvailability: "not-probed",
   });
   assert.equal(integrations.services.passwordRecoveryEmail.configured, true);
   assert.equal(integrations.services.passwordRecoveryEmail.deliveryStatus, "not-probed");

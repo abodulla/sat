@@ -279,6 +279,14 @@ export async function testCommercialIntegration({
     body: { expectedRevision: 1, preferences: { accent: "rose" } },
   });
 
+  const usageLeft = async ()=>(await request(snapshot,authenticated)).features["ai.tutoring"].usage.remaining;
+  assert.equal(await usageLeft(),2);
+  const failed={...authenticated,method:"POST",body:{requestId:crypto.randomUUID(),message:"Model outage test"}};
+  const guided=await request("/api/tutor",failed);
+  assert.equal(guided.reason,"provider-unavailable");
+  assert.equal(guided.mode,"guided");
+  await request("/api/tutor",{...failed,status:409});
+  assert.equal(await usageLeft(),2);
   const tutors = await Promise.all(
     Array.from({ length: 6 }, () =>
       request("/api/tutor", {
@@ -293,6 +301,7 @@ export async function testCommercialIntegration({
     tutors.filter((reply) => reply.code !== "usage_limit").length,
     2,
   );
+  assert.equal(tutors.filter(reply=>reply.mode==="ai").length,2);
   const afterUse = await request(snapshot, authenticated);
   assert.equal(afterUse.features["ai.tutoring"].usage.remaining, 0);
   const exhaustedStudy = await request(

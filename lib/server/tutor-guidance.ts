@@ -1,3 +1,5 @@
+import {explainSteps} from "../domain/first-mistake.ts";
+import {lookupStudyWord} from "../domain/vocabulary.ts";
 import type { Data, ReviewItem } from "../domain/types.ts";
 
 export type TutorContext = "study" | "studio" | "methodology";
@@ -209,6 +211,22 @@ export function guidedTutorReply(
   question?: TutorQuestion,
   review?: ReviewItem,
 ): string {
+  const ar=/[\u0600-\u06ff]/.test(input.message);
+  if(input.context==="study"&&!question&&!review){
+    const lines=input.message.split(/\r?\n/).filter(line=>line.includes("="));
+    if(lines.length>1 && lines.length===input.message.trim().split(/\r?\n/).length)
+      return explainSteps(input.message,ar);
+    const term=input.message.match(/^(?:define|what does|ما معنى)\s+([a-z-]+)(?: mean)?[?؟.]?$/i)?.[1];
+    const entry=term&&lookupStudyWord(term);
+    if(entry)return entry[0]+" — "+entry[1]+" "+entry[2]+(ar?" ما الكلمة التي تناسب المعنى نفسه؟":" Which synonym would fit this context?");
+  }
+  if(ar){
+    if(input.context==="studio")return "افتح الإعدادات لحفظ نسخة احتياطية، أو اختر التدريب لمراجعة مهارة. لا تشارك كلمة المرور أو رمز الدعوة. ما الصفحة التي تحتاج إلى مساعدة فيها؟";
+    if(input.context==="methodology")return "اختر مهارة واحدة وحاول حل مسألة دون الرجوع إلى الشرح. اشرح طريقتك ثم راجع الخطأ وجرب سؤالاً جديدًا بعد يومين.";
+    if(review)return "راجع تفسير إجابتك ثم اشرح أول خطوة لم تتضح لك. "+review.explanation;
+    if(/معادل|جبر|رياضيات|مثلث|هندس/.test(input.message))return "حدّد المجهول والمعطيات أولًا. اكتب العلاقة بينهما وتحقق من الوحدات والإشارات. ما أول خطوة لم تتضح لك؟";
+    return "حدّد المطلوب أولًا ثم ابحث عن دليل يدعم اختيارك. اشرح الخطوة التي جربتها وسنراجعها معًا دون كشف مفتاح الإجابة.";
+  }
   const recentUser = input.history
     .filter((turn) => turn.role === "user")
     .slice(-2)

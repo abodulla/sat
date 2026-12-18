@@ -1,3 +1,4 @@
+import { claimGeneration, confirmActor } from "@/lib/server/ai-requests";
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
@@ -47,21 +48,22 @@ export async function POST(req: NextRequest) {
     if (!studyAgentProvider()) return fail(
       "AI agent has no model connection. Configure Vercel AI Gateway or a provider API key.", 503,
     );
-    let input;
+    let input, operation:unknown;
     try {
-      input = normalizeAgentInput(await body(req, 10_000));
+      const {requestId,...raw}=await body(req, 10_000);
+      operation=requestId;
+      input=normalizeAgentInput(raw);
     } catch (error) {
       return fail(error instanceof Error ? error.message : "Invalid agent request.", 400);
     }
+    await claimGeneration(user,"agent",operation);
     await access.consume();
-    await requireFeature(user, "ai.tutoring", true);
     // Re-read authoritative student data on every run, never accept a user ID,
     // progress summary, grades or notes supplied by the browser.
     const workspace = await getWorkspace(user.id);
     const reply = await executeStudyAgent(workspace, input, user);
-    const current=await loggedInAccount();
-    if(!current||current.id!==user.id||current.role!==user.role||!canUseStudyAgent(current.role))
-      return fail("Account access changed during the response.",403);
+    const current=await confirmActor(user);
+    await requireFeature(current, "ai.tutoring", true);
     return json(reply);
   } catch (error) {
     const denied = entitlementFailure(error);

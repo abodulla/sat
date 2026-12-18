@@ -1,4 +1,5 @@
 "use client";
+import { FirstMistake } from "./FirstMistake";
 import { Head, Note } from "@/features/academy/shared";
 import type { Data } from "@/lib/core";
 import {
@@ -163,6 +164,7 @@ export function TutorPanel({
           {selected && data.mistakeReasons?.[selected.id] && data.mistakeReasons[selected.id] !== "unknown" &&
             <p className="muted">Your own mistake label: <strong>{data.mistakeReasons[selected.id]}</strong>. You can discuss or revise this interpretation.</p>}
         </details>}
+        {chat.context==="study" && <FirstMistake draft={chat.setDraft}/>}
         <div
           className="tutor-conversation"
           role="log"

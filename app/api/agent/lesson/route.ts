@@ -1,3 +1,4 @@
+import { claimGeneration, confirmActor } from "@/lib/server/ai-requests";
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
@@ -6,7 +7,7 @@ import {
   cloudEnabled, getWorkspace, hashToken, loggedInAccount,
 } from "@/lib/cloud";
 import {
-  kvGet, kvSet, kvCompareAndSet,
+  kvGet, kvSet, kvDel, kvCompareAndSet,
 } from "@/lib/server/storage";
 import { questions } from "@/lib/questions";
 import {
@@ -49,7 +50,8 @@ export async function POST(req:NextRequest) {
       return fail("Interactive AI teaching requires cloud storage and a connected AI model.", 503);
 
     // The existing hourly request guard covers replay attempts. Commercial
-    // usage is reserved separately only after validating the requested step.
+    // usage applies only to a successful model response and a winning write.
+    await claimGeneration(user,"coach",input.requestId);
     await access.consume();
     if(action==="start") {
       const category=validateCoachCategory(input.category);
@@ -58,10 +60,16 @@ export async function POST(req:NextRequest) {
         recentPracticeExclusions(workspace,category));
       // Request the real model BEFORE any state changes so service failure
       // cannot create abandoned sessions that appear to have been taught.
-      await requireFeature(user, "ai.tutoring", true);
+
       const opening=await coachNarration({kind:"opening",category});
+      const current=await confirmActor(user);
       await kvSet(key(user.id,prepared.session.id),prepared.session,
         COACH_SESSION_SECONDS);
+      try { await requireFeature(current,"ai.tutoring",true); }
+      catch(error) {
+        await kvDel(key(user.id,prepared.session.id));
+        throw error;
+      }
       return json({
         sessionId:prepared.session.id,
         step:1,total:COACH_QUESTION_COUNT,
@@ -86,16 +94,23 @@ export async function POST(req:NextRequest) {
     const {
       correct:_correct, explanation:_explanation, ...safeQuestion
     }=submittedQuestion;
-    await requireFeature(user, "ai.explanations", true);
+
     const tutorMessage=await coachNarration({
       kind:"feedback",category:saved.category,
       question:safeQuestion,feedback:result.feedback,
     });
+    const current=await confirmActor(user);
     // Atomic claim means two tabs cannot mark the same lesson step twice.
     if(!await kvCompareAndSet(
       key(user.id,input.sessionId),saved,result.session,
       COACH_SESSION_SECONDS,
     ))return fail("Your lesson advanced in another tab. Start a new lesson to continue.",409);
+    try {await requireFeature(current,"ai.explanations",true);}
+    catch(error){
+      // Never rewind a subsequent answer from another device.
+      await kvCompareAndSet(key(user.id,input.sessionId),result.session,saved,COACH_SESSION_SECONDS);
+      throw error;
+    }
     // The coaching score remains separate from the learner's official
     // workspace. Only the last completed lesson gets a private checkpoint.
     let followupRecorded = false;

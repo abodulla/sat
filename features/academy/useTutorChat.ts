@@ -69,6 +69,7 @@ export function useTutorChat(
     setDraft("");
     try {
       const response = await request<TutorReply>("/api/tutor", "POST", {
+        requestId:userMessage.id,
         message,
         context,
         ...(questionId ? { questionId } : {}),

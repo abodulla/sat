@@ -22,6 +22,12 @@ export function gatewayChatProvider(
 export function tutorChatProvider(
   env: ProviderEnvironment,
 ): ChatCompletionProvider | null {
+  if (!env.VERCEL && env.SAT_TUTOR_TEST_MODE==="isolated-http-fixture" &&
+      env.SAT_AGENT_TEST_MODE==="isolated-http-fixture") {
+    const endpoint=env.SAT_AGENT_FIXTURE_URL;
+    if(!endpoint || !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/v1\/chat\/completions$/.test(endpoint))return null;
+    return {endpoint,token:"isolated-fixture-only",model:"sat-fixture-tutor"};
+  }
   const gatewayModel = env.AI_TUTOR_GATEWAY_MODEL?.trim();
   if (gatewayModel) return gatewayChatProvider(env, gatewayModel);
 

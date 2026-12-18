@@ -1,3 +1,4 @@
+import { claimGeneration, confirmActor } from "@/lib/server/ai-requests";
 import {
   entitlementFailure,
   requireFeature,
@@ -40,8 +41,11 @@ const localLimiter = new TutorMemoryLimiter();
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return fail("Request verification failed.", 403);
   let input: TutorInput;
+  let requestId:unknown;
   try {
-    input = normalizeTutorInput(await body(req));
+    const raw=await body(req);
+    requestId=raw.requestId;
+    input=normalizeTutorInput(raw);
   } catch (error) {
     return fail(
       error instanceof Error ? error.message : "Invalid tutor message.",
@@ -99,6 +103,7 @@ export async function POST(req: NextRequest) {
     if (tutorChatProvider(process.env)) {
       try {
         const access = await authorizeStudyFeature(learner, "tutor", feature);
+        await claimGeneration(learner,"tutor",requestId);
         await access.consume();
       } catch (error) {
         if (entitlementFailure(error)) throw error;
@@ -114,15 +119,14 @@ export async function POST(req: NextRequest) {
         });
       }
     }
-    await requireFeature(learner, feature, true);
     const reply=await createTutorReply(input, question, savedReview);
-    const current=await loggedInAccount();
-    if(!current||current.id!==learner.id||current.role!==learner.role||!canUseStudyAgent(current.role))
-      return fail("Account access changed during the response.",403);
+    const current=await confirmActor(learner);
+    if(reply.mode==="ai") await requireFeature(current, feature, true);
     return json(reply);
   } catch (error) {
     const denied = entitlementFailure(error);
     if (denied) return denied;
+    if(error instanceof ApplicationError)return fail(error.message,error.status);
     return fail(
       "Tutor is temporarily unavailable. Your study progress is safe.",
       503,

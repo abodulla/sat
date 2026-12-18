@@ -171,7 +171,7 @@ export function StudyAgentPanel({
         headers: {
           "Content-Type": "application/json", "X-SAT-Request": "1", "X-SAT-Account": accountId,
         },
-        body: JSON.stringify({ goal: prompt, history: history.slice(-8) }),
+        body: JSON.stringify({ requestId:crypto.randomUUID(), goal: prompt, history: history.slice(-8) }),
       });
       const payload: unknown = await response.json();
       if (!response.ok) {

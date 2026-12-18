@@ -52,7 +52,7 @@ export function InteractiveAgentLesson({
         "X-SAT-Request":"1",
         "X-SAT-Account":accountId,
       },
-      body:JSON.stringify(payload),
+      body:JSON.stringify({...payload,requestId:crypto.randomUUID()}),
     });
     const result:unknown=await response.json();
     window.dispatchEvent(new Event("sat:study-usage"));

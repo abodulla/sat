@@ -1,0 +1,21 @@
+# SAT Studio private beta
+
+**Closed.** Working branch `dev-compined-workspaces`, baseline `8c10fcc7d99ba29dfdd7ead0f9abae2b6e1408c1`. Preserve the invitation gate and keep checkout and community access closed. No real invitations, payments or production writes.
+
+## 0 · Preparation
+
+[Preparation register](PREPARATION_STATUS.md) and [baseline validation](https://github.com/abodulla/sat/actions/runs/50179515177) are historical evidence. New local checks use isolated storage and accounts. The dedicated Vercel project's latest ready staging deployment at inspection was [6bc19e8](https://sat-studio-staging-nqmfu8ael-abdallahmoaz506-2547.vercel.app) from dev-v2-dashboard. No deployment authorization was supplied. Git deployment is disabled for this branch.
+
+| Requirement | Reproduction and limits |
+| --- | --- |
+| WORK-01, SAVE | Local auth Chromium interrupted practice, both workspaces and recovery across sessions. A device must sync before another can resume. |
+| BACKUP | Workspace backup and preparation tests cover restoration, undo, corrupt archives, revision races and permissions. Hosted restore and deployment rollback require an authorized isolated host. |
+| ROLES, AC02 + WEB01 | Integration and local auth cover invitations, session recovery and role boundaries. Real inbox and Google redirects require provider configuration. |
+| WEB08 | Billing tests use an isolated simulator. Checkout stays closed. |
+| SHARING | Preparation integration and guardian browser checks cover independent permissions, concurrent withdrawal, sibling and export isolation. Verify streaming on the intended host. |
+| ST04, REVIEW | Browser filter persistence and exact-skill recovery tests. Verified practice requires five distinct unassisted answers and a later session at least 48 hours after the first. |
+| QA04 + WORK-04 | Rechecked 1,710 review records at baseline. Four full-form slices do not satisfy four independent section sets. Human academic and rights decisions remain outstanding. |
+| CHAT-PREP | Test fixtures exercise moderation. Actual human coverage, escalation ownership and retention approval remain outstanding. |
+| EXAM | Integration tests cover timing, extended time, concurrent completion, reconnect and receipts. Browser tests cover numeric entry and breaks. |
+
+No separate 140-check or enabled-trials register was found in the supplied branch. The historical 97-entry feature inventory is a different document.

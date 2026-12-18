@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { switchStudentWorkspace, visitStudentWorkspacePages } from "./test-student-workspaces-browser.mjs";
 
-const publicPaths = [
+export const publicPaths = [
   "/",
   "/digital-sat",
   "/students",

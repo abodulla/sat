@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -18,7 +17,6 @@ function readPreference(): PublicTheme | null {
 
 /** Independent of the signed-in workspace theme. */
 export function PublicThemeToggle() {
-  const { t: ui } = useInterfaceLanguage();
   const [theme, setTheme] = useState<PublicTheme>("light");
 
   useEffect(() => {
@@ -57,8 +55,8 @@ export function PublicThemeToggle() {
       className="public-theme-toggle"
       type="button"
       onClick={toggle}
-      aria-label={theme === "dark" ? ui("Switch to light mode") : ui("Switch to dark mode")}
-      title={theme === "dark" ? ui("Light mode") : ui("Dark mode")}
+      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      title={theme === "dark" ? "Light mode" : "Dark mode"}
     >
       {theme === "dark" ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
     </button>

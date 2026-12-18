@@ -78,20 +78,3 @@
   .topbar { gap: 10px; }
   .top-right { width: 100%; justify-content: flex-end; }
 }
-
-button.menu-language {
-  font: inherit;
-  font-size: 13px;
-  color: inherit;
-  background: transparent;
-  border: 1px solid currentColor;
-  border-radius: 8px;
-  padding: 4px 7px;
-  min-height: 32px;
-  cursor: pointer;
-}
-.nav[dir="rtl"] :is(.nav-btn,.nav-group-label), .command-dialog[dir="rtl"] .command-result {
-  text-align: start;
-  letter-spacing: normal;
-  text-transform: none;
-}

@@ -1,19 +1,17 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { ChartNoAxesCombined, PieChart } from "lucide-react";
 import type { Data } from "@/lib/core";
 
 const scoreTicks = [1600, 1300, 1000, 700, 400];
 const scoreY = (score: number) => 20 + (1600 - score) / 8;
 const formatScoreDate = (date: string) =>
-  new Date(date + "T12:00:00").toLocaleDateString(undefined, {
+  new Date(date + "T12:00:00").toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
   });
 
 export function AnalyticsCharts({ data }: { data: Data }) {
-  const { t: ui } = useInterfaceLanguage();
   const tests = [...data.tests]
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(-12);
@@ -39,9 +37,9 @@ export function AnalyticsCharts({ data }: { data: Data }) {
         <div className="student-chart-heading">
           <ChartNoAxesCombined size={21} aria-hidden="true" />
           <div>
-            <h3>{ui("SAT score history")}</h3>
+            <h3>SAT score history</h3>
             <p>
-              {ui("Latest")} {tests.length === 12 ? "12" : ui("logged")} {ui("scored practice tests")}
+              Latest {tests.length === 12 ? "12" : "logged"} scored practice tests
             </p>
           </div>
         </div>
@@ -51,7 +49,7 @@ export function AnalyticsCharts({ data }: { data: Data }) {
               className="student-score-chart"
               viewBox="0 0 500 210"
               role="img"
-              aria-label={ui("Line graph showing total SAT scores in test order")}
+              aria-label="Line graph showing total SAT scores in test order"
             >
               {scoreTicks.map((score) => (
                 <g key={score}>
@@ -92,7 +90,7 @@ export function AnalyticsCharts({ data }: { data: Data }) {
               )}
             </svg>
             <details className="student-chart-data">
-              <summary>{ui("View test scores")}</summary>
+              <summary>View test scores</summary>
               <ul>
                 {points.map(({ id, date, score }) => (
                   <li key={id}>
@@ -105,7 +103,7 @@ export function AnalyticsCharts({ data }: { data: Data }) {
           </>
         ) : (
           <p className="student-chart-empty">
-            {ui("Log a scored practice test to start your score history.")}
+            Log a scored practice test to start your score history.
           </p>
         )}
       </section>
@@ -113,8 +111,8 @@ export function AnalyticsCharts({ data }: { data: Data }) {
         <div className="student-chart-heading">
           <PieChart size={21} aria-hidden="true" />
           <div>
-            <h3>{ui("Question accuracy")}</h3>
-            <p>{ui("All completed practice sets")}</p>
+            <h3>Question accuracy</h3>
+            <p>All completed practice sets</p>
           </div>
         </div>
         {practice.total ? (
@@ -140,26 +138,26 @@ export function AnalyticsCharts({ data }: { data: Data }) {
               <div>
                 <dt>
                   <i className="student-pie-key correct" />
-                  {ui("Correct")}
+                  Correct
                 </dt>
-                <dd>{practice.correct.toLocaleString()}</dd>
+                <dd>{practice.correct.toLocaleString("en-US")}</dd>
               </div>
               <div>
                 <dt>
                   <i className="student-pie-key missed" />
-                  {ui("Incorrect")}
+                  Incorrect
                 </dt>
-                <dd>{(practice.total - practice.correct).toLocaleString()}</dd>
+                <dd>{(practice.total - practice.correct).toLocaleString("en-US")}</dd>
               </div>
               <div>
-                <dt>{ui("Overall accuracy")}</dt>
+                <dt>Overall accuracy</dt>
                 <dd>{accuracy}%</dd>
               </div>
             </dl>
           </div>
         ) : (
           <p className="student-chart-empty">
-            {ui("Complete a practice set to see your question accuracy.")}
+            Complete a practice set to see your question accuracy.
           </p>
         )}
       </section>

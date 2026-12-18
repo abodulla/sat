@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -57,7 +56,6 @@ export function ClassroomList({
   rooms,
   openRoom,
 }: DirectoryProps) {
-  const { t: ui } = useInterfaceLanguage();
   const teaches = accountRole === "instructor";
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -121,13 +119,13 @@ export function ClassroomList({
         <div className="teaching-banner-copy">
           <span className="teaching-kicker">
             <GraduationCap size={16} />{" "}
-            {teaches ? ui("Instructor workspace") : ui("Student workspace")}
+            {teaches ? "Instructor workspace" : "Student workspace"}
           </span>
-          <h2>{ui("My Classrooms")}</h2>
+          <h2>My Classrooms</h2>
           <p>
             {teaches
-              ? ui("Manage your teaching groups, review enrollment, and share SAT coursework.")
-              : ui("Open your classes, find assigned work, and read your instructor’s feedback.")}
+              ? "Manage your teaching groups, review enrollment, and share SAT coursework."
+              : "Open your classes, find assigned work, and read your instructor’s feedback."}
           </p>
           <button
             ref={trigger}
@@ -151,18 +149,18 @@ export function ClassroomList({
         <div className="class-entry-heading">
           <div>
             <h3 id="class-entry-title">
-              {teaches ? ui("New classroom") : ui("Request enrollment")}
+              {teaches ? "New classroom" : "Request enrollment"}
             </h3>
             <p>
               {teaches
-                ? ui("Once created, your class has a private code to share with students.")
-                : ui("Enter the 10-character classroom code from your instructor. They’ll review your request.")}
+                ? "Once created, your class has a private code to share with students."
+                : "Enter the 10-character classroom code from your instructor. They’ll review your request."}
             </p>
           </div>
           <button
             type="button"
             className="class-icon-button"
-            aria-label={ui("Close form")}
+            aria-label="Close form"
             onClick={closeForm}
           >
             <X size={18} />
@@ -184,7 +182,7 @@ export function ClassroomList({
           {teaches ? (
             <>
               <label className="field">
-                <span>{ui("Classroom name")}</span>
+                <span>Classroom name</span>
                 <input
                   ref={firstField}
                   required
@@ -192,23 +190,23 @@ export function ClassroomList({
                   maxLength={85}
                   value={newName}
                   onChange={(event) => setNewName(event.target.value)}
-                  placeholder={ui("SAT Reading & Writing · Group A")}
+                  placeholder="SAT Reading & Writing · Group A"
                 />
               </label>
               <label className="field">
-                <span>{ui("Description (optional)")}</span>
+                <span>Description (optional)</span>
                 <textarea
                   rows={2}
                   maxLength={500}
                   value={newDescription}
                   onChange={(event) => setNewDescription(event.target.value)}
-                  placeholder={ui("What will this class cover?")}
+                  placeholder="What will this class cover?"
                 />
               </label>
             </>
           ) : (
             <label className="field">
-              <span>{ui("Classroom join code")}</span>
+              <span>Classroom join code</span>
               <input
                 ref={firstField}
                 required
@@ -224,17 +222,17 @@ export function ClassroomList({
           <button type="submit" className="btn primary" disabled={busy}>
             {teaches
               ? busy
-                ? ui("Creating…")
-                : ui("Create class")
+                ? "Creating…"
+                : "Create class"
               : busy
-                ? ui("Sending…")
-                : ui("Request to join")}{" "}
+                ? "Sending…"
+                : "Request to join"}{" "}
             <ArrowRight size={16} />
           </button>
         </form>
       </section>
 
-      <div className="class-summary" aria-label={ui("Classroom summary")}>
+      <div className="class-summary" aria-label="Classroom summary">
         {metrics.map(({ label, value, Icon }) => (
           <div key={label}>
             <span className="class-stat-icon">
@@ -259,14 +257,14 @@ export function ClassroomList({
           <div>
             <span className="directory-rule" aria-hidden="true" />
             <h3 id="class-directory-title">
-              {teaches ? ui("Teaching groups") : ui("Your classes")}
+              {teaches ? "Teaching groups" : "Your classes"}
             </h3>
           </div>
           <button
             className="class-icon-button"
             type="button"
-            aria-label={ui("Refresh classrooms")}
-            title={ui("Refresh classrooms")}
+            aria-label="Refresh classrooms"
+            title="Refresh classrooms"
             disabled={busy || listLoading}
             onClick={() => void syncList()}
           >
@@ -278,14 +276,14 @@ export function ClassroomList({
             <div
               className="directory-filters"
               role="group"
-              aria-label={ui("Filter classrooms")}
+              aria-label="Filter classrooms"
             >
               <button
                 type="button"
                 aria-pressed={filter === "all"}
                 onClick={() => setFilter("all")}
               >
-                {ui("All classes")} <small>{rooms.length}</small>
+                All classes <small>{rooms.length}</small>
               </button>
               {!teaches && (
                 <button
@@ -293,7 +291,7 @@ export function ClassroomList({
                   aria-pressed={filter === "active"}
                   onClick={() => setFilter("active")}
                 >
-                  {ui("Enrolled")}
+                  Enrolled
                 </button>
               )}
               <button
@@ -301,16 +299,16 @@ export function ClassroomList({
                 aria-pressed={filter === "pending"}
                 onClick={() => setFilter("pending")}
               >
-                {teaches ? ui("With requests") : ui("Pending")}
+                {teaches ? "With requests" : "Pending"}
               </button>
             </div>
             <label className="directory-search">
               <Search size={16} />
               <input
                 type="search"
-                aria-label={ui("Search classrooms")}
+                aria-label="Search classrooms"
                 value={query}
-                placeholder={ui("Search classrooms")}
+                placeholder="Search classrooms"
                 onChange={(event) => setQuery(event.target.value)}
               />
             </label>
@@ -325,13 +323,13 @@ export function ClassroomList({
               disabled={listLoading}
               onClick={() => void syncList()}
             >
-              {ui("Retry loading")}
+              Retry loading
             </button>
           </div>
         )}
         {listLoading && !rooms.length ? (
           <p role="status" className="directory-empty">
-            {ui("Loading your classrooms…")}
+            Loading your classrooms…
           </p>
         ) : visible.length > 0 ? (
           <div className="directory-grid">
@@ -356,24 +354,24 @@ export function ClassroomList({
                       {waiting ? (
                         <>
                           <Clock3 size={12} />
-                          {ui("Awaiting approval")}
+                          Awaiting approval
                         </>
                       ) : requests ? (
                         <>
                           <Users size={12} />
-                          {requests} {ui("pending")}
+                          {requests} pending
                         </>
                       ) : (
                         <>
                           <CheckCircle2 size={12} />
-                          {teaches ? ui("Active") : ui("Enrolled")}
+                          {teaches ? "Active" : "Enrolled"}
                         </>
                       )}
                     </span>
                   </div>
                   <h4>{room.name}</h4>
                   {room.description && <p>{room.description}</p>}
-                  {room.center && <small>{ui("Managed by")} {room.center.name}</small>}
+                  {room.center && <small>Managed by {room.center.name}</small>}
                   <div className="directory-room-meta">
                     <span>
                       {teaches ? <Users size={15} /> : <UserRound size={15} />}
@@ -385,13 +383,13 @@ export function ClassroomList({
                       <span>
                         <BookOpenCheck size={15} />
                         {room.assignments}{" "}
-                        {room.assignments === 1 ? ui("activity") : ui("activities")}
+                        {room.assignments === 1 ? "activity" : "activities"}
                       </span>
                     )}
                   </div>
                   {waiting ? (
                     <div className="directory-room-footer">
-                      {ui("Your instructor will review your request.")}
+                      Your instructor will review your request.
                     </div>
                   ) : (
                     <button
@@ -400,7 +398,7 @@ export function ClassroomList({
                       disabled={busy}
                       onClick={() => void openRoom(room.id)}
                     >
-                      {teaches ? ui("Manage classroom") : ui("Open classroom")}{" "}
+                      {teaches ? "Manage classroom" : "Open classroom"}{" "}
                       <ArrowRight size={16} />
                     </button>
                   )}
@@ -416,17 +414,17 @@ export function ClassroomList({
               </span>
               <h4>
                 {hasFilters
-                  ? ui("No matching classrooms")
+                  ? "No matching classrooms"
                   : teaches
-                    ? ui("Create your first classroom")
-                    : ui("Join your first classroom")}
+                    ? "Create your first classroom"
+                    : "Join your first classroom"}
               </h4>
               <p>
                 {hasFilters
-                  ? ui("Try a different search or clear your filters.")
+                  ? "Try a different search or clear your filters."
                   : teaches
-                    ? ui("Give your class a name, then invite students with its join code.")
-                    : ui("Ask your instructor for a classroom code to get started.")}
+                    ? "Give your class a name, then invite students with its join code."
+                    : "Ask your instructor for a classroom code to get started."}
               </p>
               <button
                 className="directory-empty-action"
@@ -441,7 +439,7 @@ export function ClassroomList({
                   }
                 }}
               >
-                {hasFilters ? ui("Clear filters") : action} <ArrowRight size={15} />
+                {hasFilters ? "Clear filters" : action} <ArrowRight size={15} />
               </button>
             </div>
           )

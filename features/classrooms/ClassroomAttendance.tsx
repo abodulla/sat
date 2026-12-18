@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useMemo, useState } from "react";
 import { CalendarCheck2, Check, Clock4, CircleHelp, FileCheck2, UserCheck, UserX } from "lucide-react";
 import { request as api } from "@/lib/client/api";
@@ -25,7 +24,6 @@ export function ClassroomAttendance({
   onRefresh:()=>Promise<unknown>;
   onToast:(message:string,error?:boolean)=>void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const [date,setDate]=useState(localDay);
   const [busyId,setBusyId]=useState<string|null>(null);
   const [filter,setFilter]=useState<"all"|"unmarked"|"marked">("all");
@@ -63,43 +61,43 @@ export function ClassroomAttendance({
       <div className="classroom-attendance-heading-left">
         <span className="classroom-attendance-icon"><CalendarCheck2 size={21}/></span>
         <div>
-          <h3 id="attendance-title">{ui("Attendance register")}</h3>
+          <h3 id="attendance-title">Attendance register</h3>
           <p className="muted">{isTeacher
-            ?ui("Record class attendance by date for approved students.")
-            :ui("Your personal class attendance record.")}</p>
+            ?"Record class attendance by date for approved students."
+            :"Your personal class attendance record."}</p>
         </div>
       </div>
       <span className="tag">{isTeacher?enrolled.length+" STUDENTS":ownSummary.recorded+" ENTRIES"}</span>
     </div>
     {isTeacher?<>
       <div className="classroom-attendance-controls">
-        <label className="field"><span>{ui("Class date")}</span>
+        <label className="field"><span>Class date</span>
           <input type="date" value={date} onChange={event=>setDate(event.target.value)}
-            disabled={Boolean(busyId)} aria-label={ui("Attendance date")}/>
+            disabled={Boolean(busyId)} aria-label="Attendance date"/>
         </label>
-        <label className="field"><span>{ui("Show")}</span>
+        <label className="field"><span>Show</span>
           <select value={filter} onChange={event=>setFilter(event.target.value as typeof filter)}
-            aria-label={ui("Attendance filter")}>
-            <option value="all">{ui("All students")}</option>
-            <option value="unmarked">{ui("Not yet marked")}</option>
-            <option value="marked">{ui("Marked")}</option>
+            aria-label="Attendance filter">
+            <option value="all">All students</option>
+            <option value="unmarked">Not yet marked</option>
+            <option value="marked">Marked</option>
           </select>
         </label>
       </div>
       <div className="classroom-attendance-summary">
-        <div><strong>{selected.size}</strong><span>{ui("Recorded")}</span></div>
+        <div><strong>{selected.size}</strong><span>Recorded</span></div>
         {ATTENDANCE_STATUSES.map(status=>
           <div key={status}><strong>{dayCounts[status]}</strong><span>{LABELS[status]}</span></div>)}
       </div>
-      {!enrolled.length?<p className="classroom-attendance-empty">{ui("Approve students before recording attendance.")}</p>:
-        !visible.length?<p className="classroom-attendance-empty">{ui("No students match the selected filter.")}</p>:
+      {!enrolled.length?<p className="classroom-attendance-empty">Approve students before recording attendance.</p>:
+        !visible.length?<p className="classroom-attendance-empty">No students match the selected filter.</p>:
         <div className="classroom-attendance-list">
           {visible.map(member=>{
             const item=selected.get(member.id);
             return <div className="classroom-attendance-row" key={member.id}>
               <div className="classroom-attendance-person">
                 <strong>{member.name}</strong>
-                <span>{item ? LABELS[item.status] : ui("Not recorded")}</span>
+                <span>{item ? LABELS[item.status] : "Not recorded"}</span>
               </div>
               <div className="classroom-attendance-buttons" role="group" aria-label={`Attendance for ${member.name}`}>
                 {ATTENDANCE_STATUSES.map(status=>{
@@ -115,17 +113,17 @@ export function ClassroomAttendance({
                 {item&&<button type="button" className="classroom-attendance-clear"
                   disabled={Boolean(busyId)} onClick={()=>void record(member.id,"clear")}
                   aria-label={`Clear attendance mark for ${member.name}`}>
-                  {ui("Clear")}
+                  Clear
                 </button>}
               </div>
             </div>;
           })}
         </div>}
       <p className="muted classroom-attendance-note"><CircleHelp size={14}/>
-        {ui("Unmarked students are not counted absent. Only approved students appear in this register.")}
+        Unmarked students are not counted absent. Only approved students appear in this register.
       </p>
     </>:<>
-      {ownSummary.recorded > 0 && <div className="classroom-attendance-personal" aria-label={ui("Your attendance summary")}>
+      {ownSummary.recorded > 0 && <div className="classroom-attendance-personal" aria-label="Your attendance summary">
         {ATTENDANCE_STATUSES.map(status=>{
           const Icon=STATUS_ICONS[status];
           return <div key={status} data-status={status}>
@@ -141,9 +139,9 @@ export function ClassroomAttendance({
           <span className={`classroom-attendance-status ${entry.status}`}><Check size={13}/>{LABELS[entry.status]}</span>
         </div>)}
       </div>:<p className="classroom-attendance-empty">
-        {ui("No attendance recorded yet. Your attendance will appear here after your instructor records it.")}
+        No attendance recorded yet. Your attendance will appear here after your instructor records it.
       </p>}
-      <p className="muted classroom-attendance-note">{ui("You can see your own attendance only. Ask your instructor about any correction.")}</p>
+      <p className="muted classroom-attendance-note">You can see your own attendance only. Ask your instructor about any correction.</p>
     </>}
   </section>;
 }

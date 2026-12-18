@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage } from "@/features/studio/Language";
 import {
   ArrowRight,
   ClipboardCheck,
@@ -21,25 +20,22 @@ import {
 } from "@/features/marketing/launchContent";
 
 export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
-  const { t: ui, language } = useLanguage();
   const page = LAUNCH_PAGES[launchPage];
 
   return (
-    <div className="public-landing public-information-page" {...language}>
+    <div className="public-landing public-information-page">
       <a className="public-skip" href="#public-main">
-        {ui("Skip to main content")}
+        Skip to main content
       </a>
       <PublicWebsiteHeader activePath={`/${launchPage}`} />
       <main id="public-main" className="public-main" tabIndex={-1}>
         <PublicHeroVisual
-          title={ui(page.title)}
-          lead={ui(page.intro)}
+          title={page.title}
+          lead={page.intro}
           {...PUBLIC_HEROES[launchPage]}
-          eyebrow={ui(PUBLIC_HEROES[launchPage].eyebrow)}
+          eyebrow={PUBLIC_HEROES[launchPage].eyebrow}
           preview={<PlatinumPublicPreview pageKey={launchPage} />}
-          previewLabel={ui(
-            launchPage === "pricing" ? "Planned offers" : "Overview",
-          )}
+          previewLabel={launchPage === "pricing" ? "Planned offers" : "Overview"}
           actions={
             <a
               className="public-button public-button--outline public-button--large"
@@ -49,11 +45,9 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
                   : "#policy-contents"
               }
             >
-              {ui(
-                launchPage === "pricing"
+              {launchPage === "pricing"
                   ? "Compare planned passes"
-                  : "Read full details",
-              )}{" "}
+                  : "Read full details"}{" "}
               <ArrowRight size={16} aria-hidden="true" />
             </a>
           }
@@ -66,13 +60,11 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
           >
             <div className={styles.heading}>
               <CreditCard size={24} aria-hidden="true" />
-              <h2 id="planned-passes-title">{ui("Compare planned passes")}</h2>
+              <h2 id="planned-passes-title">Compare planned passes</h2>
             </div>
             <p className={styles.notice}>
               <LockKeyhole size={18} aria-hidden="true" />
-              {ui(
-                "Checkout is in testing. Live purchases are closed; the prices shown are planned offers.",
-              )}
+              Checkout is in testing. Live purchases are closed; the prices shown are planned offers.
             </p>
             <div className={styles.grid}>
               {LAUNCH_PAGES.pricing.sections
@@ -92,10 +84,10 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
                           <CreditCard size={22} aria-hidden="true" />
                         </span>
                         <span className={styles.kicker}>
-                          {ui("Prepaid · planned")}
+                          Prepaid · planned
                         </span>
                       </div>
-                      <h3>{ui(name)}</h3>
+                      <h3>{name}</h3>
                       <div
                         className={
                           styles.panel + (index === 1 ? " " + styles.teal : "")
@@ -105,23 +97,21 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
                           <div className={styles.stat}>
                             <strong>{index === 1 ? "3" : "1"}</strong>
                             <span>
-                              {ui(
-                                index === 1
+                              {index === 1
                                   ? "Written reviews"
-                                  : "Written review",
-                              )}
+                                  : "Written review"}
                             </span>
                           </div>
                           <div className={styles.stat}>
                             <strong>{index === 1 ? "90" : "30"}</strong>
-                            <span>{ui("Days")}</span>
+                            <span>Days</span>
                           </div>
                         </div>
                       </div>
-                      <p>{ui(body)}</p>
+                      <p>{body}</p>
                       <p className={styles.notice}>
                         <LockKeyhole size={16} aria-hidden="true" />
-                        {ui("Live purchases closed")}
+                        Live purchases closed
                       </p>
                     </article>
                   );
@@ -134,21 +124,21 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
               <div className={styles.heading}>
                 <ClipboardCheck size={24} aria-hidden="true" />
                 <h2 id="review-includes-title">
-                  {ui(LAUNCH_PAGES.pricing.sections[2].title)}
+                  {LAUNCH_PAGES.pricing.sections[2].title}
                 </h2>
               </div>
               <div className={styles.card} data-platinum-surface="card">
                 <div className={styles.statGrid}>
                   <div className={styles.stat}>
                     <strong>2</strong>
-                    <span>{ui("Skills to focus on")}</span>
+                    <span>Skills to focus on</span>
                   </div>
                   <div className={styles.stat}>
-                    <strong>{ui("7 days")}</strong>
-                    <span>{ui("Practice plan")}</span>
+                    <strong>7 days</strong>
+                    <span>Practice plan</span>
                   </div>
                 </div>
-                <p>{ui(LAUNCH_PAGES.pricing.sections[2].body)}</p>
+                <p>{LAUNCH_PAGES.pricing.sections[2].body}</p>
               </div>
             </section>
           </section>
@@ -157,12 +147,12 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
             <nav
               className={styles.policyNav}
               data-platinum-surface="card"
-              aria-label={ui("On this page")}
+              aria-label="On this page"
             >
-              <strong>{ui("On this page")}</strong>
+              <strong>On this page</strong>
               {page.sections.map(({ title }, index) => (
                 <a key={title} href={`#policy-${index + 1}`}>
-                  {ui(title)}
+                  {title}
                 </a>
               ))}
             </nav>
@@ -181,8 +171,8 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
                       <Icon size={20} aria-hidden="true" />
                     </span>
                     <div>
-                      <h2 id={`policy-title-${index + 1}`}>{ui(title)}</h2>
-                      <p>{ui(body)}</p>
+                      <h2 id={`policy-title-${index + 1}`}>{title}</h2>
+                      <p>{body}</p>
                     </div>
                   </section>
                 );
@@ -190,12 +180,12 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
             </div>
           </div>
         )}
-        <nav className="public-related" aria-label={ui("Support")}>
+        <nav className="public-related" aria-label="Support">
           <a
             className="public-button public-button--outline"
             href="/help#contact-support"
           >
-            {ui("Help and support")}
+            Help and support
           </a>
         </nav>
       </main>

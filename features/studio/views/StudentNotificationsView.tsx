@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState } from "react";
 import {
   Bell,
@@ -46,7 +45,6 @@ export function StudentNotificationsView({
   onNavigate,
   openClassroom,
 }: Props) {
-  const { t: ui } = useInterfaceLanguage();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
@@ -193,7 +191,7 @@ export function StudentNotificationsView({
               id: "assignment-" + assignment.id,
               type: "assignment",
               title: `Assignment: ${assignment.title}`,
-              description: `${room.name} · ${assignment.dueAt ? `Due ${new Date(assignment.dueAt).toLocaleDateString()}` : "No deadline set"}`,
+              description: `${room.name} · ${assignment.dueAt ? `Due ${new Date(assignment.dueAt).toLocaleDateString("en-US")}` : "No deadline set"}`,
               date: assignment.dueAt || assignment.createdAt,
               actionLabel: "Start assignment",
               onAction: () => openClassroom(room.id, assignment.id),
@@ -295,11 +293,11 @@ export function StudentNotificationsView({
       <header className="role-operation-header">
         <div>
           <span className="role-operation-eyebrow">
-            {ui("PERSONAL / ACTIVITY ALERTS")}
+            PERSONAL / ACTIVITY ALERTS
           </span>
-          <h2>{ui("Notifications Center")}</h2>
+          <h2>Notifications Center</h2>
           <p>
-            {ui("Updates from your SAT activity, study plan, classroom assignments, and instructor announcements.")}
+            Updates from your SAT activity, study plan, classroom assignments, and instructor announcements.
           </p>
         </div>
 
@@ -312,7 +310,7 @@ export function StudentNotificationsView({
               disabled={savingReadState}
             >
               <CheckCircle2 size={15} />
-              {savingReadState ? ui("Saving...") : ui("Mark all read")}
+              {savingReadState ? "Saving..." : "Mark all read"}
             </button>
           )}
         </div>
@@ -324,26 +322,26 @@ export function StudentNotificationsView({
           className={`btn small ${filter === "all" ? "primary" : "secondary"}`}
           onClick={() => setFilter("all")}
         >
-          {ui("All alerts (")}{items.length})
+          All alerts ({items.length})
         </button>
         <button
           type="button"
           className={`btn small ${filter === "unread" ? "primary" : "secondary"}`}
           onClick={() => setFilter("unread")}
         >
-          {ui("Unread (")}{items.filter((item) => !readIds.has(item.id)).length})
+          Unread ({items.filter((item) => !readIds.has(item.id)).length})
         </button>
       </div>
 
       {stateError && (
         <p className="card role-operation-status" role="alert">
-          {stateError} {ui("Your current alerts are still available, but read status may not be synchronized.")}
+          {stateError} Your current alerts are still available, but read status may not be synchronized.
         </p>
       )}
 
       {loading && (
         <p className="card role-operation-status" role="status">
-          {ui("Checking your latest activity...")}
+          Checking your latest activity...
         </p>
       )}
 
@@ -356,11 +354,11 @@ export function StudentNotificationsView({
             size={34}
             style={{ color: "var(--muted)", margin: "0 auto 12px" }}
           />
-          <h3>{filter === "unread" ? ui("You're all caught up!") : ui("All caught up!")}</h3>
+          <h3>{filter === "unread" ? "You're all caught up!" : "All caught up!"}</h3>
           <p>
             {filter === "unread"
-              ? ui("You have no unread notifications.")
-              : ui("There are no current study or classroom alerts.")}
+              ? "You have no unread notifications."
+              : "There are no current study or classroom alerts."}
           </p>
         </div>
       )}
@@ -426,7 +424,7 @@ export function StudentNotificationsView({
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <span style={{ fontSize: "0.8rem", color: "var(--v2-muted)" }}>
                     {Number.isFinite(Date.parse(item.date))
-                      ? new Date(item.date).toLocaleDateString()
+                      ? new Date(item.date).toLocaleDateString("en-US")
                       : item.date}
                   </span>
                   <button

@@ -2,7 +2,6 @@
 import { downloadReminder } from "./CalendarReminder";
 import { request } from "@/lib/client/api";
 import { useState } from "react";
-import { useLanguage } from "@/features/studio/Language";
 import { useScopedResource } from "@/features/connections/useScopedResource";
 import type { Office } from "@/lib/domain/family-meetings";
 
@@ -13,8 +12,6 @@ export function FamilyMeetings({
   accountId: string;
   learner?: string;
 }) {
-  const { ar, language } = useLanguage();
-  const t = (en: string, arabic: string) => (ar ? arabic : en);
   async function remind(roomId: string, slot: Office["slots"][number]) {
     tell("");
     try {
@@ -31,20 +28,12 @@ export function FamilyMeetings({
           (s) => s.id === slot.id && s.revision === slot.revision && s.booked,
         );
       if (!current) throw new Error();
-      downloadReminder(current.start, current.end, false, ar);
+      downloadReminder(current.start, current.end, false);
       tell(
-        t(
-          "Import the file in your calendar. Remove it there if the meeting changes.",
-          "استورد الملف في تقويمك واحذفه منه إذا تغيّر الموعد.",
-        ),
+        "Import the file in your calendar. Remove it there if the meeting changes.",
       );
     } catch {
-      tell(
-        t(
-          "Refresh and check the booking before downloading.",
-          "حدّث الصفحة وتحقّق من الحجز قبل التنزيل.",
-        ),
-      );
+      tell("Refresh and check the booking before downloading.");
     }
   }
   const { value, error, update, busy } = useScopedResource<{
@@ -57,55 +46,37 @@ export function FamilyMeetings({
   const [notice, tell] = useState("");
   async function save(input: object) {
     tell("");
-    if (await update(input))
-      tell(t("Meeting calendar updated.", "تم تحديث مواعيد اللقاءات."));
+    if (await update(input)) tell("Meeting calendar updated.");
   }
   return (
     <section
       className="card family-insight"
-      {...language}
       style={{ overflowWrap: "anywhere" }}
     >
-      <h3>{t("Family meetings", "لقاءات أولياء الأمور")}</h3>
+      <h3>Family meetings</h3>
       <p>
         {learner
-          ? t(
-              "Choose a private time with the instructor. Booking shares your name and the learner’s name with that instructor.",
-              "اختر موعدًا خاصًا مع المعلّم. سيظهر له اسمك واسم الطالب عند الحجز.",
-            )
-          : t(
-              "Offer one appointment per time slot. Only authorized guardians in that class can book.",
-              "أتح موعدًا واحدًا لكل فترة. لا يستطيع الحجز إلا أولياء الأمور المخوّلون في الصف.",
-            )}
+          ? "Choose a private time with the instructor. Booking shares your name and the learner’s name with that instructor."
+          : "Offer one appointment per time slot. Only authorized guardians in that class can book."}
       </p>
       <p className="muted">
-        {t(
-          "Times use your device’s time zone. Calendar reminders contain the time only.",
-          "تظهر الأوقات حسب توقيت جهازك. تتضمن تذكيرات التقويم الموعد فقط.",
-        )}
+        Times use your device’s time zone. Calendar reminders contain the time
+        only.
       </p>
       <button
         className="btn secondary small"
         disabled={busy}
         onClick={() => void update()}
       >
-        {t("Reload meetings", "تحديث اللقاءات")}
+        Reload meetings
       </button>
       {error ? (
-        <p role="alert">
-          {ar
-            ? "تعذّر تحديث الموعد. تحقق من الأذونات والوقت ثم أعد التحميل."
-            : error}
-        </p>
+        <p role="alert">{error}</p>
       ) : !value ? (
-        <p role="status">
-          {t("Waiting for a connection…", "بانتظار الاتصال…")}
-        </p>
+        <p role="status">Waiting for a connection…</p>
       ) : null}
       {notice && value && <p role="status">{notice}</p>}
-      {value && !value.offices.length && (
-        <p>{t("No eligible classrooms yet.", "لا توجد صفوف مؤهلة حاليًا.")}</p>
-      )}
+      {value && !value.offices.length && <p>No eligible classrooms yet.</p>}
       {value?.offices.map((room) => (
         <details key={room.id} style={{ paddingBlock: 10 }}>
           <summary style={{ cursor: "pointer" }}>
@@ -125,12 +96,7 @@ export function FamilyMeetings({
                 const data = new FormData(e.currentTarget);
                 const start = Date.parse(String(data.get("start")));
                 if (
-                  window.confirm(
-                    t(
-                      "Offer this time to guardians in this class?",
-                      "هل تريد إتاحة هذا الموعد لأولياء الأمور في هذا الصف؟",
-                    ),
-                  )
+                  window.confirm("Offer this time to guardians in this class?")
                 )
                   void save({
                     action: "offer",
@@ -142,11 +108,11 @@ export function FamilyMeetings({
               }}
             >
               <label className="field">
-                {t("Meeting start", "بداية اللقاء")}
+                Meeting start
                 <input type="datetime-local" required name="start" />
               </label>
               <label className="field">
-                {t("Meeting length in minutes", "مدة اللقاء بالدقائق")}
+                Meeting length in minutes
                 <select name="minutes">
                   {[15, 30, 45, 60].map((n) => (
                     <option key={n}>{n}</option>
@@ -154,33 +120,28 @@ export function FamilyMeetings({
                 </select>
               </label>
               <label className="field">
-                {t(
-                  "Meeting place shared with eligible guardians (optional)",
-                  "مكان اللقاء الظاهر لأولياء الأمور المخوّلين (اختياري)",
-                )}
+                Meeting place shared with eligible guardians (optional)
                 <input name="location" maxLength={100} />
               </label>
               <button className="btn secondary small" disabled={busy}>
-                {t("Offer meeting", "إتاحة موعد")}
+                Offer meeting
               </button>
             </form>
           )}
-          {!room.slots.length && (
-            <p>{t("No upcoming times.", "لا توجد مواعيد قادمة.")}</p>
-          )}
+          {!room.slots.length && <p>No upcoming times.</p>}
           {room.slots.map((s) => {
             const label = learner
               ? s.booked
-                ? t("Cancel booking", "إلغاء الحجز")
-                : t("Book meeting", "حجز اللقاء")
-              : t("Withdraw time", "سحب الموعد");
+                ? "Cancel booking"
+                : "Book meeting"
+              : "Withdraw time";
             return (
               <div key={s.id} style={{ paddingBlock: 8 }}>
                 <time dateTime={new Date(s.start).toISOString()}>
-                  {new Date(s.start).toLocaleString(ar ? "ar" : "en")}
+                  {new Date(s.start).toLocaleString("en")}
                 </time>{" "}
-                · {(s.end - s.start) / 60000} {t("min", "دقيقة")} ·{" "}
-                {s.booked ? t("Booked", "محجوز") : t("Open", "متاح")}{" "}
+                · {(s.end - s.start) / 60000} min ·{" "}
+                {s.booked ? "Booked" : "Open"}{" "}
                 {s.location && <bdi>{s.location} · </bdi>}
                 <bdi>{s.participant}</bdi>
                 {s.booked && (
@@ -190,7 +151,7 @@ export function FamilyMeetings({
                     disabled={busy}
                     onClick={() => void remind(room.id, s)}
                   >
-                    {t("Download meeting reminder", "تنزيل تذكير اللقاء")}
+                    Download meeting reminder
                   </button>
                 )}{" "}
                 <button

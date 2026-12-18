@@ -1,6 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
-import {useLanguage,MenuLanguage} from "@/features/studio/Language";
 import {
   ChevronDown,
   ChevronRight,
@@ -26,7 +24,6 @@ export function WorkspaceSidebar({
   data: NonNullable<Controller["data"]>;
   onCollapse: () => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const {
     mode,
     storageProvider,
@@ -39,7 +36,7 @@ export function WorkspaceSidebar({
     accountName,
     logout,
   } = controller;
-  const {language,t}=useLanguage();
+
   const name = accountName || data.name;
   const HelpIcon = HELP_NAVIGATION.icon;
   const navigationGroups = useMemo(() => navigationForRole(accountRole, activeTrack), [accountRole, activeTrack]);
@@ -96,7 +93,7 @@ export function WorkspaceSidebar({
       className={`sidebar ${mobileOpen ? "open" : ""}`}
       role={mobileOpen ? "dialog" : undefined}
       aria-modal={mobileOpen || undefined}
-      aria-label={mobileOpen ? ui("Workspace navigation") : ui("Workspace sidebar")}
+      aria-label={mobileOpen ? "Workspace navigation" : "Workspace sidebar"}
       onKeyDown={(event) => {
         if (!mobileOpen) return;
         if (event.key === "Escape") {
@@ -123,8 +120,8 @@ export function WorkspaceSidebar({
             className="sidebar-desktop-close"
             type="button"
             onClick={onCollapse}
-            title={ui("Hide sidebar")}
-            aria-label={ui("Hide sidebar")}
+            title="Hide sidebar"
+            aria-label="Hide sidebar"
           >
             <PanelLeftClose size={18} />
           </button>
@@ -134,7 +131,7 @@ export function WorkspaceSidebar({
           ref={closeButton}
           type="button"
           onClick={closeDrawer}
-          aria-label={t("Close menu")}
+          aria-label="Close menu"
         >
           ×
         </button>
@@ -143,7 +140,7 @@ export function WorkspaceSidebar({
         type="button"
         className="hybrid-workspace-card"
         onClick={() => openDestination("settings")}
-        title={ui("Open profile settings")}
+        title="Open profile settings"
       >
         <span className="hybrid-workspace-card__avatar" aria-hidden="true">
           {data.studentProfile?.photo ? (
@@ -151,11 +148,11 @@ export function WorkspaceSidebar({
           ) : name.slice(0, 2).toUpperCase()}
         </span>
         <span className="hybrid-workspace-card__details">
-          <span className="studio-sr">{ui("Open settings for")} </span>
+          <span className="studio-sr">Open settings for </span>
           <strong>{name}</strong>{" "}
-          <small>{accountRole === "student" ? ui("SAT Student") : roleName}</small>{" "}
+          <small>{accountRole === "student" ? "SAT Student" : roleName}</small>{" "}
           {accountRole === "student" && (
-            <span className="student-sidebar-target"><Target size={13} aria-hidden="true" /> {ui("Target:")} {data.target}</span>
+            <span className="student-sidebar-target"><Target size={13} aria-hidden="true" /> Target: {data.target}</span>
           )}
         </span>
         <ChevronRight size={16} aria-hidden="true" />
@@ -165,12 +162,12 @@ export function WorkspaceSidebar({
           <button type="button" className="student-sidebar-exam-shortcut"
             onClick={() => openDestination("exams")}>
             <FileCheck2 size={17} aria-hidden="true" />
-            <span>{ui("Resume your SAT exam")}</span>
+            <span>Resume your SAT exam</span>
             <ChevronRight size={16} aria-hidden="true" />
           </button>
         </div>
       )}
-      <nav {...language} className="nav" aria-label={t("Main navigation")}>
+      <nav className="nav" aria-label="Main navigation">
         {navigationGroups.map((group) => {
           const closed = closedGroups.includes(group.label);
           const regionId =
@@ -185,7 +182,7 @@ export function WorkspaceSidebar({
                 aria-controls={regionId}
                 onClick={() => toggleGroup(group.label)}
               >
-                <span>{t(group.label)}</span>
+                <span>{group.label}</span>
                 <ChevronDown
                   size={14}
                   aria-hidden="true"
@@ -204,13 +201,13 @@ export function WorkspaceSidebar({
                     <span className="icon">
                       <Icon size={17} aria-hidden="true" />
                     </span>
-                    <span>{t(label)}</span>
+                    <span>{label}</span>
                     {accountRole === "student" &&
                     id === "exams" &&
                     data.activeExam ? (
                       <span
                         className="sidebar-resume-dot"
-                        title={ui("Exam in progress")}
+                        title="Exam in progress"
                         aria-hidden="true"
                       />
                     ) : null}
@@ -221,7 +218,7 @@ export function WorkspaceSidebar({
           );
         })}
       </nav>
-      <div className="sidebar-bottom" {...language}>
+      <div className="sidebar-bottom">
         <button
           type="button"
           className={`nav-btn workspace-help-link ${page === "help" ? "active" : ""}`}
@@ -229,17 +226,16 @@ export function WorkspaceSidebar({
           onClick={() => openDestination("help")}
         >
           <span className="icon"><HelpIcon size={17} aria-hidden="true" /></span>
-          <span>{t(HELP_NAVIGATION.label)}</span>
+          <span>{HELP_NAVIGATION.label}</span>
         </button>
         <div className="hybrid-sidebar-account">
-          <MenuLanguage/>
           <span>
             {mode === "cloud"
-              ? storageProvider === "local-file-dev" ? ui("Local account") : ui("Cloud account")
-              : ui("Workspace unavailable")}
+              ? storageProvider === "local-file-dev" ? "Local account" : "Cloud account"
+              : "Workspace unavailable"}
           </span>
-          <button type="button" onClick={logout} aria-label={t("Sign out")}>
-            <LogOut size={15} /> {t("Sign out")}
+          <button type="button" onClick={logout} aria-label="Sign out">
+            <LogOut size={15} /> Sign out
           </button>
         </div>
       </div>

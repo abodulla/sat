@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useState } from "react";
 import {
   parseReportedSatBaseline,
@@ -14,7 +13,6 @@ export function ScoreImport({
   onUse: (score: ReportedSatBaseline) => void;
   disabled?: boolean;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const [preview, setPreview] = useState<ReportedSatBaseline | null>(null);
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
@@ -54,15 +52,15 @@ export function ScoreImport({
         }
       }}
     >
-      <summary>{ui("Import one result from JSON")}</summary>
+      <summary>Import one result from JSON</summary>
       <p>
-        {ui("Processed in this tab. Only confirmed fields go into your form. Use this format, up to 2 KB.")}
+        Processed in this tab. Only confirmed fields go into your form. Use this format, up to 2 KB.
       </p>
       <code>
         {'{"date":"2025-06-07","source":"Official SAT","rw":650,"math":700}'}
       </code>
       <label className="field">
-        {ui("Score report JSON")}
+        Score report JSON
         <input
           type="file"
           accept=".json,application/json"
@@ -74,13 +72,13 @@ export function ScoreImport({
           }}
         />
       </label>
-      {reading && <p role="status">{ui("Reading result…")}</p>}
+      {reading && <p role="status">Reading result…</p>}
       {error && <p role="alert">{error}</p>}
       {preview && (
         <div>
           <p role="status">
-            {preview.source} · {preview.date} {ui("· Reading & Writing")}{" "}
-            {preview.rw} {ui("· Math")} {preview.math}
+            {preview.source} · {preview.date} · Reading & Writing{" "}
+            {preview.rw} · Math {preview.math}
           </p>
           <button
             type="button"
@@ -91,14 +89,14 @@ export function ScoreImport({
               setPreview(null);
             }}
           >
-            {ui("Use these scores")}
+            Use these scores
           </button>
           <button
             type="button"
             className="btn ghost"
             onClick={() => setPreview(null)}
           >
-            {ui("Discard")}
+            Discard
           </button>
         </div>
       )}

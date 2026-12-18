@@ -4,6 +4,17 @@ SAT Studio is a Next.js 15 / React 19 / TypeScript education application focused
 
 > **Development status:** This README documents the existing application and the approved V2 target. A requirement described below is not automatically evidence that it has already been implemented. Check implementation reports and test results before treating a feature as complete.
 
+## English interface and Desmos
+
+Public pages, onboarding and workspaces use English. Old menu and Geometry Lab language preferences are ignored. User-provided content and saved progress are preserved.
+
+Open **SAT Resources → Graphing Calculator**, expand **Calculator** on a Math practice or question bank item, or choose **Calculator** in a timed Math module. Reading and Writing has no calculator. The exam timer continues to run.
+
+- Without an API key, the two Desmos buttons open the [College Board testing calculators](https://www.desmos.com/testing) in a new tab. The local calculator stays available offline.
+- For an embedded calculator, provision a [Desmos API key](https://www.desmos.com/my-api) for your site and usage. Set `NEXT_PUBLIC_DESMOS_API_KEY` before `npm run build` and rebuild after any change. This browser-visible key must be suitable for client use. Never use a private credential or a demo key in a release.
+- The embedded tools use the [v1.13 API](https://www.desmos.com/api/v1.13/docs/index.html) in sandboxed frames. Expressions stay in each calculator while switching modes or closing and reopening the drawer within a module. A new module or reload clears them. Loading failures offer a retry, an external link and the offline calculator. No question or answer data is passed into either calculator.
+- Run `SAT_DESMOS_TESTS=1 npm run test:integration` after each build. For the embed path, build with a disposable test value. The browser test intercepts the provider script, exercises switching and recovery, and makes no live provider request. Verify the actual licensed API separately before release.
+
 ## Product direction
 
 SAT Studio brings SAT practice, original timed examinations, learning resources, study planning, classroom collaboration and progress tracking into one platform.

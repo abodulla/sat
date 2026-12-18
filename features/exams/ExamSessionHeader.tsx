@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { BrandMark } from "@/components/atoms/HybridBrand";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BookOpen, Calculator, ChevronDown, Clock3, Eye, EyeOff, LogOut } from "lucide-react";
@@ -29,7 +28,6 @@ export function ExamSessionHeader({
   section,title,moduleIndex,standalone=false,breakActive=false,remaining,breakRemaining,showClock,clockLocked=false,
   onToggleClock,onMathTool,onExit,onDiscard,saveIndicator,
 }:Props){
-  const { t: ui } = useInterfaceLanguage();
   const [menu,setMenu]=useState<"instructions"|"exit"|null>(null);
   const instructionsRef=useRef<HTMLDivElement>(null);
   const exitRef=useRef<HTMLDivElement>(null);
@@ -63,48 +61,48 @@ export function ExamSessionHeader({
   return <header className={`exam-focused-toolbar exam-active-header${breakActive?" exam-break-header":""}`}>
     <div className="exam-session-identity">
       <BrandMark size={36} />
-      <div><strong>{titleText}</strong><span>{section?"Module "+moduleWithinSection+(standalone?" · Standalone practice":" of 2"):breakActive?ui("SAT Studio · Full exam"):ui("Preparing your exam")}</span></div>
+      <div><strong>{titleText}</strong><span>{section?"Module "+moduleWithinSection+(standalone?" · Standalone practice":" of 2"):breakActive?"SAT Studio · Full exam":"Preparing your exam"}</span></div>
     </div>
     {!breakActive&&<div className="exam-session-clock">
-      <strong role="timer" aria-label={section?ui("Time remaining"):ui("Break remaining")} className={seconds<60?"exam-time danger":"exam-time"}>
+      <strong role="timer" aria-label={section?"Time remaining":"Break remaining"} className={seconds<60?"exam-time danger":"exam-time"}>
         <Clock3 size={17} aria-hidden="true"/>{showClock?clock(seconds):"••:••"}
       </strong>
       <button type="button" className="exam-session-clock-toggle" onClick={onToggleClock} disabled={clockLocked} aria-pressed={!showClock}>
         {showClock?<EyeOff size={14} aria-hidden="true"/>:<Eye size={14} aria-hidden="true"/>}
-        {clockLocked?ui("Final 5 minutes"):showClock?ui("Hide clock"):ui("Show clock")}
+        {clockLocked?"Final 5 minutes":showClock?"Hide clock":"Show clock"}
       </button>
     </div>}
     <div className="exam-session-header-actions">
       {saveIndicator}
       {section==="math"&&<>
-        <button type="button" className="exam-header-tool" onClick={()=>onMathTool("calculator")}><Calculator size={16} aria-hidden="true"/> {ui("Calculator")}</button>
-        <button type="button" className="exam-header-tool" onClick={()=>onMathTool("reference")}><BookOpen size={16} aria-hidden="true"/> {ui("Reference")}</button>
+        <button type="button" className="exam-header-tool" onClick={()=>onMathTool("calculator")}><Calculator size={16} aria-hidden="true"/> Calculator</button>
+        <button type="button" className="exam-header-tool" onClick={()=>onMathTool("reference")}><BookOpen size={16} aria-hidden="true"/> Reference</button>
       </>}
       {!breakActive&&<div className="exam-header-dropdown" ref={instructionsRef}>
         <button type="button" ref={instructionsButton} className="exam-header-tool" aria-expanded={menu==="instructions"}
           aria-controls={menu==="instructions"?"exam-instructions-dropdown":undefined} onClick={()=>setMenu(value=>value==="instructions"?null:"instructions")}>
-          <BookOpen size={16} aria-hidden="true"/> {ui("Instructions")} <ChevronDown size={14} aria-hidden="true"/>
+          <BookOpen size={16} aria-hidden="true"/> Instructions <ChevronDown size={14} aria-hidden="true"/>
         </button>
-        {menu==="instructions"&&<section className="exam-header-popover exam-instructions-dropdown" id="exam-instructions-dropdown" tabIndex={0} aria-label={ui("Exam instructions")}>
-          <h2>{ui("Exam instructions")}</h2>
+        {menu==="instructions"&&<section className="exam-header-popover exam-instructions-dropdown" id="exam-instructions-dropdown" tabIndex={0} aria-label="Exam instructions">
+          <h2>Exam instructions</h2>
           <ul>
-            <li>{ui("Work within the current timed module. Submitted modules cannot be reopened.")}</li>
-            <li>{ui("Use the question map to revisit questions and review flags before submitting.")}</li>
-            <li>{ui("Answers save automatically. Retry failed saves before time expires or leaving.")}</li>
-            <li>{ui("When time expires, the module submits automatically using confirmed answers.")}</li>
-            <li>{ui("Results are independent practice accuracy, not official SAT scores.")}</li>
+            <li>Work within the current timed module. Submitted modules cannot be reopened.</li>
+            <li>Use the question map to revisit questions and review flags before submitting.</li>
+            <li>Answers save automatically. Retry failed saves before time expires or leaving.</li>
+            <li>When time expires, the module submits automatically using confirmed answers.</li>
+            <li>Results are independent practice accuracy, not official SAT scores.</li>
           </ul>
         </section>}
       </div>}
       {onExit&&<div className="exam-header-dropdown" ref={exitRef}>
         <button type="button" ref={exitButton} className="exam-header-tool exam-header-exit" aria-expanded={menu==="exit"}
           aria-controls={menu==="exit"?"exam-exit-dropdown":undefined} onClick={()=>setMenu(value=>value==="exit"?null:"exit")}>
-          <LogOut size={16} aria-hidden="true"/> {ui("Exit exam view")} <ChevronDown size={14} aria-hidden="true"/>
+          <LogOut size={16} aria-hidden="true"/> Exit exam view <ChevronDown size={14} aria-hidden="true"/>
         </button>
-        {menu==="exit"&&<div id="exam-exit-dropdown" className="exam-header-popover exam-exit-dropdown" role="group" aria-label={ui("Exit options")}>
-          <button type="button" onClick={()=>{setMenu(null);onExit();}}>{ui("Return to workspace")}</button>
-          {onDiscard&&<button type="button" className="exam-exit-discard" onClick={()=>{setMenu(null);onDiscard();}}>{ui("Discard attempt")}</button>}
-          <p>{breakActive?ui("Your break continues if you return to the workspace."):ui("The timer continues if you keep your attempt.")} {ui("Switch designs from the workspace.")}</p>
+        {menu==="exit"&&<div id="exam-exit-dropdown" className="exam-header-popover exam-exit-dropdown" role="group" aria-label="Exit options">
+          <button type="button" onClick={()=>{setMenu(null);onExit();}}>Return to workspace</button>
+          {onDiscard&&<button type="button" className="exam-exit-discard" onClick={()=>{setMenu(null);onDiscard();}}>Discard attempt</button>}
+          <p>{breakActive?"Your break continues if you return to the workspace.":"The timer continues if you keep your attempt."} Switch designs from the workspace.</p>
         </div>}
       </div>}
     </div>

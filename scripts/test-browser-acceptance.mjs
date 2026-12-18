@@ -2041,17 +2041,22 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("button",{name:"Calculator",exact:true}).waitFor();
 
     // Exercise the in-exam calculator, graph and reference sheet.
-    await student.getByRole("button",{name:"Calculator",exact:true}).click();
+    const { checkCalculators } = await import("./test-desmos-browser.mjs");
     const mathTools=student.getByRole("dialog",{name:"SAT Studio Math tools"});
-    await mathTools.waitFor();
+    const openCalculator = () => student.getByRole("button",{name:"Calculator",exact:true}).click();
+    await checkCalculators(student, mathTools, openCalculator);
     await mathTools.getByLabel("Calculate an expression").fill("2+2");
     assert.match(await mathTools.locator(".exam-calculation-result").innerText(),/4/);
-    await mathTools.getByRole("button",{name:"Graphing lab",exact:true}).click();
+    await mathTools.getByRole("button",{name:"Calculator",exact:true}).click();
     await mathTools.getByLabel("Graph y = f(x)").fill("x^2");
     await mathTools.getByRole("img",{name:"Graph of y = x^2"}).waitFor();
     await mathTools.getByRole("button",{name:"Reference",exact:true}).click();
     await mathTools.getByRole("heading",{name:"Common Math formulas",exact:true}).waitFor();
     await mathTools.getByRole("button",{name:"Close Math tools"}).click();
+    await openCalculator();
+    assert.equal(await mathTools.getByLabel("Calculate an expression").inputValue(), "2+2");
+    await student.keyboard.press("Escape");
+    await mathTools.waitFor({state:"hidden"});
 
     await submitCompactModule();
     await student.getByRole("button",{name:"Finish exam",exact:true}).waitFor();

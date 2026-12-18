@@ -158,9 +158,7 @@ export async function POST(req: NextRequest) {
           {
             role: "system",
             content:
-              "SAT Studio draft for human review. Use plain text, no links, no contact information and no claims of taking actions. Use only the given facts. Respond in " +
-              (raw.arabic === true ? "Arabic" : "English") +
-              ". " +
+              "SAT Studio draft for human review. Use plain text, no links, no contact information and no claims of taking actions. Use only the given facts. Respond in English. " +
               draftTasks[kind],
           },
           { role: "user", content: JSON.stringify(before.facts) },

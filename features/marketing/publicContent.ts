@@ -279,7 +279,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Practice with a graphing calculator",
-            body: "Open Graphing Calculator in SAT Resources. Plot a function and check where its graph crosses the x-axis.",
+            body: "Open Graphing Calculator in SAT Resources. Use Desmos or the offline calculator to find where a graph crosses the x-axis.",
           },
         ],
       },

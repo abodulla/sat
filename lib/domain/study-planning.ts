@@ -290,7 +290,7 @@ export function proposeStudyPlan(
       estimatedMinutes: duration,
       roomId: item.roomId,
       assignmentId: item.id,
-      reason: `Due ${new Date(item.startsAt!).toLocaleString()} · ${item.roomName}${item.durationMinutes === null ? "; 30-minute planning estimate" : ""}.`,
+      reason: `Due ${new Date(item.startsAt!).toLocaleString("en-US")} · ${item.roomName}${item.durationMinutes === null ? "; 30-minute planning estimate" : ""}.`,
     });
     day.proposed += duration;
   }

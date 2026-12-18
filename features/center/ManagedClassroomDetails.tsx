@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useState, type FormEvent } from "react";
 import type { ManagedClassroomView } from "@/lib/domain/center-management";
 
@@ -31,7 +30,6 @@ export function ManagedClassroomDetails({
   ) => Promise<boolean>;
   onRefresh: () => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const [section, setSection] = useState<
     "enrollment" | "schedule" | "attendance"
   >(scopes?.[0]??"enrollment");
@@ -127,18 +125,18 @@ export function ManagedClassroomDetails({
   return (
     <section
       className="card family-insight"
-      aria-label={ui("Managed classroom records")}
+      aria-label="Managed classroom records"
     >
       <div className="role-operation-section-head">
         <div style={{ display: "grid", gap: 6 }}>
           <span className="role-operation-eyebrow">
-            {ui("INSTITUTIONAL CLASSROOM")}
+            INSTITUTIONAL CLASSROOM
           </span>
           <h3>{room.name}</h3>
-          <p>{ui("Responsible instructor:")} {room.teacherName}</p>
-          {!scopes && <p>{ui("Enrollment code:")} <strong>{room.code}</strong></p>}
+          <p>Responsible instructor: {room.teacherName}</p>
+          {!scopes && <p>Enrollment code: <strong>{room.code}</strong></p>}
           <p className="muted">
-            {ui("Students review center enrollment and attendance access before requesting to join. Their answers, grades and private instructor conversations remain private.")}
+            Students review center enrollment and attendance access before requesting to join. Their answers, grades and private instructor conversations remain private.
           </p>
         </div>
         <button
@@ -147,12 +145,12 @@ export function ManagedClassroomDetails({
           disabled={busy}
           onClick={onRefresh}
         >
-          {ui("Refresh classroom records")}
+          Refresh classroom records
         </button>
       </div>
       {stale && (
         <p className="dash-warning" role="alert">
-          {ui("Classroom records may have changed. Refresh and review them before saving another change.")}
+          Classroom records may have changed. Refresh and review them before saving another change.
         </p>
       )}
       {error && (
@@ -160,7 +158,7 @@ export function ManagedClassroomDetails({
           {error}
         </p>
       )}
-      <div className="consent-link-actions" aria-label={ui("Management sections")}>
+      <div className="consent-link-actions" aria-label="Management sections">
         {(["enrollment", "schedule", "attendance"] as const).filter(value=>!scopes||scopes.includes(value)).map((value) => (
           <button
             key={value}
@@ -173,10 +171,10 @@ export function ManagedClassroomDetails({
             }}
           >
             {value === "enrollment"
-              ? ui("Enrollment")
+              ? "Enrollment"
               : value === "schedule"
-                ? ui("Schedule")
-                : ui("Attendance")}
+                ? "Schedule"
+                : "Attendance"}
           </button>
         ))}
       </div>
@@ -187,23 +185,23 @@ export function ManagedClassroomDetails({
             if(!disabled&&window.confirm("Update the enrollment limit for this classroom?"))
               void onSave({action:"capacity",capacity:Number(new FormData(e.currentTarget).get("capacity"))});
           }}>
-            <label className="field">{ui("Classroom seats")}
+            <label className="field">Classroom seats
               <input type="number" name="capacity" required min={1} max={200} defaultValue={room.capacity} disabled={disabled}/>
             </label>
-            <button type="submit" className="btn secondary small" disabled={disabled}>{ui("Set seat limit")}</button>
+            <button type="submit" className="btn secondary small" disabled={disabled}>Set seat limit</button>
           </form>}
-          <h4>{ui("Enrollment requests")}</h4>
-          {room.full&&<p role="status">{ui("Waiting list · All seats are taken. Pending requests stay here until reviewed. A place never grants automatic access.")}</p>}
+          <h4>Enrollment requests</h4>
+          {room.full&&<p role="status">Waiting list · All seats are taken. Pending requests stay here until reviewed. A place never grants automatic access.</p>}
           {!room.pendingMembers.length && (
-            <p className="muted">{ui("No pending enrollment requests.")}</p>
+            <p className="muted">No pending enrollment requests.</p>
           )}
           <div className="role-operation-cards">
             {room.pendingMembers.map((member) => (
               <article className="card consent-link-card" key={member.id}>
                 <strong>{member.name}</strong>
                 <small>
-                  {ui("Center access acknowledged")}{" "}
-                  {new Date(member.acknowledgedAt).toLocaleDateString()}
+                  Center access acknowledged{" "}
+                  {new Date(member.acknowledgedAt).toLocaleDateString("en-US")}
                 </small>
                 <div className="consent-link-actions">
                   <button
@@ -212,7 +210,7 @@ export function ManagedClassroomDetails({
                     disabled={disabled||room.full}
                     onClick={() => void decideEnrollment(member.id, "approve")}
                   >
-                    {ui("Approve enrollment")}
+                    Approve enrollment
                   </button>
                   <button
                     type="button"
@@ -220,16 +218,16 @@ export function ManagedClassroomDetails({
                     disabled={disabled}
                     onClick={() => void decideEnrollment(member.id, "reject")}
                   >
-                    {ui("Reject enrollment")}
+                    Reject enrollment
                   </button>
                 </div>
               </article>
             ))}
           </div>
-          <h4>{ui("Approved students")}</h4>
+          <h4>Approved students</h4>
           {!room.members.length && (
             <p className="muted">
-              {ui("No approved students yet. Share this classroom's code with learners who choose to request enrollment.")}
+              No approved students yet. Share this classroom's code with learners who choose to request enrollment.
             </p>
           )}
           <div className="role-operation-cards">
@@ -237,8 +235,8 @@ export function ManagedClassroomDetails({
               <article className="card consent-link-card" key={member.id}>
                 <strong>{member.name}</strong>
                 <small>
-                  {ui("Requested enrollment")}{" "}
-                  {new Date(member.joinedAt).toLocaleDateString()}
+                  Requested enrollment{" "}
+                  {new Date(member.joinedAt).toLocaleDateString("en-US")}
                 </small>
               </article>
             ))}
@@ -247,15 +245,15 @@ export function ManagedClassroomDetails({
       )}
       {section === "schedule" && (
         <>
-          <h4>{eventId ? ui("Edit classroom event") : ui("Add classroom event")}</h4>
+          <h4>{eventId ? "Edit classroom event" : "Add classroom event"}</h4>
           {editedEventChanged && (
             <p className="dash-warning" role="alert">
-              {ui("Classroom records changed while you were editing. Choose Edit again to load the current event, or cancel this edit.")}
+              Classroom records changed while you were editing. Choose Edit again to load the current event, or cancel this edit.
             </p>
           )}
           <form className="role-operation-cards" onSubmit={saveEvent}>
             <label className="field">
-              <span>{ui("Event title")}</span>
+              <span>Event title</span>
               <input
                 required
                 minLength={3}
@@ -266,7 +264,7 @@ export function ManagedClassroomDetails({
               />
             </label>
             <label className="field">
-              <span>{ui("Event description")}</span>
+              <span>Event description</span>
               <textarea
                 maxLength={600}
                 value={description}
@@ -275,7 +273,7 @@ export function ManagedClassroomDetails({
               />
             </label>
             <label className="field">
-              <span>{ui("Event type")}</span>
+              <span>Event type</span>
               <select
                 value={kind}
                 disabled={disabled}
@@ -283,14 +281,14 @@ export function ManagedClassroomDetails({
                   setKind(event.target.value as EventView["kind"])
                 }
               >
-                <option value="lesson">{ui("Lesson")}</option>
-                <option value="exam">{ui("Exam")}</option>
-                <option value="deadline">{ui("Deadline")}</option>
-                <option value="other">{ui("Other")}</option>
+                <option value="lesson">Lesson</option>
+                <option value="exam">Exam</option>
+                <option value="deadline">Deadline</option>
+                <option value="other">Other</option>
               </select>
             </label>
             <label className="field">
-              <span>{ui("Start time (your local time)")}</span>
+              <span>Start time (your local time)</span>
               <input
                 required
                 type="datetime-local"
@@ -300,7 +298,7 @@ export function ManagedClassroomDetails({
               />
             </label>
             <label className="field">
-              <span>{ui("End time (optional)")}</span>
+              <span>End time (optional)</span>
               <input
                 type="datetime-local"
                 value={endsAt}
@@ -314,7 +312,7 @@ export function ManagedClassroomDetails({
                 className="btn primary"
                 disabled={disabled || editedEventChanged}
               >
-                {eventId ? ui("Save event changes") : ui("Add event")}
+                {eventId ? "Save event changes" : "Add event"}
               </button>
               {eventId && (
                 <button
@@ -323,14 +321,14 @@ export function ManagedClassroomDetails({
                   disabled={busy}
                   onClick={resetEvent}
                 >
-                  {ui("Cancel event edit")}
+                  Cancel event edit
                 </button>
               )}
             </div>
           </form>
-          <h4>{ui("Classroom schedule")}</h4>
+          <h4>Classroom schedule</h4>
           {!room.events.length && (
-            <p className="muted">{ui("No events scheduled for this classroom.")}</p>
+            <p className="muted">No events scheduled for this classroom.</p>
           )}
           <div className="role-operation-cards">
             {[...room.events]
@@ -339,9 +337,9 @@ export function ManagedClassroomDetails({
                 <article className="card consent-link-card" key={event.id}>
                   <strong>{event.title}</strong>
                   <p>
-                    {event.kind} · {new Date(event.startsAt).toLocaleString()}
+                    {event.kind} · {new Date(event.startsAt).toLocaleString("en-US")}
                     {event.endsAt
-                      ? " – " + new Date(event.endsAt).toLocaleString()
+                      ? " – " + new Date(event.endsAt).toLocaleString("en-US")
                       : ""}
                   </p>
                   {event.venue && <p>{event.venue}</p>}
@@ -353,7 +351,7 @@ export function ManagedClassroomDetails({
                       disabled={disabled}
                       onClick={() => editEvent(event)}
                     >
-                      {ui("Edit event")}
+                      Edit event
                     </button>
                     <button
                       type="button"
@@ -370,7 +368,7 @@ export function ManagedClassroomDetails({
                           });
                       }}
                     >
-                      {ui("Delete event")}
+                      Delete event
                     </button>
                   </div>
                 </article>
@@ -380,13 +378,13 @@ export function ManagedClassroomDetails({
       )}
       {section === "attendance" && (
         <>
-          <h4>{ui("Record attendance")}</h4>
+          <h4>Record attendance</h4>
           <p className="muted">
-            {ui("Record only observed attendance. An unmarked day has no attendance status. Private instructor notes are preserved.")}
+            Record only observed attendance. An unmarked day has no attendance status. Private instructor notes are preserved.
           </p>
           <form className="role-operation-cards" onSubmit={saveAttendance}>
             <label className="field">
-              <span>{ui("Student")}</span>
+              <span>Student</span>
               <select
                 required
                 disabled={disabled || !room.members.length}
@@ -394,7 +392,7 @@ export function ManagedClassroomDetails({
                 onChange={(event) => setStudentId(event.target.value)}
               >
                 {!room.members.length && (
-                  <option value="">{ui("Approve enrollment first")}</option>
+                  <option value="">Approve enrollment first</option>
                 )}
                 {room.members.map((member) => (
                   <option key={member.id} value={member.id}>
@@ -404,7 +402,7 @@ export function ManagedClassroomDetails({
               </select>
             </label>
             <label className="field">
-              <span>{ui("Attendance date")}</span>
+              <span>Attendance date</span>
               <input
                 required
                 type="date"
@@ -414,17 +412,17 @@ export function ManagedClassroomDetails({
               />
             </label>
             <label className="field">
-              <span>{ui("Attendance status")}</span>
+              <span>Attendance status</span>
               <select
                 value={status}
                 disabled={disabled}
                 onChange={(event) => setStatus(event.target.value)}
               >
-                <option value="present">{ui("Present")}</option>
-                <option value="late">{ui("Late")}</option>
-                <option value="absent">{ui("Absent")}</option>
-                <option value="excused">{ui("Excused")}</option>
-                <option value="clear">{ui("Clear mark")}</option>
+                <option value="present">Present</option>
+                <option value="late">Late</option>
+                <option value="absent">Absent</option>
+                <option value="excused">Excused</option>
+                <option value="clear">Clear mark</option>
               </select>
             </label>
             <button
@@ -432,10 +430,10 @@ export function ManagedClassroomDetails({
               className="btn primary"
               disabled={disabled || !room.members.length}
             >
-              {ui("Save attendance")}
+              Save attendance
             </button>
           </form>
-          <h4>{ui("Attendance for")} {date || "selected day"}</h4>
+          <h4>Attendance for {date || "selected day"}</h4>
           <div className="role-operation-cards">
             {room.members.map((member) => (
               <article className="card consent-link-card" key={member.id}>

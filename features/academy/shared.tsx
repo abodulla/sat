@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 export { SectionHeading as Head } from "@/components/molecules/SectionHeading";
 export const id = () => crypto.randomUUID();
 export const fmtDate = (d: string) =>
-  new Date(d).toLocaleDateString(undefined, {
+  new Date(d).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",

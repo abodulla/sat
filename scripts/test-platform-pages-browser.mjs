@@ -277,17 +277,13 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           await preview.getByRole("button",{name:"Revoke all for this guardian"}).click();
           await preview.getByText("No shared records.").waitFor();
           if(device==="desktop"){
-            const toggle=page.locator(".public-desktop-nav .menu-language");
-            await toggle.click();
-            await preview.getByRole("heading",{name:"جرّب المشاركة العائلية"}).waitFor();
-            assert.equal(await preview.getAttribute("dir"),"rtl");
+            assert.equal(await page.locator(".menu-language").count(),0);
             await preview.locator("select").selectOption("1");
-            assert.equal(await preview.getByLabel("تقويم الدراسة").isChecked(),true);
-            assert.equal(await preview.getByLabel("الدرجات ونسبة الإجابات الصحيحة").isChecked(),false);
-            await preview.getByRole("button",{name:"إلغاء كل أذونات ولي الأمر هذا"}).click();
-            await preview.getByText("لا توجد سجلات مشتركة.").waitFor();
+            assert.equal(await preview.getByLabel("Calendar",{exact:true}).isChecked(),true);
+            assert.equal(await preview.getByLabel("Scores",{exact:true}).isChecked(),false);
+            await preview.getByRole("button",{name:"Revoke all for this guardian"}).click();
+            await preview.getByText("No shared records.").waitFor();
             await preview.locator("select").selectOption("0");
-            await toggle.click();
             await preview.getByText("No shared records.").waitFor();
           }
         }
@@ -466,6 +462,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       const topbar = page.locator(".topbar");
       const sidebar = page.locator("#workspace-navigation");
       await layout.waitFor();
+      assert.equal(await page.locator('.menu-language,[dir="rtl"],[lang="ar"]').count(), 0);
       await checkBrand(sidebar);
       const nav = sidebar.getByRole("navigation", { name: "Main navigation" });
       const heading = (name) => topbar.getByRole("heading", { level: 1, name, exact: true });
@@ -932,11 +929,9 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await labSummary.click();
         await lab.getByRole("button",{name:"Square",exact:true}).click();
         await lab.getByRole("button",{name:"Diagonal",exact:true}).click();
-        await lab.getByRole("button",{name:"العربية",exact:true}).click();
-        await lab.getByRole("button",{name:"كل الخطوات",exact:true}).click();
+        await lab.getByRole("button",{name:"Show all steps",exact:true}).click();
         assert.equal(await lab.locator("ol li").count(),3);
-        await checkWidth(page,"Arabic Geometry Lab");
-        await lab.getByRole("button",{name:"English",exact:true}).click();
+        await checkWidth(page,"Geometry Lab");
         await lab.getByRole("button",{name:"Reset figure",exact:true}).click();
         await labSummary.click();
         const library=main.locator(".lesson-library");
@@ -1062,7 +1057,9 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           assert.equal(await link.getAttribute("href"),href);
           assert.equal(await link.getAttribute("target"),"_blank");
         }
-        await guide.getByRole("button",{name:"Graphing Calculator",exact:true}).click();
+        const { checkCalculators } = await import("./test-desmos-browser.mjs");
+        await checkCalculators(page, guide, () =>
+          guide.getByRole("button",{name:"Graphing Calculator",exact:true}).click());
         await guide.getByLabel("Graph equation").fill("x^2");
         await guide.getByRole("img",{name:"Graph of y = x^2", exact:true}).locator("polyline").first().waitFor();
         await guide.getByLabel("Graph equation").fill("x+");

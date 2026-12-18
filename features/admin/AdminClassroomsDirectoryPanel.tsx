@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, RefreshCcw, Users } from "lucide-react";
 import { Alert } from "@/components/atoms/Alert";
@@ -29,7 +28,6 @@ type DirectoryResponse = {
 
 /** Admin-only directory with aggregate metrics; never renders learner-level records. */
 export function AdminClassroomsDirectoryPanel() {
-  const { t: ui } = useInterfaceLanguage();
   const [page, setPage] = useState(0);
   const [data, setData] = useState<DirectoryResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,12 +55,12 @@ export function AdminClassroomsDirectoryPanel() {
   }, [page, revision]);
 
   return (
-    <section className="card" aria-label={ui("Platform classroom directory")}>
+    <section className="card" aria-label="Platform classroom directory">
       <div className="card-title">
         <div>
-          <h3><BookOpen size={19} /> {ui("Platform classrooms")}</h3>
+          <h3><BookOpen size={19} /> Platform classrooms</h3>
           <p className="muted">
-            {ui("View classroom ownership and aggregate activity. Student identities, individual grades, answers, files, and private messages are not shown.")}
+            View classroom ownership and aggregate activity. Student identities, individual grades, answers, files, and private messages are not shown.
           </p>
         </div>
         <button
@@ -71,13 +69,13 @@ export function AdminClassroomsDirectoryPanel() {
           disabled={loading}
           onClick={() => setRevision((value) => value + 1)}
         >
-          <RefreshCcw size={15} /> {ui("Refresh")}
+          <RefreshCcw size={15} /> Refresh
         </button>
       </div>
 
       {error && <Alert>{error}</Alert>}
       {loading ? (
-        <p className="muted" role="status">{ui("Loading classrooms…")}</p>
+        <p className="muted" role="status">Loading classrooms…</p>
       ) : data?.classrooms.length ? (
         <div className="role-list">
           {data.classrooms.map((room) => (
@@ -85,25 +83,25 @@ export function AdminClassroomsDirectoryPanel() {
               <div style={{ minWidth: 0, flex: 1 }}>
                 <strong>{room.name}</strong>
                 <p style={{ margin: "4px 0", overflowWrap: "anywhere" }}>
-                  {ui("Instructor:")} {room.instructorName}
+                  Instructor: {room.instructorName}
                   {room.instructorEmail ? " · " + room.instructorEmail : ""}
                 </p>
                 <small className="muted">
-                  {ui("Created")} {new Date(room.createdAt).toLocaleDateString()}
+                  Created {new Date(room.createdAt).toLocaleDateString("en-US")}
                 </small>
                 <div className="role-operation-metrics" style={{ marginTop: 10 }}>
-                  <div><span><Users size={13} /> {ui("Approved students")}</span><strong>{room.approvedStudents}</strong></div>
-                  <div><span>{ui("Pending enrollments")}</span><strong>{room.pendingEnrollments}</strong></div>
-                  <div><span>{ui("Assignments & quizzes")}</span><strong>{room.activities}</strong></div>
-                  <div><span>{ui("Submissions")}</span><strong>{room.submissionCount}</strong></div>
+                  <div><span><Users size={13} /> Approved students</span><strong>{room.approvedStudents}</strong></div>
+                  <div><span>Pending enrollments</span><strong>{room.pendingEnrollments}</strong></div>
+                  <div><span>Assignments & quizzes</span><strong>{room.activities}</strong></div>
+                  <div><span>Submissions</span><strong>{room.submissionCount}</strong></div>
                 </div>
               </div>
-              <span className="tag">{ui("Classroom")}</span>
+              <span className="tag">Classroom</span>
             </article>
           ))}
         </div>
       ) : (
-        <p className="muted">{ui("No indexed classrooms on this page.")}</p>
+        <p className="muted">No indexed classrooms on this page.</p>
       )}
 
       <div className="role-actions" style={{ alignItems: "center", justifyContent: "space-between" }}>
@@ -113,10 +111,10 @@ export function AdminClassroomsDirectoryPanel() {
           disabled={loading || page === 0}
           onClick={() => setPage((value) => Math.max(0, value - 1))}
         >
-          <ChevronLeft size={16} /> {ui("Previous")}
+          <ChevronLeft size={16} /> Previous
         </button>
         <span className="muted" aria-live="polite">
-          {ui("Page")} {page + 1}{data ? " · " + data.totalIndexed + " indexed" : ""}
+          Page {page + 1}{data ? " · " + data.totalIndexed + " indexed" : ""}
         </span>
         <button
           type="button"
@@ -124,7 +122,7 @@ export function AdminClassroomsDirectoryPanel() {
           disabled={loading || !data?.hasMore}
           onClick={() => setPage((value) => value + 1)}
         >
-          {ui("Next")} <ChevronRight size={16} />
+          Next <ChevronRight size={16} />
         </button>
       </div>
       {data && <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>{data.note}</p>}

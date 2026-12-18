@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { createContext, useContext, type ReactNode } from "react";
 import { ArrowUpRight, FileCheck2 } from "lucide-react";
 import type { Page } from "@/features/studio/model";
@@ -32,10 +31,9 @@ function OverviewHeading({
   resume: boolean;
   openExams: () => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const today = localDateKey();
   const date = new Date(today + "T12:00:00");
-  const label = date.toLocaleDateString(undefined, {
+  const label = date.toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -44,7 +42,7 @@ function OverviewHeading({
     <header className="dynamic-overview-header">
       <div>
         <time dateTime={today}>{label}</time>
-        <h2>{ui("Study overview")}</h2>
+        <h2>Study overview</h2>
         {accountName && <p>{accountName}</p>}
       </div>
       <button
@@ -53,7 +51,7 @@ function OverviewHeading({
         onClick={openExams}
       >
         <FileCheck2 size={17} aria-hidden="true" />
-        {resume ? ui("Resume exam") : ui("Open SAT exams")}
+        {resume ? "Resume exam" : "Open SAT exams"}
         <ArrowUpRight size={15} aria-hidden="true" />
       </button>
     </header>

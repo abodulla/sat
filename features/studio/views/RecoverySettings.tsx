@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { fileDownload } from "@/lib/client/download";
@@ -38,7 +37,6 @@ export function RecoverySettings({
   examHistoryLoading,
   examHistoryError,
 }: Props) {
-  const { t: ui } = useInterfaceLanguage();
   const [open, setOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const readBlocked = examHistoryLoading || Boolean(examHistoryError);
@@ -55,11 +53,11 @@ export function RecoverySettings({
       className="card student-profile-card student-recovery-settings"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary id="student-recovery">{ui("Data & recovery")}</summary>
+      <summary id="student-recovery">Data & recovery</summary>
       {open && (
         <>
           <p className="muted">
-            {ui("Keep downloads private. A JSON backup includes completed progress and excludes unfinished exam access.")}
+            Keep downloads private. A JSON backup includes completed progress and excludes unfinished exam access.
           </p>
           <div className="student-recovery-settings__actions">
             <button
@@ -73,7 +71,7 @@ export function RecoverySettings({
                 )
               }
             >
-              <Download size={16} aria-hidden="true" /> {ui("Export JSON backup")}
+              <Download size={16} aria-hidden="true" /> Export JSON backup
             </button>
             <button
               className="btn secondary"
@@ -86,16 +84,16 @@ export function RecoverySettings({
                 )
               }
             >
-              <Download size={16} aria-hidden="true" /> {ui("Export score history")}
+              <Download size={16} aria-hidden="true" /> Export score history
             </button>
           </div>
           {readBlocked && (
             <p className="muted" role="status">
-              {ui("JSON backups and restore options are available after exam history loads.")}
+              JSON backups and restore options are available after exam history loads.
             </p>
           )}
           <label className="field">
-            <span>{ui("Import a JSON backup")}</span>
+            <span>Import a JSON backup</span>
             <input
               type="file"
               accept=".json,application/json"
@@ -114,7 +112,7 @@ export function RecoverySettings({
             />
           </label>
           <p className="muted">
-            {ui("Importing can replace newer study records. Download a copy of your current work first.")}
+            Importing can replace newer study records. Download a copy of your current work first.
           </p>
           <CloudBackupPanel
             accountId={accountId}

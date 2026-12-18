@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState } from "react";
 import { LayoutDashboard, LockKeyhole, Palette, Shapes, Moon, Sun, Monitor } from "lucide-react";
 import {
@@ -66,7 +65,6 @@ type Props = {
 };
 
 export function AppearanceSettings({ settings, theme, experience, preference, onTheme, temporary }: Props) {
-  const { t: ui } = useInterfaceLanguage();
   const [draft, setDraft] = useState(settings.appearance);
   const [notice, setNotice] = useState("");
   const [motionPreview, replayMotion] = useState(0);
@@ -83,23 +81,23 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
       className="card student-profile-card appearance-settings"
       aria-labelledby="appearance-heading"
     >
-      <h3 id="appearance-heading" tabIndex={-1}>{ui("Workspace appearance")}</h3>
+      <h3 id="appearance-heading" tabIndex={-1}>Workspace appearance</h3>
       <fieldset className="appearance-theme">
-        <legend>{ui("Theme on this device")}</legend>
+        <legend>Theme on this device</legend>
         <div>
           {([["light", "Light", Sun], ["dark", "Dark", Moon], ["system", "System", Monitor]] as const)
             .map(([id, label, Icon]) => (
               <label key={id}>
                 <input type="radio" name="device-theme" checked={id === preference}
                   onChange={() => onTheme(id)} value={id} />
-                <Icon size={18} aria-hidden />{ui(label)}
+                <Icon size={18} aria-hidden />{label}
               </label>
             ))}
         </div>
         <small className="muted" role="status">
-          {temporary ? ui("Browser storage is unavailable. This choice lasts until you reload.")
+          {temporary ? "Browser storage is unavailable. This choice lasts until you reload."
             : preference === "system" ? `Following your device in ${theme} mode. Saved in this browser.`
-            : ui("Applies immediately in this browser. System follows your device settings.")}
+            : "Applies immediately in this browser. System follows your device settings."}
         </small>
       </fieldset>
       {error && (
@@ -109,14 +107,14 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
       )}
       {(!snapshot || conflict) &&
         (busy ? (
-          <p role="status">{ui("Loading saved appearance…")}</p>
+          <p role="status">Loading saved appearance…</p>
         ) : (
           <button
             className="btn secondary"
             type="button"
             onClick={() => void settings.load()}
           >
-            {ui("Load saved appearance")}
+            Load saved appearance
           </button>
         ))}
       {snapshot && (
@@ -130,13 +128,13 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
         >
           <fieldset disabled={busy || conflict}>
             <legend className="appearance-settings__legend">
-              {ui("Account preferences for both workspaces")}
+              Account preferences for both workspaces
             </legend>
             {groups.some((group) =>
               group.fields.some((key) => !settings.allowed(key)),
             ) && (
               <p className="notice" id="appearance-limits">
-                {ui("Some settings are unavailable on your current plan. Your saved choices are preserved.")}
+                Some settings are unavailable on your current plan. Your saved choices are preserved.
               </p>
             )}
             <div className="appearance-settings__controls">
@@ -145,11 +143,11 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
                   key={title}
                   className="appearance-settings__group"
                   role="group"
-                  aria-label={ui(title)}
+                  aria-label={title}
                 >
                   <h4>
                     <Icon size={18} aria-hidden />
-                    {ui(title)}
+                    {title}
                   </h4>
                   {fields.map((key) => {
                     const available = settings.allowed(key);
@@ -159,7 +157,7 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
                     if (key === "radius")
                       return (
                         <label key={key}>
-                          <span>{ui("Corner radius")} {lock}</span>
+                          <span>Corner radius {lock}</span>
                           <select
                             disabled={!available} aria-describedby={!available ? "appearance-limits" : undefined}
                             value={draft.radius ?? ""}
@@ -174,7 +172,7 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
                               });
                             }}
                           >
-                            <option value="">{ui("Workspace default")}</option>
+                            <option value="">Workspace default</option>
                             {[0, 4, 8, 12, 16, 20, 24, 28, 32].map((radius) => (
                               <option key={radius} value={radius}>
                                 {radius} px
@@ -193,7 +191,7 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
                     return (
                       <label key={key}>
                         <span>
-                          {ui(label)} {lock}
+                          {label} {lock}
                         </span>
                         <select
                           disabled={!available} aria-describedby={!available ? "appearance-limits" : undefined}
@@ -209,7 +207,7 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
                         >
                           {appearanceOptions[key].map((option, index) => (
                             <option key={option} value={option}>
-                              {ui(labels[index])}
+                              {labels[index]}
                             </option>
                           ))}
                         </select>
@@ -219,7 +217,7 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
                   {fields.some((key) => key === "accent") &&
                     draft.accent === "custom" && (
                       <label>
-                        {ui("Custom accent color")}
+                        Custom accent color
                         <input
                           type="color"
                           disabled={!settings.allowed("customColor")} aria-describedby={!settings.allowed("customColor") ? "appearance-limits" : undefined}
@@ -244,8 +242,8 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
               data-preview-theme={theme}
               data-preview-dashboard={draft.dashboard}
             >
-              <h4>{ui("Live preview")}</h4>
-              <p className="muted">{ui("Example layout and chart. Save to apply these choices.")}</p>
+              <h4>Live preview</h4>
+              <p className="muted">Example layout and chart. Save to apply these choices.</p>
               <div
                 key={motionPreview}
                 className={
@@ -253,15 +251,15 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
                   (motionPreview ? " appearance-preview__sample" : "")
                 }
               >
-                <div className="appearance-preview__sidebar">{ui("Overview")}</div>
+                <div className="appearance-preview__sidebar">Overview</div>
                 <div className="appearance-preview__card">
-                  <strong>{ui("Study plan")}</strong>
+                  <strong>Study plan</strong>
                   <span className="appearance-preview__button">
-                    {ui("Open planner")}
+                    Open planner
                   </span>
                 </div>
                 <div className="appearance-preview__card appearance-preview__chart">
-                  <strong>{ui("Score chart style")}</strong>
+                  <strong>Score chart style</strong>
                   <svg
                     className="appearance-preview__series"
                     viewBox="0 0 160 44"
@@ -308,12 +306,12 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
                 disabled={draft.motion === "off"}
                 onClick={() => replayMotion((value) => value + 1)}
               >
-                {ui("Preview animation")}
+                Preview animation
               </button>
             </div>
             <div className="appearance-settings__actions">
               <button type="submit" className="btn primary" disabled={!changed}>
-                {ui("Save appearance")}
+                Save appearance
               </button>
               <button
                 type="button"
@@ -325,7 +323,7 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
                   setDraft(defaultWorkspaceAppearance);
                 }}
               >
-                {ui("Reset to defaults")}
+                Reset to defaults
               </button>
             </div>
           </fieldset>

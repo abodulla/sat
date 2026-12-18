@@ -11,11 +11,7 @@ function side(s: string) {
   return { x, constant };
 }
 function equation(line: string) {
-  const clean = line
-    .replace(/[٠-٩]/g, (n) => String(n.charCodeAt(0) - 1632))
-    .replace(/س/g, "x")
-    .replace(/−/g, "-")
-    .toLowerCase();
+  const clean = line.replace(/−/g, "-").toLowerCase();
   if (/\d\s+\d/.test(clean)) return;
   const parts = clean.replace(/[ \t]/g, "").split("=");
   if (parts.length !== 2) return;
@@ -48,24 +44,16 @@ export function firstMistake(work: string) {
   }
   return { status: "equivalent" } as const;
 }
-export function explainSteps(work: string, arabic = false) {
+export function explainSteps(work: string) {
   const result = firstMistake(work);
   switch (result.status) {
     case "format":
-      return arabic
-        ? "اكتب معادلتين إلى ١٦ معادلة، كل واحدة في سطر مستقل."
-        : "Enter 2–16 equations, one per line.";
+      return "Enter 2–16 equations, one per line.";
     case "unsupported":
-      return arabic
-        ? `لم أستطع التحقق من السطر ${result.line}. استخدم س وأعدادًا صحيحة والجمع والطرح فقط.`
-        : `I cannot check line ${result.line}. Use integer terms with x, plus and minus only.`;
+      return `I cannot check line ${result.line}. Use integer terms with x, plus and minus only.`;
     case "equivalent":
-      return arabic
-        ? "جميع الخطوات تحافظ على مجموعة الحلول. تأكد أن المعادلة الأولى تصف المسألة."
-        : "Each step preserves the solution set. Check that the first equation models the original problem.";
+      return "Each step preserves the solution set. Check that the first equation models the original problem.";
     case "changed":
-      return arabic
-        ? `أول تغير في مجموعة الحلول في السطر ${result.line}. قارن بالسطر السابق. هل أجريت العملية نفسها على الطرفين؟ راجع الإشارات.`
-        : `Line ${result.line} is the first step that changes the solution set. Compare it with line ${result.line - 1}. Did you apply the same operation to both sides? Check each sign.`;
+      return `Line ${result.line} is the first step that changes the solution set. Compare it with line ${result.line - 1}. Did you apply the same operation to both sides? Check each sign.`;
   }
 }

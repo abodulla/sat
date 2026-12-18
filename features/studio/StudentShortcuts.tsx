@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { ArrowUpRight, BookOpen, Bookmark, CalendarDays, Clock, ListChecks, MessagesSquare, RotateCcw, ShieldCheck, Ticket, Languages, Bell, BrainCircuit } from "lucide-react";
 import type { Page } from "./model";
 
@@ -27,11 +26,10 @@ export function StudentShortcuts({ page, navigate }: {
   page: "plan" | "calendar" | "settings";
   navigate: (page: Page) => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const links = page === "settings" ? settings : study;
   return (
     <nav className="student-shortcuts" aria-labelledby="student-shortcuts-heading">
-      <h3 id="student-shortcuts-heading">{page === "settings" ? ui("Related tools & permissions") : ui("Start a study session")}</h3>
+      <h3 id="student-shortcuts-heading">{page === "settings" ? "Related tools & permissions" : "Start a study session"}</h3>
       <div>
         {links.map(([id, label, Icon]) => (
           <button key={id} type="button" onClick={() => navigate(id)}>

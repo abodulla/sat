@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useMemo, useState, type FormEvent } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Pencil, Plus, Trash2, BookOpenCheck } from "lucide-react";
 import { request as api } from "@/lib/client/api";
@@ -34,7 +33,6 @@ const KIND_LABELS:Record<ClassroomEventKind,string>={
 };
 
 export function ClassroomCalendar({room,onRefresh,onToast}:Props) {
-  const { t: ui } = useInterfaceLanguage();
   const today=localDay(new Date());
   const [selected,setSelected]=useState(today);
   const [month,setMonth]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
@@ -119,7 +117,7 @@ export function ClassroomCalendar({room,onRefresh,onToast}:Props) {
     void mutate({action:"delete",id:item.id});
   }
   function eventTime(iso:string) {
-    return new Date(iso).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+    return new Date(iso).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
   }
 
   return (
@@ -128,61 +126,61 @@ export function ClassroomCalendar({room,onRefresh,onToast}:Props) {
         <div className="class-calendar-heading-left">
           <span className="class-calendar-icon"><CalendarDays size={21}/></span>
           <div>
-            <h3 id="class-calendar-title">{ui("Class calendar")}</h3>
-            <p className="muted">{ui("Lessons, class events and assignment deadlines in one place.")}</p>
+            <h3 id="class-calendar-title">Class calendar</h3>
+            <p className="muted">Lessons, class events and assignment deadlines in one place.</p>
           </div>
         </div>
         {isTeacher&&<button className="btn secondary small" type="button" onClick={openNew} disabled={busy}>
-          <Plus size={16}/> {ui("Add event")}
+          <Plus size={16}/> Add event
         </button>}
       </div>
       {formOpen&&isTeacher&&(
         <form className="class-calendar-form" onSubmit={event=>void save(event)}>
-          <h4>{editing?ui("Edit calendar event"):ui("New class event")}</h4>
+          <h4>{editing?"Edit calendar event":"New class event"}</h4>
           <div className="class-calendar-fields">
-            <label className="field"><span>{ui("Event title")}</span>
+            <label className="field"><span>Event title</span>
               <input required minLength={3} maxLength={100} value={title} onChange={e=>setTitle(e.target.value)}
-                placeholder={ui("e.g. Reading revision session")} disabled={busy}/>
+                placeholder="e.g. Reading revision session" disabled={busy}/>
             </label>
-            <label className="field"><span>{ui("Type")}</span>
+            <label className="field"><span>Type</span>
               <select value={kind} disabled={busy} onChange={e=>setKind(e.target.value as ClassroomEventKind)}>
                 {CLASS_EVENT_KINDS.map(item=><option value={item} key={item}>{KIND_LABELS[item]}</option>)}
               </select>
             </label>
-            <label className="field"><span>{ui("Start date & time")}</span>
+            <label className="field"><span>Start date & time</span>
               <input required type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} disabled={busy}/>
             </label>
-            <label className="field"><span>{ui("End date & time (optional)")}</span>
+            <label className="field"><span>End date & time (optional)</span>
               <input type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} disabled={busy}/>
             </label>
           </div>
-          <label className="field"><span>{ui("Details (optional)")}</span>
+          <label className="field"><span>Details (optional)</span>
             <textarea rows={3} maxLength={600} value={description} onChange={e=>setDescription(e.target.value)}
-              placeholder={ui("What should students prepare?")} disabled={busy}/>
+              placeholder="What should students prepare?" disabled={busy}/>
           </label>
-          <p className="muted">{ui("Times are entered in your device's local time zone. This is a shared in-app calendar; no automatic emails are sent.")}</p>
+          <p className="muted">Times are entered in your device's local time zone. This is a shared in-app calendar; no automatic emails are sent.</p>
           <div className="class-calendar-form-actions">
             <button className="btn primary" type="submit" disabled={busy||title.trim().length<3||!start}>
-              {busy?ui("Saving…"):editing?ui("Save changes"):ui("Add to calendar")}
+              {busy?"Saving…":editing?"Save changes":"Add to calendar"}
             </button>
-            <button className="btn ghost" type="button" onClick={()=>setFormOpen(false)} disabled={busy}>{ui("Cancel")}</button>
+            <button className="btn ghost" type="button" onClick={()=>setFormOpen(false)} disabled={busy}>Cancel</button>
           </div>
         </form>
       )}
       <div className="class-calendar-layout">
         <div className="class-calendar-month">
           <div className="class-calendar-month-heading">
-            <button type="button" aria-label={ui("Previous month")} className="class-calendar-arrow" onClick={()=>navigateMonth(-1)}>
+            <button type="button" aria-label="Previous month" className="class-calendar-arrow" onClick={()=>navigateMonth(-1)}>
               <ChevronLeft size={19}/>
             </button>
-            <div><strong>{month.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</strong>
-              <span>{monthlyCount} {ui("scheduled")} {monthlyCount===1?ui("item"):ui("items")}</span>
+            <div><strong>{month.toLocaleDateString("en-US",{month:"long",year:"numeric"})}</strong>
+              <span>{monthlyCount} scheduled {monthlyCount===1?"item":"items"}</span>
             </div>
-            <button type="button" aria-label={ui("Next month")} className="class-calendar-arrow" onClick={()=>navigateMonth(1)}>
+            <button type="button" aria-label="Next month" className="class-calendar-arrow" onClick={()=>navigateMonth(1)}>
               <ChevronRight size={19}/>
             </button>
           </div>
-          <div className="class-calendar-grid" role="group" aria-label={ui("Select a calendar day")}>
+          <div className="class-calendar-grid" role="group" aria-label="Select a calendar day">
             {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(day=>
               <span key={day} className="class-calendar-day-name">{day}</span>)}
             {cells.map(cell=>{
@@ -201,22 +199,22 @@ export function ClassroomCalendar({room,onRefresh,onToast}:Props) {
           </div>
           <button className="btn ghost small class-calendar-today" type="button" onClick={()=>{
             const now=new Date();setMonth(new Date(now.getFullYear(),now.getMonth(),1));setSelected(localDay(now));
-          }}>{ui("Go to today")}</button>
+          }}>Go to today</button>
         </div>
         <div className="class-calendar-agenda">
           <div className="class-calendar-agenda-heading">
-            <span>{ui("SELECTED DAY")}</span>
-            <h4>{new Date(selected+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}</h4>
+            <span>SELECTED DAY</span>
+            <h4>{new Date(selected+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</h4>
           </div>
           {items.length===0?<div className="class-calendar-empty">
-            <CalendarDays size={22}/><strong>{ui("Nothing scheduled")}</strong>
-            <p>{isTeacher?ui("Select another day or add a class event."):ui("Check another day for upcoming lessons or deadlines.")}</p>
+            <CalendarDays size={22}/><strong>Nothing scheduled</strong>
+            <p>{isTeacher?"Select another day or add a class event.":"Check another day for upcoming lessons or deadlines."}</p>
           </div>:<div className="class-calendar-list">
             {items.map(item=><article key={item.source+":"+item.id}
               className={`class-calendar-item ${item.source==="assignment"?"assignment":""}`}>
               <div className="class-calendar-item-top">
                 <span className="class-calendar-kind">{item.source==="assignment"?<BookOpenCheck size={13}/>:<Clock3 size={13}/>}
-                  {item.source==="assignment"?ui("Assignment due"):KIND_LABELS[item.kind]}</span>
+                  {item.source==="assignment"?"Assignment due":KIND_LABELS[item.kind]}</span>
                 <time dateTime={item.startsAt}>{eventTime(item.startsAt)}
                   {item.endsAt&&` – ${eventTime(item.endsAt)}`}</time>
               </div>
@@ -224,17 +222,17 @@ export function ClassroomCalendar({room,onRefresh,onToast}:Props) {
               {item.description&&<p>{item.description}</p>}
               {isTeacher&&item.source==="event"&&<div className="class-calendar-item-actions">
                 <button className="btn ghost small" type="button" disabled={busy} onClick={()=>editEvent(item)}>
-                  <Pencil size={14}/> {ui("Edit")}
+                  <Pencil size={14}/> Edit
                 </button>
                 <button className="btn ghost small" type="button" disabled={busy} onClick={()=>remove(item)}>
-                  <Trash2 size={14}/> {ui("Delete")}
+                  <Trash2 size={14}/> Delete
                 </button>
               </div>}
             </article>)}
           </div>}
         </div>
       </div>
-      <p className="muted class-calendar-footer">{ui("Published assignment deadlines appear automatically. Only the instructor can change shared events; approved students can view them.")}</p>
+      <p className="muted class-calendar-footer">Published assignment deadlines appear automatically. Only the instructor can change shared events; approved students can view them.</p>
     </section>
   );
 }

@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import {useEffect,useState,type MouseEvent,type ReactNode} from "react";
 import {Highlighter,NotebookPen,X} from "lucide-react";
 
@@ -162,26 +161,26 @@ export function useExamAnnotations(moduleKey:string|null,questionId:string,enabl
     lineReader,setLineReader,guidePosition,setGuidePosition,enabled};
 }
 export function ExamSelectionTools({annotations:a}:{annotations:ReturnType<typeof useExamAnnotations>}){
-  const { t: ui } = useInterfaceLanguage();
+
   if(!a.enabled)return null;
-  if(a.editor)return <div className="exam-selection-note" data-exam-selection-tools="" role="group" aria-label={ui("Selected text note")}
+  if(a.editor)return <div className="exam-selection-note" data-exam-selection-tools="" role="group" aria-label="Selected text note"
     style={popoverPosition(a.editor.target,340,258)}>
-    <div className="exam-selection-note__heading"><strong>{a.notes[a.editor.key]?ui("Edit note"):ui("Add note")}</strong>
-      <button type="button" aria-label={ui("Close note")} onClick={a.closeEditor}><X size={16} aria-hidden="true"/></button>
+    <div className="exam-selection-note__heading"><strong>{a.notes[a.editor.key]?"Edit note":"Add note"}</strong>
+      <button type="button" aria-label="Close note" onClick={a.closeEditor}><X size={16} aria-hidden="true"/></button>
     </div>
     <blockquote>{a.editor.target.quote}</blockquote>
-    <textarea aria-label={ui("Note text")} autoFocus value={a.draft} maxLength={2000} rows={3} onChange={event=>a.setDraft(event.target.value)} placeholder={ui("Write a note…")}/>
+    <textarea aria-label="Note text" autoFocus value={a.draft} maxLength={2000} rows={3} onChange={event=>a.setDraft(event.target.value)} placeholder="Write a note…"/>
     <div className="exam-selection-note__actions">
-      {a.notes[a.editor.key]&&<button type="button" onClick={a.deleteNote}>{ui("Delete note")}</button>}
-      <button type="button" onClick={a.closeEditor}>{ui("Cancel")}</button>
-      <button type="button" className="exam-note-save" disabled={!a.draft.trim()} onClick={a.saveNote}>{ui("Save note")}</button>
+      {a.notes[a.editor.key]&&<button type="button" onClick={a.deleteNote}>Delete note</button>}
+      <button type="button" onClick={a.closeEditor}>Cancel</button>
+      <button type="button" className="exam-note-save" disabled={!a.draft.trim()} onClick={a.saveNote}>Save note</button>
     </div>
   </div>;
   if(!a.selection)return null;
-  return <div className="exam-selection-menu" role="group" aria-label={ui("Selected text actions")} data-exam-selection-tools=""
+  return <div className="exam-selection-menu" role="group" aria-label="Selected text actions" data-exam-selection-tools=""
     style={popoverPosition(a.selection,262,44)} onMouseDown={event=>event.preventDefault()}>
-    <button type="button" onClick={a.toggleHighlight}><Highlighter size={16} aria-hidden="true"/>{a.isHighlighted?ui("Remove highlight"):ui("Highlight")}</button>
-    <button type="button" onClick={a.openSelectedNote}><NotebookPen size={16} aria-hidden="true"/>{a.selectedNoteKey?ui("Edit note"):ui("Add note")}</button>
+    <button type="button" onClick={a.toggleHighlight}><Highlighter size={16} aria-hidden="true"/>{a.isHighlighted?"Remove highlight":"Highlight"}</button>
+    <button type="button" onClick={a.openSelectedNote}><NotebookPen size={16} aria-hidden="true"/>{a.selectedNoteKey?"Edit note":"Add note"}</button>
   </div>;
 }
 export function HighlightedExamText({text,id,ranges,notes}:{text:string;id:string;ranges:HighlightMap;notes:NoteMap}){

@@ -1,6 +1,5 @@
 "use client";
 import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { InstructorTools } from "./InstructorTools";
 import { useEffect, useState } from "react";
 import type { RoomDetail } from "./types";
@@ -12,7 +11,7 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
  onToast:(message:string,error?:boolean)=>void;
  target?:{id:string;version:number}|null;
 }) {
-  const { t: ui } = useInterfaceLanguage();
+
  const [editing,setEditing]=useState<string|null>(null);
  const [draft,setDraft]=useState("");
  const [editingRevision,setEditingRevision]=useState<string|null>(null);
@@ -110,47 +109,47 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
    onToast(error instanceof Error?error.message:"Could not save feedback.",true);
   } finally {setSaving(false)}
  }
- return <section className="card" aria-label={ui("Instructor feedback")} style={{marginBottom:18}}>
-  <h3>{ui("Written feedback for submissions")}</h3>
-  <p className="muted">{ui("Visible only to this learner and their instructor. Do not include sensitive personal information.")}</p>
+ return <section className="card" aria-label="Instructor feedback" style={{marginBottom:18}}>
+  <h3>Written feedback for submissions</h3>
+  <p className="muted">Visible only to this learner and their instructor. Do not include sensitive personal information.</p>
   {needsRefresh&&<div className="notice" role="status">
-    {ui("Feedback was saved on the server, but the classroom view is out of date. Do not submit the same comment again.")}
+    Feedback was saved on the server, but the classroom view is out of date. Do not submit the same comment again.
     <button type="button" className="btn secondary small"
       disabled={saving} onClick={()=>void refreshSavedFeedback()}>
-      {ui("Refresh saved feedback")}
+      Refresh saved feedback
     </button>
   </div>}
   <div className="academy-stack">
     {room.submissions.map(s=><div key={s.id} id={"classroom-feedback-"+s.id} className="academy-question">
-      <div className="academy-row"><strong>{s.studentName}</strong><span>{s.correct}/{s.total} {ui("correct")}</span></div>
+      <div className="academy-row"><strong>{s.studentName}</strong><span>{s.correct}/{s.total} correct</span></div>
       <small className="muted">{room.assignments.find(a=>a.id===s.assignmentId)?.title ?? "Classroom activity"}</small>
       <InstructorTools key={room.id+s.id} roomId={room.id} submissionId={s.id} refresh={onRefresh} copy={text=>{
         if(saving || (editing&&draft.trim()&&!window.confirm("Replace the feedback draft with this private note for review?")))return;
         beginEdit(s);setDraft(text);
       }}/>
-      {s.teacherFeedback && <p>{ui("Saved feedback:")} {s.teacherFeedback}</p>}
+      {s.teacherFeedback && <p>Saved feedback: {s.teacherFeedback}</p>}
       {editing===s.id ? <form onSubmit={e=>{e.preventDefault();void submit()}}>
         {conflict&&<div className="notice" role="alert">
-          {ui("Feedback was updated in another tab or device. Your unsaved draft is still here and cannot overwrite the newer comment.")}
+          Feedback was updated in another tab or device. Your unsaved draft is still here and cannot overwrite the newer comment.
           <button type="button" className="btn secondary small" disabled={saving}
             onClick={()=>void reloadLatest()}>
-            {ui("Discard draft and reload latest feedback")}
+            Discard draft and reload latest feedback
           </button>
         </div>}
-        <label className="field"><span>{ui("Feedback to student")}</span>
+        <label className="field"><span>Feedback to student</span>
           <textarea required minLength={3} maxLength={1000} value={draft} rows={3}
             disabled={saving||needsRefresh} onChange={e=>setDraft(e.target.value)}/>
         </label>
-        <p>{ui("Save feedback releases this text to the learner immediately. Check that it contains no private notes.")}</p>
+        <p>Save feedback releases this text to the learner immediately. Check that it contains no private notes.</p>
         <div className="academy-row" style={{marginTop:8}}>
           <button className="btn primary small" type="submit"
-            disabled={saving || conflict || needsRefresh || draft.trim().length<3}>{saving?ui("Saving…"):ui("Save feedback")}</button>
+            disabled={saving || conflict || needsRefresh || draft.trim().length<3}>{saving?"Saving…":"Save feedback"}</button>
           <button className="btn ghost small" type="button" onClick={()=>{
             closeEditor();
-          }} disabled={saving}>{ui("Cancel")}</button>
+          }} disabled={saving}>Cancel</button>
         </div>
       </form> : <button className="btn secondary small" onClick={()=>beginEdit(s)}>
-        {s.teacherFeedback?ui("Edit feedback"):ui("Write feedback")}
+        {s.teacherFeedback?"Edit feedback":"Write feedback"}
       </button>}
     </div>)}
   </div>

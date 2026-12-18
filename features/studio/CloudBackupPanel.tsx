@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useCallback, useEffect, useState } from "react";
 import { Download, RefreshCw, ShieldCheck, RotateCcw, Eye, X } from "lucide-react";
 import { fileDownload } from "@/lib/client/download";
@@ -22,7 +21,6 @@ type Props={
 export function CloudBackupPanel({
   data,accountId,onRestore,restoring,restoreBlocked,
 }:Props){
-  const { t: ui } = useInterfaceLanguage();
   const [rollback,setRollback]=useState<string>();
   const [items,setItems]=useState<BackupSummary[]>([]);
   const [loading,setLoading]=useState(true);
@@ -110,62 +108,62 @@ export function CloudBackupPanel({
     <div className="card-title">
       <div>
         <h3 id="daily-cloud-backups-title">
-          <ShieldCheck size={18}/> {ui("Account recovery snapshots")}
+          <ShieldCheck size={18}/> Account recovery snapshots
         </h3>
-        <p className="muted">{ui("Preview, download, or restore your saved SAT progress.")}</p>
+        <p className="muted">Preview, download, or restore your saved SAT progress.</p>
         {rollback&&<button type="button" className="btn secondary small" disabled={blocked||loading}
           onClick={async()=>{
             if(!confirm("Undo the last restore and return to your previous saved workspace?"))return;
             try{await onRestore("undo",rollback);setRollback(undefined);setPreview(null);setNotice("Previous workspace restored.");}
             catch(e){setError(e instanceof Error?e.message:"Could not undo restore.");}
-          }}>{ui("Undo last restore")}</button>}
+          }}>Undo last restore</button>}
       </div>
       <button type="button" className="btn ghost small"
         disabled={loading||Boolean(downloading)||restoring} onClick={()=>void refresh()}>
-        <RefreshCw size={15}/> {ui("Refresh")}
+        <RefreshCw size={15}/> Refresh
       </button>
     </div>
     <p className="muted cloud-backups__intro">
-      {ui("The last 14 days can include one snapshot per day, taken at the first successful save in UTC. Days without a save have no snapshot. Snapshots exclude unfinished exam access tokens.")}
+      The last 14 days can include one snapshot per day, taken at the first successful save in UTC. Days without a save have no snapshot. Snapshots exclude unfinished exam access tokens.
     </p>
     {error&&<p className="notice" role="alert">{error}</p>}
     {notice&&<p className="muted" role="status">{notice}</p>}
-    {loading?<p role="status" className="muted">{ui("Loading account snapshots…")}</p>:
-      items.length===0?<p className="muted">{ui("No account snapshots yet. You can export your progress above.")}</p>:
+    {loading?<p role="status" className="muted">Loading account snapshots…</p>:
+      items.length===0?<p className="muted">No account snapshots yet. You can export your progress above.</p>:
       <div className="academy-stack">
         {items.map(item=><div className="settings-row cloud-backups__row" key={item.date}>
           <div>
-            <strong>{item.date} {ui("(UTC)")}</strong>
-            <p>{ui("Saved")} {new Date(item.savedAt).toLocaleString()}</p>
+            <strong>{item.date} (UTC)</strong>
+            <p>Saved {new Date(item.savedAt).toLocaleString("en-US")}</p>
           </div>
           <div className="cloud-backups__row-actions">
             <button type="button" className="btn ghost small"
               disabled={restoring||Boolean(previewing)} onClick={()=>void openPreview(item.date)}>
-              <Eye size={15}/>{previewing===item.date?ui("Opening…"):ui("Preview backup")}
+              <Eye size={15}/>{previewing===item.date?"Opening…":"Preview backup"}
             </button>
             <button type="button" className="btn secondary small"
               disabled={restoring||Boolean(downloading)}
               onClick={()=>void download(item.date)}>
               <Download size={15}/>
-              {downloading===item.date?ui("Downloading…"):ui("Download snapshot")}
+              {downloading===item.date?"Downloading…":"Download snapshot"}
             </button>
           </div>
         </div>)}
       </div>}
     {preview&&<section className="cloud-backups__preview" role="region"
-      aria-label={ui("Backup restore preview")}>
+      aria-label="Backup restore preview">
       <div className="cloud-backups__preview-head">
         <div>
-          <span className="tag lime">{ui("RECOVERY PREVIEW")}</span>
-          <h4>{ui("Snapshot from")} {preview.date} {ui("(UTC)")}</h4>
-          <p className="muted">{ui("Compare what will be restored with your current saved progress.")}</p>
+          <span className="tag lime">RECOVERY PREVIEW</span>
+          <h4>Snapshot from {preview.date} (UTC)</h4>
+          <p className="muted">Compare what will be restored with your current saved progress.</p>
         </div>
         <button type="button" className="btn ghost small"
           disabled={restoring} onClick={()=>{setPreview(null);setConfirmation("");}}>
-          <X size={15}/> {ui("Close preview")}
+          <X size={15}/> Close preview
         </button>
       </div>
-      <div className="cloud-backups__comparison" aria-label={ui("Snapshot comparison")}>
+      <div className="cloud-backups__comparison" aria-label="Snapshot comparison">
         {([
           ["SAT target",String(preview.data.target),String(data.target)],
           ["Score records",String(preview.data.tests.length),String(data.tests.length)],
@@ -174,29 +172,29 @@ export function CloudBackupPanel({
         ] as const).map(([label,snapshot,current])=>
           <div className="cloud-backups__compare-item" key={label}>
             <strong>{label}</strong>
-            <span>{ui("Backup:")} <b>{snapshot}</b></span>
-            <span>{ui("Current:")} <b>{current}</b></span>
+            <span>Backup: <b>{snapshot}</b></span>
+            <span>Current: <b>{current}</b></span>
           </div>
         )}
       </div>
       <p className="cloud-backups__warning" role="note">
-        {ui("Restoring replaces your current SAT scores, practice, study tasks and other saved progress with the historical snapshot. Download your current JSON backup first if you want to keep anything newer. These versions cannot be merged. Completed exams remain in your account history.")}
+        Restoring replaces your current SAT scores, practice, study tasks and other saved progress with the historical snapshot. Download your current JSON backup first if you want to keep anything newer. These versions cannot be merged. Completed exams remain in your account history.
       </p>
       {blocked&&<p className="notice" role="status">
-        {data.activeExam?ui("Finish your active SAT exam before restoring progress.")
-          : ui("Wait for saving to finish and resolve any recovery messages first.")}
+        {data.activeExam?"Finish your active SAT exam before restoring progress."
+          : "Wait for saving to finish and resolve any recovery messages first."}
       </p>}
       <div className="cloud-backups__confirm">
         <label htmlFor="confirm-daily-restore">
-          {ui("Type")} <strong>{ui("RESTORE")}</strong> {ui("to confirm replacement")}
+          Type <strong>RESTORE</strong> to confirm replacement
         </label>
         <input id="confirm-daily-restore" autoComplete="off"
           value={confirmation} onChange={event=>setConfirmation(event.target.value)}
-          disabled={blocked} placeholder={ui("RESTORE")} maxLength={12}/>
+          disabled={blocked} placeholder="RESTORE" maxLength={12}/>
         <button type="button" className="btn primary" onClick={()=>void applyRestore()}
           disabled={blocked||confirmation!=="RESTORE"}>
           <RotateCcw size={16}/>
-          {restoring?ui("Restoring…"):ui("Restore this backup")}
+          {restoring?"Restoring…":"Restore this backup"}
         </button>
       </div>
     </section>}

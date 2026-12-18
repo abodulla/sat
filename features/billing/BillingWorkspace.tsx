@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import {
   useCallback,
   useEffect,
@@ -60,7 +59,7 @@ type AccountBilling = {
   currency: "EGP";
 };
 const dateLabel = (value: string) =>
-  new Date(value).toLocaleString(undefined, {
+  new Date(value).toLocaleString("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -80,7 +79,6 @@ export function BillingWorkspace({
   accountName: string;
   onOpenConnections: () => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [account, setAccount] = useState<AccountBilling | null>(null);
   const [loading, setLoading] = useState(true);
@@ -524,8 +522,8 @@ export function BillingWorkspace({
   return (
     <div className={`cards-spaced ${styles.billing}`}>
       <SectionHeading
-        action={<a className={styles.support} href="/help#contact-support"><CircleHelp size={16} aria-hidden />{ui("Billing support")}</a>}
-        title={role === "parent" ? ui("Plans & gifts") : ui("Plans & billing")}
+        action={<a className={styles.support} href="/help#contact-support"><CircleHelp size={16} aria-hidden />Billing support</a>}
+        title={role === "parent" ? "Plans & gifts" : "Plans & billing"}
         description={
           role === "parent"
             ? "View prepaid passes and gift orders for connected students."
@@ -533,13 +531,13 @@ export function BillingWorkspace({
         }
       />
       <MyPlanPanel key={accountId} accountId={accountId} />
-      <section className={`card ${styles.payment}`} aria-label={ui("Payment details")}>
+      <section className={`card ${styles.payment}`} aria-label="Payment details">
         <div className={styles.row}>
           <div className={styles.method}>
             <span><ShieldCheck size={21} aria-hidden /></span>
             <div>
-              <h3>{ui("Payments")}</h3>
-              <p>{ui("One-time payments in Egyptian pounds (EGP) through Paymob")}</p>
+              <h3>Payments</h3>
+              <p>One-time payments in Egyptian pounds (EGP) through Paymob</p>
             </div>
           </div>
           <button
@@ -548,26 +546,26 @@ export function BillingWorkspace({
             onClick={() => void load()}
             disabled={loading || busy || Boolean(refreshing)}
           >
-            <RefreshCw size={15} /> {ui("Refresh billing")}
+            <RefreshCw size={15} /> Refresh billing
           </button>
         </div>
         {catalog && !loading && !canCheckout && (
-          <p className={styles.note}>{ui("Online payments are not open yet. Available passes will appear here when checkout opens.")}</p>
+          <p className={styles.note}>Online payments are not open yet. Available passes will appear here when checkout opens.</p>
         )}
         {catalog?.mode === "test" && (
-          <p className={styles.note}><strong>{ui("Test payments")}</strong> {ui("Test orders do not activate paid access.")}</p>
+          <p className={styles.note}><strong>Test payments</strong> Test orders do not activate paid access.</p>
         )}
       </section>
-      {loading && <p role="status">{ui("Loading your plans and payment history…")}</p>}
+      {loading && <p role="status">Loading your plans and payment history…</p>}
       {error && (
         <div className="notice" role="alert">
-          <strong>{ui("Billing needs attention")}</strong>
+          <strong>Billing needs attention</strong>
           <p>{error}</p>
         </div>
       )}
       {storageIssue && (
         <div className="notice" role="alert">
-          <strong>{ui("Saved checkout needs attention")}</strong>
+          <strong>Saved checkout needs attention</strong>
           <p>{storageIssue}</p>
         </div>
       )}
@@ -579,60 +577,60 @@ export function BillingWorkspace({
       {returnOrderId && (
         <section
           className="card"
-          aria-label={ui("Returned payment status")}
+          aria-label="Returned payment status"
           aria-live="polite"
         >
           <h3>
             {returnUnavailable
-              ? ui("Payment order unavailable")
+              ? "Payment order unavailable"
               : returnedOrder
                 ? billingStatusLabel[returnedOrder.status]
-                : ui("Checking your payment")}
+                : "Checking your payment"}
           </h3>
           <p className="muted" style={{ marginTop: 8 }}>
             {returnUnavailable
-              ? ui("This payment reference is not available to the signed-in account. Your own plans and payment history are shown below.")
+              ? "This payment reference is not available to the signed-in account. Your own plans and payment history are shown below."
               : returnedOrder?.status === "paid"
                 ? `${returnedOrder.planName} · ${formatEgp(returnedOrder.amountCents)}${returnedOrder.mode === "test" ? " · Test order" : ""}`
-                : ui("Your order is updated after the payment provider confirms its status. You can refresh the order below if confirmation is delayed.")}
+                : "Your order is updated after the payment provider confirms its status. You can refresh the order below if confirmation is delayed."}
           </p>
         </section>
       )}
       {savedAttempt && (
-        <section className="card" aria-label={ui("Saved checkout attempt")}>
-          <h3>{ui("Saved checkout attempt")}</h3>
+        <section className="card" aria-label="Saved checkout attempt">
+          <h3>Saved checkout attempt</h3>
           {savedOrder ? (
             <>
               <p style={{ marginTop: 12 }}>
                 <strong>
                   {savedOrder.planName} · {formatEgp(savedOrder.amountCents)}
                 </strong>{" "}
-                · {savedOrder.durationDays} {ui("days")}
+                · {savedOrder.durationDays} days
                 {role === "parent"
                   ? ` · For ${savedOrder.beneficiaryName}`
                   : ""}
               </p>
               <p className="muted" style={{ marginTop: 8 }}>
-                {savedOrder.mode === "test" ? ui("Test ·") + " " : ""}
+                {savedOrder.mode === "test" ? "Test ·" + " " : ""}
                 {billingStatusLabel[savedOrder.status]}
               </p>
             </>
           ) : (
             <p className="muted" style={{ marginTop: 12 }}>
               {savedAttempt.rejectedBeforeCheckout
-                ? ui("Checkout was not started. You can correct the details and retry this saved attempt, or explicitly start another purchase.")
-                : ui("This checkout attempt is retained in this browser. Retry the same request below or check its status before making another purchase.")}
+                ? "Checkout was not started. You can correct the details and retry this saved attempt, or explicitly start another purchase."
+                : "This checkout attempt is retained in this browser. Retry the same request below or check its status before making another purchase."}
             </p>
           )}
           <p
             className="tiny"
             style={{ marginTop: 10, overflowWrap: "anywhere" }}
           >
-            {ui("Order reference:")} {savedAttempt.orderId}
+            Order reference: {savedAttempt.orderId}
           </p>
           {savedOrder && !isTerminalBillingStatus(savedOrder.status) && (
             <p className="muted" style={{ marginTop: 10 }}>
-              {ui("Keep this order reference until its payment is resolved. Refresh the status if confirmation is delayed; billing support can investigate an unavailable checkout.")}
+              Keep this order reference until its payment is resolved. Refresh the status if confirmation is delayed; billing support can investigate an unavailable checkout.
             </p>
           )}
           <div
@@ -658,7 +656,7 @@ export function BillingWorkspace({
                   }
                   onClick={() => void resumeOrder(savedOrder.id)}
                 >
-                  {busy ? ui("Opening saved checkout…") : ui("Continue saved checkout")}
+                  {busy ? "Opening saved checkout…" : "Continue saved checkout"}
                 </button>
               )}
             {savedOrder && (
@@ -670,8 +668,8 @@ export function BillingWorkspace({
               >
                 <RefreshCw size={14} />
                 {refreshing === savedOrder.id
-                  ? ui("Checking payment…")
-                  : ui("Check saved payment status")}
+                  ? "Checking payment…"
+                  : "Check saved payment status"}
               </button>
             )}
             {canStartAnother && (
@@ -681,7 +679,7 @@ export function BillingWorkspace({
                 disabled={busy || Boolean(refreshing) || loading}
                 onClick={startAnotherPurchase}
               >
-                {ui("Start another purchase")}
+                Start another purchase
               </button>
             )}
           </div>
@@ -704,7 +702,7 @@ export function BillingWorkspace({
                 }
               >
                 <legend style={{ fontWeight: 800, marginBottom: 16 }}>
-                  {ui("Choose a one-time learning pass")}
+                  Choose a one-time learning pass
                 </legend>
                 <div
                   className="grid"
@@ -749,7 +747,7 @@ export function BillingWorkspace({
                         {formatEgp(plan.amountCents)}
                       </p>
                       <p className="muted">
-                        {plan.durationDays} {ui("days · One-time payment")}
+                        {plan.durationDays} days · One-time payment
                       </p>
                       <p style={{ marginTop: 12 }}>{plan.description}</p>
                       {plan.features.length > 0 && (
@@ -773,18 +771,18 @@ export function BillingWorkspace({
                 <section className="card">
                   <h3>
                     {role === "parent"
-                      ? ui("Your gift details")
-                      : ui("Your billing details")}
+                      ? "Your gift details"
+                      : "Your billing details"}
                   </h3>
                   <p className="muted" style={{ margin: "8px 0 20px" }}>
-                    {ui("Card and wallet details are entered on Paymob’s checkout page. Your pass does not renew automatically. Each pass starts when payment is confirmed. Another purchase starts its own term and does not extend an existing pass.")}
+                    Card and wallet details are entered on Paymob’s checkout page. Your pass does not renew automatically. Each pass starts when payment is confirmed. Another purchase starts its own term and does not extend an existing pass.
                   </p>
                   {role === "parent" &&
                   !recipients.length &&
                   !savedAttempt ? (
                     <div className="notice">
                       <p>
-                        {ui("Link a child and wait for their approval before sending a gift.")}
+                        Link a child and wait for their approval before sending a gift.
                       </p>
                       <button
                         type="button"
@@ -792,7 +790,7 @@ export function BillingWorkspace({
                         style={{ marginTop: 12 }}
                         onClick={onOpenConnections}
                       >
-                        {ui("Manage child connections")}
+                        Manage child connections
                       </button>
                     </div>
                   ) : (
@@ -801,7 +799,7 @@ export function BillingWorkspace({
                         {role === "parent" && (
                           <div className="field full">
                             <label htmlFor="billing-recipient">
-                              {ui("Child receiving this pass")}
+                              Child receiving this pass
                             </label>
                             <select
                               id="billing-recipient"
@@ -813,7 +811,7 @@ export function BillingWorkspace({
                                 setAcknowledged(false);
                               }}
                             >
-                              <option value="">{ui("Choose an approved child")}</option>
+                              <option value="">Choose an approved child</option>
                               {recipients.map((child) => (
                                 <option key={child.id} value={child.id}>
                                   {child.name}
@@ -824,7 +822,7 @@ export function BillingWorkspace({
                         )}
                         <div className="field">
                           <label htmlFor="billing-first-name">
-                            {ui("Payer’s first name")}
+                            Payer’s first name
                           </label>
                           <input
                             id="billing-first-name"
@@ -840,7 +838,7 @@ export function BillingWorkspace({
                         </div>
                         <div className="field">
                           <label htmlFor="billing-last-name">
-                            {ui("Payer’s last name")}
+                            Payer’s last name
                           </label>
                           <input
                             id="billing-last-name"
@@ -856,7 +854,7 @@ export function BillingWorkspace({
                         </div>
                         <div className="field full">
                           <label htmlFor="billing-phone">
-                            {ui("Payer’s phone number, including country code")}
+                            Payer’s phone number, including country code
                           </label>
                           <input
                             id="billing-phone"
@@ -876,10 +874,10 @@ export function BillingWorkspace({
                       {selectedPlan && (
                         <p className="notice" style={{ marginTop: 20 }}>
                           <strong>
-                            {ui("Total:")} {formatEgp(selectedPlan.amountCents)}
+                            Total: {formatEgp(selectedPlan.amountCents)}
                           </strong>{" "}
                           · {selectedPlan.name} · {selectedPlan.durationDays}{" "}
-                          {ui("days")}
+                          days
                         </p>
                       )}
                       <label
@@ -905,8 +903,8 @@ export function BillingWorkspace({
                         />
                         <span>
                           {savedAttempt
-                            ? ui("I am retrying the same saved purchase. I will review its recorded total before continuing to payment.")
-                            : ui("I have reviewed the pass, recipient and total. This is a one-time payment with no automatic renewal; each purchase has an independent term.")}
+                            ? "I am retrying the same saved purchase. I will review its recorded total before continuing to payment."
+                            : "I have reviewed the pass, recipient and total. This is a one-time payment with no automatic renewal; each purchase has an independent term."}
                         </span>
                       </label>
                       <button
@@ -929,12 +927,12 @@ export function BillingWorkspace({
                           <CreditCard size={17} />
                         )}
                         {busy
-                          ? ui("Preparing secure checkout…")
+                          ? "Preparing secure checkout…"
                           : savedAttempt
-                            ? ui("Retry saved checkout request")
+                            ? "Retry saved checkout request"
                             : catalog.mode === "test"
-                              ? ui("Continue to test checkout")
-                              : ui("Continue to Paymob")}
+                              ? "Continue to test checkout"
+                              : "Continue to Paymob"}
                       </button>
                     </>
                   )}
@@ -945,9 +943,9 @@ export function BillingWorkspace({
             canCheckout &&
             !savedOrder && (
               <section className="card">
-                <h3>{ui("No passes available yet")}</h3>
+                <h3>No passes available yet</h3>
                 <p className="muted">
-                  {ui("Check back when SAT Studio publishes its plans.")}
+                  Check back when SAT Studio publishes its plans.
                 </p>
               </section>
             )
@@ -957,8 +955,8 @@ export function BillingWorkspace({
       {account && (
         <div className={styles.records}>
           {role === "student" && (
-            <section className="card" aria-label={ui("Your learning passes")}>
-              <h3><Ticket size={19} aria-hidden />{ui("Your learning passes")}</h3>
+            <section className="card" aria-label="Your learning passes">
+              <h3><Ticket size={19} aria-hidden />Your learning passes</h3>
               {account.passes.length ? (
                 <div className="cards-spaced" style={{ marginTop: 18 }}>
                   {account.passes.map((pass) => (
@@ -971,27 +969,27 @@ export function BillingWorkspace({
                       </div>
                       <span className="pill">
                         {pass.mode === "test"
-                          ? ui("Test pass")
+                          ? "Test pass"
                           : pass.active
-                            ? ui("Active")
+                            ? "Active"
                             : pass.state === "active"
-                              ? ui("Expired")
+                              ? "Expired"
                               : pass.state === "suspended"
-                                ? ui("Under review")
-                                : ui("Revoked")}
+                                ? "Under review"
+                                : "Revoked"}
                       </span>
                     </div>
                   ))}
                 </div>
               ) : (
                 <p className="muted" style={{ marginTop: 12 }}>
-                  {ui("Confirmed passes for this account will appear here.")}
+                  Confirmed passes for this account will appear here.
                 </p>
               )}
             </section>
           )}
-          <section className="card" aria-label={ui("Payment history")}>
-            <h3><ReceiptText size={19} aria-hidden />{ui("Payment history")}</h3>
+          <section className="card" aria-label="Payment history">
+            <h3><ReceiptText size={19} aria-hidden />Payment history</h3>
             {account.orders.length ? (
               <div className="cards-spaced" style={{ marginTop: 18 }}>
                 {account.orders.map((order) => (
@@ -1007,7 +1005,7 @@ export function BillingWorkspace({
                         <strong>{order.planName}</strong>
                         <p>
                           {formatEgp(order.amountCents)} · {order.durationDays}{" "}
-                          {ui("days")}
+                          days
                           {role === "parent"
                             ? ` · For ${order.beneficiaryName}`
                             : ""}
@@ -1016,12 +1014,12 @@ export function BillingWorkspace({
                       <span
                         className={`pill${order.status === "paid" ? " green" : ""}`}
                       >
-                        {order.mode === "test" ? ui("Test ·") + " " : ""}
+                        {order.mode === "test" ? "Test ·" + " " : ""}
                         {billingStatusLabel[order.status]}
                       </span>
                     </div>
                     <p className="tiny">
-                      {dateLabel(order.createdAt)} {ui("· Order")}{" "}
+                      {dateLabel(order.createdAt)} · Order{" "}
                       <span style={{ overflowWrap: "anywhere" }}>
                         {order.id}
                       </span>
@@ -1029,13 +1027,13 @@ export function BillingWorkspace({
                     {order.refundedAmountCents !== null &&
                       order.refundedAmountCents > 0 && (
                         <p className="muted" style={{ marginTop: 8 }}>
-                          {ui("Verified refund:")}{" "}
+                          Verified refund:{" "}
                           {formatEgp(order.refundedAmountCents)}
                         </p>
                       )}
                     {order.needsReview && (
                       <p className="muted" style={{ marginTop: 8 }}>
-                        {ui("This order needs a billing review. Keep the order reference if you contact support.")}
+                        This order needs a billing review. Keep the order reference if you contact support.
                       </p>
                     )}
                     {(
@@ -1056,8 +1054,8 @@ export function BillingWorkspace({
                       >
                         <RefreshCw size={14} />
                         {refreshing === order.id
-                          ? ui("Checking payment…")
-                          : ui("Refresh payment status")}
+                          ? "Checking payment…"
+                          : "Refresh payment status"}
                       </button>
                     )}
                   </article>
@@ -1065,7 +1063,7 @@ export function BillingWorkspace({
               </div>
             ) : (
               <p className="muted" style={{ marginTop: 12 }}>
-                {ui("You have no payment orders yet.")}
+                You have no payment orders yet.
               </p>
             )}
           </section>

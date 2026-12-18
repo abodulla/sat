@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { WeeklyReminder } from "./CalendarReminder";
 import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
 import { FamilyReminders } from "./FamilyReminders";
@@ -56,7 +55,6 @@ export function ParentWorkspace({
   navigate: (page: Page) => void;
   onToast: (message: string, error?: boolean) => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const { links, loading, loadFailed, error, busy, refresh, mutate, generation } = useConsentLinks(
     "parent",
     onToast,
@@ -119,10 +117,9 @@ export function ParentWorkspace({
     <div className="role-operation-page family-workspace">
       <header className="role-operation-header">
         <div>
-          <h2>{ui(TITLE[screen])}</h2>
+          <h2>{TITLE[screen]}</h2>
           <p>
-            {ui(
-              (
+            {(
                 {
                   overview:
                     "Choose a learner to review shared progress and upcoming study dates.",
@@ -137,8 +134,7 @@ export function ParentWorkspace({
                   notifications:
                     "Track invitations and changes to sharing permissions.",
                 } satisfies Record<ParentScreen, string>
-              )[screen]
-            )}
+              )[screen]}
           </p>
         </div>
         <button
@@ -147,14 +143,14 @@ export function ParentWorkspace({
           disabled={busy || loading}
           onClick={refresh}
         >
-          <RefreshCcw size={16} /> {ui("Refresh")}
+          <RefreshCcw size={16} /> Refresh
         </button>
       </header>
       {error && (
         <StudioError title={"Family connections" + (loadFailed ? " unavailable" : " couldn’t update")}
           message={error} onRetry={loadFailed ? refresh : undefined} busy={busy || loading} />
       )}
-      {loading && <StudioLoading>{ui("Loading family connections…")}</StudioLoading>}
+      {loading && <StudioLoading>Loading family connections…</StudioLoading>}
       {!loading && !loadFailed &&
         (screen === "overview" ||
           screen === "progress" ||
@@ -164,11 +160,11 @@ export function ParentWorkspace({
             {screen === "overview" && connected.length > 0 && (
               <div className="role-operation-metrics family-overview-metrics">
                 <div className="card">
-                  <span><Users size={15} /> {ui("Approved learners")}</span>
+                  <span><Users size={15} /> Approved learners</span>
                   <strong>{connected.length}</strong>
                 </div>
                 <div className="card">
-                  <span><BookOpen size={15} /> {ui("Saved practice sessions")}</span>
+                  <span><BookOpen size={15} /> Saved practice sessions</span>
                   <strong>{tracked}</strong>
                 </div>
               </div>
@@ -176,7 +172,7 @@ export function ParentWorkspace({
             {connected.length > 0 && (
               <div className="card role-operation-select">
                 <label className="field" htmlFor="family-child-selection">
-                  <span>{ui("Choose a connected learner")}</span>
+                  <span>Choose a connected learner</span>
                   <select
                     id="family-child-selection"
                     value={child?.id ?? ""}
@@ -194,39 +190,39 @@ export function ParentWorkspace({
                   className="btn ghost"
                   onClick={() => navigate("parent-children")}
                 >
-                  {ui("Connection settings")} <ArrowRight size={15} />
+                  Connection settings <ArrowRight size={15} />
                 </button>
               </div>
             )}
             {!connected.length && (
               <section className="card role-operation-empty">
                 <Users size={26} />
-                <h3>{ui("No approved learner connections yet")}</h3>
+                <h3>No approved learner connections yet</h3>
                 <p>
-                  {ui("After a student approves your connection, their study summary will appear here. Their answers and private notes stay hidden.")}
+                  After a student approves your connection, their study summary will appear here. Their answers and private notes stay hidden.
                 </p>
                 <button
                   className="btn primary"
                   onClick={() => navigate("parent-children")}
                 >
-                  {ui("Link a child")} <ArrowRight size={16} />
+                  Link a child <ArrowRight size={16} />
                 </button>
               </section>
             )}
-            {child?.attendance && (screen === "overview" || screen === "progress") && <section className="card family-insight"><h3>{ui("Attendance")}</h3>
-              {child.attendance.length===0 ? ui("No attendance recorded.") : child.attendance.map((mark,i)=><p key={i}>{mark.date} · {mark.roomName} · {mark.status}</p>)}
+            {child?.attendance && (screen === "overview" || screen === "progress") && <section className="card family-insight"><h3>Attendance</h3>
+              {child.attendance.length===0 ? "No attendance recorded." : child.attendance.map((mark,i)=><p key={i}>{mark.date} · {mark.roomName} · {mark.status}</p>)}
             </section>}
-            {child && !scores && !activity && (screen === "overview" || screen === "progress") && <p>{ui("Scores and activity are private.")}</p>}
-            {child && !progress?.calendar && screen === "calendar" && <p>{ui("Calendar sharing is off.")}</p>}
+            {child && !scores && !activity && (screen === "overview" || screen === "progress") && <p>Scores and activity are private.</p>}
+            {child && !progress?.calendar && screen === "calendar" && <p>Calendar sharing is off.</p>}
             {progress?.practiceWeek && (screen === "overview" || screen === "progress") && (
-              <section className="card family-insight" aria-label={ui("Weekly practice summary")}>
-                <h3>{ui("Weekly practice for")} {child?.name || "your learner"}</h3>
-                <p><time dateTime={progress.practiceWeek.from}>{progress.practiceWeek.from}</time> {ui("to")} <time dateTime={progress.practiceWeek.through}>{progress.practiceWeek.through}</time> {ui("(UTC)")}</p>
+              <section className="card family-insight" aria-label="Weekly practice summary">
+                <h3>Weekly practice for {child?.name || "your learner"}</h3>
+                <p><time dateTime={progress.practiceWeek.from}>{progress.practiceWeek.from}</time> to <time dateTime={progress.practiceWeek.through}>{progress.practiceWeek.through}</time> (UTC)</p>
                 {progress.practiceWeek.sessions ? (
                   <p>
-                    {progress.practiceWeek.sessions} {progress.practiceWeek.sessions === 1 ? ui("session") : ui("sessions")} · {progress.practiceWeek.questions} {progress.practiceWeek.questions === 1 ? ui("question") : ui("questions")} {ui("attempted ·")} {progress.practiceWeek.minutes} {ui("min")}
+                    {progress.practiceWeek.sessions} {progress.practiceWeek.sessions === 1 ? "session" : "sessions"} · {progress.practiceWeek.questions} {progress.practiceWeek.questions === 1 ? "question" : "questions"} attempted · {progress.practiceWeek.minutes} min
                   </p>
-                ) : <p>{ui("No practice sessions recorded in the last seven days.")}</p>}
+                ) : <p>No practice sessions recorded in the last seven days.</p>}
               </section>
             )}
             {progress && screen === "overview" && (
@@ -234,39 +230,39 @@ export function ParentWorkspace({
                 <div className="role-operation-section-head">
                   <div>
                     <h3>
-                      {child?.name ?? "Connected learner"} {ui("· Learning snapshot")}
+                      {child?.name ?? "Connected learner"} · Learning snapshot
                     </h3>
                     <p>
-                      {ui("Based on the learner's saved SAT activity and refreshed when this page loads.")}
+                      Based on the learner's saved SAT activity and refreshed when this page loads.
                     </p>
                   </div>
                 </div>
                 <div className="family-stat-grid">
                   {scores && <div className="card">
-                    <small>{ui("Latest recorded test")}</small>
+                    <small>Latest recorded test</small>
                     <strong>{progress.latestScore?.score ?? "—"}</strong>
                     <span>
                       {progress.latestScore
                         ? "Recorded " + progress.latestScore.date
-                        : ui("No test recorded")}
+                        : "No test recorded"}
                     </span>
                   </div>}
                   {activity && <div className="card">
-                    <small>{ui("Questions practiced")}</small>
+                    <small>Questions practiced</small>
                     <strong>{progress.questionsAttempted}</strong>
-                    <span>{progress.practiceSessions} {ui("sessions")}</span>
+                    <span>{progress.practiceSessions} sessions</span>
                   </div>}
                   {activity && <div className="card">
-                    <small>{ui("Open study tasks")}</small>
+                    <small>Open study tasks</small>
                     <strong>{progress.tasksOpen}</strong>
-                    <span>{progress.tasksCompleted} {ui("completed")}</span>
+                    <span>{progress.tasksCompleted} completed</span>
                   </div>}
                   {activity && <div className="card">
-                    <small>{ui("Completed SAT exams")}</small>
+                    <small>Completed SAT exams</small>
                     <strong>{progress.completedExams}</strong>
                     <span>
                       {progress.examAccuracy == null
-                        ? ui("No completed exam yet")
+                        ? "No completed exam yet"
                         : progress.examAccuracy + "% overall answer accuracy"}
                     </span>
                   </div>}
@@ -278,7 +274,7 @@ export function ParentWorkspace({
                     onClick={() => navigate("parent-progress")}
                   >
                     <ChartNoAxesCombined size={20} />
-                    <span>{ui("Progress overview")}</span>
+                    <span>Progress overview</span>
                     <ArrowRight size={16} />
                   </button>
                   <button
@@ -287,7 +283,7 @@ export function ParentWorkspace({
                     onClick={() => navigate("parent-calendar")}
                   >
                     <CalendarDays size={20} />
-                    <span>{ui("Study calendar")}</span>
+                    <span>Study calendar</span>
                     <ArrowRight size={16} />
                   </button>
                 </div>
@@ -297,96 +293,96 @@ export function ParentWorkspace({
               <>
                 {accountId&&<ReviewedDraft key={[accountId,child.id,child.updatedAt,JSON.stringify(child.permissions)].join(":")} accountId={accountId} kind="family" subject={child.id}/>}
                 <button type="button" className="btn secondary small" disabled={exporting} onClick={() => void exportProgress(child.id)}>
-                  <Download size={16} /> {exporting ? ui("Preparing report…") : ui("Export progress report")}
+                  <Download size={16} /> {exporting ? "Preparing report…" : "Export progress report"}
                 </button>
                 <div className="family-stat-grid">
                   {scores && <div className="card">
-                    <small>{ui("Latest recorded result")}</small>
+                    <small>Latest recorded result</small>
                     <strong>{progress.latestScore?.score ?? "—"}</strong>
                     <span>
                       {progress.latestScore?.date ?? "No test scores yet"}
                     </span>
                   </div>}
                   {scores && <div className="card">
-                    <small>{ui("Observed practice accuracy")}</small>
+                    <small>Observed practice accuracy</small>
                     <strong>
                       {progress.practiceAccuracy === null
                         ? "—"
                         : progress.practiceAccuracy + "%"}
                     </strong>
                     <span>
-                      {activity && <>{progress.questionsAttempted} {ui("answered questions")}</>}
+                      {activity && <>{progress.questionsAttempted} answered questions</>}
                     </span>
                   </div>}
                   {activity && <div className="card">
-                    <small>{ui("Total practice time")}</small>
-                    <strong>{progress.minutesPracticed} {ui("min")}</strong>
+                    <small>Total practice time</small>
+                    <strong>{progress.minutesPracticed} min</strong>
                     <span>
-                      {progress.practiceSessions} {ui("completed practice sessions")}
+                      {progress.practiceSessions} completed practice sessions
                     </span>
                   </div>}
                   {scores && <div className="card">
-                    <small>{ui("Goal score")}</small>
+                    <small>Goal score</small>
                     <strong>{progress.target}</strong>
-                    <span>{ui("Set by the learner")}</span>
+                    <span>Set by the learner</span>
                   </div>}
                 </div>
                 {scores && <section className="card family-insight">
-                  <h3>{ui("Completed examination practice")}</h3>
+                  <h3>Completed examination practice</h3>
                   {progress.latestExam ? (
                     <p>
-                      {activity && <>{progress.completedExams} {ui("completed exams ·")} {progress.examQuestionsAttempted} {ui("graded questions ·")} </>}
-                      {progress.examAccuracy}{ui("% overall accuracy. Latest result:")}{" "}
+                      {activity && <>{progress.completedExams} completed exams · {progress.examQuestionsAttempted} graded questions · </>}
+                      {progress.examAccuracy}% overall accuracy. Latest result:{" "}
                       {progress.latestExam.correct} /{" "}
-                      {progress.latestExam.total} {ui("correct on")}{" "}
+                      {progress.latestExam.total} correct on{" "}
                       {new Date(
                         progress.latestExam.completedAt,
-                      ).toLocaleDateString()}
+                      ).toLocaleDateString("en-US")}
                       .
                     </p>
                   ) : (
-                    <p>{ui("No completed examination results have been saved yet.")}</p>
+                    <p>No completed examination results have been saved yet.</p>
                   )}
                   <p className="muted">
-                    {ui("These percentages summarize practice answers. They are separate from recorded SAT scores and do not expose examination questions.")}
+                    These percentages summarize practice answers. They are separate from recorded SAT scores and do not expose examination questions.
                   </p>
                 </section>}
                 {scores && <section className="card family-insight">
                   <h3>
-                    <GraduationCap size={19} /> {ui("What to focus on next")}
+                    <GraduationCap size={19} /> What to focus on next
                   </h3>
                   {progress.weakestTopic ? (
                     <p>
-                      {ui("The lowest observed practice accuracy is in")}
+                      The lowest observed practice accuracy is in
                       <strong> {progress.weakestTopic.category}</strong>:
                       {" " + progress.weakestTopic.accuracy + "%"}
                       {" across " +
                         progress.weakestTopic.attempted +
                         " practice questions"}
-                      {ui(". Encourage another session and a review of the explanations.")}
+                      . Encourage another session and a review of the explanations.
                     </p>
                   ) : (
                     <p>
-                      {ui("There is not enough category-level practice evidence to identify a weak topic yet.")}
+                      There is not enough category-level practice evidence to identify a weak topic yet.
                     </p>
                   )}
                   <p className="muted">
-                    {ui("This is a learning summary, not an official SAT score forecast or a comparison with other students.")}
+                    This is a learning summary, not an official SAT score forecast or a comparison with other students.
                   </p>
                 </section>}
                 {activity && <section className="card family-insight">
                   <h3>
-                    <CheckCircle2 size={19} /> {ui("Study consistency")}
+                    <CheckCircle2 size={19} /> Study consistency
                   </h3>
                   <p>
-                    {progress.tasksCompleted} {ui("completed tasks ·")}{" "}
-                    {progress.tasksOpen} {ui("open tasks.")}
+                    {progress.tasksCompleted} completed tasks ·{" "}
+                    {progress.tasksOpen} open tasks.
                   </p>
                   <button
                     className="btn secondary"
                     onClick={() => navigate("parent-calendar")}
                   >
-                    {ui("Review calendar")} <ArrowRight size={15} />
+                    Review calendar <ArrowRight size={15} />
                   </button>
                 </section>}
               </>
@@ -397,18 +393,17 @@ export function ParentWorkspace({
               <>
                 <section className="card family-insight">
                   <h3>
-                    <CalendarDays size={19} /> {child?.name ?? "Learner"}{ui("'s planned study dates")}
+                    <CalendarDays size={19} /> {child?.name ?? "Learner"}'s planned study dates
                   </h3>
                   <p>
-                    {ui("Tasks are grouped by their planned date. Completion counts reflect tasks the learner marked done; they are not attendance records.")}
+                    Tasks are grouped by their planned date. Completion counts reflect tasks the learner marked done; they are not attendance records.
                   </p>
                   {progress.calendar.length > 0 ? (
                     <div className="family-agenda">
                       {progress.calendar.map((day) => (
                         <div key={day.day} className="family-agenda-row">
                           <time dateTime={day.day}>
-                            {new Date(day.day + "T12:00:00").toLocaleDateString(
-                              undefined,
+                            {new Date(day.day + "T12:00:00").toLocaleDateString("en-US",
                               {
                                 month: "short",
                                 day: "numeric",
@@ -416,13 +411,13 @@ export function ParentWorkspace({
                               },
                             )}
                           </time>
-                          <span>{day.scheduled} {ui("scheduled")}</span>
-                          <strong>{day.completed} {ui("marked done")}</strong>
+                          <span>{day.scheduled} scheduled</span>
+                          <strong>{day.completed} marked done</strong>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="muted">{ui("No dated study tasks shared yet.")}</p>
+                    <p className="muted">No dated study tasks shared yet.</p>
                   )}
                 </section>
               </>
@@ -438,10 +433,10 @@ export function ParentWorkspace({
           {connected.map(learner => <FamilyReminders key={learner.id} learner={learner} />)}
           <section className="card family-insight">
             <h3>
-              <ShieldCheck size={19} /> {ui("Family privacy & connection notices")}
+              <ShieldCheck size={19} /> Family privacy & connection notices
             </h3>
             <p>
-              {ui("Students control progress access and can separately allow assignment summaries. These notices show the current connection state, including revoked or declined access.")}
+              Students control progress access and can separately allow assignment summaries. These notices show the current connection state, including revoked or declined access.
             </p>
             <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
               {connected.map((c) => (
@@ -458,9 +453,9 @@ export function ParentWorkspace({
                   }}
                 >
                   <span>
-                    {ui("Active connection with")} <strong>{c.name || c.email}</strong>
+                    Active connection with <strong>{c.name || c.email}</strong>
                   </span>
-                  <span className="tag lime">{ui("Approved & sharing")}</span>
+                  <span className="tag lime">Approved & sharing</span>
                 </div>
               ))}
               {links
@@ -479,19 +474,19 @@ export function ParentWorkspace({
                     }}
                   >
                     <span>
-                      {ui("Connection request for")} <strong>{l.email}</strong>
+                      Connection request for <strong>{l.email}</strong>
                     </span>
                     <span className="tag amber">
                       {l.status === "pending"
-                        ? ui("Awaiting student approval")
+                        ? "Awaiting student approval"
                         : l.status === "unavailable"
-                          ? ui("Not connected")
+                          ? "Not connected"
                           : l.status}
                     </span>
                   </div>
                 ))}
               {!links.length && (
-                <p className="muted">{ui("No connection notifications.")}</p>
+                <p className="muted">No connection notifications.</p>
               )}
             </div>
             <button
@@ -499,7 +494,7 @@ export function ParentWorkspace({
               className="btn secondary"
               onClick={() => navigate("parent-children")}
             >
-              {ui("Manage connection requests")}
+              Manage connection requests
             </button>
           </section>
         </>
@@ -508,14 +503,14 @@ export function ParentWorkspace({
         <>
           <section className="card family-link-form">
             <div>
-              <h3>{ui("Connect a student")}</h3>
+              <h3>Connect a student</h3>
               <p>
-                {ui("The student receives an in-app request, with an email notification attempted when available. They must approve it; no progress data is shared automatically.")}
+                The student receives an in-app request, with an email notification attempted when available. They must approve it; no progress data is shared automatically.
               </p>
             </div>
             <form onSubmit={invite}>
               <label className="field" htmlFor="family-invite-email">
-                <span>{ui("Student's SAT Studio email")}</span>
+                <span>Student's SAT Studio email</span>
                 <input
                   id="family-invite-email"
                   type="email"
@@ -527,21 +522,21 @@ export function ParentWorkspace({
                 />
               </label>
               <button className="btn primary" type="submit" disabled={busy}>
-                {ui("Request connection")} <ArrowRight size={15} />
+                Request connection <ArrowRight size={15} />
               </button>
             </form>
           </section>
           <div className="role-operation-section-head">
             <div>
-              <h3>{ui("Connection requests")}</h3>
+              <h3>Connection requests</h3>
               <p>
-                {ui("Students choose whether to share scores, activity, assignments, attendance and calendar details.")}
+                Students choose whether to share scores, activity, assignments, attendance and calendar details.
               </p>
             </div>
           </div>
           {!links.length && (
             <p className="card role-operation-status">
-              {ui("No invitations sent yet.")}
+              No invitations sent yet.
             </p>
           )}
           <div className="role-operation-cards">
@@ -558,13 +553,13 @@ export function ParentWorkspace({
                     <strong>{item.name ?? item.email}</strong>
                     <small>{item.email}</small>
                     <small>
-                      {ui("Requested")}{" "}
-                      {new Date(item.requestedAt).toLocaleDateString()}
+                      Requested{" "}
+                      {new Date(item.requestedAt).toLocaleDateString("en-US")}
                     </small>
                   </div>
                   <span className={"consent-status " + item.status}>
                     {item.status === "unavailable"
-                      ? ui("Not connected")
+                      ? "Not connected"
                       : item.status}
                   </span>
                 </div>
@@ -585,15 +580,15 @@ export function ParentWorkspace({
                         void mutate("resend", { targetId: item.id })
                       }
                     >
-                      {ui("Resend invitation")}
+                      Resend invitation
                     </button>
                     {item.resendAvailableAt &&
                       Date.parse(item.resendAvailableAt) > Date.now() && (
                         <small className="muted">
-                          {ui("Available after")}{" "}
+                          Available after{" "}
                           {new Date(
                             item.resendAvailableAt,
-                          ).toLocaleTimeString()}
+                          ).toLocaleTimeString("en-US")}
                         </small>
                       )}
                   </div>
@@ -601,8 +596,8 @@ export function ParentWorkspace({
                 {item.status === "approved" && (
                   <p className="muted">
                     {item.shareAssignments
-                      ? ui("Assignment summaries shared by the learner.")
-                      : ui("Assignment sharing is off.")}
+                      ? "Assignment summaries shared by the learner."
+                      : "Assignment sharing is off."}
                   </p>
                 )}
                 {item.id &&
@@ -617,7 +612,7 @@ export function ParentWorkspace({
                         void mutate("forget-inactive", { targetId: item.id })
                       }
                     >
-                      {ui("Remove from list")}
+                      Remove from list
                     </button>
                   )}
                 {item.id &&
@@ -629,8 +624,8 @@ export function ParentWorkspace({
                       onClick={() => withdraw(item)}
                     >
                       {item.status === "pending"
-                        ? ui("Withdraw invitation")
-                        : ui("Remove connection")}
+                        ? "Withdraw invitation"
+                        : "Remove connection"}
                     </button>
                   )}
                 {!item.id && item.status === "unavailable" && (
@@ -643,7 +638,7 @@ export function ParentWorkspace({
                         void mutate("request", { email: item.email })
                       }
                     >
-                      {ui("Retry request")}
+                      Retry request
                     </button>
                     <button
                       className="btn ghost small"
@@ -653,7 +648,7 @@ export function ParentWorkspace({
                         void mutate("forget-unavailable", { email: item.email })
                       }
                     >
-                      {ui("Remove")}
+                      Remove
                     </button>
                   </div>
                 )}

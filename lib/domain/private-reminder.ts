@@ -3,7 +3,6 @@ export function calendarReminder(
   start: number,
   end: number,
   weekly: boolean,
-  ar: boolean,
   now: number,
 ) {
   if (
@@ -17,13 +16,7 @@ export function calendarReminder(
     throw new RangeError("Invalid reminder time.");
   const timestamp = (ms: number) =>
     new Date(ms).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-  const summary = weekly
-    ? ar
-      ? "مراجعة أسبوعية"
-      : "Weekly study review"
-    : ar
-      ? "موعد لقاء"
-      : "Scheduled meeting";
+  const summary = weekly ? "Weekly study review" : "Scheduled meeting";
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",

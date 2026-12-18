@@ -21,7 +21,7 @@ export async function coachNarration(context: Opening | Answer): Promise<string>
   if (!provider) throw Error("The live AI teaching model is not connected.");
   const policy=[
     "You are SAT Studio's teaching assistant for a learner.",
-    "Teach clearly and concisely using plain language in the student's language.",
+    "Teach clearly and concisely in plain English.",
     "Do not claim to be an official College Board grader or predict a score.",
     "Never claim that an AI explanation proves mastery.",
     "Be supportive, not patronizing. Do not infer how a student was thinking.",

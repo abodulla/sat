@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { MyDuties } from "@/features/center/StaffAccess";
 import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
 import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
@@ -72,7 +71,6 @@ export function WorkspacePageContent({
   appearanceSettings?: ReactNode;
   data: NonNullable<StudioController["data"]>;
 }) {
-  const { t: ui, language: pageLanguage } = useInterfaceLanguage();
   const {
     mode,
     page,
@@ -108,22 +106,22 @@ export function WorkspacePageContent({
   const viewProps = { ...controller, data };
 
   return (
-    <main id="workspace-main-content" {...pageLanguage} className="content" tabIndex={-1}>
+    <main id="workspace-main-content" className="content" tabIndex={-1}>
       <DynamicPage active={dynamic} page={page} data={data} navigate={navigate} accountName={controller.accountName}>
       {accountRole === "student" && controller.examHistoryError && (
         <StudioError
-          title={ui("Some saved exam history could not be loaded")}
+          title="Some saved exam history could not be loaded"
           message={`${controller.examHistoryError} Recent workspace results are still available.`}
           onRetry={controller.retryExamHistory}
           retryLabel="Retry exam history"
         />
       )}
       {accountRole === "student" && controller.examHistoryLoading && (
-        <StudioLoading>{ui("Loading saved exam history and learning progress…")}</StudioLoading>
+        <StudioLoading>Loading saved exam history and learning progress…</StudioLoading>
       )}
       {mode === "cloud" && cloudSaveError && !cloudConflict && (
         <StudioError
-          title={ui("Saved work needs attention")}
+          title="Saved work needs attention"
           message={cloudSaveError}
           onRetry={() => void retryCloudSave()}
           retryLabel={saving ? "Syncing…" : "Retry saving"}
@@ -206,7 +204,7 @@ export function WorkspacePageContent({
           role={accountRole}
           accountName={controller.accountName}
           onOpenConnections={() => navigate(accountRole === "parent" ? "parent-children" : "student-parent-access")}
-        /> : <section className="card"><h2>{ui("Plans & billing")}</h2><p className="muted">{ui("Sign in to your SAT Studio account to view available plans and payment history.")}</p></section>
+        /> : <section className="card"><h2>Plans & billing</h2><p className="muted">Sign in to your SAT Studio account to view available plans and payment history.</p></section>
       )}
 
       {/* INSTRUCTOR WORKSPACE */}
@@ -313,8 +311,8 @@ export function WorkspacePageContent({
           onOpenClassroomList={() => navigate("classrooms")}
           onOpenCalendar={() => navigate("calendar")}
         /> : <div className="student-analytics">
-          <header className="analytics-header"><div><h2>{ui("My Assignments")}</h2><p>{ui("Find teacher-assigned SAT work and your private results.")}</p></div></header>
-          <section className="card analytics-card"><h3>{ui("Sign in to view your assignments")}</h3><p className="muted">{ui("Classroom work is available to approved students.")}</p><button type="button" className="btn primary" onClick={onSignIn}>{ui("Sign in")}</button></section>
+          <header className="analytics-header"><div><h2>My Assignments</h2><p>Find teacher-assigned SAT work and your private results.</p></div></header>
+          <section className="card analytics-card"><h3>Sign in to view your assignments</h3><p className="muted">Classroom work is available to approved students.</p><button type="button" className="btn primary" onClick={onSignIn}>Sign in</button></section>
         </div>
       )}
       {page === "student-teachers" && accountRole === "student" && accountId && (

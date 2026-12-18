@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState, type FormEvent } from "react";
 import { request, ApiError } from "@/lib/client/api";
 import type { TeacherQuestion, TeacherQuestionDraft } from "@/lib/domain/teacher-bank";
@@ -17,7 +16,6 @@ type Props = {
   onToast: (message: string, error?: boolean) => void;
 };
 export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
-  const { t: ui } = useInterfaceLanguage();
   const [items, setItems] = useState<TeacherQuestion[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -106,79 +104,79 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
   };
   const visible = items.filter(q => q.exam === "sat" && q.status !== "archived" &&
     (q.prompt+" "+q.category+" "+q.tags.join(" ")).toLowerCase().includes(search.trim().toLowerCase()));
-  return <section className="card" aria-label={ui("Teacher reusable question bank")} style={{marginBottom:18}}>
-    <div className="card-title"><h3>{ui("My Question Bank")}</h3><span className="tag lime">{items.filter(x=>x.exam==="sat"&&x.status!=="archived").length} {ui("SAT QUESTIONS")}</span></div>
-    <p className="muted">{ui("Build and reuse your own original or appropriately licensed questions. Drafts stay private. Published SAT questions can be added to your next assignment; their answers are hidden from students until grading.")}</p>
+  return <section className="card" aria-label="Teacher reusable question bank" style={{marginBottom:18}}>
+    <div className="card-title"><h3>My Question Bank</h3><span className="tag lime">{items.filter(x=>x.exam==="sat"&&x.status!=="archived").length} SAT QUESTIONS</span></div>
+    <p className="muted">Build and reuse your own original or appropriately licensed questions. Drafts stay private. Published SAT questions can be added to your next assignment; their answers are hidden from students until grading.</p>
     <div className="academy-row" style={{gap:12,margin:"12px 0",flexWrap:"wrap"}}>
       <label className="field" style={{flex:"1 1 190px"}}>
-        <span>{ui("Find a saved question")}</span>
-        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={ui("Search by skill, prompt or tag")}/>
+        <span>Find a saved question</span>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by skill, prompt or tag"/>
       </label>
       <button className="btn secondary" type="button" onClick={()=>{reset();setOpen(true);}}>
-        {ui("Add question")}
+        Add question
       </button>
     </div>
-    {loading ? <p className="muted">{ui("Loading your question bank…")}</p> :
-      visible.length === 0 ? <p className="muted">{ui("No matching questions yet. Add your first original question.")}</p> :
+    {loading ? <p className="muted">Loading your question bank…</p> :
+      visible.length === 0 ? <p className="muted">No matching questions yet. Add your first original question.</p> :
       <div className="academy-stack">{visible.slice().reverse().map(q=><div className="academy-question" key={q.id}>
-        <div className="academy-row"><strong>{q.category}</strong><span className="tag">{q.exam.toUpperCase()} · {q.status} {ui("· v")}{q.version}</span></div>
+        <div className="academy-row"><strong>{q.category}</strong><span className="tag">{q.exam.toUpperCase()} · {q.status} · v{q.version}</span></div>
         <p>{q.prompt}</p>
         <small className="muted">{q.difficulty} · {q.tags.join(", ") || "No tags"}</small>
         <div className="academy-row" style={{gap:8,justifyContent:"flex-start",flexWrap:"wrap",marginTop:10}}>
-          <button className="btn ghost small" type="button" disabled={busy} onClick={()=>edit(q)}>{ui("Edit")}</button>
+          <button className="btn ghost small" type="button" disabled={busy} onClick={()=>edit(q)}>Edit</button>
           {q.status==="published" && q.exam==="sat" &&
             <button className="btn secondary small" type="button" onClick={()=>onToggle(q.id)}>
-              {selectedIds.includes(q.id)?ui("Remove from next quiz"):ui("Use in next quiz")}
+              {selectedIds.includes(q.id)?"Remove from next quiz":"Use in next quiz"}
             </button>}
-          <button className="btn ghost small" type="button" disabled={busy} onClick={()=>void archive(q)}>{ui("Archive")}</button>
+          <button className="btn ghost small" type="button" disabled={busy} onClick={()=>void archive(q)}>Archive</button>
         </div>
       </div>)}</div>}
     {selectedIds.length>0 && <p className="academy-answer good" role="status">
-      {selectedIds.length} {ui("saved SAT question(s) selected for the next classroom activity. Set the question count to at least")} {selectedIds.length}{ui(", when publishing the activity.")}
+      {selectedIds.length} saved SAT question(s) selected for the next classroom activity. Set the question count to at least {selectedIds.length}, when publishing the activity.
     </p>}
     {open && <form className="academy-compose academy-stack" onSubmit={save} style={{marginTop:18}}>
-      <div className="academy-row"><h4>{editing?ui("Edit saved question"):ui("Create saved question")}</h4>
-        {editingVersion!==null&&<span className="tag">{ui("Editing version")} {editingVersion}</span>}
-        <button className="btn ghost small" type="button" onClick={reset}>{ui("Cancel")}</button></div>
+      <div className="academy-row"><h4>{editing?"Edit saved question":"Create saved question"}</h4>
+        {editingVersion!==null&&<span className="tag">Editing version {editingVersion}</span>}
+        <button className="btn ghost small" type="button" onClick={reset}>Cancel</button></div>
       {editConflict&&<div className="notice" role="alert">
-        {ui("This question changed in another tab or device. Your unsaved draft is still here, but it cannot overwrite the newer version.")}
+        This question changed in another tab or device. Your unsaved draft is still here, but it cannot overwrite the newer version.
         <button type="button" className="btn secondary small"
           disabled={busy} onClick={()=>void reloadLatest()}>
-          {ui("Discard draft and reload latest")}
+          Discard draft and reload latest
         </button>
       </div>}
       <div className="academy-form-grid">
-        <div className="field"><span>{ui("SAT question bank")}</span><p className="muted">{ui("Create an original SAT Reading & Writing or Math question.")}</p></div>
-        <label className="field"><span>{ui("Section")}</span><select value={draft.section} onChange={e=>patch({section:e.target.value as "rw"|"math",category:e.target.value==="rw"?RW_CATEGORIES[0]:MATH_CATEGORIES[0]})}>
-          <option value="rw">{ui("Reading & Writing / English")}</option><option value="math">{ui("Math")}</option>
+        <div className="field"><span>SAT question bank</span><p className="muted">Create an original SAT Reading & Writing or Math question.</p></div>
+        <label className="field"><span>Section</span><select value={draft.section} onChange={e=>patch({section:e.target.value as "rw"|"math",category:e.target.value==="rw"?RW_CATEGORIES[0]:MATH_CATEGORIES[0]})}>
+          <option value="rw">Reading & Writing / English</option><option value="math">Math</option>
         </select></label>
-        <label className="field"><span>{ui("Topic")}</span><select value={draft.category} onChange={e=>patch({category:e.target.value})}>
+        <label className="field"><span>Topic</span><select value={draft.category} onChange={e=>patch({category:e.target.value})}>
           {(draft.section==="rw"?RW_CATEGORIES:MATH_CATEGORIES).map(c=><option key={c}>{c}</option>)}
         </select></label>
-        <label className="field"><span>{ui("Difficulty")}</span><select value={draft.difficulty} onChange={e=>patch({difficulty:e.target.value as TeacherQuestionDraft["difficulty"]})}>
-          <option value="Easy">{ui("Easy")}</option><option value="Medium">{ui("Medium")}</option><option value="Hard">{ui("Hard")}</option>
+        <label className="field"><span>Difficulty</span><select value={draft.difficulty} onChange={e=>patch({difficulty:e.target.value as TeacherQuestionDraft["difficulty"]})}>
+          <option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option>
         </select></label>
       </div>
-      <label className="field"><span>{ui("Question prompt")}</span><textarea required minLength={8} maxLength={1800} rows={3} value={draft.prompt} onChange={e=>patch({prompt:e.target.value})}/></label>
-      <label className="field"><span>{ui("Optional passage")}</span><textarea maxLength={2500} rows={2} value={draft.passage} onChange={e=>patch({passage:e.target.value})}/></label>
-      {draft.options.map((value,i)=><label className="field" key={i}><span>{ui("Answer")} {String.fromCharCode(65+i)}</span>
+      <label className="field"><span>Question prompt</span><textarea required minLength={8} maxLength={1800} rows={3} value={draft.prompt} onChange={e=>patch({prompt:e.target.value})}/></label>
+      <label className="field"><span>Optional passage</span><textarea maxLength={2500} rows={2} value={draft.passage} onChange={e=>patch({passage:e.target.value})}/></label>
+      {draft.options.map((value,i)=><label className="field" key={i}><span>Answer {String.fromCharCode(65+i)}</span>
         <input required maxLength={500} value={value} onChange={e=>patch({options:draft.options.map((x,j)=>i===j?e.target.value:x) as TeacherQuestionDraft["options"]})}/>
       </label>)}
       <div className="academy-form-grid">
-        <label className="field"><span>{ui("Correct answer")}</span><select value={draft.correct} onChange={e=>patch({correct:Number(e.target.value)})}>
+        <label className="field"><span>Correct answer</span><select value={draft.correct} onChange={e=>patch({correct:Number(e.target.value)})}>
           {[0,1,2,3].map(x=><option value={x} key={x}>{String.fromCharCode(65+x)}</option>)}
         </select></label>
-        <label className="field"><span>{ui("Status")}</span><select value={draft.status} onChange={e=>patch({status:e.target.value as "draft"|"published"})}>
-          <option value="draft">{ui("Private draft")}</option><option value="published">{ui("Published for reuse")}</option>
+        <label className="field"><span>Status</span><select value={draft.status} onChange={e=>patch({status:e.target.value as "draft"|"published"})}>
+          <option value="draft">Private draft</option><option value="published">Published for reuse</option>
         </select></label>
       </div>
-      <label className="field"><span>{ui("Explanation")}</span><textarea required minLength={8} maxLength={1800} rows={2} value={draft.explanation} onChange={e=>patch({explanation:e.target.value})}/></label>
-      <label className="field"><span>{ui("Tags (comma separated)")}</span><input maxLength={250} value={tagsInput} onChange={e=>setTagsInput(e.target.value)} placeholder={ui("linear equations, revision")}/></label>
-      <label className="field"><span>{ui("Rights declaration")}</span><select value={draft.rights} onChange={e=>patch({rights:e.target.value as "original"|"authorized"})}>
-        <option value="original">{ui("I wrote this original question")}</option><option value="authorized">{ui("I have permission to share this material")}</option>
+      <label className="field"><span>Explanation</span><textarea required minLength={8} maxLength={1800} rows={2} value={draft.explanation} onChange={e=>patch({explanation:e.target.value})}/></label>
+      <label className="field"><span>Tags (comma separated)</span><input maxLength={250} value={tagsInput} onChange={e=>setTagsInput(e.target.value)} placeholder="linear equations, revision"/></label>
+      <label className="field"><span>Rights declaration</span><select value={draft.rights} onChange={e=>patch({rights:e.target.value as "original"|"authorized"})}>
+        <option value="original">I wrote this original question</option><option value="authorized">I have permission to share this material</option>
       </select></label>
       <button className="btn primary" type="submit" disabled={busy||editConflict}>
-        {busy?ui("Saving…"):editing?ui("Save new version"):ui("Save question")}
+        {busy?"Saving…":editing?"Save new version":"Save question"}
       </button>
     </form>}
   </section>;

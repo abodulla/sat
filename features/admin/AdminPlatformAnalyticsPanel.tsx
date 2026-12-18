@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState } from "react";
 import { Activity, BarChart3, RefreshCcw, Users } from "lucide-react";
 import { Alert } from "@/components/atoms/Alert";
@@ -40,7 +39,6 @@ const ROLE_LABELS = [
 ] as const;
 
 export function AdminPlatformAnalyticsPanel() {
-  const { t: ui } = useInterfaceLanguage();
   const [report, setReport] = useState<AnalyticsReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -67,26 +65,26 @@ export function AdminPlatformAnalyticsPanel() {
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
-      <section className="card" aria-label={ui("Platform account and classroom analytics")}>
+      <section className="card" aria-label="Platform account and classroom analytics">
         <div className="card-title">
           <div>
-            <h3><BarChart3 size={19} /> {ui("Platform overview")}</h3>
-            <p className="muted">{ui("Live aggregate counts from the administrative account and classroom indexes.")}</p>
+            <h3><BarChart3 size={19} /> Platform overview</h3>
+            <p className="muted">Live aggregate counts from the administrative account and classroom indexes.</p>
           </div>
           <button className="btn secondary small" type="button" disabled={loading}
             onClick={() => setRevision((value) => value + 1)}>
-            <RefreshCcw size={15} /> {ui("Refresh")}
+            <RefreshCcw size={15} /> Refresh
           </button>
         </div>
         {error && <Alert>{error}</Alert>}
-        {loading ? <p className="muted" role="status">{ui("Loading aggregate analytics…")}</p> : report ? (
+        {loading ? <p className="muted" role="status">Loading aggregate analytics…</p> : report ? (
           <>
             <div className="role-operation-metrics">
-              <div><span><Users size={14} /> {ui("Indexed accounts")}</span><strong>{report.accounts.indexedTotal}</strong></div>
-              <div><span>{ui("Indexed classrooms")}</span><strong>{report.classrooms.indexedTotal}</strong></div>
+              <div><span><Users size={14} /> Indexed accounts</span><strong>{report.accounts.indexedTotal}</strong></div>
+              <div><span>Indexed classrooms</span><strong>{report.classrooms.indexedTotal}</strong></div>
             </div>
             <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
-              <h4>{ui("Account distribution")}</h4>
+              <h4>Account distribution</h4>
               {ROLE_LABELS.map(([role, label]) => (
                 <div className="role-operation-row" key={role}>
                   <span>{label}</span>
@@ -95,32 +93,32 @@ export function AdminPlatformAnalyticsPanel() {
               ))}
             </div>
             <div style={{ marginTop: 18 }}>
-              <h4><Activity size={16} /> {ui("Usage events · last")} {report.activity.windowDays} {ui("days")}</h4>
+              <h4><Activity size={16} /> Usage events · last {report.activity.windowDays} days</h4>
               <div className="role-operation-metrics">
-                <div><span>{ui("Successful sign-ins")}</span><strong>{report.activity.totals.signIns}</strong></div>
-                <div><span>{ui("Workspace saves")}</span><strong>{report.activity.totals.workspaceSaves}</strong></div>
-                <div><span>{ui("Practice grading")}</span><strong>{report.activity.totals.practiceGrades}</strong></div>
+                <div><span>Successful sign-ins</span><strong>{report.activity.totals.signIns}</strong></div>
+                <div><span>Workspace saves</span><strong>{report.activity.totals.workspaceSaves}</strong></div>
+                <div><span>Practice grading</span><strong>{report.activity.totals.practiceGrades}</strong></div>
               </div>
               <p className="muted">{report.activity.note}</p>
               <div style={{ display: "grid", gap: 6, marginTop: 12 }}>
-                <h4>{ui("Daily activity · last 7 days")}</h4>
+                <h4>Daily activity · last 7 days</h4>
                 {report.activity.daily.slice(-7).map((day) => (
                   <div className="role-operation-row" key={day.date}>
-                    <span>{new Date(day.date + "T00:00:00").toLocaleDateString()}</span>
-                    <strong>{day.events["sign-in"] + day.events["workspace-save"] + day.events["practice-grade"]} {ui("events")}</strong>
+                    <span>{new Date(day.date + "T00:00:00").toLocaleDateString("en-US")}</span>
+                    <strong>{day.events["sign-in"] + day.events["workspace-save"] + day.events["practice-grade"]} events</strong>
                   </div>
                 ))}
               </div>
-              <p className="notice">{ui("These are event counts, not unique active users or time spent studying.")}</p>
+              <p className="notice">These are event counts, not unique active users or time spent studying.</p>
             </div>
-            <small className="muted">{ui("Generated")} {new Date(report.generatedAt).toLocaleString()}</small>
+            <small className="muted">Generated {new Date(report.generatedAt).toLocaleString("en-US")}</small>
           </>
         ) : null}
       </section>
       {report && <ProviderCosts report={report.providerUsage} />}
       {report && (
         <section className="card">
-          <h3>{ui("Data coverage and privacy")}</h3>
+          <h3>Data coverage and privacy</h3>
           <p className="muted">{report.coverage}</p>
           <p className="muted">{report.privacy}</p>
         </section>

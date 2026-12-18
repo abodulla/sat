@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { InstructorTools } from "./InstructorTools";
 
 import { useEffect, useState, type ReactNode } from "react";
@@ -75,7 +74,6 @@ function RoomSection({
 }
 
 export function ClassroomDetail(props: Props) {
-  const { t: ui } = useInterfaceLanguage();
   const {
     room,
     accountId,
@@ -130,7 +128,7 @@ export function ClassroomDetail(props: Props) {
     <div className="teaching-room">
       <div className="room-backline">
         <button type="button" className="room-back" onClick={back}>
-          <ArrowLeft size={16} /> {ui("All classrooms")}
+          <ArrowLeft size={16} /> All classrooms
         </button>
         <button
           type="button"
@@ -140,31 +138,31 @@ export function ClassroomDetail(props: Props) {
             void refreshRoom().catch((error) => onToast(error.message, true))
           }
         >
-          <RefreshCw size={15} /> {ui("Refresh")}
+          <RefreshCw size={15} /> Refresh
         </button>
       </div>
       <header className="room-masthead">
         <div>
           <span className="teaching-kicker">
-            <GraduationCap size={16} /> {ui("Instructor classroom")}
+            <GraduationCap size={16} /> Instructor classroom
           </span>
           <h2>{room.name}</h2>
           {room.description && <p>{room.description}</p>}
-          {room.center && <p>{ui("Managed by")} {room.center.name}</p>}
+          {room.center && <p>Managed by {room.center.name}</p>}
           <div className="room-totals">
             <span>
               <Users size={15} />
-              {room.members.length} {ui("students")}{room.capacity?" · "+room.capacity+" seats":""}
+              {room.members.length} students{room.capacity?" · "+room.capacity+" seats":""}
             </span>
             <span>
               <ClipboardList size={15} />
-              {room.assignments.length} {ui("activities")}
+              {room.assignments.length} activities
             </span>
           </div>
         </div>
         {room.code && (
           <div className="room-invite">
-            <span>{ui("Classroom join code")}</span>
+            <span>Classroom join code</span>
             <strong>{room.code}</strong>
             <button
               type="button"
@@ -177,12 +175,12 @@ export function ClassroomDetail(props: Props) {
                 }
               }}
             >
-              <Copy size={14} /> {ui("Copy code")}
+              <Copy size={14} /> Copy code
             </button>
           </div>
         )}
       </header>
-      <nav className="room-nav" aria-label={ui("Classroom sections")}>
+      <nav className="room-nav" aria-label="Classroom sections">
         {SECTIONS.map(({ id, label, icon: Icon }) => (
           <a
             key={id}
@@ -209,7 +207,7 @@ export function ClassroomDetail(props: Props) {
         />
         <section className="card">
           <div className="card-title">
-            <h3>{ui("Enrolled students")}</h3>
+            <h3>Enrolled students</h3>
             <span className="tag">{room.members.length}</span>
           </div>
           {room.members.length ? (
@@ -217,13 +215,13 @@ export function ClassroomDetail(props: Props) {
               {room.members.map((member) => (
                 <li key={member.id}>
                   <strong>{member.name}</strong>
-                  <small>{ui("Joined")} {fmtDate(member.joinedAt)}</small>
+                  <small>Joined {fmtDate(member.joinedAt)}</small>
                 </li>
               ))}
             </ul>
           ) : (
             <Note>
-              {ui("Share the join code above to invite your first students.")}
+              Share the join code above to invite your first students.
             </Note>
           )}
         </section>
@@ -238,7 +236,7 @@ export function ClassroomDetail(props: Props) {
             onClick={() => setComposing(!composing)}
           >
             <ClipboardList size={16} />
-            {composing ? ui("Hide assignment form") : ui("Create assignment")}
+            {composing ? "Hide assignment form" : "Create assignment"}
           </button>
         </div>
         <div id="classroom-composer" hidden={!composing}>
@@ -253,7 +251,7 @@ export function ClassroomDetail(props: Props) {
         </div>
         <section className="card">
           <div className="card-title">
-            <h3>{ui("Assignments, quizzes & exams")}</h3>
+            <h3>Assignments, quizzes & exams</h3>
             <span className="tag">{room.assignments.length}</span>
           </div>
           {room.assignments.length ? (
@@ -267,12 +265,12 @@ export function ClassroomDetail(props: Props) {
                   <div className="academy-row">
                     <span className="tag">{item.kind}</span>
                     <small>
-                      {item.count} {ui("questions ·")} {item.durationMinutes} {ui("min")}
+                      {item.count} questions · {item.durationMinutes} min
                     </small>
                   </div>
                   <h4>{item.title}</h4>
                   {item.description && <p>{item.description}</p>}
-                  {item.dueAt && <small>{ui("Due")} {fmtDate(item.dueAt)}</small>}
+                  {item.dueAt && <small>Due {fmtDate(item.dueAt)}</small>}
                   <InstructorTools roomId={room.id} assignmentId={item.id} dueAt={item.dueAt}
                     members={room.members} extensions={item.extensions} hold={item.withholdSolutions} releaseAt={item.releaseAt} refresh={refreshRoom}/>
                 </article>
@@ -280,7 +278,7 @@ export function ClassroomDetail(props: Props) {
             </div>
           ) : (
             <Note>
-              {ui("No activities published yet.")}
+              No activities published yet.
             </Note>
           )}
         </section>
@@ -300,7 +298,7 @@ export function ClassroomDetail(props: Props) {
               setActive("activities");
             }}
           >
-            {ui("Continue to assignments")} <ArrowRight size={16} />
+            Continue to assignments <ArrowRight size={16} />
           </button>
         )}
       </RoomSection>
@@ -319,7 +317,7 @@ export function ClassroomDetail(props: Props) {
         <TeacherIntelligencePanel room={room} />
         <section className="card">
           <div className="card-title">
-            <h3>{ui("Optional leaderboard")}</h3>
+            <h3>Optional leaderboard</h3>
           </div>
           {room.leaderboard.length ? (
             <ol className="room-roster">
@@ -329,14 +327,14 @@ export function ClassroomDetail(props: Props) {
                     #{index + 1} · {entry.alias}
                   </strong>
                   <small>
-                    {entry.points} {ui("correct ·")} {entry.completed} {ui("activities")}
+                    {entry.points} correct · {entry.completed} activities
                   </small>
                 </li>
               ))}
             </ol>
           ) : (
             <Note>
-              {ui("Students who opt in will appear here under their chosen nickname.")}
+              Students who opt in will appear here under their chosen nickname.
             </Note>
           )}
         </section>

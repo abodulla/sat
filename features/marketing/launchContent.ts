@@ -36,7 +36,7 @@ export const LAUNCH_PAGES = {
       },
       {
         title: "Service providers",
-        body: "Hosting, storage and email providers process information to operate the service. When you use an AI-assisted feature, SAT Studio may send the configured AI provider the information needed to respond. Paymob handles payment details on its hosted checkout. SAT Studio records order and payment status to verify purchases, administer passes and reconcile refunds.",
+        body: "Hosting, storage and email providers process information to operate the service. When you use an AI-assisted feature, SAT Studio may send the configured AI provider the information needed to respond. Opening Desmos connects your browser to Desmos. SAT Studio does not send your questions, answers or profile to the calculator. Paymob handles payment details on its hosted checkout. SAT Studio records order and payment status to verify purchases, administer passes and reconcile refunds.",
       },
       {
         title: "Your choices and requests",

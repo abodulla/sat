@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Moon, Sun, Target, UserRound } from "lucide-react";
 import { SetupProgress } from "./SetupProgress";
@@ -48,21 +47,19 @@ type RoadmapProps = {
 };
 
 export function RoadmapReview(props: RoadmapProps) {
-  const { t: ui } = useInterfaceLanguage();
   const [open, setOpen] = useState(false);
   return (
     <details
       className="card"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary>{ui("Review my SAT roadmap")}</summary>
+      <summary>Review my SAT roadmap</summary>
       {open && <Roadmap {...props} />}
     </details>
   );
 }
 
 function Roadmap({ data, setup, enabled, accountId }: RoadmapProps) {
-  const { t: ui, ar } = useInterfaceLanguage();
   const commitments = useStudyCommitments(enabled, accountId);
   const { weekdayMinutes, targetDate } = studyPreferences(data);
   const latest = latestTest(data.tests);
@@ -76,97 +73,97 @@ function Roadmap({ data, setup, enabled, accountId }: RoadmapProps) {
       : null;
   const first = plan?.tasks[0];
   return (
-    <section aria-label={ui("SAT roadmap")} className={styles.roadmap}>
-      <h2>{ui("Your SAT roadmap")}</h2>
+    <section aria-label="SAT roadmap" className={styles.roadmap}>
+      <h2>Your SAT roadmap</h2>
       <dl>
         <div>
-          <dt>{ui("Target")}</dt>
+          <dt>Target</dt>
           <dd>{data.target}</dd>
         </div>
         <div>
-          <dt>{ui("Weekly study")}</dt>
-          <dd>{weekdayMinutes.reduce((a, b) => a + b, 0)} {ui("min")}</dd>
+          <dt>Weekly study</dt>
+          <dd>{weekdayMinutes.reduce((a, b) => a + b, 0)} min</dd>
         </div>
         <div>
-          <dt>{ui("Next SAT")}</dt>
+          <dt>Next SAT</dt>
           <dd>{targetDate || "Undecided"}</dd>
         </div>
       </dl>
       {validGoals(setup.sectionGoals, data.target) && (
         <p>
-          {ui("Section goals · Reading & Writing")} {setup.sectionGoals.rw} {ui("· Math")}{" "}
+          Section goals · Reading & Writing {setup.sectionGoals.rw} · Math{" "}
           {setup.sectionGoals.math}
         </p>
       )}
       {latest && (
         <p>
-          {latest.source} · {latest.rw + latest.math} {ui("on")} {latest.date}
+          {latest.source} · {latest.rw + latest.math} on {latest.date}
         </p>
       )}
       {diagnostic ? (
         <p>
-          {ui("Latest diagnostic ·")} {diagnostic.correct} {ui("of")} {diagnostic.total} {ui("correct")}
+          Latest diagnostic · {diagnostic.correct} of {diagnostic.total} correct
         </p>
       ) : (
         <p>
-          {ui("The optional")} {DIAGNOSTIC_QUESTION_COUNT}{ui("-question diagnostic helps identify which skills to practice first.")}
+          The optional {DIAGNOSTIC_QUESTION_COUNT}-question diagnostic helps identify which skills to practice first.
         </p>
       )}
       {setup.profile?.focus?.length && (
         <p>
-          {ui("Study focus ·")}{" "}
+          Study focus ·{" "}
           {setup.profile.focus
-            .map((value) => ui(value === "math" ? "Math" : "Reading and Writing"))
+            .map((value) => (value === "math" ? "Math" : "Reading and Writing"))
             .join(" · ")}
         </p>
       )}
       {setup.profile?.country && (
         <p>
-          {ui("Country ·")}{" "}
-          {new Intl.DisplayNames([ar?"ar":"en"], { type: "region" }).of(
+          Country ·{" "}
+          {new Intl.DisplayNames(["en"], { type: "region" }).of(
             setup.profile.country,
           )}
         </p>
       )}
-      {setup.method && <p>{ui("Learning preference ·")} {ui(methods[setup.method])}</p>}
+      {setup.method && <p>Learning preference · {methods[setup.method]}</p>}
       {setup.explanation && (
         <p>
-          {ui("When reviewing a question, ask for")}{" "}
+          When reviewing a question, ask for{" "}
           {setup.explanation === "example"
-            ? ui("a worked example")
+            ? "a worked example"
             : setup.explanation === "steps"
-              ? ui("a step-by-step explanation")
-              : ui("just the key steps")}
+              ? "a step-by-step explanation"
+              : "just the key steps"}
           .
         </p>
       )}
-      {commitments.loading && <p role="status">{ui("Checking your study time…")}</p>}
+      {commitments.loading && <p role="status">Checking your study time…</p>}
       {commitments.error && (
         <p role="alert">
           {commitments.error}{" "}
           <button className="btn ghost" onClick={commitments.refresh}>
-            {ui("Retry")}
+            Retry
           </button>
         </p>
       )}
       {plan && (
         <div className={styles.next}>
-          <strong>{ui("Seven-day preview")}</strong>
+          <strong>Seven-day preview</strong>
           {first ? (
             <>
               <p>
                 {first.scheduledFor} · {first.title} · {first.estimatedMinutes}{" "}
-                {ui("min")}
+                min
               </p>
               <p>{first.reason}</p>
             </>
           ) : (
             <p>
-              {ui("No new tasks fit this week. Review your test date and study time.")}
+              No new tasks fit this week. Review your test date and study time.
             </p>
           )}
           <p>
-            {ui("Review all suggestions in Study Planner. Only tasks you approve go on your calendar.")}
+            Review all suggestions in Study Planner. Only tasks you approve go on your calendar.
           </p>
         </div>
       )}
@@ -187,7 +184,6 @@ function previewColor(
 }
 
 function Benefits({ access }: { access: EntitlementSnapshot }) {
-  const { t: ui } = useInterfaceLanguage();
   const features: FeatureId[] = [
     "workspace.ai",
     "workspace.dynamic",
@@ -204,10 +200,10 @@ function Benefits({ access }: { access: EntitlementSnapshot }) {
           {FEATURES[key]}{" "}
           <strong>
             {access.features[key].allowed
-              ? ui("Included")
+              ? "Included"
               : access.features[key].reason === "usage_limit"
-                ? ui("Limit reached")
-                : ui("Unavailable")}
+                ? "Limit reached"
+                : "Unavailable"}
           </strong>
         </li>
       ))}
@@ -222,7 +218,6 @@ export function Welcome({
   theme,
   toggleTheme,
 }: Props) {
-  const { t: ui, language: pageLanguage } = useInterfaceLanguage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [compare, setCompare] = useState(false);
@@ -290,40 +285,40 @@ export function Welcome({
               disabled={disabled}
               onClick={() => void c.logout()}
             >
-              {ui("Sign out")}
+              Sign out
             </button>
             <PublicThemeToggle />
           </div>
         </header>
         <SetupProgress step={4} />
-        <main className="auth-page hybrid-auth" {...pageLanguage} aria-busy={busy}>
+        <main className="auth-page hybrid-auth" aria-busy={busy}>
           <div className="auth-card auth-finish">
             <span className="auth-success">
               <Check size={34} strokeWidth={3.5} aria-hidden="true" />
             </span>
             <h1 tabIndex={-1} ref={heading}>
-              {ui("Your workspace is ready")}
+              Your workspace is ready
             </h1>
             <p className="auth-lead">
-              {ui("Your account has been created successfully.")}
+              Your account has been created successfully.
             </p>
             <div className="auth-summary">
               <div>
                 <UserRound aria-hidden="true" />
-                {ui(role)}
-                {student && setup.profile?.grade && " · " + ui(setup.profile.grade)}
+                {role}
+                {student && setup.profile?.grade && " · " + setup.profile.grade}
               </div>
               {student && (
                 <div>
                   <Target aria-hidden="true" />
-                  {ui("Target score")} <strong>{c.data.target}</strong>
+                  Target score <strong>{c.data.target}</strong>
                 </div>
               )}
               {setup.role === "instructor" && (
                 <div>
                   {approved
-                    ? ui("Teaching access approved")
-                    : ui("Teaching access requires administrator approval.")}
+                    ? "Teaching access approved"
+                    : "Teaching access requires administrator approval."}
                 </div>
               )}
             </div>
@@ -334,7 +329,7 @@ export function Welcome({
                   className="hybrid-auth-text-link"
                   onClick={() => window.location.reload()}
                 >
-                  {ui("Reload")}
+                  Reload
                 </button>
               </p>
             )}
@@ -344,7 +339,7 @@ export function Welcome({
               disabled={disabled}
               onClick={() => finish()}
             >
-              {ui("Open workspace")}
+              Open workspace
             </button>
             <button
               type="button"
@@ -352,7 +347,7 @@ export function Welcome({
               disabled={disabled}
               onClick={() => void advance("welcome")}
             >
-              {student ? ui("Review my SAT roadmap") : ui("Review next steps")}
+              {student ? "Review my SAT roadmap" : "Review next steps"}
             </button>
           </div>
         </main>
@@ -374,8 +369,8 @@ export function Welcome({
             onClick={toggleTheme}
             aria-label={
               theme === "light"
-                ? ui("Switch to dark theme")
-                : ui("Switch to light theme")
+                ? "Switch to dark theme"
+                : "Switch to light theme"
             }
           >
             {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
@@ -385,14 +380,14 @@ export function Welcome({
             disabled={disabled}
             onClick={() => void c.logout()}
           >
-            {ui("Sign out")}
+            Sign out
           </button>
         </div>
       </header>
-      <main key={setup.stage} {...pageLanguage} className={styles.panel} aria-busy={busy}>
+      <main key={setup.stage} className={styles.panel} aria-busy={busy}>
         <h1 ref={heading} tabIndex={-1}>
           {personalize
-            ? ui("Make this workspace yours")
+            ? "Make this workspace yours"
             : "Welcome, " + c.accountName}
         </h1>
         {student && !personalize && (
@@ -405,9 +400,9 @@ export function Welcome({
             />
             {c.examHistoryError && (
               <p role="alert">
-                {ui("Exam history is unavailable.")}{" "}
+                Exam history is unavailable.{" "}
                 <button className="btn ghost" onClick={c.retryExamHistory}>
-                  {ui("Retry")}
+                  Retry
                 </button>
               </p>
             )}
@@ -417,7 +412,7 @@ export function Welcome({
                 disabled={disabled}
                 onClick={() => void advance("personalize")}
               >
-                {ui("Appearance and plan")} <ArrowRight size={16} />
+                Appearance and plan <ArrowRight size={16} />
               </button>
               {plan && (
                 <button
@@ -425,7 +420,7 @@ export function Welcome({
                   disabled={disabled}
                   onClick={() => finish(() => c.navigate("plan"))}
                 >
-                  {ui("Go straight to Study Planner")}
+                  Go straight to Study Planner
                 </button>
               )}
             </div>
@@ -434,12 +429,12 @@ export function Welcome({
         {personalize && access && (
           <>
             <p>
-              {ui("You’re using")} {c.workspaceExperience === "ai" ? ui("AI") : ui("Dynamic")}{" "}
-              {ui("Workspace. Change your layout in Profile & Settings.")}
+              You’re using {c.workspaceExperience === "ai" ? "AI" : "Dynamic"}{" "}
+              Workspace. Change your layout in Profile & Settings.
             </p>
             {settings.allowed("accent") ? (
               <fieldset disabled={disabled || settings.conflict}>
-                <legend>{ui("Accent color")}</legend>
+                <legend>Accent color</legend>
                 <div className={styles.colors}>
                   {(["default", "indigo", "forest", "rose"] as const).map(
                     (accent) => (
@@ -465,7 +460,7 @@ export function Welcome({
                 </div>
               </fieldset>
             ) : (
-              <p>{ui("Your plan uses the standard accent color.")}</p>
+              <p>Your plan uses the standard accent color.</p>
             )}
             {settings.error && (
               <p role="alert">
@@ -474,21 +469,21 @@ export function Welcome({
                   className="btn ghost"
                   onClick={() => void settings.load()}
                 >
-                  {ui("Refresh")}
+                  Refresh
                 </button>
               </p>
             )}
-            <h2>{ui("Your plan benefits")}</h2>
+            <h2>Your plan benefits</h2>
             <Benefits access={access} />
             <details onToggle={(e) => setCompare(e.currentTarget.open)}>
-              <summary>{ui("Compare available plans and limits")}</summary>
+              <summary>Compare available plans and limits</summary>
               {compare && c.accountId && (
                 <MyPlanPanel accountId={c.accountId} />
               )}
             </details>
             {access.features["ai.tutoring"].allowed && (
               <p>
-                {ui("Use practice to answer questions on your own. When AI tutoring is available, ask for a hint and check the explanation against your work.")}
+                Use practice to answer questions on your own. When AI tutoring is available, ask for a hint and check the explanation against your work.
               </p>
             )}
             <div className={styles.actions}>
@@ -497,7 +492,7 @@ export function Welcome({
                 disabled={disabled}
                 onClick={() => void advance("welcome")}
               >
-                {ui("Previous")}
+                Previous
               </button>
               {diagnostic && (
                 <button
@@ -505,7 +500,7 @@ export function Welcome({
                   disabled={disabled || c.practiceBusy}
                   onClick={() => finish(c.openDiagnostic)}
                 >
-                  {ui("Start SAT diagnostic")}
+                  Start SAT diagnostic
                 </button>
               )}
               {plan && (
@@ -514,7 +509,7 @@ export function Welcome({
                   disabled={disabled}
                   onClick={() => finish(() => c.navigate("plan"))}
                 >
-                  {ui("Review your study plan")}
+                  Review your study plan
                 </button>
               )}
               {setup.method === "lessons" || setup.method === "mixed" ? (
@@ -523,7 +518,7 @@ export function Welcome({
                   disabled={disabled}
                   onClick={() => finish(() => c.navigate("concepts"))}
                 >
-                  {ui("Start with a lesson")}
+                  Start with a lesson
                 </button>
               ) : (
                 access.features["practice.sets"].allowed && (
@@ -532,7 +527,7 @@ export function Welcome({
                     disabled={disabled}
                     onClick={() => finish(() => c.navigate("practice"))}
                   >
-                    {ui("Choose a practice set")}
+                    Choose a practice set
                   </button>
                 )
               )}
@@ -541,20 +536,20 @@ export function Welcome({
         )}
         {!student && (
           <>
-            {setup.preference && <p>{parent ? ui("Family study goal") : ui("Teaching preferences")} · {setup.preference}</p>}
-            {setup.qualification && <p>{ui("Experience ·")} {setup.qualification}</p>}
-            {setup.coordinator && <p>{ui("Coordinator ·")} {setup.coordinator}</p>}
-            {setup.documentation && <p>{ui("Documentation for review ·")} {setup.documentation}</p>}
+            {setup.preference && <p>{parent ? "Family study goal" : "Teaching preferences"} · {setup.preference}</p>}
+            {setup.qualification && <p>Experience · {setup.qualification}</p>}
+            {setup.coordinator && <p>Coordinator · {setup.coordinator}</p>}
+            {setup.documentation && <p>Documentation for review · {setup.documentation}</p>}
             {setup.organization && <p>{setup.organization}</p>}
-            {setup.specialty && <p>{ui("Teaching focus ·")} {setup.specialty}</p>}
+            {setup.specialty && <p>Teaching focus · {setup.specialty}</p>}
             <p>
               {parent
-                ? ui("Request a connection in My Children. The learner must approve progress access and separately approve sharing assignments.")
+                ? "Request a connection in My Children. The learner must approve progress access and separately approve sharing assignments."
                 : institution
-                  ? ui("Invite an instructor. They must accept the connection and approve each managed classroom separately.")
+                  ? "Invite an instructor. They must accept the connection and approve each managed classroom separately."
                   : approved
-                    ? ui("Your teaching access is approved. Create your first classroom to invite learners.")
-                    : ui("An administrator must approve teaching access. Check the status in Settings and submit a request there if needed.")}
+                    ? "Your teaching access is approved. Create your first classroom to invite learners."
+                    : "An administrator must approve teaching access. Check the status in Settings and submit a request there if needed."}
             </p>
             <button
               className="btn primary"
@@ -573,7 +568,7 @@ export function Welcome({
                 )
               }
             >
-              {ui(primary)}
+              {primary}
             </button>
           </>
         )}
@@ -583,9 +578,9 @@ export function Welcome({
           disabled={disabled}
           onClick={() => finish()}
         >
-          {ui("Continue to dashboard")}
+          Continue to dashboard
         </button>
-        {busy && <p role="status">{ui("Saving setup…")}</p>}
+        {busy && <p role="status">Saving setup…</p>}
         {error && (
           <p role="alert">
             {error}{" "}
@@ -593,7 +588,7 @@ export function Welcome({
               className="btn ghost"
               onClick={() => window.location.reload()}
             >
-              {ui("Reload")}
+              Reload
             </button>
           </p>
         )}

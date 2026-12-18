@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useRef, useState } from "react";
 import { request } from "@/lib/client/api";
 import type { chatView } from "@/lib/domain/student-chat";
@@ -16,7 +15,6 @@ export function StudentChat({
   accountId: string;
   admin?: boolean;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const [view, setView] = useState<View>();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -93,9 +91,9 @@ export function StudentChat({
   return (
     <details className="card">
       <summary>
-        {admin ? ui("Student chat moderation") : ui("Student chat")} ·{" "}
-        {view.paused ? ui("Paused") : ui("Open")}
-        {view.activity?.notify&&<span role="status"> · {view.activity.unread} {ui("unread")}</span>}
+        {admin ? "Student chat moderation" : "Student chat"} ·{" "}
+        {view.paused ? "Paused" : "Open"}
+        {view.activity?.notify&&<span role="status"> · {view.activity.unread} unread</span>}
       </summary>
       {admin ? (
         <>
@@ -105,8 +103,8 @@ export function StudentChat({
                   ? "You are on duty"
                   : "Another moderator is on duty") +
                 " until " +
-                new Date(view.coverage.until).toLocaleTimeString()
-              : ui("Take a one-hour shift only while actively reviewing the queue. Chat pauses when coverage expires.")}
+                new Date(view.coverage.until).toLocaleTimeString("en-US")
+              : "Take a one-hour shift only while actively reviewing the queue. Chat pauses when coverage expires."}
           </p>
           {view.assigned && (
             <button
@@ -114,7 +112,7 @@ export function StudentChat({
               disabled={busy}
               onClick={() => void act("resume")}
             >
-              {ui("Renew one-hour shift")}
+              Renew one-hour shift
             </button>
           )}
           <button
@@ -122,13 +120,13 @@ export function StudentChat({
             className="btn secondary"
             onClick={() => void act(view.paused ? "resume" : "pause")}
           >
-            {view.paused ? ui("Take shift and open chat") : ui("Emergency pause")}
+            {view.paused ? "Take shift and open chat" : "Emergency pause"}
           </button>
           <details>
-            <summary>{ui("Moderation audit")}</summary>
+            <summary>Moderation audit</summary>
             {view.audit?.map((entry, i) => (
               <p key={i} style={{ overflowWrap: "anywhere" }}>
-                {new Date(entry.at).toLocaleString()} · {entry.action} ·{" "}
+                {new Date(entry.at).toLocaleString("en-US")} · {entry.action} ·{" "}
                 {entry.actor} · {entry.postId}
               </p>
             ))}
@@ -136,22 +134,22 @@ export function StudentChat({
         </>
       ) : (
         <p>
-          {ui("Only verified students participate. A moderator reviews each message before it appears. Keep contact details private.")}
+          Only verified students participate. A moderator reviews each message before it appears. Keep contact details private.
         </p>
       )}
       <small>
-        {ui("Messages are retained for")} {view.retentionDays} {ui("days. Reports, escalations and pending appeals may be held for up to 90 days. Active suspensions keep a decision record for appeals.")}
+        Messages are retained for {view.retentionDays} days. Reports, escalations and pending appeals may be held for up to 90 days. Active suspensions keep a decision record for appeals.
       </small>
       {view.suspended && (
-        <p>{ui("Your chat access is suspended. You can still appeal a decision.")}</p>
+        <p>Your chat access is suspended. You can still appeal a decision.</p>
       )}
       {view.cases.map((item) => (
         <article key={item.id}>
           <p>
             {item.sanction === "suspend"
-              ? ui("Chat suspension")
-              : ui("Message removed")}{" "}
-            · {new Date(item.at).toLocaleString()}
+              ? "Chat suspension"
+              : "Message removed"}{" "}
+            · {new Date(item.at).toLocaleString("en-US")}
           </p>
           {admin ? (
             <>
@@ -164,18 +162,18 @@ export function StudentChat({
                 disabled={busy || !view.assigned}
                 onClick={() => void act("grant", item.id)}
               >
-                {item.text ? ui("Grant appeal and return to review") : ui("Lift suspension")}
+                {item.text ? "Grant appeal and return to review" : "Lift suspension"}
               </button>
               <button
                 className="btn secondary"
                 disabled={busy || !view.assigned}
                 onClick={() => void act("uphold", item.id)}
               >
-                {ui("Uphold decision")}
+                Uphold decision
               </button>
             </>
           ) : item.appeal ? (
-            <p>{ui("Appeal ·")} {item.appeal}</p>
+            <p>Appeal · {item.appeal}</p>
           ) : (
             item.sanction && (
               <button
@@ -183,7 +181,7 @@ export function StudentChat({
                 disabled={busy}
                 onClick={() => void act("appeal", item.id)}
               >
-                {ui("Appeal decision")}
+                Appeal decision
               </button>
             )
           )}
@@ -191,22 +189,22 @@ export function StudentChat({
       ))}
 
       {!admin&&view.activity&&<>
-        <p>{view.activity.unread} {ui("unread in the last 50 visible messages")}</p>
-        <button type="button" className="btn secondary small" disabled={busy||!view.activity.unread} onClick={()=>void act("read",undefined,undefined,{ids:view.posts.map(p=>p.id)})}>{ui("Mark visible messages read")}</button>
+        <p>{view.activity.unread} unread in the last 50 visible messages</p>
+        <button type="button" className="btn secondary small" disabled={busy||!view.activity.unread} onClick={()=>void act("read",undefined,undefined,{ids:view.posts.map(p=>p.id)})}>Mark visible messages read</button>
         <details>
-          <summary>{ui("Community notifications")}</summary>
+          <summary>Community notifications</summary>
           <form key={JSON.stringify([view.activity.muted,view.activity.quietStart,view.activity.quietEnd])} onSubmit={e=>{
             e.preventDefault();const data=new FormData(e.currentTarget);
             void act("preferences",undefined,undefined,{muted:data.has("mute"),quietStart:data.has("quiet")?Number(data.get("from")):null,quietEnd:data.has("quiet")?Number(data.get("until")):null});
           }}>
-            <p>{ui("These settings silence the unread alert on the community panel. Times use UTC.")}</p>
-            <label><input type="checkbox" name="mute" defaultChecked={view.activity.muted}/> {ui("Mute alerts")}</label>
-            <label><input type="checkbox" name="quiet" defaultChecked={view.activity.quietStart!==null}/> {ui("Quiet hours")}</label>
+            <p>These settings silence the unread alert on the community panel. Times use UTC.</p>
+            <label><input type="checkbox" name="mute" defaultChecked={view.activity.muted}/> Mute alerts</label>
+            <label><input type="checkbox" name="quiet" defaultChecked={view.activity.quietStart!==null}/> Quiet hours</label>
             <div className="form-grid">
-              <label className="field">{ui("Start hour (0–23)")}<input type="number" min={0} max={23} required name="from" defaultValue={view.activity.quietStart??22}/></label>
-              <label className="field">{ui("End hour (0–23)")}<input type="number" min={0} max={23} required name="until" defaultValue={view.activity.quietEnd??7}/></label>
+              <label className="field">Start hour (0–23)<input type="number" min={0} max={23} required name="from" defaultValue={view.activity.quietStart??22}/></label>
+              <label className="field">End hour (0–23)<input type="number" min={0} max={23} required name="until" defaultValue={view.activity.quietEnd??7}/></label>
             </div>
-            <button className="btn secondary small" disabled={busy}>{ui("Save alerts")}</button>
+            <button className="btn secondary small" disabled={busy}>Save alerts</button>
           </form>
         </details>
       </>}
@@ -218,15 +216,15 @@ export function StudentChat({
         >
           <small>
             {admin ? post.status : post.mine ? "You · "+post.alias : post.alias} ·{" "}
-            {new Date(post.at).toLocaleString()}
+            {new Date(post.at).toLocaleString("en-US")}
           </small>
           {post.replyTo&&<blockquote dir="auto">{view.posts.find(p=>p.id===post.replyTo)?.text}</blockquote>}
           <p dir="auto">{post.text}</p>
-          {!admin&&<button type="button" className="btn secondary small" disabled={busy} onClick={()=>{messageId.current="";setReply(post.id);}}>{ui("Reply in community")}</button>}
+          {!admin&&<button type="button" className="btn secondary small" disabled={busy} onClick={()=>{messageId.current="";setReply(post.id);}}>Reply in community</button>}
           {admin ? (
             <>
               {post.reasons?.length ? (
-                <p>{ui("Reports ·")} {post.reasons.join(", ")}</p>
+                <p>Reports · {post.reasons.join(", ")}</p>
               ) : null}
               {(post.status === "approved"
                 ? ["escalate", "remove", "suspend"]
@@ -252,10 +250,10 @@ export function StudentChat({
                   disabled={busy}
                   onClick={() => void act("block", post.id)}
                 >
-                  {ui("Block student")}
+                  Block student
                 </button>
                 <details>
-                  <summary>{ui("Report")}</summary>
+                  <summary>Report</summary>
                   {[
                     "harassment",
                     "personal information",
@@ -285,9 +283,9 @@ export function StudentChat({
             void act("send");
           }}
         >
-          {reply&&<div>{ui("Public reply to")} {view.posts.find(p=>p.id===reply)?.alias??"unavailable message"} <button type="button" disabled={busy} onClick={()=>{messageId.current="";setReply(undefined);}}>{ui("Cancel reply")}</button></div>}
+          {reply&&<div>Public reply to {view.posts.find(p=>p.id===reply)?.alias??"unavailable message"} <button type="button" disabled={busy} onClick={()=>{messageId.current="";setReply(undefined);}}>Cancel reply</button></div>}
           <label>
-            {ui("Message")}
+            Message
             <textarea
               required
               maxLength={500}
@@ -300,7 +298,7 @@ export function StudentChat({
             />
           </label>
           <button className="btn primary" disabled={busy}>
-            {ui("Submit for review")}
+            Submit for review
           </button>
         </form>
       )}

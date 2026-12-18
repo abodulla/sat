@@ -7,14 +7,13 @@ import {
   type ManagedClassroomView,
 } from "@/lib/domain/center-management";
 import type { ConsentLink } from "@/features/connections/types";
-import { useLanguage } from "@/features/studio/Language";
 import { useScopedResource } from "@/features/connections/useScopedResource";
 import { ManagedClassroomDetails } from "./ManagedClassroomDetails";
 
 const labels = {
-  schedule: ["Scheduling", "الجدولة"],
-  attendance: ["Attendance", "الحضور"],
-  enrollment: ["Enrollment", "التسجيل"],
+  schedule: "Scheduling",
+  attendance: "Attendance",
+  enrollment: "Enrollment",
 };
 export function StaffAccess({
   room,
@@ -27,42 +26,30 @@ export function StaffAccess({
   busy: boolean;
   onSave: (input: object & Record<string, unknown>) => Promise<boolean>;
 }) {
-  const { ar, language } = useLanguage();
-  const tr = (en: string, arabic: string) => (ar ? arabic : en);
   const [who, choose] = useState("");
   return (
-    <details className="card" {...language}>
+    <details className="card">
       <summary style={{ cursor: "pointer" }}>
-        {tr("Staff access for this class", "صلاحيات الموظفين لهذا الصف")}
+        Staff access for this class
       </summary>
       <p>
-        {tr(
-          "Assign duties to another connected instructor. Changing duties requires a new acceptance. Access ends when the connection or class permission is revoked.",
-          "اختر معلّمًا آخر مرتبطًا بالمركز. يتطلب تغيير المهام قبولًا جديدًا. ينتهي الوصول عند إلغاء الارتباط أو تفويض الصف.",
-        )}
+        Assign duties to another connected instructor. Changing duties requires
+        a new acceptance. Access ends when the connection or class permission is
+        revoked.
       </p>
       {room.staff.map((grant) => (
         <div key={grant.staffId}>
           <bdi>
             {instructors.find((i) => i.id === grant.staffId)?.name ??
-              tr("Former connection", "ارتباط سابق")}
+              "Former connection"}
           </bdi>{" "}
-          · {grant.scopes.map((s) => labels[s][+ar]).join("، ")} ·{" "}
-          {grant.accepted
-            ? tr("Accepted", "مقبول")
-            : tr("Pending", "قيد الانتظار")}{" "}
+          · {grant.scopes.map((s) => labels[s]).join(", ")} ·{" "}
+          {grant.accepted ? "Accepted" : "Pending"}{" "}
           <button
             className="btn secondary small"
             disabled={busy}
             onClick={() => {
-              if (
-                confirm(
-                  tr(
-                    "Revoke this staff member’s duties?",
-                    "هل تريد سحب مهام هذا الموظف؟",
-                  ),
-                )
-              )
+              if (confirm("Revoke this staff member’s duties?"))
                 void onSave({
                   action: "staff",
                   staffId: grant.staffId,
@@ -70,7 +57,7 @@ export function StaffAccess({
                 });
             }}
           >
-            {tr("Revoke duties", "سحب المهام")}
+            Revoke duties
           </button>
         </div>
       ))}
@@ -80,27 +67,20 @@ export function StaffAccess({
           e.preventDefault();
           const scopes = new FormData(e.currentTarget).getAll("scope");
           if (!scopes.length) {
-            alert(tr("Choose a duty.", "اختر مهمة."));
+            alert("Choose a duty.");
             return;
           }
           if (
-            confirm(
-              tr(
-                "Assign the selected duties for this classroom?",
-                "هل تريد إسناد المهام المحددة لهذا الصف؟",
-              ),
-            ) &&
+            confirm("Assign the selected duties for this classroom?") &&
             (await onSave({ action: "staff", staffId: who, scopes }))
           )
             choose("");
         }}
       >
         <label className="field">
-          {tr("Connected staff member", "الموظف المرتبط بالمركز")}
+          Connected staff member
           <select value={who} required onChange={(e) => choose(e.target.value)}>
-            <option value="">
-              {tr("Select an instructor", "اختر معلّمًا")}
-            </option>
+            <option value="">Select an instructor</option>
             {instructors
               .filter((i) => i.id !== room.ownerId)
               .map((i) => (
@@ -111,7 +91,7 @@ export function StaffAccess({
           </select>
         </label>
         <fieldset key={who}>
-          <legend>{tr("Permitted actions", "المهام المسموح بها")}</legend>
+          <legend>Permitted actions</legend>
           {dutyNames.map((d) => (
             <label className="checkline" key={d}>
               <input
@@ -122,7 +102,7 @@ export function StaffAccess({
                   (s) => s.staffId === who && s.scopes.includes(d),
                 )}
               />
-              {labels[d][+ar]}
+              {labels[d]}
             </label>
           ))}
         </fieldset>
@@ -131,7 +111,7 @@ export function StaffAccess({
           className="btn secondary small"
           disabled={busy || !who}
         >
-          {tr("Assign duties", "إسناد المهام")}
+          Assign duties
         </button>
       </form>
     </details>
@@ -142,37 +122,22 @@ export function MyDuties({ accountId }: { accountId: string }) {
   const { value, error, update, busy } = useScopedResource<{
     duties: DelegatedView[];
   }>(accountId, "/api/center/staff");
-  const { ar, language } = useLanguage();
-  const tr = (en: string, arabic: string) => (ar ? arabic : en);
+
   return (
-    <section className="card" {...language}>
-      <h3>{tr("Assigned center duties", "مهام المركز المسندة إليّ")}</h3>
-      {!value && (
-        <p role="status">
-          {error
-            ? ar
-              ? "تعذّر جلب المهام. حاول مرة أخرى."
-              : error
-            : tr("Checking permissions…", "جارٍ التحقق من الصلاحيات…")}
-        </p>
-      )}
+    <section className="card">
+      <h3>Assigned center duties</h3>
+      {!value && <p role="status">{error || "Checking permissions…"}</p>}
       <button
         className="btn secondary small"
         disabled={busy}
         onClick={() => void update()}
       >
-        {tr("Reload duties", "تحديث المهام")}
+        Reload duties
       </button>
-      {value && !value.duties.length && (
-        <p>{tr("No duties assigned.", "لم تُسند إليك مهام.")}</p>
-      )}
+      {value && !value.duties.length && <p>No duties assigned.</p>}
       {value?.duties.map((d) => {
         const act = (action: string) => {
-          if (
-            confirm(
-              tr("Confirm this change to your duties?", "هل تؤكد تغيير مهامك؟"),
-            )
-          )
+          if (confirm("Confirm this change to your duties?"))
             void update({ action, roomId: d.id, grantId: d.grantId });
         };
         return (
@@ -181,7 +146,7 @@ export function MyDuties({ accountId }: { accountId: string }) {
               <bdi>
                 {d.center} · {d.name}
               </bdi>{" "}
-              · {d.scopes.map((s) => labels[s][+ar]).join("، ")}
+              · {d.scopes.map((s) => labels[s]).join(", ")}
             </summary>
             {!d.classroom && (
               <button
@@ -189,7 +154,7 @@ export function MyDuties({ accountId }: { accountId: string }) {
                 disabled={busy}
                 onClick={() => act("accept-duty")}
               >
-                {tr("Accept duties", "قبول المهام")}
+                Accept duties
               </button>
             )}
             <button
@@ -197,9 +162,7 @@ export function MyDuties({ accountId }: { accountId: string }) {
               disabled={busy}
               onClick={() => act("decline-duty")}
             >
-              {d.classroom
-                ? tr("Leave duties", "ترك المهام")
-                : tr("Decline duties", "رفض المهام")}
+              {d.classroom ? "Leave duties" : "Decline duties"}
             </button>
             {d.classroom && (
               <ManagedClassroomDetails

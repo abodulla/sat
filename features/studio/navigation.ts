@@ -1,4 +1,3 @@
-import {arabicLabel} from "../../lib/domain/arabic-navigation.ts";
 import {
   BookMarked,
   BookOpen,
@@ -105,7 +104,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "methodology",
         label: "SAT Resources",
         icon: Lightbulb,
-        keywords: "official sat guidance strategies resources math graphing calculator",
+        keywords: "official sat guidance strategies resources math graphing calculator scientific calculator desmos",
       },
     ],
   },
@@ -664,7 +663,7 @@ export function searchNavigation(
   const q = query.trim().toLocaleLowerCase();
   if (!q) return [...entries];
   return entries.filter((item) =>
-    [item.label, arabicLabel(item.label), item.id, item.keywords ?? ""].some((text) =>
+    [item.label, item.id, item.keywords ?? ""].some((text) =>
       text.toLocaleLowerCase().includes(q),
     ),
   );

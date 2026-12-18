@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { useScopedResource } from "@/features/connections/useScopedResource";
-import { useLanguage } from "@/features/studio/Language";
 import type {
   CenterProposalView,
   ManagedClassroomView,
@@ -19,7 +18,6 @@ type Props = {
   sync: (input: object) => Promise<boolean | undefined>;
 };
 export function ClassroomVenues(props: Props) {
-  const { ar, language } = useLanguage();
   const { accountId, state, busy, sync } = props;
   const branches = state.branches ?? [];
   const [selected, select] = useState("");
@@ -33,10 +31,10 @@ export function ClassroomVenues(props: Props) {
     ) ?? [];
   const room = classes.find((c) => c.id === selected);
   return (
-    <section {...language}>
-      <h3>{ar ? "الفروع وحجوزات الحصص" : "Branches and classroom bookings"}</h3>
+    <section>
+      <h3>Branches and classroom bookings</h3>
       <details>
-        <summary>{ar ? "إضافة فرع" : "Add a branch"}</summary>
+        <summary>Add a branch</summary>
         <form
           className="form-grid"
           onSubmit={async (e) => {
@@ -55,13 +53,11 @@ export function ClassroomVenues(props: Props) {
           }}
         >
           <label className="field">
-            {ar ? "اسم الفرع" : "Branch name"}
+            Branch name
             <input name="name" required maxLength={80} />
           </label>
           <label className="field">
-            {ar
-              ? "الموقع كما يظهر في بيانات القاعة"
-              : "Location as entered for rooms"}
+            Location as entered for rooms
             <input
               name="location"
               list="venue-locations"
@@ -75,7 +71,7 @@ export function ClassroomVenues(props: Props) {
             ))}
           </datalist>
           <button disabled={busy} className="btn primary">
-            {ar ? "حفظ الفرع" : "Save branch"}
+            Save branch
           </button>
         </form>
       </details>
@@ -92,16 +88,13 @@ export function ClassroomVenues(props: Props) {
               {b.name} · {b.location}
             </strong>
             <p>
-              {ar ? "القاعات" : "Rooms"} {rooms.length} ·{" "}
-              {ar ? "المقاعد" : "Seats"}{" "}
-              {rooms.reduce((n, r) => n + r.capacity, 0)} ·{" "}
-              {ar ? "الفصول" : "Classes"} {b.classIds.length} ·{" "}
-              {ar ? "الحجوزات" : "Bookings"} {bookings.length}
+              Rooms {rooms.length} · Seats{" "}
+              {rooms.reduce((n, r) => n + r.capacity, 0)} · Classes{" "}
+              {b.classIds.length} · Bookings {bookings.length}
             </p>
             {b.classIds.map((id) => (
               <div key={id}>
-                {classes.find((c) => c.id === id)?.name ??
-                  (ar ? "فصل غير متاح" : "Unavailable class")}{" "}
+                {classes.find((c) => c.id === id)?.name ?? "Unavailable class"}{" "}
                 <button
                   type="button"
                   className="btn ghost small"
@@ -110,7 +103,7 @@ export function ClassroomVenues(props: Props) {
                     void sync({ action: "place", id, branchId: null })
                   }
                 >
-                  {ar ? "فصل عن الفرع" : "Unassign"}
+                  Unassign
                 </button>
               </div>
             ))}
@@ -120,11 +113,11 @@ export function ClassroomVenues(props: Props) {
                 className="btn ghost small"
                 disabled={busy}
                 onClick={() => {
-                  if (confirm(ar ? "حذف هذا الفرع؟" : "Remove this branch?"))
+                  if (confirm("Remove this branch?"))
                     void sync({ action: "removeBranch", id: b.id });
                 }}
               >
-                {ar ? "حذف الفرع" : "Remove branch"}
+                Remove branch
               </button>
             )}
           </article>
@@ -134,25 +127,24 @@ export function ClassroomVenues(props: Props) {
         <p role="alert">
           {list.error}{" "}
           <button type="button" onClick={() => void list.update()}>
-            {ar ? "إعادة المحاولة" : "Retry"}
+            Retry
           </button>
         </p>
       ) : !list.value ? (
-        <p role="status">{ar ? "جارٍ تحميل الفصول…" : "Loading classrooms…"}</p>
+        <p role="status">Loading classrooms…</p>
       ) : !classes.length ? (
         <p>
-          {ar
-            ? "يتطلب حجز حصة موافقة المدرّس على إدارة الفصل."
-            : "To book a session, obtain your instructor’s classroom management approval."}
+          To book a session, obtain your instructor’s classroom management
+          approval.
         </p>
       ) : (
         <label className="field">
-          {ar ? "الفصل الذي يديره المركز" : "Managed classroom for booking"}
+          Managed classroom for booking
           <select
             value={room?.id ?? ""}
             onChange={(e) => select(e.target.value)}
           >
-            <option value="">{ar ? "اختر فصلًا" : "Choose a classroom"}</option>
+            <option value="">Choose a classroom</option>
             {classes.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name} · {c.instructorName}
@@ -172,7 +164,6 @@ function Sessions({
   sync,
   id,
 }: Props & { id: string }) {
-  const { ar } = useLanguage();
   const data = useScopedResource<{ classroom: ManagedClassroomView }>(
     accountId,
     "/api/center/classrooms/" + id,
@@ -210,13 +201,10 @@ function Sessions({
   if (!room)
     return data.error ? (
       <p role="alert">
-        {data.error}{" "}
-        <button onClick={() => void data.update()}>
-          {ar ? "تحديث" : "Refresh"}
-        </button>
+        {data.error} <button onClick={() => void data.update()}>Refresh</button>
       </p>
     ) : (
-      <p role="status">{ar ? "جارٍ التحميل…" : "Loading…"}</p>
+      <p role="status">Loading…</p>
     );
   return (
     <>
@@ -234,9 +222,9 @@ function Sessions({
           }}
         >
           <label className="field">
-            {ar ? "الفرع" : "Branch"}
+            Branch
             <select name="branch" defaultValue={branch?.id ?? ""}>
-              <option value="">{ar ? "بدون فرع" : "No branch"}</option>
+              <option value="">No branch</option>
               {state.branches.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
@@ -245,40 +233,36 @@ function Sessions({
             </select>
           </label>
           <button className="btn secondary" disabled={busy}>
-            {ar ? "تثبيت اختيار الفرع" : "Save classroom location"}
+            Save classroom location
           </button>
         </form>
       )}
       {options.length ? (
         <label className="field">
-          {ar ? "موعد الحصة" : "Scheduled session"}
+          Scheduled session
           <select
             value={event?.id ?? ""}
             onChange={(e) => pick(e.target.value)}
           >
-            <option value="">{ar ? "اختر حصة" : "Choose a session"}</option>
+            <option value="">Choose a session</option>
             {options.map((e) => (
               <option key={e.id} value={e.id}>
-                {e.title} ·{" "}
-                {new Date(e.startsAt).toLocaleString(ar ? "ar" : undefined)} –{" "}
-                {new Date(e.endsAt!).toLocaleString(ar ? "ar" : undefined)}
+                {e.title} · {new Date(e.startsAt).toLocaleString("en-US")} –{" "}
+                {new Date(e.endsAt!).toLocaleString("en-US")}
               </option>
             ))}
           </select>
         </label>
       ) : (
         <p>
-          {ar
-            ? "أضف حصة قادمة بوقت بداية ونهاية لا تتجاوز مدتها يومًا."
-            : "Add an unreserved future session with start and end times, up to one day long."}
+          Add an unreserved future session with start and end times, up to one
+          day long.
         </p>
       )}
       {event &&
         (!venues.length ? (
           <p role="status">
-            {ar
-              ? "لا توجد قاعة متاحة تتّسع لجميع الطلاب في هذا الموعد."
-              : "No available room fits the full roster at this time and location."}
+            No available room fits the full roster at this time and location.
           </p>
         ) : (
           <form
@@ -301,20 +285,18 @@ function Sessions({
             }}
           >
             <label className="field">
-              {ar ? "القاعات المتاحة" : "Available rooms"}
+              Available rooms
               <select required name="venue">
                 {venues.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.name} · {v.location} · {v.capacity} · {v.equipment}{" "}
-                    {v.accessible ? (ar ? "بدون درج" : "Step-free") : ""}
+                    {v.accessible ? "Step-free" : ""}
                   </option>
                 ))}
               </select>
             </label>
             <button disabled={busy} className="btn primary">
-              {ar
-                ? "حجز القاعة وإظهارها في جدول الفصل"
-                : "Reserve and show on class calendar"}
+              Reserve and show on class calendar
             </button>
           </form>
         ))}

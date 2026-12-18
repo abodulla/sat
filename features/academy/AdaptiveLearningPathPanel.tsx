@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState } from "react";
 import { BrainCircuit, BookOpenCheck, RefreshCcw, Target } from "lucide-react";
 import type { Data } from "@/lib/core";
@@ -24,7 +23,6 @@ export function AdaptiveLearningPathPanel({
   data:Data;
   onFocus:(category:string,count?:number,freshOnly?:boolean,filters?:{section:"math"|"rw"; difficulty:"all";skill?:string})=>void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const [report,setReport]=useState<AdaptiveLearningPath|null>(null);
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(true);
@@ -58,64 +56,64 @@ export function AdaptiveLearningPathPanel({
   return <section className="card adaptive-learning-path" aria-labelledby="adaptive-path-title">
     <div className="interactive-agent-heading">
       <div>
-        <h3 id="adaptive-path-title"><Target size={20}/> {ui("Your adaptive learning path")}</h3>
+        <h3 id="adaptive-path-title"><Target size={20}/> Your adaptive learning path</h3>
         <p className="muted">
-          {ui("Real, saved Practice Lab work determines the sequence. No model connection is needed to check progress, and AI coaching answers never count as independent mastery.")}
+          Real, saved Practice Lab work determines the sequence. No model connection is needed to check progress, and AI coaching answers never count as independent mastery.
         </p>
       </div>
       <button type="button" className="btn ghost small" disabled={loading}
         onClick={()=>refresh(current=>current+1)}>
-        <RefreshCcw size={15}/> {ui("Refresh path")}
+        <RefreshCcw size={15}/> Refresh path
       </button>
     </div>
-    {loading && <p className="muted" role="status">{ui("Checking your completed practice history…")}</p>}
+    {loading && <p className="muted" role="status">Checking your completed practice history…</p>}
     {error && !loading && <p className="notice" role="alert">{error}</p>}
     {report && !loading && !error && <>
       {report.needsBaseline && <p className="notice" role="status">
-        {ui("You do not yet have enough saved original Practice Lab work for a personal weakness ranking. The topics below are just starting points.")}
+        You do not yet have enough saved original Practice Lab work for a personal weakness ranking. The topics below are just starting points.
       </p>}
       <ol className="adaptive-learning-steps">
         {report.steps.map(step=><li key={step.skill ?? step.category} className="adaptive-learning-step">
           <div className="adaptive-learning-step-top">
-            <span className="adaptive-learning-rank" aria-label={ui("Priority")+" "+step.rank}>
+            <span className="adaptive-learning-rank" aria-label={"Priority"+" "+step.rank}>
               {step.rank}
             </span>
             <div>
-              <strong>{ui(skillLabel(step.skill) ?? step.category)}</strong>
+              <strong>{skillLabel(step.skill) ?? step.category}</strong>
               <p className="muted">
-                {step.section==="rw"?ui("Reading & Writing"):ui("Math")} · {ui(STAGES[step.stage])}
+                {step.section==="rw"?"Reading & Writing":"Math"} · {STAGES[step.stage]}
               </p>
             </div>
           </div>
-          <p className="adaptive-learning-reason">{ui(step.explanation)}</p>
+          <p className="adaptive-learning-reason">{step.explanation}</p>
           <div className="adaptive-learning-evidence">
             {step.evidence.observedAccuracy===null
-              ? <span>{ui("No recorded original question attempts")}</span>
+              ? <span>No recorded original question attempts</span>
               : <>
-                <span>{step.evidence.distinctCorrect}/{step.evidence.distinctAttempted} {ui("distinct correct (")}{step.evidence.observedAccuracy}%)</span>
-                <span>{step.evidence.distinctWrong} {ui("distinct missed")}</span>
+                <span>{step.evidence.distinctCorrect}/{step.evidence.distinctAttempted} distinct correct ({step.evidence.observedAccuracy}%)</span>
+                <span>{step.evidence.distinctWrong} distinct missed</span>
                 {step.evidence.lastMissDate && <span>
-                  {step.evidence.newCorrectSinceLastMiss}/{step.evidence.targetNewCorrect} {ui("new correct after last miss")}
+                  {step.evidence.newCorrectSinceLastMiss}/{step.evidence.targetNewCorrect} new correct after last miss
                 </span>}
               </>}
           </div>
-          <p className="muted">{ui(step.action)}</p>
+          <p className="muted">{step.action}</p>
           {step.practice ? <button type="button" className="btn secondary small"
             onClick={()=>{
               const proposal=validateAgentPracticeProposal(step.practice);
               onFocus(proposal.category, proposal.count, true, {section:proposal.section,difficulty:"all",skill:proposal.skill});
             }}>
-            <BookOpenCheck size={16}/> {ui("Review five-question fresh setup")}
+            <BookOpenCheck size={16}/> Review five-question fresh setup
           </button> : <small className="muted">
-            {ui("Fresh questions are limited in this topic; no repeating questions just to show artificial progress.")}
+            Fresh questions are limited in this topic; no repeating questions just to show artificial progress.
           </small>}
         </li>)}
       </ol>
-      <p className="muted adaptive-learning-disclaimer">{ui(report.explanation)}</p>
+      <p className="muted adaptive-learning-disclaimer">{report.explanation}</p>
     </>}
     <div className="adaptive-learning-agent-note">
       <BrainCircuit size={17}/>
-      <span>{ui("You can also ask the AI Agent to explain why this order was chosen. The agent may explain or suggest actions, but cannot silently start practice or edit your progress.")}</span>
+      <span>You can also ask the AI Agent to explain why this order was chosen. The agent may explain or suggest actions, but cannot silently start practice or edit your progress.</span>
     </div>
   </section>;
 }

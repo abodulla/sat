@@ -4018,16 +4018,15 @@ try {
   assert.doesNotMatch(JSON.stringify(sharedCoursework), /Private instructor attendance note|explanation|correctAnswer|passwordHash/);
 
   await (await import("./test-center-review.mjs")).testCenterReview({request,registerAccount});
+  if (process.env.SAT_DESMOS_TESTS === "1") {
+    const { checkStudyCalculators } = await import("./test-desmos-browser.mjs");
+    await checkStudyCalculators(base, cookieJars.get("managed-student"));
+  }
   if (process.env.SAT_AXE_TESTS === "1") {
     const { inspectAccessibility } = await import("./test-accessibility.mjs");
     const sessions = new Map(cookieJars);
     sessions.set("student", cookieJars.get("managed-student"));
     await inspectAccessibility(base,sessions);
-  }
-  if (process.env.SAT_ARABIC_TESTS === "1") {
-    const sessions = new Map(cookieJars);
-    sessions.set("student", cookieJars.get("managed-student"));
-    await (await import("./test-arabic-browser.mjs")).rtl(base,sessions);
   }
   if (process.env.SAT_BROWSER_TESTS === "1") {
     const { verifyReviewPacket } = await import("./test-review-packet.mjs");
@@ -4071,7 +4070,7 @@ try {
     assert.ok(Date.parse(lastAttemptAt) >= learningStarted && Date.parse(lastAttemptAt) <= Date.now());
     assert.deepEqual(learned, {
       ...workspace, vocabulary: [],
-      geometry:{shape:"triangle",base:4,height:3,part:"diagonal",step:0,arabic:false,explored:["square"]},
+      geometry:{shape:"triangle",base:4,height:3,part:"diagonal",step:0,explored:["square"]},
       conceptProgress: [{ lessonId: "sat-probability", attempts: 1, bestScore: 1, lastAttemptAt }],
     });
     await request("/api/admin/integrations",{method:"POST",user:"admin",status:429});
@@ -4264,7 +4263,7 @@ try {
   const { data: workspaceBeforePromotion } = await request("/api/workspace", { user: "student" });
   if (process.env.SAT_BROWSER_TESTS === "1") {
     const { conceptProgress, vocabulary, geometry,...originalRecords } = workspaceBeforePromotion;
-    assert.deepEqual(geometry,{shape:"triangle",base:4,height:3,part:"diagonal",step:0,arabic:false,explored:["square"]});
+    assert.deepEqual(geometry,{shape:"triangle",base:4,height:3,part:"diagonal",step:0,explored:["square"]});
     assert.deepEqual(originalRecords, workspace);
     assert.deepEqual(vocabulary, [], "The browser committed the removal of the final vocabulary card.");
     assert.deepEqual(conceptProgress?.map(({ lessonId, attempts, bestScore }) =>

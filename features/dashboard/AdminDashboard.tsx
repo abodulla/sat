@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import {ArrowRight,Activity,Database,KeyRound,RefreshCcw,ShieldCheck,UserRoundCog,Users} from "lucide-react";
 import {DashboardHeader} from "./components/DashboardHeader";
@@ -41,7 +40,6 @@ async function loadAdminData(signal:AbortSignal):Promise<AdminData>{
 const storageStatus=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Connected":"Unavailable";
 const configStatus=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Configured":"Not configured";
 export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
-  const { t: ui } = useInterfaceLanguage();
   const {data,error,loading,refresh}=useDashboardResource(loadAdminData);
   const services=data?.overview.services;
   const directory=data?.directory;
@@ -50,20 +48,20 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
   const activity=data?.activity;
   return <div className="dash-page dash-page--admin">
     <DashboardHeader tone="admin" eyebrow="ADMIN / SAT STUDIO"
-      title={ui("Platform control center")}
+      title="Platform control center"
       description="Review access requests, manage accounts and check service status."
       actions={<>
-        <button type="button" className="btn primary" onClick={()=>navigate("admin-users")}><Users size={17}/> {ui("Manage accounts")} <ArrowRight size={16}/></button>
-        <button type="button" className="btn ghost" disabled={loading} onClick={refresh}><RefreshCcw size={16}/> {ui("Refresh")}</button>
+        <button type="button" className="btn primary" onClick={()=>navigate("admin-users")}><Users size={17}/> Manage accounts <ArrowRight size={16}/></button>
+        <button type="button" className="btn ghost" disabled={loading} onClick={refresh}><RefreshCcw size={16}/> Refresh</button>
       </>}
-      aside={<div className="dash-feature-kpi"><span>{ui("ADMIN ACCESS")}</span>
+      aside={<div className="dash-feature-kpi"><span>ADMIN ACCESS</span>
         <strong><ShieldCheck size={32}/></strong>
-        <p>{data?(adminAccess?"Primary administrator":"Authorized administrator"):loading?ui("Verifying permissions…"):ui("Permissions could not be loaded")}</p>
-        {data && <small>{adminAccess?ui("You can authorize other administrators"):ui("New administrator approvals are restricted")}</small>}
+        <p>{data?(adminAccess?"Primary administrator":"Authorized administrator"):loading?"Verifying permissions…":"Permissions could not be loaded"}</p>
+        {data && <small>{adminAccess?"You can authorize other administrators":"New administrator approvals are restricted"}</small>}
       </div>}/>
-    {loading && <StudioLoading>{data ? ui("Refreshing administration overview…") : ui("Loading administration overview…")}</StudioLoading>}
+    {loading && <StudioLoading>{data ? "Refreshing administration overview…" : "Loading administration overview…"}</StudioLoading>}
     {error && <StudioError
-      title={data ? ui("Administration overview couldn’t refresh") : ui("Administration overview unavailable")}
+      title={data ? "Administration overview couldn’t refresh" : "Administration overview unavailable"}
       message={data ? `${error} Showing the last loaded information.` : error}
       onRetry={refresh}
       busy={loading}
@@ -77,19 +75,19 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
         detail={approvals?.hasMore?"More requests available in Staff Approvals":"Requests you may review"}/>
     </div>
     <div className="dash-grid dash-grid--wide">
-      <DashboardPanel title={ui("Registered accounts")} detail="Recently indexed accounts"
-        action={<button className="btn ghost small" type="button" onClick={()=>navigate("admin-users")}>{ui("Open manager")} <ArrowRight size={15}/></button>}>
-        {!directory?<StudioError title={ui("Account directory unavailable")}
+      <DashboardPanel title="Registered accounts" detail="Recently indexed accounts"
+        action={<button className="btn ghost small" type="button" onClick={()=>navigate("admin-users")}>Open manager <ArrowRight size={15}/></button>}>
+        {!directory?<StudioError title="Account directory unavailable"
           message={data.directoryError || "Try refreshing the overview."} onRetry={refresh} busy={loading} />:
-          directory.users.length===0?<p className="dash-empty">{ui("No accounts indexed yet. Existing accounts can be found by exact email.")}</p>:
+          directory.users.length===0?<p className="dash-empty">No accounts indexed yet. Existing accounts can be found by exact email.</p>:
           <div className="dash-list">{directory.users.slice(0,6).map(user=><div className="dash-list__row" key={user.id}>
             <div className="dash-list__avatar">{user.name.slice(0,1).toUpperCase()}</div>
             <div className="dash-list__main"><strong>{user.name}</strong><p>{user.email}</p></div>
             <span className="dash-tag">{user.role}</span>
           </div>)}</div>}
-        <p className="dash-subtext">{ui("The indexed count is not guaranteed to include older accounts. Exact-email lookup is available in account management.")}</p>
+        <p className="dash-subtext">The indexed count is not guaranteed to include older accounts. Exact-email lookup is available in account management.</p>
       </DashboardPanel>
-      <DashboardPanel title={ui("Administration workflow")} detail="Review access, manage users and verify permission changes">
+      <DashboardPanel title="Administration workflow" detail="Review access, manage users and verify permission changes">
         <DashboardWorkflow steps={[
           {
             id:"requests",title:"Review staff access requests",
@@ -119,41 +117,41 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
         ]}/>
       </DashboardPanel>
     </div>
-    <DashboardPanel title={ui("Staff access requests")} detail="Review requests for instructor and administrator access"
+    <DashboardPanel title="Staff access requests" detail="Review requests for instructor and administrator access"
       action={<button type="button" className="btn ghost small"
-        onClick={()=>navigate("admin-approvals")}>{ui("Open approvals")} <ArrowRight size={15}/></button>}>
-      {!approvals?<StudioError title={ui("Staff requests unavailable")}
+        onClick={()=>navigate("admin-approvals")}>Open approvals <ArrowRight size={15}/></button>}>
+      {!approvals?<StudioError title="Staff requests unavailable"
         message={data.approvalsError || "Try refreshing the overview."} onRetry={refresh} busy={loading} />:
         approvals.requests.length?<div className="dash-list">
           {approvals.requests.slice(0,5).map(item=><div className="dash-list__row" key={item.id}>
             <div className="dash-list__avatar"><ShieldCheck size={19}/></div>
             <div className="dash-list__main"><strong>{item.name}</strong>
-              <p>{item.email} {ui("· Requests")} {item.requestedRole}</p></div>
+              <p>{item.email} · Requests {item.requestedRole}</p></div>
             <span className="dash-tag">{item.currentRole}</span>
           </div>)}
-        </div>:<p className="dash-empty">{ui("No staff requests are waiting for your approval.")}</p>}
-      <p className="dash-subtext">{ui("Approval is never automatic. Only the primary administrator can approve new admins.")}</p>
+        </div>:<p className="dash-empty">No staff requests are waiting for your approval.</p>}
+      <p className="dash-subtext">Approval is never automatic. Only the primary administrator can approve new admins.</p>
     </DashboardPanel>
     <div id="admin-permission-activity" className="dash-scroll-anchor">
-    <DashboardPanel title={ui("Recent permission changes")}
+    <DashboardPanel title="Recent permission changes"
       detail="Changes to recently indexed accounts"
       action={<button type="button" className="btn ghost small" onClick={refresh} disabled={loading}>
-        <RefreshCcw size={15}/> {ui("Refresh")}</button>}>
-      {!activity?<StudioError title={ui("Account activity unavailable")}
+        <RefreshCcw size={15}/> Refresh</button>}>
+      {!activity?<StudioError title="Account activity unavailable"
         message={data.activityError || "Try refreshing the overview."} onRetry={refresh} busy={loading} />:
        activity.events.length?<div className="dash-list">
         {activity.events.map(event=><div key={event.id} className="dash-list__row">
           <div className="dash-list__avatar"><ShieldCheck size={19}/></div>
           <div className="dash-list__main"><strong>{event.targetName}</strong>
-            <p>{event.changedFields.includes("extended-time-approved")?ui("Extra time approved"):event.changedFields.includes("extended-time-revoked")?ui("Extra time revoked"):event.changedFields.includes("role")
-              ?`Access: ${event.beforeRole} → ${event.afterRole}`:ui("Display name updated")}</p>
-            <p><time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time>
-              {" · "}{ui("Admin")} {event.actorRef}…</p>
+            <p>{event.changedFields.includes("extended-time-approved")?"Extra time approved":event.changedFields.includes("extended-time-revoked")?"Extra time revoked":event.changedFields.includes("role")
+              ?`Access: ${event.beforeRole} → ${event.afterRole}`:"Display name updated"}</p>
+            <p><time dateTime={event.at}>{new Date(event.at).toLocaleString("en-US")}</time>
+              {" · "}Admin {event.actorRef}…</p>
           </div>
         </div>)}
-       </div>:<p className="dash-empty">{ui("No recent permission changes among indexed accounts.")}</p>}
-      <p className="dash-subtext">{ui("This view is limited to recently indexed accounts and is not a complete security log.")}
-        {activity?.hasMore?" " + ui("Older indexed accounts may contain additional changes."):""}</p>
+       </div>:<p className="dash-empty">No recent permission changes among indexed accounts.</p>}
+      <p className="dash-subtext">This view is limited to recently indexed accounts and is not a complete security log.
+        {activity?.hasMore?" " + "Older indexed accounts may contain additional changes.":""}</p>
     </DashboardPanel>
     </div>
     </>}

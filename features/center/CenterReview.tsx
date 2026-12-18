@@ -6,25 +6,21 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useLanguage } from "@/features/studio/Language";
 import { request } from "@/lib/client/api";
 import type { CenterReviewView } from "@/lib/domain/center-review";
 
 const labels = {
-  existing: ["Existing access", "وصول سابق"],
-  approved: ["Approved", "معتمد"],
-  pending: ["Pending review", "بانتظار المراجعة"],
-  rejected: ["Changes requested", "مطلوب تعديل البيانات"],
-  suspended: ["Suspended", "موقوف"],
+  existing: "Existing access",
+  approved: "Approved",
+  pending: "Pending review",
+  rejected: "Changes requested",
+  suspended: "Suspended",
 };
 const fields = {
-  organization: ["Branch or campus", "الفرع أو المقر"],
-  coordinator: ["Responsible staff member", "الموظف المسؤول"],
-  documentation: [
-    "Registration or accreditation document title",
-    "عنوان وثيقة التسجيل أو الاعتماد",
-  ],
-  preference: ["Operating hours and format", "ساعات العمل وطريقة التدريس"],
+  organization: "Branch or campus",
+  coordinator: "Responsible staff member",
+  documentation: "Registration or accreditation document title",
+  preference: "Operating hours and format",
 };
 type Props = {
   accountId: string;
@@ -57,20 +53,24 @@ export function CenterReview({
   target: string;
 }) {
   const [open, setOpen] = useState(false);
-  const { ar } = useLanguage();
+
   return (
     <details
       onToggle={(e) => setOpen(e.currentTarget.open)}
       style={{ minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }}
     >
-      <summary>{ar ? "التحقق من المركز" : "Verify center"}</summary>
-      {open && <RecordReview key={accountId+target} accountId={accountId} target={target} />}
+      <summary>Verify center</summary>
+      {open && (
+        <RecordReview
+          key={accountId + target}
+          accountId={accountId}
+          target={target}
+        />
+      )}
     </details>
   );
 }
 function RecordReview({ accountId, children, target, logout }: Props) {
-  const { ar, language, t } = useLanguage(),
-    lang = ar ? 1 : 0;
   const [record, setRecord] = useState<CenterReviewView>();
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -105,18 +105,17 @@ function RecordReview({ accountId, children, target, logout }: Props) {
   if (!target && allowed) return <>{children}</>;
   const panel = (
     <section
-      {...language}
       className="card"
       style={{ overflowWrap: "anywhere", marginBlock: 12 }}
     >
-      <h3>{ar ? "التحقق من مركز التعلّم" : "Learning center verification"}</h3>
-      {error && <p role="alert">{t(error)}</p>}
-      {busy && <p role="status">{ar ? "جارٍ التحديث…" : "Updating…"}</p>}
+      <h3>Learning center verification</h3>
+      {error && <p role="alert">{error}</p>}
+      {busy && <p role="status">Updating…</p>}
       {record && (
         <>
           <p role="status">
-            <strong>{labels[record.status][lang]}</strong> ·{" "}
-            {new Date(record.at).toLocaleDateString(ar ? "ar" : undefined)}
+            <strong>{labels[record.status]}</strong> ·{" "}
+            {new Date(record.at).toLocaleDateString("en-US")}
           </p>
           {record.note && <p dir="auto">{record.note}</p>}
           {target ? (
@@ -136,7 +135,7 @@ function RecordReview({ accountId, children, target, logout }: Props) {
               <dl>
                 {Object.entries(fields).map(([key, title]) => (
                   <div key={key}>
-                    <dt>{title[lang]}</dt>
+                    <dt>{title}</dt>
                     <dd dir="auto">
                       {record.details[key as keyof typeof fields] || "—"}
                     </dd>
@@ -145,23 +144,20 @@ function RecordReview({ accountId, children, target, logout }: Props) {
               </dl>
               {record.history?.length ? (
                 <details>
-                  <summary>{ar ? "سجل القرارات" : "Review history"}</summary>
+                  <summary>Review history</summary>
                   <ul>
                     {record.history.map((entry) => (
                       <li key={entry.at}>
-                        {labels[entry.status][lang]} · {entry.at} ·{" "}
-                        {entry.actor}
+                        {labels[entry.status]} · {entry.at} · {entry.actor}
                       </li>
                     ))}
                   </ul>
                 </details>
               ) : null}
               <label className="field">
-                {ar ? "القرار" : "Decision"}
+                Decision
                 <select required name="decision" defaultValue="">
-                  <option value="">
-                    {ar ? "اختر قرارًا" : "Choose decision"}
-                  </option>
+                  <option value="">Choose decision</option>
                   {record.status !== "approved" && (
                     <option
                       value="approved"
@@ -170,33 +166,25 @@ function RecordReview({ accountId, children, target, logout }: Props) {
                         !record.details.coordinator
                       }
                     >
-                      {ar ? "اعتماد المركز" : "Approve center"}
+                      Approve center
                     </option>
                   )}
                   {record.status === "pending" && (
-                    <option value="rejected">
-                      {ar ? "طلب تعديلات" : "Request changes"}
-                    </option>
+                    <option value="rejected">Request changes</option>
                   )}
-                  {allowed && (
-                    <option value="suspended">
-                      {ar ? "تعليق الوصول" : "Suspend access"}
-                    </option>
-                  )}
+                  {allowed && <option value="suspended">Suspend access</option>}
                 </select>
               </label>
               <label className="field">
-                {ar ? "ملاحظة تظهر للمركز" : "Decision note visible to center"}
+                Decision note visible to center
                 <input name="note" required minLength={5} maxLength={240} />
               </label>
               <label>
-                <input name="confirmed" type="checkbox" required />{" "}
-                {ar
-                  ? "راجعت الأدلة بشكل مستقل وتحققت من القرار."
-                  : "I independently reviewed the evidence and confirmed this decision."}
+                <input name="confirmed" type="checkbox" required /> I
+                independently reviewed the evidence and confirmed this decision.
               </label>
               <button type="submit" className="btn primary" disabled={busy}>
-                {ar ? "تسجيل القرار" : "Record decision"}
+                Record decision
               </button>
             </form>
           ) : (
@@ -214,13 +202,13 @@ function RecordReview({ accountId, children, target, logout }: Props) {
               }}
             >
               <p className="full">
-                {ar
-                  ? "يراجع المسؤول بيانات المركز قبل فتح الفصول. اكتب عنوان المستند فقط، وتجنّب أرقام الهوية وبيانات الطلاب."
-                  : "An administrator must review your center before classrooms open. Provide a document title only. Exclude personal ID numbers and student data."}
+                An administrator must review your center before classrooms open.
+                Provide a document title only. Exclude personal ID numbers and
+                student data.
               </p>
               {Object.entries(fields).map(([key, title]) => (
                 <label key={key} className="field">
-                  {title[lang]}
+                  {title}
                   <input
                     name={key}
                     maxLength={100}
@@ -230,9 +218,7 @@ function RecordReview({ accountId, children, target, logout }: Props) {
                 </label>
               ))}
               <button className="btn primary" disabled={busy}>
-                {ar
-                  ? "إرسال بيانات المركز للمراجعة"
-                  : "Submit center details for review"}
+                Submit center details for review
               </button>
             </form>
           )}
@@ -244,11 +230,11 @@ function RecordReview({ accountId, children, target, logout }: Props) {
         disabled={busy}
         onClick={() => void sync()}
       >
-        {ar ? "تحديث حالة المركز" : "Refresh center status"}
+        Refresh center status
       </button>
       {logout && (
         <button type="button" className="btn ghost" onClick={logout}>
-          {ar ? "تسجيل الخروج" : "Sign out"}
+          Sign out
         </button>
       )}
     </section>

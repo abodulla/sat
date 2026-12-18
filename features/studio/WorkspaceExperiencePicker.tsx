@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { BrandMark } from "@/components/atoms/HybridBrand";
 import { createContext, useContext, useId } from "react";
 import {
@@ -49,7 +48,6 @@ function ExperiencePreview({
 }: {
   experience: WorkspaceExperience;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const dynamic = experience === "dynamic";
   return (
     <span
@@ -63,53 +61,53 @@ function ExperiencePreview({
         </span>
         {dynamic ? (
           <span className={styles.previewTabs}>
-            <b>{ui("Study")}</b>
-            <span>{ui("Plan")}</span>
+            <b>Study</b>
+            <span>Plan</span>
           </span>
         ) : (
-          <span className={styles.previewNavLabel}>{ui("Workspace")}</span>
+          <span className={styles.previewNavLabel}>Workspace</span>
         )}
         <span className={styles.previewSelected}>
-          <LayoutGrid /> {ui("Overview")}
+          <LayoutGrid /> Overview
         </span>
-        <span className={styles.previewLink}>{ui("SAT Exams")}</span>
-        <span className={styles.previewLink}>{ui("Practice")}</span>
+        <span className={styles.previewLink}>SAT Exams</span>
+        <span className={styles.previewLink}>Practice</span>
       </span>
       <span className={styles.previewMain}>
         <span className={styles.previewBar}>
-          <span>{dynamic ? ui("Preview · Study") : ui("Preview · Overview")}</span>
+          <span>{dynamic ? "Preview · Study" : "Preview · Overview"}</span>
           <span className={styles.previewAvatar} />
         </span>
         {dynamic ? (
           <span className={styles.previewLedger}>
             <span className={styles.previewLedgerHeading}>
-              <strong className={styles.previewTitle}>{ui("Study overview")}</strong>
-              <span className={styles.previewExamLink}>{ui("Open SAT exams")}</span>
+              <strong className={styles.previewTitle}>Study overview</strong>
+              <span className={styles.previewExamLink}>Open SAT exams</span>
             </span>
             <span className={styles.previewLedgerRow}>
-              <BookOpen /> {ui("Take a practice test")} <ArrowUpRight />
+              <BookOpen /> Take a practice test <ArrowUpRight />
             </span>
             <span className={styles.previewLedgerRow}>
-              <CalendarDays /> {ui("Continue study plan")} <ArrowUpRight />
+              <CalendarDays /> Continue study plan <ArrowUpRight />
             </span>
             <span className={styles.previewLedgerRow}>
-              <LayoutGrid /> {ui("Continue learning")} <ArrowUpRight />
+              <LayoutGrid /> Continue learning <ArrowUpRight />
             </span>
           </span>
         ) : (
           <span className={styles.previewDashboard}>
             <span className={styles.previewFocus}>
               <span>
-                <strong>{ui("Your next focus")}</strong>
+                <strong>Your next focus</strong>
                 <span className={styles.previewCta}>
-                  {ui("Open practice")} <ChevronRight />
+                  Open practice <ChevronRight />
                 </span>
               </span>
               <span className={styles.previewRing} />
             </span>
             <span className={styles.previewPanels}>
-              <span>{ui("Today’s study plan")}</span>
-              <span>{ui("Skill performance")}</span>
+              <span>Today’s study plan</span>
+              <span>Skill performance</span>
             </span>
           </span>
         )}
@@ -125,7 +123,6 @@ export function WorkspaceExperiencePicker({
   dark,
   name,
 }: Props) {
-  const { t: ui } = useInterfaceLanguage();
   const id = useId();
   const eligible = useContext(WorkspaceEligibility);
 
@@ -135,7 +132,7 @@ export function WorkspaceExperiencePicker({
       disabled={disabled}
       data-preview-dark={dark}
     >
-      <legend className={styles.srOnly}>{ui("Student workspace design")}</legend>
+      <legend className={styles.srOnly}>Student workspace design</legend>
       {experiences.map((experience) => {
         const titleId = `${id}-${experience.id}-title`;
         const descriptionId = `${id}-${experience.id}-description`;
@@ -155,15 +152,15 @@ export function WorkspaceExperiencePicker({
             <ExperiencePreview experience={experience.id} />
             <span className={styles.optionBody}>
               <span className={styles.optionHeading}>
-                <strong id={titleId}>{ui(experience.name)}</strong>
+                <strong id={titleId}>{experience.name}</strong>
                 <span className={styles.indicator} aria-hidden="true">
                   <Check />
                 </span>
               </span>
               <span className={styles.optionDescription} id={descriptionId}>
                 {eligible[experience.id]
-                  ? ui(experience.description)
-                  : ui("Unavailable on your current plan.")}
+                  ? experience.description
+                  : "Unavailable on your current plan."}
               </span>
             </span>
           </label>

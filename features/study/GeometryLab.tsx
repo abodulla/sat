@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useCallback, useEffect, useState } from "react";
 import {
   geometryProof,
@@ -20,19 +19,18 @@ export function GeometryLab({
   practice: (skill: string) => void;
   tutor: (draft: string) => void;
 }) {
-  const { t: ui, ar } = useInterfaceLanguage();
-  const state = value ?? (ar ? { ...startGeometry, arabic: true } : startGeometry);
-  const { shape, part, step, arabic, explored } = state;
+  const state = value ?? startGeometry;
+  const { shape, part, step, explored } = state;
   const square = shape === "square";
   const { a, b, c, angle, area, proof, skill } = geometryProof(state);
   const [playing, play] = useState(false);
-  const t = (en: string, ar: string) => (arabic ? ar : en);
+
   const names: Record<Part, string> = {
-    base: t("Base", "القاعدة"),
-    height: t("Height", "الارتفاع"),
-    angle: t("Angle", "الزاوية"),
-    area: t("Area", "المساحة"),
-    diagonal: square ? t("Diagonal", "القطر") : t("Hypotenuse", "الوتر"),
+    base: "Base",
+    height: "Height",
+    angle: "Angle",
+    area: "Area",
+    diagonal: square ? "Diagonal" : "Hypotenuse",
   };
   const update = (next: Partial<GeometryState>) => {
     play(false);
@@ -76,31 +74,24 @@ export function GeometryLab({
       }}
     >
       <summary>
-        {ui("Geometry Lab ·")} <span lang="ar">مختبر الهندسة</span> · {explored.length}
+        Geometry Lab · {explored.length}
         /2
       </summary>
-      <div dir={arabic ? "rtl" : "ltr"} lang={arabic ? "ar" : "en"}>
+      <div dir="ltr" lang="en">
         <div className={styles.actions}>
           <button
             type="button"
             aria-pressed={!square}
             onClick={() => update({ shape: "triangle" })}
           >
-            {t("Right triangle", "مثلث قائم")}
+            Right triangle
           </button>
           <button
             type="button"
             aria-pressed={square}
             onClick={() => update({ shape: "square" })}
           >
-            {t("Square", "مربع")}
-          </button>
-          <button
-            type="button"
-            lang={arabic ? "en" : "ar"}
-            onClick={() => update({ arabic: !arabic, step })}
-          >
-            {t("العربية", "English")}
+            Square
           </button>
         </div>
         <div className={styles.grid}>
@@ -110,10 +101,7 @@ export function GeometryLab({
               style={{ direction: "ltr" }}
               role="img"
               aria-label={
-                t(
-                  "Base, height, hypotenuse, angle and area",
-                  "القاعدة والارتفاع والوتر والزاوية والمساحة",
-                ) +
+                "Base, height, hypotenuse, angle and area" +
                 " " +
                 [a, b, c, angle, area].join(", ")
               }
@@ -161,7 +149,7 @@ export function GeometryLab({
             {(["base", "height"] as const).map((key) =>
               key === "height" && square ? null : (
                 <label key={key}>
-                  {names[key]} · <bdi>{state[key]} {ui("cm")}</bdi>
+                  {names[key]} · <bdi>{state[key]} cm</bdi>
                   <input
                     type="range"
                     min={1}
@@ -200,7 +188,7 @@ export function GeometryLab({
                   play(!playing);
                 }}
               >
-                {playing ? t("Pause", "توقف") : t("Play proof", "عرض البرهان")}
+                {playing ? "Pause" : "Play proof"}
               </button>
               <button
                 type="button"
@@ -209,9 +197,7 @@ export function GeometryLab({
                   show(step === 2 ? 0 : step + 1);
                 }}
               >
-                {step === 2
-                  ? t("Start over", "البداية")
-                  : t("Next step", "الخطوة التالية")}
+                {step === 2 ? "Start over" : "Next step"}
               </button>
               <button
                 type="button"
@@ -220,34 +206,31 @@ export function GeometryLab({
                   show(2);
                 }}
               >
-                {t("Show all steps", "كل الخطوات")}
+                Show all steps
               </button>
               <button
                 type="button"
-                onClick={() => update({ ...startGeometry, explored, arabic })}
+                onClick={() => update({ ...startGeometry, explored })}
               >
-                {t("Reset figure", "إعادة الضبط")}
+                Reset figure
               </button>
             </div>
             <div className={styles.actions}>
               <button type="button" onClick={() => practice(skill)}>
-                {t("Try fresh questions", "أسئلة جديدة")}
+                Try fresh questions
               </button>
               <button
                 type="button"
                 onClick={() =>
                   tutor(
-                    t(
-                      "Help me understand this geometry step: ",
-                      "اشرح لي هذه الخطوة في الهندسة: ",
-                    ) +
+                    "Help me understand this geometry step: " +
                       proof[1] +
                       ", " +
                       proof[2],
                   )
                 }
               >
-                {t("Ask Tutor", "اسأل المدرّس")}
+                Ask Tutor
               </button>
             </div>
           </div>

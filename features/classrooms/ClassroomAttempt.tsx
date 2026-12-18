@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { Head, Note, secs } from "@/features/academy/shared";
 import { CheckCircle2, Timer } from "lucide-react";
 import type { ClassroomsViewProps } from "./useClassroomsController";
@@ -41,7 +40,6 @@ export function ClassroomAttempt({
   | "submit"
   | "busy"
 > & { activity: NonNullable<ClassroomsViewProps["activity"]> }) {
-  const { t: ui } = useInterfaceLanguage();
   return (
     <>
       <Head
@@ -51,22 +49,22 @@ export function ClassroomAttempt({
       <div className="academy-row" style={{ marginBottom: 18 }}>
         <span className="tag">
           {Object.values(responses).filter(value=>Number.isInteger(value)&&value>=0).length}
-          {" "}/ {activity.questions.length} {ui("answered")}
+          {" "}/ {activity.questions.length} answered
         </span>
         <span className="muted" role="status">
-          {answerSaveError?ui("Some answers not yet saved"):answerSavesPending>0?ui("Saving quiz answers…"):
-            Object.keys(responses).length>0?ui("Answer changes confirmed"):ui("Ready to save answers")}
+          {answerSaveError?"Some answers not yet saved":answerSavesPending>0?"Saving quiz answers…":
+            Object.keys(responses).length>0?"Answer changes confirmed":"Ready to save answers"}
         </span>
         <span className={`academy-clock ${remaining < 60 ? "danger" : ""}`}>
           <Timer size={16} /> {secs(remaining)}
         </span>
       </div>
       {answerSaveError && <div className="notice" role="alert">
-        <p>{answerSaveError} {ui("Once time expires, only answers already confirmed by the server can be graded.")}</p>
+        <p>{answerSaveError} Once time expires, only answers already confirmed by the server can be graded.</p>
         {remaining > 0 && <button type="button" className="btn secondary small"
           disabled={busy || answerSavesPending > 0}
           onClick={retryUnsavedQuizAnswers}>
-          {ui("Retry unsaved answers")}
+          Retry unsaved answers
         </button>}
       </div>}
       {timedSubmitError && remaining===0 && <div className="notice" role="alert">
@@ -76,7 +74,7 @@ export function ClassroomAttempt({
         <section className="card academy-question" key={q.id}>
           <div className="academy-row">
             <span className="tag">
-              {ui("Question")} {i + 1} · {q.category}
+              Question {i + 1} · {q.category}
             </span>
             <span className="muted">{q.difficulty}</span>
           </div>
@@ -101,21 +99,21 @@ export function ClassroomAttempt({
       ))}
       <div className="card academy-row">
         <span className="muted">
-          {ui("Answers are privately saved on the server and restored if you reopen this activity. Unanswered questions count incorrect. The timer continues after refresh.")}
+          Answers are privately saved on the server and restored if you reopen this activity. Unanswered questions count incorrect. The timer continues after refresh.
         </span>
         <button
           className="btn primary"
           onClick={()=>void submit()}
           disabled={busy || timedSubmitClosed}
         >
-          {remaining===0 ? ui("Retry timed submission") : ui("Submit answers")} <CheckCircle2 size={16} />
+          {remaining===0 ? "Retry timed submission" : "Submit answers"} <CheckCircle2 size={16} />
         </button>
       </div>
       {remaining === 0 && (
         <Note>
           {timedSubmitClosed
-            ? ui("The timed submission window has closed. Ask your teacher to assign a new session if your answers were not graded.")
-            : ui("Time expired. SAT Studio is submitting your previously saved answers automatically. If the connection fails, it retries for up to one minute. You can also retry manually.")}
+            ? "The timed submission window has closed. Ask your teacher to assign a new session if your answers were not graded."
+            : "Time expired. SAT Studio is submitting your previously saved answers automatically. If the connection fails, it retries for up to one minute. You can also retry manually."}
         </Note>
       )}
     </>

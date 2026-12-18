@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useState,type FormEvent } from "react";
 import { ClipboardCheck, Save, BookCheck } from "lucide-react";
 import { request as api, ApiError } from "@/lib/client/api";
@@ -17,7 +16,6 @@ export function ClassroomRubrics({room,onRefresh,onToast}:{
   room:RoomDetail;onRefresh:()=>Promise<unknown>;
   onToast:(message:string,error?:boolean)=>void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const [editing,setEditing]=useState<string|null>(null);
   const [scores,setScores]=useState<RubricScores>(defaultScores);
   const [comment,setComment]=useState("");
@@ -98,50 +96,50 @@ export function ClassroomRubrics({room,onRefresh,onToast}:{
     }finally{setSaving(false);}
   }
   if(!submissions.length)return null;
-  if(!teacher)return <section className="card classroom-rubric" aria-label={ui("Your instructor rubric results")}>
-    <h3><BookCheck size={18}/> {ui("Your instructor rubric results")}</h3>
-    <p className="muted">{ui("Your instructor may provide a separate skills assessment. It does not replace your automatically graded quiz score.")}</p>
+  if(!teacher)return <section className="card classroom-rubric" aria-label="Your instructor rubric results">
+    <h3><BookCheck size={18}/> Your instructor rubric results</h3>
+    <p className="muted">Your instructor may provide a separate skills assessment. It does not replace your automatically graded quiz score.</p>
     <div className="classroom-rubric-items">
       {submissions.map(item=><article key={item.id} className="classroom-rubric-item">
         <div className="academy-row"><strong>{
           room.assignments.find(a=>a.id===item.assignmentId)?.title??"Classroom activity"
-        }</strong><span>{item.correct}/{item.total} {ui("objective answers correct")}</span></div>
+        }</strong><span>{item.correct}/{item.total} objective answers correct</span></div>
         {item.teacherRubric?<>
-          <div className="classroom-rubric-total"><ClipboardCheck size={15}/> {ui("Instructor rubric:")} {item.teacherRubric.total}/16</div>
+          <div className="classroom-rubric-total"><ClipboardCheck size={15}/> Instructor rubric: {item.teacherRubric.total}/16</div>
           <div className="classroom-rubric-criteria">{RUBRIC_CRITERIA.map(key=>
             <span key={key}>{key[0].toUpperCase()+key.slice(1)}: {item.teacherRubric!.scores[key]}/4</span>
           )}</div>
           {item.teacherRubric.comment&&<p>{item.teacherRubric.comment}</p>}
-        </>:<p className="muted">{ui("Your instructor has not posted a rubric for this activity.")}</p>}
+        </>:<p className="muted">Your instructor has not posted a rubric for this activity.</p>}
       </article>)}
     </div>
   </section>;
   return <section className="card classroom-rubric" aria-labelledby="teacher-rubric-title">
     <div className="classroom-rubric-heading">
-      <h3 id="teacher-rubric-title"><ClipboardCheck size={20}/> {ui("Structured rubric grading")}</h3>
-      <span className="tag">{ui("INSTRUCTOR ONLY")}</span>
+      <h3 id="teacher-rubric-title"><ClipboardCheck size={20}/> Structured rubric grading</h3>
+      <span className="tag">INSTRUCTOR ONLY</span>
     </div>
-    <p className="muted">{ui("Assess reasoning, accuracy, clarity and completion from 0–4 each. Rubric results are private and never overwrite objective quiz scores.")}</p>
+    <p className="muted">Assess reasoning, accuracy, clarity and completion from 0–4 each. Rubric results are private and never overwrite objective quiz scores.</p>
     {needsRefresh&&<div className="notice" role="status">
-      {ui("Rubric was saved on the server, but the classroom view is out of date. Do not submit the same assessment again.")}
+      Rubric was saved on the server, but the classroom view is out of date. Do not submit the same assessment again.
       <button type="button" className="btn secondary small"
         disabled={saving} onClick={()=>void refreshSavedRubric()}>
-        {ui("Refresh saved rubric")}
+        Refresh saved rubric
       </button>
     </div>}
     <div className="classroom-rubric-items">
       {submissions.map(item=><article key={item.id} className="classroom-rubric-item">
         <div className="academy-row"><strong>{item.studentName}</strong>
-          <span>{item.correct}/{item.total} {ui("objectively correct")}</span></div>
+          <span>{item.correct}/{item.total} objectively correct</span></div>
         <small className="muted">{room.assignments.find(a=>a.id===item.assignmentId)?.title??"Classroom activity"}</small>
-        {item.teacherRubric&&<p>{ui("Current rubric:")} <strong>{item.teacherRubric.total}/16</strong> · {
-          new Date(item.teacherRubric.gradedAt).toLocaleDateString()}</p>}
+        {item.teacherRubric&&<p>Current rubric: <strong>{item.teacherRubric.total}/16</strong> · {
+          new Date(item.teacherRubric.gradedAt).toLocaleDateString("en-US")}</p>}
         {editing===item.id?<form className="classroom-rubric-form" onSubmit={event=>void save(event)}>
           {conflict&&<div className="notice" role="alert">
-            {ui("Rubric grading changed in another tab or device. Your unsaved scores and comment are preserved, but cannot overwrite newer grades.")}
+            Rubric grading changed in another tab or device. Your unsaved scores and comment are preserved, but cannot overwrite newer grades.
             <button className="btn secondary small" type="button"
               disabled={saving} onClick={()=>void reloadLatest()}>
-              {ui("Discard draft and reload latest rubric")}
+              Discard draft and reload latest rubric
             </button>
           </div>}
           <div className="classroom-rubric-fields">
@@ -153,23 +151,23 @@ export function ClassroomRubrics({room,onRefresh,onToast}:{
               </select>
             </label>)}
           </div>
-          <label className="field"><span>{ui("Rubric comment (optional)")}</span>
+          <label className="field"><span>Rubric comment (optional)</span>
             <textarea maxLength={600} rows={3} value={comment} disabled={saving||needsRefresh}
               onChange={event=>setComment(event.target.value)}
-              placeholder={ui("Mention the evidence behind this assessment.")}/>
+              placeholder="Mention the evidence behind this assessment."/>
           </label>
-          <p className="muted">{ui("Total:")} {RUBRIC_CRITERIA.reduce((n,key)=>n+scores[key],0)} {ui("/ 16. Only this learner and their classroom instructor can view this assessment.")}</p>
+          <p className="muted">Total: {RUBRIC_CRITERIA.reduce((n,key)=>n+scores[key],0)} / 16. Only this learner and their classroom instructor can view this assessment.</p>
           <div className="classroom-rubric-actions">
             <button className="btn primary small" type="submit" disabled={saving||conflict||needsRefresh}>
-              <Save size={15}/>{saving?ui("Saving…"):ui("Save rubric")}
+              <Save size={15}/>{saving?"Saving…":"Save rubric"}
             </button>
             <button className="btn ghost small" type="button" disabled={saving}
               onClick={()=>closeEditor()}>
-              {ui("Cancel")}
+              Cancel
             </button>
           </div>
         </form>:<button className="btn secondary small" type="button" disabled={saving}
-          onClick={()=>start(item.id)}>{item.teacherRubric?ui("Edit rubric"):ui("Grade with rubric")}</button>}
+          onClick={()=>start(item.id)}>{item.teacherRubric?"Edit rubric":"Grade with rubric"}</button>}
       </article>)}
     </div>
   </section>;

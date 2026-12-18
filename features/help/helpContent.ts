@@ -114,7 +114,7 @@ export const HELP_TOPICS = [
       {
         question: "How do I practice a skill from Question Bank?",
         answer:
-          "Choose a section, topic, difficulty and skill, then open practice setup. The text search only filters the bank. For a graph, open SAT Resources and choose Graphing Calculator.",
+          "Choose a section, topic, difficulty and skill, then open practice setup. The text search only filters the bank. Open Graphing Calculator in SAT Resources, or choose Calculator on a Math question. Use Desmos graphing, Desmos scientific or the offline calculator. The exam timer keeps running.",
       },
       {
         question: "When are AI tools available?",

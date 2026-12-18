@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 
 import {
@@ -93,7 +92,6 @@ export function DynamicWorkspaceSidebar({
   controller: Controller;
   data: NonNullable<Controller["data"]>;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const {
     accountRole,
     activeTrack,
@@ -211,32 +209,32 @@ export function DynamicWorkspaceSidebar({
       ref={drawer}
       role={mobileOpen ? "dialog" : undefined}
       aria-modal={mobileOpen || undefined}
-      aria-label={mobileOpen ? ui("Workspace navigation") : ui("Workspace sidebar")}
+      aria-label={mobileOpen ? "Workspace navigation" : "Workspace sidebar"}
       onKeyDown={onDrawerKeyDown}
     >
       <div className="dynamic-sidebar__masthead">
         <div className="dynamic-wordmark">
           <button type="button" onClick={() => open("dashboard")}
-            aria-label={ui("SAT Studio overview")} aria-describedby="dynamic-workspace-label">
+            aria-label="SAT Studio overview" aria-describedby="dynamic-workspace-label">
             <HybridBrand />
           </button>
-          <small id="dynamic-workspace-label">{ui("Dynamic Workspace")}</small>
+          <small id="dynamic-workspace-label">Dynamic Workspace</small>
         </div>
         <button
           className="dynamic-icon-button dynamic-sidebar__close"
           ref={close}
           type="button"
           onClick={closeDrawer}
-          aria-label={ui("Close menu")}
+          aria-label="Close menu"
         >
           <X size={19} aria-hidden="true" />
         </button>
       </div>
-      <nav className="dynamic-sidebar__navigation" aria-label={ui("Main navigation")}>
+      <nav className="dynamic-sidebar__navigation" aria-label="Main navigation">
         <div
           className="dynamic-sidebar__tabs"
           role="tablist"
-          aria-label={ui("Student areas")}
+          aria-label="Student areas"
         >
           {destinationIds.map((id) => {
             const { label, icon: Icon } = destinations[id];
@@ -297,7 +295,7 @@ export function DynamicWorkspaceSidebar({
             onClick={() => open("exams")}
           >
             <FileCheck2 size={16} aria-hidden="true" />
-            <span>{ui("Resume SAT exam")}</span>
+            <span>Resume SAT exam</span>
             <ArrowRight size={14} aria-hidden="true" />
           </button>
         </div>
@@ -314,7 +312,7 @@ export function DynamicWorkspaceSidebar({
         </button>
         <button type="button" className="dynamic-nav-link" onClick={logout}>
           <LogOut size={16} aria-hidden="true" />
-          <span>{ui("Sign out")}</span>
+          <span>Sign out</span>
         </button>
       </div>
     </aside>
@@ -336,7 +334,6 @@ export function DynamicWorkspaceTopbar({
   onToggleTheme: () => void;
   onSwitchWorkspace?: () => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const {
     accountName,
     activeTrack,
@@ -376,7 +373,7 @@ export function DynamicWorkspaceTopbar({
           aria-controls="workspace-navigation"
           aria-expanded={sidebarExpanded}
           aria-label={
-            sidebarExpanded ? ui("Collapse navigation") : ui("Open navigation")
+            sidebarExpanded ? "Collapse navigation" : "Open navigation"
           }
           onClick={onToggleSidebar}
         >
@@ -388,7 +385,7 @@ export function DynamicWorkspaceTopbar({
           id="workspace-mobile-toggle"
           aria-controls="workspace-navigation"
           aria-expanded={mobileOpen}
-          aria-label={ui("Open navigation")}
+          aria-label="Open navigation"
           onClick={() => setMobileOpen(true)}
         >
           <Menu size={19} aria-hidden="true" />
@@ -425,13 +422,13 @@ export function DynamicWorkspaceTopbar({
             className="dynamic-icon-button dynamic-topbar__switch"
             id="workspace-experience-switch"
             type="button"
-            aria-label={ui("Switch workspace")}
+            aria-label="Switch workspace"
             aria-haspopup="dialog"
-            title={ui("Switch workspace")}
+            title="Switch workspace"
             onClick={onSwitchWorkspace}
           >
             <ArrowRightLeft size={16} aria-hidden="true" />
-            <span>{ui("Workspace")}</span>
+            <span>Workspace</span>
           </button>
         )}
         <WorkspaceThemeToggle theme={theme} onToggle={onToggleTheme} />

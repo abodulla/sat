@@ -1,7 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
-import {useLanguage,MenuLanguage} from "@/features/studio/Language";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Building2, CalendarDays, CheckCircle2, Eye, EyeOff,
@@ -59,12 +57,11 @@ const ROLE_GUIDES = {
 const STUDY_DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"] as const;
 
 function LocalMailInstructions() {
-  const { t: ui } = useInterfaceLanguage();
   return <div className="hybrid-auth-info hybrid-auth-local-mail">
-    <strong>{ui("Open your local development message")}</strong>
-    <p>{ui("In a second terminal in this project, run:")}</p>
+    <strong>Open your local development message</strong>
+    <p>In a second terminal in this project, run:</p>
     <code>npm run mail:local -- --email=you@example.com</code>
-    <p>{ui("Replace")} <code>you@example.com</code> {ui("with your account email, then open the link shown in the terminal. This mailbox is private to your development computer.")}</p>
+    <p>Replace <code>you@example.com</code> with your account email, then open the link shown in the terminal. This mailbox is private to your development computer.</p>
   </div>;
 }
 
@@ -73,8 +70,6 @@ export function AuthView({
   authInput,setAuthInput,authBusy,googleEnabled,cloudEnabled,storageProvider,emailDelivery,toastMessage,
   onBackToHome,
 }:AuthProps) {
-  const {language,t}=useLanguage();
-  const ui=t, pageLanguage=language;
   const [flow,setFlow]=useState<RecoveryFlow>("standard");
   const [signupStep,setSignupStep]=useState(0);
   const [invitation,setInvitation]=useState("");
@@ -104,7 +99,7 @@ export function AuthView({
     ...(onboardingRole==="center" && details.coordinator.trim()?{coordinator:details.coordinator.trim()}:{}),
     ...(onboardingRole==="center" && details.documentation.trim()?{documentation:details.documentation.trim()}:{}),
   }),[onboardingRole,details]);
-  const profileField=(key:keyof typeof details,label:string)=><label className="field">{ui(label)} {ui("(optional)")}
+  const profileField=(key:keyof typeof details,label:string)=><label className="field">{label} (optional)
     <input maxLength={100} value={details[key]} onChange={e=>setDetails({...details,[key]:e.target.value})}/>
   </label>;
   const [specialty,setSpecialty]=useState("");
@@ -420,23 +415,23 @@ export function AuthView({
 
   const login=flow==="standard"&&!isSignup;
   const accountStep=isSignup&&signupStep===0;
-  const nameField=<div className="field"><label htmlFor="auth-name">{onboardingRole==="center"?ui("Learning center name"):ui("Full name")}</label>
+  const nameField=<div className="field"><label htmlFor="auth-name">{onboardingRole==="center"?"Learning center name":"Full name"}</label>
     <input id="auth-name" autoComplete={onboardingRole==="center"?"organization":"name"} required minLength={2} maxLength={60}
-      placeholder={onboardingRole==="center"?ui("Center display name"):ui("Enter your full name")} value={authInput.name}
+      placeholder={onboardingRole==="center"?"Center display name":"Enter your full name"} value={authInput.name}
       onChange={e=>setAuthInput(a=>({...a,name:e.target.value}))}/></div>;
   const credentials=<>
-    <div className="field"><label htmlFor="auth-email">{t("Email")}</label>
-      <input id="auth-email" aria-label={t("Email address")} name="username" type="email" autoComplete="username" required maxLength={180}
-        placeholder={ui("Enter your email")} value={authInput.email}
+    <div className="field"><label htmlFor="auth-email">Email</label>
+      <input id="auth-email" aria-label="Email address" name="username" type="email" autoComplete="username" required maxLength={180}
+        placeholder="Enter your email" value={authInput.email}
         onChange={e=>setAuthInput(a=>({...a,email:e.target.value}))}/></div>
-    <div className="field"><label htmlFor="auth-password">{t("Password")}</label>
+    <div className="field"><label htmlFor="auth-password">Password</label>
       <div className="hybrid-auth-password">
         <input id="auth-password" name="password" type={showPassword?"text":"password"}
           autoComplete={isSignup?"new-password":"current-password"} minLength={8} maxLength={128} required
           aria-describedby={isSignup?"password-rules":undefined}
-          placeholder={isSignup?ui("Create a password"):ui("Enter your password")} value={authInput.password}
+          placeholder={isSignup?"Create a password":"Enter your password"} value={authInput.password}
           onChange={e=>setAuthInput(a=>({...a,password:e.target.value}))}/>
-        <button type="button" aria-label={t(showPassword?"Hide password":"Show password")}
+        <button type="button" aria-label={showPassword?"Hide password":"Show password"}
           onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button>
       </div>
     </div>
@@ -444,125 +439,125 @@ export function AuthView({
 
   return <>
     <div className="public-landing platinum-auth" data-auth-mode={isSignup?"register":recovery?"recovery":"login"}>
-      <a className="public-skip" href="#auth-main">{ui("Skip to account form")}</a>
+      <a className="public-skip" href="#auth-main">Skip to account form</a>
       <header className="platinum-auth-header">
-        <a className="hybrid-auth-logo" href="/" aria-label={ui("SAT Studio homepage")} onClick={event=>{
+        <a className="hybrid-auth-logo" href="/" aria-label="SAT Studio homepage" onClick={event=>{
           if(!onBackToHome||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
           event.preventDefault();
           if(pending)return;
           setAuthInput({name:"",email:"",password:""});onBackToHome();
         }}><HybridBrand/></a>
         <div className="platinum-auth-header-actions">
-          {isSignup&&<button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={()=>changeMode("login")}>{t("Sign in")}</button>}
-          <MenuLanguage/><PublicThemeToggle/>
+          {isSignup&&<button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={()=>changeMode("login")}>Sign in</button>}
+          <PublicThemeToggle/>
         </div>
       </header>
       {isSignup&&<SetupProgress step={signupStep} onBack={pending?undefined:previousStep}/>}
-      <main className="auth-page hybrid-auth" {...pageLanguage} id="auth-main" tabIndex={-1}>
+      <main className="auth-page hybrid-auth" id="auth-main" tabIndex={-1}>
         {login&&<aside className="auth-showcase">
-          <p>{ui("More Than Practice.")}<br/>{ui("A Smarter SAT Journey.")}</p>
-          <img src="/auth-laptop.webp" width="1071" height="793" alt={ui("SAT Studio practice dashboard on a laptop")}/>
+          <p>More Than Practice.<br/>A Smarter SAT Journey.</p>
+          <img src="/auth-laptop.webp" width="1071" height="793" alt="SAT Studio practice dashboard on a laptop"/>
         </aside>}
         <div className={accountStep?"auth-card auth-account-card":"auth-card"} data-platinum-surface="card" aria-busy={pending}>
           {accountStep&&<div className="auth-graduation"><img src="/auth-graduation.webp" width="977" height="793" alt=""/></div>}
           {flow==="verification-sent"&&<>
             <div className="hybrid-auth-icon"><Mail size={21}/></div>
-            <h1>{localDelivery?ui("Verify your local account"):ui("Verify your email")}</h1>
+            <h1>{localDelivery?"Verify your local account":"Verify your email"}</h1>
             <p role="status">{successDetail||"A one-time verification link is required before you can sign in."}</p>
             <div className="field">
-              <label htmlFor="verification-email">{t("Email address")}</label>
+              <label htmlFor="verification-email">Email address</label>
               <input id="verification-email" type="email" autoComplete="email" required
                 maxLength={180} placeholder="you@example.com" value={emailForReset}
                 onChange={e=>setEmailForReset(e.target.value)}/>
             </div>
             <div className="hybrid-auth-info">
-              {ui("Verification links expire after 24 hours and can be used only once. If you did not create this account, you can ignore the message.")}
+              Verification links expire after 24 hours and can be used only once. If you did not create this account, you can ignore the message.
             </div>
             {localDelivery&&<LocalMailInstructions/>}
-            {error&&<p className="hybrid-auth-error" role="alert">{ui(error)}</p>}
+            {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
             <button type="button" className="btn primary wide" onClick={()=>void resendVerification()}
               disabled={busy||!cloudEnabled||mailUnavailable}>
-              {busy?(localDelivery?"Saving…":"Sending…"):ui("Resend verification link")} <ArrowRight size={16}/>
+              {busy?(localDelivery?"Saving…":"Sending…"):"Resend verification link"} <ArrowRight size={16}/>
             </button>
             <button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={backToLogin}>
-              <ArrowLeft size={15}/> {ui("Back to sign in")}
+              <ArrowLeft size={15}/> Back to sign in
             </button>
           </>}
           {flow==="verified"&&<>
             <div className="hybrid-auth-icon is-success"><CheckCircle2 size={22}/></div>
-            <h1>{ui("Email verified")}</h1>
+            <h1>Email verified</h1>
             <p role="status">{successDetail||"Your email address is verified. You can now sign in."}</p>
             <button type="button" className="btn primary wide" disabled={pending} onClick={backToLogin}>
-              {ui("Continue to sign in")} <ArrowRight size={16}/>
+              Continue to sign in <ArrowRight size={16}/>
             </button>
           </>}
           {flow==="forgot"&&<>
             <div className="hybrid-auth-icon"><Mail size={21}/></div>
-            <h1>{ui("Reset your password")}</h1>
+            <h1>Reset your password</h1>
             <p>{localDelivery
-              ?ui("Enter the email connected to your local SAT Studio account. A single-use recovery link will be saved to the local development mailbox.")
-              :ui("Enter the email connected to your SAT Studio account. We'll send a secure, single-use recovery link.")}</p>
+              ?"Enter the email connected to your local SAT Studio account. A single-use recovery link will be saved to the local development mailbox."
+              :"Enter the email connected to your SAT Studio account. We'll send a secure, single-use recovery link."}</p>
             <form onSubmit={requestReset}>
               <div className="field">
-                <label htmlFor="recovery-email">{t("Email address")}</label>
+                <label htmlFor="recovery-email">Email address</label>
                 <input id="recovery-email" type="email" autoComplete="email" required
                   maxLength={180} placeholder="you@example.com"
                   value={emailForReset} onChange={e=>setEmailForReset(e.target.value)}/>
               </div>
-              {error&&<p className="hybrid-auth-error" role="alert">{ui(error)}</p>}
+              {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
               <button className="btn primary wide" disabled={busy||!cloudEnabled||mailUnavailable}>
-                {busy?ui("Preparing…"):localDelivery?ui("Create recovery link"):ui("Send recovery link")} <ArrowRight size={16}/>
+                {busy?"Preparing…":localDelivery?"Create recovery link":"Send recovery link"} <ArrowRight size={16}/>
               </button>
             </form>
             <button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={backToLogin}>
-              <ArrowLeft size={15}/> {ui("Back to sign in")}
+              <ArrowLeft size={15}/> Back to sign in
             </button>
           </>}
 
           {flow==="sent"&&<>
             <div className="hybrid-auth-icon is-success"><Mail size={21}/></div>
-            <h1>{localDelivery?ui("Check your local development mailbox"):ui("Check your email")}</h1>
+            <h1>{localDelivery?"Check your local development mailbox":"Check your email"}</h1>
             <p role="status">{successDetail}</p>
             <div className="hybrid-auth-info">
-              {ui("Recovery links expire after 15 minutes and can be used only once.")}
+              Recovery links expire after 15 minutes and can be used only once.
               {!localDelivery&&" Check your spam folder if the message isn't visible."}
             </div>
             {localDelivery&&<LocalMailInstructions/>}
             <button type="button" className="btn primary wide" onClick={backToLogin}>
-              {ui("Return to sign in")} <ArrowRight size={16}/>
+              Return to sign in <ArrowRight size={16}/>
             </button>
           </>}
 
           {flow==="reset"&&<>
             <div className="hybrid-auth-icon"><ShieldCheck size={21}/></div>
-            <h1>{ui("Choose a new password")}</h1>
-            <p>{ui("Make a new password for your account. This will invalidate previous sign-in sessions.")}</p>
+            <h1>Choose a new password</h1>
+            <p>Make a new password for your account. This will invalidate previous sign-in sessions.</p>
             <form onSubmit={confirmReset}>
-              <div className="field"><label htmlFor="reset-password">{ui("New password")}</label>
+              <div className="field"><label htmlFor="reset-password">New password</label>
                 <input id="reset-password" type="password" autoComplete="new-password"
-                  required minLength={8} maxLength={128} placeholder={ui("At least 8 characters")}
+                  required minLength={8} maxLength={128} placeholder="At least 8 characters"
                   value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></div>
-              <div className="field"><label htmlFor="reset-confirm">{ui("Confirm new password")}</label>
+              <div className="field"><label htmlFor="reset-confirm">Confirm new password</label>
                 <input id="reset-confirm" type="password" autoComplete="new-password"
-                  required minLength={8} maxLength={128} placeholder={ui("Repeat your password")}
+                  required minLength={8} maxLength={128} placeholder="Repeat your password"
                   value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></div>
-              {error&&<p className="hybrid-auth-error" role="alert">{ui(error)}</p>}
+              {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
               <button type="submit" className="btn primary wide" disabled={busy||!cloudEnabled}>
-                {busy?ui("Updating…"):ui("Set new password")} <ArrowRight size={16}/>
+                {busy?"Updating…":"Set new password"} <ArrowRight size={16}/>
               </button>
             </form>
             <button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={()=>{
               setResetToken("");setNewPassword("");setConfirmPassword("");setEmailForReset("");setFlow("forgot");setError("");
-            }}>{ui("Request another link")}</button>
+            }}>Request another link</button>
           </>}
 
           {flow==="success"&&<>
             <div className="hybrid-auth-icon is-success"><CheckCircle2 size={22}/></div>
-            <h1>{ui("Password reset successful")}</h1>
-            <p>{ui("Your password has been updated. You can now sign in with your new password.")}</p>
-            <div className="hybrid-auth-info">{ui("For security, previous sign-in sessions have been invalidated.")}</div>
+            <h1>Password reset successful</h1>
+            <p>Your password has been updated. You can now sign in with your new password.</p>
+            <div className="hybrid-auth-info">For security, previous sign-in sessions have been invalidated.</div>
             <button type="button" className="btn primary wide" onClick={backToLogin}>
-              {ui("Sign in with new password")} <ArrowRight size={16}/>
+              Sign in with new password <ArrowRight size={16}/>
             </button>
           </>}
 
@@ -570,196 +565,196 @@ export function AuthView({
           {isSignup&&<form onSubmit={submitRegistration} onInput={()=>setError("")} className="platinum-registration-form">
             <div key={signupStep} className="platinum-registration-panel" data-direction={stepDirection} data-step={signupStep+1}>
               {signupStep===0&&<>
-                <h1 id="auth-step-heading" tabIndex={-1}>{ui("Create your account")}</h1>
-                <p className="auth-lead">{ui("Get started with a SAT Studio account.")}</p>
+                <h1 id="auth-step-heading" tabIndex={-1}>Create your account</h1>
+                <p className="auth-lead">Get started with a SAT Studio account.</p>
                 {savedDraft?<div className="hybrid-auth-info">
-                  <p>{ui("There’s an unfinished registration in this tab.")}</p>
-                  <button type="button" className="btn secondary" onClick={resume}>{ui("Resume registration")}</button>
-                  <button type="button" className="btn ghost" onClick={()=>{clearDraft();setSavedDraft(null);}}>{ui("Discard draft")}</button>
+                  <p>There’s an unfinished registration in this tab.</p>
+                  <button type="button" className="btn secondary" onClick={resume}>Resume registration</button>
+                  <button type="button" className="btn ghost" onClick={()=>{clearDraft();setSavedDraft(null);}}>Discard draft</button>
                 </div>:null}
 
-                <p>{ui("Registration is by invitation only. Use the invited email and role.")}</p>
-                {!/^[0-9a-f]{64}$/.test(invitation) && <label className="field">{ui("Private invitation link")}
-                  <input type="password" autoComplete="off" placeholder={ui("Paste your invitation link")}
+                <p>Registration is by invitation only. Use the invited email and role.</p>
+                {!/^[0-9a-f]{64}$/.test(invitation) && <label className="field">Private invitation link
+                  <input type="password" autoComplete="off" placeholder="Paste your invitation link"
                     onChange={e=>setInvitation(new URLSearchParams(e.target.value.trim().split("#")[1]??"").get("invite")??"")}/>
                 </label>}
                 {credentials}
                 <p id="password-rules" className="platinum-auth-password-checks">
-                  <span data-met={authInput.password.length>=8}>{ui("Use at least 8 characters.")}</span>
-                  {passwordMatches&&<span data-met="true"><CheckCircle2 size={14}/> {ui("Passwords match")}</span>}
+                  <span data-met={authInput.password.length>=8}>Use at least 8 characters.</span>
+                  {passwordMatches&&<span data-met="true"><CheckCircle2 size={14}/> Passwords match</span>}
                 </p>
                 {(authInput.password||confirmPassword)&&
-                  <div className="field"><label htmlFor="auth-confirm">{ui("Confirm password")}</label>
+                  <div className="field"><label htmlFor="auth-confirm">Confirm password</label>
                     <input id="auth-confirm" type="password" required minLength={8} maxLength={128}
-                      autoComplete="new-password" placeholder={ui("Repeat your password")}
+                      autoComplete="new-password" placeholder="Repeat your password"
                       value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></div>}
               </>}
               {signupStep===1&&<>
-                <h1 id="auth-step-heading" tabIndex={-1}>{ui("Choose your role")}</h1>
-                <p className="auth-lead">{ui("Select the account type that best fits you.")}</p>
+                <h1 id="auth-step-heading" tabIndex={-1}>Choose your role</h1>
+                <p className="auth-lead">Select the account type that best fits you.</p>
                 <div className="hybrid-auth-role-options">
                   {ROLE_OPTIONS.map(({id,title,icon:Icon})=><button key={id} type="button"
                     disabled={pending} aria-pressed={(tutor?"tutor":onboardingRole)===id}
                     className="hybrid-auth-role-option" onClick={()=>chooseRole(id)}>
                     <Icon size={40} strokeWidth={1.65} aria-hidden="true"/>
-                    {ui(title)}
+                    {title}
                   </button>)}
                 </div>
                 <button type="button" className="auth-center-option" aria-pressed={onboardingRole==="center"} onClick={()=>chooseRole("center")}>
-                  <Building2 size={17} aria-hidden="true"/>{ui("Learning center")}
+                  <Building2 size={17} aria-hidden="true"/>Learning center
                 </button>
                 {onboardingRole==="instructor"&&<p className="hybrid-auth-info">
-                  {ui("Your initial account will be a student account. An instructor access request will be sent to an administrator after you verify your account and sign in. Teaching permissions are not activated until approval.")}
+                  Your initial account will be a student account. An instructor access request will be sent to an administrator after you verify your account and sign in. Teaching permissions are not activated until approval.
                 </p>}
               </>}
 
               {signupStep===2&&<>
-                <h1 id="auth-step-heading" tabIndex={-1}>{ui("Your profile")}</h1>
-                <p className="auth-lead">{onboardingRole==="center"?ui("Tell us about your learning center."):ui("Tell us a bit about yourself.")}</p>
+                <h1 id="auth-step-heading" tabIndex={-1}>Your profile</h1>
+                <p className="auth-lead">{onboardingRole==="center"?"Tell us about your learning center.":"Tell us a bit about yourself."}</p>
                 {onboardingRole==="student"?<>
                   <StudentProfileFields profile={studentProfile} onChange={setStudentProfile} photo={photo} onPhoto={choosePhoto} disabled={pending}>
                     {nameField}
                   </StudentProfileFields>
                 </>:nameField}
                 {(onboardingRole==="instructor"||onboardingRole==="center")&&<div className="field">
-                  <label htmlFor="signup-org">{onboardingRole==="center"?ui("Branch or campus"):ui("School or organization")} {ui("(optional)")}</label>
+                  <label htmlFor="signup-org">{onboardingRole==="center"?"Branch or campus":"School or organization"} (optional)</label>
                   <input id="signup-org" maxLength={100} value={organization} onChange={e=>setOrganization(e.target.value)}/>
                 </div>}
                 {onboardingRole==="instructor"&&<div className="field">
-                  <label htmlFor="signup-specialty">{ui("Teaching focus (optional)")}</label>
-                  <input id="signup-specialty" maxLength={100} placeholder={ui("e.g. SAT Math")} value={specialty} onChange={e=>setSpecialty(e.target.value)}/>
+                  <label htmlFor="signup-specialty">Teaching focus (optional)</label>
+                  <input id="signup-specialty" maxLength={100} placeholder="e.g. SAT Math" value={specialty} onChange={e=>setSpecialty(e.target.value)}/>
                 </div>}
                 {onboardingRole==="instructor"&&<>
                   {profileField("qualification","Teaching qualification or experience")}
-                  <p>{ui("Reviewers see your professional details. Leave out ID numbers and private student information.")}</p>
+                  <p>Reviewers see your professional details. Leave out ID numbers and private student information.</p>
                 </>}
                 {onboardingRole==="center"&&<>
                   {profileField("coordinator","Staff member responsible for operations")}
                   {profileField("documentation","Accreditation or registration document title")}
-                  <p>{ui("Provide a title only. Keep personal records and document numbers private.")}</p>
+                  <p>Provide a title only. Keep personal records and document numbers private.</p>
                 </>}
                 {onboardingRole!=="student"&&profileField("preference",onboardingRole==="parent"?"Family study goal":onboardingRole==="center"?"Teaching hours and delivery format":"Preferred teaching format")}
                 <details className="auth-options">
-                  <summary>{onboardingRole==="student"?ui("Academic details and draft options"):ui("Draft options")}</summary>
+                  <summary>{onboardingRole==="student"?"Academic details and draft options":"Draft options"}</summary>
                   {onboardingRole==="student"&&<AcademicProfileFields value={academicProfile} onChange={setAcademicProfile} idPrefix="signup" disabled={pending}/>}
                   <label className="platinum-auth-review"><input type="checkbox" checked={remember}
                     onChange={e=>{setRemember(e.target.checked);if(!e.target.checked)clearDraft();}}/>
-                    <span>{ui("Remember my answers in this tab for 30 minutes, including any scores. Leave off on a shared device. Passwords and photos are never saved here.")}</span>
+                    <span>Remember my answers in this tab for 30 minutes, including any scores. Leave off on a shared device. Passwords and photos are never saved here.</span>
                   </label>
                 </details>
               </>}
 
               {signupStep===3&&onboardingRole==="student"&&<>
-                <h1 id="auth-step-heading" tabIndex={-1}>{ui("Your study goals")}</h1>
-                <p className="auth-lead">{ui("Help us personalize your experience.")}</p>
+                <h1 id="auth-step-heading" tabIndex={-1}>Your study goals</h1>
+                <p className="auth-lead">Help us personalize your experience.</p>
                 <div className="field">
-                  <label htmlFor="signup-target">{ui("Target score")}</label>
+                  <label htmlFor="signup-target">Target score</label>
                   <div className="auth-score"><Target aria-hidden="true" size={21}/>
                     <select id="signup-target" required value={targetScore} onChange={e=>setTargetScore(e.target.value)}>
                       {Array.from({length:121},(_,i)=><option key={i}>{400+10*i}</option>)}
                     </select>
                   </div>
                 </div>
-                <div className="field"><label htmlFor="signup-date">{ui("Test date")}</label>
+                <div className="field"><label htmlFor="signup-date">Test date</label>
                   <div className="auth-date">
                     <CalendarDays aria-hidden="true" size={20}/>
                     <input id="signup-date" type="date" min={localDateKey()} max="2100-12-31" value={targetDate} onChange={e=>setTargetDate(e.target.value)}/>
-                    {!targetDate&&<span aria-hidden="true">{ui("Select your test date")}</span>}
+                    {!targetDate&&<span aria-hidden="true">Select your test date</span>}
                   </div>
-                  {targetDate&&<button type="button" className="hybrid-auth-text-link" onClick={()=>setTargetDate("")}>{ui("Clear date — I haven’t decided")}</button>}
+                  {targetDate&&<button type="button" className="hybrid-auth-text-link" onClick={()=>setTargetDate("")}>Clear date — I haven’t decided</button>}
                 </div>
-                <fieldset className="signup-focus"><legend>{ui("What do you want to focus on?")}</legend>
+                <fieldset className="signup-focus"><legend>What do you want to focus on?</legend>
                   {FOCUS_OPTIONS.map(({id,label,icon:Icon})=>{
                     const focus=studentProfile.focus??[];
                     return <label key={id}>
                       <input type="checkbox" checked={focus.includes(id)} onChange={e=>{
                         setStudentProfile({...studentProfile,focus:e.target.checked?[...focus,id]:focus.filter(value=>value!==id)});
                       }}/>
-                      <Icon aria-hidden="true" size={22}/>{ui(label)}
+                      <Icon aria-hidden="true" size={22}/>{label}
                     </label>;
                   })}
                 </fieldset>
                 <details className="auth-options" open={Boolean(reading||math||includeBaseline)||undefined}>
-                  <summary>{ui("Section goals and previous scores")}</summary>
+                  <summary>Section goals and previous scores</summary>
                 <div className="platinum-auth-target-scale"><span>400</span>
-                  <input type="range" className="setup-range" aria-label={ui("Adjust target score")} min={400} max={1600} step={10} value={targetScore || 400} onChange={e=>setTargetScore(e.target.value)}/>
+                  <input type="range" className="setup-range" aria-label="Adjust target score" min={400} max={1600} step={10} value={targetScore || 400} onChange={e=>setTargetScore(e.target.value)}/>
                   <span>1600</span>
                 </div>
                   <div className="form-grid">
-                    <label className="field">{ui("Reading & Writing goal")}<input type="number" min={200} max={800} step={10} value={reading} onChange={e=>setReading(e.target.value)}/></label>
-                    <label className="field">{ui("Math goal")}<input type="number" min={200} max={800} step={10} value={math} onChange={e=>setMath(e.target.value)}/></label>
+                    <label className="field">Reading & Writing goal<input type="number" min={200} max={800} step={10} value={reading} onChange={e=>setReading(e.target.value)}/></label>
+                    <label className="field">Math goal<input type="number" min={200} max={800} step={10} value={math} onChange={e=>setMath(e.target.value)}/></label>
                   </div>
-                  <p>{ui("Both goals must add up to")} {targetScore}{ui(". Leave both blank to skip.")}</p>
+                  <p>Both goals must add up to {targetScore}. Leave both blank to skip.</p>
                 <ReportedBaselineFields enabled={includeBaseline} onEnabled={setIncludeBaseline}
                   value={baselineDraft} onChange={setBaselineDraft} disabled={pending}/>
 
                 </details>
                 <details className="auth-options" open={loadFailed||!studyDays.some(Boolean)||Boolean(eligible&&!eligible[workspaceExperience])||undefined}>
-                  <summary>{ui("Study preferences and workspace")}</summary>
-                <fieldset className="platinum-auth-preferences"><legend>{ui("Study days")}</legend><div className="platinum-auth-days">
-                  {STUDY_DAYS.map((day,index)=><button type="button" key={day} aria-pressed={studyDays[index]} onClick={()=>setStudyDays(old=>old.map((selected,i)=>i===index?!selected:selected))}>{ui(day)}</button>)}
+                  <summary>Study preferences and workspace</summary>
+                <fieldset className="platinum-auth-preferences"><legend>Study days</legend><div className="platinum-auth-days">
+                  {STUDY_DAYS.map((day,index)=><button type="button" key={day} aria-pressed={studyDays[index]} onClick={()=>setStudyDays(old=>old.map((selected,i)=>i===index?!selected:selected))}>{day}</button>)}
                 </div></fieldset>
-                <fieldset className="platinum-auth-preferences"><legend>{ui("Minutes per study day")}</legend><div className="platinum-auth-duration">
-                  {[15,30,45,60,90,120,180].map(minutes=><button key={minutes} type="button" aria-pressed={studyMinutes===minutes} onClick={()=>setStudyMinutes(minutes)}>{minutes} {ui("min")}</button>)}
+                <fieldset className="platinum-auth-preferences"><legend>Minutes per study day</legend><div className="platinum-auth-duration">
+                  {[15,30,45,60,90,120,180].map(minutes=><button key={minutes} type="button" aria-pressed={studyMinutes===minutes} onClick={()=>setStudyMinutes(minutes)}>{minutes} min</button>)}
                 </div></fieldset>
                 <StudyRoutinePreview days={studyDays} minutes={studyMinutes} target={Number(targetScore)} targetDate={targetDate}/>
                 <div className="form-grid">
-                  <label className="field">{ui("How I like to learn")}
-                    <select value={method} onChange={e=>setMethod(e.target.value)}><option value="">{ui("No preference")}</option>
-                      {Object.entries(methods).map(([value,label])=><option key={value} value={value}>{ui(label)}</option>)}
+                  <label className="field">How I like to learn
+                    <select value={method} onChange={e=>setMethod(e.target.value)}><option value="">No preference</option>
+                      {Object.entries(methods).map(([value,label])=><option key={value} value={value}>{label}</option>)}
                     </select></label>
-                  <label className="field">{ui("Explanations")}
-                    <select value={explanation} onChange={e=>setExplanation(e.target.value)}><option value="">{ui("No preference")}</option>
-                      {Object.entries(explanations).map(([value,label])=><option key={value} value={value}>{ui(label)}</option>)}
+                  <label className="field">Explanations
+                    <select value={explanation} onChange={e=>setExplanation(e.target.value)}><option value="">No preference</option>
+                      {Object.entries(explanations).map(([value,label])=><option key={value} value={value}>{label}</option>)}
                     </select></label>
                 </div>
-                <p className="hybrid-auth-step-copy">{ui("Both layouts use the same SAT study tools. You can switch in Profile & Settings.")}</p>
-                {loadFailed?<button type="button" className="btn secondary" onClick={()=>setAttempt(n=>n+1)}>{ui("Retry workspace choices")}</button>
+                <p className="hybrid-auth-step-copy">Both layouts use the same SAT study tools. You can switch in Profile & Settings.</p>
+                {loadFailed?<button type="button" className="btn secondary" onClick={()=>setAttempt(n=>n+1)}>Retry workspace choices</button>
                   :eligible?<WorkspaceEligibility.Provider value={eligible}><WorkspaceExperiencePicker value={workspaceExperience} onChange={setWorkspaceExperience} disabled={pending} />
-                    {!eligible.ai&&!eligible.dynamic&&<p role="alert">{ui("Student workspaces are currently unavailable.")}</p>}
-                  </WorkspaceEligibility.Provider>:<p role="status">{ui("Checking available workspaces…")}</p>}
+                    {!eligible.ai&&!eligible.dynamic&&<p role="alert">Student workspaces are currently unavailable.</p>}
+                  </WorkspaceEligibility.Provider>:<p role="status">Checking available workspaces…</p>}
                 </details>
               </>}
               {signupStep===3&&roleGuide&&<>
-                <h1 id="auth-step-heading" tabIndex={-1}>{ui(roleGuide.title)}</h1>
-                <p className="auth-lead">{ui(roleGuide.lead)}</p>
-                <ol className="platinum-auth-guide">{roleGuide.items.map(([title,description],index)=><li key={title}><span>{index+1}</span><div><strong>{ui(title)}</strong><p>{ui(description)}</p></div></li>)}</ol>
-                <label className="platinum-auth-review"><input type="checkbox" required checked={roleReviewed} onChange={e=>setRoleReviewed(e.target.checked)}/><span>{ui(roleGuide.confirm)}</span></label>
+                <h1 id="auth-step-heading" tabIndex={-1}>{roleGuide.title}</h1>
+                <p className="auth-lead">{roleGuide.lead}</p>
+                <ol className="platinum-auth-guide">{roleGuide.items.map(([title,description],index)=><li key={title}><span>{index+1}</span><div><strong>{title}</strong><p>{description}</p></div></li>)}</ol>
+                <label className="platinum-auth-review"><input type="checkbox" required checked={roleReviewed} onChange={e=>setRoleReviewed(e.target.checked)}/><span>{roleGuide.confirm}</span></label>
               </>}
 
             </div>
-            {error&&<p className="hybrid-auth-error" role="alert">{ui(error)}</p>}
+            {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
             <button type="submit" className="btn primary wide" disabled={pending||!cloudEnabled||(signupStep===3&&(mailUnavailable||onboardingRole==="student"&&!eligible?.[workspaceExperience]))}>
-              {authBusy?ui("Creating…"):ui("Continue")}
+              {authBusy?"Creating…":"Continue"}
             </button>
             {signupStep>0&&<button type="button" className="hybrid-auth-text-link auth-previous" disabled={pending} onClick={()=>previousStep()}>
-              <ArrowLeft size={15}/> {ui("Previous")}
+              <ArrowLeft size={15}/> Previous
             </button>}
           </form>}
           {login&&<>
             <div className="auth-tabs">
-              <span aria-current="page">{t("Sign in")}</span>
-              <button type="button" disabled={pending} onClick={()=>changeMode("register")}>{t("Create account")}</button>
+              <span aria-current="page">Sign in</span>
+              <button type="button" disabled={pending} onClick={()=>changeMode("register")}>Create account</button>
             </div>
-            <h1 {...language}>{t("Welcome back")}</h1>
-            <p className="auth-lead">{t("Sign in to continue to SAT Studio.")}</p>
-            <form {...language} onSubmit={submitLogin} className="platinum-login-form">
+            <h1>Welcome back</h1>
+            <p className="auth-lead">Sign in to continue to SAT Studio.</p>
+            <form onSubmit={submitLogin} className="platinum-login-form">
               {credentials}
               <details className="auth-options">
-                <summary>{t("Administrator sign-in")}</summary>
-                <label className="field">{t("Authenticator code")}
+                <summary>Administrator sign-in</summary>
+                <label className="field">Authenticator code
                   <input name="authenticator" inputMode="numeric" maxLength={6} autoComplete="one-time-code" />
                 </label>
-                <p>{t("Use your password and the six digits from your authenticator app.")}</p>
+                <p>Use your password and the six digits from your authenticator app.</p>
               </details>
               <div className="hybrid-auth-login-links">
                 <button type="button" disabled={pending} onClick={()=>{
                   setAuthInput(a=>({...a,password:""}));setFlow("forgot");setEmailForReset(authInput.email);setError("");
-                }}>{t("Forgot password?")}</button>
+                }}>Forgot password?</button>
               </div>
-              {error&&<p className="hybrid-auth-error" role="alert">{ui(error)}</p>}
+              {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
               <button type="submit" className="btn primary wide" disabled={authBusy||!cloudEnabled}>
-                {t(authBusy?"Signing in…":"Sign in")}
+                {authBusy?"Signing in…":"Sign in"}
               </button>
               {googleEnabled&&<GoogleAccess disabled={pending||!cloudEnabled}/>}
 
@@ -771,30 +766,30 @@ export function AuthView({
           {cloudEnabled&&mailUnavailable&&(isSignup||flow==="forgot"||flow==="verification-sent")&&
             <p className="hybrid-auth-error" role="status">
               {storageProvider==="local-file-dev"
-                ?ui("Email delivery is unavailable for this development server. Check the local email settings in docs/LOCAL-DEVELOPMENT.md, then restart the server.")
-                :ui("Verification and recovery email is temporarily unavailable.")}
+                ?"Email delivery is unavailable for this development server. Check the local email settings in docs/LOCAL-DEVELOPMENT.md, then restart the server."
+                :"Verification and recovery email is temporarily unavailable."}
             </p>}
           {storageProvider==="local-file-dev"&&
             <p className="hybrid-auth-notice" role="status">
-              {ui("Local accounts and learning records are saved on this computer.")}
+              Local accounts and learning records are saved on this computer.
               {emailDelivery==="local-outbox"&&" Verification and recovery messages stay in the local development mailbox. No email is sent."}
               {emailDelivery==="resend"&&" Verification and recovery messages use your configured email provider."}
             </p>}
           {!cloudEnabled&&<p className="hybrid-auth-error" role="status">
-            {ui("Private accounts are unavailable until secure storage is configured.")}
+            Private accounts are unavailable until secure storage is configured.
           </p>}
 
         <div className="auth-support">
           {login&&<button type="button" disabled={pending} onClick={()=>{
             setAuthInput(a=>({...a,password:""}));setFlow("verification-sent");setEmailForReset(authInput.email);
             setSuccessDetail("Request a new one-time verification link for your account.");setError("");
-          }}>{ui("Resend verification email")}</button>}
-          <a href="/help">{ui("Help & guides")}</a>
-          <a href="/help#accounts">{ui("Account help")}</a>
-          <a href="/help#contact-support">{ui("Support options")}</a>
-          <nav aria-label={ui("Account policies")}><a href="/privacy">{ui("Privacy")}</a><a href="/terms">{ui("Terms of service")}</a></nav>
+          }}>Resend verification email</button>}
+          <a href="/help">Help & guides</a>
+          <a href="/help#accounts">Account help</a>
+          <a href="/help#contact-support">Support options</a>
+          <nav aria-label="Account policies"><a href="/privacy">Privacy</a><a href="/terms">Terms of service</a></nav>
         </div>
-        <p>{ui("SAT Studio is independent SAT preparation software, not affiliated with or endorsed by College Board.")}</p>
+        <p>SAT Studio is independent SAT preparation software, not affiliated with or endorsed by College Board.</p>
         <PublicAmbientMotion/>
       </footer>
       {toastMessage&&(!toastMessage.error||toastMessage.message!==error)&&<Toast {...toastMessage}/>}

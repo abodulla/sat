@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useRef, useState } from "react";
 import { WorkspaceExperiencePicker } from "./WorkspaceExperiencePicker";
 import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
@@ -16,7 +15,6 @@ type Props = {
 };
 
 export function WorkspaceExperienceDialog({ value, busy, error, dark, onApply, onDismiss }: Props) {
-  const { t: ui } = useInterfaceLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(value);
   const [submitted, setSubmitted] = useState<WorkspaceExperience | null>(null);
@@ -41,15 +39,15 @@ export function WorkspaceExperienceDialog({ value, busy, error, dark, onApply, o
           void onApply(draft);
         }
       }}>
-        <h2 id="workspace-experience-title">{ui("Switch workspace")}</h2>
-        <p>{ui("Choose how your student workspace looks and feels. Your studies stay with your account.")}</p>
+        <h2 id="workspace-experience-title">Switch workspace</h2>
+        <p>Choose how your student workspace looks and feels. Your studies stay with your account.</p>
         <WorkspaceExperiencePicker value={draft} onChange={setDraft} disabled={busy}
           dark={dark} name="quick-workspace-experience" />
         {submitted !== null && error && <p className={styles.error} role="alert">{error}</p>}
         <div className={styles.actions}>
-          <button className="btn secondary" type="button" disabled={busy} onClick={onDismiss}>{ui("Cancel")}</button>
+          <button className="btn secondary" type="button" disabled={busy} onClick={onDismiss}>Cancel</button>
           <button className="btn primary" type="submit" disabled={busy || draft === value}>
-            {busy ? ui("Saving…") : ui("Apply workspace")}
+            {busy ? "Saving…" : "Apply workspace"}
           </button>
         </div>
       </form>

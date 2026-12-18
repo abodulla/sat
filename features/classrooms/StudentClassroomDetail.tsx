@@ -1,7 +1,6 @@
 "use client";
 import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight, Bell, BookOpen, CalendarDays, CheckCircle2, ChevronLeft,
@@ -57,7 +56,6 @@ export function StudentClassroomDetail({
   busy, leaderboardOptIn, setLeaderboardOptIn, alias, setAlias,
   focusAssignmentId, focusSection,
 }: Props) {
-  const { t: ui } = useInterfaceLanguage();
   const [tab, setTab] = useState<Tab>("assignments");
   const [status, setStatus] = useState<Status>("all");
   const [query, setQuery] = useState("");
@@ -138,28 +136,28 @@ export function StudentClassroomDetail({
   return <div className={`student-classroom-detail student-analytics ${styles.detail}`}>
     <div className="student-classroom-backline">
       <button type="button" className="btn ghost" onClick={onBack}>
-        <ChevronLeft size={16}/> {ui("All classrooms")}
+        <ChevronLeft size={16}/> All classrooms
       </button>
       <button type="button" className="btn secondary" disabled={busy || refreshing}
-        onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/> {refreshing ? ui("Refreshing…") : ui("Refresh")}</button>
+        onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/> {refreshing ? "Refreshing…" : "Refresh"}</button>
     </div>
     <header className={styles.detailHero} data-student-classroom-header><div>
-      <span className={styles.detailEyebrow}><GraduationCap size={16} aria-hidden="true"/> {ui("Student classroom")}</span>
+      <span className={styles.detailEyebrow}><GraduationCap size={16} aria-hidden="true"/> Student classroom</span>
       <h2>{room.name}</h2>
       {room.description && <p>{room.description}</p>}
-      {room.center && <p>{ui("Managed by")} {room.center.name}</p>}
+      {room.center && <p>Managed by {room.center.name}</p>}
       <div className="student-classroom-hero__teacher">
         <span className="student-classroom-hero__avatar" aria-hidden="true">
           {room.teacherName.slice(0,2).toUpperCase()}
         </span>
-        <div><span>{ui("Instructor")}</span><strong>{room.teacherName}</strong></div>
-        <span className="student-classroom-hero__verified"><ShieldCheck size={15}/> {ui("Approved member")}</span>
+        <div><span>Instructor</span><strong>{room.teacherName}</strong></div>
+        <span className="student-classroom-hero__verified"><ShieldCheck size={15}/> Approved member</span>
       </div>
     </div></header>
 
     <div className={styles.detailOverview}>
-      <section className={styles.detailCard} aria-label={ui("Classroom submission progress")}>
-        <h3>{ui("Your classroom progress")}</h3>
+      <section className={styles.detailCard} aria-label="Classroom submission progress">
+        <h3>Your classroom progress</h3>
         <div className={styles.ringLayout}>
           <svg viewBox="0 0 144 144" role="img" aria-label={completed + " of " + room.assignments.length + " published activities submitted"}>
             <circle cx="72" cy="72" r="57" fill="none" stroke="var(--v2-border)" strokeWidth="12" />
@@ -167,42 +165,42 @@ export function StudentClassroomDetail({
               fill="none" stroke="var(--v2-accent)" strokeWidth="12" strokeLinecap="round" pathLength="100"
               strokeDasharray={percent + " 100"} className="sat-chart-arc" transform="rotate(-90 72 72)" />}
             <text x="72" y="70" fontSize="25" fontWeight="800" textAnchor="middle" fill="var(--v2-foreground)">{room.assignments.length ? percent + "%" : "—"}</text>
-            <text x="72" y="88" fontSize="10" textAnchor="middle" fill="var(--v2-muted)">{ui("Submitted")}</text>
+            <text x="72" y="88" fontSize="10" textAnchor="middle" fill="var(--v2-muted)">Submitted</text>
           </svg>
           <div className={styles.ringMetrics}>
-            <div><span>{ui("Submitted")}</span><strong>{completed}</strong></div>
-            <div><span>{ui("Available to start")}</span><strong>{open.length}</strong></div>
-            <div><span>{ui("Past deadline")}</span><strong>{closed}</strong></div>
+            <div><span>Submitted</span><strong>{completed}</strong></div>
+            <div><span>Available to start</span><strong>{open.length}</strong></div>
+            <div><span>Past deadline</span><strong>{closed}</strong></div>
           </div>
         </div>
-        <p className={styles.muted}>{ui("Based on your own submissions, not an SAT score or class ranking.")}</p>
-        <button type="button" className="btn secondary small" onClick={()=>selectTab("progress")}>{ui("View grades & progress")} <ArrowRight size={15} aria-hidden="true" /></button>
+        <p className={styles.muted}>Based on your own submissions, not an SAT score or class ranking.</p>
+        <button type="button" className="btn secondary small" onClick={()=>selectTab("progress")}>View grades & progress <ArrowRight size={15} aria-hidden="true" /></button>
       </section>
-      <section className={styles.detailCard} aria-label={ui("Next assignment")}>
-        <h3>{next?.dueAt ? ui("Next assignment deadline") : ui("Your next activity")}</h3>
+      <section className={styles.detailCard} aria-label="Next assignment">
+        <h3>{next?.dueAt ? "Next assignment deadline" : "Your next activity"}</h3>
         {next ? <>
           <span className={styles.nextTitle}>{next.title}</span>
-          <p className={styles.nextMeta}>{dueLabel(next.dueAt)} · {next.count} {ui("questions ·")} {next.durationMinutes} {ui("min")}</p>
+          <p className={styles.nextMeta}>{dueLabel(next.dueAt)} · {next.count} questions · {next.durationMinutes} min</p>
           <p className={styles.muted}>{next.description || "SAT practice assigned by your instructor."}</p>
           <div className={styles.nextActions}>
-            <button type="button" className="btn primary" disabled={busy || refreshing} onClick={()=>onStart(next)}><Play size={16} aria-hidden="true" /> {ui("Start assignment")}</button>
-            <button type="button" className="btn secondary" onClick={()=>{selectTab("assignments");setStatus("open");setQuery("");}}>{ui("View to-do list")}</button>
+            <button type="button" className="btn primary" disabled={busy || refreshing} onClick={()=>onStart(next)}><Play size={16} aria-hidden="true" /> Start assignment</button>
+            <button type="button" className="btn secondary" onClick={()=>{selectTab("assignments");setStatus("open");setQuery("");}}>View to-do list</button>
           </div>
         </> : <>
-          <strong className={styles.nextTitle}>{room.assignments.length ? ui("No available assignments") : ui("No assignments published yet")}</strong>
-          <p className={styles.muted}>{closed > 0 ? ui("Some unsubmitted assignments have passed their deadlines. Contact your instructor for help.") : ui("Check announcements or your class calendar for updates.")}</p>
-          <button type="button" className="btn secondary small" onClick={()=>selectTab("calendar")}>{ui("Class calendar")} <ArrowRight size={14} aria-hidden="true" /></button>
+          <strong className={styles.nextTitle}>{room.assignments.length ? "No available assignments" : "No assignments published yet"}</strong>
+          <p className={styles.muted}>{closed > 0 ? "Some unsubmitted assignments have passed their deadlines. Contact your instructor for help." : "Check announcements or your class calendar for updates."}</p>
+          <button type="button" className="btn secondary small" onClick={()=>selectTab("calendar")}>Class calendar <ArrowRight size={14} aria-hidden="true" /></button>
         </>}
       </section>
     </div>
 
-    <nav className={`student-classroom-tabs ${styles.tabBar}`} aria-label={ui("Student classroom sections")}>
+    <nav className={`student-classroom-tabs ${styles.tabBar}`} aria-label="Student classroom sections">
       {TABS.map(item=>{
         const Icon=item.icon;
         return <button type="button" key={item.id} onClick={()=>selectTab(item.id)}
           aria-current={tab===item.id?"page":undefined}
           className={tab===item.id?"is-active":""}>
-          <Icon size={17} aria-hidden="true"/>{ui(item.label)}
+          <Icon size={17} aria-hidden="true"/>{item.label}
           {item.id==="assignments"&&open.length>0&&<small>{open.length}</small>}
           {item.id==="updates"&&(room.announcements?.length??0)>0&&<small>{room.announcements.length}</small>}
           {item.id==="resources"&&(room.files?.length??0)>0&&<small>{room.files!.length}</small>}
@@ -212,22 +210,22 @@ export function StudentClassroomDetail({
 
     {tab==="assignments"&&<section className="student-classroom-panel" aria-labelledby="student-classroom-assignment-heading">
       <div className="student-classroom-panel__head">
-        <div><span className="hybrid-classroom-eyebrow">{ui("ASSIGNED WORK")}</span>
-          <h3 id="student-classroom-assignment-heading">{ui("Assignments & quizzes")}</h3>
-          <p>{ui("Start work, check due dates and review grades from submitted activities.")}</p></div>
+        <div><span className="hybrid-classroom-eyebrow">ASSIGNED WORK</span>
+          <h3 id="student-classroom-assignment-heading">Assignments & quizzes</h3>
+          <p>Start work, check due dates and review grades from submitted activities.</p></div>
         <label className="hybrid-classroom-search">
           <Search size={17} aria-hidden="true"/>
-          <span className="sr-only">{ui("Search assigned work")}</span>
-          <input type="search" placeholder={ui("Find an activity")} value={query}
+          <span className="sr-only">Search assigned work</span>
+          <input type="search" placeholder="Find an activity" value={query}
             onChange={event=>setQuery(event.target.value)}/>
         </label>
       </div>
-      <div className="student-classroom-filters" role="group" aria-label={ui("Filter your assignments")}>
+      <div className="student-classroom-filters" role="group" aria-label="Filter your assignments">
         {([["all","All"],["open","To do"],["submitted","Submitted"],["closed","Past deadline"]] as const)
           .map(([value,label])=><button key={value} type="button" aria-pressed={status===value}
             className={status===value?"is-active":""} onClick={()=>setStatus(value)}>{label}<small aria-hidden="true"> · {value==="all"?room.assignments.length:value==="open"?open.length:value==="submitted"?completed:closed}</small></button>)}
       </div>
-      <div className={styles.toolbar}><span className={styles.muted}>{filtered.length} {ui("of")} {room.assignments.length} {ui("activities")}</span><label className={styles.sort}>{ui("Sort by")}<select value={sort} onChange={event=>setSort(event.target.value as "deadline" | "newest")}><option value="deadline">{ui("To do & deadlines first")}</option><option value="newest">{ui("Newest published")}</option></select></label></div>
+      <div className={styles.toolbar}><span className={styles.muted}>{filtered.length} of {room.assignments.length} activities</span><label className={styles.sort}>Sort by<select value={sort} onChange={event=>setSort(event.target.value as "deadline" | "newest")}><option value="deadline">To do & deadlines first</option><option value="newest">Newest published</option></select></label></div>
       {filtered.length ? <div className="student-classroom-assignment-grid">
         {filtered.map(activity=>{
           const submission=submissions.get(activity.id);
@@ -237,69 +235,69 @@ export function StudentClassroomDetail({
             <div className="student-classroom-assignment__head">
               <span className="student-classroom-pill">{activity.kind}</span>
               <span className={`student-classroom-pill ${submission?"is-done":expired?"is-closed":"is-open"}`}>
-                {submission?<><CheckCircle2 size={14}/> {ui("Submitted")}</>:
-                  expired?<><Clock3 size={14}/> {ui("Closed")}</>:<><Clock3 size={14}/> {ui("To do")}</>}
+                {submission?<><CheckCircle2 size={14}/> Submitted</>:
+                  expired?<><Clock3 size={14}/> Closed</>:<><Clock3 size={14}/> To do</>}
               </span>
             </div>
             <h4>{activity.title}</h4>
             <p>{activity.description || "SAT practice assigned by your instructor."}</p>
             <div className="student-classroom-assignment__meta">
-              <span><BookOpen size={14}/> {activity.count} {ui("questions")}</span>
-              <span><Clock3 size={14}/> {activity.durationMinutes} {ui("min")}</span>
+              <span><BookOpen size={14}/> {activity.count} questions</span>
+              <span><Clock3 size={14}/> {activity.durationMinutes} min</span>
               <span><CalendarDays size={14}/> {dueLabel(activity.dueAt)}</span>
             </div>
             {submission ? <div className="student-classroom-assignment__footer">
               <span className="student-classroom-score">
-                {submission.correct}/{submission.total} {ui("correct")}
+                {submission.correct}/{submission.total} correct
               </span>
               <button className="btn secondary" type="button" onClick={()=>onReview(submission)}>
-                {ui("Review answers")}{(submission.teacherFeedback||submission.teacherRubric)?" " + ui("& feedback"):""}
+                Review answers{(submission.teacherFeedback||submission.teacherRubric)?" " + "& feedback":""}
                 <ArrowRight size={15}/>
               </button>
             </div> : expired ? <p className="student-classroom-closed-note">
-              {ui("The submission deadline has passed. Contact your instructor for help.")}
+              The submission deadline has passed. Contact your instructor for help.
             </p> : <button type="button" className="btn primary" disabled={busy}
-              onClick={()=>onStart(activity)}><Play size={15}/> {ui("Start")} {activity.kind}</button>}
+              onClick={()=>onStart(activity)}><Play size={15}/> Start {activity.kind}</button>}
           </article>;
         })}
       </div>:<div className="student-classroom-tab-empty">
-        <ClipboardList size={25}/><strong>{ui("No matching assignments")}</strong>
-        <p>{query||status!=="all"?ui("Change your search or status filter."):ui("Your instructor has not published any activities yet.")}</p>
+        <ClipboardList size={25}/><strong>No matching assignments</strong>
+        <p>{query||status!=="all"?"Change your search or status filter.":"Your instructor has not published any activities yet."}</p>
         {(query||status!=="all")&&<button type="button" className="btn ghost small"
-          onClick={()=>{setQuery("");setStatus("all");}}>{ui("Clear filters")}</button>}
+          onClick={()=>{setQuery("");setStatus("all");}}>Clear filters</button>}
       </div>}
       {review&&<section id="student-classroom-review" className="student-classroom-review"
         aria-labelledby="student-classroom-review-title">
         <div className="student-classroom-review__heading">
-          <div><span className="hybrid-classroom-eyebrow">{ui("PRIVATE SUBMISSION REVIEW")}</span>
-            <h3 id="student-classroom-review-title">{ui("Your answer review")}</h3></div>
-          <button type="button" className="btn ghost" onClick={()=>onReview(null)}>{ui("Close review")}</button>
+          <div><span className="hybrid-classroom-eyebrow">PRIVATE SUBMISSION REVIEW</span>
+            <h3 id="student-classroom-review-title">Your answer review</h3></div>
+          <button type="button" className="btn ghost" onClick={()=>onReview(null)}>Close review</button>
         </div>
-        <strong className="student-classroom-review__score">{review.correct}/{review.total} {ui("correct")}</strong>
-        {!review.review.length&&<p role="status">{ui("Your instructor has held the answer review. Refresh the classroom after release.")}</p>}
+        <strong className="student-classroom-review__score">{review.correct}/{review.total} correct</strong>
+        {!review.review.length&&<p role="status">Your instructor has held the answer review. Refresh the classroom after release.</p>}
         {review.review.map((item,index)=><article key={index} className="student-classroom-review__question">
           <span className={item.isCorrect?"student-classroom-pill is-done":"student-classroom-pill is-open"}>
-            {item.isCorrect?ui("Correct"):ui("Review")} · {item.category}
+            {item.isCorrect?"Correct":"Review"} · {item.category}
           </span>
           {item.passage && <div className={styles.reviewPassage}>{item.passage}</div>}
           <h4>{item.prompt}</h4>
-          <p>{ui("Your answer:")} {item.answerType==="numeric" ? item.numericResponse?.trim() || "Unanswered" : item.selected===-1?ui("Unanswered"):item.options[item.selected]??"Unanswered"}</p>
-          <p>{ui("Correct answer:")} {item.answerType==="numeric" ? item.numericAnswer ?? "Not available" : item.options[item.correct]??"Not available"}</p>
+          <p>Your answer: {item.answerType==="numeric" ? item.numericResponse?.trim() || "Unanswered" : item.selected===-1?"Unanswered":item.options[item.selected]??"Unanswered"}</p>
+          <p>Correct answer: {item.answerType==="numeric" ? item.numericAnswer ?? "Not available" : item.options[item.correct]??"Not available"}</p>
           <p className="student-classroom-review__explanation">{item.explanation}</p>
         </article>)}
         {review.teacherFeedback&&<div className="student-classroom-review__feedback">
-          <strong>{ui("Instructor feedback")}</strong><p>{review.teacherFeedback}</p>
+          <strong>Instructor feedback</strong><p>{review.teacherFeedback}</p>
         </div>}
         {review.teacherRubric?.comment&&<div className="student-classroom-review__feedback">
-          <strong>{ui("Instructor rubric comments")}</strong><p>{review.teacherRubric.comment}</p>
+          <strong>Instructor rubric comments</strong><p>{review.teacherRubric.comment}</p>
         </div>}
       </section>}
     </section>}
 
     {tab==="updates"&&<div className="student-classroom-panel">
       <div className="student-classroom-panel__head"><div>
-        <span className="hybrid-classroom-eyebrow">{ui("CLASSROOM FEED")}</span><h3>{ui("Announcements")}</h3>
-        <p>{ui("Latest instructor announcements and class updates.")}</p>
+        <span className="hybrid-classroom-eyebrow">CLASSROOM FEED</span><h3>Announcements</h3>
+        <p>Latest instructor announcements and class updates.</p>
       </div></div>
       <ClassroomAnnouncements roomId={room.id} isOwner={false}
         announcements={room.announcements??[]} onRefresh={onRefresh} onToast={onToast}/>
@@ -307,16 +305,16 @@ export function StudentClassroomDetail({
 
     {tab==="calendar"&&<div className="student-classroom-panel">
       <div className="student-classroom-panel__head"><div>
-        <span className="hybrid-classroom-eyebrow">{ui("CLASS SCHEDULE")}</span><h3>{ui("Calendar")}</h3>
-        <p>{ui("See shared class events and published assignment deadlines.")}</p>
+        <span className="hybrid-classroom-eyebrow">CLASS SCHEDULE</span><h3>Calendar</h3>
+        <p>See shared class events and published assignment deadlines.</p>
       </div></div>
       <ClassroomCalendar room={room} onRefresh={onRefresh} onToast={onToast}/>
     </div>}
 
     {tab==="resources"&&<div className="student-classroom-panel">
       <div className="student-classroom-panel__head"><div>
-        <span className="hybrid-classroom-eyebrow">{ui("LEARNING MATERIALS")}</span><h3>{ui("Resources & files")}</h3>
-        <p>{ui("Access files shared privately by your instructor.")}</p>
+        <span className="hybrid-classroom-eyebrow">LEARNING MATERIALS</span><h3>Resources & files</h3>
+        <p>Access files shared privately by your instructor.</p>
       </div></div>
       <ClassroomFiles roomId={room.id} files={room.files??[]} isOwner={false}
         onRefresh={onRefresh} onToast={onToast}/>
@@ -324,38 +322,38 @@ export function StudentClassroomDetail({
 
     {tab==="progress"&&<div className="student-classroom-panel">
       <div className="student-classroom-panel__head"><div>
-        <span className="hybrid-classroom-eyebrow">{ui("YOUR RECORD")}</span><h3>{ui("Grades & progress")}</h3>
-        <p>{ui("Only your own classroom submissions and feedback are shown here.")}</p>
+        <span className="hybrid-classroom-eyebrow">YOUR RECORD</span><h3>Grades & progress</h3>
+        <p>Only your own classroom submissions and feedback are shown here.</p>
       </div></div>
       <div className="student-classroom-progress-list">
         {room.submissions.length?room.submissions.map(item=><div key={item.id}>
           <div><strong>{room.assignments.find(a=>a.id===item.assignmentId)?.title??"Class activity"}</strong>
-            <span>{ui("Submitted")} {fmtDate(item.submittedAt)}</span></div>
+            <span>Submitted {fmtDate(item.submittedAt)}</span></div>
           <strong>{item.correct}/{item.total}</strong>
           <button type="button" className="btn secondary small" onClick={()=>{
             setTab("assignments");onReview(item);
-          }}>{ui("Review")} <ArrowRight size={14}/></button>
-        </div>):<p className="student-classroom-tab-empty">{ui("Complete an assignment to see your submitted results.")}</p>}
+          }}>Review <ArrowRight size={14}/></button>
+        </div>):<p className="student-classroom-tab-empty">Complete an assignment to see your submitted results.</p>}
       </div>
       <ClassroomRubrics room={room} onRefresh={onRefresh} onToast={onToast}/>
       <ClassroomAttendance room={room} onRefresh={onRefresh} onToast={onToast}/>
       <section className="card student-classroom-leaderboard">
-        <h3><Trophy size={17}/> {ui("Optional nickname-only leaderboard")}</h3>
-        <p>{ui("You decide whether your future submissions appear under a nickname. Your real name is not published in the leaderboard.")}</p>
+        <h3><Trophy size={17}/> Optional nickname-only leaderboard</h3>
+        <p>You decide whether your future submissions appear under a nickname. Your real name is not published in the leaderboard.</p>
         <label className="academy-check">
           <input type="checkbox" checked={leaderboardOptIn}
             onChange={event=>setLeaderboardOptIn(event.target.checked)}/>
-          {ui("Include my future submissions in the optional leaderboard")}
+          Include my future submissions in the optional leaderboard
         </label>
         {leaderboardOptIn&&<label className="field">
-          <span>{ui("Leaderboard nickname")}</span>
+          <span>Leaderboard nickname</span>
           <input maxLength={25} value={alias}
-            onChange={event=>setAlias(event.target.value)} aria-label={ui("Leaderboard nickname")}/>
+            onChange={event=>setAlias(event.target.value)} aria-label="Leaderboard nickname"/>
         </label>}
         {room.leaderboard.length>0&&<div className="student-classroom-progress-list">
           {room.leaderboard.map((item,index)=><div key={index}>
             <strong>#{index+1}</strong><span>{item.alias}</span>
-            <span>{item.points} {ui("correct ·")} {item.completed} {ui("activities")}</span>
+            <span>{item.points} correct · {item.completed} activities</span>
           </div>)}
         </div>}
       </section>

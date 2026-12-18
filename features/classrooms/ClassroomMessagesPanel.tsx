@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircle, RefreshCw, Send } from "lucide-react";
 import type { ClassroomDirectMessage } from "@/lib/domain/classroom-messages";
@@ -24,7 +23,6 @@ type Props = {
 };
 
 export function ClassroomMessagesPanel({ accountId, roomId, approvedStudents, onToast, active = true }: Props) {
-  const { t: ui } = useInterfaceLanguage();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [thread, setThread] = useState<{ studentId: string; messages: ClassroomDirectMessage[] } | null>(null);
@@ -151,28 +149,28 @@ export function ClassroomMessagesPanel({ accountId, roomId, approvedStudents, on
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
         <div>
           <h3 style={{ display: "flex", alignItems: "center", gap: 8, margin: 0 }}>
-            <MessageCircle size={18} /> {ui("Private student messages")}
+            <MessageCircle size={18} /> Private student messages
           </h3>
           <p style={{ color: "var(--v2-muted)", fontSize: ".88rem", margin: "5px 0 0" }}>
-            {ui("One-to-one conversations with approved students in this classroom.")}
+            One-to-one conversations with approved students in this classroom.
           </p>
         </div>
         <button type="button" className="btn secondary small" onClick={() => void loadInbox()} disabled={loading}>
-          <RefreshCw size={14} /> {ui("Refresh inbox")}
+          <RefreshCw size={14} /> Refresh inbox
         </button>
       </header>
       {error && <p className="dash-warning" role="alert">{error}</p>}
-      {loading ? <p role="status">{ui("Loading conversations…")}</p> : error ? null : conversations.length === 0 ? (
-        <p style={{ color: "var(--v2-muted)" }}>{ui("There are no approved students in this classroom yet.")}</p>
+      {loading ? <p role="status">Loading conversations…</p> : error ? null : conversations.length === 0 ? (
+        <p style={{ color: "var(--v2-muted)" }}>There are no approved students in this classroom yet.</p>
       ) : (
         <div className="classroom-messages-layout">
-          <nav className="classroom-messages-list" aria-label={ui("Student conversations")}>
+          <nav className="classroom-messages-list" aria-label="Student conversations">
             {conversations.map((item) => (
               <button key={item.studentId} type="button" className={selectedStudentId === item.studentId ? "btn secondary" : "btn ghost"} disabled={sending} aria-pressed={selectedStudentId === item.studentId} onClick={() => {
                 if (item.studentId !== selectedStudentId) setSelectedStudentId(item.studentId);
               }} style={{ textAlign: "left", justifyContent: "space-between", minWidth: 0 }}>
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{item.studentName}</span>
-                {item.unreadCount > 0 && <span className="tag">{item.unreadCount} {ui("new")}</span>}
+                {item.unreadCount > 0 && <span className="tag">{item.unreadCount} new</span>}
               </button>
             ))}
           </nav>
@@ -180,18 +178,18 @@ export function ClassroomMessagesPanel({ accountId, roomId, approvedStudents, on
             <h4 className="message-recipient">{selected?.studentName}</h4>
             <div style={{ minHeight: 220, maxHeight: 360, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: 12, border: "1px solid var(--v2-border)", borderRadius: 12, background: "var(--v2-subtle)" }} aria-live="polite">
               {threadErrorMessage ? <p role="alert">{threadErrorMessage}</p> : !messages ? (
-                <p role="status">{ui("Loading conversation…")}</p>
-              ) : messages.length === 0 ? <p style={{ color: "var(--v2-muted)", margin: "auto", textAlign: "center" }}>{ui("Start a private conversation with")} {selected?.studentName ?? "this student"}.</p> : messages.map((message) => (
+                <p role="status">Loading conversation…</p>
+              ) : messages.length === 0 ? <p style={{ color: "var(--v2-muted)", margin: "auto", textAlign: "center" }}>Start a private conversation with {selected?.studentName ?? "this student"}.</p> : messages.map((message) => (
                 <article key={message.id} style={{ alignSelf: message.senderId === selectedStudentId ? "flex-start" : "flex-end", maxWidth: "88%", background: "var(--card)", border: "1px solid var(--v2-border)", borderRadius: 12, padding: "9px 12px" }}>
                   <strong style={{ display: "block", fontSize: ".78rem", marginBottom: 4 }}>{message.senderName}</strong>
                   <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{message.body}</p>
-                  <small style={{ color: "var(--v2-muted)" }}>{new Date(message.createdAt).toLocaleString()}</small>
+                  <small style={{ color: "var(--v2-muted)" }}>{new Date(message.createdAt).toLocaleString("en-US")}</small>
                 </article>
               ))}
             </div>
             <form onSubmit={sendMessage} style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              <textarea aria-label={ui("Write a private message")} value={draft} disabled={sending} onChange={(event) => setDraft(event.target.value)} maxLength={2000} rows={2} placeholder={ui("Write a message…")} style={{ flex: 1, resize: "vertical" }} />
-              <button className="btn primary" type="submit" disabled={sending || !messages || !draft.trim()}><Send size={15} /> {sending ? ui("Sending…") : ui("Send")}</button>
+              <textarea aria-label="Write a private message" value={draft} disabled={sending} onChange={(event) => setDraft(event.target.value)} maxLength={2000} rows={2} placeholder="Write a message…" style={{ flex: 1, resize: "vertical" }} />
+              <button className="btn primary" type="submit" disabled={sending || !messages || !draft.trim()}><Send size={15} /> {sending ? "Sending…" : "Send"}</button>
             </form>
           </div>
         </div>

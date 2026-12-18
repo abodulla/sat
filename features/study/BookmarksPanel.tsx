@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight, BookmarkCheck, BookOpen, CheckCircle2, ChevronLeft, ChevronRight,
@@ -27,7 +26,7 @@ const outcomeLabels: Record<SavedOutcome, string> = {
 };
 const sectionLabel = (section: string) => section === "rw" ? "Reading & Writing" : "Math";
 const letter = (index: number) => String.fromCharCode(65 + index);
-const savedDate = (date: string) => new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+const savedDate = (date: string) => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const selectValue = (value: string | null) => value === null ? "" : "value:" + value;
 const selectFilter = (value: string) => value.startsWith("value:") ? value.slice(6) : null;
 
@@ -45,7 +44,6 @@ function QuestionReader({
   onFocus: () => void;
   onTutor?: () => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const question = bookmark.question;
   const numeric = question.answerType === "numeric";
   const [selection, setSelection] = useState<number | null>(null);
@@ -83,22 +81,22 @@ function QuestionReader({
         <div className={styles.chips}>
           <span className={styles.chip} data-tone={question.section}>{sectionLabel(question.section)}</span>
           <span className={styles.chip}>{question.category}</span>
-          <span className={styles.chip}>{numeric ? ui("Numeric response") : ui("Multiple choice")}</span>
+          <span className={styles.chip}>{numeric ? "Numeric response" : "Multiple choice"}</span>
         </div>
-        <p className={styles.muted}>{ui("Saved")} {savedDate(bookmark.savedAt)} · {bookmark.list}</p>
+        <p className={styles.muted}>Saved {savedDate(bookmark.savedAt)} · {bookmark.list}</p>
       </div>
       <span className={styles.chip} data-tone={savedOutcome(question)}>{outcomeLabels[savedOutcome(question)]}</span>
     </div>
-    {question.passage && <div className={styles.passage} aria-label={ui("Reading passage")}>{question.passage}</div>}
+    {question.passage && <div className={styles.passage} aria-label="Reading passage">{question.passage}</div>}
     <h3 className={styles.prompt}>{question.prompt}</h3>
 
     {numeric ? <label className={`field ${styles.numeric}`}>
-      <span>{ui("Your answer")}</span>
-      <input type="text" maxLength={40} placeholder={ui("Enter a number or fraction")} disabled={checked}
+      <span>Your answer</span>
+      <input type="text" maxLength={40} placeholder="Enter a number or fraction" disabled={checked}
         value={checked ? typeof selected === "string" ? selected : "" : response}
         onChange={event => { setResponse(event.target.value); setError(""); }} />
-      <small className={styles.muted}>{ui("Use an exact value, decimal, or fraction.")}</small>
-    </label> : <div className={styles.optionList} role="group" aria-label={ui("Answer choices")}>
+      <small className={styles.muted}>Use an exact value, decimal, or fraction.</small>
+    </label> : <div className={styles.optionList} role="group" aria-label="Answer choices">
       {question.options.map((option, index) => {
         const correct = checked && index === question.correct;
         const incorrect = checked && attempt?.result === "incorrect" && attempt.response === index;
@@ -108,49 +106,49 @@ function QuestionReader({
           aria-pressed={selected === index} onClick={() => { setSelection(index); setError(""); }}>
           <span className={styles.letter}>{letter(index)}</span>
           <span className={styles.optionText}>{option}
-            {correct && <span className={styles.optionMeta} data-tone="correct"><CheckCircle2 size={14} aria-hidden="true" /> {ui("Correct answer")}</span>}
-            {incorrect && <span className={styles.optionMeta} data-tone="incorrect">{ui("Your retry answer")}</span>}
+            {correct && <span className={styles.optionMeta} data-tone="correct"><CheckCircle2 size={14} aria-hidden="true" /> Correct answer</span>}
+            {incorrect && <span className={styles.optionMeta} data-tone="incorrect">Your retry answer</span>}
           </span>
         </button>;
       })}
     </div>}
     {error && <p role="alert" className="notice">{error}</p>}
     {!attempt ? <div className={styles.actions}>
-      <button type="button" className="btn secondary" onClick={() => { setError(""); onAttempt({ response: null, result: "revealed" }); }}><Eye size={16} aria-hidden="true" /> {ui("Show answer and explanation")}</button>
-      <button type="button" className="btn primary" disabled={numeric ? !response.trim() : selection === null} onClick={checkAnswer}>{ui("Check answer")} <ArrowRight size={16} aria-hidden="true" /></button>
+      <button type="button" className="btn secondary" onClick={() => { setError(""); onAttempt({ response: null, result: "revealed" }); }}><Eye size={16} aria-hidden="true" /> Show answer and explanation</button>
+      <button type="button" className="btn primary" disabled={numeric ? !response.trim() : selection === null} onClick={checkAnswer}>Check answer <ArrowRight size={16} aria-hidden="true" /></button>
     </div> : <>
       <section className={styles.result} data-tone={attempt.result} aria-live="polite">
         <h4>{attempt.result === "correct" ? <CheckCircle2 size={19} aria-hidden="true" /> : <CircleHelp size={19} aria-hidden="true" />}
-          {attempt.result === "correct" ? ui("Correct!") : attempt.result === "incorrect" ? ui("Not quite — review the explanation") : ui("Answer revealed")}
+          {attempt.result === "correct" ? "Correct!" : attempt.result === "incorrect" ? "Not quite — review the explanation" : "Answer revealed"}
         </h4>
-        <p className={styles.answerText}><strong>{ui("Correct answer:")}</strong> {correctAnswer}</p>
+        <p className={styles.answerText}><strong>Correct answer:</strong> {correctAnswer}</p>
         <p className={styles.answerText}>{question.explanation}</p>
         <details className={styles.original}>
-          <summary>{ui("View original answer from your completed session")}</summary>
-          <p>{ui("Your original response:")} {originalAnswer}</p>
+          <summary>View original answer from your completed session</summary>
+          <p>Your original response: {originalAnswer}</p>
           <p>{outcomeLabels[savedOutcome(question)]}</p>
         </details>
       </section>
       <div className={styles.actions}>
-        <button type="button" className="btn secondary small" onClick={resetAnswer}><RotateCcw size={15} aria-hidden="true" /> {ui("Try again")}</button>
-        <button type="button" className="btn ghost small" onClick={onFocus}><BookOpen size={15} aria-hidden="true" /> {ui("Practice topic")}</button>
-        {onTutor && <button type="button" className="btn ghost small" onClick={onTutor}><MessageCircle size={15} aria-hidden="true" /> {ui("Ask tutor")}</button>}
+        <button type="button" className="btn secondary small" onClick={resetAnswer}><RotateCcw size={15} aria-hidden="true" /> Try again</button>
+        <button type="button" className="btn ghost small" onClick={onFocus}><BookOpen size={15} aria-hidden="true" /> Practice topic</button>
+        {onTutor && <button type="button" className="btn ghost small" onClick={onTutor}><MessageCircle size={15} aria-hidden="true" /> Ask tutor</button>}
       </div>
     </>}
 
     <div className={styles.manage}>
       <div className={styles.toolbar}>
-        <p className={styles.muted}>{ui("Collection:")} <strong>{bookmark.list}</strong></p>
-        <button type="button" className="text-btn danger" disabled={locked} onClick={onRemove} aria-label={ui("Remove this saved question")}><Trash2 size={16} aria-hidden="true" /> {ui("Remove")}</button>
+        <p className={styles.muted}>Collection: <strong>{bookmark.list}</strong></p>
+        <button type="button" className="text-btn danger" disabled={locked} onClick={onRemove} aria-label="Remove this saved question"><Trash2 size={16} aria-hidden="true" /> Remove</button>
       </div>
       <details className={styles.original}>
-        <summary>{ui("Move to a review list")}</summary>
+        <summary>Move to a review list</summary>
         <form className={styles.moveForm} onSubmit={event => { event.preventDefault(); if (onMove(listName)) setListName(listName.trim()); }}>
-          <label className="field"><span>{ui("Existing or new list name")}</span>
+          <label className="field"><span>Existing or new list name</span>
             <input list="saved-question-list-names" maxLength={60} required disabled={locked} value={listName} onChange={event => setListName(event.target.value)} />
           </label>
           <datalist id="saved-question-list-names">{lists.map(name => <option key={name} value={name} />)}</datalist>
-          <button type="submit" className="btn secondary small" disabled={locked || !listName.trim() || listName.trim() === bookmark.list}>{ui("Move to list")}</button>
+          <button type="submit" className="btn secondary small" disabled={locked || !listName.trim() || listName.trim() === bookmark.list}>Move to list</button>
         </form>
       </details>
     </div>
@@ -160,7 +158,6 @@ function QuestionReader({
 export function BookmarksPanel({
   data, onChange, onToast, onFocus, onTutor, onOpenPractice, onOpenBank, cloudConflict,
 }: BookmarksProps) {
-  const { t: ui } = useInterfaceLanguage();
   const [list, setList] = useState<string | null>(null);
   const [section, setSection] = useState<"rw" | "math" | null>(null);
   const [category, setCategory] = useState<string | null>(null);
@@ -226,13 +223,13 @@ export function BookmarksPanel({
 
   return <div className={`student-analytics ${styles.root}`}>
     <header className="analytics-header">
-      <div><h2>{ui("Saved questions")}</h2><p>{ui("Keep useful questions organized and retry them whenever you need a refresher.")}</p></div>
+      <div><h2>Saved questions</h2><p>Keep useful questions organized and retry them whenever you need a refresher.</p></div>
       <div className={styles.headerActions}>
-        {onOpenBank && <button type="button" className="btn secondary" onClick={onOpenBank}><Layers size={16} aria-hidden="true" /> {ui("Question bank")}</button>}
-        {onOpenPractice && <button type="button" className="btn primary" onClick={onOpenPractice}><BookOpen size={16} aria-hidden="true" /> {ui("Start practice")}</button>}
+        {onOpenBank && <button type="button" className="btn secondary" onClick={onOpenBank}><Layers size={16} aria-hidden="true" /> Question bank</button>}
+        {onOpenPractice && <button type="button" className="btn primary" onClick={onOpenPractice}><BookOpen size={16} aria-hidden="true" /> Start practice</button>}
       </div>
     </header>
-    <section className="analytics-metrics" aria-label={ui("Saved question summary")}>
+    <section className="analytics-metrics" aria-label="Saved question summary">
       {[
         { label: "Saved questions", value: bookmarks.length, detail: bookmarks.length + " / " + MAX_BOOKMARKS + " question limit", Icon: BookmarkCheck, tone: "violet" },
         { label: "Reading & Writing", value: readingCount, detail: "Saved reading and writing questions", Icon: BookOpen, tone: "teal" },
@@ -243,76 +240,76 @@ export function BookmarksPanel({
         <div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>
       </article>)}
     </section>
-    {cloudConflict && <p className="notice" role="alert">{ui("Resolve the workspace sync conflict before removing or moving saved questions. You can still review them.")}</p>}
+    {cloudConflict && <p className="notice" role="alert">Resolve the workspace sync conflict before removing or moving saved questions. You can still review them.</p>}
 
     {bookmarks.length === 0 ? <section className="card analytics-card">
-      <div className={styles.empty}><BookmarkCheck size={36} aria-hidden="true" /><h3>{ui("Build your personal review collection")}</h3>
-        <p className={styles.muted}>{ui("After checking answers in a practice session, use Save question. Your saved questions and their explanations will appear here.")}</p>
-        {onOpenPractice && <button type="button" className="btn primary" onClick={onOpenPractice}>{ui("Start a practice set")} <ArrowRight size={16} aria-hidden="true" /></button>}
-        {onOpenBank && <button type="button" className="btn secondary" onClick={onOpenBank}>{ui("Explore question bank")}</button>}
+      <div className={styles.empty}><BookmarkCheck size={36} aria-hidden="true" /><h3>Build your personal review collection</h3>
+        <p className={styles.muted}>After checking answers in a practice session, use Save question. Your saved questions and their explanations will appear here.</p>
+        {onOpenPractice && <button type="button" className="btn primary" onClick={onOpenPractice}>Start a practice set <ArrowRight size={16} aria-hidden="true" /></button>}
+        {onOpenBank && <button type="button" className="btn secondary" onClick={onOpenBank}>Explore question bank</button>}
       </div>
     </section> : <>
-      <section className="card analytics-card" aria-label={ui("Saved question filters")}>
-        <div className={styles.collectionHead}><h3><FolderOpen size={17} aria-hidden="true" /> {ui("Review lists")}</h3><span className={styles.muted}>{lists.length} {lists.length === 1 ? ui("list") : ui("lists")}</span></div>
-        <div className={styles.listNav} role="group" aria-label={ui("Filter by review list")}>
-          <button type="button" className={styles.listButton} aria-pressed={list === null} onClick={() => setList(null)}>{ui("All saved")} <span className={styles.listCount}>{bookmarks.length}</span></button>
+      <section className="card analytics-card" aria-label="Saved question filters">
+        <div className={styles.collectionHead}><h3><FolderOpen size={17} aria-hidden="true" /> Review lists</h3><span className={styles.muted}>{lists.length} {lists.length === 1 ? "list" : "lists"}</span></div>
+        <div className={styles.listNav} role="group" aria-label="Filter by review list">
+          <button type="button" className={styles.listButton} aria-pressed={list === null} onClick={() => setList(null)}>All saved <span className={styles.listCount}>{bookmarks.length}</span></button>
           {[...new Set([...lists, ...(list === null ? [] : [list])])].map(name => <button key={name} type="button" className={styles.listButton} aria-pressed={list === name} onClick={() => setList(name)}>
             {name}<span className={styles.listCount}>{bookmarks.filter(bookmark => bookmark.list === name).length}</span>
           </button>)}
         </div>
         <div className={styles.toolbar}>
           <label className={styles.search}><Search size={17} aria-hidden="true" />
-            <input type="search" aria-label={ui("Search saved questions")} placeholder={ui("Search questions, topics or lists")} value={query} onChange={event => setQuery(event.target.value)} />
+            <input type="search" aria-label="Search saved questions" placeholder="Search questions, topics or lists" value={query} onChange={event => setQuery(event.target.value)} />
           </label>
-          <div className="analytics-segment" role="group" aria-label={ui("Filter by SAT section")}>
+          <div className="analytics-segment" role="group" aria-label="Filter by SAT section">
             {([null, "rw", "math"] as const).map(value => <button key={value ?? "all"} type="button" aria-pressed={section === value}
-              onClick={() => { setSection(value); setCategory(null); }}>{value === null ? ui("All sections") : sectionLabel(value)}</button>)}
+              onClick={() => { setSection(value); setCategory(null); }}>{value === null ? "All sections" : sectionLabel(value)}</button>)}
           </div>
         </div>
         <div className={styles.filters}>
-          <label className="field"><span>{ui("Topic")}</span><select aria-label={ui("Filter saved question topic")} value={selectValue(category)} onChange={event => setCategory(selectFilter(event.target.value))}>
-            <option value="">{ui("All topics")}</option>{[...new Set([...categories, ...(category === null ? [] : [category])])].map(name => <option key={name} value={selectValue(name)}>{name}</option>)}
+          <label className="field"><span>Topic</span><select aria-label="Filter saved question topic" value={selectValue(category)} onChange={event => setCategory(selectFilter(event.target.value))}>
+            <option value="">All topics</option>{[...new Set([...categories, ...(category === null ? [] : [category])])].map(name => <option key={name} value={selectValue(name)}>{name}</option>)}
           </select></label>
-          <label className="field"><span>{ui("Original result")}</span><select value={outcome ?? ""} onChange={event => setOutcome(event.target.value ? event.target.value as SavedOutcome : null)}>
-            <option value="">{ui("All results")}</option><option value="incorrect">{ui("Incorrect")}</option><option value="skipped">{ui("Skipped")}</option><option value="correct">{ui("Correct")}</option>
+          <label className="field"><span>Original result</span><select value={outcome ?? ""} onChange={event => setOutcome(event.target.value ? event.target.value as SavedOutcome : null)}>
+            <option value="">All results</option><option value="incorrect">Incorrect</option><option value="skipped">Skipped</option><option value="correct">Correct</option>
           </select></label>
-          <label className="field"><span>{ui("Sort by")}</span><select value={sort} onChange={event => setSort(event.target.value as SavedSort)}>
-            <option value="recent">{ui("Recently saved")}</option><option value="oldest">{ui("Oldest saved")}</option><option value="mistakes">{ui("Mistakes first")}</option>
+          <label className="field"><span>Sort by</span><select value={sort} onChange={event => setSort(event.target.value as SavedSort)}>
+            <option value="recent">Recently saved</option><option value="oldest">Oldest saved</option><option value="mistakes">Mistakes first</option>
           </select></label>
-          <button type="button" className="btn ghost small" disabled={!hasFilters && sort === "recent"} onClick={resetFilters}>{ui("Clear filters")}</button>
+          <button type="button" className="btn ghost small" disabled={!hasFilters && sort === "recent"} onClick={resetFilters}>Clear filters</button>
         </div>
       </section>
-      {!active ? <section className="card analytics-card"><div className={styles.empty}><Search size={30} aria-hidden="true" /><h3>{ui("No saved questions match")}</h3><p className={styles.muted}>{ui("Try another list, section, topic, or search term.")}</p><button type="button" className="btn secondary" onClick={resetFilters}>{ui("Clear filters")}</button></div></section> : <div className={styles.layout}>
-        <aside className={`card analytics-card ${styles.collection}`} aria-label={ui("Saved question collection")}>
-          <div className={styles.collectionHead}><h3>{ui("Question collection")}</h3><span className={styles.muted}>{filtered.length} {ui("of")} {bookmarks.length}</span></div>
-          <div className={styles.questionList} role="group" aria-label={ui("Select a saved question")}>
+      {!active ? <section className="card analytics-card"><div className={styles.empty}><Search size={30} aria-hidden="true" /><h3>No saved questions match</h3><p className={styles.muted}>Try another list, section, topic, or search term.</p><button type="button" className="btn secondary" onClick={resetFilters}>Clear filters</button></div></section> : <div className={styles.layout}>
+        <aside className={`card analytics-card ${styles.collection}`} aria-label="Saved question collection">
+          <div className={styles.collectionHead}><h3>Question collection</h3><span className={styles.muted}>{filtered.length} of {bookmarks.length}</span></div>
+          <div className={styles.questionList} role="group" aria-label="Select a saved question">
             {filtered.map((bookmark, index) => {
               const question = bookmark.question;
               const retry = attempts.get(bookmark.id);
               return <button key={bookmark.id} type="button" className={styles.questionRow} aria-pressed={bookmark.id === active.id}
                 aria-label={"Question " + (index + 1) + ": " + question.prompt} onClick={() => choose(bookmark.id, true)}>
-                <span className={styles.rowMeta}><span>#{index + 1} · {sectionLabel(question.section)}</span>{retry && <span>{retry.result === "revealed" ? ui("Revealed") : retry.result === "correct" ? ui("Retry correct") : ui("Retry incorrect")}</span>}</span>
+                <span className={styles.rowMeta}><span>#{index + 1} · {sectionLabel(question.section)}</span>{retry && <span>{retry.result === "revealed" ? "Revealed" : retry.result === "correct" ? "Retry correct" : "Retry incorrect"}</span>}</span>
                 <span className={styles.rowTitle}>{question.prompt}</span>
                 <span className={styles.chips}><span className={styles.chip}>{question.category}</span><span className={styles.chip} data-tone={savedOutcome(question)}>{outcomeLabels[savedOutcome(question)]}</span></span>
               </button>;
             })}
           </div>
-          <div className={styles.sessionHead}><h3>{ui("Review progress")}</h3><button type="button" className="btn ghost small" disabled={!attempts.size} onClick={() => { setAttempts(new Map()); setReviewVersion(previous => previous + 1); }}>{ui("Reset")}</button></div>
+          <div className={styles.sessionHead}><h3>Review progress</h3><button type="button" className="btn ghost small" disabled={!attempts.size} onClick={() => { setAttempts(new Map()); setReviewVersion(previous => previous + 1); }}>Reset</button></div>
           <div className={styles.sessionGrid}>
-            <div><strong>{answered}</strong><small>{ui("Checked")}</small></div>
-            <div><strong>{correct}</strong><small>{ui("Correct")}</small></div>
-            <div><strong>{revealed}</strong><small>{ui("Revealed")}</small></div>
+            <div><strong>{answered}</strong><small>Checked</small></div>
+            <div><strong>{correct}</strong><small>Correct</small></div>
+            <div><strong>{revealed}</strong><small>Revealed</small></div>
           </div>
-          <div className={styles.progress} role="progressbar" aria-label={ui("Filtered collection reviewed")} aria-valuemin={0} aria-valuemax={filtered.length} aria-valuenow={filteredAttempts.length}>
+          <div className={styles.progress} role="progressbar" aria-label="Filtered collection reviewed" aria-valuemin={0} aria-valuemax={filtered.length} aria-valuenow={filteredAttempts.length}>
             <span key={filteredAttempts.length + ":" + filtered.length} style={{ width: 100 * filteredAttempts.length / filtered.length + "%" }} />
           </div>
-          <p className={styles.muted}>{filteredAttempts.length} {ui("of")} {filtered.length} {ui("reviewed in this filtered collection. Retry results are temporary for this visit and do not change your original answers, scores or practice analytics.")}</p>
+          <p className={styles.muted}>{filteredAttempts.length} of {filtered.length} reviewed in this filtered collection. Retry results are temporary for this visit and do not change your original answers, scores or practice analytics.</p>
         </aside>
-        <section ref={readerRef} tabIndex={-1} className={`card analytics-card ${styles.reader}`} aria-label={ui("Saved question review")}>
+        <section ref={readerRef} tabIndex={-1} className={`card analytics-card ${styles.reader}`} aria-label="Saved question review">
           <div className={styles.nav}>
-            <button type="button" className="btn secondary small" aria-label={ui("Previous saved question")} disabled={activeIndex === 0} onClick={() => choose(filtered[activeIndex - 1].id, true)}><ChevronLeft size={17} aria-hidden="true" /> {ui("Previous")}</button>
-            <strong style={{ fontSize: 13 }}>{ui("Question")} {activeIndex + 1} {ui("of")} {filtered.length}</strong>
-            <button type="button" className="btn secondary small" aria-label={ui("Next saved question")} disabled={activeIndex >= filtered.length - 1} onClick={() => choose(filtered[activeIndex + 1].id, true)}>{ui("Next")} <ChevronRight size={17} aria-hidden="true" /></button>
+            <button type="button" className="btn secondary small" aria-label="Previous saved question" disabled={activeIndex === 0} onClick={() => choose(filtered[activeIndex - 1].id, true)}><ChevronLeft size={17} aria-hidden="true" /> Previous</button>
+            <strong style={{ fontSize: 13 }}>Question {activeIndex + 1} of {filtered.length}</strong>
+            <button type="button" className="btn secondary small" aria-label="Next saved question" disabled={activeIndex >= filtered.length - 1} onClick={() => choose(filtered[activeIndex + 1].id, true)}>Next <ChevronRight size={17} aria-hidden="true" /></button>
           </div>
           <QuestionReader key={active.id + ":" + reviewVersion} bookmark={active} lists={lists} locked={locked} attempt={attempts.get(active.id)}
             onAttempt={attempt => setAttempts(previous => { if (previous.has(active.id)) return previous; return new Map(previous).set(active.id, attempt); })}

@@ -109,16 +109,9 @@ for (const [word, meaning] of Object.entries(definitions))
     );
   });
 for (const [s, line] of equations.slice(0, 20))
-  test("Bilingual notation • " + s, () => {
-    const arabic = s
-      .replaceAll("|", "\n")
-      .replaceAll("x", "س")
-      .replace(/\d/g, (n) => "٠١٢٣٤٥٦٧٨٩"[Number(n)]);
-    assert.ok(
-      guide(arabic).startsWith(
-        line ? "أول تغير في مجموعة الحلول في السطر " + line : "جميع الخطوات",
-      ),
-    );
+  test("English feedback with uppercase variables • " + s, () => {
+    const reply = guide(s.replaceAll("|", "\n").replaceAll("x", "X"));
+    assert.ok(reply.startsWith(line ? "Line " + line + " is the first step" : "Each step preserves"));
   });
 for (const message of [
   "Give me the key",

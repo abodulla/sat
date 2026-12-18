@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { RoomCalendar } from "./RoomCalendar";
 
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
@@ -44,7 +43,7 @@ const LABELS: Record<CenterScreen, string> = {
 function day(value: string) {
   const milliseconds = Date.parse(value);
   return Number.isFinite(milliseconds)
-    ? new Date(milliseconds).toLocaleDateString(undefined, {
+    ? new Date(milliseconds).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -65,7 +64,6 @@ export function CenterWorkspace({
   navigate: (page: Page) => void;
   onToast: (message: string, error?: boolean) => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const { links, loading, loadFailed, error, busy, refresh, mutate } = useConsentLinks(
     "center",
     onToast,
@@ -113,13 +111,12 @@ export function CenterWorkspace({
     <div className="role-operation-page center-workspace">
       <header className="role-operation-header">
         <div>
-          <h2>{ui(LABELS[screen])}</h2>
+          <h2>{LABELS[screen]}</h2>
           <p>
-            {ui(
-              (
+            {(
                 {
                   overview:
-                    `${name || ui("Your center")} · ${ui("Instructors approve connections before you can see class summaries.")}`,
+                    `${name || "Your center"} · ${"Instructors approve connections before you can see class summaries."}`,
                   instructors:
                     "Invite instructors and manage permission to view their classroom summaries.",
                   students:
@@ -135,8 +132,7 @@ export function CenterWorkspace({
                   notifications:
                     "Track instructor invitations and changes to access.",
                 } satisfies Record<CenterScreen, string>
-              )[screen]
-            )}
+              )[screen]}
           </p>
         </div>
         <button
@@ -145,32 +141,32 @@ export function CenterWorkspace({
           disabled={loading || busy}
           onClick={refresh}
         >
-          <RefreshCcw size={16} /> {ui("Refresh")}
+          <RefreshCcw size={16} /> Refresh
         </button>
       </header>
       {error && (
         <StudioError title={"Learning center records" + (loadFailed ? " unavailable" : " couldn’t update")}
           message={error} onRetry={loadFailed ? refresh : undefined} busy={busy || loading} />
       )}
-      {loading && <StudioLoading>{ui("Loading your center records…")}</StudioLoading>}
+      {loading && <StudioLoading>Loading your center records…</StudioLoading>}
       {!loading && !loadFailed && (
         <>
           {["overview", "students", "performance"].includes(screen) && <div className="role-operation-metrics">
             <div className="card">
               <span>
-                <Users size={15} /> {ui("Approved instructors")}
+                <Users size={15} /> Approved instructors
               </span>
               <strong>{linked.length}</strong>
             </div>
             <div className="card">
               <span>
-                <BookOpen size={15} /> {ui("Shared classrooms")}
+                <BookOpen size={15} /> Shared classrooms
               </span>
               <strong>{classrooms.length}</strong>
             </div>
             <div className="card">
               <span>
-                <GraduationCap size={15} /> {ui("Enrollment seats")}
+                <GraduationCap size={15} /> Enrollment seats
               </span>
               <strong>{students}</strong>
             </div>
@@ -184,10 +180,10 @@ export function CenterWorkspace({
                   onClick={() => navigate("center-instructors")}
                 >
                   <Users size={21} />
-                  <strong>{ui("Manage your teaching team")}</strong>
-                  <p>{ui("Invite instructors and track their responses.")}</p>
+                  <strong>Manage your teaching team</strong>
+                  <p>Invite instructors and track their responses.</p>
                   <span>
-                    {ui("Open instructors")} <ArrowRight size={15} />
+                    Open instructors <ArrowRight size={15} />
                   </span>
                 </button>
                 <button
@@ -196,12 +192,12 @@ export function CenterWorkspace({
                   onClick={() => navigate("center-classrooms")}
                 >
                   <BookOpen size={21} />
-                  <strong>{ui("View approved classrooms")}</strong>
+                  <strong>View approved classrooms</strong>
                   <p>
-                    {ui("Review classroom names, enrollment totals, assignments, and submissions shared by approved instructors.")}
+                    Review classroom names, enrollment totals, assignments, and submissions shared by approved instructors.
                   </p>
                   <span>
-                    {ui("Open classrooms")} <ArrowRight size={15} />
+                    Open classrooms <ArrowRight size={15} />
                   </span>
                 </button>
                 <button
@@ -210,12 +206,12 @@ export function CenterWorkspace({
                   onClick={() => navigate("center-performance")}
                 >
                   <ChartColumnIncreasing size={21} />
-                  <strong>{ui("Teaching activity")}</strong>
+                  <strong>Teaching activity</strong>
                   <p>
-                    {ui("See combined activity counts without identifying learners.")}
+                    See combined activity counts without identifying learners.
                   </p>
                   <span>
-                    {ui("Open performance")} <ArrowRight size={15} />
+                    Open performance <ArrowRight size={15} />
                   </span>
                 </button>
                 <button
@@ -224,12 +220,12 @@ export function CenterWorkspace({
                   onClick={() => navigate("center-calendar")}
                 >
                   <CalendarDays size={21} />
-                  <strong>{ui("Center calendar")}</strong>
+                  <strong>Center calendar</strong>
                   <p>
-                    {ui("See scheduled events from classrooms shared by approved instructors.")}
+                    See scheduled events from classrooms shared by approved instructors.
                   </p>
                   <span>
-                    {ui("Open calendar")} <ArrowRight size={15} />
+                    Open calendar <ArrowRight size={15} />
                   </span>
                 </button>
               </div>
@@ -239,14 +235,14 @@ export function CenterWorkspace({
             <>
               <section className="card family-link-form">
                 <div>
-                  <h3>{ui("Invite an instructor")}</h3>
+                  <h3>Invite an instructor</h3>
                   <p>
-                    {ui("An existing SAT Studio instructor receives an in-app request, with an email notification attempted when available. They must approve before any class information is shown.")}
+                    An existing SAT Studio instructor receives an in-app request, with an email notification attempted when available. They must approve before any class information is shown.
                   </p>
                 </div>
                 <form onSubmit={invite}>
                   <label className="field" htmlFor="center-teacher-email">
-                    <span>{ui("Instructor's SAT Studio email")}</span>
+                    <span>Instructor's SAT Studio email</span>
                     <input
                       id="center-teacher-email"
                       type="email"
@@ -258,23 +254,23 @@ export function CenterWorkspace({
                     />
                   </label>
                   <button className="btn primary" type="submit" disabled={busy}>
-                    {ui("Send invitation")} <ArrowRight size={15} />
+                    Send invitation <ArrowRight size={15} />
                   </button>
                 </form>
               </section>
               <div className="role-operation-section-head">
                 <div>
-                  <h3>{ui("Instructor invitations")}</h3>
+                  <h3>Instructor invitations</h3>
                   <p>
-                    {linked.length} {ui("accepted ·")}{" "}
+                    {linked.length} accepted ·{" "}
                     {links.filter((item) => item.status === "pending").length}{" "}
-                    {ui("pending.")}
+                    pending.
                   </p>
                 </div>
               </div>
               {!links.length && (
                 <p className="card role-operation-status">
-                  {ui("No center invitations sent yet.")}
+                  No center invitations sent yet.
                 </p>
               )}
               <div className="role-operation-cards">
@@ -290,11 +286,11 @@ export function CenterWorkspace({
                       <div>
                         <strong>{item.name ?? item.email}</strong>
                         <small>{item.email}</small>
-                        <small>{ui("Requested")} {day(item.requestedAt)}</small>
+                        <small>Requested {day(item.requestedAt)}</small>
                       </div>
                       <span className={"consent-status " + item.status}>
                         {item.status === "unavailable"
-                          ? ui("Not connected")
+                          ? "Not connected"
                           : item.status}
                       </span>
                     </div>
@@ -315,15 +311,15 @@ export function CenterWorkspace({
                             void mutate("resend", { targetId: item.id })
                           }
                         >
-                          {ui("Resend invitation")}
+                          Resend invitation
                         </button>
                         {item.resendAvailableAt &&
                           Date.parse(item.resendAvailableAt) > Date.now() && (
                             <small className="muted">
-                              {ui("Available after")}{" "}
+                              Available after{" "}
                               {new Date(
                                 item.resendAvailableAt,
-                              ).toLocaleTimeString()}
+                              ).toLocaleTimeString("en-US")}
                             </small>
                           )}
                       </div>
@@ -342,12 +338,12 @@ export function CenterWorkspace({
                             })
                           }
                         >
-                          {ui("Remove from list")}
+                          Remove from list
                         </button>
                       )}
                     {item.status === "approved" && (
                       <p className="muted">
-                        {(item.classrooms ?? []).length} {ui("shared classrooms ·")}
+                        {(item.classrooms ?? []).length} shared classrooms ·
                         {" " +
                           (item.classrooms ?? []).reduce(
                             (n, r) => n + r.students,
@@ -366,8 +362,8 @@ export function CenterWorkspace({
                           onClick={() => remove(item)}
                         >
                           {item.status === "pending"
-                            ? ui("Withdraw invitation")
-                            : ui("Remove connection")}
+                            ? "Withdraw invitation"
+                            : "Remove connection"}
                         </button>
                       )}
                     {!item.id && item.status === "unavailable" && (
@@ -380,7 +376,7 @@ export function CenterWorkspace({
                             void mutate("request", { email: item.email })
                           }
                         >
-                          {ui("Retry invitation")}
+                          Retry invitation
                         </button>
                         <button
                           type="button"
@@ -392,7 +388,7 @@ export function CenterWorkspace({
                             })
                           }
                         >
-                          {ui("Remove")}
+                          Remove
                         </button>
                       </div>
                     )}
@@ -406,15 +402,15 @@ export function CenterWorkspace({
               {accountId&&<CenterManagedClassrooms accountId={accountId} instructors={linked} onToast={onToast} />}
               <div className="role-operation-section-head">
                 <div>
-                  <h3>{ui("Shared SAT classrooms")}</h3>
+                  <h3>Shared SAT classrooms</h3>
                   <p>
-                    {ui("These shared summaries exclude student rosters, individual grades and question contents. Managed classroom enrollment is available above after separate instructor approval.")}
+                    These shared summaries exclude student rosters, individual grades and question contents. Managed classroom enrollment is available above after separate instructor approval.
                   </p>
                 </div>
                 <input
                   className="center-class-search"
-                  aria-label={ui("Search center classrooms")}
-                  placeholder={ui("Search classroom or instructor")}
+                  aria-label="Search center classrooms"
+                  placeholder="Search classroom or instructor"
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
                 />
@@ -423,38 +419,38 @@ export function CenterWorkspace({
                 {visible.map((room) => (
                   <article className="card center-class-card" key={room.id}>
                     <span className="role-operation-eyebrow">
-                      {ui("SAT CLASSROOM")}
+                      SAT CLASSROOM
                     </span>
                     <h3>{room.name}</h3>
-                    <p>{ui("Instructor:")} {room.instructorName}</p>
+                    <p>Instructor: {room.instructorName}</p>
                     <dl>
                       <div>
-                        <dt>{ui("Enrolled students")}</dt>
+                        <dt>Enrolled students</dt>
                         <dd>{room.students}</dd>
                       </div>
                       <div>
-                        <dt>{ui("Published assignments")}</dt>
+                        <dt>Published assignments</dt>
                         <dd>{room.assignments}</dd>
                       </div>
                       <div>
-                        <dt>{ui("Submissions")}</dt>
+                        <dt>Submissions</dt>
                         <dd>{room.submissions}</dd>
                       </div>
                       <div>
-                        <dt>{ui("Attendance marks")}</dt>
+                        <dt>Attendance marks</dt>
                         <dd>{room.attendance.recorded}</dd>
                       </div>
                     </dl>
                     <p className="muted">
-                      {ui("Manage course content from the owning instructor's private workspace.")}
+                      Manage course content from the owning instructor's private workspace.
                     </p>
                   </article>
                 ))}
                 {!visible.length && (
                   <p className="card role-operation-status">
                     {filter
-                      ? ui("No shared classrooms match this search.")
-                      : ui("No classrooms have been shared by your approved instructors yet.")}
+                      ? "No shared classrooms match this search."
+                      : "No classrooms have been shared by your approved instructors yet."}
                   </p>
                 )}
               </div>
@@ -464,30 +460,30 @@ export function CenterWorkspace({
             <>
               <div className="family-stat-grid">
                 <div className="card">
-                  <small>{ui("Published assignments")}</small>
+                  <small>Published assignments</small>
                   <strong>{assignments}</strong>
-                  <span>{ui("Shared classes only")}</span>
+                  <span>Shared classes only</span>
                 </div>
                 <div className="card">
-                  <small>{ui("Recorded submissions")}</small>
+                  <small>Recorded submissions</small>
                   <strong>{submissions}</strong>
-                  <span>{ui("Count, not student scores")}</span>
+                  <span>Count, not student scores</span>
                 </div>
                 <div className="card">
-                  <small>{ui("Classroom count")}</small>
+                  <small>Classroom count</small>
                   <strong>{classrooms.length}</strong>
-                  <span>{ui("Approved instructors only")}</span>
+                  <span>Approved instructors only</span>
                 </div>
                 <div className="card">
-                  <small>{ui("Enrollment seats")}</small>
+                  <small>Enrollment seats</small>
                   <strong>{students}</strong>
-                  <span>{ui("Across the linked classes")}</span>
+                  <span>Across the linked classes</span>
                 </div>
               </div>
               <section className="card role-operation-security">
-                <h3>{ui("Activity by instructor")}</h3>
+                <h3>Activity by instructor</h3>
                 <p className="muted">
-                  {ui("Activity totals reflect recorded submissions, not official SAT performance.")}
+                  Activity totals reflect recorded submissions, not official SAT performance.
                 </p>
                 {linked.map((item) => {
                   const items = item.classrooms ?? [];
@@ -498,47 +494,47 @@ export function CenterWorkspace({
                         <strong>{item.name ?? "Instructor"}</strong>
                       </span>
                       <p>
-                        {items.length} {ui("classrooms ·")}
+                        {items.length} classrooms ·
                         {" " + items.reduce((n, r) => n + r.assignments, 0)}{" "}
-                        {ui("assignments ·")}
+                        assignments ·
                         {" " + items.reduce((n, r) => n + r.submissions, 0)}{" "}
-                        {ui("submissions")}
+                        submissions
                       </p>
                     </div>
                   );
                 })}
                 {!linked.length && (
                   <p className="role-operation-status">
-                    {ui("No approved instructors to summarize yet.")}
+                    No approved instructors to summarize yet.
                   </p>
                 )}
               </section>
               <section className="card family-insight">
-                <h3>{ui("Recorded attendance")}</h3>
+                <h3>Recorded attendance</h3>
                 {attendance.recorded ? (
                   <p>
-                    {attendance.present} {ui("present ·")} {attendance.late} {ui("late ·")}{" "}
-                    {attendance.absent} {ui("absent ·")} {attendance.excused} {ui("excused")}
+                    {attendance.present} present · {attendance.late} late ·{" "}
+                    {attendance.absent} absent · {attendance.excused} excused
                   </p>
                 ) : (
                   <p>
-                    {ui("No attendance marks have been recorded in the shared classrooms.")}
+                    No attendance marks have been recorded in the shared classrooms.
                   </p>
                 )}
                 <p className="muted">
-                  {ui("These totals count recorded student/date attendance marks. Missing marks are not absences. They do not identify individual learners.")}
+                  These totals count recorded student/date attendance marks. Missing marks are not absences. They do not identify individual learners.
                 </p>
                 <button
                   type="button"
                   className="btn secondary"
                   onClick={() => navigate("center-reports")}
                 >
-                  {ui("View and export report")}
+                  View and export report
                 </button>
               </section>
               <p className="role-operation-footnote">
                 <ShieldCheck size={15} />
-                {ui("Individual student results are never included in center reports.")}
+                Individual student results are never included in center reports.
               </p>
             </>
           )}
@@ -551,9 +547,9 @@ export function CenterWorkspace({
             <>
               <div className="role-operation-section-head">
                 <div>
-                  <h3>{ui("Classroom enrollment")}</h3>
+                  <h3>Classroom enrollment</h3>
                   <p>
-                    {ui("Enrollment seats across shared classrooms. A learner in more than one class is counted once in each class. Manage enrollment requests for separately approved institutional classrooms from the Classrooms page.")}
+                    Enrollment seats across shared classrooms. A learner in more than one class is counted once in each class. Manage enrollment requests for separately approved institutional classrooms from the Classrooms page.
                   </p>
                 </div>
                 <button
@@ -561,24 +557,24 @@ export function CenterWorkspace({
                   className="btn secondary"
                   onClick={() => navigate("center-classrooms")}
                 >
-                  {ui("Manage institutional enrollment")}
+                  Manage institutional enrollment
                 </button>
               </div>
               <div className="family-stat-grid">
                 <div className="card">
-                  <small>{ui("Total enrollment seats")}</small>
+                  <small>Total enrollment seats</small>
                   <strong>{students}</strong>
-                  <span>{ui("Across approved classrooms")}</span>
+                  <span>Across approved classrooms</span>
                 </div>
                 <div className="card">
-                  <small>{ui("Approved classrooms")}</small>
+                  <small>Approved classrooms</small>
                   <strong>{classrooms.length}</strong>
-                  <span>{ui("Owned by approved instructors")}</span>
+                  <span>Owned by approved instructors</span>
                 </div>
                 <div className="card">
-                  <small>{ui("Teaching team")}</small>
+                  <small>Teaching team</small>
                   <strong>{linked.length}</strong>
-                  <span>{ui("Approved instructors")}</span>
+                  <span>Approved instructors</span>
                 </div>
               </div>
               <div className="role-operation-cards" style={{ marginTop: 16 }}>
@@ -600,22 +596,22 @@ export function CenterWorkspace({
                       <small
                         style={{ display: "block", color: "var(--v2-muted)" }}
                       >
-                        {ui("Instructor:")} {room.instructorName}
+                        Instructor: {room.instructorName}
                       </small>
                     </div>
                     <div
                       style={{ display: "flex", gap: 12, alignItems: "center" }}
                     >
                       <span className="tag blue">
-                        {room.students} {ui("enrolled students")}
+                        {room.students} enrolled students
                       </span>
-                      <span className="tag">{room.assignments} {ui("activities")}</span>
+                      <span className="tag">{room.assignments} activities</span>
                     </div>
                   </article>
                 ))}
                 {!classrooms.length && (
                   <p className="role-operation-status">
-                    {ui("No enrolled student seats in shared classrooms yet.")}
+                    No enrolled student seats in shared classrooms yet.
                   </p>
                 )}
               </div>
@@ -627,9 +623,9 @@ export function CenterWorkspace({
           {screen === "notifications" && (
             <>
               <section className="card family-insight">
-                <h3>{ui("Instructor connection notices")}</h3>
+                <h3>Instructor connection notices</h3>
                 <p className="muted">
-                  {ui("Current invitation and sharing decisions. A connection grants access to classroom summaries and can be revoked by the instructor.")}
+                  Current invitation and sharing decisions. A connection grants access to classroom summaries and can be revoked by the instructor.
                 </p>
                 <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
                   {links.map((link, i) => (
@@ -646,20 +642,20 @@ export function CenterWorkspace({
                       }}
                     >
                       <span>
-                        {ui("Instructor invitation:")}{" "}
+                        Instructor invitation:{" "}
                         <strong>{link.name || link.email}</strong>
                       </span>
                       <span
                         className={`tag ${link.status === "approved" ? "lime" : link.status === "pending" ? "amber" : ""}`}
                       >
                         {link.status === "unavailable"
-                          ? ui("Not connected")
+                          ? "Not connected"
                           : link.status}
                       </span>
                     </div>
                   ))}
                   {!links.length && (
-                    <p className="muted">{ui("No recent notifications.")}</p>
+                    <p className="muted">No recent notifications.</p>
                   )}
                 </div>
                 <button
@@ -667,7 +663,7 @@ export function CenterWorkspace({
                   className="btn secondary"
                   onClick={() => navigate("center-instructors")}
                 >
-                  {ui("Manage instructor connections")}
+                  Manage instructor connections
                 </button>
               </section>
             </>

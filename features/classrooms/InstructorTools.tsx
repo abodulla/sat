@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { learnerDeadline } from "@/lib/domain/classroom-attempt-timing";
 import { useState } from "react";
 import { request } from "@/lib/client/api";
@@ -28,7 +27,6 @@ export function InstructorTools({
   refresh: () => Promise<unknown>;
   copy?: (text: string) => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const [learnerId, setLearnerId] = useState("");
   const learner = members.find((member) => member.id === learnerId);
   const expectedDue = learnerDeadline(
@@ -130,7 +128,7 @@ export function InstructorTools({
                 items.length ? setItems([]) : void run("preview")
               }
             >
-              {items.length ? ui("Close preview") : ui("Preview as a Student")}
+              {items.length ? "Close preview" : "Preview as a Student"}
             </button>
             <button
               type="button"
@@ -138,14 +136,14 @@ export function InstructorTools({
               className="btn ghost small"
               onClick={() => void run("follow-up")}
             >
-              {ui("Publish fresh follow-up")}
+              Publish fresh follow-up
             </button>
           </div>
           {dueAt && (
             <details>
-              <summary>{ui("Extend deadline")}</summary>
+              <summary>Extend deadline</summary>
               <label className="field">
-                {ui("Apply extension to")}
+                Apply extension to
                 <select
                   value={learnerId}
                   disabled={busy}
@@ -155,7 +153,7 @@ export function InstructorTools({
                     setMessage("");
                   }}
                 >
-                  <option value="">{ui("Whole class")}</option>
+                  <option value="">Whole class</option>
                   {members.map((member) => (
                     <option key={member.id} value={member.id}>
                       {member.name} · {member.id.slice(-6)}
@@ -165,16 +163,16 @@ export function InstructorTools({
               </label>
               {expectedDue && (
                 <small>
-                  {ui("Current deadline")} {new Date(expectedDue).toLocaleString()}
+                  Current deadline {new Date(expectedDue).toLocaleString("en-US")}
                 </small>
               )}
               {learnerId && !learner && (
                 <p role="alert">
-                  {ui("This student is no longer enrolled. Choose another recipient.")}
+                  This student is no longer enrolled. Choose another recipient.
                 </p>
               )}
               <label className="field">
-                {ui("New deadline")}
+                New deadline
                 <input
                   type="datetime-local"
                   value={deadline}
@@ -187,7 +185,7 @@ export function InstructorTools({
                 disabled={busy || !deadline || Boolean(learnerId && !learner)}
                 onClick={() => void run("extend")}
               >
-                {ui("Confirm extension")}
+                Confirm extension
               </button>
             </details>
           )}
@@ -196,8 +194,8 @@ export function InstructorTools({
               <p>
                 {releaseAt
                   ? "Reviews scheduled for " +
-                    new Date(releaseAt).toLocaleString()
-                  : ui("Reviews held for manual release.")}
+                    new Date(releaseAt).toLocaleString("en-US")
+                  : "Reviews held for manual release."}
               </p>
               <button
                 type="button"
@@ -205,16 +203,16 @@ export function InstructorTools({
                 disabled={busy}
                 onClick={() => void run("release")}
               >
-                {ui("Release answer reviews")}
+                Release answer reviews
               </button>
             </div>
           )}
           {items.length > 0 && (
-            <section aria-label={ui("Student preview")}>
-              <p>{ui("Practice view only. No timer, submission or grade.")}</p>
+            <section aria-label="Student preview">
+              <p>Practice view only. No timer, submission or grade.</p>
               {items.map((q, i) => (
                 <fieldset key={q.id} style={{ minWidth: 0, marginBlock: 12 }}>
-                  <legend>{ui("Question")} {i + 1}</legend>
+                  <legend>Question {i + 1}</legend>
                   {q.passage && <p>{q.passage}</p>}
                   <strong>{q.prompt}</strong>
                   {q.options.map((v, j) => (
@@ -237,7 +235,7 @@ export function InstructorTools({
       ) : note ? (
         <div>
           <label className="field">
-            {ui("Private instructor note")}
+            Private instructor note
             <textarea
               disabled={busy}
               maxLength={1000}
@@ -247,7 +245,7 @@ export function InstructorTools({
             />
           </label>
           <p>
-            {ui("Only you can read this. To share an excerpt, copy it into the feedback editor and review before release.")}
+            Only you can read this. To share an excerpt, copy it into the feedback editor and review before release.
           </p>
           <div className="academy-row">
             <button
@@ -256,7 +254,7 @@ export function InstructorTools({
               className="btn secondary small"
               onClick={() => void run("save-note")}
             >
-              {ui("Save private note")}
+              Save private note
             </button>
             <button
               type="button"
@@ -264,7 +262,7 @@ export function InstructorTools({
               disabled={busy || !note.text.trim()}
               onClick={() => copy?.(note.text)}
             >
-              {ui("Copy to feedback draft")}
+              Copy to feedback draft
             </button>
             <button
               type="button"
@@ -275,7 +273,7 @@ export function InstructorTools({
                 setMessage("");
               }}
             >
-              {ui("Close note")}
+              Close note
             </button>
           </div>
         </div>
@@ -286,10 +284,10 @@ export function InstructorTools({
           className="btn ghost small"
           onClick={() => void run("read-note")}
         >
-          {ui("Open private note")}
+          Open private note
         </button>
       )}
-      {(busy || message) && <p role="status">{busy ? ui("Working…") : message}</p>}
+      {(busy || message) && <p role="status">{busy ? "Working…" : message}</p>}
     </div>
   );
 }

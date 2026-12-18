@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import {
   useCallback,
   useEffect,
@@ -72,7 +71,6 @@ const emptyDraft = (): Draft => ({
 });
 
 export function AdminBillingPanel({ accountId }: { accountId: string }) {
-  const { t: ui } = useInterfaceLanguage();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -248,12 +246,12 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
   return (
     <div className="cards-spaced">
       <SectionHeading
-        title={ui("Billing & plans")}
+        title="Billing & plans"
         description="Manage EGP learning passes and review payment records."
       />
       <CommercialPlanAdmin key={accountId} accountId={accountId} />
       <div className="section-head" style={{ marginBottom: 0 }}>
-        <p className="muted">{ui("Paymob · One-time passes · No automatic renewal")}</p>
+        <p className="muted">Paymob · One-time passes · No automatic renewal</p>
         <button
           type="button"
           className="btn secondary small"
@@ -263,13 +261,13 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
             void load();
           }}
         >
-          <RefreshCw size={15} /> {ui("Refresh billing settings")}
+          <RefreshCw size={15} /> Refresh billing settings
         </button>
       </div>
-      {loading && <p role="status">{ui("Loading billing settings…")}</p>}
+      {loading && <p role="status">Loading billing settings…</p>}
       {error && (
         <div className="notice" role="alert">
-          <strong>{ui("Billing update needs attention")}</strong>
+          <strong>Billing update needs attention</strong>
           <p>{error}</p>
         </div>
       )}
@@ -279,30 +277,30 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
         </p>
       )}
       {configuration && (
-        <section className="card" aria-label={ui("Payment configuration")}>
+        <section className="card" aria-label="Payment configuration">
           <div className="section-head" style={{ marginBottom: 12 }}>
-            <h3>{ui("Payment configuration")}</h3>
+            <h3>Payment configuration</h3>
             <span className="pill">
-              {configuration.mode === "live" ? ui("Live mode") : ui("Test mode")}
+              {configuration.mode === "live" ? "Live mode" : "Test mode"}
             </span>
           </div>
           <p>
             {configuration.checkoutAvailable
-              ? ui("Hosted checkout is configured.")
-              : ui("Checkout is not available to customers yet.")}
+              ? "Hosted checkout is configured."
+              : "Checkout is not available to customers yet."}
           </p>
           <p className="muted" style={{ marginTop: 8 }}>
             {configuration.enabled
-              ? ui("Payments are enabled in the server configuration.")
-              : ui("Payments are disabled in the server configuration.")}{" "}
-            {ui("Test transactions never activate paid access.")}
+              ? "Payments are enabled in the server configuration."
+              : "Payments are disabled in the server configuration."}{" "}
+            Test transactions never activate paid access.
           </p>
           {configuration.missing.length > 0 && (
             <p
               className="tiny"
               style={{ marginTop: 12, overflowWrap: "anywhere" }}
             >
-              {ui("Server setup required:")} {configuration.missing.join(", ")}
+              Server setup required: {configuration.missing.join(", ")}
             </p>
           )}
         </section>
@@ -318,14 +316,14 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
         >
           <section className="card">
             <div className="section-head">
-              <h3>{ui("Plan catalog")}</h3>
+              <h3>Plan catalog</h3>
               <button
                 type="button"
                 className="btn ghost small"
                 disabled={busy}
                 onClick={() => beginEdit()}
               >
-                <Plus size={15} /> {ui("New plan")}
+                <Plus size={15} /> New plan
               </button>
             </div>
             {catalog.plans.length ? (
@@ -334,8 +332,8 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                   <div>
                     <strong>{plan.name}</strong>
                     <p>
-                      {formatEgp(plan.amountCents)} · {plan.durationDays} {ui("days ·")}{" "}
-                      {plan.active ? ui("Available") : ui("Unavailable")}
+                      {formatEgp(plan.amountCents)} · {plan.durationDays} days ·{" "}
+                      {plan.active ? "Available" : "Unavailable"}
                     </p>
                     <small className="muted">{plan.id}</small>
                   </div>
@@ -346,19 +344,19 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                     onClick={() => beginEdit(plan)}
                     aria-label={`Edit ${plan.name}`}
                   >
-                    {ui("Edit")}
+                    Edit
                   </button>
                 </div>
               ))
             ) : (
               <p className="muted">
-                {ui("No prices have been published. Create a plan using the approved selling price and benefits.")}
+                No prices have been published. Create a plan using the approved selling price and benefits.
               </p>
             )}
           </section>
           <section className="card">
             <h3 style={{ marginBottom: 18 }}>
-              {editing ? ui("Edit plan") : ui("Create a plan")}
+              {editing ? "Edit plan" : "Create a plan"}
             </h3>
             <form onSubmit={(event) => void save(event)}>
               <fieldset
@@ -367,7 +365,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
               >
                 <div className="form-grid">
                   <div className="field">
-                    <label htmlFor="plan-id">{ui("Plan ID")}</label>
+                    <label htmlFor="plan-id">Plan ID</label>
                     <input
                       id="plan-id"
                       value={draft.id}
@@ -384,11 +382,11 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                       }
                     />
                     <p className="hint">
-                      {ui("Lowercase letters, numbers and hyphens. Permanent after creation.")}
+                      Lowercase letters, numbers and hyphens. Permanent after creation.
                     </p>
                   </div>
                   <div className="field">
-                    <label htmlFor="plan-name">{ui("Plan name")}</label>
+                    <label htmlFor="plan-name">Plan name</label>
                     <input
                       id="plan-name"
                       value={draft.name}
@@ -404,7 +402,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                     />
                   </div>
                   <div className="field full">
-                    <label htmlFor="plan-description">{ui("Description")}</label>
+                    <label htmlFor="plan-description">Description</label>
                     <textarea
                       id="plan-description"
                       value={draft.description}
@@ -419,7 +417,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                     />
                   </div>
                   <div className="field">
-                    <label htmlFor="plan-price">{ui("Total price in EGP")}</label>
+                    <label htmlFor="plan-price">Total price in EGP</label>
                     <input
                       id="plan-price"
                       inputMode="decimal"
@@ -434,11 +432,11 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                       }
                     />
                     <p className="hint">
-                      {ui("This is the total charged at checkout.")}
+                      This is the total charged at checkout.
                     </p>
                   </div>
                   <div className="field">
-                    <label htmlFor="plan-duration">{ui("Duration in days")}</label>
+                    <label htmlFor="plan-duration">Duration in days</label>
                     <input
                       id="plan-duration"
                       type="number"
@@ -457,7 +455,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                   </div>
                   <div className="field full">
                     <label htmlFor="plan-features">
-                      {ui("Included benefits, one per line")}
+                      Included benefits, one per line
                     </label>
                     <textarea
                       id="plan-features"
@@ -471,12 +469,12 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                       }
                     />
                     <p className="hint">
-                      {ui("Up to 12 benefits, each at most 120 characters. Publish only benefits SAT Studio can deliver.")}
+                      Up to 12 benefits, each at most 120 characters. Publish only benefits SAT Studio can deliver.
                     </p>
                   </div>
                   <fieldset className="field full">
-                    <legend>{ui("Study feature allowances")}</legend>
-                    <p className="hint">{ui("Requests per hour across both designs. Zero adds no paid allowance. Existing passes keep the limits they were purchased with.")}</p>
+                    <legend>Study feature allowances</legend>
+                    <p className="hint">Requests per hour across both designs. Zero adds no paid allowance. Existing passes keep the limits they were purchased with.</p>
                     {studentFeatures.map(feature => (
                       <label key={feature}>
                         {studentFeatureNames[feature]}
@@ -503,14 +501,14 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                         }))
                       }
                     />
-                    {ui("Make this plan available for purchase")}
+                    Make this plan available for purchase
                   </label>
                 </div>
               </fieldset>
               {conflict && (
                 <div className="notice" style={{ marginTop: 18 }}>
                   <p>
-                    {ui("Another administrator changed the catalog. Your draft is preserved. Compare it with the refreshed catalog before saving.")}
+                    Another administrator changed the catalog. Your draft is preserved. Compare it with the refreshed catalog before saving.
                   </p>
                   <button
                     type="button"
@@ -522,7 +520,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                       setError("");
                     }}
                   >
-                    {ui("I reviewed the latest catalog")}
+                    I reviewed the latest catalog
                   </button>
                 </div>
               )}
@@ -533,17 +531,17 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                 style={{ marginTop: 20 }}
               >
                 <Save size={16} />
-                {busy ? ui("Saving plan…") : ui("Save plan")}
+                {busy ? "Saving plan…" : "Save plan"}
               </button>
             </form>
           </section>
         </div>
       )}
       {overview && (
-        <section className="card" aria-label={ui("Platform payment orders")}>
-          <h3>{ui("Recent payment orders")}</h3>
+        <section className="card" aria-label="Platform payment orders">
+          <h3>Recent payment orders</h3>
           <p className="muted" style={{ margin: "8px 0 20px" }}>
-            {ui("Payment status comes from verified provider records. Refunds are issued through the Paymob merchant account; incoming updates reconcile the pass here.")}
+            Payment status comes from verified provider records. Refunds are issued through the Paymob merchant account; incoming updates reconcile the pass here.
           </p>
           <form
             onSubmit={(event) => {
@@ -555,7 +553,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
           >
             <div className="field">
               <label htmlFor="billing-order-reference">
-                {ui("Look up an order reference")}
+                Look up an order reference
               </label>
               <input
                 id="billing-order-reference"
@@ -566,7 +564,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                 placeholder="sat_…"
               />
               <p className="hint">
-                {ui("The recent list contains up to 200 orders. Older records remain available by reference.")}
+                The recent list contains up to 200 orders. Older records remain available by reference.
               </p>
             </div>
             <div style={{ alignSelf: "start", paddingTop: 23 }}>
@@ -576,8 +574,8 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                 disabled={busy || Boolean(reconciling)}
               >
                 {reconciling === orderReference
-                  ? ui("Checking provider…")
-                  : ui("Check order with Paymob")}
+                  ? "Checking provider…"
+                  : "Check order with Paymob"}
               </button>
             </div>
           </form>
@@ -594,22 +592,22 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                     <strong>{order.planName}</strong> ·{" "}
                     {formatEgp(order.amountCents)} ·{" "}
                     {billingStatusLabel[order.status]}
-                    {order.mode === "test" ? " " + ui("· Test") : ""}
-                    {order.needsReview ? " " + ui("· Needs review") : ""}
+                    {order.mode === "test" ? " " + "· Test" : ""}
+                    {order.needsReview ? " " + "· Needs review" : ""}
                   </summary>
                   <p
                     className="tiny"
                     style={{ marginTop: 12, overflowWrap: "anywhere" }}
                   >
-                    {ui("Order:")} {order.id}
+                    Order: {order.id}
                     <br />
-                    {ui("Buyer:")} {order.buyerId}
+                    Buyer: {order.buyerId}
                     <br />
-                    {ui("Recipient:")} {order.beneficiaryName} ({order.beneficiaryId})
+                    Recipient: {order.beneficiaryName} ({order.beneficiaryId})
                     <br />
-                    {ui("Provider order:")} {order.providerOrderId ?? "Not available"}
+                    Provider order: {order.providerOrderId ?? "Not available"}
                     <br />
-                    {ui("Created:")} {new Date(order.createdAt).toLocaleString()}
+                    Created: {new Date(order.createdAt).toLocaleString("en-US")}
                   </p>
                   <button
                     type="button"
@@ -619,23 +617,23 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                     onClick={() => void reconcile(order.id)}
                   >
                     {reconciling === order.id
-                      ? ui("Checking provider…")
-                      : ui("Refresh latest payment")}
+                      ? "Checking provider…"
+                      : "Refresh latest payment"}
                   </button>
                   {order.transactions.length ? (
                     <div className="table-wrap" style={{ marginTop: 12 }}>
                       <table className="data-table">
                         <caption className="tiny" style={{ textAlign: "left" }}>
-                          {ui("Confirmed transaction observations")}
+                          Confirmed transaction observations
                         </caption>
                         <thead>
                           <tr>
-                            <th>{ui("Transaction")}</th>
-                            <th>{ui("Status")}</th>
-                            <th>{ui("Refunded")}</th>
-                            <th>{ui("Source")}</th>
-                            <th>{ui("Observed")}</th>
-                            <th>{ui("Reconcile")}</th>
+                            <th>Transaction</th>
+                            <th>Status</th>
+                            <th>Refunded</th>
+                            <th>Source</th>
+                            <th>Observed</th>
+                            <th>Reconcile</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -645,14 +643,14 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                               <td>{billingStatusLabel[transaction.status]}</td>
                               <td>
                                 {transaction.refundedAmountCents === null
-                                  ? ui("Under review")
+                                  ? "Under review"
                                   : formatEgp(transaction.refundedAmountCents)}
                               </td>
                               <td>{transaction.source}</td>
                               <td>
                                 {new Date(
                                   transaction.observedAt,
-                                ).toLocaleString()}
+                                ).toLocaleString("en-US")}
                               </td>
                               <td>
                                 <button
@@ -664,7 +662,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                                   }
                                   aria-label={`Recheck transaction ${transaction.id}`}
                                 >
-                                  {ui("Recheck")}
+                                  Recheck
                                 </button>
                               </td>
                             </tr>
@@ -674,14 +672,14 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                     </div>
                   ) : (
                     <p className="muted" style={{ marginTop: 12 }}>
-                      {ui("No transaction has been confirmed.")}
+                      No transaction has been confirmed.
                     </p>
                   )}
                 </details>
               ))}
             </div>
           ) : (
-            <p className="muted">{ui("No payment orders have been created.")}</p>
+            <p className="muted">No payment orders have been created.</p>
           )}
         </section>
       )}

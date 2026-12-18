@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { Search, X } from "lucide-react";
 
 export type FilterOption<T extends string> = {
@@ -23,7 +22,6 @@ export function FilterBar<T extends string>({
   options: readonly FilterOption<T>[];
   placeholder?: string;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   return (
     <div
       className="filter-bar"
@@ -65,7 +63,7 @@ export function FilterBar<T extends string>({
           <button
             type="button"
             onClick={() => onQueryChange("")}
-            aria-label={ui("Clear search")}
+            aria-label="Clear search"
             style={{
               position: "absolute",
               right: 8,
@@ -84,7 +82,7 @@ export function FilterBar<T extends string>({
       <div
         className="filter-options"
         role="group"
-        aria-label={ui("Filters")}
+        aria-label="Filters"
         style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
       >
         {options.map((opt) => (

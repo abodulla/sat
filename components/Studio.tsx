@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { CenterGate } from "@/features/center/CenterReview";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { StudioError } from "@/components/atoms/StudioStatus";
@@ -25,7 +24,6 @@ import { useStudioController } from "@/features/studio/useStudioController";
 import { RoadmapReview, Welcome } from "@/features/studio/onboarding/Welcome";
 import { AuthView } from "@/features/studio/views/AuthView";
 export default function Studio() {
-  const { t: ui } = useInterfaceLanguage();
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [authPageOpen, setAuthPageOpen] = useState(false);
   const [experienceDialogOpen, setExperienceDialogOpen] = useState(false);
@@ -93,14 +91,14 @@ export default function Studio() {
       <main className="studio-entry">
         <div className="studio-entry__card">
           <HybridBrand />
-          <h1>{ui("Workspace temporarily unavailable")}</h1>
+          <h1>Workspace temporarily unavailable</h1>
           <StudioError
-            title={ui("Session check failed")}
+            title="Session check failed"
             message="SAT Studio couldn’t check your session. Try connecting again."
             onRetry={controller.retrySessionLoad}
             retryLabel="Retry session check"
           />
-          <a href="/about" className="studio-entry__link">{ui("About SAT Studio")}</a>
+          <a href="/about" className="studio-entry__link">About SAT Studio</a>
         </div>
       </main>
     );
@@ -135,16 +133,16 @@ export default function Studio() {
   }
 
   if (session.sessionExpired) return <main className="studio-entry"><div className="studio-entry__card">
-    <HybridBrand/><h1>{ui("Your session expired")}</h1>
-    <p>{ui("Sign in to the same account to recover any pending workspace changes. Review the saved version before replacing anything.")}</p>
-    <a className="btn primary" href="/?entry=login">{ui("Sign in again")}</a>
+    <HybridBrand/><h1>Your session expired</h1>
+    <p>Sign in to the same account to recover any pending workspace changes. Review the saved version before replacing anything.</p>
+    <a className="btn primary" href="/?entry=login">Sign in again</a>
   </div></main>;
 
   if (canSwitchExperience && session.accountId && !eligible) {
     if (!studentAppearance.error) return <PlatinumPageLoader message="Checking workspace access…" />;
     return <main className="studio-entry"><div className="studio-entry__card">
-      <StudioError title={ui("Workspace access unavailable")} message={studentAppearance.error} onRetry={studentAppearance.load} retryLabel="Retry" />
-      <button className="btn secondary" onClick={() => void controller.logout()}>{ui("Sign out")}</button>
+      <StudioError title="Workspace access unavailable" message={studentAppearance.error} onRetry={studentAppearance.load} retryLabel="Retry" />
+      <button className="btn secondary" onClick={() => void controller.logout()}>Sign out</button>
     </div></main>;
   }
   if (canSwitchExperience && session.accountId && eligible && !eligible.ai && !eligible.dynamic && !(controller.page === "exams" && data.activeExam))
@@ -153,19 +151,19 @@ export default function Studio() {
         <main className="workspace-access">
           <header>
             <HybridBrand />
-            <button className="btn ghost" onClick={() => void controller.logout()}>{ui("Sign out")}</button>
+            <button className="btn ghost" onClick={() => void controller.logout()}>Sign out</button>
           </header>
           <div className="workspace-access__notice">
             <div>
-              <h1>{ui("Workspace access")}</h1>
-              <p>{ui("Your current plan doesn’t include either workspace. Your study history is saved.")}</p>
+              <h1>Workspace access</h1>
+              <p>Your current plan doesn’t include either workspace. Your study history is saved.</p>
             </div>
             <div className="workspace-access__actions">
-              {data.activeExam && <button className="btn primary" onClick={() => controller.navigate("exams")}>{ui("Resume current exam")}</button>}
+              {data.activeExam && <button className="btn primary" onClick={() => controller.navigate("exams")}>Resume current exam</button>}
               <button className="btn ghost" disabled={studentAppearance.busy} onClick={() => void studentAppearance.load()}>
-                {studentAppearance.busy ? ui("Checking access…") : ui("Refresh access")}
+                {studentAppearance.busy ? "Checking access…" : "Refresh access"}
               </button>
-              <a href="/help#contact-support">{ui("Contact support")}</a>
+              <a href="/help#contact-support">Contact support</a>
             </div>
           </div>
           {studentAppearance.error && <p role="alert">{studentAppearance.error}</p>}
@@ -199,7 +197,7 @@ export default function Studio() {
         data-exam-session={controller.page === "exams" && Boolean(data.activeExam) ? "active" : undefined}
       >
         <a className="workspace-skip-link" href="#workspace-main-content" inert={controller.mobileOpen}>
-          {ui("Skip to main content")}
+          Skip to main content
         </a>
         {controller.mobileOpen && (
           <div className="workspace-nav-scrim" aria-hidden="true" onClick={() => {
@@ -238,7 +236,7 @@ export default function Studio() {
             ) : undefined}
             onSignIn={() => { setAuthPageOpen(true); void controller.logout(); }} />
           <footer className="footer-small workspace-footer">
-            {ui("SAT Studio is an independent SAT preparation platform, not affiliated with or endorsed by College Board.")}
+            SAT Studio is an independent SAT preparation platform, not affiliated with or endorsed by College Board.
           </footer>
         </div>
       </div>

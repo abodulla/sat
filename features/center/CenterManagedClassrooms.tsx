@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { SponsoredSeats } from "@/features/center/SponsoredSeats";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, request } from "@/lib/client/api";
@@ -20,7 +19,6 @@ export function CenterManagedClassrooms({
   instructors: ConsentLink[];
   onToast: (message: string, error?: boolean) => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const [proposals, setProposals] = useState<CenterProposalView[]>([]);
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -207,9 +205,9 @@ export function CenterManagedClassrooms({
       <section className="card family-insight">
         <div className="role-operation-section-head">
           <div>
-            <h3>{ui("Center-managed classrooms")}</h3>
+            <h3>Center-managed classrooms</h3>
             <p>
-              {ui("Propose a new class for a connected instructor. Each class needs separate instructor approval for enrollment, scheduling and attendance management.")}
+              Propose a new class for a connected instructor. Each class needs separate instructor approval for enrollment, scheduling and attendance management.
             </p>
           </div>
           <button
@@ -218,7 +216,7 @@ export function CenterManagedClassrooms({
             disabled={busy || loading}
             onClick={refresh}
           >
-            {ui("Refresh managed classes")}
+            Refresh managed classes
           </button>
         </div>
         {error && (
@@ -226,7 +224,7 @@ export function CenterManagedClassrooms({
             {error}
           </p>
         )}
-        {loading && <p role="status">{ui("Loading center classrooms…")}</p>}
+        {loading && <p role="status">Loading center classrooms…</p>}
         <div className="role-operation-cards">
           {!loading &&
             proposals.map((item) => (
@@ -245,7 +243,7 @@ export function CenterManagedClassrooms({
                     disabled={busy}
                     onClick={() => void withdraw(item)}
                   >
-                    {ui("Withdraw classroom proposal")}
+                    Withdraw classroom proposal
                   </button>
                 )}
                 {item.status === "approved" &&
@@ -261,22 +259,22 @@ export function CenterManagedClassrooms({
                         setVersion((value) => value + 1);
                       }}
                     >
-                      {ui("Manage classroom")}
+                      Manage classroom
                     </button>
                   )}
                 {!item.connectionApproved && (
                   <p className="muted">
-                    {ui("The instructor connection is inactive. Classroom management is unavailable.")}
+                    The instructor connection is inactive. Classroom management is unavailable.
                   </p>
                 )}
                 {item.status === "approved" && !item.management && (
                   <p className="muted">
-                    {ui("The instructor can finish interrupted classroom setup from Center Invitations.")}
+                    The instructor can finish interrupted classroom setup from Center Invitations.
                   </p>
                 )}
                 {item.management?.status === "revoked" && (
                   <p className="muted">
-                    {ui("Management access has been revoked. The instructor retains the classroom and student records.")}
+                    Management access has been revoked. The instructor retains the classroom and student records.
                   </p>
                 )}
               </article>
@@ -284,17 +282,17 @@ export function CenterManagedClassrooms({
         </div>
         {!loading && !proposals.length && (
           <p className="muted">
-            {ui("No managed classrooms proposed yet. Existing shared classrooms remain unchanged.")}
+            No managed classrooms proposed yet. Existing shared classrooms remain unchanged.
           </p>
         )}
         <details className="center-proposal-details">
-          <summary>{ui("Propose a classroom")}</summary>
+          <summary>Propose a classroom</summary>
           {!instructors.length && (
-            <p>{ui("Connect an instructor before proposing a classroom.")}</p>
+            <p>Connect an instructor before proposing a classroom.</p>
           )}
           <form onSubmit={propose} className="center-classroom-proposal">
             <label className="field">
-              <span>{ui("Responsible instructor")}</span>
+              <span>Responsible instructor</span>
               <select
                 required
                 disabled={busy || !instructors.length}
@@ -305,7 +303,7 @@ export function CenterManagedClassrooms({
                 }}
               >
                 {!instructors.length && (
-                  <option value="">{ui("Connect an instructor first")}</option>
+                  <option value="">Connect an instructor first</option>
                 )}
                 {instructors.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -315,7 +313,7 @@ export function CenterManagedClassrooms({
               </select>
             </label>
             <label className="field">
-              <span>{ui("New classroom name")}</span>
+              <span>New classroom name</span>
               <input
                 required
                 minLength={3}
@@ -329,7 +327,7 @@ export function CenterManagedClassrooms({
               />
             </label>
             <label className="field">
-              <span>{ui("Classroom description")}</span>
+              <span>Classroom description</span>
               <textarea
                 maxLength={500}
                 disabled={busy}
@@ -345,7 +343,7 @@ export function CenterManagedClassrooms({
               className="btn primary"
               disabled={busy || !instructors.length}
             >
-              {ui("Propose managed classroom")}
+              Propose managed classroom
             </button>
           </form>
         </details>

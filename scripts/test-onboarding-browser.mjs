@@ -39,12 +39,25 @@ export async function verifyRoleOnboarding({ base, registerAccount, request, coo
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await page.reload();
       await action.click();
-      await page.locator(`.role-${accountRole}[data-page="${destination}"]`).waitFor();
+      const destinationPage = page.locator(`.role-${accountRole}[data-page="${destination}"]`);
+      if (role === "center") {
+        await page.getByText("Pending review", { exact: true }).waitFor();
+        assert.equal(await destinationPage.count(), 0);
+      } else {
+        await destinationPage.waitFor();
+      }
 
       const after = await request("/api/auth/me", { user });
       assert.equal(after.user.role, accountRole, "Completing setup must never elevate access.");
       assert.deepEqual(after.user.setup, { ...setup, role, stage: "complete", revision: 1 });
       if (role === "student") assert.deepEqual(after.data.tasks, []);
+      if (role === "center") {
+        const { approveFixtureCenter } = await import("./test-center-review.mjs");
+        await approveFixtureCenter(request, user, identity.user.id);
+        await page.getByRole("button",{name:"Refresh center status"}).click();
+        await destinationPage.waitFor();
+      }
+      console.log("PASS: first action, reload, account permissions and setup saved for " + role);
       await context.close();
     }
     console.log("PASS: role-specific welcome, refresh, first action and durable completion without changing permissions.");

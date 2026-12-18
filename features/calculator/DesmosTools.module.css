@@ -1,0 +1,81 @@
+.panel {
+  min-width: 0;
+  width: 100%;
+  text-align: start;
+}
+.panel [hidden] {
+  display: none !important;
+}
+.choices,
+.fallback {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-block: 0 14px;
+}
+.panel .choices :is(button, a),
+.panel .fallback a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  border: 1px solid #a7b5ce;
+  padding: 9px 12px;
+  min-height: 42px;
+  background: #f6f9ff;
+  color: #183962;
+  font: inherit;
+  font-weight: 650;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.panel .choices button[aria-pressed="true"] {
+  border-color: #263b65;
+  color: #fff;
+  background: #263b65;
+}
+.panel .choices :is(button, a):hover {
+  text-decoration: underline;
+}
+.panel :is(button, a, iframe):focus-visible {
+  outline: 3px solid #458ceb;
+  outline-offset: 3px;
+}
+.frame {
+  display: block;
+  width: 100%;
+  height: clamp(390px, 64dvh, 720px);
+  border: 1px solid #adbbd3;
+  border-radius: 10px;
+  background: #fff;
+  box-sizing: border-box;
+}
+.notice {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.practice {
+  min-width: 0;
+  margin-block: 12px;
+}
+.practice summary {
+  cursor: pointer;
+  font-weight: 650;
+  min-height: 40px;
+  padding-block: 9px;
+}
+.practice summary svg {
+  vertical-align: middle;
+  margin-inline: 4px;
+}
+@media (max-width: 540px) {
+  .panel .choices :is(a, button) {
+    flex: 1 1 118px;
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+}

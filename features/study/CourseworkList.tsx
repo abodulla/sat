@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import type { ClassroomSection } from "@/features/classrooms/types";
 import type { StudyCommitment } from "@/lib/domain/study-commitments";
 
@@ -19,8 +18,7 @@ export function CourseworkList({
   onOpenClassroom: OpenStudyClassroom;
   emptyText?: string;
 }) {
-  const { t: ui } = useInterfaceLanguage();
-  if (!items.length) return <p className="muted">{ui(emptyText)}</p>;
+  if (!items.length) return <p className="muted">{emptyText}</p>;
   return (
     <div className="academy-stack">
       {items.map((item) => (
@@ -36,21 +34,21 @@ export function CourseworkList({
               </small>
               <small className="muted" style={{ display: "block" }}>
                 {item.startsAt
-                  ? `${item.source === "assignment" ? "Due " : "Starts "}${new Date(item.startsAt).toLocaleString()}`
-                  : ui("No deadline set")}
+                  ? `${item.source === "assignment" ? "Due " : "Starts "}${new Date(item.startsAt).toLocaleString("en-US")}`
+                  : "No deadline set"}
                 {item.endsAt
-                  ? ` – ${new Date(item.endsAt).toLocaleString()}`
+                  ? ` – ${new Date(item.endsAt).toLocaleString("en-US")}`
                   : ""}
               </small>
             </div>
             <span className="tag">
               {item.status === "submitted"
-                ? ui("Submitted")
+                ? "Submitted"
                 : item.status === "closed"
-                  ? ui("Deadline passed")
+                  ? "Deadline passed"
                   : item.source === "event"
-                    ? ui("Class session")
-                    : ui("To do")}
+                    ? "Class session"
+                    : "To do"}
             </span>
           </div>
           <button
@@ -68,8 +66,8 @@ export function CourseworkList({
             style={{ marginTop: 10 }}
           >
             {item.source === "assignment" && item.status === "open"
-              ? ui("Open assignment")
-              : ui("Open classroom")}
+              ? "Open assignment"
+              : "Open classroom"}
           </button>
         </article>
       ))}

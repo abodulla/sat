@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { publicSeoOrigin } from "@/features/marketing/seo";
 import "./design-tokens.css";
 import "./globals.css";
-import "./interface-rtl.css";
 import "./academy.css";
 import "@/features/study/study.css";
 import "@/features/study/concepts.css";

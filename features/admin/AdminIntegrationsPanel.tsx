@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState } from "react";
 import { Activity, BrainCircuit, Mail, RefreshCcw, Server } from "lucide-react";
 import { Alert } from "@/components/atoms/Alert";
@@ -35,7 +34,6 @@ function State({ label, configured }: { label: string; configured: boolean }) {
 }
 
 export function AdminIntegrationsPanel({ accountId }: { accountId?: string | null }) {
-  const { t: ui } = useInterfaceLanguage();
   const [report, setReport] = useState<IntegrationReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -80,25 +78,25 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
   const email = report?.services.passwordRecoveryEmail;
 
   return (
-    <section className="card admin-integrations" aria-label={ui("System integrations status")}>
+    <section className="card admin-integrations" aria-label="System integrations status">
       <div className="card-title">
         <div>
-          <h3><Activity size={19} /> {ui("External service configuration")}</h3>
+          <h3><Activity size={19} /> External service configuration</h3>
           <p className="muted">
-            {ui("Server-side configuration checks only. Secrets are never returned or displayed.")}
+            Server-side configuration checks only. Secrets are never returned or displayed.
           </p>
         </div>
         <button className="btn secondary small" type="button" disabled={loading}
           onClick={() => setRevision((value) => value + 1)}>
-          <RefreshCcw size={15} /> {ui("Refresh")}
+          <RefreshCcw size={15} /> Refresh
         </button>
       </div>
       {error && <Alert>{error}</Alert>}
-      {loading ? <p className="muted" role="status">{ui("Checking integration configuration…")}</p> : report ? (
+      {loading ? <p className="muted" role="status">Checking integration configuration…</p> : report ? (
         <>
           <div style={{ display: "grid", gap: 14 }}>
             <article className="role-operation-row">
-              <span><Server size={18} /> {ui("Account storage")}</span>
+              <span><Server size={18} /> Account storage</span>
               <div className="admin-integration-details">
                 <State
                   configured={report.services.accountStorage.configured}
@@ -114,17 +112,17 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
               </div>
             </article>
             <article className="role-operation-row">
-              <span><BrainCircuit size={18} /> {ui("AI Study Agent")}</span>
+              <span><BrainCircuit size={18} /> AI Study Agent</span>
               <div className="admin-integration-details">
                 <State
                   configured={report.services.aiStudyAgent.configured}
                   label={report.services.aiStudyAgent.configured ? "Configured · not tested" : "Not configured"}
                 />
-                <small className="muted">{ui("No model request was sent")}</small>
+                <small className="muted">No model request was sent</small>
               </div>
             </article>
             <article className="role-operation-row">
-              <span><BrainCircuit size={18} /> {ui("AI Tutor")}</span>
+              <span><BrainCircuit size={18} /> AI Tutor</span>
               <div className="admin-integration-details">
                 <State
                   configured={report.services.aiTutor.configured}
@@ -133,37 +131,37 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
               </div>
             </article>
             <article className="role-operation-row">
-              <span><Mail size={18} /> {ui("Transactional email")}</span>
+              <span><Mail size={18} /> Transactional email</span>
               <div className="admin-integration-details">
                 <State
                   configured={Boolean(email?.configured)}
                   label={email?.mode === "local-outbox" ? "Local mailbox" : email?.mode === "resend" ? "Resend configured" : "Unavailable"}
                 />
-                <small className="muted">{ui("Account verification, recovery and consent invitations")}</small>
+                <small className="muted">Account verification, recovery and consent invitations</small>
                 {email?.canSendTest && accountId && (
                   <button type="button" className="btn secondary small" disabled={sending}
                     onClick={() => void sendTest()}>
-                    {sending ? ui("Sending test…") : ui("Send delivery test")}
+                    {sending ? "Sending test…" : "Send delivery test"}
                   </button>
                 )}
               </div>
             </article>
             {testError && <Alert>{testError}</Alert>}
-            {testAccepted && <p className="notice" role="status">{ui("Resend accepted the test. Check the configured inbox for delivery.")}</p>}
+            {testAccepted && <p className="notice" role="status">Resend accepted the test. Check the configured inbox for delivery.</p>}
             <article className="role-operation-row">
-              <span><Mail size={18} /> {ui("Customer support")}</span>
+              <span><Mail size={18} /> Customer support</span>
               <div className="admin-integration-details">
                 <State configured={report.services.customerSupport.configured}
                   label={report.services.customerSupport.configured ? "Contact configured" : "No public contact configured"} />
-                <a href="/help#contact-support">{ui("View support contact")}</a>
+                <a href="/help#contact-support">View support contact</a>
               </div>
             </article>
           </div>
           <div style={{ marginTop: 18 }}>
-            <h4>{ui("Verification limitations")}</h4>
+            <h4>Verification limitations</h4>
             {report.limitations.map((item) => <p className="muted" key={item}>{item}</p>)}
           </div>
-          <small className="muted">{ui("Checked")} {new Date(report.checkedAt).toLocaleString()}</small>
+          <small className="muted">Checked {new Date(report.checkedAt).toLocaleString("en-US")}</small>
         </>
       ) : null}
     </section>

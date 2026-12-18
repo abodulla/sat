@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { FirstMistake } from "./FirstMistake";
 import { Head, Note } from "@/features/academy/shared";
 import type { Data } from "@/lib/core";
@@ -64,7 +63,6 @@ export function TutorPanel({
   initialQuestion?: string | null;
   initialContext?: TutorContext;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const chat = useTutorChat(initialContext, initialQuestion, accountId, initialDraft);
   const reviews = useMemo(() => savedTutorReviews(data), [data]);
   const selected = reviews.find((review) => review.id === chat.questionId);
@@ -79,14 +77,14 @@ export function TutorPanel({
   return (
     <>
       <Head
-        title={ui("SAT Tutor")}
+        title="SAT Tutor"
         description="Ask follow-up questions about SAT skills, your Studio workspace, or the way you study."
       />
       {accessNotice}
       <section className="card tutor-chat">
         <div className="card-title">
           <h3>
-            <MessageCircle size={19} aria-hidden="true" /> {ui("Let's work through it")}
+            <MessageCircle size={19} aria-hidden="true" /> Let's work through it
           </h3>
           <button
             type="button"
@@ -94,10 +92,10 @@ export function TutorPanel({
             onClick={chat.clear}
             disabled={chat.busy || chat.messages.length === 0}
           >
-            <RotateCcw size={14} /> {ui("New chat")}
+            <RotateCcw size={14} /> New chat
           </button>
         </div>
-        <div className="tutor-contexts" aria-label={ui("Tutor topic")}>
+        <div className="tutor-contexts" aria-label="Tutor topic">
           {CONTEXTS.map((item) => (
             <button
               key={item.id}
@@ -107,24 +105,24 @@ export function TutorPanel({
               disabled={chat.busy}
               onClick={() => chat.chooseContext(item.id)}
             >
-              {ui(item.label)}
+              {item.label}
             </button>
           ))}
         </div>
-        <p className="muted">{ui(context.description)}</p>
+        <p className="muted">{context.description}</p>
         {chat.context === "study" && (
           <label className="field tutor-question-select">
-            <span>{ui("Question context (optional)")}</span>
+            <span>Question context (optional)</span>
             <select
               value={chat.questionId}
               disabled={chat.busy}
               onChange={(event) => chat.chooseQuestion(event.target.value)}
             >
-              <option value="">{ui("General question — no practice needed")}</option>
+              <option value="">General question — no practice needed</option>
               {initialQuestion &&
                 !reviews.some((review) => review.id === initialQuestion) && (
                   <option value={initialQuestion}>
-                    {ui("Selected practice question")}
+                    Selected practice question
                   </option>
                 )}
               {reviews.map((review) => (
@@ -137,7 +135,7 @@ export function TutorPanel({
         )}
         {chat.context === "study" && selected && (
           <details className="tutor-selected-question">
-            <summary>{ui("Review your selected question")}</summary>
+            <summary>Review your selected question</summary>
             <div className="academy-question">
               <span className="tag">{selected.category}</span>
               {selected.passage && <p className="muted">{selected.passage}</p>}
@@ -147,9 +145,9 @@ export function TutorPanel({
           </details>
         )}
         {chat.context === "study" && <details key={chat.questionId} open={Boolean(chat.questionId)}
-          className="tutor-selected-question" aria-label={ui("Guided learning actions")}>
-          <summary>{chat.questionId ? ui("Learn from this question") : ui("Choose a tutoring prompt")}</summary>
-          <p className="muted">{ui("Choose a step to fill in a draft, then add the question or describe what you tried.")}</p>
+          className="tutor-selected-question" aria-label="Guided learning actions">
+          <summary>{chat.questionId ? "Learn from this question" : "Choose a tutoring prompt"}</summary>
+          <p className="muted">Choose a step to fill in a draft, then add the question or describe what you tried.</p>
           <div className="tutor-suggestions">
             {[
               {label:"Find my misconception", prompt:"Help me diagnose my mistake. Ask why I chose my answer, identify a possible misconception, and then teach the missing rule."},
@@ -160,17 +158,17 @@ export function TutorPanel({
               className="tutor-suggestion"
               disabled={chat.busy}
               onClick={()=>chat.setDraft(action.prompt+(selected ? " My current review topic is "+selected.category+"." : ""))}>
-                {ui(action.label)}
+                {action.label}
               </button>)}
           </div>
           {selected && data.mistakeReasons?.[selected.id] && data.mistakeReasons[selected.id] !== "unknown" &&
-            <p className="muted">{ui("Your own mistake label:")} <strong>{data.mistakeReasons[selected.id]}</strong>{ui(". You can discuss or revise this interpretation.")}</p>}
+            <p className="muted">Your own mistake label: <strong>{data.mistakeReasons[selected.id]}</strong>. You can discuss or revise this interpretation.</p>}
         </details>}
         {chat.context==="study" && <FirstMistake draft={chat.setDraft}/>}
         <div
           className="tutor-conversation"
           role="log"
-          aria-label={ui("Tutor conversation")}
+          aria-label="Tutor conversation"
           aria-live="polite"
           aria-relevant="additions text"
         >
@@ -181,22 +179,22 @@ export function TutorPanel({
             >
               <div className="tutor-message-label">
                 {message.role === "user"
-                  ? ui("You")
+                  ? "You"
                   : message.mode === "ai"
-                    ? ui("AI tutor")
-                    : ui("Guided help")}
+                    ? "AI tutor"
+                    : "Guided help"}
               </div>
               {message.role === "assistant" && message.mode === "guided" && (
                 <span className="tutor-mode-note">
                   {message.reason === "provider-unavailable"
-                    ? ui("AI is temporarily unavailable; this reply uses built-in guidance.")
+                    ? "AI is temporarily unavailable; this reply uses built-in guidance."
                     : message.reason === "learner-account-required"
-                      ? ui("AI tutoring is available in student and instructor workspaces.")
+                      ? "AI tutoring is available in student and instructor workspaces."
                       : message.reason === "plan-limit"
-                        ? ui("Your live AI tutor limit is reached. Built-in guidance is still available.")
+                        ? "Your live AI tutor limit is reached. Built-in guidance is still available."
                         : message.reason === "plan-required"
-                          ? ui("Your plan includes built-in guidance. View Plans & Billing for live AI tutor access.")
-                          : ui("Built-in guidance · AI is not connected.")}
+                          ? "Your plan includes built-in guidance. View Plans & Billing for live AI tutor access."
+                          : "Built-in guidance · AI is not connected."}
                 </span>
               )}
               <p>{message.content}</p>
@@ -204,7 +202,7 @@ export function TutorPanel({
           ))}
           {chat.busy && (
             <p className="tutor-thinking" role="status">
-              {ui("Preparing a helpful reply…")}
+              Preparing a helpful reply…
             </p>
           )}
           <div ref={end} />
@@ -222,7 +220,7 @@ export function TutorPanel({
           }}
         >
           <label className="field">
-            <span>{ui("What would you like to understand?")}</span>
+            <span>What would you like to understand?</span>
             <textarea
               rows={3}
               value={chat.draft}
@@ -231,7 +229,7 @@ export function TutorPanel({
               maxLength={1500}
               required
               disabled={chat.busy}
-              placeholder={ui("For example: I understand the formula, but why do we use it here?")}
+              placeholder="For example: I understand the formula, but why do we use it here?"
             />
           </label>
           <div className="tutor-composer-actions">
@@ -242,16 +240,16 @@ export function TutorPanel({
               disabled={chat.busy || chat.draft.trim().length < 2}
             >
               <Send size={16} />
-              {chat.busy ? ui("Sending…") : ui("Send message")}
+              {chat.busy ? "Sending…" : "Send message"}
             </button>
           </div>
         </form>
         {chat.messages.length === 0 && (
           <div className="tutor-welcome">
             <Sparkles size={26} aria-hidden="true" />
-            <h4>{ui("Start anywhere you feel stuck")}</h4>
+            <h4>Start anywhere you feel stuck</h4>
             <p className="muted">
-              {ui("Describe what you tried and the step that confused you. You can ask follow-up questions.")}
+              Describe what you tried and the step that confused you. You can ask follow-up questions.
             </p>
             <div className="tutor-suggestions">
               {context.prompts.map((prompt) => (
@@ -262,14 +260,14 @@ export function TutorPanel({
                   onClick={() => void chat.send(prompt)}
                   disabled={chat.busy}
                 >
-                  {ui(prompt)}
+                  {prompt}
                 </button>
               ))}
             </div>
           </div>
         )}
         <Note>
-          {ui("AI-generated chat is available when connected by the site administrator. Guided help works without a connection. The tutor cannot view private classroom files or perform account actions.")}
+          AI-generated chat is available when connected by the site administrator. Guided help works without a connection. The tutor cannot view private classroom files or perform account actions.
         </Note>
       </section>
     </>

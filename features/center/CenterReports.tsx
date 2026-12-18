@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { request } from "@/lib/client/api";
@@ -15,7 +14,6 @@ export function CenterReports({
   links: ConsentLink[];
   onToast: (message: string, error?: boolean) => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const [exporting, setExporting] = useState(false);
   const approved = links.filter(
     (link) => link.status === "approved" && link.classrooms,
@@ -53,9 +51,9 @@ export function CenterReports({
     <>
       <div className="role-operation-section-head">
         <div>
-          <h3>{ui("Classroom activity report")}</h3>
+          <h3>Classroom activity report</h3>
           <p>
-            {ui("Download current classroom counts, attendance totals and session counts. Enrollment seats may include the same learner in several classes.")}
+            Download current classroom counts, attendance totals and session counts. Enrollment seats may include the same learner in several classes.
           </p>
         </div>
         <button
@@ -67,7 +65,7 @@ export function CenterReports({
           onClick={() => void exportReport()}
         >
           <Download size={16} />{" "}
-          {exporting ? ui("Preparing report…") : ui("Export CSV")}
+          {exporting ? "Preparing report…" : "Export CSV"}
         </button>
       </div>
       <section className="card family-insight" style={{ overflowX: "auto" }}>
@@ -79,7 +77,7 @@ export function CenterReports({
           }}
         >
           <caption className="muted">
-            {ui("Shared teaching activity by instructor")}
+            Shared teaching activity by instructor
           </caption>
           <thead>
             <tr>
@@ -126,11 +124,11 @@ export function CenterReports({
         </table>
         {!approved.length && (
           <p className="role-operation-status">
-            {ui("An instructor must approve sharing before their activity appears here.")}
+            An instructor must approve sharing before their activity appears here.
           </p>
         )}
         <p className="muted">
-          {ui("Attendance counts include recorded marks only. Missing marks are not treated as absences. Individual students, answers and grades are excluded.")}
+          Attendance counts include recorded marks only. Missing marks are not treated as absences. Individual students, answers and grades are excluded.
         </p>
       </section>
     </>

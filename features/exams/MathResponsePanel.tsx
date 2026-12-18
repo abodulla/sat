@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState } from "react";
 import type { Data, ReviewItem } from "@/lib/core";
 
@@ -12,7 +11,6 @@ type Props = {
 };
 
 export function MathResponsePanel({onChange,onToast}:Props) {
-  const { t: ui } = useInterfaceLanguage();
   const [questions,setQuestions] = useState<Item[]>([]);
   const [answers,setAnswers] = useState<Record<string,string>>({});
   const [result,setResult] = useState<Graded|null>(null);
@@ -88,23 +86,23 @@ export function MathResponsePanel({onChange,onToast}:Props) {
     setError("");
   }
 
-  return <section className="card exam-history" aria-label={ui("Math numeric entry practice")}>
+  return <section className="card exam-history" aria-label="Math numeric entry practice">
     <div className="card-title">
-      <h3>{ui("Math: student-produced responses")}</h3>
-      <span className="tag lime">{ui("12 GRID-IN QUESTIONS")}</span>
+      <h3>Math: student-produced responses</h3>
+      <span className="tag lime">12 GRID-IN QUESTIONS</span>
     </div>
     <p className="muted">
-      {ui("Type your own numeric answers, including fractions like 1/4. This untimed practice is graded on the server and tracked in your practice history. It is separate from the 98-question mock.")}
+      Type your own numeric answers, including fractions like 1/4. This untimed practice is graded on the server and tracked in your practice history. It is separate from the 98-question mock.
     </p>
     {error && <p className="notice" role="alert">{error}</p>}
-    {!questions.length && !error && <p>{ui("Loading questions…")}</p>}
+    {!questions.length && !error && <p>Loading questions…</p>}
     {questions.map((question,index)=>{
       const review = result?.review.find(item=>item.id===question.id);
       return <div className="exam-module-description" key={question.id} style={{marginBottom:12}}>
         <strong>{index+1}. {question.prompt}</strong>
         <p className="muted">{question.category}</p>
         <label style={{display:"block",marginTop:10}}>
-          <span className="muted">{ui("Your numeric answer")}</span>
+          <span className="muted">Your numeric answer</span>
           <input
             aria-label={`Answer to question ${index+1}`}
             className="input"
@@ -112,23 +110,23 @@ export function MathResponsePanel({onChange,onToast}:Props) {
             value={answers[question.id]??""}
             onChange={e=>setAnswers(previous=>({...previous,[question.id]:e.target.value}))}
             disabled={!!result||busy}
-            placeholder={ui("Number or fraction")}
+            placeholder="Number or fraction"
             inputMode="decimal"
             maxLength={40}
           />
         </label>
         {review && <div style={{marginTop:12}}>
-          <strong>{review.isCorrect?ui("Correct"):ui("Review")} {ui("· Correct answer:")} {review.correct}</strong>
+          <strong>{review.isCorrect?"Correct":"Review"} · Correct answer: {review.correct}</strong>
           <p>{review.explanation}</p>
         </div>}
       </div>;
     })}
     {result && <p role="status" style={{marginBottom:12}}>
-      <strong>{result.correct} / {result.total} {ui("correct")}</strong>{ui(". Review your answers above.")}
+      <strong>{result.correct} / {result.total} correct</strong>. Review your answers above.
     </p>}
     {result
-      ? <button className="btn secondary" onClick={restart}>{ui("Practice these questions again")}</button>
+      ? <button className="btn secondary" onClick={restart}>Practice these questions again</button>
       : <button className="btn primary" disabled={busy||!questions.length}
-          onClick={()=>void submit()}>{busy?ui("Grading…"):ui("Submit numeric responses")}</button>}
+          onClick={()=>void submit()}>{busy?"Grading…":"Submit numeric responses"}</button>}
   </section>;
 }

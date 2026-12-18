@@ -1242,12 +1242,15 @@ async function run() {
       const draft=(await readWork()).activePractice;
       assert.ok(dropped,"A failed practice save is automatically retried");
       const {page:phone}=await openPage("ar-EG");
+      await phone.addInitScript(() => localStorage.setItem("sat:menus:language","ar"));
       await phone.setViewportSize({width:390,height:844});
       await phone.goto("/?entry=login",{waitUntil:"domcontentloaded"});
       await phone.getByLabel("Email address",{exact:true}).fill(uiEmail);
       await phone.locator("#auth-password").fill(oldPassword);
       await phone.getByRole("button",{name:"Sign in",exact:true}).click();
       await phone.locator(".role-layout.role-student").waitFor();
+      assert.equal(await phone.locator("html").getAttribute("lang"),"en");
+      assert.equal(await phone.locator('.menu-language, [lang="ar"], [dir="rtl"]').count(),0);
       await phone.goto("/?view=practice",{waitUntil:"domcontentloaded"});
       const phoneButton=name=>phone.getByRole("button",{name,exact:true});
       await phoneButton("Resume practice").click();

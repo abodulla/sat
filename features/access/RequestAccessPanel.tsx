@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import {useEffect,useState} from "react";
 import {request} from "@/lib/client/api";
 import type {AccountRole} from "@/lib/roles";
@@ -8,7 +7,6 @@ import {ShieldCheck,GraduationCap,X} from "lucide-react";
 type Status={accountId:string;invitationRequired:boolean;invitation:{id:string;expires:number}|null;role:AccountRole;request:StaffAccessRequest|null};
 
 export function RequestAccessPanel(){
-  const { t: ui,ar } = useInterfaceLanguage();
   const [value,setValue]=useState<Status|null>(null);
   const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
   const [error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -42,28 +40,28 @@ export function RequestAccessPanel(){
     }catch(err){setError((err as Error).message);}
     finally{setBusy(false);}
   }
-  return <section className="card dash-staff-request" aria-label={ui("Request staff access")}>
-    <div className="card-title"><h3><ShieldCheck size={19}/> {ui("Request staff access")}</h3></div>
-    <p className="muted">{ui("An administrator can approve instructor access. Only the primary administrator can approve administrator access.")}</p>
-    {error&&<p role="alert" className="dash-warning">{ui(error)}</p>}
-    {notice&&<p role="status" className="notice">{ui(notice)}</p>}
-    {loading?<p className="muted" role="status">{ui("Checking your access…")}</p>:
+  return <section className="card dash-staff-request" aria-label="Request staff access">
+    <div className="card-title"><h3><ShieldCheck size={19}/> Request staff access</h3></div>
+    <p className="muted">An administrator can approve instructor access. Only the primary administrator can approve administrator access.</p>
+    {error&&<p role="alert" className="dash-warning">{error}</p>}
+    {notice&&<p role="status" className="notice">{notice}</p>}
+    {loading?<p className="muted" role="status">Checking your access…</p>:
       value?.request?.status==="pending"?<div className="dash-staff-pending">
-        <div><strong>{value.request.role==="admin"?ui("Admin"):ui("Instructor")} {ui("request pending")}</strong>
-          <p className="muted">{ui("Waiting for")} {value.request.role==="admin"?ui("primary Admin"):ui("an authorized Admin")} {ui("approval.")}</p>
-        </div><button type="button" className="btn secondary small" disabled={busy} onClick={()=>void cancel()}><X size={15}/> {ui("Cancel request")}</button>
+        <div><strong>{value.request.role==="admin"?"Admin":"Instructor"} request pending</strong>
+          <p className="muted">Waiting for {value.request.role==="admin"?"primary Admin":"an authorized Admin"} approval.</p>
+        </div><button type="button" className="btn secondary small" disabled={busy} onClick={()=>void cancel()}><X size={15}/> Cancel request</button>
       </div>:
       <div className="role-actions">
-        {value?.invitation&&<p>{ar?"لديك دعوة داخلية للإدارة. قبولها يرسل طلبًا للمراجعة المستقلة. تنتهي في ":"You have an internal invitation. Accepting it requests independent approval. It expires "}{new Date(value.invitation.expires).toLocaleString(ar?"ar":undefined)}</p>}
-        {value?.invitationRequired&&!value.invitation&&<p>{ar?"يلزم ترشيح داخلي لتقديم طلب الإدارة.":"Administrator requests require an internal nomination."}</p>}
-        {value?.role==="student"&&<button className="btn secondary" type="button" disabled={busy} onClick={()=>void submit("instructor")}><GraduationCap size={16}/> {ui("Request Instructor")}</button>}
+        {value?.invitation&&<p>{"You have an internal invitation. Accepting it requests independent approval. It expires "}{new Date(value.invitation.expires).toLocaleString("en-US")}</p>}
+        {value?.invitationRequired&&!value.invitation&&<p>Administrator requests require an internal nomination.</p>}
+        {value?.role==="student"&&<button className="btn secondary" type="button" disabled={busy} onClick={()=>void submit("instructor")}><GraduationCap size={16}/> Request Instructor</button>}
         {(value?.role==="student"||value?.role==="instructor")&&(!value.invitationRequired||value.invitation)&&
-          <button type="button" className="btn ghost" disabled={busy} onClick={()=>void submit("admin")}><ShieldCheck size={16}/> {value.invitation?(ar?"قبول الدعوة وطلب المراجعة":"Accept invitation and request review"):ui("Request Admin")}</button>}
+          <button type="button" className="btn ghost" disabled={busy} onClick={()=>void submit("admin")}><ShieldCheck size={16}/> {value.invitation?("Accept invitation and request review"):"Request Admin"}</button>}
       </div>}
     {value?.request&&value.request.status!=="pending"&&<p className="muted" role="status">
-      {ui("Last request:")} {value.request.role} — {value.request.status}.
-      {value.request.status==="approved"?" " + ui("Refresh or sign in again to see your dashboard."):""}
+      Last request: {value.request.role} — {value.request.status}.
+      {value.request.status==="approved"?" " + "Refresh or sign in again to see your dashboard.":""}
     </p>}
-    <p className="muted" style={{fontSize:12}}>{ui("Your existing SAT results and progress remain private and saved if your role changes.")}</p>
+    <p className="muted" style={{fontSize:12}}>Your existing SAT results and progress remain private and saved if your role changes.</p>
   </section>;
 }

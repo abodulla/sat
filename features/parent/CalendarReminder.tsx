@@ -1,15 +1,9 @@
 "use client";
 import { useState } from "react";
-import { useLanguage } from "@/features/studio/Language";
 import { calendarReminder } from "@/lib/domain/private-reminder";
 
-export function downloadReminder(
-  start: number,
-  end: number,
-  weekly: boolean,
-  ar: boolean,
-) {
-  const body = calendarReminder(start, end, weekly, ar, Date.now());
+export function downloadReminder(start: number, end: number, weekly: boolean) {
+  const body = calendarReminder(start, end, weekly, Date.now());
   const url = URL.createObjectURL(
     new Blob([body], { type: "text/calendar;charset=utf-8" }),
   );
@@ -22,15 +16,14 @@ export function downloadReminder(
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 export function WeeklyReminder() {
-  const { ar } = useLanguage();
   const [error, setError] = useState(false);
   return (
     <details className="card family-insight">
-      <summary>{ar ? "ضبط تذكير أسبوعي" : "Set a weekly reminder"}</summary>
+      <summary>Set a weekly reminder</summary>
       <p>
-        {ar
-          ? "اختر وقتًا بتوقيت جهازك واستورد الملف في تقويمك. يتكرر التذكير أسبوعيًا بالتوقيت العالمي. لا يشمل أي بيانات للطالب. عدّله أو أزله من التقويم إذا تغيّرت المشاركة."
-          : "Choose a local time and import the file in your calendar. The reminder repeats weekly at the same UTC time. It contains no student data. Change or remove it in your calendar if sharing changes."}
+        Choose a local time and import the file in your calendar. The reminder
+        repeats weekly at the same UTC time. It contains no student data. Change
+        or remove it in your calendar if sharing changes.
       </p>
       <form
         className="form-grid"
@@ -41,27 +34,19 @@ export function WeeklyReminder() {
           );
           setError(false);
           try {
-            downloadReminder(start, start + 15 * 60000, true, ar);
+            downloadReminder(start, start + 15 * 60000, true);
           } catch {
             setError(true);
           }
         }}
       >
         <label className="field">
-          {ar ? "أول مراجعة أسبوعية" : "First weekly review"}
+          First weekly review
           <input type="datetime-local" name="first" required />
         </label>
-        <button className="btn secondary">
-          {ar ? "تنزيل تذكير للتقويم" : "Download calendar reminder"}
-        </button>
+        <button className="btn secondary">Download calendar reminder</button>
       </form>
-      {error && (
-        <p role="alert">
-          {ar
-            ? "اختر وقتًا لاحقًا وأعد المحاولة."
-            : "Choose a future time and try again."}
-        </p>
-      )}
+      {error && <p role="alert">Choose a future time and try again.</p>}
     </details>
   );
 }

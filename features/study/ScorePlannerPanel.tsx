@@ -1,6 +1,5 @@
 "use client";
 
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useState, type FormEvent } from "react";
 import type { Data } from "@/lib/domain/types";
 import { latestTest } from "@/lib/domain/scores";
@@ -16,7 +15,6 @@ export function ScorePlannerPanel({
   onLogTest: () => void;
   onAddTask: (title: string, category?: string) => void;
 }) {
-  const { t: ui } = useInterfaceLanguage();
   const baseline = latestTest(data.tests);
   const [plannedRW, setPlannedRW] = useState(String(baseline?.rw ?? ""));
   const [plannedMath, setPlannedMath] = useState(String(baseline?.math ?? ""));
@@ -47,30 +45,30 @@ export function ScorePlannerPanel({
   }
 
   return (
-    <section className="card" aria-label={ui("What-if SAT score planner")} style={{ marginBottom: 18 }}>
+    <section className="card" aria-label="What-if SAT score planner" style={{ marginBottom: 18 }}>
       <div className="card-title">
-        <h3>{ui("What-if score planner")}</h3>
-        <span className="tag">{ui("SCENARIO ONLY")}</span>
+        <h3>What-if score planner</h3>
+        <span className="tag">SCENARIO ONLY</span>
       </div>
       <p className="muted">
-        {ui("Test different Reading & Writing and Math goals. This is arithmetic based on scores you enter—not a prediction or official SAT scoring model.")}
+        Test different Reading & Writing and Math goals. This is arithmetic based on scores you enter—not a prediction or official SAT scoring model.
       </p>
       {!baseline ? (
         <div>
-          <p>{ui("Log a practice-test score first to set your starting point.")}</p>
+          <p>Log a practice-test score first to set your starting point.</p>
           <button className="btn primary" type="button" onClick={onLogTest}>
-            {ui("Log a baseline test")}
+            Log a baseline test
           </button>
         </div>
       ) : (
         <>
           <p className="muted">
-            {ui("Latest recorded test:")} {baseline.rw + baseline.math} {ui("total (")}{baseline.rw} {ui("Reading & Writing +")} {baseline.math} {ui("Math). Your target is")} {data.target}.
+            Latest recorded test: {baseline.rw + baseline.math} total ({baseline.rw} Reading & Writing + {baseline.math} Math). Your target is {data.target}.
           </p>
           <form onSubmit={(event) => void calculate(event)}>
             <div className="grid two-col">
               <label className="field">
-                <span>{ui("Planned Reading & Writing score")}</span>
+                <span>Planned Reading & Writing score</span>
                 <input
                   type="number"
                   min={200}
@@ -85,7 +83,7 @@ export function ScorePlannerPanel({
                 />
               </label>
               <label className="field">
-                <span>{ui("Planned Math score")}</span>
+                <span>Planned Math score</span>
                 <input
                   type="number"
                   min={200}
@@ -101,7 +99,7 @@ export function ScorePlannerPanel({
               </label>
             </div>
             <button className="btn primary" type="submit" disabled={busy}>
-              {busy ? ui("Calculating…") : ui("Compare score scenario")}
+              {busy ? "Calculating…" : "Compare score scenario"}
             </button>
           </form>
           {error && <p role="alert" className="muted">{error}</p>}
@@ -109,19 +107,19 @@ export function ScorePlannerPanel({
             <div aria-live="polite" style={{ marginTop: 18 }}>
               <div className="academy-metrics">
                 <div>
-                  <span className="muted">{ui("Scenario total")}</span>
+                  <span className="muted">Scenario total</span>
                   <strong style={{ display: "block", fontSize: 24 }}>
                     {scenario.planned.total}
                   </strong>
                 </div>
                 <div>
-                  <span className="muted">{ui("Change from baseline")}</span>
+                  <span className="muted">Change from baseline</span>
                   <strong style={{ display: "block", fontSize: 24 }}>
                     {scenario.changes.total > 0 ? "+" : ""}{scenario.changes.total}
                   </strong>
                 </div>
                 <div>
-                  <span className="muted">{ui("Points below target")}</span>
+                  <span className="muted">Points below target</span>
                   <strong style={{ display: "block", fontSize: 24 }}>
                     {scenario.plannedGap}
                   </strong>
@@ -129,7 +127,7 @@ export function ScorePlannerPanel({
               </div>
               <p>
                 {scenario.reachesTarget
-                  ? ui("This scenario meets or exceeds your target.")
+                  ? "This scenario meets or exceeds your target."
                   : `This scenario is ${scenario.plannedGap} points below your target.`}
               </p>
               {(scenario.changes.rw > 0 || scenario.changes.math > 0) && (
@@ -143,7 +141,7 @@ export function ScorePlannerPanel({
                         "General",
                       )}
                     >
-                      {ui("Add Reading & Writing goal")}
+                      Add Reading & Writing goal
                     </button>
                   )}
                   {scenario.changes.math > 0 && (
@@ -155,7 +153,7 @@ export function ScorePlannerPanel({
                         "General",
                       )}
                     >
-                      {ui("Add Math goal")}
+                      Add Math goal
                     </button>
                   )}
                 </div>

@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 
@@ -12,7 +11,6 @@ export function SetupProgress({
   step: number;
   onBack?: (index: number) => void;
 }) {
-  const { t: ui, ar, language } = useInterfaceLanguage();
   const [pinned, setPinned] = useState(false);
   useEffect(() => {
     const header = document.querySelector(".platinum-auth-header");
@@ -27,10 +25,10 @@ export function SetupProgress({
     };
   }, []);
   return (
-    <nav {...language}
+    <nav
       className="platinum-auth-stepbar"
       data-pinned={pinned}
-      aria-label={ui("Account creation progress")}
+      aria-label="Account creation progress"
       data-step={step + 1}
     >
       <div className="platinum-step-timeline">
@@ -60,7 +58,7 @@ export function SetupProgress({
                   disabled={!onBack || !completed}
                   onClick={() => onBack?.(index)}
                   aria-label={
-                    ar ? (completed && onBack?"العودة إلى الخطوة ":"الخطوة ")+(index+1)+"، "+ui(label) : completed && onBack
+                    completed && onBack
                       ? `Return to step ${index + 1}: ${label}`
                       : `Step ${index + 1} ${label}`
                   }
@@ -72,7 +70,7 @@ export function SetupProgress({
                       index + 1
                     )}
                   </span>{" "}
-                  <span className="platinum-step-label">{ui(label)}</span>
+                  <span className="platinum-step-label">{label}</span>
                 </button>
               </li>
             );

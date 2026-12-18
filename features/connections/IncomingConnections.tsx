@@ -1,6 +1,4 @@
 "use client";
-import { useLanguage } from "@/features/studio/Language";
-import { arabicSharing } from "@/lib/domain/arabic-sharing";
 import { useState } from "react";
 import {
   RefreshCcw,
@@ -31,7 +29,7 @@ export function IncomingConnections({
     onToast,
     accountId,
   );
-  const { ar, language } = useLanguage();
+
   const parent = kind === "parent";
   const [choices, setChoices] = useState<Record<string, GuardianPermissions>>(
     {},
@@ -45,22 +43,6 @@ export function IncomingConnections({
   ) => {
     const { id } = item;
     const selected = choices[choiceKey(item)] ?? privatePermissions;
-    const decisions = {
-      approve: "الموافقة على الطلب",
-      decline: "رفض الطلب",
-      revoke: "إلغاء الوصول",
-    };
-    const detailAr =
-      action === "approve" && parent
-        ? " ستتم مشاركة " +
-          (guardianScopes
-            .filter((scope) => selected[scope])
-            .map((scope) => arabicSharing[scope])
-            .join("، ") || "لا شيء") +
-          "."
-        : action === "revoke" && !parent
-          ? " ستتوقف مشاركة ملخصات الصفوف وإدارة المركز لصفوفك. ستبقى بيانات التسجيل والتدريس محفوظة."
-          : "";
     const detail =
       action === "approve" && parent
         ? " Shared categories: " +
@@ -72,17 +54,12 @@ export function IncomingConnections({
           : "";
     if (
       !window.confirm(
-        ar
-          ? "هل تؤكد " +
-              decisions[action] +
-              (parent ? " لولي الأمر هذا؟" : " لهذا المركز؟") +
-              detailAr
-          : "Confirm " +
-              action +
-              " for this " +
-              (parent ? "parent" : "learning center") +
-              "?" +
-              detail,
+        "Confirm " +
+          action +
+          " for this " +
+          (parent ? "parent" : "learning center") +
+          "?" +
+          detail,
       )
     )
       return;
@@ -92,34 +69,17 @@ export function IncomingConnections({
     });
   };
   return (
-    <div className="role-operation-page" {...language}>
+    <div className="role-operation-page">
       <header className="role-operation-header">
         <div>
           <span className="role-operation-eyebrow">
-            {ar
-              ? parent
-                ? "حساب الطالب / الخصوصية"
-                : "حساب المعلّم / الخصوصية"
-              : (parent ? "STUDENT ACCOUNT" : "INSTRUCTOR ACCOUNT") +
-                " / PRIVACY"}
+            {(parent ? "STUDENT ACCOUNT" : "INSTRUCTOR ACCOUNT") + " / PRIVACY"}
           </span>
-          <h2>
-            {ar
-              ? parent
-                ? "ارتباطات أولياء الأمور"
-                : "دعوات المراكز"
-              : parent
-                ? "Parent Connections"
-                : "Center Invitations"}
-          </h2>
+          <h2>{parent ? "Parent Connections" : "Center Invitations"}</h2>
           <p>
-            {ar
-              ? parent
-                ? "اختر ما يراه كل ولي أمر. يمكنك إيقاف المشاركة في أي وقت."
-                : "تتيح الموافقة مشاركة نشاط الصف وأعداد الحضور ومواعيد الحصص. تتطلب إدارة صف جديد للمركز موافقتك بشكل منفصل أدناه."
-              : parent
-                ? "Choose what each parent may see. You can stop sharing at any time."
-                : "An approved connection shares class-level activity, attendance counts and session dates. Management of a new center classroom needs your separate approval below."}
+            {parent
+              ? "Choose what each parent may see. You can stop sharing at any time."
+              : "An approved connection shares class-level activity, attendance counts and session dates. Management of a new center classroom needs your separate approval below."}
           </p>
         </div>
         <button
@@ -128,25 +88,17 @@ export function IncomingConnections({
           onClick={refresh}
           disabled={busy || loading}
         >
-          <RefreshCcw size={16} /> {ar ? "تحديث" : "Refresh"}
+          <RefreshCcw size={16} /> Refresh
         </button>
       </header>
       <section className="card consent-safety-intro">
         <ShieldCheck size={19} />
         <div>
-          <strong>
-            {ar
-              ? "الموافقة قرارك دائمًا."
-              : "Approval is always your decision."}
-          </strong>
+          <strong>Approval is always your decision.</strong>
           <p>
-            {ar
-              ? parent
-                ? "لا توافق إلا إذا كنت تعرف ولي الأمر. لن تتم مشاركة إجاباتك أو ملاحظاتك الشخصية أو أسئلتك المحفوظة."
-                : "اقبل فقط المؤسسات التي تثق بها. لا يتضمن الملخص قائمة الطلاب أو درجاتهم الفردية أو إجاباتهم. تتطلب إدارة المركز للصف موافقتك وإقرار الطلاب بالتسجيل."
-              : parent
-                ? "Only connect with a parent or guardian you recognize. No answers, personal notes or saved questions are shared."
-                : "Only accept an organization you trust. Summary sharing excludes student rosters, individual grades and question answers. Center-managed classes additionally require your approval and students' enrollment acknowledgement."}
+            {parent
+              ? "Only connect with a parent or guardian you recognize. No answers, personal notes or saved questions are shared."
+              : "Only accept an organization you trust. Summary sharing excludes student rosters, individual grades and question answers. Center-managed classes additionally require your approval and students' enrollment acknowledgement."}
           </p>
         </div>
       </section>
@@ -157,18 +109,14 @@ export function IncomingConnections({
       )}
       {loading && (
         <p className="card role-operation-status" role="status">
-          {ar ? "جارٍ تحميل طلبات الارتباط…" : "Loading connection requests…"}
+          Loading connection requests…
         </p>
       )}
       {!loading && links.length === 0 && (
         <p className="card role-operation-status">
-          {ar
-            ? parent
-              ? "لا توجد طلبات بعد. يمكن لولي الأمر طلب الارتباط باستخدام بريدك المسجل في SAT Studio."
-              : "لا توجد دعوات من المراكز. يمكن للمركز إرسال دعوة إلى بريدك المسجل بصفتك معلّمًا."
-            : parent
-              ? "No parents have requested access yet. A parent can request a connection using your SAT Studio email."
-              : "No centers have invited you. A center can send an invitation to your registered instructor email."}
+          {parent
+            ? "No parents have requested access yet. A parent can request a connection using your SAT Studio email."
+            : "No centers have invited you. A center can send an invitation to your registered instructor email."}
         </p>
       )}
       {!loading && (
@@ -183,34 +131,18 @@ export function IncomingConnections({
                   <strong dir="auto">{item.name ?? item.email}</strong>
                   <small dir="ltr">{item.email}</small>
                   <small>
-                    {ar ? "تاريخ الطلب" : "Requested"}{" "}
-                    {new Date(item.requestedAt).toLocaleDateString(
-                      ar ? "ar" : undefined,
-                    )}
+                    Requested{" "}
+                    {new Date(item.requestedAt).toLocaleDateString("en-US")}
                   </small>
                 </div>
                 <span className={"consent-status " + item.status}>
-                  {ar
-                    ? ((
-                        {
-                          pending: "قيد الانتظار",
-                          approved: "مقبول",
-                          declined: "مرفوض",
-                          revoked: "أُلغي الوصول",
-                          withdrawn: "سُحب الطلب",
-                        } as Record<string, string>
-                      )[item.status] ?? item.status)
-                    : item.status}
+                  {item.status}
                 </span>
               </div>
               {parent &&
                 (item.status === "pending" || item.status === "approved") && (
                   <fieldset>
-                    <legend>
-                      {ar
-                        ? "مشاركة مع ولي الأمر هذا"
-                        : "Share with this guardian"}
-                    </legend>
+                    <legend>Share with this guardian</legend>
                     {guardianScopes.map((scope) => (
                       <label className="checkline" key={scope}>
                         <input
@@ -241,22 +173,20 @@ export function IncomingConnections({
                             }
                           }}
                         />
-                        {ar
-                          ? arabicSharing[scope]
-                          : {
-                              scores: "Scores and accuracy",
-                              activity: "Practice and task activity",
-                              assignments:
-                                "Assignment titles, deadlines and status",
-                              attendance: "Class attendance",
-                              calendar: "Study calendar",
-                            }[scope]}
+                        {
+                          {
+                            scores: "Scores and accuracy",
+                            activity: "Practice and task activity",
+                            assignments:
+                              "Assignment titles, deadlines and status",
+                            attendance: "Class attendance",
+                            calendar: "Study calendar",
+                          }[scope]
+                        }
                       </label>
                     ))}
                     <small>
-                      {ar
-                        ? "تتطلب مشاركة نتائج الواجبات تفعيل أذونات الواجبات والدرجات معًا."
-                        : "Assignment results require both assignments and scores."}
+                      Assignment results require both assignments and scores.
                     </small>
                   </fieldset>
                 )}
@@ -269,7 +199,7 @@ export function IncomingConnections({
                       disabled={busy}
                       onClick={() => decide("approve", item)}
                     >
-                      <UserRoundCheck size={15} /> {ar ? "موافقة" : "Approve"}
+                      <UserRoundCheck size={15} /> Approve
                     </button>
                     <button
                       type="button"
@@ -277,7 +207,7 @@ export function IncomingConnections({
                       disabled={busy}
                       onClick={() => decide("decline", item)}
                     >
-                      <UserRoundX size={15} /> {ar ? "رفض" : "Decline"}
+                      <UserRoundX size={15} /> Decline
                     </button>
                   </>
                 )}
@@ -288,15 +218,11 @@ export function IncomingConnections({
                     disabled={busy}
                     onClick={() => decide("revoke", item)}
                   >
-                    {ar ? "إلغاء الوصول" : "Revoke access"}
+                    Revoke access
                   </button>
                 )}
                 {item.status !== "approved" && item.status !== "pending" && (
-                  <small className="muted">
-                    {ar
-                      ? "هذا الارتباط غير نشط."
-                      : "This connection is inactive."}
-                  </small>
+                  <small className="muted">This connection is inactive.</small>
                 )}
               </div>
             </article>

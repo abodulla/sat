@@ -39,3 +39,7 @@ Published activities support student preview without opening an attempt or revea
 ## 5 · Family and center
 
 The Families page simulates two guardians with separate, initially private settings using fictional data only. The signed-in guardian projection and live revocation path are unchanged. The center calendar now holds a separate inventory of physical rooms and equipment. Filter by location, minimum seats, equipment, step-free access and a future time. Reservations use conditional storage updates and half-open time ranges. Cancel a reservation before removing its room. Booking space does not create a class, enroll a learner or grant roster access. Delegated staff, linked timetable capacity, sponsored seats and broader institutional workflows still need end-to-end verification.
+
+## 6 · Administration and community
+
+Help now accepts support, incident and academic reports. Administrators can claim cases in Security, review the audit trail and respond. Incident and correction responses require a second administrator. A closed case never edits a question or certifies its rights. The current beta inbox is bounded to 500 cases and still needs an operator retention and escalation policy. Community replies require a visible parent, use an alias, go through moderation and lose quoted context on blocking or removal. Unread IDs, muting and quiet hours apply to community panel alerts. Chat is hidden for saved active exams. Keep both chat gates off until moderator coverage is confirmed. No peer direct messaging or attachments were added.

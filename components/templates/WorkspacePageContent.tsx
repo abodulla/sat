@@ -5,6 +5,7 @@ import type { WorkspaceAppearance } from "@/lib/domain/workspace-appearance";
 import type { Page } from "@/features/studio/model";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { HelpCenter } from "@/features/help/HelpCenter";
+import { CaseDesk } from "@/features/help/CaseDesk";
 import { CloudRecoveryBanner } from "@/features/studio/CloudRecoveryBanner";
 import { CalendarPanel } from "@/features/study/CalendarPanel";
 import { BookmarksPanel } from "@/features/study/BookmarksPanel";
@@ -134,6 +135,7 @@ export function WorkspacePageContent({
       )}
       {/* DASHBOARDS */}
       {page === "help" && <HelpCenter role={accountRole} onNavigate={navigate} />}
+      {accountId && (page==="help" || (accountRole==="admin" && page==="admin-security")) && <CaseDesk key={accountId} accountId={accountId} admin={accountRole==="admin"}/>}
       {page === "dashboard" && accountRole !== "parent" &&
         (accountRole === "admin" ? (
           <AdminDashboard navigate={navigate} />
@@ -368,7 +370,7 @@ export function WorkspacePageContent({
           onFocus={controller.focusPractice}
         />
       )}
-      {accountId && ((accountRole==="student" && page==="settings") || (accountRole==="admin" && page==="admin-security")) &&
+      {accountId && ((accountRole==="student" && !data.activeExam && (page==="settings" || page==="student-messages")) || (accountRole==="admin" && page==="admin-security")) &&
         <StudentChat key={accountId} accountId={accountId} admin={accountRole==="admin"}/>}
       {page === "settings" && <SettingsView {...viewProps} appearanceSettings={appearanceSettings} />}
       {page === "calendar" && (

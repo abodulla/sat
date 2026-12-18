@@ -14,6 +14,8 @@ type Post = {
   text: string;
   at: string;
   clientId?: string;
+  replyTo?: string;
+  alias?: string;
   status: "pending" | "approved" | "reported" | "escalated" | "removed";
   reports: { by: string; reason: string; at: string }[];
   reviewedBy?: string;
@@ -134,6 +136,8 @@ export function chatView(state: ChatState, actor: ChatActor) {
         }
       : {}),
     posts: posts.map((p) => ({
+      alias:p.alias??"Student",
+      ...(p.replyTo && posts.some(parent=>parent.id===p.replyTo)?{replyTo:p.replyTo}:{}),
       id: p.id,
       text: p.text,
       at: p.at,
@@ -279,7 +283,7 @@ function applyChange(
     if (
       !text ||
       text.length > 500 ||
-      /@|https?:|www\.|(?:\p{Nd}[\s().+-]*){7}/iu.test(
+      /@|(?:https?|ftp|mailto):|www\.|[\p{L}\p{N}-]+[.。｡][\p{L}]{2,}\b|(?:\d{1,3}\.){3}\d{1,3}|(?:\p{Nd}[\s().+-]*){7}/iu.test(
         text.normalize("NFKC").replace(/\p{Cf}/gu, ""),
       )
     )
@@ -287,6 +291,8 @@ function applyChange(
         "Use up to 500 characters without links or contact information.",
         400,
       );
+    if(input.replyTo!==undefined&&!state.posts.some(p=>p.id===input.replyTo&&visible(state,actor.id,p)))
+      throw new ApplicationError("The original message is unavailable.",403);
     const clientId =
       typeof input.clientId === "string" ? input.clientId : undefined;
     if (clientId !== undefined && !/^[0-9a-f-]{36}$/i.test(clientId))
@@ -298,7 +304,7 @@ function applyChange(
           (p.text === text && Date.parse(at) - Date.parse(p.at) < 30000)),
     );
     if (existing) {
-      if (existing.text !== text && existing.status !== "removed")
+      if ((existing.text !== text || existing.replyTo!==input.replyTo) && existing.status !== "removed")
         throw new ApplicationError("Message ID already used.", 409);
       return state;
     }
@@ -316,6 +322,8 @@ function applyChange(
     state.posts.push({
       id,
       author: actor.id,
+      alias:state.posts.find(p=>p.author===actor.id&&p.alias)?.alias??"Learner "+id.slice(0,8),
+      ...(typeof input.replyTo==="string"?{replyTo:input.replyTo}:{}),
       ...(clientId ? { clientId } : {}),
       text,
       at,

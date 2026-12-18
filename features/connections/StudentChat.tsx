@@ -5,6 +5,7 @@ import type { chatView } from "@/lib/domain/student-chat";
 
 type View = ReturnType<typeof chatView> & {
   disabled?: boolean;
+  activity?: ReturnType<typeof import("@/lib/domain/chat-preferences").chatActivity>;
   retentionDays?: number;
 };
 export function StudentChat({
@@ -18,6 +19,7 @@ export function StudentChat({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [text, setText] = useState("");
+  const [reply,setReply]=useState<string>();
   const seq = useRef(0);
   const writing = useRef(false);
   const messageId = useRef("");
@@ -47,7 +49,7 @@ export function StudentChat({
       window.removeEventListener("focus", load);
     };
   }, [accountId]);
-  async function act(action: string, postId?: string, reason?: string) {
+  async function act(action: string, postId?: string, reason?: string, extra:Record<string,unknown>={}) {
     if (writing.current) return;
     writing.current = true;
     if (action === "send" && !messageId.current)
@@ -61,7 +63,8 @@ export function StudentChat({
           "/api/student-chat",
           "POST",
           {
-            action,
+            action,...extra,
+            replyTo:action==="send"?reply:undefined,
             postId,
             reason,
             clientId: action === "send" ? messageId.current : undefined,
@@ -72,7 +75,7 @@ export function StudentChat({
       );
       if (action === "send") {
         messageId.current = "";
-        setText("");
+        setText("");setReply(undefined);
         setNotice("Submitted for moderator approval.");
       }
       if (action === "report") setNotice("Reported for review.");
@@ -90,6 +93,7 @@ export function StudentChat({
       <summary>
         {admin ? "Student chat moderation" : "Student chat"} ·{" "}
         {view.paused ? "Paused" : "Open"}
+        {view.activity?.notify&&<span role="status"> · {view.activity.unread} unread</span>}
       </summary>
       {admin ? (
         <>
@@ -186,6 +190,26 @@ export function StudentChat({
         </article>
       ))}
 
+      {!admin&&view.activity&&<>
+        <p>{view.activity.unread} unread in the last 50 visible messages</p>
+        <button type="button" className="btn secondary small" disabled={busy||!view.activity.unread} onClick={()=>void act("read",undefined,undefined,{ids:view.posts.map(p=>p.id)})}>Mark visible messages read</button>
+        <details>
+          <summary>Community notifications</summary>
+          <form key={JSON.stringify([view.activity.muted,view.activity.quietStart,view.activity.quietEnd])} onSubmit={e=>{
+            e.preventDefault();const data=new FormData(e.currentTarget);
+            void act("preferences",undefined,undefined,{muted:data.has("mute"),quietStart:data.has("quiet")?Number(data.get("from")):null,quietEnd:data.has("quiet")?Number(data.get("until")):null});
+          }}>
+            <p>These settings silence the unread alert on the community panel. Times use UTC.</p>
+            <label><input type="checkbox" name="mute" defaultChecked={view.activity.muted}/> Mute alerts</label>
+            <label><input type="checkbox" name="quiet" defaultChecked={view.activity.quietStart!==null}/> Quiet hours</label>
+            <div className="form-grid">
+              <label className="field">Start hour (0–23)<input type="number" min={0} max={23} required name="from" defaultValue={view.activity.quietStart??22}/></label>
+              <label className="field">End hour (0–23)<input type="number" min={0} max={23} required name="until" defaultValue={view.activity.quietEnd??7}/></label>
+            </div>
+            <button className="btn secondary small" disabled={busy}>Save alerts</button>
+          </form>
+        </details>
+      </>}
       {view.posts.map((post) => (
         <article
           className="card"
@@ -193,10 +217,12 @@ export function StudentChat({
           style={{ overflowWrap: "anywhere" }}
         >
           <small>
-            {admin ? post.status : post.mine ? "You" : "Student"} ·{" "}
+            {admin ? post.status : post.mine ? "You · "+post.alias : post.alias} ·{" "}
             {new Date(post.at).toLocaleString()}
           </small>
+          {post.replyTo&&<blockquote dir="auto">{view.posts.find(p=>p.id===post.replyTo)?.text}</blockquote>}
           <p dir="auto">{post.text}</p>
+          {!admin&&<button type="button" className="btn secondary small" disabled={busy} onClick={()=>{messageId.current="";setReply(post.id);}}>Reply in community</button>}
           {admin ? (
             <>
               {post.reasons?.length ? (
@@ -259,12 +285,13 @@ export function StudentChat({
             void act("send");
           }}
         >
+          {reply&&<div>Public reply to {view.posts.find(p=>p.id===reply)?.alias??"unavailable message"} <button type="button" disabled={busy} onClick={()=>{messageId.current="";setReply(undefined);}}>Cancel reply</button></div>}
           <label>
             Message
             <textarea
               required
               maxLength={500}
-              value={text}
+              value={text} disabled={busy}
               dir="auto"
               onChange={(e) => {
                 messageId.current = "";

@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
     const workspace = await getWorkspace(user.id);
     const reply = await executeStudyAgent(workspace, input, user);
     const current=await confirmActor(user);
+    await access.confirm();
     await requireFeature(current, "ai.tutoring", true);
     return json(reply);
   } catch (error) {

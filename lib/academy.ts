@@ -85,6 +85,7 @@ export interface ClassroomSubmission {
   teacherRubric?: RubricAssessment;
 }
 export interface Classroom {
+  centerStaff?: import("./domain/center-management.ts").StaffDuty[];
   capacity?:number;
   id: string;
   name: string;

@@ -390,6 +390,7 @@ export async function setParentSharing(
     const now = new Date().toISOString();
     const next = scope === "assignments" ? updateAssignmentSharing(prior, share, now)
       : {...prior, permissions: {...guardianPermissions(prior), [scope as GuardianScope]:share}, updatedAt:now};
+    if ((scope === "calendar" || scope === "assignments") && !share) next.meetingEpoch = crypto.randomUUID();
     return {
       next: old.map((item) => (item.actorId === requesterId ? next : item)),
       result: null,
@@ -690,4 +691,19 @@ export async function listConsent(kind: ConsentKind, user: Account) {
     kind,
     links: confirmed.flatMap((item) => (item ? [item] : [])),
   };
+}
+
+/** A meeting exposes a classroom association and a date. Both grants must
+ * remain current. A new request must never revive an old reservation. */
+export async function meetingConsent(parentId: string, studentId: string) {
+  if (!allowedId(parentId) || !allowedId(studentId)) return null;
+  const grant = await approvedRecord("parent", studentId, parentId);
+  if (!grant) return null;
+  const allowed = guardianPermissions(grant);
+  return allowed.calendar && allowed.assignments ? (grant.meetingEpoch ?? grant.requestedAt) : null;
+}
+
+export async function delegationConsent(centerId: string, instructorId: string) {
+  if (!allowedId(centerId) || !allowedId(instructorId)) return null;
+  return (await approvedRecord("center", instructorId, centerId))?.requestedAt ?? null;
 }

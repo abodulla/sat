@@ -14,11 +14,13 @@ const localToday = () => localInput(new Date().toISOString()).slice(0, 10);
 
 export function ManagedClassroomDetails({
   room,
+  scopes,
   busy,
   stale,
   onSave,
   onRefresh,
 }: {
+  scopes?: import("@/lib/domain/center-management").Duty[];
   room: ManagedClassroomView;
   busy: boolean;
   stale: boolean;
@@ -30,7 +32,7 @@ export function ManagedClassroomDetails({
 }) {
   const [section, setSection] = useState<
     "enrollment" | "schedule" | "attendance"
-  >("enrollment");
+  >(scopes?.[0]??"enrollment");
   const [eventId, setEventId] = useState("");
   const [eventRevision, setEventRevision] = useState("");
   const [title, setTitle] = useState("");
@@ -132,9 +134,7 @@ export function ManagedClassroomDetails({
           </span>
           <h3>{room.name}</h3>
           <p>Responsible instructor: {room.teacherName}</p>
-          <p>
-            Enrollment code: <strong>{room.code}</strong>
-          </p>
+          {!scopes && <p>Enrollment code: <strong>{room.code}</strong></p>}
           <p className="muted">
             Students review center enrollment and attendance access before
             requesting to join. Their answers, grades and private instructor
@@ -162,7 +162,7 @@ export function ManagedClassroomDetails({
         </p>
       )}
       <div className="consent-link-actions" aria-label="Management sections">
-        {(["enrollment", "schedule", "attendance"] as const).map((value) => (
+        {(["enrollment", "schedule", "attendance"] as const).filter(value=>!scopes||scopes.includes(value)).map((value) => (
           <button
             key={value}
             type="button"
@@ -183,7 +183,7 @@ export function ManagedClassroomDetails({
       </div>
       {section === "enrollment" && (
         <>
-          <form key={room.revision} onSubmit={e=>{
+          {!scopes && <form key={room.revision} onSubmit={e=>{
             e.preventDefault();
             if(!disabled&&window.confirm("Update the enrollment limit for this classroom?"))
               void onSave({action:"capacity",capacity:Number(new FormData(e.currentTarget).get("capacity"))});
@@ -192,7 +192,7 @@ export function ManagedClassroomDetails({
               <input type="number" name="capacity" required min={1} max={200} defaultValue={room.capacity} disabled={disabled}/>
             </label>
             <button type="submit" className="btn secondary small" disabled={disabled}>Set seat limit</button>
-          </form>
+          </form>}
           <h4>Enrollment requests</h4>
           {room.full&&<p role="status">Waiting list · All seats are taken. Pending requests stay here until reviewed. A place never grants automatic access.</p>}
           {!room.pendingMembers.length && (

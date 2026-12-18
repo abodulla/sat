@@ -1,5 +1,6 @@
 "use client";
 
+import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
 import { FamilyReminders } from "./FamilyReminders";
 import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
@@ -394,6 +395,8 @@ export function ParentWorkspace({
                 </section>}
               </>
             )}
+            {accountId && screen === "calendar" && child?.permissions?.calendar && child.permissions.assignments &&
+              <FamilyMeetings key={accountId+child.id+child.updatedAt} accountId={accountId} learner={child.id}/>}
             {progress?.calendar && screen === "calendar" && (
               <>
                 <section className="card family-insight">

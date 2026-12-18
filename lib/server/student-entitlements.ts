@@ -1,4 +1,6 @@
 import "server-only";
+import { sponsoringCenters } from "./sponsored-seats";
+import {resolveStudentEntitlements} from "../domain/student-entitlements";
 import { billing } from "./billing";
 import { hashToken } from "./auth/credentials";
 import type { Account } from "./auth/accounts";
@@ -21,22 +23,23 @@ async function studyPolicy(account: Account) {
       "Student or instructor workspace required.",
       403,
     );
-  const [legacy, snapshot] = await Promise.all([
+  const [legacy, snapshot, sponsored] = await Promise.all([
     account.role === "student"
       ? billing.studentPlanAccess(account.id)
       : { planNames: [], features: instructorStudyEntitlements },
     entitlements.snapshot(entitlementActor(account)),
+    account.role==="student"?sponsoringCenters(account.id):[],
   ]);
   const tutoring = snapshot.features["ai.tutoring"];
   const explanations = snapshot.features["ai.explanations"];
-  const limits = { ...legacy.features };
+  const limits = resolveStudentEntitlements(sponsored, legacy.features).features;
   // Explicit commercial access follows the existing provider safety ceilings.
   // A legacy pass with a higher hourly allowance keeps its terms.
   if (tutoring.source === "plan" || tutoring.source === "grant") {
     for (const key of ["tutor", "agent", "coach"] as const)
       limits[key] = Math.max(limits[key], instructorStudyEntitlements[key]);
   }
-  return { planNames: legacy.planNames, limits, tutoring, explanations };
+  return { planNames: [...legacy.planNames,...sponsored.map(p=>p.name)], limits, tutoring, explanations, sponsored:sponsored.length>0 };
 }
 
 export async function studyAccess(
@@ -80,7 +83,7 @@ export async function authorizeStudyFeature(
   feature: StudentFeature,
   operation: "ai.tutoring" | "ai.explanations" = "ai.tutoring",
 ) {
-  const { limits, tutoring, explanations } = await studyPolicy(account);
+  const { limits, tutoring, explanations, sponsored } = await studyPolicy(account);
   if (operation === "ai.tutoring" && !tutoring.allowed)
     forbid(tutoring, "ai.tutoring");
   if (
@@ -95,6 +98,10 @@ export async function authorizeStudyFeature(
       403,
     );
   return {
+    async confirm() {
+      if(sponsored && (await studyPolicy(account)).limits[feature]<limit)
+        throw new ApplicationError("Your sponsored allowance changed. Check My Plan.",403);
+    },
     async consume() {
       if (
         await rateLimited(

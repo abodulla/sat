@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { createClassroom, editClassroom } from "../classrooms";
 import type { Classroom } from "../academy";
 import {
+  dutyNames,projectDuties,type Duty,type DelegatedView,
   canManageCenterClassroom,
   hasCenterEnrollmentConsent,
   managedClassroomProjection,
@@ -21,7 +22,7 @@ import { retryAtomicUpdate } from "../domain/atomic-update";
 import { kvGet, kvSetNX, kvCompareAndSet, rateLimited } from "./storage";
 import { resolvedAccountRole, type Account } from "./auth/accounts";
 import { ApplicationError } from "./errors";
-import { hasApprovedCenterConsent } from "./consent-links";
+import { hasApprovedCenterConsent, delegationConsent } from "./consent-links";
 import { requireClassroomOwner } from "./classroom-access";
 
 const proposalKey = (id: string) => "center-class-proposal:v1:" + id;
@@ -67,6 +68,7 @@ function managementRevision(room: Classroom) {
         name: room.name,
         description: room.description,
         management: room.centerManagement,
+        staff: room.centerStaff ?? [],
         capacity:room.capacity??200,
         members: room.members,
         pending: room.pendingMembers ?? [],
@@ -296,6 +298,7 @@ export async function setCenterClassroomManagement(
         "Classroom management changed. Refresh and review the current permission.",
         409,
       );
+    delete room.centerStaff;
     room.centerManagement = { ...room.centerManagement, status, revision };
     return { changed: true, result: undefined };
   });
@@ -357,7 +360,7 @@ export async function listCenterProposals(actor: Account) {
   };
 }
 
-async function authorizedManagedRoom(actor: Account, id: unknown) {
+export async function authorizedManagedRoom(actor: Account, id: unknown) {
   requireRole(actor, "center");
   if (!validId(id))
     throw new ApplicationError("Choose a valid classroom.", 400);
@@ -399,6 +402,7 @@ export async function mutateManagedClassroom(
   actor: Account,
   id: unknown,
   input: Record<string, unknown>,
+  delegate?: Account,
 ) {
   const authorized = await authorizedManagedRoom(actor, id);
   if (typeof input.expectedRevision !== "string")
@@ -408,6 +412,31 @@ export async function mutateManagedClassroom(
     );
   if (!/^[a-f0-9]{64}$/.test(input.expectedRevision))
     throw new ApplicationError("Invalid classroom revision.", 400);
+  if(delegate)await checkedDuty(authorized,delegate,input);
+  if(input.action==="staff") {
+    const staffId=input.staffId;
+    if(!validId(staffId)||staffId===authorized.teacherId)throw new ApplicationError("Select another connected instructor.");
+    if(!Array.isArray(input.scopes)||input.scopes.some(s=>!dutyNames.includes(s)))throw new ApplicationError("Choose valid staff permissions.");
+    const scopes=[...new Set<Duty>(input.scopes)];
+    if(scopes.length){
+      if(!await delegationConsent(actor.id,staffId))throw new ApplicationError("An approved center connection is required.",403);
+      await appendIndex(dutyKey(staffId),authorized.id);
+    }
+    const grantId=randomUUID();
+    await editClassroom(authorized.id,async room=>{
+      if(!canManageCenterClassroom(room,actor)||managementRevision(room)!==input.expectedRevision)
+        throw new ApplicationError("Classroom permissions changed. Reload first.",409);
+      room.centerStaff=(room.centerStaff??[]).filter(g=>g.staffId!==staffId);
+      if(scopes.length){
+        const [consent,ownerConsent]=await Promise.all([delegationConsent(actor.id,staffId),delegationConsent(actor.id,room.teacherId)]);
+        if(!consent||!ownerConsent)throw new ApplicationError("The center connection is no longer active.",403);
+        if(room.centerStaff.length>=20)throw new ApplicationError("This classroom already has 20 staff members.");
+        room.centerStaff.push({staffId,scopes,id:grantId,consent,ownerConsent,management:room.centerManagement!.revision,accepted:false});
+      }
+      return {changed:true,result:true};
+    });
+    return getManagedClassroom(actor,id);
+  }
   if (!["enrollment", "event", "attendance","capacity"].includes(String(input.action)))
     throw new ApplicationError("Unsupported classroom management action.", 400);
   const now = new Date().toISOString();
@@ -437,7 +466,8 @@ export async function mutateManagedClassroom(
   } catch (error) {
     throw new ApplicationError((error as Error).message, 400);
   }
-  await editClassroom(authorized.id, (room) => {
+  await editClassroom(authorized.id, async (room) => {
+    if(delegate)await checkedDuty(room,delegate,input);
     // This check runs inside every fresh-room CAS attempt, including after a concurrent revocation.
     if (!canManageCenterClassroom(room, actor))
       throw new ApplicationError("Classroom management has been revoked.", 403);
@@ -486,7 +516,7 @@ export async function mutateManagedClassroom(
               id: eventId as string,
               ...eventDraft!,
               createdAt: previous?.createdAt ?? now,
-              createdBy: previous?.createdBy ?? actor.name.slice(0, 60),
+              createdBy: previous?.createdBy ?? (delegate??actor).name.slice(0, 60),
             });
     } else if (attendance) {
       const member = room.members.find(
@@ -523,5 +553,62 @@ export async function mutateManagedClassroom(
     return { changed: true, result: undefined };
   });
   // Check the current connection and per-class grant again before disclosing the updated roster.
+  if(delegate){
+    const latest=await authorizedManagedRoom(actor,authorized.id);
+    const duty=await checkedDuty(latest,delegate,input);
+    return {classroom:projectDuties(managedClassroomProjection(latest,actor,managementRevision(latest)),duty.scopes)};
+  }
   return getManagedClassroom(actor, authorized.id);
+}
+
+const dutyKey=(id:string)=>"classroom-duties:v1:"+id;
+const noDuty=()=>new ApplicationError("No active staff permission for this task.",403);
+async function checkedDuty(room:Classroom,staff:Account,input?:Record<string,unknown>){
+  const mgmt=room.centerManagement;
+  const grant=room.centerStaff?.find(g=>g.staffId===staff.id);
+  if(staff.role!=="instructor"||!mgmt||mgmt.status!=="active"||!grant||grant.management!==mgmt.revision)throw noDuty();
+  if(input){
+    const scope=dutyNames.find(d=>(d==="schedule"?"event":d)===input.action);
+    if(!scope||!grant.accepted||grant.id!==input.grantId||!grant.scopes.includes(scope))throw noDuty();
+  }
+  const [consent,ownerConsent]=await Promise.all([delegationConsent(mgmt.centerId,staff.id),delegationConsent(mgmt.centerId,room.teacherId)]);
+  if(grant.consent!==consent||grant.ownerConsent!==ownerConsent)throw noDuty();
+  return grant;
+}
+export async function staffClassrooms(staff:Account, input?:Record<string,unknown>){
+  requireRole(staff,"instructor");
+  const ids=await kvGet<string[]>(dutyKey(staff.id))??[];
+  if(input){
+    const id=input.roomId;
+    if(!validId(id)||!ids.includes(id))throw noDuty();
+    if(input.action==="accept-duty"||input.action==="decline-duty"){
+      await editClassroom(id,async room=>{
+        const grant=await checkedDuty(room,staff);
+        if(input.grantId!==grant.id)throw noDuty();
+        if(input.action==="accept-duty")grant.accepted=true;
+        else room.centerStaff=room.centerStaff?.filter(g=>g.id!==grant.id);
+        return {changed:true,result:true};
+      });
+    }else{
+      const room=await kvGet<Classroom>(roomKey(id));
+      if(!room)throw noDuty();
+      await checkedDuty(room,staff,input);
+      const center=await account(room.centerManagement!.centerId);
+      if(center?.role!=="center")throw noDuty();
+      await mutateManagedClassroom(center,id,input,staff);
+    }
+  }
+  const output=await Promise.all(ids.map(async id=>{
+    try{
+      const room=await kvGet<Classroom>(roomKey(id));
+      if(!room)return null;
+      const grant=await checkedDuty(room,staff);
+      const center=room.centerManagement!;
+      const actor={id:center.centerId,role:"center" as const};
+      return {id,name:room.name,center:center.centerName,grantId:grant.id,scopes:grant.scopes,
+        ...(grant.accepted?{classroom:projectDuties(managedClassroomProjection(room,actor,managementRevision(room)),grant.scopes)}:{})
+      } satisfies DelegatedView;
+    }catch(error){if(error instanceof ApplicationError&&error.status===403)return null;throw error;}
+  }));
+  return {duties:output.filter(Boolean)};
 }

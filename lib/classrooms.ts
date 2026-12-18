@@ -62,14 +62,14 @@ export const allowedRole = classroomRole;
 /** All updates to a room use provider-atomic CAS, preserving unrelated writes. */
 export async function editClassroom<T>(
   id: string,
-  change: (room: Classroom) => { result: T; changed: boolean },
+  change: (room: Classroom) => { result: T; changed: boolean } | Promise<{ result: T; changed: boolean }>,
 ): Promise<T> {
   try {
     return await retryAtomicUpdate(
       () => kvGet<Classroom>(roomKey(id)),
-      (room) => {
+      async (room) => {
         if (!room) throw new ApplicationError("Classroom not found.", 404);
-        const edit = change(room);
+        const edit = await change(room);
         return { result: edit.result, ...(edit.changed ? { next: room } : {}) };
       },
       (previous, next) => kvCompareAndSet(roomKey(id), previous, next),

@@ -12,6 +12,7 @@ export type ConsentRecord = {
   /** Optional on legacy records. Assignment details require a separate opt-in. */
   permissions?: GuardianPermissions;
   shareAssignments?: boolean;
+  meetingEpoch?: string;
   lastEmailAttemptAt?: string;
 };
 export type ConsentIndexEntry = {

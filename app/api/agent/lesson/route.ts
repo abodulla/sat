@@ -64,6 +64,7 @@ export async function POST(req:NextRequest) {
 
       const opening=await coachNarration({kind:"opening",category});
       const current=await confirmActor(user);
+    await access.confirm();
       await kvSet(key(user.id,prepared.session.id),prepared.session,
         COACH_SESSION_SECONDS);
       try { await requireFeature(current,"ai.tutoring",true); }
@@ -101,6 +102,7 @@ export async function POST(req:NextRequest) {
       question:safeQuestion,feedback:result.feedback,
     });
     const current=await confirmActor(user);
+    await access.confirm();
     // Atomic claim means two tabs cannot mark the same lesson step twice.
     if(!await kvCompareAndSet(
       key(user.id,input.sessionId),saved,result.session,

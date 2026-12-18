@@ -340,6 +340,8 @@ export async function testCenterIntegration({
     "Private instructor attendance note",
     "Center attendance edits preserve the instructor's private note.",
   );
+  await (await import("./test-meeting-integration.mjs")).testMeetings({request,registerAccount,roomId,teacher,learner});
+  await (await import("./test-institution.mjs")).testInstitution({request,teacher,center,roomId,learner});
   const approvedProposal = (
     await request("/api/center/instructor-proposals", { user: teacherUser })
   ).proposals.find((item) => item.id === roomId);

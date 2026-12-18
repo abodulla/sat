@@ -406,7 +406,7 @@ export function CenterWorkspace({
           )}
           {screen === "classrooms" && (
             <>
-              <CenterManagedClassrooms instructors={linked} onToast={onToast} />
+              {accountId&&<CenterManagedClassrooms accountId={accountId} instructors={linked} onToast={onToast} />}
               <div className="role-operation-section-head">
                 <div>
                   <h3>Shared SAT classrooms</h3>

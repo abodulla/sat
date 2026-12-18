@@ -1,4 +1,5 @@
 "use client";
+import { SponsoredSeats } from "@/features/center/SponsoredSeats";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, request } from "@/lib/client/api";
 import type { ConsentLink } from "@/features/connections/types";
@@ -6,12 +7,15 @@ import type {
   CenterProposalView,
   ManagedClassroomView,
 } from "@/lib/domain/center-management";
+import { StaffAccess } from "./StaffAccess";
 import { ManagedClassroomDetails } from "./ManagedClassroomDetails";
 
 export function CenterManagedClassrooms({
   instructors,
+  accountId,
   onToast,
 }: {
+  accountId: string;
   instructors: ConsentLink[];
   onToast: (message: string, error?: boolean) => void;
 }) {
@@ -173,7 +177,7 @@ export function CenterManagedClassrooms({
       const result = await request<{ classroom: ManagedClassroomView }>(
         "/api/center/classrooms/" + room.id,
         "POST",
-        { ...payload, expectedRevision: expectedRevision ?? room.revision },
+        { ...payload, expectedRevision: expectedRevision ?? room.revision },{accountId},
       );
       setRoom(result.classroom);
       onToast("Classroom records saved.");
@@ -355,6 +359,8 @@ export function CenterManagedClassrooms({
           {roomError}
         </p>
       )}
+      {room && !stale && <SponsoredSeats key={"seats:"+room.id} room={room} accountId={accountId}/>}
+      {room && !stale && <StaffAccess room={room} instructors={instructors} busy={busy} onSave={save} key={room.id}/>}
       {room && (
         <ManagedClassroomDetails
           key={room.id}

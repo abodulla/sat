@@ -101,11 +101,13 @@ export async function POST(req: NextRequest) {
       });
     const feature = input.questionId ? "ai.explanations" : "ai.tutoring";
     await requireFeature(learner, feature);
+    let confirmAllowance: (()=>Promise<void>)|undefined;
     if (tutorChatProvider(process.env)) {
       try {
         const access = await authorizeStudyFeature(learner, "tutor", feature);
         await claimGeneration(learner,"tutor",requestId);
         await access.consume();
+        confirmAllowance=access.confirm;
       } catch (error) {
         if (entitlementFailure(error)) throw error;
         if (
@@ -122,7 +124,7 @@ export async function POST(req: NextRequest) {
     }
     const reply=await createTutorReply(input, question, savedReview);
     const current=await confirmActor(learner);
-    if(reply.mode==="ai") await requireFeature(current, feature, true);
+    if(reply.mode==="ai") {await confirmAllowance?.();await requireFeature(current, feature, true);}
     return json(reply);
   } catch (error) {
     const denied = entitlementFailure(error);

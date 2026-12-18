@@ -1,4 +1,5 @@
 "use client";
+import { SponsoredSeats } from "@/features/center/SponsoredSeats";
 import {useEffect,useState} from "react";
 import {Building2,ChevronLeft,ChevronRight,RefreshCcw} from "lucide-react";
 import {Alert} from "@/components/atoms/Alert";
@@ -7,7 +8,7 @@ import {request} from "@/lib/client/api";
 type CenterAccount={id:string;name:string;email:string;role:"center";createdAt:string};
 type DirectoryResponse={users:CenterAccount[];page:number;limit:number;hasMore:boolean;totalIndexed:number;note:string};
 /** Administrator-only, verified-role listing. No student data or consent is exposed here. */
-export function AdminCentersDirectoryPanel(){
+export function AdminCentersDirectoryPanel({accountId}:{accountId?:string|null}){
   const [page,setPage]=useState(0);
   const [data,setData]=useState<DirectoryResponse|null>(null);
   const [loading,setLoading]=useState(true);
@@ -38,6 +39,7 @@ export function AdminCentersDirectoryPanel(){
             <p style={{overflowWrap:"anywhere"}}>{center.email}</p>
             <small className="muted">Registered {new Date(center.createdAt).toLocaleDateString()}</small>
           </div>
+          {accountId&&<SponsoredSeats center={center.id} accountId={accountId}/>}
           <span className="tag">Learning center</span>
         </article>)}
       </div>:<p className="muted">No indexed learning center accounts on this page.</p>}

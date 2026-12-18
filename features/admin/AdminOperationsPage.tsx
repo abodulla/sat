@@ -332,7 +332,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
       {/* Learning Centers */}
       {screen === "centers" && (
         <>
-          <AdminCentersDirectoryPanel />
+          <AdminCentersDirectoryPanel accountId={accountId}/>
           <section className="card" style={{ marginTop: 16 }}>
             <h3>Consent and data access</h3>
             <p className="muted">

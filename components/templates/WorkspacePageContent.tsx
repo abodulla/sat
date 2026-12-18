@@ -1,4 +1,6 @@
 "use client";
+import { MyDuties } from "@/features/center/StaffAccess";
+import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
 import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
 import {StudentChat} from "@/features/connections/StudentChat";
 import { useEffect, useState, type ReactNode } from "react";
@@ -168,7 +170,7 @@ export function WorkspacePageContent({
         <AdminOperationsPage screen="approvals" />
       )}
       {accountRole === "admin" && page === "admin-centers" && (
-        <AdminOperationsPage screen="centers" />
+        <AdminOperationsPage screen="centers" accountId={accountId}/>
       )}
       {accountRole === "admin" && page === "admin-classrooms" && (
         <AdminOperationsPage screen="classrooms" />
@@ -206,6 +208,8 @@ export function WorkspacePageContent({
       )}
 
       {/* INSTRUCTOR WORKSPACE */}
+      {accountRole==="instructor" && accountId && page==="instructor-calendar" &&
+        <FamilyMeetings key={"meetings:"+accountId} accountId={accountId}/>}
       {accountRole === "instructor" && page === "instructor-question-bank" && (
         <TeacherQuestionBankPage {...bankSelection} onToast={controller.showToast} onAssign={() => navigate("instructor-assignments")} />
       )}
@@ -215,6 +219,7 @@ export function WorkspacePageContent({
           openClassroom={controller.openClassroom} onToast={controller.showToast}
           onOpenClassroomList={() => navigate("classrooms")}/>
       )}
+      {accountRole==="instructor" && accountId && page==="instructor-centers" && <MyDuties key={"duties:"+accountId} accountId={accountId}/>}
       {accountRole === "instructor" && accountId && page === "instructor-centers" && (
         <IncomingConnections accountId={accountId} kind="center" onToast={controller.showToast} />
       )}

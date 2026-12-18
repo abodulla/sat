@@ -28,11 +28,14 @@ export async function POST(req: NextRequest, context: Context) {
   try {
     const actor = await loggedInAccount();
     if (!actor) return fail("Sign in required.", 401);
+    const input=await body(req,4096);
+    const expected=req.headers.get("x-sat-account");
+    if ((expected||input.action==="staff")&&expected!==actor.id)return fail("Account changed.",409);
     return json(
       await mutateManagedClassroom(
         actor,
         (await context.params).id,
-        await body(req, 4096),
+        input,
       ),
     );
   } catch (error) {

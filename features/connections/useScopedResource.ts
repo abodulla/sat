@@ -1,0 +1,73 @@
+"use client";
+import { useEffect, useCallback, useRef, useState } from "react";
+import { request } from "@/lib/client/api";
+
+/** Never carry a private panel across a change of account, room or learner. */
+export function useScopedResource<T>(accountId: string, url: string) {
+  const key = JSON.stringify([accountId, url]);
+  const seq = useRef(0),
+    saving = useRef(false);
+  const [result, set] = useState<{ key: string; value?: T; error?: string }>({
+    key: "",
+  });
+  const [busy, pending] = useState(false);
+  const update = useCallback(
+    async (input?: object) => {
+      if (saving.current || document.hidden || !navigator.onLine) return false;
+      const token = ++seq.current;
+      if (input) {
+        saving.current = true;
+        pending(true);
+      }
+      try {
+        const data = await request<T>(url, input ? "POST" : "GET", input, {
+          accountId,
+          timeoutMs: 12000,
+        });
+        if (token !== seq.current) return false;
+        set({ key, value: data });
+        return true;
+      } catch (error) {
+        if (token === seq.current)
+          set({ key, error: (error as Error).message });
+        return false;
+      } finally {
+        if (input && token === seq.current) {
+          saving.current = false;
+          pending(false);
+        }
+      }
+    },
+    [accountId, url, key],
+  );
+  useEffect(() => {
+    const reset = () => {
+      seq.current++;
+      saving.current = false;
+      pending(false);
+      set({ key: "" });
+    };
+    const changed = () => {
+      reset();
+      void update();
+    };
+    changed();
+    const tick = setInterval(() => void update(), 20000);
+    document.addEventListener("visibilitychange", changed);
+    window.addEventListener("offline", changed);
+    window.addEventListener("online", changed);
+    return () => {
+      seq.current++;
+      clearInterval(tick);
+      document.removeEventListener("visibilitychange", changed);
+      window.removeEventListener("offline", changed);
+      window.removeEventListener("online", changed);
+    };
+  }, [update]);
+  return {
+    value: result.key === key ? result.value : undefined,
+    error: result.key === key ? result.error : undefined,
+    busy,
+    update,
+  };
+}

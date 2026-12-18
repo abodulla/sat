@@ -96,6 +96,8 @@ export function managedClassroomProjection(
     teacherName: room.teacherName,
     code: room.code,
     revision,
+    ownerId:room.teacherId,
+    staff:(room.centerStaff??[]).map(({staffId,scopes,accepted})=>({staffId,scopes,accepted})),
     management: {
       status: room.centerManagement!.status,
       instructorApprovedAt: room.centerManagement!.instructorApprovedAt,
@@ -127,3 +129,29 @@ export function managedClassroomProjection(
 export type ManagedClassroomView = ReturnType<
   typeof managedClassroomProjection
 >;
+
+export const dutyNames = ["schedule","attendance","enrollment"] as const;
+export type Duty = typeof dutyNames[number];
+export type StaffDuty = {
+  staffId:string; scopes:Duty[]; id:string; accepted:boolean;
+  consent:string; ownerConsent:string; management:string;
+};
+export type DelegatedView = {
+  id:string; center:string; name:string; grantId:string; scopes:Duty[];
+  classroom?: ManagedClassroomView;
+};
+
+/** Narrow an already-authorized center view. Never pass codes, instructor
+ * notes, submissions or another staff member's permissions to a delegate. */
+export function projectDuties(view:ManagedClassroomView,permissions:readonly Duty[]):ManagedClassroomView{
+  const enrollment=permissions.includes("enrollment");
+  const attendance=permissions.includes("attendance");
+  return {...view,ownerId:"",code:"",description:"",
+    members:attendance||enrollment?view.members:[],
+    pendingMembers:enrollment?view.pendingMembers:[],
+    events:permissions.includes("schedule")?view.events:[],
+    attendance:attendance?view.attendance:[],
+    capacity:enrollment?view.capacity:0,full:enrollment&&view.full,
+    staff:[],
+  };
+}

@@ -25,13 +25,17 @@ async function verifyDiagnosticJourney(page) {
     if (!response.ok) throw Error(`Workspace read failed (${response.status}).`);
     return (await response.json()).data;
   });
-  const waitForWrite = (path, method) => page.waitForResponse((response) =>
-    new URL(response.url()).pathname === path && response.request().method() === method && response.ok(),
+  // Answer autosaves can finish after Submit. Wait for the specific committed
+  // change rather than accepting an unrelated, older successful workspace PUT.
+  const waitForWrite = matches => page.waitForResponse(response =>
+    new URL(response.url()).pathname === "/api/workspace" &&
+    response.request().method() === "PUT" && response.ok() &&
+    matches(response.request().postDataJSON().data),
   );
   await page.getByRole("button", { name: "Review your study plan", exact:true }).waitFor();
   await page.getByRole("button", { name: "Profile & Settings", exact:true }).click();
   await page.getByLabel("Target SAT score").fill("1450");
-  const goalSaved = waitForWrite("/api/workspace", "PUT");
+  const goalSaved = waitForWrite(data => data.target === 1450);
   await page.getByRole("button", { name: "Save profile", exact: true }).click();
   await goalSaved;
   assert.equal((await workspace()).target, 1450);
@@ -61,7 +65,10 @@ async function verifyDiagnosticJourney(page) {
     if (index < questions.length - 1) await page.getByRole("button", { name: "Next", exact: true }).click();
   }
   assert.equal(await progress.getAttribute("aria-valuenow"), "16");
-  const diagnosticSaved = waitForWrite("/api/workspace", "PUT");
+  const diagnosticSaved = waitForWrite(data => data.practices.some(record =>
+    record.kind === "diagnostic" && record.total === 16 && record.correct === 14 &&
+    questions.every(question => record.questionIds.includes(question.id)),
+  ));
   await page.getByRole("button", { name: "Submit answers", exact: true }).click();
   await page.getByRole("heading", { name: "SAT diagnostic results" }).waitFor();
   const summary = page.getByRole("region", { name: "Diagnostic breakdown" });
@@ -87,7 +94,8 @@ async function verifyDiagnosticJourney(page) {
   const planner = page.getByRole("region", { name: "Adaptive study planner" });
   const weekday = new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
   await planner.getByRole("spinbutton", { name: weekday, exact: true }).fill("45");
-  const availabilitySaved = waitForWrite("/api/workspace", "PUT");
+  const dayIndex = new Date().getUTCDay();
+  const availabilitySaved = waitForWrite(data => data.studyPreferences?.weekdayMinutes[dayIndex] === 45);
   await planner.getByRole("button", { name: "Save availability" }).click();
   await availabilitySaved;
   await planner.getByRole("button", { name: "Generate my plan", exact: true }).click();
@@ -106,7 +114,7 @@ async function verifyDiagnosticJourney(page) {
   assert.equal(new Set(todayTasks.map(({ category }) => category)).size, todayTasks.length);
   await page.getByRole("button", { name: "Open study calendar" }).click();
   await page.getByRole("heading", { name: "Study calendar", exact: true }).waitFor();
-  const taskSaved = waitForWrite("/api/workspace", "PUT");
+  const taskSaved = waitForWrite(data => data.tasks.some(task => task.id === todayTasks[0].id && task.done));
   await page.getByRole("checkbox", { name: "Complete: Practice Algebra", exact: true }).check();
   await taskSaved;
   assert.equal((await workspace()).tasks.find(({ id }) => id === todayTasks[0].id).done, true);
@@ -119,7 +127,7 @@ async function verifyDiagnosticJourney(page) {
   await page.getByRole("button", { name: "Log a score", exact: true }).click();
   await page.getByLabel("Reading & Writing (200–800)").fill("640");
   await page.getByLabel("Math (200–800)").fill("710");
-  const scoreSaved = waitForWrite("/api/workspace", "PUT");
+  const scoreSaved = waitForWrite(data => data.tests.some(test => test.rw === 640 && test.math === 710));
   await page.getByRole("button", { name: "Save test result" }).click();
   await scoreSaved;
   await page.goto("/?view=insights");

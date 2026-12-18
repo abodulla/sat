@@ -1,0 +1,2586 @@
+[
+  {
+    "id": "math-practice-001",
+    "section": "math",
+    "skill": "linear-one",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "A crate weighs 7 kg empty and 43 kg with 6 identical tiles. What does one tile weigh in kg?",
+    "passage": "",
+    "options": [
+      "6",
+      "7",
+      "5",
+      "8"
+    ],
+    "correct": 0,
+    "explanation": "Subtract 7 kg from 43 kg and divide the remaining 36 kg by 6.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-002",
+    "section": "math",
+    "skill": "linear-one",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "Adding 12 to half a number gives 31. What is the number?",
+    "passage": "",
+    "options": [
+      "19",
+      "86",
+      "38",
+      "43"
+    ],
+    "correct": 2,
+    "explanation": "Half the number is 31 − 12 = 19. Double it to get 38.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-003",
+    "section": "math",
+    "skill": "linear-one",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "The sum of three consecutive odd integers is 105. Find the smallest.",
+    "passage": "",
+    "options": [
+      "33",
+      "37",
+      "31",
+      "35"
+    ],
+    "correct": 0,
+    "explanation": "Their average is the middle term, 35. Subtract 2 for the first term.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-004",
+    "section": "math",
+    "skill": "linear-one",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "For what x are 5(x − 2) and 2(x + 7) equal?",
+    "passage": "",
+    "options": [
+      "4",
+      "6",
+      "8",
+      "12"
+    ],
+    "correct": 2,
+    "explanation": "Expanding gives 5x − 10 = 2x + 14, hence 3x = 24.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-005",
+    "section": "math",
+    "skill": "linear-one",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "Two equal pieces and a 9 cm offcut come from a 1.5 m strip. How long is each piece in cm?",
+    "passage": "",
+    "options": [
+      "70.5",
+      "66",
+      "75",
+      "79.5"
+    ],
+    "correct": 0,
+    "explanation": "Convert to 150 cm and split the remaining 141 cm equally.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-006",
+    "section": "math",
+    "skill": "linear-one",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "A line segment extends from x = 2k − 7 to x = 5k + 1, in increasing order. If its length is 32, find k.",
+    "passage": "",
+    "options": [
+      "8",
+      "10",
+      "12",
+      "13"
+    ],
+    "correct": 0,
+    "explanation": "Subtract endpoints to obtain 3k + 8 = 32. Divide 24 by 3.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-007",
+    "section": "math",
+    "skill": "linear-one",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "If (t + 1)/4 − (t − 2)/6 = 2, what is t?",
+    "passage": "",
+    "options": [
+      "11",
+      "23",
+      "19",
+      "17"
+    ],
+    "correct": 3,
+    "explanation": "Multiply by 12. Then 3t + 3 − 2t + 4 = 24, so t = 17.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-008",
+    "section": "math",
+    "skill": "linear-one",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "The equation p(2x + 1) = 14x + 5 has no solution. Find p.",
+    "passage": "",
+    "options": [
+      "7",
+      "9",
+      "5",
+      "14"
+    ],
+    "correct": 0,
+    "explanation": "Equal slopes require 2p = 14. At p = 7 the constants differ.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-009",
+    "section": "math",
+    "skill": "linear-two",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "A line passes through (2, 7) and (6, 15). What is its slope?",
+    "passage": "",
+    "options": [
+      "4",
+      "2",
+      "0.5",
+      "8"
+    ],
+    "correct": 1,
+    "explanation": "The rise is 8 and the run is 4, giving a slope of 2.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-010",
+    "section": "math",
+    "skill": "linear-two",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "Where does the line 4x + 5y = 60 cross the x-axis? Give the x-coordinate.",
+    "passage": "",
+    "options": [
+      "20",
+      "12",
+      "15",
+      "60"
+    ],
+    "correct": 2,
+    "explanation": "On the x-axis y is zero, so 4x = 60 and x = 15.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-011",
+    "section": "math",
+    "skill": "linear-two",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "A line parallel to y = 3x + 9 goes through (4, 5). Find its y-intercept.",
+    "passage": "",
+    "options": [
+      "3",
+      "−3",
+      "17",
+      "−7"
+    ],
+    "correct": 3,
+    "explanation": "With slope 3, substitute the point into 5 = 12 + b.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-012",
+    "section": "math",
+    "skill": "linear-two",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "The points (k, 8) and (3, −2) lie on a line of slope −5. What is k?",
+    "passage": "",
+    "options": [
+      "1",
+      "2",
+      "−1",
+      "5"
+    ],
+    "correct": 0,
+    "explanation": "The rise of 10 equals −5 times the run k − 3. Thus k − 3 = −2.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-013",
+    "section": "math",
+    "skill": "linear-two",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "A perpendicular to 2x − 6y = 11 has what slope?",
+    "passage": "",
+    "options": [
+      "1/3",
+      "3",
+      "−1/3",
+      "−3"
+    ],
+    "correct": 3,
+    "explanation": "The given slope is 1/3. Take its negative reciprocal.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-014",
+    "section": "math",
+    "skill": "linear-two",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "If y increases 8 units when x decreases 2 units on a line, how much does y change as x increases 5 units?",
+    "passage": "",
+    "options": [
+      "−10",
+      "10",
+      "20",
+      "−20"
+    ],
+    "correct": 3,
+    "explanation": "The slope is 8/(−2) = −4. Multiply by the new run of 5.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-015",
+    "section": "math",
+    "skill": "linear-two",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "Which value of y makes (−2, y) a solution to y − 7x = 6?",
+    "passage": "",
+    "options": [
+      "8",
+      "−8",
+      "20",
+      "−20"
+    ],
+    "correct": 1,
+    "explanation": "Substitution yields y + 14 = 6, so y = −8.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-016",
+    "section": "math",
+    "skill": "linear-two",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "A straight trail connects (−4, 12) to (8, 3). What is the y-coordinate at x = 0?",
+    "passage": "",
+    "options": [
+      "8",
+      "10",
+      "9",
+      "6"
+    ],
+    "correct": 2,
+    "explanation": "The slope is −9/12. Moving 4 units right lowers y by 3.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-017",
+    "section": "math",
+    "skill": "linear-functions",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "An elevator begins 6 m above ground and rises 2.5 m each second. Find its height in meters after 8 seconds.",
+    "passage": "",
+    "options": [
+      "26",
+      "20",
+      "14",
+      "48"
+    ],
+    "correct": 0,
+    "explanation": "The elevator rises 20 m from an initial height of 6 m.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-018",
+    "section": "math",
+    "skill": "linear-functions",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "The formula f(n) = 72 − 3n models pages left to read. How many pages were left at n = 0?",
+    "passage": "",
+    "options": [
+      "3",
+      "69",
+      "24",
+      "72"
+    ],
+    "correct": 3,
+    "explanation": "At zero the variable term vanishes, leaving 72 pages.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-019",
+    "section": "math",
+    "skill": "linear-functions",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "A linear function satisfies f(1) = 11 and f(5) = 3. Find f(7).",
+    "passage": "",
+    "options": [
+      "1",
+      "−3",
+      "5",
+      "−1"
+    ],
+    "correct": 3,
+    "explanation": "It decreases 2 units per input unit. From 5 to 7 subtract 4.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-020",
+    "section": "math",
+    "skill": "linear-functions",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "A rental costs $44 for 3 hours and $74 for 8 hours. Under a linear model, what is the fixed fee in dollars?",
+    "passage": "",
+    "options": [
+      "30",
+      "18",
+      "26",
+      "6"
+    ],
+    "correct": 2,
+    "explanation": "Five extra hours cost $30. Subtract 3 times $6 from $44.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-021",
+    "section": "math",
+    "skill": "linear-functions",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "If g(x) = mx + 4 and g(g(0)) = 28, what is m?",
+    "passage": "",
+    "options": [
+      "8",
+      "6",
+      "7",
+      "24"
+    ],
+    "correct": 1,
+    "explanation": "Since g(0) = 4, solve 4m + 4 = 28.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-022",
+    "section": "math",
+    "skill": "linear-functions",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "If h(t) = 5 − 2t, which input maps to three times h(1)?",
+    "passage": "",
+    "options": [
+      "−2",
+      "3",
+      "−1",
+      "2"
+    ],
+    "correct": 0,
+    "explanation": "Three times h(1) is 9. Solve 5 − 2t = 9.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-023",
+    "section": "math",
+    "skill": "linear-functions",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "For linear f, f(x + 4) − f(x − 2) = 21. Find the rate of change of f.",
+    "passage": "",
+    "options": [
+      "7",
+      "5.25",
+      "3.5",
+      "10.5"
+    ],
+    "correct": 2,
+    "explanation": "The inputs differ by 6. Divide the constant output difference by 6.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-024",
+    "section": "math",
+    "skill": "linear-functions",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "A line with rule y = 8x − 9 is translated up 11 units. What is its new value at x = −1?",
+    "passage": "",
+    "options": [
+      "−6",
+      "2",
+      "−28",
+      "10"
+    ],
+    "correct": 0,
+    "explanation": "At −1 the original value is −17. Adding 11 gives −6.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-025",
+    "section": "math",
+    "skill": "linear-systems",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "In a pair of numbers, the sum is 18 and the difference is 6. What is the larger number?",
+    "passage": "",
+    "options": [
+      "12",
+      "9",
+      "15",
+      "6"
+    ],
+    "correct": 0,
+    "explanation": "Add the equations to obtain twice the larger number, 24.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-026",
+    "section": "math",
+    "skill": "linear-systems",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "Four pens and one pad cost $9. Two pens and one pad cost $6. What is the price of a pad in dollars?",
+    "passage": "",
+    "options": [
+      "4.5",
+      "3",
+      "1.5",
+      "6"
+    ],
+    "correct": 1,
+    "explanation": "Two pens cost $3 by subtraction. The remaining $3 pays for the pad.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-027",
+    "section": "math",
+    "skill": "linear-systems",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "There are 22 bikes and tricycles with 54 wheels in total. How many are tricycles?",
+    "passage": "",
+    "options": [
+      "18",
+      "16",
+      "10",
+      "12"
+    ],
+    "correct": 2,
+    "explanation": "Twenty-two bikes would have 44 wheels. Each tricycle adds one.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-028",
+    "section": "math",
+    "skill": "linear-systems",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "For which k do 3x + ky = 12 and 9x − 6y = 30 have no common point?",
+    "passage": "",
+    "options": [
+      "3",
+      "−2",
+      "−6",
+      "2"
+    ],
+    "correct": 1,
+    "explanation": "Triple the first equation. Matching the y coefficient gives 3k = −6, but 36 differs from 30.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-029",
+    "section": "math",
+    "skill": "linear-systems",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "If a + 2b = 11 and 3a − 2b = 1, find ab.",
+    "passage": "",
+    "options": [
+      "12",
+      "7",
+      "4",
+      "3"
+    ],
+    "correct": 0,
+    "explanation": "Adding gives 4a = 12. Then a = 3 and b = 4, so ab = 12.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-030",
+    "section": "math",
+    "skill": "linear-systems",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "Two tanks contain 50 and 10 liters. One drains 3 liters per minute and the other fills 5 liters per minute. When are they equal, in minutes?",
+    "passage": "",
+    "options": [
+      "8",
+      "20",
+      "5",
+      "10"
+    ],
+    "correct": 2,
+    "explanation": "The 40-liter gap closes by 8 liters each minute.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-031",
+    "section": "math",
+    "skill": "linear-systems",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "Two numbers x and y satisfy 4x + 3y = 17 and 3x + 4y = 18. Find (x + y)².",
+    "passage": "",
+    "options": [
+      "49",
+      "25",
+      "35",
+      "5"
+    ],
+    "correct": 1,
+    "explanation": "Add to get 7(x + y) = 35. Square the sum of 5.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-032",
+    "section": "math",
+    "skill": "linear-systems",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "The lines y = 2x + p and y = 9 − x meet at a point with y = 5. Find p.",
+    "passage": "",
+    "options": [
+      "3",
+      "1",
+      "−4",
+      "−3"
+    ],
+    "correct": 3,
+    "explanation": "From 5 = 9 − x, x is 4. The other line gives 5 = 8 + p.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-033",
+    "section": "math",
+    "skill": "linear-inequalities",
+    "category": "Algebra",
+    "difficulty": "Easy",
+    "prompt": "A bus holds 48 passengers. With 17 aboard, how many more can board at most?",
+    "passage": "",
+    "options": [
+      "30",
+      "17",
+      "31",
+      "65"
+    ],
+    "correct": 2,
+    "explanation": "Subtract the current load of 17 from capacity 48.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-034",
+    "section": "math",
+    "skill": "linear-inequalities",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "What is the smallest integer satisfying 5 − 3x < −10?",
+    "passage": "",
+    "options": [
+      "−5",
+      "6",
+      "4",
+      "5"
+    ],
+    "correct": 1,
+    "explanation": "Dividing −3x < −15 by a negative reverses the inequality. The first integer above 5 is 6.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-035",
+    "section": "math",
+    "skill": "linear-inequalities",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "A bakery has 42 cups of flour and saves 5 for bread. Each cake takes 4 cups. How many whole cakes can it make at most?",
+    "passage": "",
+    "options": [
+      "8",
+      "11",
+      "9",
+      "10"
+    ],
+    "correct": 2,
+    "explanation": "There are 37 cups available. Nine cakes use 36, but ten need 40.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-036",
+    "section": "math",
+    "skill": "linear-inequalities",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "How many integers satisfy −7 ≤ 2x + 1 < 5?",
+    "passage": "",
+    "options": [
+      "7",
+      "6",
+      "4",
+      "5"
+    ],
+    "correct": 1,
+    "explanation": "Simplify to −4 ≤ x < 2. Count −4 through 1 inclusive.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-037",
+    "section": "math",
+    "skill": "linear-inequalities",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "At $12 per shirt plus $30 setup, how many shirts must be ordered to bring average cost below $14?",
+    "passage": "",
+    "options": [
+      "15",
+      "17",
+      "16",
+      "14"
+    ],
+    "correct": 2,
+    "explanation": "For n positive, 12 + 30/n < 14 implies n > 15. The minimum is 16.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-038",
+    "section": "math",
+    "skill": "linear-inequalities",
+    "category": "Algebra",
+    "difficulty": "Medium",
+    "prompt": "A student needs an average of at least 82 on four tests. The first three total 239. What minimum fourth score is needed?",
+    "passage": "",
+    "options": [
+      "91",
+      "87",
+      "82",
+      "89"
+    ],
+    "correct": 3,
+    "explanation": "Four scores must total at least 328. Subtract 239.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-039",
+    "section": "math",
+    "skill": "linear-inequalities",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "The region y ≥ x + 2 and y ≤ 8 − 2x contains a point with the largest possible x. Find that x.",
+    "passage": "",
+    "options": [
+      "6",
+      "3",
+      "2",
+      "1"
+    ],
+    "correct": 2,
+    "explanation": "For both bounds to hold, x + 2 ≤ 8 − 2x, so x ≤ 2.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-040",
+    "section": "math",
+    "skill": "linear-inequalities",
+    "category": "Algebra",
+    "difficulty": "Hard",
+    "prompt": "How many positive integer values of k give 3k − 1 ≤ 17 and 2k + 5 > 11?",
+    "passage": "",
+    "options": [
+      "6",
+      "4",
+      "2",
+      "3"
+    ],
+    "correct": 3,
+    "explanation": "The conditions yield k ≤ 6 and k > 3, so 4, 5 and 6 work.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-041",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Easy",
+    "prompt": "Find the coefficient of x after combining 4(3x − 1) − 5x.",
+    "passage": "",
+    "options": [
+      "12",
+      "7",
+      "17",
+      "3"
+    ],
+    "correct": 1,
+    "explanation": "Distribute 4, then combine 12x and −5x.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-042",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "The expansion of (2t − 5)² is 4t² + kt + 25. What is k?",
+    "passage": "",
+    "options": [
+      "20",
+      "−20",
+      "10",
+      "−10"
+    ],
+    "correct": 1,
+    "explanation": "Twice the product of 2t and −5 is −20t.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-043",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "For z ≠ 3, simplify (z² − 9)/(z − 3).",
+    "passage": "",
+    "options": [
+      "z+3",
+      "3z",
+      "z²+3",
+      "z−3"
+    ],
+    "correct": 0,
+    "explanation": "Factor the numerator as (z − 3)(z + 3) and cancel.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-044",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "If a + b = 13 and ab = 30, what is a² + b²?",
+    "passage": "",
+    "options": [
+      "139",
+      "229",
+      "169",
+      "109"
+    ],
+    "correct": 3,
+    "explanation": "Subtract 2ab = 60 from (a + b)² = 169.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-045",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "Which power of 2 equals 8⁴ divided by 16? Give the exponent.",
+    "passage": "",
+    "options": [
+      "12",
+      "8",
+      "6",
+      "4"
+    ],
+    "correct": 1,
+    "explanation": "Rewrite as 2¹² divided by 2⁴. Subtract exponents.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-046",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "When (x + 3)(x² − 3x + 9) is simplified, what constant is added to x³?",
+    "passage": "",
+    "options": [
+      "−9",
+      "27",
+      "9",
+      "−27"
+    ],
+    "correct": 1,
+    "explanation": "The x² and x terms cancel and 3 times 9 gives 27.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-047",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "If √72 = k√2, what is k?",
+    "passage": "",
+    "options": [
+      "6",
+      "36",
+      "8",
+      "12"
+    ],
+    "correct": 0,
+    "explanation": "Factor 72 into 36 times 2 and take the square root of 36.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-048",
+    "section": "math",
+    "skill": "equivalent-expressions",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "For positive u, the expression (u³√u)² equals u raised to what exponent?",
+    "passage": "",
+    "options": [
+      "5",
+      "8",
+      "7",
+      "6"
+    ],
+    "correct": 2,
+    "explanation": "The inner exponent is 3 + 1/2. Squaring doubles it to 7.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-049",
+    "section": "math",
+    "skill": "nonlinear-equations",
+    "category": "Advanced Math",
+    "difficulty": "Easy",
+    "prompt": "What is the positive root of x² − 81 = 0?",
+    "passage": "",
+    "options": [
+      "9",
+      "18",
+      "−9",
+      "81"
+    ],
+    "correct": 0,
+    "explanation": "The two roots are 9 and −9. Only 9 is positive.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-050",
+    "section": "math",
+    "skill": "nonlinear-equations",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "Solve (x − 6)(x + 2) = 0 and report the sum of the roots.",
+    "passage": "",
+    "options": [
+      "−12",
+      "4",
+      "−4",
+      "8"
+    ],
+    "correct": 1,
+    "explanation": "The roots are 6 and −2, whose sum is 4.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-051",
+    "section": "math",
+    "skill": "nonlinear-equations",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "If 3 raised to the power 2x − 1 equals 243, find x.",
+    "passage": "",
+    "options": [
+      "4",
+      "3",
+      "2",
+      "5"
+    ],
+    "correct": 1,
+    "explanation": "Write 243 as 3⁵ and solve 2x − 1 = 5.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-052",
+    "section": "math",
+    "skill": "nonlinear-equations",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "For which k does x² + 10x + k = 0 have exactly one real solution?",
+    "passage": "",
+    "options": [
+      "100",
+      "25",
+      "5",
+      "10"
+    ],
+    "correct": 1,
+    "explanation": "Complete the square to get (x + 5)² + k − 25 = 0. The constant must vanish.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-053",
+    "section": "math",
+    "skill": "nonlinear-equations",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "What real x satisfies √(2x + 7) = 5?",
+    "passage": "",
+    "options": [
+      "16",
+      "11",
+      "9",
+      "6"
+    ],
+    "correct": 2,
+    "explanation": "Squaring gives 2x + 7 = 25. The solution 9 checks.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-054",
+    "section": "math",
+    "skill": "nonlinear-equations",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "At the intersections of y = x² and y = 3x + 4, what is the larger y-coordinate?",
+    "passage": "",
+    "options": [
+      "25",
+      "12",
+      "4",
+      "16"
+    ],
+    "correct": 3,
+    "explanation": "Factoring gives (x − 4)(x + 1) = 0. The corresponding y values are 16 and 1.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-055",
+    "section": "math",
+    "skill": "nonlinear-equations",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "What is the product of the solutions to 2x² − 7x − 12 = 0?",
+    "passage": "",
+    "options": [
+      "6",
+      "3.5",
+      "−6",
+      "−12"
+    ],
+    "correct": 2,
+    "explanation": "The product equals constant divided by leading coefficient, −12/2.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-056",
+    "section": "math",
+    "skill": "nonlinear-equations",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "For x ≠ 2, solve 3/(x − 2) = x. Which solution is negative?",
+    "passage": "",
+    "options": [
+      "−1",
+      "−4",
+      "−3",
+      "−2"
+    ],
+    "correct": 0,
+    "explanation": "Multiply through and factor x² − 2x − 3 as (x − 3)(x + 1).",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-057",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Easy",
+    "prompt": "What is the minimum output of y = (x + 8)² + 3 on the real line?",
+    "passage": "",
+    "options": [
+      "11",
+      "8",
+      "3",
+      "−8"
+    ],
+    "correct": 2,
+    "explanation": "The square cannot be negative and equals zero at −8.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-058",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "A culture doubles every 4 hours, starting at 90 cells. How many cells does the model predict after 12 hours?",
+    "passage": "",
+    "options": [
+      "270",
+      "1080",
+      "360",
+      "720"
+    ],
+    "correct": 3,
+    "explanation": "Three doublings multiply 90 by 8.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-059",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "The height h(t) = 20t − 5t² is measured in meters. At what time in seconds does it peak?",
+    "passage": "",
+    "options": [
+      "4",
+      "5",
+      "2",
+      "10"
+    ],
+    "correct": 2,
+    "explanation": "The zeros are 0 and 4. The maximum is halfway between them.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-060",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "Given f(x) = x² − 2x, calculate f(−3) − f(3).",
+    "passage": "",
+    "options": [
+      "−12",
+      "18",
+      "6",
+      "12"
+    ],
+    "correct": 3,
+    "explanation": "The squared terms cancel. The linear terms give 6 − (−6).",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-061",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "A quadratic has zeros 1 and 7 and passes through (0, 14). What is its leading coefficient?",
+    "passage": "",
+    "options": [
+      "7",
+      "14",
+      "2",
+      "1"
+    ],
+    "correct": 2,
+    "explanation": "At zero, a(x − 1)(x − 7) equals 7a. Set this equal to 14.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-062",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "A substance retains 81% of its mass over 2 days at a constant daily percentage loss. What percent is lost each day?",
+    "passage": "",
+    "options": [
+      "19",
+      "10",
+      "9.5",
+      "90"
+    ],
+    "correct": 1,
+    "explanation": "The daily factor is √0.81 = 0.90, a loss of 10%.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-063",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Medium",
+    "prompt": "What is the axis of symmetry of f(x) = (x + 5)(x − 9)?",
+    "passage": "",
+    "options": [
+      "x=2",
+      "x=4",
+      "x=7",
+      "x=−2"
+    ],
+    "correct": 0,
+    "explanation": "The midpoint of the roots −5 and 9 is 2.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-064",
+    "section": "math",
+    "skill": "nonlinear-functions",
+    "category": "Advanced Math",
+    "difficulty": "Hard",
+    "prompt": "The graph of y = 2ˣ moves 3 units left. What is the new y-intercept?",
+    "passage": "",
+    "options": [
+      "8",
+      "3",
+      "1/8",
+      "6"
+    ],
+    "correct": 0,
+    "explanation": "The shifted rule is 2 raised to x + 3. At x = 0 the value is 8.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-065",
+    "section": "math",
+    "skill": "ratios-rates",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "prompt": "A map uses 2 cm for 15 km. A route measures 8 cm. How long is it in kilometers?",
+    "passage": "",
+    "options": [
+      "30",
+      "120",
+      "60",
+      "45"
+    ],
+    "correct": 2,
+    "explanation": "The route is four times the reference length, so it covers 4 × 15 km.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-066",
+    "section": "math",
+    "skill": "ratios-rates",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "prompt": "A recipe mixes red and blue paint in the ratio 3 to 5. How many liters of red paint are in 32 liters of mixture?",
+    "passage": "",
+    "options": [
+      "20",
+      "8",
+      "12",
+      "15"
+    ],
+    "correct": 2,
+    "explanation": "There are eight equal parts of four liters each. Red occupies three.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-067",
+    "section": "math",
+    "skill": "ratios-rates",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A pump moves 0.75 liters per second. How many minutes are needed to move 180 liters?",
+    "passage": "",
+    "options": [
+      "4",
+      "8",
+      "3",
+      "6"
+    ],
+    "correct": 0,
+    "explanation": "Divide 180 by 0.75 to get 240 seconds, then divide by 60.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-068",
+    "section": "math",
+    "skill": "ratios-rates",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A machine cuts 56 sheets in 7 minutes. A second cuts 30 in 5 minutes. Together at those rates, how many sheets can they cut in 12 minutes?",
+    "passage": "",
+    "options": [
+      "86",
+      "192",
+      "144",
+      "168"
+    ],
+    "correct": 3,
+    "explanation": "Their rates add to 8 + 6 = 14 sheets per minute. Multiply by 12.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-069",
+    "section": "math",
+    "skill": "ratios-rates",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "One train travels 120 km at 60 km/h and then 120 km at 40 km/h. What is its average speed for the trip in km/h?",
+    "passage": "",
+    "options": [
+      "45",
+      "50",
+      "48",
+      "52"
+    ],
+    "correct": 2,
+    "explanation": "The trip takes 2 + 3 = 5 hours for 240 km, so divide 240 by 5.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-070",
+    "section": "math",
+    "skill": "ratios-rates",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A 1 kg bag of rice costs $3.60. What is the cost in cents of 250 g at this rate?",
+    "passage": "",
+    "options": [
+      "90",
+      "60",
+      "75",
+      "120"
+    ],
+    "correct": 0,
+    "explanation": "A quarter kilogram costs a quarter of 360 cents.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-071",
+    "section": "math",
+    "skill": "ratios-rates",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "The ratios a:b and b:c are 2:3 and 4:5. What fraction of a + b + c is a, assuming positive values?",
+    "passage": "",
+    "options": [
+      "12/35",
+      "8/35",
+      "8/27",
+      "2/7"
+    ],
+    "correct": 1,
+    "explanation": "Match b at 12. The amounts are proportional to 8, 12 and 15, totaling 35.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-072",
+    "section": "math",
+    "skill": "ratios-rates",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A runner covers 400 m in 80 seconds. At that pace what distance in kilometers is covered in 10 minutes?",
+    "passage": "",
+    "options": [
+      "3",
+      "2",
+      "5",
+      "4"
+    ],
+    "correct": 0,
+    "explanation": "At 5 m/s for 600 seconds, the runner travels 3000 m.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-073",
+    "section": "math",
+    "skill": "percentages",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "prompt": "What is the sale price in dollars of a $64 bag reduced by 25%?",
+    "passage": "",
+    "options": [
+      "80",
+      "48",
+      "16",
+      "39"
+    ],
+    "correct": 1,
+    "explanation": "The buyer pays 75% of $64, which is $48.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-074",
+    "section": "math",
+    "skill": "percentages",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "After an 8% fee, a bill is $162. What was the amount in dollars before the fee?",
+    "passage": "",
+    "options": [
+      "150",
+      "154",
+      "175",
+      "149.04"
+    ],
+    "correct": 0,
+    "explanation": "The total is 1.08 times the original bill. Divide by 1.08.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-075",
+    "section": "math",
+    "skill": "percentages",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "Enrollment rises from 240 to 300. What is the percent increase?",
+    "passage": "",
+    "options": [
+      "80",
+      "60",
+      "25",
+      "20"
+    ],
+    "correct": 2,
+    "explanation": "The gain of 60 is one quarter of the original 240.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-076",
+    "section": "math",
+    "skill": "percentages",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "A price increases by 20% and then falls by 20%. By what percent is the final price below the original?",
+    "passage": "",
+    "options": [
+      "8",
+      "10",
+      "0",
+      "4"
+    ],
+    "correct": 3,
+    "explanation": "The combined multiplier is 1.2 × 0.8 = 0.96, leaving a 4% reduction.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-077",
+    "section": "math",
+    "skill": "percentages",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A solution contains 30 g salt in 200 g total. Adding 50 g water gives what salt percentage by mass?",
+    "passage": "",
+    "options": [
+      "12",
+      "20",
+      "15",
+      "10"
+    ],
+    "correct": 0,
+    "explanation": "The mass of salt stays at 30 g out of a new total of 250 g.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-078",
+    "section": "math",
+    "skill": "percentages",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "A is 60% greater than B, both positive. By what percent is B less than A?",
+    "passage": "",
+    "options": [
+      "40",
+      "62.5",
+      "37.5",
+      "60"
+    ],
+    "correct": 2,
+    "explanation": "Use A as the base. The decrease is 0.6B divided by 1.6B.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-079",
+    "section": "math",
+    "skill": "percentages",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "An investment earns simple interest at 4% annually. If it earns $72 over 3 years, what is the principal in dollars?",
+    "passage": "",
+    "options": [
+      "300",
+      "1800",
+      "900",
+      "600"
+    ],
+    "correct": 3,
+    "explanation": "Three years of simple interest is 12% of principal. Divide $72 by 0.12.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-080",
+    "section": "math",
+    "skill": "percentages",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "In a poll 45% of 200 adults and 60% of 100 teens voted yes. What percent of all respondents voted yes?",
+    "passage": "",
+    "options": [
+      "45",
+      "55",
+      "50",
+      "52.5"
+    ],
+    "correct": 2,
+    "explanation": "Combine 90 adults and 60 teens for 150 yes votes out of 300.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-081",
+    "section": "math",
+    "skill": "one-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "prompt": "What is the median of the values 12, 5, 8, 19, 6?",
+    "passage": "",
+    "options": [
+      "12",
+      "5",
+      "8",
+      "10"
+    ],
+    "correct": 2,
+    "explanation": "Sort into 5, 6, 8, 12, 19 and choose the middle value.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-082",
+    "section": "math",
+    "skill": "one-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A list of 6 measurements has mean 14. Removing one value leaves a mean of 12. Which value was removed?",
+    "passage": "",
+    "options": [
+      "12",
+      "24",
+      "26",
+      "16"
+    ],
+    "correct": 1,
+    "explanation": "The sum drops from 84 to 60, a difference of 24.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-083",
+    "section": "math",
+    "skill": "one-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "The range of a set of temperatures is 18 degrees. If the minimum is −6, what is the maximum?",
+    "passage": "",
+    "options": [
+      "24",
+      "18",
+      "12",
+      "−12"
+    ],
+    "correct": 2,
+    "explanation": "Add the range to the minimum, so −6 + 18 = 12.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-084",
+    "section": "math",
+    "skill": "one-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "A group of 9 scores averages 72. Another group of 6 averages 82. What is the combined mean?",
+    "passage": "",
+    "options": [
+      "75",
+      "78",
+      "76",
+      "77"
+    ],
+    "correct": 2,
+    "explanation": "The total is 648 + 492 = 1140. Divide by 15 scores.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-085",
+    "section": "math",
+    "skill": "one-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "prompt": "A frequency table gives 2 occurrences of 4, 5 of 7 and 3 of 9. Find the mode.",
+    "passage": "",
+    "options": [
+      "5",
+      "4",
+      "9",
+      "7"
+    ],
+    "correct": 3,
+    "explanation": "The greatest frequency is 5, attached to the value 7.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-086",
+    "section": "math",
+    "skill": "one-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "Each observation is increased by 15. A standard deviation of 4 becomes what number?",
+    "passage": "",
+    "options": [
+      "0",
+      "15",
+      "4",
+      "19"
+    ],
+    "correct": 2,
+    "explanation": "The mean shifts equally, so distances from the mean are unchanged.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-087",
+    "section": "math",
+    "skill": "one-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "For the ordered set 1, 4, x, 10, 15, 20 the median is 8. What is x?",
+    "passage": "",
+    "options": [
+      "8",
+      "5",
+      "6",
+      "7"
+    ],
+    "correct": 2,
+    "explanation": "Average the middle pair x and 10 to get 8. Their sum is 16.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-088",
+    "section": "math",
+    "skill": "one-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A data set has first quartile 13 and third quartile 27. What is its interquartile range after all values double?",
+    "passage": "",
+    "options": [
+      "40",
+      "20",
+      "14",
+      "28"
+    ],
+    "correct": 3,
+    "explanation": "The initial interquartile range is 14. Multiplying every value by 2 doubles it.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-089",
+    "section": "math",
+    "skill": "two-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "prompt": "A model predicts cost y = 8 + 1.5x for x kilometers. What is the predicted cost for 10 kilometers?",
+    "passage": "",
+    "options": [
+      "23",
+      "15",
+      "18",
+      "95"
+    ],
+    "correct": 0,
+    "explanation": "Substitute x = 10, yielding 8 + 15.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-090",
+    "section": "math",
+    "skill": "two-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A line of best fit predicts 62 for a point whose actual value is 58. What is the residual, observed minus predicted?",
+    "passage": "",
+    "options": [
+      "4",
+      "2",
+      "−4",
+      "−2"
+    ],
+    "correct": 2,
+    "explanation": "Subtract the fitted value from the observed value, 58 − 62.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-091",
+    "section": "math",
+    "skill": "two-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A fitted line y = 90 − 0.6x estimates battery charge in percent after x minutes. When does the model predict 60% charge?",
+    "passage": "",
+    "options": [
+      "30",
+      "50",
+      "100",
+      "36"
+    ],
+    "correct": 1,
+    "explanation": "Solve 0.6x = 30 by dividing both sides by 0.6.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-092",
+    "section": "math",
+    "skill": "two-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "A model uses seconds t and predicts distance 12 + 3t in meters. If time is instead measured in minutes, what is the new slope?",
+    "passage": "",
+    "options": [
+      "180",
+      "0.05",
+      "192",
+      "3"
+    ],
+    "correct": 0,
+    "explanation": "Each minute contains 60 seconds, so distance increases by 3 × 60 meters per minute.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-093",
+    "section": "math",
+    "skill": "two-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "For data near a decreasing straight line, which correlation is most consistent with a strong negative association?",
+    "passage": "",
+    "options": [
+      "0.94",
+      "−0.12",
+      "0.12",
+      "−0.94"
+    ],
+    "correct": 3,
+    "explanation": "A strong negative linear relationship has correlation close to −1.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-094",
+    "section": "math",
+    "skill": "two-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A regression predicts height in cm as 40 + 2.1w. By how many cm do predictions differ for w = 12 and w = 17?",
+    "passage": "",
+    "options": [
+      "50.5",
+      "10.5",
+      "5",
+      "8.4"
+    ],
+    "correct": 1,
+    "explanation": "The difference in inputs is 5. Multiply by the slope of 2.1.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-095",
+    "section": "math",
+    "skill": "two-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "At x = 5, observed y is 27 and residual is 2. The fitted rule is y = 4x + b. What is b?",
+    "passage": "",
+    "options": [
+      "7",
+      "5",
+      "25",
+      "9"
+    ],
+    "correct": 1,
+    "explanation": "Subtract the residual to get the prediction 25. Then 25 = 20 + b.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-096",
+    "section": "math",
+    "skill": "two-variable-data",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A scatterplot records ages from 12 through 18. Which age requires extrapolation using the fitted line?",
+    "passage": "",
+    "options": [
+      "12",
+      "21",
+      "15",
+      "17"
+    ],
+    "correct": 1,
+    "explanation": "An age of 21 lies beyond the largest observed age of 18.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-097",
+    "section": "math",
+    "skill": "probability",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Easy",
+    "prompt": "A fair spinner has 12 equal sectors, 5 striped. What is the probability of landing on an unstriped sector?",
+    "passage": "",
+    "options": [
+      "7/12",
+      "1/2",
+      "5/12",
+      "5/7"
+    ],
+    "correct": 0,
+    "explanation": "Seven of the twelve equal sectors are unstriped.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-098",
+    "section": "math",
+    "skill": "probability",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A class has 8 students who play both chess and tennis. Of the 20 chess players, what fraction play tennis?",
+    "passage": "",
+    "options": [
+      "2/5",
+      "3/5",
+      "2/7",
+      "1/5"
+    ],
+    "correct": 0,
+    "explanation": "Restrict the denominator to chess players. Simplify 8/20.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-099",
+    "section": "math",
+    "skill": "probability",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "Two fair coins are tossed independently. What is the probability of exactly one head?",
+    "passage": "",
+    "options": [
+      "1/2",
+      "3/4",
+      "1/3",
+      "1/4"
+    ],
+    "correct": 0,
+    "explanation": "HT and TH are two favorable outcomes among four equally likely pairs.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-100",
+    "section": "math",
+    "skill": "probability",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "A box has 4 blue and 6 red balls. Draw two uniformly without replacement. What is the probability both are blue?",
+    "passage": "",
+    "options": [
+      "2/5",
+      "4/25",
+      "1/5",
+      "2/15"
+    ],
+    "correct": 3,
+    "explanation": "Multiply the first probability 4/10 by the next probability 3/9.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-101",
+    "section": "math",
+    "skill": "probability",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "A random integer from 1 through 30 inclusive is drawn uniformly. What is the chance it is divisible by 4?",
+    "passage": "",
+    "options": [
+      "1/3",
+      "7/30",
+      "1/4",
+      "8/30"
+    ],
+    "correct": 1,
+    "explanation": "The multiples 4 through 28 give seven possibilities out of 30.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-102",
+    "section": "math",
+    "skill": "probability",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "In a group of 60, 25 speak French, 30 speak Spanish, and 10 speak both. What fraction speak neither?",
+    "passage": "",
+    "options": [
+      "1/3",
+      "1/6",
+      "1/4",
+      "3/4"
+    ],
+    "correct": 2,
+    "explanation": "The union contains 25 + 30 − 10 = 45. The remaining 15 are a quarter of 60.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-103",
+    "section": "math",
+    "skill": "probability",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Medium",
+    "prompt": "Independent machines each pass inspection with probability 0.8. What is the probability at least one of two passes?",
+    "passage": "",
+    "options": [
+      "0.8",
+      "0.64",
+      "0.04",
+      "0.96"
+    ],
+    "correct": 3,
+    "explanation": "Both fail with probability 0.2 squared. Subtract 0.04 from 1.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-104",
+    "section": "math",
+    "skill": "probability",
+    "category": "Problem Solving & Data Analysis",
+    "difficulty": "Hard",
+    "prompt": "A jar has 9 green beads and only yellow beads otherwise. If a uniform draw has probability 0.36 of green, how many are yellow?",
+    "passage": "",
+    "options": [
+      "16",
+      "36",
+      "9",
+      "25"
+    ],
+    "correct": 0,
+    "explanation": "The total is 9 divided by 0.36, or 25. Subtract the 9 green beads.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-105",
+    "section": "math",
+    "skill": "area-volume",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Easy",
+    "prompt": "A rectangular flag measures 80 cm by 45 cm. What is its area in square centimeters?",
+    "passage": "",
+    "options": [
+      "125",
+      "3600",
+      "1800",
+      "250"
+    ],
+    "correct": 1,
+    "explanation": "Multiply the length by the width, 80 × 45.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-106",
+    "section": "math",
+    "skill": "area-volume",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "A cube has total surface area 216 square inches. What is its edge length in inches?",
+    "passage": "",
+    "options": [
+      "18",
+      "6",
+      "36",
+      "12"
+    ],
+    "correct": 1,
+    "explanation": "Each of six faces has area 36. The side is √36.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-107",
+    "section": "math",
+    "skill": "area-volume",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "A cylindrical tank doubles its radius and halves its height. By what factor does its volume change?",
+    "passage": "",
+    "options": [
+      "8",
+      "1",
+      "2",
+      "4"
+    ],
+    "correct": 2,
+    "explanation": "Volume scales with radius squared times height. Multiply 4 by 1/2.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-108",
+    "section": "math",
+    "skill": "area-volume",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "A triangular plot has area 84 square meters and base 14 m. What is its perpendicular height in meters?",
+    "passage": "",
+    "options": [
+      "24",
+      "6",
+      "7",
+      "12"
+    ],
+    "correct": 3,
+    "explanation": "Double the area and divide by 14 to obtain the altitude.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-109",
+    "section": "math",
+    "skill": "area-volume",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "A trapezoid has parallel bases 9 and 15 and height 7. What is its area?",
+    "passage": "",
+    "options": [
+      "42",
+      "84",
+      "105",
+      "168"
+    ],
+    "correct": 1,
+    "explanation": "The average base is 12. Multiply by the height 7.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-110",
+    "section": "math",
+    "skill": "area-volume",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "Two similar solids have volumes in the ratio 27 to 125. What is the ratio of their surface areas, smaller to larger?",
+    "passage": "",
+    "options": [
+      "9:25",
+      "27:125",
+      "9:125",
+      "3:5"
+    ],
+    "correct": 0,
+    "explanation": "Cube roots give a length ratio of 3 to 5. Squaring gives the area ratio.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-111",
+    "section": "math",
+    "skill": "area-volume",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "A prism with base area 32 cm² holds 0.48 liters. Find its height in centimeters. One liter equals 1000 cm³.",
+    "passage": "",
+    "options": [
+      "24",
+      "15",
+      "16",
+      "12"
+    ],
+    "correct": 1,
+    "explanation": "Divide the volume of 480 cubic centimeters by 32 square centimeters.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-112",
+    "section": "math",
+    "skill": "area-volume",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "An open box is made by cutting squares of side 2 from every corner of a 14 by 10 sheet and folding up the sides. What is its volume?",
+    "passage": "",
+    "options": [
+      "192",
+      "60",
+      "120",
+      "280"
+    ],
+    "correct": 2,
+    "explanation": "The base measures 10 by 6 after the cuts. Multiply its area by height 2.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-113",
+    "section": "math",
+    "skill": "lines-angles-triangles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Easy",
+    "prompt": "A triangle has angles measuring 48° and 71°. What is the third angle in degrees?",
+    "passage": "",
+    "options": [
+      "119",
+      "61",
+      "59",
+      "51"
+    ],
+    "correct": 1,
+    "explanation": "Subtract the sum of 119° from 180°.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-114",
+    "section": "math",
+    "skill": "lines-angles-triangles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "The vertex angle of an isosceles triangle is 34°. How many degrees is each base angle?",
+    "passage": "",
+    "options": [
+      "68",
+      "146",
+      "34",
+      "73"
+    ],
+    "correct": 3,
+    "explanation": "The two equal angles share the remaining 146°.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-115",
+    "section": "math",
+    "skill": "lines-angles-triangles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "An exterior angle of a triangle is 126°. One remote interior angle is 51°. Find the other remote angle in degrees.",
+    "passage": "",
+    "options": [
+      "65",
+      "75",
+      "177",
+      "54"
+    ],
+    "correct": 1,
+    "explanation": "The two remote angles add to the exterior angle. Subtract 51.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-116",
+    "section": "math",
+    "skill": "lines-angles-triangles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "Vertical angles are labeled (5x + 3)° and (3x + 29)°. Find x.",
+    "passage": "",
+    "options": [
+      "26",
+      "13",
+      "16",
+      "68"
+    ],
+    "correct": 1,
+    "explanation": "Vertical angles are equal. Subtract 3x + 3 from both expressions to obtain 2x = 26.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-117",
+    "section": "math",
+    "skill": "lines-angles-triangles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "Two parallel lines are cut by a transversal. Same-side interior angles are (3k + 5)° and (5k − 1)°. Find k.",
+    "passage": "",
+    "options": [
+      "20",
+      "22",
+      "23",
+      "44"
+    ],
+    "correct": 1,
+    "explanation": "The angles sum to 180°, so 8k + 4 = 180.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-118",
+    "section": "math",
+    "skill": "lines-angles-triangles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "A 1.8 m pole casts a shadow 1.2 m long. How high in meters is a tree casting a 9 m shadow under the same sun angle on level ground?",
+    "passage": "",
+    "options": [
+      "13.5",
+      "6",
+      "16.2",
+      "9.6"
+    ],
+    "correct": 0,
+    "explanation": "Similar triangles give a height-to-shadow ratio of 1.5. Multiply by 9.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-119",
+    "section": "math",
+    "skill": "lines-angles-triangles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "A triangle has sides 5, 12 and an integer x. How many values of x are possible?",
+    "passage": "",
+    "options": [
+      "8",
+      "9",
+      "11",
+      "10"
+    ],
+    "correct": 1,
+    "explanation": "The triangle inequality requires 7 < x < 17. Count 8 through 16.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-120",
+    "section": "math",
+    "skill": "lines-angles-triangles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "A triangle has angles in the ratio 2:3:7. What is its largest angle in degrees?",
+    "passage": "",
+    "options": [
+      "105",
+      "90",
+      "100",
+      "120"
+    ],
+    "correct": 0,
+    "explanation": "The twelve parts are each 15°. Seven parts total 105°.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-121",
+    "section": "math",
+    "skill": "right-triangles-trig",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Easy",
+    "prompt": "A ladder reaches a window 12 m high from a base 5 m from the wall. Find the ladder length in meters.",
+    "passage": "",
+    "options": [
+      "7",
+      "17",
+      "25",
+      "13"
+    ],
+    "correct": 3,
+    "explanation": "The perpendicular legs give a hypotenuse of √(144 + 25) = 13.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-122",
+    "section": "math",
+    "skill": "right-triangles-trig",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "The diagonal of a square is 10√2 cm. What is the side in cm?",
+    "passage": "",
+    "options": [
+      "20",
+      "5",
+      "100",
+      "10"
+    ],
+    "correct": 3,
+    "explanation": "A square diagonal equals the side times √2. Divide by √2.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-123",
+    "section": "math",
+    "skill": "right-triangles-trig",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "In a right triangle, sin A = 7/25 for acute A. What is cos A?",
+    "passage": "",
+    "options": [
+      "24/25",
+      "7/25",
+      "7/24",
+      "18/25"
+    ],
+    "correct": 0,
+    "explanation": "The missing leg is √(625 − 49) = 24 on this scale. Divide by 25.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-124",
+    "section": "math",
+    "skill": "right-triangles-trig",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "An inclined walkway gains 3 m over a horizontal run of 8 m. For the angle with the ground, what is the tangent of the complementary angle?",
+    "passage": "",
+    "options": [
+      "3/8",
+      "8/5",
+      "3/5",
+      "8/3"
+    ],
+    "correct": 3,
+    "explanation": "The complementary angle exchanges the opposite and adjacent legs. Divide 8 by 3.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-125",
+    "section": "math",
+    "skill": "right-triangles-trig",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "A 30°–60°–90° triangle has hypotenuse 18. How long is the shorter leg?",
+    "passage": "",
+    "options": [
+      "6",
+      "9",
+      "12",
+      "15"
+    ],
+    "correct": 1,
+    "explanation": "The side opposite 30° is half the hypotenuse.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-126",
+    "section": "math",
+    "skill": "right-triangles-trig",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "If both legs of a right triangle measure 7, what is the square of the hypotenuse?",
+    "passage": "",
+    "options": [
+      "14",
+      "98",
+      "49",
+      "196"
+    ],
+    "correct": 1,
+    "explanation": "By the Pythagorean theorem, add 49 and 49.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-127",
+    "section": "math",
+    "skill": "right-triangles-trig",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "In a right triangle tan B = 5/12 and the hypotenuse is 39. How long is the side opposite acute B?",
+    "passage": "",
+    "options": [
+      "36",
+      "5",
+      "15",
+      "12"
+    ],
+    "correct": 2,
+    "explanation": "The reference triangle has sides 5, 12 and 13. Scale all by 3.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-128",
+    "section": "math",
+    "skill": "right-triangles-trig",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "A point is 17 units from the origin and has x-coordinate −8. What is its positive y-coordinate?",
+    "passage": "",
+    "options": [
+      "15",
+      "25",
+      "12",
+      "9"
+    ],
+    "correct": 0,
+    "explanation": "The squared distance is 64 + y² = 289, so y² = 225.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-129",
+    "section": "math",
+    "skill": "circles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Easy",
+    "prompt": "A circular lid has diameter 18 cm. What is its area divided by π, in square centimeters?",
+    "passage": "",
+    "options": [
+      "18",
+      "81",
+      "324",
+      "9"
+    ],
+    "correct": 1,
+    "explanation": "Its radius is 9 cm. Divide π times 9 squared by π.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-130",
+    "section": "math",
+    "skill": "circles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "Which radius matches the circle (x − 4)² + (y + 7)² = 49?",
+    "passage": "",
+    "options": [
+      "14",
+      "7",
+      "4",
+      "49"
+    ],
+    "correct": 1,
+    "explanation": "The right side is the radius squared, so take √49.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-131",
+    "section": "math",
+    "skill": "circles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "A sector has central angle 72° and radius 10. What is its area in terms of π?",
+    "passage": "",
+    "options": [
+      "20π",
+      "50π",
+      "10π",
+      "40π"
+    ],
+    "correct": 0,
+    "explanation": "The sector is 1/5 of a disk with area 100π.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-132",
+    "section": "math",
+    "skill": "circles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "How many radians are equivalent to 150 degrees?",
+    "passage": "",
+    "options": [
+      "2π/3",
+      "7π/6",
+      "3π/4",
+      "5π/6"
+    ],
+    "correct": 3,
+    "explanation": "Multiply 150 by π/180 and reduce the fraction.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-133",
+    "section": "math",
+    "skill": "circles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "For x² + y² − 6x + 8y = 0, what is the radius of the circle?",
+    "passage": "",
+    "options": [
+      "25",
+      "3",
+      "4",
+      "5"
+    ],
+    "correct": 3,
+    "explanation": "Complete squares to obtain (x − 3)² + (y + 4)² = 25.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-134",
+    "section": "math",
+    "skill": "circles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "A chord is 16 units long and 6 units from the center of a circle. What is its radius?",
+    "passage": "",
+    "options": [
+      "17",
+      "10",
+      "14",
+      "8"
+    ],
+    "correct": 1,
+    "explanation": "The perpendicular bisects the chord. Legs 8 and 6 give hypotenuse 10.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-135",
+    "section": "math",
+    "skill": "circles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Medium",
+    "prompt": "A wheel with circumference 2.5 m rolls without slipping for 75 m. How many complete rotations occur?",
+    "passage": "",
+    "options": [
+      "32",
+      "25",
+      "30",
+      "75"
+    ],
+    "correct": 2,
+    "explanation": "Each turn covers one circumference. Divide 75 by 2.5.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  },
+  {
+    "id": "math-practice-136",
+    "section": "math",
+    "skill": "circles",
+    "category": "Geometry & Trigonometry",
+    "difficulty": "Hard",
+    "prompt": "A tangent from P touches a circle at T. The center is 26 units from P and the radius is 10. Find PT.",
+    "passage": "",
+    "options": [
+      "24",
+      "20",
+      "16",
+      "36"
+    ],
+    "correct": 0,
+    "explanation": "The radius meets the tangent at a right angle. Thus PT² = 676 − 100.",
+    "rights": "original",
+    "source": "sat-studio-beta-math"
+  }
+]

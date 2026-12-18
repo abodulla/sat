@@ -531,3 +531,12 @@
   position:absolute;width:1px;height:1px;clip:rect(0 0 0 0);
   white-space:nowrap;overflow:hidden;
 }
+
+/* These panels retain their dark surfaces inside both workspace themes. */
+.role-layout.role-instructor[data-workspace-theme] .content .class-calendar-agenda-heading > span {
+  color:#c6f1bb;
+}
+.role-layout.role-instructor[data-workspace-theme] .content :is(.class-announcement, .class-calendar-agenda-heading, .class-calendar-form) h4,
+.role-layout.role-instructor[data-workspace-theme] .content .class-calendar-item > strong {
+  color:#f1f7ff;
+}

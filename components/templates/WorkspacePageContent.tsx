@@ -135,10 +135,10 @@ export function WorkspacePageContent({
         />
       )}
       {/* DASHBOARDS */}
-      {accountId&&accountRole==="instructor"&&page==="instructor-lessons"&&<ReviewedDraft key={accountId} accountId={accountId} kind="lesson"/>}
-      {accountId&&accountRole==="admin"&&page==="admin-analytics"&&<ReviewedDraft key={accountId} accountId={accountId} kind="quality"/>}
+      {accountId&&accountRole==="instructor"&&page==="instructor-lessons"&&<ReviewedDraft key={"teaching-drafts:"+accountId} accountId={accountId} kind="lesson"/>}
+      {accountId&&accountRole==="admin"&&page==="admin-analytics"&&<ReviewedDraft key={"quality-drafts:"+accountId} accountId={accountId} kind="quality"/>}
       {page === "help" && <HelpCenter role={accountRole} onNavigate={navigate} />}
-      {accountId && (page==="help" || (accountRole==="admin" && page==="admin-security")) && <CaseDesk key={accountId} accountId={accountId} admin={accountRole==="admin"}/>}
+      {accountId && (page==="help" || (accountRole==="admin" && page==="admin-security")) && <CaseDesk key={"cases:"+accountId} accountId={accountId} admin={accountRole==="admin"}/>}
       {page === "dashboard" && accountRole !== "parent" &&
         (accountRole === "admin" ? (
           <AdminDashboard navigate={navigate} />
@@ -374,7 +374,7 @@ export function WorkspacePageContent({
         />
       )}
       {accountId && ((accountRole==="student" && !data.activeExam && (page==="settings" || page==="student-messages")) || (accountRole==="admin" && page==="admin-security")) &&
-        <StudentChat key={accountId} accountId={accountId} admin={accountRole==="admin"}/>}
+        <StudentChat key={"community:"+accountId} accountId={accountId} admin={accountRole==="admin"}/>}
       {page === "settings" && <SettingsView {...viewProps} appearanceSettings={appearanceSettings} />}
       {page === "calendar" && (
         <CalendarPanel

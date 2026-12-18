@@ -202,7 +202,7 @@
 .gradebook-metrics strong{font-size:21px;font-weight:850;color:#d8fbbb}
 .gradebook-metrics span{font-size:10px;color:#acbfd5;line-height:1.4}
 .gradebook-table-wrap{max-width:100%;overflow-x:auto;border-radius:12px;border:1px solid #3a4a60}
-.gradebook-table{width:100%;border-collapse:collapse;min-width:840px;text-align:left;font-size:12px}
+.gradebook-table{background:#121e30;width:100%;border-collapse:collapse;min-width:840px;text-align:left;font-size:12px}
 .gradebook-table caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .gradebook-table thead{background:#25364d}
 .gradebook-table th{padding:14px 12px;color:#dfecfa;font-size:11px;font-weight:800;white-space:nowrap;letter-spacing:.2px}
@@ -240,7 +240,7 @@
 .class-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .class-calendar-day-name{text-align:center;font-size:10px;font-weight:800;color:#b2c4d9;padding:8px 1px}
 .class-calendar-day{position:relative;display:grid;place-items:center;align-content:center;gap:4px;aspect-ratio:1;border-radius:10px;border:1px solid transparent;background:transparent;color:#dbe6f5;font-size:12px;font-weight:650;padding:1px;min-width:0}
-.class-calendar-day.outside{opacity:.35}
+.class-calendar-day.outside{color:#b0c1d4;font-weight:400}
 .class-calendar-day:hover{background:#2f445e}
 .class-calendar-day.today{border-color:#759e82}
 .class-calendar-day.selected{background:#45624c;border-color:#b3eda5;color:#f7fff4}

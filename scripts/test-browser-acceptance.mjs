@@ -672,6 +672,8 @@ export async function runSatBrowserAcceptance({
     await student.getByRole("region",{name:"Classroom submission progress"}).waitFor();
     const studentRoomHeader=student.locator("[data-student-classroom-header]");
     await studentRoomHeader.waitFor();
+    assert.equal(await student.getByRole("heading",{name:"Instructor messages",exact:true}).count(),0,
+      "The message inbox must unmount before opening a classroom.");
     assert.equal(await student.locator(".student-room-masthead").count(),0,"Student classroom detail must not inherit the fixed navy masthead.");
     assert.equal(await studentRoomHeader.evaluate(node=>getComputedStyle(node).backgroundImage),"none");
     assert.equal(await studentRoomHeader.evaluate(node=>getComputedStyle(node).backgroundColor),

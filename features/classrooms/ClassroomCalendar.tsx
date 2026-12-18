@@ -187,7 +187,7 @@ export function ClassroomCalendar({room,onRefresh,onToast}:Props) {
               const count=byDay.get(cell.key)?.length??0;
               return <button type="button" key={cell.key}
                 className={`class-calendar-day ${cell.inMonth?"":"outside"} ${selected===cell.key?"selected":""} ${today===cell.key?"today":""}`}
-                aria-label={`${cell.key}, ${count} scheduled ${count===1?"item":"items"}`}
+                aria-label={`${new Date(cell.key+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}, ${count} scheduled ${count===1?"item":"items"}`}
                 aria-pressed={selected===cell.key}
                 onClick={()=>{setSelected(cell.key);
                   if(!cell.inMonth){const d=new Date(cell.key+"T12:00:00");setMonth(new Date(d.getFullYear(),d.getMonth(),1));}

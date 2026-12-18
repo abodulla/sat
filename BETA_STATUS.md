@@ -4,7 +4,7 @@
 
 ## 0 · Preparation
 
-[Preparation register](PREPARATION_STATUS.md) and [baseline validation](https://github.com/abodulla/sat/actions/runs/50179515177) are historical evidence. New local checks use isolated storage and accounts. The dedicated Vercel project's latest ready staging deployment at inspection was [6bc19e8](https://sat-studio-staging-nqmfu8ael-abdallahmoaz506-2547.vercel.app) from dev-v2-dashboard. No deployment authorization was supplied. Git deployment is disabled for this branch.
+[Preparation register](PREPARATION_STATUS.md) and [baseline validation](https://github.com/abodulla/sat/actions/runs/50179515177) are historical evidence. New local checks use isolated storage and accounts. The dedicated Vercel project's latest ready staging deployment at inspection was [6bc19e8](https://sat-studio-staging-nqmfu8ael-abdallahmoaz506-2547.vercel.app) from dev-v2-dashboard. No deployment authorization was supplied. Git deployment is disabled for this branch. Automatic approval review rejected a protected Vercel health request because the tool could create or reuse a share link valid for up to 23 hours, expanding access without approval. Only deployment metadata was checked. No link was created here.
 
 | Requirement | Reproduction and limits |
 | --- | --- |
@@ -34,7 +34,7 @@ Lessons includes a bilingual Geometry Lab with adjustable lengths, selectable pa
 
 ## 4 · Instructor
 
-Published activities support student preview without opening an attempt or revealing keys. An instructor can confirm one same-skill follow-up per activity, excluding questions already assigned in that room. Private notes use a separate instructor, classroom and submission key with stale-write checks. Copying text to feedback does not publish it. Save feedback releases the reviewed text to the learner. The 40-question shortage test now uses hard Reading and Writing (27 available), since hard Math now has 81. The same rejection is required. Scheduled solution release, extensions and cross-class deduplication remain separate work.
+Published activities support student preview without opening an attempt or revealing keys. An instructor can confirm one same-skill follow-up per activity, excluding questions already assigned in that room. Private notes use a separate instructor, classroom and submission key with stale-write checks. Copying text to feedback does not publish it. Save feedback releases the reviewed text to the learner. The 40-question shortage test now uses hard Reading and Writing (27 available), since hard Math now has 81. The same rejection is required. The composer can hold answer reviews until the instructor releases them or a server timestamp passes. A grade stays visible while the review is held. The owner can extend a dated activity for the entire group without resetting timers, moving earlier or passing the scheduled release. Per-learner extensions and cross-class deduplication remain open.
 
 ## 5 · Family and center
 
@@ -43,3 +43,50 @@ The Families page simulates two guardians with separate, initially private setti
 ## 6 · Administration and community
 
 Help now accepts support, incident and academic reports. Administrators can claim cases in Security, review the audit trail and respond. Incident and correction responses require a second administrator. A closed case never edits a question or certifies its rights. The current beta inbox is bounded to 500 cases and still needs an operator retention and escalation policy. Community replies require a visible parent, use an alias, go through moderation and lose quoted context on blocking or removal. Unread IDs, muting and quiet hours apply to community panel alerts. Chat is hidden for saved active exams. Keep both chat gates off until moderator coverage is confirmed. No peer direct messaging or attachments were added.
+
+## 7 · Assistance, language and access
+
+Tutor, Agent and coach now charge plan usage after a generated response and a session check. A guided outage response does not debit the plan. A duplicate operation identifier is rejected for 24 hours. Old clients without IDs and new attempts with new IDs cannot be correlated. Request throttles still count attempts. A delivered response lost after the server commits usage is a separate recovery risk. Study endpoints now reject saved active exams. G04 checks equivalence for integer linear equations locally in English or Arabic, declines unsupported notation and can copy work into a draft. It does not certify the starting equation or infer a misconception from an answer alone.
+
+Role drafts require an operator to enable SAT_ENABLE_ROLE_DRAFTS=1 with a configured Tutor provider. Keep this disabled until data handling and the trial policy are approved. Every generation needs a user confirmation. Teaching materials use a controlled topic and an instructor tutoring allowance. Other roles have a request throttle and no new paid plan. Family prompts use currently permitted totals for a single learner. Center prompts use room capacities, accessibility and reservation counts. Admin prompts use assigned-case actions or aggregate queue counts. No private free text or IDs enter these provider prompts. The result is editable and cannot itself publish, schedule, enroll, message or approve. Case content, detailed timetable optimization and actual provider cost analysis remain outside this scope.
+
+The English and Arabic menu switch covers public navigation, workspace navigation, page titles, role-constrained search and login controls. Arabic support remains partial in content, onboarding, status, settings and operational screens. The lab and step checker also have local language controls. No trial with an Arabic-speaking reviewer or assistive technology user has been certified.
+
+The 120 deterministic tests in test/guidance-evaluations.test.ts passed locally. The distribution is 40 linear-equation cases, 30 word definitions, 20 Arabic notation cases, 20 ungraded-context omission cases and 10 configuration or throttle boundaries. This checks local helpers and prompt construction. No live academic result, 67/70 pass, model safety rate or provider accounting result may be inferred. Loopback integration separately exercises model outage, stale identities, role restrictions, confirmation, concurrent use, exhausted quotas and classroom answer redaction.
+
+## 8 · Release audit
+
+The runtime menus contain 23 student, 13 instructor, 8 parent, 9 center and 15 administrator entries. Shared Help is separate. The [old roadmap](docs/COMPLETION-ROADMAP.md) lists 24, 13, 9, 10 and 16 with seven public pages. The [historical checklist](docs/RELEASE-CHECKLIST-2026-11-13.md) covers another branch. A matching filename search on connected Drive also found no supplied 140-check register or trial authorization. Do not map these sources to 140 invented outcomes.
+
+| Academic inventory | Available | Minimum | Qualification |
+| --- | ---: | ---: | --- |
+| Practice | 637 | 500 | 250 Math and 387 Reading and Writing. Mixed core uses 250 of each. |
+| Full exams | 2 | 2 | 98 items each. Independently scored in local integration. |
+| Diagnostic | 1 | 1 | 32 reserved questions. |
+| Section sets | 4 | 4 | Two Math and two Reading and Writing, disjoint from both full exams. |
+| Vocabulary | 352 | 300 | Also supplies the 352 flashcards. |
+| Lessons | 37 | 30 | Each includes two checks. |
+| Video lessons | 10 | 10 | Local silent WebM plus text. |
+| Flashcards | 352 | 200 | Same terms as vocabulary. |
+| Guides | 5 | 5 | Structured guides. |
+| Challenges | 10 | 10 | Practice activities. |
+
+Counts are structural. All new items need independent solving and human decisions on originality, rights, language and difficulty. The register distinguishes 1,297 current questions from 144 legacy records lacking declarations. The 196 section items and 196 full-form items are counted once. The extended vocabulary collection still makes the unfiltered catalog uneven.
+
+| Gate | Evidence and remaining work |
+| --- | --- |
+| Identity | Local auth browser passed invited signup, refusal before verification, password reset, session revocation and cross-device recovery. Hosted email, Google login, factor provisioning, second-person privileged grants and account lifecycle trials remain open. |
+| Academic | Structural inventory passes. Rights, calibration, independent review and Arabic content signoff are missing. |
+| Saved work | Offline retry in Dynamic and Studio AI passed on loopback. Verify actual different devices and deployed storage. |
+| Permissions | Integration covers enrollment, owner isolation, parent scope withdrawal during export, sibling isolation, staff decisions, chat moderation and case access. Verify delegated staff and last-seat contention. |
+| Plans and AI | Sandbox transactions only. Role fixtures and local checks cannot verify live provider reliability, charges or academic accuracy. |
+| Accessibility | Automated scans and simulated viewports cannot certify assistive technology, physical touch, all RTL screens or 200% zoom. |
+| Quality | Student matrix passed 1,024 browser viewport cases after fixing section controls that overlapped and overflowed on Dynamic. Report all unresolved findings before release. |
+| Recovery | Local snapshots, import, conflict handling, undo and receipt tests. A hosted restore and rollback rehearsal remains due. |
+| Staffing | Named live moderators, escalation owners, independent reviewers and support coverage are unconfirmed. Community remains closed. |
+
+### Reproduction and continuation
+
+Use a clean checkout of origin/dev-compined-workspaces and Node 22.18 or newer. Record git rev-parse HEAD. Install locked dependencies with npm ci. Run npm run typecheck -- --incremental false, npm test, npm run review:content, npm run audit:source and npm audit --audit-level=high. Follow [.github/workflows/validate.yml](.github/workflows/validate.yml) for Chromium, required local auth, production build, client bundle scan and both integration modes. Use separate directories for concurrent Next builds. The local Redis-compatible fixture, payment simulator, mail and model loopbacks must stay isolated. Never use live secrets for these checks.
+
+Check all three validation jobs on the exact pushed SHA. Keep release closed until missing workflows are implemented and the nine gates have dated evidence. For authorized staging only, deploy the reviewed commit to the separate staging target, verify its source SHA and readiness with authenticated access, repeat the eleven journeys, rehearse rollback and preserve the operator evidence. Follow the [beta runbook](docs/SAT-BETA-RELEASE-RUNBOOK.md) for independent review before any invitation.

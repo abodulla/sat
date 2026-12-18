@@ -33,7 +33,7 @@ export function MenuLanguage() {
       type="button"
       className="menu-language"
       lang={ar ? "en" : "ar"}
-      aria-label={ar ? "English menus" : "القوائم بالعربية"}
+      aria-label={ar ? "EN — English menus" : "عربي — لغة القوائم"}
       onClick={() => {
         fallback = !ar;
         try {

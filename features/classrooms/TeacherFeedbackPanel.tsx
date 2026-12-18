@@ -1,4 +1,5 @@
 "use client";
+import { InstructorTools } from "./InstructorTools";
 import { useEffect, useState } from "react";
 import type { RoomDetail } from "./types";
 import { request, ApiError } from "@/lib/client/api";
@@ -118,6 +119,10 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
     {room.submissions.map(s=><div key={s.id} id={"classroom-feedback-"+s.id} className="academy-question">
       <div className="academy-row"><strong>{s.studentName}</strong><span>{s.correct}/{s.total} correct</span></div>
       <small className="muted">{room.assignments.find(a=>a.id===s.assignmentId)?.title ?? "Classroom activity"}</small>
+      <InstructorTools key={room.id+s.id} roomId={room.id} submissionId={s.id} refresh={onRefresh} copy={text=>{
+        if(saving || (editing&&draft.trim()&&!window.confirm("Replace the feedback draft with this private note for review?")))return;
+        beginEdit(s);setDraft(text);
+      }}/>
       {s.teacherFeedback && <p>Saved feedback: {s.teacherFeedback}</p>}
       {editing===s.id ? <form onSubmit={e=>{e.preventDefault();void submit()}}>
         {conflict&&<div className="notice" role="alert">
@@ -132,6 +137,7 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
           <textarea required minLength={3} maxLength={1000} value={draft} rows={3}
             disabled={saving||needsRefresh} onChange={e=>setDraft(e.target.value)}/>
         </label>
+        <p>Save feedback releases this text to the learner immediately. Check that it contains no private notes.</p>
         <div className="academy-row" style={{marginTop:8}}>
           <button className="btn primary small" type="submit"
             disabled={saving || conflict || needsRefresh || draft.trim().length<3}>{saving?"Saving…":"Save feedback"}</button>

@@ -48,6 +48,7 @@ export interface ClassQuestion {
   explanation: string;
 }
 export interface ClassAssignment {
+  followUpOf?: string;
   id: string;
   title: string;
   description: string;

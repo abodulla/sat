@@ -2376,8 +2376,8 @@ try {
   await request(`/api/classrooms/${room.id}/assignments`, {
     method:"POST",user:"teacher",status:400,
     body:{
-      title:"Insufficient Math hard questions",description:"Invalid quiz",
-      kind:"quiz",section:"math",difficulty:"hard",count:40,
+      title:"Insufficient hard Reading and Writing questions",description:"Invalid quiz",
+      kind:"quiz",section:"rw",difficulty:"hard",count:40,
       durationMinutes:25,materialsDeclaration:"original",
       customQuestions:[],
     },
@@ -2722,6 +2722,20 @@ try {
     body:{submissionId:submission.submission.id,feedback:"Invalid version",
       expectedFeedbackRevision:"invalid"},
   });
+  const toolsUrl="/api/classrooms/"+room.id+"/instructor";
+  const privateRequest=(user,body,status=200)=>request(toolsUrl,{method:"POST",user,body,status});
+  const noteInput={action:"save-note",submissionId:submission.submission.id,text:"Private planning only",revision:null};
+  await privateRequest("student",noteInput,403);
+  await privateRequest("teacher2",noteInput,403);
+  const noteSave=await privateRequest("teacher",noteInput);
+  assert.ok(noteSave.note.revision);
+  await privateRequest("teacher",noteInput,409);
+  assert.equal((await privateRequest("teacher",{action:"read-note",submissionId:noteInput.submissionId})).note.text,noteInput.text);
+  assert.ok(!JSON.stringify(await request("/api/classrooms/"+room.id,{user:"student"})).includes(noteInput.text));
+  const previewInput={action:"preview",assignmentId:submission.submission.assignmentId};
+  await privateRequest("student",previewInput,403);
+  const preview=await privateRequest("teacher",previewInput);
+  assert.ok(preview.questions.length>0&&preview.questions.every(q=>!("correct" in q)&&!("explanation" in q)));
   const firstFeedback=await request(`/api/classrooms/${room.id}/feedback`, {
     method: "POST",user:"teacher",
     body:{submissionId:submission.submission.id,feedback:"Review the algebra rule.",
@@ -3728,6 +3742,12 @@ try {
     .room.submissions.filter(item=>item.assignmentId===timedId).length,1,
     "Teacher sees only one committed grade after retries.");
 
+  const followUp={action:"follow-up",assignmentId:assignment.id};
+  const [followA,followB]=await Promise.all([privateRequest("teacher",followUp),privateRequest("teacher",followUp)]);
+  assert.equal(followA.id,followB.id);
+  const secondPreview=await privateRequest("teacher",{...previewInput,assignmentId:followA.id});
+  assert.ok(secondPreview.questions.length && secondPreview.questions.every(q=>!preview.questions.some(old=>old.id===q.id)));
+  console.log("PASS: teacher-only previews, private notes, competing follow-ups and student redaction.");
   // Exercise both fixed forms and each complete two-module section. Use a
   // separate learner so these ten attempts never affect other history checks.
   await registerAccount("form-reader",{name:"Form Reader",role:"student",email:"form-reader@example.test",password:"isolated-form-reader"});

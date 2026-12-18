@@ -1,4 +1,5 @@
 "use client";
+import { InstructorTools } from "./InstructorTools";
 
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -270,6 +271,7 @@ export function ClassroomDetail(props: Props) {
                   <h4>{item.title}</h4>
                   {item.description && <p>{item.description}</p>}
                   {item.dueAt && <small>Due {fmtDate(item.dueAt)}</small>}
+                  <InstructorTools roomId={room.id} assignmentId={item.id} refresh={refreshRoom}/>
                 </article>
               ))}
             </div>

@@ -102,6 +102,7 @@ export function parentProgressSummary(data: {
   target: number;
   tests: readonly { date: string; rw: number; math: number }[];
   practices: readonly {
+    date?: string;
     correct: number;
     total: number;
     seconds: number;
@@ -114,7 +115,24 @@ export function parentProgressSummary(data: {
     correct: number;
     total: number;
   }[];
-}) {
+}, now = Date.now()) {
+  // Practice dates are saved as day keys. Report today's UTC day and the
+  // preceding six days. Keep scores and individual timestamps out of activity.
+  const through = new Date(now).toISOString().slice(0, 10);
+  const from = new Date(now - 6 * 86400000).toISOString().slice(0, 10);
+  const recentPractice = data.practices.filter(session => {
+    if (!session.date) return false;
+    const timestamp = Date.parse(session.date);
+    if (!Number.isFinite(timestamp) || timestamp > now) return false;
+    const day = new Date(timestamp).toISOString().slice(0, 10);
+    return day >= from && day <= through;
+  });
+  const practiceWeek = {
+    from, through,
+    sessions: recentPractice.length,
+    questions: recentPractice.reduce((count, session) => count + session.total, 0),
+    minutes: Math.round(recentPractice.reduce((time, session) => time + session.seconds, 0) / 60),
+  };
   const scored = data.tests
     .filter((t) => Number.isFinite(t.rw) && Number.isFinite(t.math))
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -186,6 +204,7 @@ export function parentProgressSummary(data: {
           accuracy: Math.round((exams[0].correct / exams[0].total) * 100),
         }
       : null,
+    practiceWeek,
     practiceSessions: data.practices.length,
     questionsAttempted: attempted,
     practiceAccuracy: attempted
@@ -203,9 +222,15 @@ export function parentProgressSummary(data: {
       : null,
     tasksOpen: data.tasks.filter((t) => !t.done).length,
     tasksCompleted: data.tasks.filter((t) => t.done).length,
+    // Long-term plans must not displace today's open items or this week's reminders.
     calendar: [...calendar.values()]
-      .sort((a, b) => a.day.localeCompare(b.day))
-      .slice(-60),
+      .sort((a, b) => {
+        const upcomingA = a.day >= through, upcomingB = b.day >= through;
+        if (upcomingA !== upcomingB) return upcomingA ? -1 : 1;
+        return upcomingA ? a.day.localeCompare(b.day) : b.day.localeCompare(a.day);
+      })
+      .slice(0, 60)
+      .sort((a, b) => a.day.localeCompare(b.day)),
   };
 }
 
@@ -231,10 +256,10 @@ export function validPermissions(value: unknown): value is GuardianPermissions {
 export function sharedProgress(summary: ReturnType<typeof parentProgressSummary>, allowed: GuardianPermissions) {
   const {target,latestScore,recordedTests,examAccuracy,latestExam,practiceAccuracy,weakestTopic,
     completedExams,examQuestionsAttempted,practiceSessions,questionsAttempted,minutesPracticed,
-    tasksOpen,tasksCompleted,calendar} = summary;
+    tasksOpen,tasksCompleted,calendar,practiceWeek} = summary;
   return {
     ...(allowed.scores ? {target,latestScore,recordedTests,examAccuracy,latestExam,practiceAccuracy,weakestTopic} : {}),
-    ...(allowed.activity ? {completedExams,examQuestionsAttempted,practiceSessions,questionsAttempted,minutesPracticed,tasksOpen,tasksCompleted} : {}),
+    ...(allowed.activity ? {practiceWeek,completedExams,examQuestionsAttempted,practiceSessions,questionsAttempted,minutesPracticed,tasksOpen,tasksCompleted} : {}),
     ...(allowed.calendar ? {calendar} : {}),
   };
 }

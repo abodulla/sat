@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   canActOnConsent,canApproveConsent,canRequestConsent,
-  nextConsentStatus,parentProgressSummary,
+  nextConsentStatus,parentProgressSummary,sharedProgress,
 } from "../lib/domain/consent-links.ts";
 
 test("only student can approve parent and instructor can approve center",()=>{
@@ -39,4 +39,27 @@ test("parent progress exposes aggregate counts and calendar only, no answer text
   assert.deepEqual(summary.calendar,[{day:"2026-11-23",scheduled:2,completed:1}]);
   assert.equal(Object.hasOwn(summary,"bookmarks"),false);
   assert.equal(Object.hasOwn(summary,"review"),false);
+});
+
+test("seven-day family activity omits scores, private dates, missing data and future sessions",()=>{
+  const session={total:5,correct:2,seconds:90,categoryStats:{}};
+  const summary=parentProgressSummary({target:1410,tests:[],tasks:[],
+    practices:["2026-10-31","2026-11-01","2026-11-07T03:00:00Z","2026-11-08",undefined,"unknown"]
+      .map(date=>({...session,date}))},Date.parse("2026-11-07T10:00:00Z"));
+  const permissions={activity:true,calendar:false,scores:false,attendance:false,assignments:false};
+  const view=sharedProgress(summary,permissions);
+  assert.deepEqual(view.practiceWeek,{from:"2026-11-01",through:"2026-11-07",sessions:2,questions:10,minutes:3});
+  assert.ok(!("practiceAccuracy" in view));
+  assert.ok(!("practiceWeek" in sharedProgress(summary,{...permissions,activity:false,scores:true})));
+});
+
+test("a long study plan cannot hide upcoming family reminders behind distant dates",()=>{
+  const now=Date.parse("2027-01-01T12:00:00Z");
+  const tasks=Array.from({length:100},(_,index)=>({
+    done:false,scheduledFor:new Date(now+(index-15)*86400000).toISOString().slice(0,10),
+  }));
+  const summary=parentProgressSummary({target:1400,tests:[],practices:[],tasks},now);
+  assert.equal(summary.calendar.length,60);
+  assert.equal(summary.calendar[0].day,"2027-01-01");
+  assert.equal(summary.calendar[6].day,"2027-01-07");
 });

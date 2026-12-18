@@ -1977,6 +1977,7 @@ try {
     const item=await parentView();
     assert.equal(item.assignments!==undefined,scope==="assignments");
     assert.equal(item.attendance!==undefined,scope==="attendance");
+    assert.equal(item.progress.practiceWeek!==undefined,scope==="activity");
     for (const key of ["target","practiceSessions","calendar"]) assert.equal(key in item.progress,key===field);
     await toggleShare(scope,false);
     assert.deepEqual((await parentView()).progress,{});

@@ -1,5 +1,6 @@
 "use client";
 
+import { FamilyReminders } from "./FamilyReminders";
 import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -214,6 +215,17 @@ export function ParentWorkspace({
             </section>}
             {child && !scores && !activity && (screen === "overview" || screen === "progress") && <p>Scores and activity are private.</p>}
             {child && !progress?.calendar && screen === "calendar" && <p>Calendar sharing is off.</p>}
+            {progress?.practiceWeek && (screen === "overview" || screen === "progress") && (
+              <section className="card family-insight" aria-label="Weekly practice summary">
+                <h3>Weekly practice for {child?.name || "your learner"}</h3>
+                <p><time dateTime={progress.practiceWeek.from}>{progress.practiceWeek.from}</time> to <time dateTime={progress.practiceWeek.through}>{progress.practiceWeek.through}</time> (UTC)</p>
+                {progress.practiceWeek.sessions ? (
+                  <p>
+                    {progress.practiceWeek.sessions} {progress.practiceWeek.sessions === 1 ? "session" : "sessions"} · {progress.practiceWeek.questions} {progress.practiceWeek.questions === 1 ? "question" : "questions"} attempted · {progress.practiceWeek.minutes} min
+                  </p>
+                ) : <p>No practice sessions recorded in the last seven days.</p>}
+              </section>
+            )}
             {progress && screen === "overview" && (
               <>
                 <div className="role-operation-section-head">
@@ -426,6 +438,7 @@ export function ParentWorkspace({
         )}
       {screen === "notifications" && !loading && !loadFailed && (
         <>
+          {connected.map(learner => <FamilyReminders key={learner.id} learner={learner} />)}
           <section className="card family-insight">
             <h3>
               <ShieldCheck size={19} /> Family privacy & connection notices

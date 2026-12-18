@@ -1117,6 +1117,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         const selector = main.getByLabel("Choose a connected learner");
         await openFromSearch("Overview");
         await selector.selectOption(ids[1]);
+        await main.getByRole("region",{name:"Weekly practice summary"}).getByText("Weekly practice for Second learner",{exact:true}).waitFor();
         await main.getByRole("button", { name: "Progress overview" }).click();
         await main.getByText("1400", { exact: true }).waitFor();
         assert.equal(await selector.inputValue(), ids[1]);

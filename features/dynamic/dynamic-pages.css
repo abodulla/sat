@@ -841,7 +841,7 @@
       background: transparent;
       box-shadow: none;
     }
-    & .lesson-library__subject[aria-pressed="true"] {
+    & .lesson-library__subject[data-selected="true"] {
       border-bottom-color: var(--dynamic-accent);
       background: var(--dynamic-surface);
     }

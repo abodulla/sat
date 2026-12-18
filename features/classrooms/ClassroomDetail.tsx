@@ -152,7 +152,7 @@ export function ClassroomDetail(props: Props) {
           <div className="room-totals">
             <span>
               <Users size={15} />
-              {room.members.length} students
+              {room.members.length} students{room.capacity?" · "+room.capacity+" seats":""}
             </span>
             <span>
               <ClipboardList size={15} />

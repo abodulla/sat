@@ -67,6 +67,7 @@ function managementRevision(room: Classroom) {
         name: room.name,
         description: room.description,
         management: room.centerManagement,
+        capacity:room.capacity??200,
         members: room.members,
         pending: room.pendingMembers ?? [],
         events: room.events ?? [],
@@ -407,7 +408,7 @@ export async function mutateManagedClassroom(
     );
   if (!/^[a-f0-9]{64}$/.test(input.expectedRevision))
     throw new ApplicationError("Invalid classroom revision.", 400);
-  if (!["enrollment", "event", "attendance"].includes(String(input.action)))
+  if (!["enrollment", "event", "attendance","capacity"].includes(String(input.action)))
     throw new ApplicationError("Unsupported classroom management action.", 400);
   const now = new Date().toISOString();
   const eventAction = input.eventAction;
@@ -445,7 +446,12 @@ export async function mutateManagedClassroom(
         "Classroom records changed. Refresh before saving to preserve the latest work.",
         409,
       );
-    if (input.action === "enrollment") {
+    if(input.action==="capacity"){
+      const capacity=input.capacity;
+      if(typeof capacity!=="number"||!Number.isInteger(capacity)||capacity<1||capacity>200||capacity<room.members.length)
+        throw new ApplicationError("Choose 1–200 seats without displacing enrolled learners.",400);
+      room.capacity=capacity;
+    } else if (input.action === "enrollment") {
       if (
         !validId(input.studentId) ||
         (input.decision !== "approve" && input.decision !== "reject")
@@ -462,8 +468,8 @@ export async function mutateManagedClassroom(
           409,
         );
       if (input.decision === "approve") {
-        if (room.members.length >= 200)
-          throw new ApplicationError("Classroom enrollment is full.", 400);
+        if (room.members.length >= (room.capacity??200))
+          throw new ApplicationError("Classroom enrollment is full. The request remains on the waiting list.", 400);
         if (!room.members.some((item) => item.id === member.id))
           room.members.push(member);
       }

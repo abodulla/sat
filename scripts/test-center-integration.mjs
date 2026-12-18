@@ -400,6 +400,29 @@ export async function testCenterIntegration({
       .classroom.members.length,
     1,
   );
+  const seatUrl="/api/center/classrooms/"+roomId;
+  const readRoom=async()=>(await request(seatUrl,{user:centerUser})).classroom;
+  const decide=(body,status=200)=>request(seatUrl,{method:"POST",user:centerUser,body,status});
+  await decide({action:"capacity",capacity:2,expectedRevision:(await readRoom()).revision});
+  for(const label of ["first","second"]){
+    const alias="last-seat-"+label;
+    await registerAccount(alias,{name:"Queue "+label,email:alias+"@example.test",password:"disposable-seat-password",role:"student",preferredExam:"sat"});
+    await request("/api/classrooms",{method:"POST",user:alias,body:{action:"join",code:classroom.code,centerConsent:{centerId:center.user.id,version:1}}});
+  }
+  const waiting=await readRoom();
+  assert.equal(waiting.pendingMembers.length,2);
+  const approvals=await Promise.all(waiting.pendingMembers.map(member=>decide({
+    action:"enrollment",studentId:member.id,decision:"approve",expectedRevision:waiting.revision
+  },[200,409])));
+  assert.equal(approvals.filter(entry=>entry.classroom).length,1);
+  const full=await readRoom();
+  assert.equal(full.full,true);
+  assert.equal(full.members.length,2);
+  assert.equal(full.pendingMembers.length,1);
+  await decide({action:"capacity",capacity:1,expectedRevision:full.revision},400);
+  await decide({action:"enrollment",studentId:full.pendingMembers[0].id,decision:"approve",expectedRevision:full.revision},400);
+  assert.equal((await readRoom()).pendingMembers.length,1);
+  console.log("PASS: competing admissions cannot oversubscribe the final seat or drop the waiting request.");
   console.log(
     "PASS: instructor-approved center classrooms, disclosed enrollment, scoped roster/schedule/attendance, revision conflicts and reversible management revocation.",
   );

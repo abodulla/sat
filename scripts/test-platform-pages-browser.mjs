@@ -706,7 +706,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         assert.equal(await main.locator(".bank-library__domain").count(), 4);
         assert.equal(await main.locator("[data-question-id]").count(), 0);
         await main.getByRole("button", { name: /^Problem Solving & Data Analysis / }).click();
-        await main.getByRole("heading",{name:"42 questions",exact:true}).waitFor();
+        await main.getByRole("heading",{name:"82 questions",exact:true}).waitFor();
         const drill=main.locator(".bank-drill");
         assert.equal(await main.locator("[data-question-id]").count(),1,"Only one question should render even when multiple results match.");
         for(let number=1;number<28;number++){
@@ -719,7 +719,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await main.locator('[data-question-id="'+pageTwo+'"]').waitFor();
         await drill.locator(".bank-drill__position").getByText(/Question 28/).waitFor();
         await main.getByLabel("Skill",{exact:true}).selectOption("probability");
-        await main.getByRole("heading",{name:"6 questions",exact:true}).waitFor();
+        await main.getByRole("heading",{name:"14 questions",exact:true}).waitFor();
         await main.locator('[data-question-id="studio-math-038"]').waitFor();
         await drill.locator(".bank-question__option").nth(0).click();
         await drill.getByRole("button",{name:"Check answer",exact:true}).click();

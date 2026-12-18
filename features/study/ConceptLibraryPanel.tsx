@@ -259,12 +259,11 @@ export function ConceptLibraryPanel({data,onChange,onToast,onFocus,initialFocus,
       {SUBJECTS.map(({id,title,Icon})=>{
         const items=CONCEPT_LESSONS.filter(lesson=>id==="all"||lesson.section===id);
         const done=items.filter(lesson=>completed.has(lesson.id)).length;
-        return <button type="button" key={id} className="lesson-library__subject" data-subject={id} aria-label={title} aria-pressed={section===id}
-          onClick={()=>{setSection(id);setCategory("all");}}>
+        return <div key={id} className="lesson-library__subject" data-subject={id} data-selected={section===id}>
           <span className="lesson-library__subject-icon"><Icon size={24} strokeWidth={1.8} aria-hidden="true"/></span>
-          <span className="lesson-library__subject-copy"><strong>{title}</strong><span>{done} / {items.length} complete</span><progress value={done} max={Math.max(1,items.length)} aria-label={title+" progress"}/></span>
+          <span className="lesson-library__subject-copy"><strong><button type="button" className="lesson-library__open" aria-pressed={section===id} aria-describedby={"subject-count-"+id} onClick={()=>{setSection(id);setCategory("all");}}>{title}</button></strong><span id={"subject-count-"+id}>{done} / {items.length} complete</span><progress value={done} max={Math.max(1,items.length)} aria-label={title+" progress"}/></span>
           <span className="lesson-library__subject-selection" aria-hidden="true">{section===id&&<Check size={13} strokeWidth={2.7}/>}</span>
-        </button>;
+        </div>;
       })}
     </div>
     <section className="card lesson-library__filters" aria-label="Find a lesson">
@@ -297,11 +296,11 @@ export function ConceptLibraryPanel({data,onChange,onToast,onFocus,initialFocus,
             <progress value={done} max={fullDomain.length} aria-label={domain+" progress"}/>
             <ul>{lessons.map(lesson=>{
               const state=completed.has(lesson.id)?"completed":progressMap.has(lesson.id)?"started":"new";
-              return <li key={lesson.id}><button type="button" className="lesson-library__lesson" data-state={state} aria-label={lesson.title} onClick={()=>setSelectedId(lesson.id)}>
+              return <li key={lesson.id}><div className="lesson-library__lesson" data-state={state}>
                 <span className="lesson-library__lesson-icon">{state==="completed"?<CheckCircle2 size={19} aria-hidden="true"/>:<BookOpen size={18} aria-hidden="true"/>}</span>
-                <span className="lesson-library__lesson-copy"><strong>{lesson.title}</strong><small>{lesson.summary}</small></span>
-                <span className="lesson-library__lesson-state">{state==="completed"?"Completed":state==="started"?"In progress":""}</span><ChevronRight size={16} aria-hidden="true"/>
-              </button></li>;
+                <span className="lesson-library__lesson-copy"><strong><button type="button" className="lesson-library__open" aria-describedby={"lesson-description-"+lesson.id+" lesson-state-"+lesson.id} onClick={()=>setSelectedId(lesson.id)}>{lesson.title}</button></strong><small id={"lesson-description-"+lesson.id}>{lesson.summary}</small></span>
+                <span id={"lesson-state-"+lesson.id} className="lesson-library__lesson-state">{state==="completed"?"Completed":state==="started"?"In progress":""}</span><ChevronRight size={16} aria-hidden="true"/>
+              </div></li>;
             })}</ul>
           </article>;
         })}

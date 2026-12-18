@@ -84,6 +84,7 @@ export interface ClassroomSubmission {
   teacherRubric?: RubricAssessment;
 }
 export interface Classroom {
+  capacity?:number;
   id: string;
   name: string;
   description: string;

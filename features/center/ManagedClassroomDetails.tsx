@@ -183,7 +183,18 @@ export function ManagedClassroomDetails({
       </div>
       {section === "enrollment" && (
         <>
+          <form key={room.revision} onSubmit={e=>{
+            e.preventDefault();
+            if(!disabled&&window.confirm("Update the enrollment limit for this classroom?"))
+              void onSave({action:"capacity",capacity:Number(new FormData(e.currentTarget).get("capacity"))});
+          }}>
+            <label className="field">Classroom seats
+              <input type="number" name="capacity" required min={1} max={200} defaultValue={room.capacity} disabled={disabled}/>
+            </label>
+            <button type="submit" className="btn secondary small" disabled={disabled}>Set seat limit</button>
+          </form>
           <h4>Enrollment requests</h4>
+          {room.full&&<p role="status">Waiting list · All seats are taken. Pending requests stay here until reviewed. A place never grants automatic access.</p>}
           {!room.pendingMembers.length && (
             <p className="muted">No pending enrollment requests.</p>
           )}
@@ -199,7 +210,7 @@ export function ManagedClassroomDetails({
                   <button
                     type="button"
                     className="btn primary small"
-                    disabled={disabled}
+                    disabled={disabled||room.full}
                     onClick={() => void decideEnrollment(member.id, "approve")}
                   >
                     Approve enrollment

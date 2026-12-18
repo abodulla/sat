@@ -100,6 +100,8 @@ export function managedClassroomProjection(
       status: room.centerManagement!.status,
       instructorApprovedAt: room.centerManagement!.instructorApprovedAt,
     },
+    capacity:room.capacity??200,
+    full:room.members.length>=(room.capacity??200),
     members: members.map(visible),
     pendingMembers: (room.pendingMembers ?? [])
       .filter((member) => hasCenterEnrollmentConsent(room, member))

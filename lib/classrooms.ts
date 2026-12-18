@@ -436,7 +436,9 @@ export async function joinClassroom(
     } catch (error) {
       throw new ApplicationError((error as Error).message, 428);
     }
-    if (room.members.length >= 200) throw Error("Classroom is full.");
+    // A center can keep a bounded waiting list. Admission still requires
+    // consent and the owner or managing center to allocate an available seat.
+    if (!room.centerManagement && room.members.length >= 200) throw Error("Classroom is full.");
     const pending = room.pendingMembers ?? [];
     const prior = pending.find((member) => member.id === user.id);
     if (prior) {
@@ -480,8 +482,8 @@ export async function reviewMembership(
     const applicant = pending.find((member) => member.id === studentId);
     if (!applicant) throw new ApplicationError("Student request not found.", 404);
     if (action === "approve") {
-      if (room.members.length >= 200)
-        throw new ApplicationError("Classroom is full.", 400);
+      if (room.members.length >= (room.capacity??200))
+        throw new ApplicationError("Classroom is full. The request remains on the waiting list.", 400);
       if (!room.members.some((member) => member.id === applicant.id))
         room.members.push(applicant);
     }
@@ -520,6 +522,7 @@ export function safeRoom(
     createdAt: room.createdAt,
     role,
     code: role === "teacher" ? room.code : null,
+    ...(room.capacity?{capacity:room.capacity}:{}),
     members: role === "teacher" ? room.members : [],
     pendingMembers: role === "teacher" ? (room.pendingMembers ?? []) : [],
     files: room.files ?? [],

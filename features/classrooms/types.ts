@@ -77,6 +77,7 @@ export interface ClassroomFile {
   uploadedBy: string;
 }
 export interface RoomDetail {
+  capacity?:number;
   id: string;
   name: string;
   description: string;

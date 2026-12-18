@@ -35,7 +35,7 @@
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject[data-subject="all"]{--subject-ink:#7250c1;--subject-fill:#eee9ff}
 .role-layout.role-student[data-workspace-theme="dark"]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject[data-subject="math"]{--subject-ink:#65e0d0;--subject-fill:#153b43}
 .role-layout.role-student[data-workspace-theme="dark"]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject[data-subject="all"]{--subject-ink:#c3afff;--subject-fill:#302951}
-.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject[aria-pressed="true"]{background:var(--subject-fill);border-color:var(--subject-ink);box-shadow:inset 0 0 0 1px var(--subject-ink)}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject[data-selected="true"]{background:var(--subject-fill);border-color:var(--subject-ink);box-shadow:inset 0 0 0 1px var(--subject-ink)}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject:hover{border-color:var(--subject-ink)}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject-icon,.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__unit-icon{display:grid;place-items:center;width:43px;height:43px;flex:none;border-radius:12px;background:var(--subject-fill,var(--v2-selection));color:var(--subject-ink,var(--v2-accent))}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject-copy{display:grid;flex:1;min-width:0;gap:5px}
@@ -43,8 +43,8 @@
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject-copy>span{font-size:11px;color:var(--v2-muted)}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject-copy progress{height:5px;margin-top:4px}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject-selection{display:grid;place-items:center;width:18px;height:18px;flex:none;border-radius:50%;border:1px solid var(--v2-border);color:transparent;background:var(--v2-surface)}
-.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject[aria-pressed="true"] .lesson-library__subject-selection{background:var(--subject-ink);border-color:var(--subject-ink);color:white}
-.role-layout.role-student[data-workspace-theme="dark"]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject[aria-pressed="true"] .lesson-library__subject-selection{color:#10192e}
+.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject[data-selected="true"] .lesson-library__subject-selection{background:var(--subject-ink);border-color:var(--subject-ink);color:white}
+.role-layout.role-student[data-workspace-theme="dark"]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject[data-selected="true"] .lesson-library__subject-selection{color:#10192e}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__filters{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr) auto;gap:12px;align-items:end;padding:16px}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__field{display:grid;gap:7px;min-width:0}
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__field label{color:var(--v2-foreground);font-size:12px;font-weight:740}
@@ -193,3 +193,25 @@
   .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-reader .lesson-check__correct{font-size:0;gap:0}
 }
 @media(prefers-reduced-motion:reduce){.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .lesson-library .lesson-library__subject{transition:none}}
+
+/* The action has a concise name and adjacent progress/summary descriptions. */
+.lesson-library :is(.lesson-library__subject,.lesson-library__lesson) {position:relative}
+.lesson-library .lesson-library__open {
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  text-align: start;
+  border: 0;
+  background: transparent;
+  position: static;
+}
+.lesson-library__open::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:10px;
+}
+.lesson-library__open:focus-visible::after {
+  outline: 3px solid var(--v2-accent);
+  outline-offset:2px;
+}

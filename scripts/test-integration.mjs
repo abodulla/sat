@@ -940,6 +940,8 @@ try {
     method:"POST",user:"admin",status:200,
     body:{email:adminEmail,password:adminPassword},
   });
+  const {testAdminFactor}=await import("./test-admin-factor.mjs");
+  await testAdminFactor({port:fixture.address().port,adminId,email:adminEmail,password:adminPassword,oldCookie:cookieJars.get("admin")});
   const teacherRegistration=await registerAccount("teacher",{
     name:"Test Teacher",email:"teacher@example.test",
     password:"teacher-test-password",role:"student",preferredExam:"sat",
@@ -3967,7 +3969,7 @@ try {
           .map(([role, fixture]) => [role, cookieJars.get(fixture)]),
       ),
     });
-    // The learner checked one lesson and removed the only vocabulary card.
+    // The learner explored a square, reset the figure, checked one lesson and removed the only vocabulary card.
     // Verify those writes and every original field before testing promotion
     // and a fresh login against the same complete workspace below.
     const learned = (await request("/api/workspace", { user: "student" })).data;
@@ -3975,6 +3977,7 @@ try {
     assert.ok(Date.parse(lastAttemptAt) >= learningStarted && Date.parse(lastAttemptAt) <= Date.now());
     assert.deepEqual(learned, {
       ...workspace, vocabulary: [],
+      geometry:{shape:"triangle",base:4,height:3,part:"diagonal",step:0,arabic:false,explored:["square"]},
       conceptProgress: [{ lessonId: "sat-probability", attempts: 1, bestScore: 1, lastAttemptAt }],
     });
     await request("/api/admin/integrations",{method:"POST",user:"admin",status:429});
@@ -4166,7 +4169,8 @@ try {
   });
   const { data: workspaceBeforePromotion } = await request("/api/workspace", { user: "student" });
   if (process.env.SAT_BROWSER_TESTS === "1") {
-    const { conceptProgress, vocabulary, ...originalRecords } = workspaceBeforePromotion;
+    const { conceptProgress, vocabulary, geometry,...originalRecords } = workspaceBeforePromotion;
+    assert.deepEqual(geometry,{shape:"triangle",base:4,height:3,part:"diagonal",step:0,arabic:false,explored:["square"]});
     assert.deepEqual(originalRecords, workspace);
     assert.deepEqual(vocabulary, [], "The browser committed the removal of the final vocabulary card.");
     assert.deepEqual(conceptProgress?.map(({ lessonId, attempts, bestScore }) =>

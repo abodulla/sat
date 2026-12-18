@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { fmtDate, Head, Note } from "@/features/academy/shared";
 import {
   completedMistakes,
@@ -32,6 +33,7 @@ export function MistakePanel({
   onLesson?: (lessonId: string) => void;
   onTag?: (questionId: string, reason: MistakeReason) => void;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const wrong = completedMistakes(data);
   const summary = summarizeCompletedMistakes(wrong);
   const [category, setCategory] = useState("all");
@@ -79,63 +81,63 @@ export function MistakePanel({
   return (
     <>
       <Head
-        title="Mistake-to-Mastery"
+        title={ui("Mistake-to-Mastery")}
         description="Review missed SAT questions, understand why an answer was incorrect, and choose a focused way to revisit the skill."
       />
       <div className="academy-metrics">
         <div className="card">
-          <span className="muted">Questions to review</span>
+          <span className="muted">{ui("Questions to review")}</span>
           <strong>{summary.totalQuestions}</strong>
         </div>
         <div className="card">
-          <span className="muted">Most missed topic</span>
+          <span className="muted">{ui("Most missed topic")}</span>
           <strong style={{ fontSize: 18 }}>{topics[0] || "Not yet"}</strong>
         </div>
         <div className="card">
-          <span className="muted">Sessions with mistakes</span>
+          <span className="muted">{ui("Sessions with mistakes")}</span>
           <strong>{summary.sessions}</strong>
         </div>
       </div>
-      <section className="card" aria-label="Completed mistake review">
+      <section className="card" aria-label={ui("Completed mistake review")}>
         <div className="notebook-filters">
           <label className="field">
-            <span>Search question</span>
+            <span>{ui("Search question")}</span>
             <input
               type="search"
-              placeholder="Words from the question"
+              placeholder={ui("Words from the question")}
               value={query}
               onChange={(event) => { setQuery(event.target.value); setPage(1); }}
             />
           </label>
           <label className="field">
-            <span>SAT section</span>
+            <span>{ui("SAT section")}</span>
             <select value={section} onChange={(event) => {
               setSection(event.target.value as MistakeSectionFilter);
               setPage(1);
             }}>
-              <option value="all">Reading & Writing + Math</option>
-              <option value="rw">Reading & Writing</option>
-              <option value="math">Math</option>
+              <option value="all">{ui("Reading & Writing + Math")}</option>
+              <option value="rw">{ui("Reading & Writing")}</option>
+              <option value="math">{ui("Math")}</option>
             </select>
           </label>
           <label className="field">
-            <span>Source</span>
+            <span>{ui("Source")}</span>
             <select value={source} onChange={(event) => {
               setSource(event.target.value as MistakeSourceFilter);
               setPage(1);
             }}>
-              <option value="all">All completed work</option>
-              <option value="sat-exam">Completed SAT exams</option>
-              <option value="practice">Practice sessions</option>
+              <option value="all">{ui("All completed work")}</option>
+              <option value="sat-exam">{ui("Completed SAT exams")}</option>
+              <option value="practice">{ui("Practice sessions")}</option>
             </select>
           </label>
           <label className="field">
-            <span>Topic</span>
+            <span>{ui("Topic")}</span>
             <select value={selectedCategory} onChange={(event) => {
               setCategory(event.target.value);
               setPage(1);
             }}>
-              <option value="all">All topics</option>
+              <option value="all">{ui("All topics")}</option>
               {topics.map((topic) => (
                 <option value={topic} key={topic}>
                   {topic} ({frequency.get(topic)})
@@ -147,7 +149,7 @@ export function MistakePanel({
         <div className="academy-controls notebook-toolbar">
           <p className="muted" role="status" aria-live="polite">
             {filtered.length === 0
-              ? "No matching mistakes"
+              ? ui("No matching mistakes")
               : "Showing " + ((currentPage - 1) * 10 + 1) + "–" +
                 Math.min(currentPage * 10, filtered.length) + " of " + filtered.length + " mistakes"}
             {" · " + summary.examMistakes + " SAT exam · " + summary.practiceMistakes + " practice"}
@@ -155,7 +157,7 @@ export function MistakePanel({
           <div className="academy-actions">
             {hasFilters && (
               <button type="button" className="btn ghost small" onClick={clearFilters}>
-                Clear filters
+                {ui("Clear filters")}
               </button>
             )}
             <button
@@ -164,18 +166,16 @@ export function MistakePanel({
               disabled={!suggestedTopic}
               onClick={() => { if (suggestedTopic) onFocus(suggestedTopic); }}
             >
-              Practice a missed topic <ArrowRight size={15} />
+              {ui("Practice a missed topic")} <ArrowRight size={15} />
             </button>
           </div>
         </div>
         {wrong.length === 0 ? (
           <Note>
-            Missed answers appear here after a graded Practice Lab session, numeric-entry
-            exercise, or completed SAT-style exam. Complete a session to create
-            your first review.
+            {ui("Missed answers appear here after a graded Practice Lab session, numeric-entry exercise, or completed SAT-style exam. Complete a session to create your first review.")}
           </Note>
         ) : filtered.length === 0 ? (
-          <Note>No mistakes match these filters. Change the filters or clear them to review your completed work.</Note>
+          <Note>{ui("No mistakes match these filters. Change the filters or clear them to review your completed work.")}</Note>
         ) : (
           <>
             <div className="academy-stack">
@@ -188,40 +188,40 @@ export function MistakePanel({
                     <div className="academy-row">
                       <span className="tag">{r.category}</span>
                       <small className="muted">
-                        {session.source === "sat-exam" ? "Completed SAT exam" : r.answerType === "numeric" ? "Numeric-entry practice" : "Practice Lab"}
-                        {" · "}{r.section === "math" ? "Math" : "Reading & Writing"}
+                        {session.source === "sat-exam" ? ui("Completed SAT exam") : r.answerType === "numeric" ? ui("Numeric-entry practice") : ui("Practice Lab")}
+                        {" · "}{r.section === "math" ? ui("Math") : ui("Reading & Writing")}
                         {" · "}{fmtDate(session.date)}
                       </small>
                     </div>
                     {r.passage?.trim() && (
-                      <div className="passage" aria-label="Question passage" style={{ whiteSpace: "pre-wrap" }}>
+                      <div className="passage" aria-label={ui("Question passage")} style={{ whiteSpace: "pre-wrap" }}>
                         {r.passage}
                       </div>
                     )}
                     <h3>{r.prompt}</h3>
                     <div className="academy-answer wrong">
-                      Your answer:{" "}
+                      {ui("Your answer:")}{" "}
                       {r.answerType === "numeric"
                         ? r.numericResponse || "Skipped"
-                        : r.selected < 0 ? "Skipped" : r.options[r.selected]}
+                        : r.selected < 0 ? ui("Skipped") : r.options[r.selected]}
                     </div>
                     <div className="academy-answer good">
-                      Correct: {r.answerType === "numeric" ? r.numericAnswer : r.options[r.correct]}
+                      {ui("Correct:")} {r.answerType === "numeric" ? r.numericAnswer : r.options[r.correct]}
                     </div>
                     {onTag && (
                       <label className="field" style={{ marginTop: 12 }}>
-                        <span>Why do you think you missed this? (your own reflection)</span>
+                        <span>{ui("Why do you think you missed this? (your own reflection)")}</span>
                         <select
                           aria-label={"Mistake cause for " + r.category}
                           value={data.mistakeReasons?.[r.id] ?? "unknown"}
                           onChange={(event) => onTag(r.id, event.target.value as MistakeReason)}
                         >
-                          <option value="unknown">Not sure yet</option>
-                          <option value="concept">Didn't understand the concept</option>
-                          <option value="evidence">Misread or missed the evidence</option>
-                          <option value="calculation">Calculation or process error</option>
-                          <option value="timing">Ran out of time / rushed</option>
-                          <option value="careless">Missed a detail</option>
+                          <option value="unknown">{ui("Not sure yet")}</option>
+                          <option value="concept">{ui("Didn't understand the concept")}</option>
+                          <option value="evidence">{ui("Misread or missed the evidence")}</option>
+                          <option value="calculation">{ui("Calculation or process error")}</option>
+                          <option value="timing">{ui("Ran out of time / rushed")}</option>
+                          <option value="careless">{ui("Missed a detail")}</option>
                         </select>
                       </label>
                     )}
@@ -233,7 +233,7 @@ export function MistakePanel({
                         aria-controls={explanationId}
                         onClick={() => setExpanded(expanded === itemKey ? null : itemKey)}
                       >
-                        {expanded === itemKey ? "Hide explanation" : "Explain this mistake"}
+                        {expanded === itemKey ? ui("Hide explanation") : ui("Explain this mistake")}
                       </button>
                       {onBookmark && (
                         <button
@@ -242,7 +242,7 @@ export function MistakePanel({
                           aria-pressed={saved}
                           onClick={() => onBookmark(r)}
                         >
-                          {saved ? "Saved question" : "Save question"}
+                          {saved ? ui("Saved question") : ui("Save question")}
                         </button>
                       )}
                       {onLesson && CONCEPT_LESSONS.filter(
@@ -250,7 +250,7 @@ export function MistakePanel({
                       ).slice(0, 1).map((lesson) => (
                         <button type="button" className="btn secondary small" key={lesson.id}
                           onClick={() => onLesson(lesson.id)}>
-                          <BookOpenCheck size={15} /> Study lesson: {lesson.title}
+                          <BookOpenCheck size={15} /> {ui("Study lesson:")} {lesson.title}
                         </button>
                       ))}
                       {onAgent && (
@@ -260,11 +260,11 @@ export function MistakePanel({
                           onClick={() => onAgent(r.id)}
                           aria-label={"Investigate this completed mistake with AI for " + r.category}
                         >
-                          <BrainCircuit size={15} /> Investigate with AI Agent
+                          <BrainCircuit size={15} /> {ui("Investigate with AI Agent")}
                         </button>
                       )}
                       <button type="button" className="btn ghost small" onClick={() => onTutor(r.id)}>
-                        Ask the SAT Study Tutor
+                        {ui("Ask the SAT Study Tutor")}
                       </button>
                     </div>
                     {expanded === itemKey && (
@@ -275,15 +275,15 @@ export function MistakePanel({
               })}
             </div>
             {pageCount > 1 && (
-              <nav className="notebook-pagination" aria-label="Mistake notebook pages">
+              <nav className="notebook-pagination" aria-label={ui("Mistake notebook pages")}>
                 <button type="button" className="btn ghost small"
                   disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>
-                  Previous
+                  {ui("Previous")}
                 </button>
-                <span className="muted">Page {currentPage} of {pageCount}</span>
+                <span className="muted">{ui("Page")} {currentPage} {ui("of")} {pageCount}</span>
                 <button type="button" className="btn ghost small"
                   disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>
-                  Next
+                  {ui("Next")}
                 </button>
               </nav>
             )}

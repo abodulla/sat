@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import {
   ArrowRight,
   BookOpen,
@@ -34,11 +35,12 @@ export function StudentClassroomActions({
   navigate: (page: Page) => void;
   openClassroom: (roomId: string, assignmentId?: string) => void;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const { data, loading, error, refresh } =
     useDashboardResource(loadClassroomTasks);
   return (
     <DashboardPanel
-      title="My classroom assignments"
+      title={ui("My classroom assignments")}
       className="student-assignments-overview"
       action={
         <button
@@ -46,37 +48,37 @@ export function StudentClassroomActions({
           className="btn ghost small"
           onClick={() => navigate("classrooms")}
         >
-          View classrooms <ArrowRight size={15} />
+          {ui("View classrooms")} <ArrowRight size={15} />
         </button>
       }
     >
       {loading ? (
         <p className="dash-empty" role="status">
-          Loading classroom assignments…
+          {ui("Loading classroom assignments…")}
         </p>
       ) : error ? (
         <div role="alert" className="dash-warning">
           {error}{" "}
           <button type="button" className="btn ghost small" onClick={refresh}>
-            <RefreshCcw size={14} /> Retry
+            <RefreshCcw size={14} /> {ui("Retry")}
           </button>
         </div>
       ) : !data ? (
-        <p className="dash-empty">Classroom records are unavailable.</p>
+        <p className="dash-empty">{ui("Classroom records are unavailable.")}</p>
       ) : (
         <>
           <div className="student-assignment-summary">
             <span>
-              <strong>{data.openCount}</strong> to complete
+              <strong>{data.openCount}</strong> {ui("to complete")}
             </span>
             <span>
-              <strong>{data.enrolledCount}</strong> joined{" "}
-              {data.enrolledCount === 1 ? "class" : "classes"}
+              <strong>{data.enrolledCount}</strong> {ui("joined")}{" "}
+              {data.enrolledCount === 1 ? ui("class") : ui("classes")}
             </span>
             {data.pendingEnrollmentCount > 0 && (
               <span>
-                <strong>{data.pendingEnrollmentCount}</strong> pending{" "}
-                {data.pendingEnrollmentCount === 1 ? "request" : "requests"}
+                <strong>{data.pendingEnrollmentCount}</strong> {ui("pending")}{" "}
+                {data.pendingEnrollmentCount === 1 ? ui("request") : ui("requests")}
               </span>
             )}
           </div>
@@ -93,7 +95,7 @@ export function StudentClassroomActions({
                     <strong>{todo.title}</strong>
                     <span>
                       {todo.roomName} · {todo.kind} · {todo.count}{" "}
-                      {todo.count === 1 ? "question" : "questions"}
+                      {todo.count === 1 ? ui("question") : ui("questions")}
                     </span>
                   </div>
                   <span
@@ -102,7 +104,7 @@ export function StudentClassroomActions({
                     <CalendarDays size={14} aria-hidden="true" />
                     {todo.dueAt ? (
                       <time dateTime={todo.dueAt}>
-                        {todo.status === "closed" ? "Past due" : "Due"}{" "}
+                        {todo.status === "closed" ? ui("Past due") : ui("Due")}{" "}
                         {new Date(todo.dueAt).toLocaleString(undefined, {
                           month: "short",
                           day: "numeric",
@@ -120,8 +122,8 @@ export function StudentClassroomActions({
                     onClick={() => openClassroom(todo.roomId, todo.id)}
                   >
                     {todo.status === "open"
-                      ? "Open assignment"
-                      : "View classroom"}{" "}
+                      ? ui("Open assignment")
+                      : ui("View classroom")}{" "}
                     <ArrowRight size={15} />
                   </button>
                 </li>
@@ -131,13 +133,13 @@ export function StudentClassroomActions({
             <div className="student-assignment-empty">
               <GraduationCap size={25} aria-hidden="true" />
               <div>
-                <strong>No assignments to show</strong>
+                <strong>{ui("No assignments to show")}</strong>
                 <p>
                   {data.pendingEnrollmentCount
-                    ? "Your classroom requests are pending."
+                    ? ui("Your classroom requests are pending.")
                     : data.enrolledCount
-                      ? "You’re caught up on classroom assignments."
-                      : "Join a classroom to receive assignments from your instructor."}
+                      ? ui("You’re caught up on classroom assignments.")
+                      : ui("Join a classroom to receive assignments from your instructor.")}
                 </p>
               </div>
             </div>

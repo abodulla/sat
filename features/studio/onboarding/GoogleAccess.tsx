@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState } from "react";
 import { request } from "@/lib/client/api";
 
@@ -12,6 +13,7 @@ export function GoogleAccess({
   linked?: boolean;
   disabled?: boolean;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -74,7 +76,7 @@ export function GoogleAccess({
             G
           </strong>
         )}
-        {busy ? "Please wait…" : label}
+        {busy ? ui("Please wait…") : label}
       </button>
       {error && (
         <p role="alert" className="hybrid-auth-error">
@@ -88,7 +90,7 @@ export function GoogleAccess({
       <>
         {action}
         <p className="hybrid-auth-step-copy">
-          Use a Google account you’ve linked in Settings.
+          {ui("Use a Google account you’ve linked in Settings.")}
         </p>
       </>
     );
@@ -97,13 +99,13 @@ export function GoogleAccess({
       className="card"
       id="google-settings"
       tabIndex={-1}
-      aria-label="Google sign-in"
+      aria-label={ui("Google sign-in")}
     >
-      <h3>Google sign-in</h3>
+      <h3>{ui("Google sign-in")}</h3>
       <p>
         {linked
-          ? "Google is linked. Disconnecting signs out other sessions. Your password still works."
-          : "Confirm your password, then choose the Google account with the same verified email."}
+          ? ui("Google is linked. Disconnecting signs out other sessions. Your password still works.")
+          : ui("Confirm your password, then choose the Google account with the same verified email.")}
       </p>
       <form
         onSubmit={(event) => {
@@ -112,7 +114,7 @@ export function GoogleAccess({
         }}
       >
         <label className="field">
-          Current password
+          {ui("Current password")}
           <input
             type="password"
             autoComplete="current-password"

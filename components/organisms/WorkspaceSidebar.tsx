@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import {useLanguage,MenuLanguage} from "@/features/studio/Language";
 import {
   ChevronDown,
@@ -25,6 +26,7 @@ export function WorkspaceSidebar({
   data: NonNullable<Controller["data"]>;
   onCollapse: () => void;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const {
     mode,
     storageProvider,
@@ -94,7 +96,7 @@ export function WorkspaceSidebar({
       className={`sidebar ${mobileOpen ? "open" : ""}`}
       role={mobileOpen ? "dialog" : undefined}
       aria-modal={mobileOpen || undefined}
-      aria-label={mobileOpen ? "Workspace navigation" : "Workspace sidebar"}
+      aria-label={mobileOpen ? ui("Workspace navigation") : ui("Workspace sidebar")}
       onKeyDown={(event) => {
         if (!mobileOpen) return;
         if (event.key === "Escape") {
@@ -121,8 +123,8 @@ export function WorkspaceSidebar({
             className="sidebar-desktop-close"
             type="button"
             onClick={onCollapse}
-            title="Hide sidebar"
-            aria-label="Hide sidebar"
+            title={ui("Hide sidebar")}
+            aria-label={ui("Hide sidebar")}
           >
             <PanelLeftClose size={18} />
           </button>
@@ -141,7 +143,7 @@ export function WorkspaceSidebar({
         type="button"
         className="hybrid-workspace-card"
         onClick={() => openDestination("settings")}
-        title="Open profile settings"
+        title={ui("Open profile settings")}
       >
         <span className="hybrid-workspace-card__avatar" aria-hidden="true">
           {data.studentProfile?.photo ? (
@@ -149,11 +151,11 @@ export function WorkspaceSidebar({
           ) : name.slice(0, 2).toUpperCase()}
         </span>
         <span className="hybrid-workspace-card__details">
-          <span className="studio-sr">Open settings for </span>
+          <span className="studio-sr">{ui("Open settings for")} </span>
           <strong>{name}</strong>{" "}
-          <small>{accountRole === "student" ? "SAT Student" : roleName}</small>{" "}
+          <small>{accountRole === "student" ? ui("SAT Student") : roleName}</small>{" "}
           {accountRole === "student" && (
-            <span className="student-sidebar-target"><Target size={13} aria-hidden="true" /> Target: {data.target}</span>
+            <span className="student-sidebar-target"><Target size={13} aria-hidden="true" /> {ui("Target:")} {data.target}</span>
           )}
         </span>
         <ChevronRight size={16} aria-hidden="true" />
@@ -163,7 +165,7 @@ export function WorkspaceSidebar({
           <button type="button" className="student-sidebar-exam-shortcut"
             onClick={() => openDestination("exams")}>
             <FileCheck2 size={17} aria-hidden="true" />
-            <span>Resume your SAT exam</span>
+            <span>{ui("Resume your SAT exam")}</span>
             <ChevronRight size={16} aria-hidden="true" />
           </button>
         </div>
@@ -208,7 +210,7 @@ export function WorkspaceSidebar({
                     data.activeExam ? (
                       <span
                         className="sidebar-resume-dot"
-                        title="Exam in progress"
+                        title={ui("Exam in progress")}
                         aria-hidden="true"
                       />
                     ) : null}
@@ -233,8 +235,8 @@ export function WorkspaceSidebar({
           <MenuLanguage/>
           <span>
             {mode === "cloud"
-              ? storageProvider === "local-file-dev" ? "Local account" : "Cloud account"
-              : "Workspace unavailable"}
+              ? storageProvider === "local-file-dev" ? ui("Local account") : ui("Cloud account")
+              : ui("Workspace unavailable")}
           </span>
           <button type="button" onClick={logout} aria-label={t("Sign out")}>
             <LogOut size={15} /> {t("Sign out")}

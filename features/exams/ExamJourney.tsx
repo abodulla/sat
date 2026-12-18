@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import type { ExamFormat } from "@/lib/domain/exam-types";
 
 /** Exam-only progress. The server-backed controller owns timing and submission. */
@@ -19,6 +20,7 @@ export function ExamJourney({
   isBreak: boolean;
   format?: ExamFormat;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const hasBreak = format === "sat-practice" || format === "sat-adaptive";
   const visibleStages = hasBreak ? stages : stages.filter((_, index) => index !== 2);
   const safeModuleIndex = Math.max(0, Math.min(3, moduleIndex));
@@ -27,7 +29,7 @@ export function ExamJourney({
     : safeModuleIndex + (hasBreak && safeModuleIndex >= 2 ? 1 : 0);
 
   return (
-    <ol className="exam-session-journey" aria-label="Digital SAT practice module sequence">
+    <ol className="exam-session-journey" aria-label={ui("Digital SAT practice module sequence")}>
       {visibleStages.map((stage, index) => {
         const state = index < currentStep ? "complete" : index === currentStep ? "current" : "upcoming";
         return (

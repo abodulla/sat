@@ -41,8 +41,9 @@ export function useScopedResource<T>(accountId: string, url: string) {
     [accountId, url, key],
   );
   useEffect(() => {
+    const invalidate = () => { seq.current++; };
     const reset = () => {
-      seq.current++;
+      invalidate();
       saving.current = false;
       pending(false);
       set({ key: "" });
@@ -57,7 +58,7 @@ export function useScopedResource<T>(accountId: string, url: string) {
     window.addEventListener("offline", changed);
     window.addEventListener("online", changed);
     return () => {
-      seq.current++;
+      invalidate();
       clearInterval(tick);
       document.removeEventListener("visibilitychange", changed);
       window.removeEventListener("offline", changed);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useState } from "react";
 import {
   ArrowRight, BrainCircuit, BookOpen, CheckCircle2, XCircle,
@@ -33,6 +34,7 @@ export function InteractiveAgentLesson({
   onClose:()=>void;
   onComplete?:()=>void;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const [sessionId,setSessionId]=useState("");
   const [question,setQuestion]=useState<PublicQuestion|null>(null);
   const [step,setStep]=useState(0);
@@ -107,39 +109,37 @@ export function InteractiveAgentLesson({
       aria-labelledby="coach-title">
       <div className="interactive-agent-heading">
         <div>
-          <h3 id="coach-title"><BrainCircuit size={20}/> Interactive AI teaching</h3>
-          <p className="muted">{category} · Three original questions · Your answers
-            are graded by SAT Studio, not guessed by the model.</p>
+          <h3 id="coach-title"><BrainCircuit size={20}/> {ui("Interactive AI teaching")}</h3>
+          <p className="muted">{category} {ui("· Three original questions · Your answers are graded by SAT Studio, not guessed by the model.")}</p>
         </div>
         <button className="btn ghost small" type="button" disabled={busy}
-          onClick={onClose}>Close lesson</button>
+          onClick={onClose}>{ui("Close lesson")}</button>
       </div>
       {error && <p className="notice" role="alert">{error}</p>}
       {!sessionId ? (
         <>
-          <p>When AI coaching is available, you’ll get a short explanation and feedback after each question.
-            This lesson leaves your practice history and mastery levels unchanged.</p>
+          <p>{ui("When AI coaching is available, you’ll get a short explanation and feedback after each question. This lesson leaves your practice history and mastery levels unchanged.")}</p>
           <button className="btn primary" type="button" disabled={busy}
             onClick={()=>void start()}>
-            <BookOpen size={16}/>{busy?"Opening AI lesson…":"Start my interactive lesson"}
+            <BookOpen size={16}/>{busy?ui("Opening AI lesson…"):ui("Start my interactive lesson")}
           </button>
         </>
       ) : (
         <>
           <div className="interactive-agent-opening">
-            <strong><BookOpen size={16}/> Your teaching strategy</strong>
+            <strong><BookOpen size={16}/> {ui("Your teaching strategy")}</strong>
             <p>{opening}</p>
           </div>
           {question && (
             <div className="interactive-agent-question">
               <div className="interactive-agent-meta">
-                <span className="tag lime">Question {step} of {total}</span>
+                <span className="tag lime">{ui("Question")} {step} {ui("of")} {total}</span>
                 <span className="muted">{question.difficulty}</span>
               </div>
               {question.passage && <div className="passage">{question.passage}</div>}
               <h4>{question.prompt}</h4>
               <div className="interactive-agent-options" role="group"
-                aria-label="Choose your answer">
+                aria-label={ui("Choose your answer")}>
                 {question.options.map((option,index)=>(
                   <button key={index} type="button"
                     disabled={busy||Boolean(graded)}
@@ -154,7 +154,7 @@ export function InteractiveAgentLesson({
               {!graded && <button className="btn primary"
                 disabled={busy||selected===null} type="button"
                 onClick={()=>void submit()}>
-                {busy?"Checking your answer…":"Check my answer"}
+                {busy?ui("Checking your answer…"):ui("Check my answer")}
                 <ArrowRight size={16}/>
               </button>}
             </div>
@@ -162,30 +162,29 @@ export function InteractiveAgentLesson({
           {graded && (
             <div className="interactive-agent-feedback" role="status">
               <h4>{graded.feedback.isCorrect
-                ? <><CheckCircle2 size={18}/> Correct for this question</>
-                : <><XCircle size={18}/> Review this answer</>}</h4>
-              <p><strong>Correct answer:</strong> {graded.feedback.correctOption}</p>
-              <p><strong>Original explanation:</strong> {graded.feedback.explanation}</p>
+                ? <><CheckCircle2 size={18}/> {ui("Correct for this question")}</>
+                : <><XCircle size={18}/> {ui("Review this answer")}</>}</h4>
+              <p><strong>{ui("Correct answer:")}</strong> {graded.feedback.correctOption}</p>
+              <p><strong>{ui("Original explanation:")}</strong> {graded.feedback.explanation}</p>
               <div className="interactive-agent-coaching">
-                <strong><BrainCircuit size={16}/> AI teaching feedback</strong>
+                <strong><BrainCircuit size={16}/> {ui("AI teaching feedback")}</strong>
                 <p>{graded.tutorMessage}</p>
               </div>
               {graded.completed ? (
                 <>
                   <p className="muted">
-                    Lesson complete: {correctCount}/{total} answers correct.
+                    {ui("Lesson complete:")} {correctCount}/{total} {ui("answers correct.")}
                     {graded.followupRecorded===false && " A follow-up checkpoint could not be saved. Your grades remain unchanged."}
-                    This is formative coaching only; your recorded SAT
-                    practice and verified mastery progress are unchanged.
+                    {ui("This is formative coaching only; your recorded SAT practice and verified mastery progress are unchanged.")}
                   </p>
                   <button className="btn primary" type="button" onClick={onClose}>
-                    <CheckCircle2 size={16}/> Finish lesson
+                    <CheckCircle2 size={16}/> {ui("Finish lesson")}
                   </button>
                 </>
               ) : (
                 <button className="btn primary" type="button"
                   onClick={continueLesson}>
-                  Continue to next original question <ArrowRight size={16}/>
+                  {ui("Continue to next original question")} <ArrowRight size={16}/>
                 </button>
               )}
             </div>

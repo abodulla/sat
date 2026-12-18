@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState } from "react";
 import {
   Bell,
@@ -45,6 +46,7 @@ export function StudentNotificationsView({
   onNavigate,
   openClassroom,
 }: Props) {
+  const { t: ui } = useInterfaceLanguage();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
@@ -293,12 +295,11 @@ export function StudentNotificationsView({
       <header className="role-operation-header">
         <div>
           <span className="role-operation-eyebrow">
-            PERSONAL / ACTIVITY ALERTS
+            {ui("PERSONAL / ACTIVITY ALERTS")}
           </span>
-          <h2>Notifications Center</h2>
+          <h2>{ui("Notifications Center")}</h2>
           <p>
-            Updates from your SAT activity, study plan, classroom assignments,
-            and instructor announcements.
+            {ui("Updates from your SAT activity, study plan, classroom assignments, and instructor announcements.")}
           </p>
         </div>
 
@@ -311,7 +312,7 @@ export function StudentNotificationsView({
               disabled={savingReadState}
             >
               <CheckCircle2 size={15} />
-              {savingReadState ? "Saving..." : "Mark all read"}
+              {savingReadState ? ui("Saving...") : ui("Mark all read")}
             </button>
           )}
         </div>
@@ -323,26 +324,26 @@ export function StudentNotificationsView({
           className={`btn small ${filter === "all" ? "primary" : "secondary"}`}
           onClick={() => setFilter("all")}
         >
-          All alerts ({items.length})
+          {ui("All alerts (")}{items.length})
         </button>
         <button
           type="button"
           className={`btn small ${filter === "unread" ? "primary" : "secondary"}`}
           onClick={() => setFilter("unread")}
         >
-          Unread ({items.filter((item) => !readIds.has(item.id)).length})
+          {ui("Unread (")}{items.filter((item) => !readIds.has(item.id)).length})
         </button>
       </div>
 
       {stateError && (
         <p className="card role-operation-status" role="alert">
-          {stateError} Your current alerts are still available, but read status may not be synchronized.
+          {stateError} {ui("Your current alerts are still available, but read status may not be synchronized.")}
         </p>
       )}
 
       {loading && (
         <p className="card role-operation-status" role="status">
-          Checking your latest activity...
+          {ui("Checking your latest activity...")}
         </p>
       )}
 
@@ -355,11 +356,11 @@ export function StudentNotificationsView({
             size={34}
             style={{ color: "var(--muted)", margin: "0 auto 12px" }}
           />
-          <h3>{filter === "unread" ? "You're all caught up!" : "All caught up!"}</h3>
+          <h3>{filter === "unread" ? ui("You're all caught up!") : ui("All caught up!")}</h3>
           <p>
             {filter === "unread"
-              ? "You have no unread notifications."
-              : "There are no current study or classroom alerts."}
+              ? ui("You have no unread notifications.")
+              : ui("There are no current study or classroom alerts.")}
           </p>
         </div>
       )}

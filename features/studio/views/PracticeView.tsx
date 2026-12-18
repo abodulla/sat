@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import "./practice-session.css";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { startSetup } from "@/features/studio/model";
@@ -44,6 +45,7 @@ export function PracticeView({
   | "changeData"
   | "showToast"
 >) {
+  const { t: ui } = useInterfaceLanguage();
   return review ? (
     <ReviewPanel
       record={review}
@@ -59,12 +61,12 @@ export function PracticeView({
   ) : practice.questions ? (
     <>
       <SectionHeading
-        title={practice.kind === "diagnostic" ? "SAT diagnostic in progress" : "Practice in progress"}
+        title={practice.kind === "diagnostic" ? ui("SAT diagnostic in progress") : ui("Practice in progress")}
         description={practice.kind === "diagnostic"
           ? "Answer every question for a baseline across Reading & Writing and Math."
           : "Work through the questions and review the explanations after submitting."}
         action={
-          <span className="session-tag" role="timer" aria-label={practice.timerMinutes ? "Time remaining" : "Time elapsed"}>
+          <span className="session-tag" role="timer" aria-label={practice.timerMinutes ? ui("Time remaining") : ui("Time elapsed")}>
             <Timer size={13} style={{ verticalAlign: "middle" }} />{" "}
             {practice.timerMinutes
               ? `Remaining ${formatMinutes(Math.max(0, practice.timerMinutes * 60 - elapsed))}`
@@ -75,13 +77,13 @@ export function PracticeView({
       <div className="card practice-setup practice-session">
         <div className="session-top" aria-live="polite" aria-atomic="true">
           <span className="question-count">
-            QUESTION {practice.index + 1} OF {practice.questions.length}
+            {ui("QUESTION")} {practice.index + 1} {ui("OF")} {practice.questions.length}
           </span>
           <span className="tag">
             {practice.questions[practice.index].category}
           </span>
         </div>
-        <div className="progress-track" role="progressbar" aria-label="Questions answered"
+        <div className="progress-track" role="progressbar" aria-label={ui("Questions answered")}
           aria-valuenow={Object.keys(practice.answers).length} aria-valuemin={0} aria-valuemax={practice.questions.length}>
           <div
             style={{
@@ -89,7 +91,7 @@ export function PracticeView({
             }}
           />
         </div>
-        <div className="practice-map" role="group" aria-label="Go to question">
+        <div className="practice-map" role="group" aria-label={ui("Go to question")}>
           {practice.questions.map((q, i) => (
             <button
               key={q.id}
@@ -105,7 +107,7 @@ export function PracticeView({
         </div>
         {practice.timerMinutes > 0 && elapsed >= practice.timerMinutes * 60 && (
           <div className="notice">
-            Time is up. Submit your answers to complete this practice.
+            {ui("Time is up. Submit your answers to complete this practice.")}
           </div>
         )}
         {practice.questions[practice.index].passage && (
@@ -113,10 +115,10 @@ export function PracticeView({
             {practice.questions[practice.index].passage}
           </div>
         )}
-        <h3 className="question-title" id="practice-prompt">
+        <h3 dir="ltr" lang="en" className="question-title" id="practice-prompt">
           {practice.questions[practice.index].prompt}
         </h3>
-        <div role="group" aria-labelledby="practice-prompt">
+        <div dir="ltr" lang="en" role="group" aria-labelledby="practice-prompt">
           {practice.questions[practice.index].options.map((option, i) => (
             <button
               key={`${practice.questions![practice.index].id}-${i}`}
@@ -145,7 +147,7 @@ export function PracticeView({
                 const guesses=(p.guesses??[]).filter(q=>q!==id);
                 return {...p,guesses:checked?[...guesses,id]:guesses};
               });
-            }}/> I guessed · include in mistake review
+            }}/> {ui("I guessed · include in mistake review")}
         </label>
         <label className="checkline">
           <input type="checkbox" disabled={practiceBusy}
@@ -157,7 +159,7 @@ export function PracticeView({
                 const assisted=(p.assisted??[]).filter(q=>q!==id);
                 return {...p,assisted:checked?[...assisted,id]:assisted};
               });
-            }}/> I used help · exclude from independent mastery
+            }}/> {ui("I used help · exclude from independent mastery")}
         </label>
         <div className="practice-bottom">
           <button
@@ -165,11 +167,11 @@ export function PracticeView({
             disabled={practice.index === 0}
             onClick={() => setPractice((p) => ({ ...p, index: p.index - 1 }))}
           >
-            <ChevronLeft size={15} /> Previous
+            <ChevronLeft size={15} /> {ui("Previous")}
           </button>
           <span className="question-count">
             {Object.keys(practice.answers).length} / {practice.questions.length}{" "}
-            answered
+            {ui("answered")}
           </span>
           {practice.index === practice.questions.length - 1 ||
           !!(practice.timerMinutes && elapsed >= practice.timerMinutes * 60) ? (
@@ -178,7 +180,7 @@ export function PracticeView({
               disabled={practiceBusy}
               onClick={finishPractice}
             >
-              {practiceBusy ? "Grading…" : "Submit answers"}{" "}
+              {practiceBusy ? ui("Grading…") : ui("Submit answers")}{" "}
               <CheckCircle2 size={17} />
             </button>
           ) : (
@@ -186,7 +188,7 @@ export function PracticeView({
               className="btn primary"
               onClick={() => setPractice((p) => ({ ...p, index: p.index + 1 }))}
             >
-              Next <ChevronRight size={15} />
+              {ui("Next")} <ChevronRight size={15} />
             </button>
           )}
         </div>
@@ -201,7 +203,7 @@ export function PracticeView({
               }
             }}
           >
-            End session
+            {ui("End session")}
           </button>
         </div>
       </div>
@@ -209,9 +211,9 @@ export function PracticeView({
   ) : (
     <>
     {data.activePractice && <section className="card">
-      <h3>Unfinished {data.activePractice.kind==="diagnostic"?"diagnostic":"practice"}</h3>
-      <p>Question {data.activePractice.index+1} of {data.activePractice.questionIds.length} · {Object.keys(data.activePractice.answers).length} answered</p>
-      <button className="btn primary" disabled={practiceBusy} onClick={resumePractice}>Resume practice</button>
+      <h3>{ui("Unfinished")} {data.activePractice.kind==="diagnostic"?ui("diagnostic"):ui("practice")}</h3>
+      <p>{ui("Question")} {data.activePractice.index+1} {ui("of")} {data.activePractice.questionIds.length} · {Object.keys(data.activePractice.answers).length} {ui("answered")}</p>
+      <button className="btn primary" disabled={practiceBusy} onClick={resumePractice}>{ui("Resume practice")}</button>
     </section>}
     <PracticeSetBuilder
       practice={practice}

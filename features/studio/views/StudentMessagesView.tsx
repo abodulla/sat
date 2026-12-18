@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircle, RefreshCw, Send, User } from "lucide-react";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
@@ -39,6 +40,7 @@ export function StudentMessagesView({
   onNavigate,
   onToast,
 }: Props) {
+  const { t: ui } = useInterfaceLanguage();
   const [conversations, setConversations] = useState<ConversationPreview[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState("");
   const [threads, setThreads] = useState<Record<string, ThreadView>>({});
@@ -315,12 +317,11 @@ export function StudentMessagesView({
       <header className="role-operation-header">
         <div>
           <span className="role-operation-eyebrow">
-            MY CLASSROOM / COMMUNICATIONS
+            {ui("MY CLASSROOM / COMMUNICATIONS")}
           </span>
-          <h2>Instructor messages</h2>
+          <h2>{ui("Instructor messages")}</h2>
           <p>
-            Send private messages to instructors of classrooms you have been
-            approved to join.
+            {ui("Send private messages to instructors of classrooms you have been approved to join.")}
           </p>
         </div>
         <button
@@ -332,7 +333,7 @@ export function StudentMessagesView({
           }}
           disabled={loading}
         >
-          <RefreshCw size={15} /> Refresh
+          <RefreshCw size={15} /> {ui("Refresh")}
         </button>
       </header>
       {error && (
@@ -342,11 +343,11 @@ export function StudentMessagesView({
       )}
       {loading && conversations.length === 0 ? (
         <p className="card role-operation-status" role="status">
-          Loading your conversations…
+          {ui("Loading your conversations…")}
         </p>
       ) : error && conversations.length === 0 ? (
         <p className="card role-operation-status">
-          Your conversations are unavailable. Refresh to try again.
+          {ui("Your conversations are unavailable. Refresh to try again.")}
         </p>
       ) : conversations.length === 0 ? (
         <div
@@ -357,17 +358,16 @@ export function StudentMessagesView({
             size={34}
             style={{ color: "var(--muted)", margin: "0 auto 12px" }}
           />
-          <h3>No instructor conversations yet</h3>
+          <h3>{ui("No instructor conversations yet")}</h3>
           <p>
-            Request to join a classroom. Once your instructor approves, you can
-            start a private conversation.
+            {ui("Request to join a classroom. Once your instructor approves, you can start a private conversation.")}
           </p>
           <button
             type="button"
             className="btn primary"
             onClick={() => onNavigate("classrooms")}
           >
-            View classrooms
+            {ui("View classrooms")}
           </button>
         </div>
       ) : (
@@ -375,7 +375,7 @@ export function StudentMessagesView({
           <div className="student-private-messages-layout">
             <nav
               className="student-private-messages-list"
-              aria-label="Instructor conversations"
+              aria-label={ui("Instructor conversations")}
             >
               {conversations.map(({ room, lastMessage, unreadCount }) => (
                 <button
@@ -392,9 +392,9 @@ export function StudentMessagesView({
                     {room.name}
                   </span>
                   {unreadCount !== null && unreadCount > 0 && (
-                    <span className="tag">{unreadCount} unread</span>
+                    <span className="tag">{unreadCount} {ui("unread")}</span>
                   )}
-                  {unreadCount === null && <small>Preview unavailable</small>}
+                  {unreadCount === null && <small>{ui("Preview unavailable")}</small>}
                   {lastMessage && (
                     <small
                       style={{
@@ -434,7 +434,7 @@ export function StudentMessagesView({
                   style={{ marginLeft: "auto" }}
                   onClick={() => selected && openClassroom(selected.room.id)}
                 >
-                  Open classroom
+                  {ui("Open classroom")}
                 </button>
               </header>
               {thread?.error && (
@@ -445,7 +445,7 @@ export function StudentMessagesView({
                     className="btn secondary small"
                     onClick={() => setThreadRefresh((value) => value + 1)}
                   >
-                    Retry conversation
+                    {ui("Retry conversation")}
                   </button>
                 </div>
               )}
@@ -467,8 +467,8 @@ export function StudentMessagesView({
                 {!thread?.loaded ? (
                   <p role="status">
                     {thread?.error
-                      ? "Retry to load this conversation."
-                      : "Loading conversation…"}
+                      ? ui("Retry to load this conversation.")
+                      : ui("Loading conversation…")}
                   </p>
                 ) : messages.length === 0 ? (
                   <p
@@ -478,7 +478,7 @@ export function StudentMessagesView({
                       textAlign: "center",
                     }}
                   >
-                    Write a private message to start the conversation.
+                    {ui("Write a private message to start the conversation.")}
                   </p>
                 ) : (
                   messages.map((message) => (
@@ -526,7 +526,7 @@ export function StudentMessagesView({
                 style={{ display: "flex", gap: 8, marginTop: 10 }}
               >
                 <textarea
-                  aria-label="Write a private message"
+                  aria-label={ui("Write a private message")}
                   value={draft}
                   onChange={(event) => {
                     const value = event.currentTarget.value;
@@ -537,7 +537,7 @@ export function StudentMessagesView({
                   }}
                   maxLength={2000}
                   rows={2}
-                  placeholder="Write a message…"
+                  placeholder={ui("Write a message…")}
                   style={{ flex: 1, resize: "vertical" }}
                 />
                 <button
@@ -545,7 +545,7 @@ export function StudentMessagesView({
                   type="submit"
                   disabled={sending || !draft.trim() || !thread?.loaded}
                 >
-                  <Send size={15} /> {sending ? "Sending…" : "Send"}
+                  <Send size={15} /> {sending ? ui("Sending…") : ui("Send")}
                 </button>
               </form>
             </section>

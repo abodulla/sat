@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { SAT_SKILLS } from "@/lib/domain/sat-skills";
 import { skillLabel } from "@/lib/domain/review-skill";
 import { useMemo } from "react";
@@ -14,6 +15,7 @@ export function ReadinessMapPanel({
   data: Data;
   onFocus: (category: string, skill?: string) => void;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const skills = useMemo(
     () =>
       analyzeSkillMastery([
@@ -31,14 +33,13 @@ export function ReadinessMapPanel({
   const proficient = skills.filter((skill) => skill.skill && skill.mastery === "proficient").length;
 
   return (
-    <section className="card" aria-label="SAT skill readiness map" style={{ marginBottom: 18 }}>
+    <section className="card" aria-label={ui("SAT skill readiness map")} style={{ marginBottom: 18 }}>
       <div className="card-title">
-        <h3>Skill readiness map</h3>
-        <span className="tag">{proficient} / {SAT_SKILLS.length} PROFICIENT</span>
+        <h3>{ui("Skill readiness map")}</h3>
+        <span className="tag">{proficient} / {SAT_SKILLS.length} {ui("PROFICIENT")}</span>
       </div>
       <p className="muted">
-        Each domain shows the skill that needs the most work based on reviewed
-        practice and exam answers. These levels are study guidance.
+        {ui("Each domain shows the skill that needs the most work based on reviewed practice and exam answers. These levels are study guidance.")}
       </p>
       <div className="academy-stack">
         {catalog.map(({ section, category }) => {
@@ -56,8 +57,8 @@ export function ReadinessMapPanel({
                 <div>
                   <strong>{skillLabel(skill?.skill) ?? category}</strong>
                   <small className="muted" style={{ display: "block" }}>
-                    {skill ? category : section === "rw" ? "Reading & Writing" : "Math"} ·
-                    {skill ? ` ${skill.correct}/${skill.attempted} correct` : " No reviewed answers"}
+                    {skill ? category : section === "rw" ? ui("Reading & Writing") : ui("Math")} ·
+                    {skill ? ` ${skill.correct}/${skill.attempted} correct` : " " + ui("No reviewed answers")}
                   </small>
                 </div>
                 <span className="tag">{label}</span>
@@ -70,10 +71,10 @@ export function ReadinessMapPanel({
               />
               <div className="academy-row" style={{ gap: 12, flexWrap: "wrap" }}>
                 <small className="muted">
-                  {skill ? `${skill.accuracy}% correct · ${skill.nextAction}` : "Complete a practice set to assess this skill."}
+                  {skill ? `${skill.accuracy}% correct · ${skill.nextAction}` : ui("Complete a practice set to assess this skill.")}
                 </small>
                 <button className="btn secondary small" type="button" onClick={() => onFocus(category, skill?.skill)}>
-                  Practice skill
+                  {ui("Practice skill")}
                 </button>
               </div>
             </div>

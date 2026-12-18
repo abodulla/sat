@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3,
@@ -47,6 +48,7 @@ export function VocabularyPanel({accountId,...props}:Props & {accountId:string|n
 }
 
 function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverDue?:VocabularyCard[]}){
+  const { t: ui } = useInterfaceLanguage();
   const [mode,setMode]=useState<"review"|"collection">("review");
   const [view,setView]=useState<ReviewFilter>("due");
   const [query,setQuery]=useState("");
@@ -153,11 +155,11 @@ function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverD
 
   return <div className="student-vocabulary">
     <header className="student-vocab__header">
-      <div><h2>SAT Vocabulary</h2><p>Learn words, test your recall, and review them over time.</p></div>
-      <button type="button" ref={openFormButton} className="btn primary" disabled={cards.length>=MAX_VOCABULARY_CARDS} onClick={()=>{setFormError("");setFormOpen(true);}}><Plus size={18} aria-hidden="true"/> Make a card</button>
+      <div><h2>{ui("SAT Vocabulary")}</h2><p>{ui("Learn words, test your recall, and review them over time.")}</p></div>
+      <button type="button" ref={openFormButton} className="btn primary" disabled={cards.length>=MAX_VOCABULARY_CARDS} onClick={()=>{setFormError("");setFormOpen(true);}}><Plus size={18} aria-hidden="true"/> {ui("Make a card")}</button>
     </header>
 
-    <section className="student-vocab__metrics" aria-label="Vocabulary statistics">
+    <section className="student-vocab__metrics" aria-label={ui("Vocabulary statistics")}>
       {[
         {label:"Saved cards",value:cards.length,Icon:Layers,tone:"blue"},
         {label:"Due now",value:due.length,Icon:Clock3,tone:"amber"},
@@ -165,108 +167,108 @@ function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverD
       ].map(({label,value,Icon,tone})=><div key={label} className="card student-vocab__metric" data-tone={tone}>
         <span className="student-vocab__metric-icon"><Icon size={24} strokeWidth={1.8} aria-hidden="true"/></span>
         <div><span>{label}</span><strong>{value}</strong></div>
-        {tone==="amber"&&<small>{reviewedToday} reviewed today</small>}
+        {tone==="amber"&&<small>{reviewedToday} {ui("reviewed today")}</small>}
       </div>)}
     </section>
 
     <div className="student-vocab__toolbar">
-      <div className="student-vocab__tabs" role="group" aria-label="Vocabulary view">
-        <button type="button" aria-pressed={mode==="review"} onClick={()=>setMode("review")}><BookOpen size={18} aria-hidden="true"/> Review</button>
-        <button type="button" aria-pressed={mode==="collection"} onClick={()=>setMode("collection")}><Layers size={18} aria-hidden="true"/> Word collection</button>
+      <div className="student-vocab__tabs" role="group" aria-label={ui("Vocabulary view")}>
+        <button type="button" aria-pressed={mode==="review"} onClick={()=>setMode("review")}><BookOpen size={18} aria-hidden="true"/> {ui("Review")}</button>
+        <button type="button" aria-pressed={mode==="collection"} onClick={()=>setMode("collection")}><Layers size={18} aria-hidden="true"/> {ui("Word collection")}</button>
       </div>
       <div className="student-vocab__toolbar-actions">
-        <button type="button" className="btn secondary" onClick={createDeck} disabled={starterRemaining===0}><Sparkles size={16} aria-hidden="true"/> Add starter words</button>
+        <button type="button" className="btn secondary" onClick={createDeck} disabled={starterRemaining===0}><Sparkles size={16} aria-hidden="true"/> {ui("Add starter words")}</button>
       </div>
     </div>
-    <section className="card student-vocab__filters" aria-label="Vocabulary controls">
-      <div className="student-vocab__filter-tabs" role="group" aria-label="Review filter">
-        <button type="button" aria-pressed={view==="due"} onClick={()=>chooseView("due")}>Due now <span>{due.length}</span></button>
-        <button type="button" aria-pressed={view==="all"} onClick={()=>chooseView("all")}>All cards <span>{cards.length}</span></button>
+    <section className="card student-vocab__filters" aria-label={ui("Vocabulary controls")}>
+      <div className="student-vocab__filter-tabs" role="group" aria-label={ui("Review filter")}>
+        <button type="button" aria-pressed={view==="due"} onClick={()=>chooseView("due")}>{ui("Due now")} <span>{due.length}</span></button>
+        <button type="button" aria-pressed={view==="all"} onClick={()=>chooseView("all")}>{ui("All cards")} <span>{cards.length}</span></button>
       </div>
       <div className="student-vocab__search">
-        <label className="student-vocab__sr-only" htmlFor="vocab-search">Search your vocabulary</label>
+        <label className="student-vocab__sr-only" htmlFor="vocab-search">{ui("Search your vocabulary")}</label>
         <Search size={18} aria-hidden="true"/>
-        <input id="vocab-search" type="search" value={query} maxLength={150} placeholder="Search words or definitions" onChange={event=>changeQuery(event.target.value)}/>
-        {query&&<button type="button" aria-label="Clear vocabulary search" onClick={()=>changeQuery("")}><X size={16} aria-hidden="true"/></button>}
+        <input id="vocab-search" type="search" value={query} maxLength={150} placeholder={ui("Search words or definitions")} onChange={event=>changeQuery(event.target.value)}/>
+        {query&&<button type="button" aria-label={ui("Clear vocabulary search")} onClick={()=>changeQuery("")}><X size={16} aria-hidden="true"/></button>}
       </div>
     </section>
 
-    {mode==="review"&&active?<section className="card student-vocab__review" aria-label="Flashcard review">
+    {mode==="review"&&active?<section className="card student-vocab__review" aria-label={ui("Flashcard review")}>
       <div className="student-vocab__review-top">
-        <div><h3>{view==="due"?"Today's review":"Practice your words"}</h3><p>{rated.length} of {roundTotal} cards rated · {pending.length} remaining</p></div>
-        <span className="student-vocab__position">{activeIndex+1} / {pending.length} remaining</span>
+        <div><h3>{view==="due"?ui("Today's review"):ui("Practice your words")}</h3><p>{rated.length} {ui("of")} {roundTotal} {ui("cards rated ·")} {pending.length} {ui("remaining")}</p></div>
+        <span className="student-vocab__position">{activeIndex+1} / {pending.length} {ui("remaining")}</span>
       </div>
-      <progress aria-label="Review round progress" max={Math.max(1,roundTotal)} value={rated.length}/>
+      <progress aria-label={ui("Review round progress")} max={Math.max(1,roundTotal)} value={rated.length}/>
       <div className="student-vocab__card-toolbar">
-        <span>{active.source==="starter"?"SAT starter word":"Your word"}</span>
-        <div><span><Clock3 size={14} aria-hidden="true"/>{active.dueOn<=today?"Due now":`Due ${dateLabel(active.dueOn)}`}</span>
+        <span>{active.source==="starter"?ui("SAT starter word"):ui("Your word")}</span>
+        <div><span><Clock3 size={14} aria-hidden="true"/>{active.dueOn<=today?ui("Due now"):`Due ${dateLabel(active.dueOn)}`}</span>
           <button type="button" className="student-vocab__remove" aria-label={`Remove ${active.term}`} onClick={()=>removeCard(active)}><Trash2 size={17} aria-hidden="true"/></button></div>
       </div>
       <button key={active.id} type="button" ref={flashcard} className="student-vocab__flashcard" data-side={flipped?"definition":"word"}
         onClick={()=>setFlippedId(flipped?null:active.id)}>
-        <span className="student-vocab__card-side">{flipped?"DEFINITION":"WORD"}</span>
+        <span className="student-vocab__card-side">{flipped?ui("DEFINITION"):ui("WORD")}</span>
         {flipped?<div className="student-vocab__definition">
           <span className="student-vocab__definition-word">{active.term}</span>
           <strong>{active.definition}</strong>
-          {active.example&&<p><span>IN CONTEXT</span>{active.example}</p>}
-        </div>:<div className="student-vocab__word"><strong>{active.term}</strong><p>Try to recall its meaning.</p></div>}
-        <span className="student-vocab__flip-hint"><RotateCcw size={16} aria-hidden="true"/>{flipped?"Show word":"Reveal definition"}</span>
+          {active.example&&<p><span>{ui("IN CONTEXT")}</span>{active.example}</p>}
+        </div>:<div className="student-vocab__word"><strong>{active.term}</strong><p>{ui("Try to recall its meaning.")}</p></div>}
+        <span className="student-vocab__flip-hint"><RotateCcw size={16} aria-hidden="true"/>{flipped?ui("Show word"):ui("Reveal definition")}</span>
       </button>
-      {flipped?<div className="student-vocab__ratings" aria-label="How well did you remember?">
-        <h4>How well did you remember?</h4>
+      {flipped?<div className="student-vocab__ratings" aria-label={ui("How well did you remember?")}>
+        <h4>{ui("How well did you remember?")}</h4>
         <div className="student-vocab__rating-grid">
           {RATINGS.map(({id,label,detail})=><button type="button" key={id} className="student-vocab__rating" data-rating={id} aria-label={label}
-            onClick={()=>grade(active,id)}><strong>{label}</strong><span>{detail}</span><small>Next: {nextInterval(active,id,today)}</small></button>)}
+            onClick={()=>grade(active,id)}><strong>{label}</strong><span>{detail}</span><small>{ui("Next:")} {nextInterval(active,id,today)}</small></button>)}
         </div>
-      </div>:<div className="student-vocab__reveal"><button type="button" className="btn primary" onClick={()=>{focusReview.current=true;setFlippedId(active.id);}}>Reveal definition <RotateCcw size={17} aria-hidden="true"/></button></div>}
+      </div>:<div className="student-vocab__reveal"><button type="button" className="btn primary" onClick={()=>{focusReview.current=true;setFlippedId(active.id);}}>{ui("Reveal definition")} <RotateCcw size={17} aria-hidden="true"/></button></div>}
       <footer className="student-vocab__review-footer">
-        <button type="button" className="btn ghost" disabled={pending.length<2} onClick={()=>move(-1)}><ChevronLeft size={17} aria-hidden="true"/> Previous</button>
-        <span>{active.reviews===0?"New word":`${active.reviews} previous review${active.reviews===1?"":"s"}`}</span>
-        <button type="button" className="btn ghost" disabled={pending.length<2} onClick={()=>move(1)}>Next <ChevronRight size={17} aria-hidden="true"/></button>
+        <button type="button" className="btn ghost" disabled={pending.length<2} onClick={()=>move(-1)}><ChevronLeft size={17} aria-hidden="true"/> {ui("Previous")}</button>
+        <span>{active.reviews===0?ui("New word"):`${active.reviews} previous review${active.reviews===1?"":"s"}`}</span>
+        <button type="button" className="btn ghost" disabled={pending.length<2} onClick={()=>move(1)}>{ui("Next")} <ChevronRight size={17} aria-hidden="true"/></button>
       </footer>
-    </section>:mode==="review"&&rated.length>0?<section className="card student-vocab__empty student-vocab__round-complete" aria-label="Review round summary">
+    </section>:mode==="review"&&rated.length>0?<section className="card student-vocab__empty student-vocab__round-complete" aria-label={ui("Review round summary")}>
       <span className="student-vocab__empty-icon"><CheckCircle2 size={32} aria-hidden="true"/></span>
-      <h3 ref={roundHeading} tabIndex={-1}>Review round complete</h3>
+      <h3 ref={roundHeading} tabIndex={-1}>{ui("Review round complete")}</h3>
       <div className="student-vocab__round-stats">
-        <div><strong>{rated.length}</strong><span>Cards rated</span></div>
-        <div><strong>{recalled}</strong><span>Rated hard, good or easy</span></div>
-        <div><strong>{rated.length-recalled}</strong><span>Rated again</span></div>
+        <div><strong>{rated.length}</strong><span>{ui("Cards rated")}</span></div>
+        <div><strong>{recalled}</strong><span>{ui("Rated hard, good or easy")}</span></div>
+        <div><strong>{rated.length-recalled}</strong><span>{ui("Rated again")}</span></div>
       </div>
-      <p>{visible.length>0?"You can review the remaining cards in this view again.":"Your next review dates have been scheduled."}</p>
+      <p>{visible.length>0?ui("You can review the remaining cards in this view again."):ui("Your next review dates have been scheduled.")}</p>
       <div className="student-vocab__empty-actions">
-        {visible.length>0?<button type="button" className="btn primary" onClick={()=>resetRound()}>Review again <RotateCcw size={17} aria-hidden="true"/></button>:<button type="button" className="btn primary" onClick={()=>{setView("all");setQuery("");resetRound();}}>Practice all cards <ArrowRight size={16} aria-hidden="true"/></button>}
-        <button type="button" className="btn secondary" onClick={()=>setMode("collection")}>Word collection</button>
+        {visible.length>0?<button type="button" className="btn primary" onClick={()=>resetRound()}>{ui("Review again")} <RotateCcw size={17} aria-hidden="true"/></button>:<button type="button" className="btn primary" onClick={()=>{setView("all");setQuery("");resetRound();}}>{ui("Practice all cards")} <ArrowRight size={16} aria-hidden="true"/></button>}
+        <button type="button" className="btn secondary" onClick={()=>setMode("collection")}>{ui("Word collection")}</button>
       </div>
-    </section>:mode==="collection"&&visible.length>0?<section className="card student-vocab__collection" aria-label="Word collection">
-      <header><h3>Word collection</h3><span>{visible.length} {visible.length===1?"word":"words"}</span></header>
+    </section>:mode==="collection"&&visible.length>0?<section className="card student-vocab__collection" aria-label={ui("Word collection")}>
+      <header><h3>{ui("Word collection")}</h3><span>{visible.length} {visible.length===1?ui("word"):ui("words")}</span></header>
       <ul>{visible.map(card=><li key={card.id} className="student-vocab__collection-row">
         <span className="student-vocab__collection-icon" data-reviewed={card.reviews>0}>{card.reviews>0?<Check size={18} aria-hidden="true"/>:<BookOpen size={18} aria-hidden="true"/>}</span>
-        <div className="student-vocab__collection-copy"><strong>{card.term}</strong><p>{card.definition}</p><small>{card.source==="starter"?"SAT starter":"Personal card"} · {card.reviews===0?"New":`${card.reviews} review${card.reviews===1?"":"s"}`}</small></div>
-        <span className="student-vocab__due-label" data-due={card.dueOn<=today}>{card.dueOn<=today?"Due now":dateLabel(card.dueOn)}</span>
-        <div className="student-vocab__collection-actions"><button type="button" className="btn secondary small" aria-label={`Study ${card.term}`} onClick={()=>studyCard(card)}>Study <ChevronRight size={15} aria-hidden="true"/></button>
+        <div className="student-vocab__collection-copy"><strong>{card.term}</strong><p>{card.definition}</p><small>{card.source==="starter"?ui("SAT starter"):ui("Personal card")} · {card.reviews===0?ui("New"):`${card.reviews} review${card.reviews===1?"":"s"}`}</small></div>
+        <span className="student-vocab__due-label" data-due={card.dueOn<=today}>{card.dueOn<=today?ui("Due now"):dateLabel(card.dueOn)}</span>
+        <div className="student-vocab__collection-actions"><button type="button" className="btn secondary small" aria-label={`Study ${card.term}`} onClick={()=>studyCard(card)}>{ui("Study")} <ChevronRight size={15} aria-hidden="true"/></button>
           <button type="button" className="student-vocab__remove" aria-label={`Remove ${card.term}`} onClick={()=>removeCard(card)}><Trash2 size={16} aria-hidden="true"/></button></div>
       </li>)}</ul>
-    </section>:<section className="card student-vocab__empty" aria-label="Vocabulary empty state">
+    </section>:<section className="card student-vocab__empty" aria-label={ui("Vocabulary empty state")}>
       <span className="student-vocab__empty-icon">{cards.length===0?<BookOpen size={32} aria-hidden="true"/>:due.length===0&&view==="due"&&!search?<CheckCircle2 size={32} aria-hidden="true"/>:<Search size={32} aria-hidden="true"/>}</span>
-      <h3>{cards.length===0?"Start your vocabulary collection":due.length===0&&view==="due"&&!search?"All caught up for today":"No matching cards"}</h3>
-      <p>{cards.length===0?"Add the SAT starter deck or create your own word card.":due.length===0&&view==="due"&&!search?"Your next review dates are saved. Practice all cards whenever you want.":"Try another search or select all cards."}</p>
+      <h3>{cards.length===0?ui("Start your vocabulary collection"):due.length===0&&view==="due"&&!search?ui("All caught up for today"):ui("No matching cards")}</h3>
+      <p>{cards.length===0?ui("Add the SAT starter deck or create your own word card."):due.length===0&&view==="due"&&!search?ui("Your next review dates are saved. Practice all cards whenever you want."):ui("Try another search or select all cards.")}</p>
       <div className="student-vocab__empty-actions">
-        {cards.length===0?<button type="button" className="btn primary" onClick={createDeck}><Sparkles size={17} aria-hidden="true"/> Add starter words</button>:
-          <button type="button" className="btn primary" onClick={()=>{setQuery("");setView("all");resetRound();}}>Show all cards <ArrowRight size={16} aria-hidden="true"/></button>}
+        {cards.length===0?<button type="button" className="btn primary" onClick={createDeck}><Sparkles size={17} aria-hidden="true"/> {ui("Add starter words")}</button>:
+          <button type="button" className="btn primary" onClick={()=>{setQuery("");setView("all");resetRound();}}>{ui("Show all cards")} <ArrowRight size={16} aria-hidden="true"/></button>}
       </div>
     </section>}
 
-    <p className="student-vocab__disclaimer">Review dates use a simple spaced-review heuristic. Recall ratings are self-reported and do not affect SAT scores.</p>
+    <p className="student-vocab__disclaimer">{ui("Review dates use a simple spaced-review heuristic. Recall ratings are self-reported and do not affect SAT scores.")}</p>
 
     <dialog ref={dialog} className="student-vocab__dialog" aria-labelledby="vocab-create-title" onClose={()=>{setFormOpen(false);openFormButton.current?.focus();}}
       onCancel={()=>setFormOpen(false)} onClick={event=>{if(event.target===event.currentTarget)setFormOpen(false);}}>
       <form onSubmit={submitCard} className="student-vocab__form">
-        <header><div><h3 id="vocab-create-title">Create a word card</h3><p>Add a word to your personal collection.</p></div><button type="button" className="student-vocab__close" aria-label="Close card form" onClick={()=>setFormOpen(false)}><X size={20} aria-hidden="true"/></button></header>
-        <label>Word or phrase<input required maxLength={70} value={term} onChange={event=>setTerm(event.target.value)} placeholder="e.g. substantiate"/></label>
-        <label>Definition (write it in your own words)<textarea required maxLength={350} rows={3} value={definition} onChange={event=>setDefinition(event.target.value)} placeholder="What does the word mean?"/></label>
-        <label>Example sentence (optional)<textarea maxLength={300} rows={3} value={example} onChange={event=>setExample(event.target.value)} placeholder="Use the word in context"/></label>
+        <header><div><h3 id="vocab-create-title">{ui("Create a word card")}</h3><p>{ui("Add a word to your personal collection.")}</p></div><button type="button" className="student-vocab__close" aria-label={ui("Close card form")} onClick={()=>setFormOpen(false)}><X size={20} aria-hidden="true"/></button></header>
+        <label>{ui("Word or phrase")}<input required maxLength={70} value={term} onChange={event=>setTerm(event.target.value)} placeholder={ui("e.g. substantiate")}/></label>
+        <label>{ui("Definition (write it in your own words)")}<textarea required maxLength={350} rows={3} value={definition} onChange={event=>setDefinition(event.target.value)} placeholder={ui("What does the word mean?")}/></label>
+        <label>{ui("Example sentence (optional)")}<textarea maxLength={300} rows={3} value={example} onChange={event=>setExample(event.target.value)} placeholder={ui("Use the word in context")}/></label>
         {formError&&<p className="student-vocab__form-error" role="alert">{formError}</p>}
-        <footer><button type="button" className="btn ghost" onClick={()=>setFormOpen(false)}>Cancel</button><button type="submit" className="btn primary">Save vocabulary card <Plus size={17} aria-hidden="true"/></button></footer>
+        <footer><button type="button" className="btn ghost" onClick={()=>setFormOpen(false)}>{ui("Cancel")}</button><button type="submit" className="btn primary">{ui("Save vocabulary card")} <Plus size={17} aria-hidden="true"/></button></footer>
       </form>
     </dialog>
   </div>;

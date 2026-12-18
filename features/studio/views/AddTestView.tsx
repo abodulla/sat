@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { dateToday, fmt } from "@/lib/client/format";
 import { RW_CATEGORIES, validScore } from "@/lib/core";
@@ -14,14 +15,15 @@ export function AddTestView({
   StudioViewProps,
   "navigate" | "saveTest" | "testInput" | "setTestInput"
 >) {
+  const { t: ui } = useInterfaceLanguage();
   return (
     <>
       <SectionHeading
-        title="Log your SAT result"
+        title={ui("Log your SAT result")}
         description="Enter scores reported by a practice test. Practice questions here do not convert into official SAT scores."
         action={
           <button className="btn ghost" onClick={() => navigate("history")}>
-            <ArrowLeft size={16} aria-hidden /> History
+            <ArrowLeft size={16} aria-hidden /> {ui("History")}
           </button>
         }
       />
@@ -29,7 +31,7 @@ export function AddTestView({
         <form onSubmit={saveTest}>
           <div className="form-grid">
             <div className="field">
-              <label htmlFor="test-date">Test date</label>
+              <label htmlFor="test-date">{ui("Test date")}</label>
               <input
                 id="test-date"
                 type="date"
@@ -42,7 +44,7 @@ export function AddTestView({
               />
             </div>
             <div className="field">
-              <label htmlFor="test-source">Test source</label>
+              <label htmlFor="test-source">{ui("Test source")}</label>
               <select
                 id="test-source"
                 value={testInput.source}
@@ -50,14 +52,14 @@ export function AddTestView({
                   setTestInput((p) => ({ ...p, source: e.target.value }))
                 }
               >
-                <option>Bluebook practice</option>
-                <option>Official SAT</option>
-                <option>Teacher trial</option>
-                <option>Other practice test</option>
+                <option value="Bluebook practice">{ui("Bluebook practice")}</option>
+                <option value="Official SAT">{ui("Official SAT")}</option>
+                <option value="Teacher trial">{ui("Teacher trial")}</option>
+                <option value="Other practice test">{ui("Other practice test")}</option>
               </select>
             </div>
             <div className="field">
-              <label htmlFor="rw-score">Reading & Writing (200–800)</label>
+              <label htmlFor="rw-score">{ui("Reading & Writing (200–800)")}</label>
               <input
                 id="rw-score"
                 type="number"
@@ -69,11 +71,11 @@ export function AddTestView({
                 onChange={(e) =>
                   setTestInput((p) => ({ ...p, rw: e.target.value }))
                 }
-                placeholder="e.g. 580"
+                placeholder={ui("e.g. 580")}
               />
             </div>
             <div className="field">
-              <label htmlFor="math-score">Math (200–800)</label>
+              <label htmlFor="math-score">{ui("Math (200–800)")}</label>
               <input
                 id="math-score"
                 type="number"
@@ -85,14 +87,14 @@ export function AddTestView({
                 onChange={(e) =>
                   setTestInput((p) => ({ ...p, math: e.target.value }))
                 }
-                placeholder="e.g. 670"
+                placeholder={ui("e.g. 670")}
               />
             </div>
           </div>
           <div className="range-visual" role="status" aria-atomic="true">
             <div>
-              <div className="muted tiny">COMBINED SAT SCORE</div>
-              <p>Reading & Writing + Math</p>
+              <div className="muted tiny">{ui("COMBINED SAT SCORE")}</div>
+              <p>{ui("Reading & Writing + Math")}</p>
             </div>
             <strong>
               {validScore(Number(testInput.rw)) &&
@@ -103,12 +105,11 @@ export function AddTestView({
             </strong>
           </div>
           <h3 style={{ marginBottom: 5 }}>
-            Reading & Writing mistakes{" "}
-            <span className="muted tiny">(optional)</span>
+            {ui("Reading & Writing mistakes")}{" "}
+            <span className="muted tiny">{ui("(optional)")}</span>
           </h3>
           <p className="muted" style={{ marginBottom: 16 }}>
-            Enter how many you missed in each domain to identify your weakest
-            skills.
+            {ui("Enter how many you missed in each domain to identify your weakest skills.")}
           </p>
           <div className="category-grid">
             {RW_CATEGORIES.map((cat) => (
@@ -131,11 +132,11 @@ export function AddTestView({
             ))}
           </div>
           <div className="field" style={{ marginTop: 19 }}>
-            <label htmlFor="test-notes">Notes (optional)</label>
+            <label htmlFor="test-notes">{ui("Notes (optional)")}</label>
             <textarea
               id="test-notes"
               maxLength={500}
-              placeholder="What went well? What will you work on next?"
+              placeholder={ui("What went well? What will you work on next?")}
               value={testInput.notes}
               onChange={(e) =>
                 setTestInput((p) => ({ ...p, notes: e.target.value }))
@@ -148,10 +149,10 @@ export function AddTestView({
               type="button"
               onClick={() => navigate("history")}
             >
-              Cancel
+              {ui("Cancel")}
             </button>
             <button className="btn primary" type="submit">
-              <Plus size={16} /> Save test result
+              <Plus size={16} /> {ui("Save test result")}
             </button>
           </div>
         </form>

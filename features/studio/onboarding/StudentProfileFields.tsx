@@ -1,3 +1,5 @@
+"use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { Camera, UserRound } from "lucide-react";
 import { type ReactNode } from "react";
 import {
@@ -6,10 +8,13 @@ import {
   type SignupProfile,
 } from "@/lib/domain/account-setup";
 
-const regions = new Intl.DisplayNames(["en"], { type: "region" });
-const countries = countryCodes
-  .map((code) => ({ code, name: regions.of(code) ?? code }))
-  .sort((a, b) => a.name.localeCompare(b.name, "en"));
+function countryList(lang: string) {
+  const regions = new Intl.DisplayNames([lang], { type: "region" });
+  return countryCodes
+    .map((code) => ({ code, name: regions.of(code) ?? code }))
+    .sort((a, b) => a.name.localeCompare(b.name, lang));
+}
+const byLanguage = { ar: countryList("ar"), en: countryList("en") };
 
 export function StudentProfileFields({
   profile,
@@ -26,6 +31,8 @@ export function StudentProfileFields({
   disabled: boolean;
   children: ReactNode;
 }) {
+  const { t: ui, ar } = useInterfaceLanguage();
+  const countries = byLanguage[ar ? "ar" : "en"];
   return (
     <div className="signup-profile">
       <div>
@@ -41,7 +48,7 @@ export function StudentProfileFields({
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
-            aria-label="Choose profile photo"
+            aria-label={ui("Choose profile photo")}
             disabled={disabled}
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];
@@ -57,14 +64,16 @@ export function StudentProfileFields({
             disabled={disabled}
             onClick={() => onPhoto()}
           >
-            Remove photo
+            {ui("Remove photo")}
           </button>
         )}
       </div>
       <div>
         {children}
         <div className="field">
-          <label htmlFor="signup-grade">Grade</label>
+          <label htmlFor="signup-grade">
+            {ar ? "الصف الدراسي" : ui("Grade")}
+          </label>
           <select
             id="signup-grade"
             value={profile.grade ?? ""}
@@ -72,14 +81,16 @@ export function StudentProfileFields({
               onChange({ ...profile, grade: e.target.value || undefined })
             }
           >
-            <option value="">Select your grade</option>
+            <option value="">{ui("Select your grade")}</option>
             {schoolGrades.map((grade) => (
-              <option key={grade}>{grade}</option>
+              <option key={grade} value={grade}>
+                {ui(grade)}
+              </option>
             ))}
           </select>
         </div>
         <div className="field">
-          <label htmlFor="signup-country">Country</label>
+          <label htmlFor="signup-country">{ui("Country")}</label>
           <select
             id="signup-country"
             value={profile.country ?? ""}
@@ -87,7 +98,7 @@ export function StudentProfileFields({
               onChange({ ...profile, country: e.target.value || undefined })
             }
           >
-            <option value="">Select your country</option>
+            <option value="">{ui("Select your country")}</option>
             {countries.map(({ name, code }) => (
               <option key={code} value={code}>
                 {name}

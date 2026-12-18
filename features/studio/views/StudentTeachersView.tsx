@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useCallback, useState, type FormEvent } from "react";
 import { ArrowRight, RefreshCw, School } from "lucide-react";
 import {
@@ -25,6 +26,7 @@ type Props = {
 };
 
 export function StudentTeachersView({ accountId, openClassroom, onToast }: Props) {
+  const { t: ui } = useInterfaceLanguage();
   const load = useCallback(
     (signal: AbortSignal) => loadClassrooms(signal, accountId),
     [accountId],
@@ -94,8 +96,8 @@ export function StudentTeachersView({ accountId, openClassroom, onToast }: Props
     <div className="dash-page role-operation-page student-teachers">
       <header className="role-operation-header">
         <div>
-          <h2>My Teachers</h2>
-          <p>Open a classroom or check an enrollment request.</p>
+          <h2>{ui("My Teachers")}</h2>
+          <p>{ui("Open a classroom or check an enrollment request.")}</p>
         </div>
         <button
           type="button"
@@ -103,16 +105,16 @@ export function StudentTeachersView({ accountId, openClassroom, onToast }: Props
           onClick={refresh}
           disabled={loading}
         >
-          <RefreshCw size={15} /> Refresh
+          <RefreshCw size={15} /> {ui("Refresh")}
         </button>
       </header>
       <form className="card teacher-directory-row" onSubmit={handleJoin}>
         <label className="field">
           <span>
-            <School size={16} aria-hidden="true" /> Classroom join code
+            <School size={16} aria-hidden="true" /> {ui("Classroom join code")}
           </span>
           <input
-            placeholder="10 characters"
+            placeholder={ui("10 characters")}
             aria-describedby="join-format"
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
@@ -121,7 +123,7 @@ export function StudentTeachersView({ accountId, openClassroom, onToast }: Props
             disabled={joining}
           />
           <small id="join-format">
-            Use the 10 letters (A–F) and digits from your instructor.
+            {ui("Use the 10 letters (A–F) and digits from your instructor.")}
           </small>
         </label>
         <button
@@ -129,13 +131,13 @@ export function StudentTeachersView({ accountId, openClassroom, onToast }: Props
           className="btn primary"
           disabled={joining || !validCode}
         >
-          {joining ? "Requesting…" : "Request enrollment"}{" "}
+          {joining ? ui("Requesting…") : ui("Request enrollment")}{" "}
           <ArrowRight size={15} />
         </button>
       </form>
       {loading ? (
         <p className="card role-operation-status" role="status">
-          Loading your instructors…
+          {ui("Loading your instructors…")}
         </p>
       ) : error ? (
         <p className="dash-warning" role="alert">
@@ -143,27 +145,27 @@ export function StudentTeachersView({ accountId, openClassroom, onToast }: Props
         </p>
       ) : !classrooms.length ? (
         <section className="card role-operation-empty">
-          <h3>No classroom instructors yet</h3>
-          <p>Ask your instructor for a classroom code to request enrollment.</p>
+          <h3>{ui("No classroom instructors yet")}</h3>
+          <p>{ui("Ask your instructor for a classroom code to request enrollment.")}</p>
         </section>
       ) : (
         <>
           <input
             type="search"
-            aria-label="Search teachers or classes"
-            placeholder="Find a teacher or class"
+            aria-label={ui("Search teachers or classes")}
+            placeholder={ui("Find a teacher or class")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
           {!teacherList.length && (
             <div className="role-operation-empty">
-              <p role="status">No teachers or classes match this search.</p>
+              <p role="status">{ui("No teachers or classes match this search.")}</p>
               <button
                 className="btn secondary"
                 type="button"
                 onClick={() => setSearch("")}
               >
-                Clear search
+                {ui("Clear search")}
               </button>
             </div>
           )}
@@ -176,8 +178,8 @@ export function StudentTeachersView({ accountId, openClassroom, onToast }: Props
                     <strong>{room.name}</strong>
                     <small>
                       {room.status === "approved"
-                        ? "Active enrollment"
-                        : "Pending classroom approval"}
+                        ? ui("Active enrollment")
+                        : ui("Pending classroom approval")}
                     </small>
                   </div>
                   {room.status === "approved" && (
@@ -186,7 +188,7 @@ export function StudentTeachersView({ accountId, openClassroom, onToast }: Props
                       type="button"
                       onClick={() => openClassroom(room.id)}
                     >
-                      Enter classroom <ArrowRight size={13} />
+                      {ui("Enter classroom")} <ArrowRight size={13} />
                     </button>
                   )}
                 </div>

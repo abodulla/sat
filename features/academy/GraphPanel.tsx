@@ -1,7 +1,9 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { graphEvaluate } from "@/lib/graph";
 import { useMemo, useState } from "react";
 export function GraphPanel() {
+  const { t: ui } = useInterfaceLanguage();
   const [expr, setExpr] = useState("x^2 - 3*x + 2"),
     [scale, setScale] = useState(8);
   const view = useMemo(() => {
@@ -37,24 +39,23 @@ export function GraphPanel() {
       className="card sat-guide__graph"
       aria-labelledby="sat-graph-title"
     >
-      <h3 id="sat-graph-title">Graphing Calculator</h3>
+      <h3 id="sat-graph-title">{ui("Graphing Calculator")}</h3>
       <p>
-        Enter a function of x. Use * for multiplication and ^ for powers. Angles
-        are in radians.
+        {ui("Enter a function of x. Use * for multiplication and ^ for powers. Angles are in radians.")}
       </p>
       <div className="academy-controls">
         <label className="field" style={{ flex: "1 1 300px", minWidth: 0 }}>
-          <span>Enter y = f(x)</span>
+          <span>{ui("Enter y = f(x)")}</span>
           <input
             value={expr}
             onChange={(e) => setExpr(e.target.value)}
             spellCheck={false}
             maxLength={120}
-            aria-label="Graph equation"
+            aria-label={ui("Graph equation")}
           />
         </label>
         <label className="field" style={{ maxWidth: 130 }}>
-          <span>Zoom</span>
+          <span>{ui("Zoom")}</span>
           <select
             value={scale}
             onChange={(e) => setScale(Number(e.target.value))}
@@ -155,7 +156,7 @@ export function GraphPanel() {
         </p>
       )}
       <div className="academy-row academy-presets">
-        <span className="muted">Try an example</span>
+        <span className="muted">{ui("Try an example")}</span>
         {["2*x + 1", "x^2 - 3*x + 2", "sin(x)", "-0.5*x^2 + 4"].map((x) => (
           <button
             type="button"
@@ -168,8 +169,7 @@ export function GraphPanel() {
         ))}
       </div>
       <p>
-        Try sin, cos, tan, sqrt, abs or log. The graph samples points and may
-        miss gaps or sharp turns. Check exact values algebraically.
+        {ui("Try sin, cos, tan, sqrt, abs or log. The graph samples points and may miss gaps or sharp turns. Check exact values algebraically.")}
       </p>
     </section>
   );

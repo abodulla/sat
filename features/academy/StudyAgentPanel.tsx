@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Activity, ArrowUpRight, BrainCircuit, Check, ClipboardList, GraduationCap, RefreshCcw, Target,
@@ -91,6 +92,7 @@ function errorMessage(value: unknown): string {
 export function StudyAgentPanel({
   accountId, data, initialMistake, mode, cloudConflict, onChange, onToast, onFocus, onOpenPlans,
 }: Props) {
+  const { t: ui } = useInterfaceLanguage();
   const { access, error: accessError, retry: retryAccess } = useStudyPlanAccess(accountId);
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [statusError, setStatusError] = useState("");
@@ -249,56 +251,55 @@ export function StudyAgentPanel({
   return (
     <>
       <Head
-        title="AI Study Agent"
+        title={ui("AI Study Agent")}
         description="Explore your results, revisit mistakes and plan your next study session."
       />
       <section className="card study-agent-panel">
         <div className="card-title">
-          <h3><BrainCircuit size={21} /> What would you like to work on?</h3>
-          <span className="tag lime">You approve changes</span>
+          <h3><BrainCircuit size={21} /> {ui("What would you like to work on?")}</h3>
+          <span className="tag lime">{ui("You approve changes")}</span>
         </div>
         <div className="study-agent-status">
           <ShieldCheck size={19} aria-hidden="true"/>
           <div>
-            <strong>Based on your saved work</strong>
+            <strong>{ui("Based on your saved work")}</strong>
             <p className="muted">
-              The agent uses your scores, past mistakes and tasks. It can’t change grades
-              or see hidden answers. You review any tasks before adding them.
+              {ui("The agent uses your scores, past mistakes and tasks. It can’t change grades or see hidden answers. You review any tasks before adding them.")}
             </p>
           </div>
         </div>
 
         {mode !== "cloud" ? (
           <p className="notice" role="status">
-            Sign in to a cloud account to use the AI agent with your saved progress.
+            {ui("Sign in to a cloud account to use the AI agent with your saved progress.")}
           </p>
         ) : statusError ? (
           <p className="notice" role="alert">{statusError}</p>
         ) : !status ? (
-          <p className="muted" role="status">Checking AI model connection…</p>
+          <p className="muted" role="status">{ui("Checking AI model connection…")}</p>
         ) : !status.modelConnected ? (
           <p className="notice" role="status">
-            AI is currently unavailable. {status.signedIn && "You can still use your learning path below."}
+            {ui("AI is currently unavailable.")} {status.signedIn && "You can still use your learning path below."}
           </p>
         ) : !status.signedIn ? (
           <p className="notice" role="status">
-            Your session has expired. Sign in to run the study agent.
+            {ui("Your session has expired. Sign in to run the study agent.")}
           </p>
         ) : (
           <p className="study-agent-ready" role="status">
-            <Check size={15} /> AI connected. Usage limits are checked when you start a task.
+            <Check size={15} /> {ui("AI connected. Usage limits are checked when you start a task.")}
           </p>
         )}
 
         {accessError && <div className="notice" role="alert">{accessError}{" "}
-          <button type="button" className="btn ghost small" onClick={retryAccess}>Retry study access</button>
+          <button type="button" className="btn ghost small" onClick={retryAccess}>{ui("Retry study access")}</button>
         </div>}
         {access && <StudyFeatureAccess feature="agent" usage={access.usage?.agent} limit={access.features.agent} onOpenPlans={onOpenPlans} />}
 
         {initialMistake && (
           <p className="study-agent-ready" role="status">
-            <BrainCircuit size={15} /> Selected completed question: {initialMistake.questionId}.
-            {connected ? "Review the prepared goal, then run the agent to investigate it." : "Your question is selected for review when the agent is available."}
+            <BrainCircuit size={15} /> {ui("Selected completed question:")} {initialMistake.questionId}.
+            {connected ? ui("Review the prepared goal, then run the agent to investigate it.") : ui("Your question is selected for review when the agent is available.")}
           </p>
         )}
         {access?.features.agent === 0 ? null : <>
@@ -310,7 +311,7 @@ export function StudyAgentPanel({
                 disabled={!connected || busy}
                 onClick={() => void run(item.goal)}>
                 <Icon size={21} aria-hidden="true" />
-                <strong>{item.label}</strong>
+                <strong>{ui(item.label)}</strong>
                 <ArrowUpRight size={16} aria-hidden />
               </button>
             );
@@ -322,7 +323,7 @@ export function StudyAgentPanel({
           void run();
         }}>
           <label className="field" htmlFor="study-agent-goal">
-            <span>What would you like the agent to do?</span>
+            <span>{ui("What would you like the agent to do?")}</span>
           </label>
           <textarea
             id="study-agent-goal"
@@ -331,24 +332,24 @@ export function StudyAgentPanel({
             minLength={3}
             value={goal}
             disabled={!connected || busy}
-            placeholder="Example: Use my weakest topics to draft a realistic plan for the next three study days."
+            placeholder={ui("Example: Use my weakest topics to draft a realistic plan for the next three study days.")}
             onChange={event => setGoal(event.target.value)}
           />
           <div className="study-agent-form-actions">
-            <small className="muted">{goal.length}/1,200 characters</small>
+            <small className="muted">{goal.length}{ui("/1,200 characters")}</small>
             <div className="study-agent-form-buttons">
               {history.length > 0 && (
                 <button className="btn ghost small" type="button" disabled={busy}
                   onClick={() => {
                     setHistory([]); setResult(null); setPending(null); setPendingPractice(null); setError("");
                   }}>
-                  <RefreshCcw size={15}/> New goal
+                  <RefreshCcw size={15}/> {ui("New goal")}
                 </button>
               )}
               <button className="btn primary" type="submit"
                 disabled={!connected || busy || goal.trim().length < 3}>
                 <Send size={16}/>
-                {busy ? "Analyzing your workspace…" : "Run AI agent"}
+                {busy ? ui("Analyzing your workspace…") : ui("Run AI agent")}
               </button>
             </div>
           </div>
@@ -356,17 +357,17 @@ export function StudyAgentPanel({
 
         {error && <p className="notice" role="alert">{error}</p>}
         {busy && <p className="study-agent-loading" role="status">
-          <Sparkles size={17} /> The model is choosing tools and analyzing your saved work…
+          <Sparkles size={17} /> {ui("The model is choosing tools and analyzing your saved work…")}
         </p>}
 
-        {result && <section className="study-agent-output" aria-label="AI agent result">
+        {result && <section className="study-agent-output" aria-label={ui("AI agent result")}>
           <div className="study-agent-output-header">
-            <h3><Sparkles size={19} /> What the agent found</h3>
-            <span className="tag">BASED ON VERIFIED DATA</span>
+            <h3><Sparkles size={19} /> {ui("What the agent found")}</h3>
+            <span className="tag">{ui("BASED ON VERIFIED DATA")}</span>
           </div>
           <p className="study-agent-answer">{result.message}</p>
           <details className="study-agent-trace">
-            <summary>View the tools the agent used ({result.steps.length})</summary>
+            <summary>{ui("View the tools the agent used (")}{result.steps.length})</summary>
             <ol>
               {result.steps.map((step, index) => (
                 <li key={index}>
@@ -379,20 +380,18 @@ export function StudyAgentPanel({
         </section>}
 
 
-        {pendingPractice && <section className="study-agent-approval" aria-label="AI guided practice proposal">
-          <h3><GraduationCap size={19}/> Practice proposal — review before starting</h3>
+        {pendingPractice && <section className="study-agent-approval" aria-label={ui("AI guided practice proposal")}>
+          <h3><GraduationCap size={19}/> {ui("Practice proposal — review before starting")}</h3>
           <p className="muted">{pendingPractice.rationale}</p>
           <ul>
             <li>
               <strong>{pendingPractice.category}</strong>
-              <span>{pendingPractice.section === "rw" ? "Reading & Writing" : "Math"} ·
-                {pendingPractice.count} questions · {pendingPractice.freshAvailable} recently unseen questions available</span>
+              <span>{pendingPractice.section === "rw" ? ui("Reading & Writing") : ui("Math")} ·
+                {pendingPractice.count} {ui("questions ·")} {pendingPractice.freshAvailable} {ui("recently unseen questions available")}</span>
             </li>
           </ul>
           <p className="muted">
-            Nothing has started or been graded. The Practice Lab will double-check
-            fresh availability when you begin. Correct answers on repeated questions
-            do not count as fresh mastery evidence.
+            {ui("Nothing has started or been graded. The Practice Lab will double-check fresh availability when you begin. Correct answers on repeated questions do not count as fresh mastery evidence.")}
           </p>
           <div className="study-agent-approval-actions">
             <button className="btn primary" type="button" disabled={busy}
@@ -401,7 +400,7 @@ export function StudyAgentPanel({
                 onFocus(proposal.category, proposal.count, true, {section:proposal.section,difficulty:"all",skill:proposal.skill});
                 setPendingPractice(null);
               }}>
-              <Check size={16}/> Review five-question setup in Practice Lab
+              <Check size={16}/> {ui("Review five-question setup in Practice Lab")}
             </button>
 
             {canCoach && <button className="btn secondary" type="button"
@@ -411,10 +410,10 @@ export function StudyAgentPanel({
                 setTeachingCategory(proposal.category);
                 setPendingPractice(null);
               }}>
-              <BrainCircuit size={16}/> Approve three-question interactive AI lesson
+              <BrainCircuit size={16}/> {ui("Approve three-question interactive AI lesson")}
             </button>}
             <button className="btn ghost" type="button" onClick={() => setPendingPractice(null)}>
-              Reject practice proposal
+              {ui("Reject practice proposal")}
             </button>
           </div>
         </section>}
@@ -425,7 +424,7 @@ export function StudyAgentPanel({
         {canCoach && !teachingCategory && (
           <button type="button" className="btn secondary"
             onClick={() => setTeachingCategory(reviewedMistakeCategory || "Algebra")}>
-            <BrainCircuit size={16}/>{reviewedMistakeCategory ? "Start an AI teaching lesson for this reviewed mistake" : "Start an Algebra lesson"}
+            <BrainCircuit size={16}/>{reviewedMistakeCategory ? ui("Start an AI teaching lesson for this reviewed mistake") : ui("Start an Algebra lesson")}
           </button>
         )}
 
@@ -435,29 +434,28 @@ export function StudyAgentPanel({
             onComplete={()=>setFollowupRefresh(value=>value+1)}/>
         )}
 
-        {pending && <section className="study-agent-approval" aria-label="Proposed study plan">
-          <h3><ClipboardList size={19}/> Study tasks — your approval required</h3>
+        {pending && <section className="study-agent-approval" aria-label={ui("Proposed study plan")}>
+          <h3><ClipboardList size={19}/> {ui("Study tasks — your approval required")}</h3>
           <p className="muted">
-            The agent has drafted these tasks, but nothing has been saved.
-            Review all items before adding them to your Study Calendar.
+            {ui("The agent has drafted these tasks, but nothing has been saved. Review all items before adding them to your Study Calendar.")}
           </p>
           <ul>
             {pending.map((task, index) => (
               <li key={index}>
                 <strong>{task.title}</strong>
-                <span>{task.category} · {task.estimatedMinutes} minutes
-                  {task.scheduledFor ? " · " + task.scheduledFor : " · Not scheduled"}</span>
+                <span>{task.category} · {task.estimatedMinutes} {ui("minutes")}
+                  {task.scheduledFor ? " · " + task.scheduledFor : " " + ui("· Not scheduled")}</span>
               </li>
             ))}
           </ul>
-          {cloudConflict && <p className="notice">Resolve your cloud sync conflict first.</p>}
+          {cloudConflict && <p className="notice">{ui("Resolve your cloud sync conflict first.")}</p>}
           <div className="study-agent-approval-actions">
             <button className="btn primary" type="button" onClick={approveTasks}
               disabled={Boolean(cloudConflict)}>
-              <Check size={16}/> Approve and add tasks
+              <Check size={16}/> {ui("Approve and add tasks")}
             </button>
             <button className="btn ghost" type="button" onClick={() => setPending(null)}>
-              Reject proposal
+              {ui("Reject proposal")}
             </button>
           </div>
         </section>}
@@ -465,7 +463,7 @@ export function StudyAgentPanel({
         {result && !pendingPractice && result.proposedTasks.length === 0 && (
           <button className="btn secondary small" type="button"
             onClick={() => onFocus(data.practices.at(-1)?.category ?? "all")}>
-            <GraduationCap size={15}/> Open Practice Lab
+            <GraduationCap size={15}/> {ui("Open Practice Lab")}
           </button>
         )}
 
@@ -481,9 +479,7 @@ export function StudyAgentPanel({
         )}
 
         <Note>
-          AI guidance can be wrong and does not provide official SAT scores.
-          Review proposed changes before saving them. When AI is available, the provider receives
-          the study details needed to answer your request.
+          {ui("AI guidance can be wrong and does not provide official SAT scores. Review proposed changes before saving them. When AI is available, the provider receives the study details needed to answer your request.")}
         </Note>
       </section>
     </>

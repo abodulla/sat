@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { Note } from "@/features/academy/shared";
 import type { AssignmentKind, Difficulty } from "@/lib/academy";
 import { MATH_CATEGORIES, RW_CATEGORIES } from "@/lib/core";
@@ -85,26 +86,27 @@ export function AssignmentComposer({
   | "setRightsConfirmed"
   | "busy"
 >) {
+  const { t: ui } = useInterfaceLanguage();
   return (
     <section className="card">
       <div className="card-title">
-        <h3>Publish an activity</h3>
-        <span className="tag lime">TEACHER</span>
+        <h3>{ui("Publish an activity")}</h3>
+        <span className="tag lime">{ui("TEACHER")}</span>
       </div>
       <form onSubmit={assign} className="academy-stack">
         <label className="field">
-          <span>Title</span>
+          <span>{ui("Title")}</span>
           <input
             required
             minLength={3}
             maxLength={120}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Week 1 · R&W timed quiz"
+            placeholder={ui("Week 1 · R&W timed quiz")}
           />
         </label>
         <label className="field">
-          <span>Instructions (optional)</span>
+          <span>{ui("Instructions (optional)")}</span>
           <textarea
             value={description}
             maxLength={1200}
@@ -114,43 +116,43 @@ export function AssignmentComposer({
         </label>
         <div className="academy-form-grid">
           <label className="field">
-            <span>Type</span>
+            <span>{ui("Type")}</span>
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value as AssignmentKind)}
             >
-              <option value="assignment">Assignment</option>
-              <option value="quiz">Session quiz</option>
-              <option value="exam">Past-exam-style practice</option>
+              <option value="assignment">{ui("Assignment")}</option>
+              <option value="quiz">{ui("Session quiz")}</option>
+              <option value="exam">{ui("Past-exam-style practice")}</option>
             </select>
           </label>
           <label className="field">
-            <span>Section</span>
+            <span>{ui("Section")}</span>
             <select
               value={section}
               onChange={(e) =>
                 setSection(e.target.value as "rw" | "math" | "all")
               }
             >
-              <option value="all">Mixed</option>
-              <option value="rw">Reading & Writing</option>
-              <option value="math">Math</option>
+              <option value="all">{ui("Mixed")}</option>
+              <option value="rw">{ui("Reading & Writing")}</option>
+              <option value="math">{ui("Math")}</option>
             </select>
           </label>
           <label className="field">
-            <span>Difficulty</span>
+            <span>{ui("Difficulty")}</span>
             <select
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value as Difficulty)}
             >
-              <option value="all">All</option>
-              <option value="easy">Easy</option>
-              <option value="medium">Medium</option>
-              <option value="hard">Hard</option>
+              <option value="all">{ui("All")}</option>
+              <option value="easy">{ui("Easy")}</option>
+              <option value="medium">{ui("Medium")}</option>
+              <option value="hard">{ui("Hard")}</option>
             </select>
           </label>
           <label className="field">
-            <span>Questions</span>
+            <span>{ui("Questions")}</span>
             <input
               type="number"
               min={1}
@@ -160,7 +162,7 @@ export function AssignmentComposer({
             />
           </label>
           <label className="field">
-            <span>Time limit (minutes)</span>
+            <span>{ui("Time limit (minutes)")}</span>
             <input
               type="number"
               min={1}
@@ -170,7 +172,7 @@ export function AssignmentComposer({
             />
           </label>
           <label className="field">
-            <span>Due date (optional)</span>
+            <span>{ui("Due date (optional)")}</span>
             <input
               type="datetime-local"
               value={dueAt}
@@ -178,8 +180,8 @@ export function AssignmentComposer({
             />
           </label>
           <label><input type="checkbox" style={{width:"auto"}} checked={withholdSolutions}
-            onChange={e=>setWithholdSolutions(e.target.checked)}/> Show scores immediately and hold answer reviews</label>
-          {withholdSolutions&&<label className="field">Release reviews at (leave blank for manual release)
+            onChange={e=>setWithholdSolutions(e.target.checked)}/> {ui("Show scores immediately and hold answer reviews")}</label>
+          {withholdSolutions&&<label className="field">{ui("Release reviews at (leave blank for manual release)")}
             <input type="datetime-local" min={dueAt||undefined} value={releaseAt} onChange={e=>setReleaseAt(e.target.value)}/>
           </label>}
         </div>
@@ -188,12 +190,12 @@ export function AssignmentComposer({
           className="btn ghost"
           onClick={() => setCustomOpen(!customOpen)}
         >
-          <Plus size={16} /> Add your own question ({customQuestions.length})
+          <Plus size={16} /> {ui("Add your own question (")}{customQuestions.length})
         </button>
         {customOpen && (
           <div className="academy-compose">
             <label className="field">
-              <span>Question prompt</span>
+              <span>{ui("Question prompt")}</span>
               <textarea
                 rows={3}
                 value={customPrompt}
@@ -202,7 +204,7 @@ export function AssignmentComposer({
             </label>
             {customOptions.map((v, i) => (
               <label className="field" key={i}>
-                <span>Answer {String.fromCharCode(65 + i)}</span>
+                <span>{ui("Answer")} {String.fromCharCode(65 + i)}</span>
                 <input
                   value={v}
                   onChange={(e) =>
@@ -214,7 +216,7 @@ export function AssignmentComposer({
               </label>
             ))}
             <label className="field">
-              <span>Correct answer</span>
+              <span>{ui("Correct answer")}</span>
               <select
                 value={customCorrect}
                 onChange={(e) => setCustomCorrect(Number(e.target.value))}
@@ -227,7 +229,7 @@ export function AssignmentComposer({
               </select>
             </label>
             <label className="field">
-              <span>Explanation</span>
+              <span>{ui("Explanation")}</span>
               <textarea
                 rows={2}
                 value={customExplanation}
@@ -235,7 +237,7 @@ export function AssignmentComposer({
               />
             </label>
             <label className="field">
-              <span>Section</span>
+              <span>{ui("Section")}</span>
               <select
                 value={customSection}
                 onChange={(e) => {
@@ -246,12 +248,12 @@ export function AssignmentComposer({
                   );
                 }}
               >
-                <option value="rw">Reading & Writing</option>
-                <option value="math">Math</option>
+                <option value="rw">{ui("Reading & Writing")}</option>
+                <option value="math">{ui("Math")}</option>
               </select>
             </label>
             <label className="field">
-              <span>Topic</span>
+              <span>{ui("Topic")}</span>
               <select
                 value={customCategory}
                 onChange={(e) => setCustomCategory(e.target.value)}
@@ -268,15 +270,14 @@ export function AssignmentComposer({
               type="button"
               onClick={saveCustom}
             >
-              Add original question
+              {ui("Add original question")}
             </button>
           </div>
         )}
-        {bankQuestionIds.length > 0 && <p className="academy-answer good" role="status">{bankQuestionIds.length} saved {bankQuestionIds.length === 1 ? "question" : "questions"} selected from your question bank. Publishing saves a copy in this activity.</p>}
+        {bankQuestionIds.length > 0 && <p className="academy-answer good" role="status">{bankQuestionIds.length} {ui("saved")} {bankQuestionIds.length === 1 ? ui("question") : ui("questions")} {ui("selected from your question bank. Publishing saves a copy in this activity.")}</p>}
         {customQuestions.length > 0 && (
           <small className="muted">
-            {customQuestions.length} teacher-written questions added. Remaining
-            questions come from the original SAT Studio bank.
+            {customQuestions.length} {ui("teacher-written questions added. Remaining questions come from the original SAT Studio bank.")}
           </small>
         )}
         <label className="academy-check">
@@ -285,20 +286,17 @@ export function AssignmentComposer({
             checked={rightsConfirmed}
             onChange={(e) => setRightsConfirmed(e.target.checked)}
           />{" "}
-          I confirm these questions are original or licensed for use with my
-          students.
+          {ui("I confirm these questions are original or licensed for use with my students.")}
         </label>
         <Note>
-          Only publish your own questions or material you are authorized to
-          redistribute. Official SAT exam questions are not automatically
-          included.
+          {ui("Only publish your own questions or material you are authorized to redistribute. Official SAT exam questions are not automatically included.")}
         </Note>
         <button
           disabled={busy || !rightsConfirmed}
           type="submit"
           className="btn primary"
         >
-          <Plus size={15} /> {busy ? "Publishing…" : "Publish to class"}
+          <Plus size={15} /> {busy ? ui("Publishing…") : ui("Publish to class")}
         </button>
       </form>
     </section>

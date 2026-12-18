@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import {nextMissedPracticeFocus} from "@/lib/domain/practice-recovery-focus";
 import { diagnosticBreakdown } from "@/lib/domain/diagnostic";
@@ -20,17 +21,18 @@ export function ReviewPanel({
   onBookmark?: (question: ReviewItem) => void;
   savedQuestionIds?: string[];
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const percent = Math.round((100 * record.correct) / record.total);
   const missedFocus=nextMissedPracticeFocus(record.review??[]);
   const diagnostic = record.kind === "diagnostic";
   return (
     <>
       <SectionHeading
-        title={diagnostic ? "SAT diagnostic results" : "Session complete"}
+        title={diagnostic ? ui("SAT diagnostic results") : ui("Session complete")}
         description={diagnostic ? "Use this short sample to choose what to study next." : "Review the explanations and practice the skills you missed."}
         action={
           <button className="btn ghost" onClick={onAgain}>
-            <RotateCcw size={16} /> New session
+            <RotateCcw size={16} /> {ui("New session")}
           </button>
         }
       />
@@ -38,31 +40,31 @@ export function ReviewPanel({
         <div className="review-header">
           <div className="count-circle">
             <strong>{percent}%</strong>
-            <small>ACCURACY</small>
+            <small>{ui("ACCURACY")}</small>
           </div>
           <h2>
-            {record.correct} of {record.total} correct
+            {record.correct} {ui("of")} {record.total} {ui("correct")}
           </h2>
           <p className="muted" style={{ marginTop: 8 }}>
-            {diagnostic ? "SAT diagnostic" : record.category} · {formatMinutes(record.seconds)} of practice
+            {diagnostic ? ui("SAT diagnostic") : record.category} · {formatMinutes(record.seconds)} {ui("of practice")}
           </p>
           {diagnostic ? (
             onOpenPlan && <button type="button" className="btn primary diagnostic-plan-action" onClick={onOpenPlan}>
-              Build my study plan
+              {ui("Build my study plan")}
             </button>
           ) : (
             <div className="score-split" style={{ justifyContent: "center", marginTop: 17 }}>
-              <span><strong>{record.correct}</strong> correct</span>
-              <span><strong>{record.total - record.correct}</strong> incorrect or unanswered</span>
-              <span><strong>{record.total}</strong> questions</span>
+              <span><strong>{record.correct}</strong> {ui("correct")}</span>
+              <span><strong>{record.total - record.correct}</strong> {ui("incorrect or unanswered")}</span>
+              <span><strong>{record.total}</strong> {ui("questions")}</span>
             </div>
           )}
         </div>
         {diagnostic && (
-          <section className="diagnostic-summary" aria-label="Diagnostic breakdown">
+          <section className="diagnostic-summary" aria-label={ui("Diagnostic breakdown")}>
             <div className="table-wrapper">
               <table className="data-table">
-                <thead><tr><th scope="col">SAT section and domain</th><th scope="col">Correct</th></tr></thead>
+                <thead><tr><th scope="col">{ui("SAT section and domain")}</th><th scope="col">{ui("Correct")}</th></tr></thead>
                 {diagnosticBreakdown(record).filter(({ total }) => total > 0).map(({ section, label, correct, total, domains }) => (
                   <tbody key={section}>
                     <tr><th scope="rowgroup">{label}</th><td><strong>{correct} / {total}</strong></td></tr>
@@ -75,35 +77,34 @@ export function ReviewPanel({
                 ))}
               </table>
             </div>
-            <p className="muted">Your planner uses these results to suggest practice. The diagnostic reports question accuracy only.</p>
+            <p className="muted">{ui("Your planner uses these results to suggest practice. The diagnostic reports question accuracy only.")}</p>
           </section>
         )}
         {missedFocus && onPracticeMisses && (
           <div className="dash-focus" style={{marginTop:18}}>
-            <strong>Turn your mistakes into a new practice session</strong>
-            <p className="muted">{missedFocus.missed} missed or guessed out of {missedFocus.attempted}
-              {" "}answered in {missedFocus.category}. A fresh question set helps you
-              check your understanding, not memorize the same answers.</p>
+            <strong>{ui("Turn your mistakes into a new practice session")}</strong>
+            <p className="muted">{missedFocus.missed} {ui("missed or guessed out of")} {missedFocus.attempted}
+              {" "}{ui("answered in")} {missedFocus.category}{ui(". A fresh question set helps you check your understanding, not memorize the same answers.")}</p>
             <button type="button" className="btn primary"
               onClick={()=>onPracticeMisses(missedFocus.category,missedFocus.skill,missedFocus.section)}>
-              Practice this missed skill
+              {ui("Practice this missed skill")}
             </button>
           </div>
         )}
       </section>
       <section className="card" style={{ marginTop: 18 }}>
         <div className="card-title">
-          <h3>Answer-by-answer review</h3>
-          <span className="tag">EXPLANATIONS</span>
+          <h3>{ui("Answer-by-answer review")}</h3>
+          <span className="tag">{ui("EXPLANATIONS")}</span>
         </div>
         {record.review?.map((q, i) => (
           <div className="review-item" key={`${q.id}-${i}`}>
             <div className="history-card-head">
               <span className="muted tiny">
-                QUESTION {i + 1} · {q.category}
+                {ui("QUESTION")} {i + 1} · {q.category}
               </span>
               <span className={`pill ${q.isCorrect ? "green" : "orange"}`}>
-                {q.guessed ? (q.isCorrect ? "Correct · guessed" : "Review needed · guessed") : q.isCorrect ? "Correct" : "Review needed"}
+                {q.guessed ? (q.isCorrect ? "Correct · guessed" : "Review needed · guessed") : q.isCorrect ? ui("Correct") : ui("Review needed")}
               </span>
             </div>
             {q.passage && <div className="passage">{q.passage}</div>}
@@ -116,14 +117,14 @@ export function ReviewPanel({
               >
                 <BookmarkIcon size={15} />
                 {savedQuestionIds.includes(q.id)
-                  ? "Saved question"
-                  : "Save question"}
+                  ? ui("Saved question")
+                  : ui("Save question")}
               </button>
             )}
             {q.answerType === "numeric" ? (
               <div className="answer-feedback">
-                <strong>Your response: {q.numericResponse || "Unanswered"}</strong>
-                <p>Correct response: {q.numericAnswer}</p>
+                <strong>{ui("Your response:")} {q.numericResponse || "Unanswered"}</strong>
+                <p>{ui("Correct response:")} {q.numericAnswer}</p>
               </div>
             ) : q.options.map((op, j) => (
               <div
@@ -154,9 +155,9 @@ export function ReviewPanel({
                 {q.answerType === "numeric"
                   ? (q.isCorrect ? "Well done!" : "Review the numeric response above")
                   : q.selected === -1
-                  ? "Not answered"
+                  ? ui("Not answered")
                   : q.isCorrect
-                    ? "Well done!"
+                    ? ui("Well done!")
                     : "Correct answer: " + String.fromCharCode(65 + q.correct)}
               </strong>
               <p style={{ marginTop: 6 }}>{q.explanation}</p>

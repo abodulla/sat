@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useCallback, useState, type FormEvent } from "react";
 import {
   FEATURES,
@@ -54,6 +55,7 @@ const emptyPlan = (): Draft => ({
 });
 
 export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
+  const { t: ui } = useInterfaceLanguage();
   const load = useCallback(
     (signal: AbortSignal) =>
       dashboardJson<Catalog>(endpoint, signal, accountId),
@@ -192,16 +194,16 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
     }
   }
   return (
-    <section className="card cards-spaced" aria-label="Feature entitlements">
+    <section className="card cards-spaced" aria-label={ui("Feature entitlements")}>
       <div className="section-head">
-        <h3>Feature entitlements</h3>
+        <h3>{ui("Feature entitlements")}</h3>
         <button
           type="button"
           className="btn ghost small"
           disabled={loading || busy}
           onClick={refresh}
         >
-          Refresh plan catalog
+          {ui("Refresh plan catalog")}
         </button>
       </div>
       {error && (
@@ -209,7 +211,7 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
           {error}
         </p>
       )}
-      {loading && <p role="status">Loading the feature catalog…</p>}
+      {loading && <p role="status">{ui("Loading the feature catalog…")}</p>}
       {message && <p role="status">{message}</p>}
       {failure && (
         <p className="notice" role="alert">
@@ -224,7 +226,7 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
               className="btn primary small"
               onClick={() => begin("")}
             >
-              Create a plan
+              {ui("Create a plan")}
             </button>
             {PLAN_ROLES.map((role) => (
               <button
@@ -233,19 +235,18 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                 className="btn ghost small"
                 onClick={() => begin("", role)}
               >
-                {role} standard access
+                {role} {ui("standard access")}
               </button>
             ))}
           </div>
           <details>
-            <summary>Platform feature availability</summary>
+            <summary>{ui("Platform feature availability")}</summary>
             <form onSubmit={(event) => void savePlatformAvailability(event)}>
               <p>
-                Disabling a feature suspends access across plans and manual
-                grants.
+                {ui("Disabling a feature suspends access across plans and manual grants.")}
               </p>
               <label className="field">
-                <span>Platform feature</span>
+                <span>{ui("Platform feature")}</span>
                 <select
                   value={platformFeature}
                   onChange={(event) =>
@@ -253,19 +254,19 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                   }
                   disabled={busy || loading}
                 >
-                  <option value="">Choose a feature</option>
+                  <option value="">{ui("Choose a feature")}</option>
                   {FEATURE_IDS.map((id) => (
                     <option key={id} value={id}>
                       {FEATURES[id]} ·{" "}
                       {data.availability?.[id] === false
-                        ? "Suspended"
-                        : "Available"}
+                        ? ui("Suspended")
+                        : ui("Available")}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="field">
-                <span>Reason for platform availability change</span>
+                <span>{ui("Reason for platform availability change")}</span>
                 <input
                   required
                   maxLength={300}
@@ -281,18 +282,18 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
               >
                 {platformFeature &&
                 data.availability?.[platformFeature] === false
-                  ? "Restore feature availability"
-                  : "Suspend feature availability"}
+                  ? ui("Restore feature availability")
+                  : ui("Suspend feature availability")}
               </button>
             </form>
           </details>
           {plans.length > 0 && (
             <div style={{ overflowX: "auto" }}>
               <table>
-                <caption>Features by plan</caption>
+                <caption>{ui("Features by plan")}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Feature</th>
+                    <th scope="col">{ui("Feature")}</th>
                     {plans.map(([id, plan]) => (
                       <th key={id} scope="col">
                         <button
@@ -301,7 +302,7 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                           onClick={() => begin(id)}
                         >
                           {plan.versions.at(-1)?.name} ·{" "}
-                          {plan.active ? "Active" : "Inactive"}
+                          {plan.active ? ui("Active") : ui("Inactive")}
                         </button>
                       </th>
                     ))}
@@ -316,12 +317,12 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                         return (
                           <td key={id}>
                             {!benefit
-                              ? "Standard"
+                              ? ui("Standard")
                               : !benefit.enabled
-                                ? "Disabled"
+                                ? ui("Disabled")
                                 : benefit.limit
                                   ? `${benefit.limit.count} / ${benefit.limit.window}`
-                                  : "Enabled"}
+                                  : ui("Enabled")}
                           </td>
                         );
                       })}
@@ -341,13 +342,13 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                   ? `Standard access for ${baseline}`
                   : draft.name
                     ? `Configure ${draft.name}`
-                    : "Create feature plan"}
+                    : ui("Create feature plan")}
               </h4>
               <fieldset disabled={busy} style={{ minWidth: 0 }}>
                 {!baseline && (
                   <>
                     <label className="field">
-                      <span>Plan ID</span>
+                      <span>{ui("Plan ID")}</span>
                       <input
                         required
                         value={draft.planId}
@@ -359,7 +360,7 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                       />
                     </label>
                     <label className="field">
-                      <span>Plan name</span>
+                      <span>{ui("Plan name")}</span>
                       <input
                         required
                         maxLength={80}
@@ -370,7 +371,7 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                       />
                     </label>
                     <label className="field">
-                      <span>Description</span>
+                      <span>{ui("Description")}</span>
                       <textarea
                         required
                         maxLength={500}
@@ -384,7 +385,7 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                       />
                     </label>
                     <label className="field">
-                      <span>Duration in days</span>
+                      <span>{ui("Duration in days")}</span>
                       <input
                         required
                         type="number"
@@ -407,10 +408,10 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                           setDraft({ ...draft, active: event.target.checked })
                         }
                       />{" "}
-                      Available for new assignments
+                      {ui("Available for new assignments")}
                     </label>
                     <fieldset style={{ minWidth: 0 }}>
-                      <legend>Eligible roles</legend>
+                      <legend>{ui("Eligible roles")}</legend>
                       {PLAN_ROLES.map((role) => (
                         <label key={role} style={{ marginInlineEnd: 12 }}>
                           <input
@@ -435,10 +436,10 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                   <table>
                     <thead>
                       <tr>
-                        <th scope="col">Feature</th>
-                        <th scope="col">Access</th>
-                        <th scope="col">Limit</th>
-                        <th scope="col">Window</th>
+                        <th scope="col">{ui("Feature")}</th>
+                        <th scope="col">{ui("Access")}</th>
+                        <th scope="col">{ui("Limit")}</th>
+                        <th scope="col">{ui("Window")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -477,8 +478,8 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                                 }
                               >
                                 <option value="">{inherited}</option>
-                                <option value="true">Enabled</option>
-                                <option value="false">Disabled</option>
+                                <option value="true">{ui("Enabled")}</option>
+                                <option value="false">{ui("Disabled")}</option>
                               </select>
                             </td>
                             <td>
@@ -488,7 +489,7 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                                   type="number"
                                   min={1}
                                   max={100000}
-                                  placeholder="Unlimited"
+                                  placeholder={ui("Unlimited")}
                                   value={benefit.limit?.count ?? ""}
                                   onChange={(event) =>
                                     setBenefit(feature, {
@@ -527,11 +528,11 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                                     })
                                   }
                                 >
-                                  <option value="day">UTC day</option>
-                                  <option value="month">UTC month</option>
+                                  <option value="day">{ui("UTC day")}</option>
+                                  <option value="month">{ui("UTC month")}</option>
                                   {!baseline && (
                                     <option value="assignment">
-                                      Pass duration
+                                      {ui("Pass duration")}
                                     </option>
                                   )}
                                 </select>
@@ -544,7 +545,7 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                   </table>
                 </div>
                 <label className="field">
-                  <span>Reason for this change</span>
+                  <span>{ui("Reason for this change")}</span>
                   <input
                     required
                     maxLength={300}
@@ -561,7 +562,7 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                     className="btn primary small"
                     disabled={busy || !draft.roles.length}
                   >
-                    {baseline ? "Save standard access" : "Publish plan version"}
+                    {baseline ? ui("Save standard access") : ui("Publish plan version")}
                   </button>
                   {!baseline && editingId && (
                     <button
@@ -570,7 +571,7 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                       disabled={busy || !reason.trim()}
                       onClick={(event) => void save(event, true)}
                     >
-                      Save availability only
+                      {ui("Save availability only")}
                     </button>
                   )}
                   <button
@@ -578,7 +579,7 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                     className="btn ghost small"
                     onClick={() => setEditing(false)}
                   >
-                    Cancel editing
+                    {ui("Cancel editing")}
                   </button>
                 </div>
               </fieldset>
@@ -588,7 +589,7 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
             accountId={accountId}
             catalogRevision={data.revision}
           />
-          <CommercialAuditList title="Catalog audit log" audit={data.audit} />
+          <CommercialAuditList title={ui("Catalog audit log")} audit={data.audit} />
         </>
       )}
     </section>

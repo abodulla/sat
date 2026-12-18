@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useState } from "react";
 import { BookOpen, ShieldCheck } from "lucide-react";
 import type { ConsentLink } from "@/features/connections/types";
@@ -15,20 +16,19 @@ function timestamp(value: string | null) {
 }
 
 export function ParentAssignments({ child }: { child: ConsentLink }) {
+  const { t: ui } = useInterfaceLanguage();
   const [status, setStatus] = useState("all");
   const [query, setQuery] = useState("");
   if (!child.shareAssignments)
     return (
       <section className="card role-operation-empty">
         <ShieldCheck size={26} />
-        <h3>Assignment sharing is off</h3>
+        <h3>{ui("Assignment sharing is off")}</h3>
         <p>
-          {child.name ?? "Your learner"} can share assignment summaries separately under Parent Connections in their student workspace.
+          {child.name ?? "Your learner"} {ui("can share assignment summaries separately under Parent Connections in their student workspace.")}
         </p>
         <p className="muted">
-          Assignment sharing covers titles, due dates and submission status.
-          Numeric results also require score sharing. Answers and teacher notes stay with the
-          learner.
+          {ui("Assignment sharing covers titles, due dates and submission status. Numeric results also require score sharing. Answers and teacher notes stay with the learner.")}
         </p>
       </section>
     );
@@ -44,60 +44,59 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
     <>
       <div className="family-stat-grid">
         <div className="card">
-          <small>Classroom assignments</small>
+          <small>{ui("Classroom assignments")}</small>
           <strong>{assignments.length}</strong>
-          <span>Published in enrolled classes</span>
+          <span>{ui("Published in enrolled classes")}</span>
         </div>
         <div className="card">
-          <small>Submitted</small>
+          <small>{ui("Submitted")}</small>
           <strong>
             {assignments.filter((item) => item.status === "submitted").length}
           </strong>
-          <span>Saved classroom submissions</span>
+          <span>{ui("Saved classroom submissions")}</span>
         </div>
         <div className="card">
-          <small>Pending</small>
+          <small>{ui("Pending")}</small>
           <strong>
             {assignments.filter((item) => item.status === "pending").length}
           </strong>
-          <span>Not yet submitted</span>
+          <span>{ui("Not yet submitted")}</span>
         </div>
         <div className="card">
-          <small>Overdue</small>
+          <small>{ui("Overdue")}</small>
           <strong>
             {assignments.filter((item) => item.status === "overdue").length}
           </strong>
-          <span>Deadline passed without submission</span>
+          <span>{ui("Deadline passed without submission")}</span>
         </div>
       </div>
       <section className="card family-insight">
         <h3>
-          <BookOpen size={19} /> {child.name ?? "Your learner"}'s classroom work
+          <BookOpen size={19} /> {child.name ?? "Your learner"}{ui("'s classroom work")}
         </h3>
         <p>
-          These are instructor assignments and saved submission results.
-          Personal study tasks are counted in Progress.
+          {ui("These are instructor assignments and saved submission results. Personal study tasks are counted in Progress.")}
         </p>
         <div className="role-operation-section-head">
           <label className="field">
-            <span>Find an assignment</span>
+            <span>{ui("Find an assignment")}</span>
             <input
               type="search"
               value={query}
-              placeholder="Assignment or classroom"
+              placeholder={ui("Assignment or classroom")}
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
           <label className="field">
-            <span>Submission status</span>
+            <span>{ui("Submission status")}</span>
             <select
               value={status}
               onChange={(event) => setStatus(event.target.value)}
             >
-              <option value="all">All assignments</option>
-              <option value="pending">Pending</option>
-              <option value="overdue">Overdue</option>
-              <option value="submitted">Submitted</option>
+              <option value="all">{ui("All assignments")}</option>
+              <option value="pending">{ui("Pending")}</option>
+              <option value="overdue">{ui("Overdue")}</option>
+              <option value="submitted">{ui("Submitted")}</option>
             </select>
           </label>
         </div>
@@ -125,21 +124,21 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
                   }
                 >
                   {item.status === "submitted"
-                    ? "Submitted"
+                    ? ui("Submitted")
                     : item.status === "overdue"
-                      ? "Overdue"
-                      : "Pending"}
+                      ? ui("Overdue")
+                      : ui("Pending")}
                 </span>
               </div>
               <p>
-                Due:{" "}
+                {ui("Due:")}{" "}
                 <time dateTime={item.dueAt ?? undefined}>
                   {timestamp(item.dueAt)}
                 </time>
               </p>
               {item.submittedAt && (
                 <p>
-                  Submitted:{" "}
+                  {ui("Submitted:")}{" "}
                   <time dateTime={item.submittedAt}>
                     {timestamp(item.submittedAt)}
                   </time>
@@ -148,7 +147,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
               {item.accuracy !== null && (
                 <p>
                   <strong>
-                    {item.correct} / {item.total} correct ({item.accuracy}%)
+                    {item.correct} / {item.total} {ui("correct (")}{item.accuracy}%)
                   </strong>
                 </p>
               )}
@@ -157,14 +156,13 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
           {!filtered.length && (
             <p className="role-operation-status">
               {assignments.length
-                ? <>No assignments match these filters. <button type="button" className="btn ghost small" onClick={() => { setQuery(""); setStatus("all"); }}>Clear filters</button></>
-                : "No assignments in the learner's approved classrooms yet."}
+                ? <>{ui("No assignments match these filters.")} <button type="button" className="btn ghost small" onClick={() => { setQuery(""); setStatus("all"); }}>{ui("Clear filters")}</button></>
+                : ui("No assignments in the learner's approved classrooms yet.")}
             </p>
           )}
         </div>
         <p className="muted">
-          The learner controls this permission. Question content, answers,
-          private notes and teacher comments are not shared.
+          {ui("The learner controls this permission. Question content, answers, private notes and teacher comments are not shared.")}
         </p>
       </section>
     </>

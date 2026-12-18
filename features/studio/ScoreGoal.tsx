@@ -1,8 +1,11 @@
+"use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { validScore, validTarget } from "@/lib/domain/scores";
 import type { BaselineDraft } from "./ReportedBaselineFields";
 
 /** Position scores on the SAT scale. Never interpolate an expected result. */
 export function ScoreGoal({ target, previous }: { target: string; previous?: BaselineDraft }) {
+  const { t: ui } = useInterfaceLanguage();
   const goal = Number(target);
   const rw = Number(previous?.rw);
   const math = Number(previous?.math);
@@ -19,8 +22,8 @@ export function ScoreGoal({ target, previous }: { target: string; previous?: Bas
         1600
       </div>
       <small role="status">
-        {validTarget(goal) ? <>Target <strong>{goal}</strong></> : "Choose 400–1600 in steps of 10."}
-        {score !== null && <> · Previous score <strong>{score}</strong></>}
+        {validTarget(goal) ? <>{ui("Target")} <strong>{goal}</strong></> : ui("Choose 400–1600 in steps of 10.")}
+        {score !== null && <> {ui("· Previous score")} <strong>{score}</strong></>}
       </small>
     </div>
   );

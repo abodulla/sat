@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, ArrowRight, CalendarClock, CalendarDays, ChevronDown, Clock3, ListChecks, Plus, Trash2 } from "lucide-react";
 import { MATH_CATEGORIES, RW_CATEGORIES, type StudyTask } from "@/lib/core";
@@ -46,6 +47,7 @@ export function PlanView({
   | "deleteTask" | "changeData" | "showToast" | "mode" | "cloudConflict"
   | "openClassroom" | "examHistoryLoading" | "examHistoryError"
 > & { showExamTask: boolean }) {
+  const { t: ui } = useInterfaceLanguage();
   const coursework = useStudyCommitments(mode === "cloud");
   const today = localDateKey();
   const [selectedDay, setSelectedDay] = useState(today);
@@ -126,21 +128,21 @@ export function PlanView({
 
   return <div className="student-planner student-analytics">
     <header className="analytics-header">
-      <div><h2>Study Planner</h2><p>Organize your next seven days around your SAT goal, study time and classroom work.</p></div>
+      <div><h2>{ui("Study Planner")}</h2><p>{ui("Organize your next seven days around your SAT goal, study time and classroom work.")}</p></div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" className="btn secondary" onClick={() => navigate("calendar")}><CalendarDays size={16} aria-hidden="true" /> Calendar</button>
+        <button type="button" className="btn secondary" onClick={() => navigate("calendar")}><CalendarDays size={16} aria-hidden="true" /> {ui("Calendar")}</button>
         <button type="button" className="btn primary" onClick={() => {
           plannerRef.current?.focus({ preventScroll: true });
           plannerRef.current?.scrollIntoView({ block: "start" });
-        }}><CalendarClock size={16} aria-hidden="true" /> Build study plan</button>
+        }}><CalendarClock size={16} aria-hidden="true" /> {ui("Build study plan")}</button>
       </div>
     </header>
 
-    <section className="card analytics-card" aria-label="Next seven days">
+    <section className="card analytics-card" aria-label={ui("Next seven days")}>
       <div className="analytics-card-heading">
         <span className="analytics-icon"><CalendarDays size={21} aria-hidden="true" /></span>
-        <div><h3>Weekly agenda</h3><p>{displayDate(today)} – {displayDate(weekEnd)} · Select a day to view its tasks.</p></div>
-        <button type="button" className="btn ghost small" onClick={() => selectDay(today)}>Today</button>
+        <div><h3>{ui("Weekly agenda")}</h3><p>{displayDate(today)} – {displayDate(weekEnd)} {ui("· Select a day to view its tasks.")}</p></div>
+        <button type="button" className="btn ghost small" onClick={() => selectDay(today)}>{ui("Today")}</button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(104px, 1fr))", gap: 8 }}>
         {week.map(day => {
@@ -154,47 +156,47 @@ export function PlanView({
             className="analytics-focus"
             onClick={() => selectDay(day)}
             style={{ display: "grid", gap: 8, padding: 12, minHeight: 120, alignContent: "start", background: selected ? "var(--v2-selection)" : "var(--v2-subtle)", borderColor: selected ? "var(--v2-accent)" : "var(--v2-border)" }}>
-            <small style={{ color: "var(--v2-muted)", fontSize: 11 }}>{day === today ? "Today" : dateAt(day).toLocaleDateString(undefined, { weekday: "short" })}</small>
+            <small style={{ color: "var(--v2-muted)", fontSize: 11 }}>{day === today ? ui("Today") : dateAt(day).toLocaleDateString(undefined, { weekday: "short" })}</small>
             <strong style={{ fontSize: 23, lineHeight: 1.15 }}>{dateAt(day).getDate()}</strong>
-            <span style={{ color: "var(--v2-muted)", fontSize: 11 }}>{tasks.length ? finished + "/" + tasks.length + " done" : "No tasks"}</span>
-            <span style={{ color: scheduled > available ? "var(--analytics-amber)" : "var(--v2-muted)", fontSize: 11 }}>{scheduled ? scheduled + "/" + available + " min planned" : available ? available + " min free" : "Day off"}</span>
+            <span style={{ color: "var(--v2-muted)", fontSize: 11 }}>{tasks.length ? finished + "/" + tasks.length + " done" : ui("No tasks")}</span>
+            <span style={{ color: scheduled > available ? "var(--analytics-amber)" : "var(--v2-muted)", fontSize: 11 }}>{scheduled ? scheduled + "/" + available + " min planned" : available ? available + " min free" : ui("Day off")}</span>
             <span aria-hidden="true" style={{ display: "block", height: 5, borderRadius: 5, background: "var(--v2-border)", overflow: "hidden" }}>
               <span style={{ display: "block", height: "100%", background: "var(--v2-accent)", width: (tasks.length ? 100 * finished / tasks.length : 0) + "%", borderRadius: 5 }} />
             </span>
           </button>;
         })}
       </div>
-      <p className="analytics-note">Planned minutes reflect personal tasks only. Classroom sessions and completed practice are accounted for separately when generating a study plan.{!data.studyPreferences ? " Availability uses your default daily goal until you save a weekly schedule." : ""}</p>
+      <p className="analytics-note">{ui("Planned minutes reflect personal tasks only. Classroom sessions and completed practice are accounted for separately when generating a study plan.")}{!data.studyPreferences ? " " + ui("Availability uses your default daily goal until you save a weekly schedule.") : ""}</p>
     </section>
 
     <div className="student-planner-grid">
-      <section className="card analytics-card planner-checklist" aria-label="Study tasks">
+      <section className="card analytics-card planner-checklist" aria-label={ui("Study tasks")}>
         <div className="analytics-card-heading">
           <span className="analytics-icon"><ListChecks size={21} aria-hidden="true" /></span>
-          <div><h3 ref={checklistHeading} tabIndex={-1}>{filter === "day" ? selectedDay === today ? "Today's study tasks" : displayDate(selectedDay) : filters.find(item => item.id === filter)?.label}</h3>
-            <p>{visibleTasks.length} {visibleTasks.length === 1 ? "task" : "tasks"} · {visibleTasks.filter(t => t.done).length} complete</p></div>
+          <div><h3 ref={checklistHeading} tabIndex={-1}>{filter === "day" ? selectedDay === today ? ui("Today's study tasks") : displayDate(selectedDay) : filters.find(item => item.id === filter)?.label}</h3>
+            <p>{visibleTasks.length} {visibleTasks.length === 1 ? ui("task") : ui("tasks")} · {visibleTasks.filter(t => t.done).length} {ui("complete")}</p></div>
         </div>
-        <label className="analytics-source"><span>Show</span><span><select value={filter} onChange={event => setFilter(event.target.value as TaskFilter)} aria-label="Study task filter">
-          {filters.map(item => <option value={item.id} key={item.id}>{item.label} ({filterCount(item.id)})</option>)}
+        <label className="analytics-source"><span>{ui("Show")}</span><span><select value={filter} onChange={event => setFilter(event.target.value as TaskFilter)} aria-label={ui("Study task filter")}>
+          {filters.map(item => <option value={item.id} key={item.id}>{ui(item.label)} ({filterCount(item.id)})</option>)}
         </select><ChevronDown size={15} aria-hidden="true" /></span></label>
-        {locked && <p className="notice" role="alert">Resolve the workspace sync conflict before editing tasks.</p>}
+        {locked && <p className="notice" role="alert">{ui("Resolve the workspace sync conflict before editing tasks.")}</p>}
         <form onSubmit={createTask} style={{ display: "grid", gap: 10, padding: 14, border: "1px solid var(--v2-border)", borderRadius: 12, background: "var(--v2-subtle)" }}>
-          <label className="field" style={{ margin: 0 }}><span>New study task</span>
-            <input id="task-new" required minLength={3} maxLength={120} disabled={locked} placeholder="e.g. Review linear equations" value={taskText} onChange={event => setTaskText(event.target.value)} />
+          <label className="field" style={{ margin: 0 }}><span>{ui("New study task")}</span>
+            <input id="task-new" required minLength={3} maxLength={120} disabled={locked} placeholder={ui("e.g. Review linear equations")} value={taskText} onChange={event => setTaskText(event.target.value)} />
           </label>
-          <label className="field" style={{ margin: 0 }}><span>Topic</span>
-            <select aria-label="Task category" disabled={locked} value={taskCategory} onChange={event => setTaskCategory(event.target.value)}>
+          <label className="field" style={{ margin: 0 }}><span>{ui("Topic")}</span>
+            <select aria-label={ui("Task category")} disabled={locked} value={taskCategory} onChange={event => setTaskCategory(event.target.value)}>
               {categories.map(category => <option key={category}>{category}</option>)}
             </select>
           </label>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(128px, 1fr))", gap: 10 }}>
-            <label className="field" style={{ margin: 0 }}><span>Study date (optional)</span><input type="date" min="1900-01-01" max="2200-12-31" disabled={locked} value={taskDate} onChange={event => setTaskDate(event.target.value)} /></label>
-            <label className="field" style={{ margin: 0 }}><span>Minutes (optional)</span><input type="number" min={1} max={240} step={1} disabled={locked} value={taskMinutes} onChange={event => setTaskMinutes(event.target.value)} /></label>
+            <label className="field" style={{ margin: 0 }}><span>{ui("Study date (optional)")}</span><input type="date" min="1900-01-01" max="2200-12-31" disabled={locked} value={taskDate} onChange={event => setTaskDate(event.target.value)} /></label>
+            <label className="field" style={{ margin: 0 }}><span>{ui("Minutes (optional)")}</span><input type="number" min={1} max={240} step={1} disabled={locked} value={taskMinutes} onChange={event => setTaskMinutes(event.target.value)} /></label>
           </div>
-          <p className="analytics-note">Leave the date blank to add an unscheduled checklist task.</p>
-          <button type="submit" className="btn primary" disabled={locked}><Plus size={16} aria-hidden="true" /> Add study task</button>
+          <p className="analytics-note">{ui("Leave the date blank to add an unscheduled checklist task.")}</p>
+          <button type="submit" className="btn primary" disabled={locked}><Plus size={16} aria-hidden="true" /> {ui("Add study task")}</button>
         </form>
-        {visibleTasks.length === 0 ? <div className="analytics-chart-empty" style={{ minHeight: 120 }}><ListChecks size={27} aria-hidden="true" /><p>{filter === "day" ? "Nothing scheduled for this day. Add a task or build a study plan." : "No tasks in this view."}</p></div> :
+        {visibleTasks.length === 0 ? <div className="analytics-chart-empty" style={{ minHeight: 120 }}><ListChecks size={27} aria-hidden="true" /><p>{filter === "day" ? ui("Nothing scheduled for this day. Add a task or build a study plan.") : ui("No tasks in this view.")}</p></div> :
           <div style={{ display: "grid", gap: 8 }}>
             {visibleTasks.map(task => {
               const assignment = task.generatedPlan?.kind === "assignment" ? task.generatedPlan : null;
@@ -206,39 +208,39 @@ export function PlanView({
                     aria-label={task.done ? "Mark " + task.title + " incomplete" : "Complete " + task.title} checked={task.done} disabled={locked} onChange={event => toggleTask(task.id, event.target.checked)} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <strong style={{ display: "block", textDecoration: task.done ? "line-through" : "none", overflowWrap: "anywhere" }}>{task.title}</strong>
-                    <small style={{ display: "block", marginTop: 4, color: "var(--v2-muted)", lineHeight: 1.5, overflowWrap: "anywhere" }}>{task.category} · {task.scheduledFor ? displayDate(task.scheduledFor) : "Unscheduled"}{task.estimatedMinutes ? " · " + duration(task.estimatedMinutes) : ""}{task.generatedPlan ? " · Adaptive plan" : ""}</small>
-                    {late && <small style={{ color: "var(--analytics-amber)" }}>Overdue</small>}
+                    <small style={{ display: "block", marginTop: 4, color: "var(--v2-muted)", lineHeight: 1.5, overflowWrap: "anywhere" }}>{task.category} · {task.scheduledFor ? displayDate(task.scheduledFor) : ui("Unscheduled")}{task.estimatedMinutes ? " · " + duration(task.estimatedMinutes) : ""}{task.generatedPlan ? " " + ui("· Adaptive plan") : ""}</small>
+                    {late && <small style={{ color: "var(--analytics-amber)" }}>{ui("Overdue")}</small>}
                   </div>
                   <button type="button" className="text-btn danger" disabled={locked} aria-label={"Remove " + task.title} onClick={() => { if (window.confirm("Remove this study task?")) deleteTask(task.id); }}><Trash2 size={15} aria-hidden="true" /></button>
                 </div>
                 {!task.done && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
                   <label style={{ display: "grid", gap: 4, color: "var(--v2-muted)", fontSize: 11, flex: "1 1 125px" }}>
-                    Move to date
+                    {ui("Move to date")}
                     <input type="date" aria-label={"Move " + task.title + " to date"} min="1900-01-01" max="2200-12-31" disabled={locked} value={task.scheduledFor ?? ""} onChange={event => calendar.rescheduleTask(task.id, event.target.value)} />
                   </label>
                   <button type="button" className="btn ghost small" onClick={() => roomId
                     ? openClassroom(roomId, assignment.assignmentId, "activities")
                     : focusPractice(task.category)}>
-                    {roomId ? "Open assignment" : "Practice topic"} <ArrowRight size={14} aria-hidden="true" />
+                    {roomId ? ui("Open assignment") : ui("Practice topic")} <ArrowRight size={14} aria-hidden="true" />
                   </button>
                 </div>}
-                {task.done && roomId && <button type="button" className="btn ghost small" onClick={() => openClassroom(roomId, assignment.assignmentId, "activities")}>Open classroom activity <ArrowRight size={14} aria-hidden="true" /></button>}
+                {task.done && roomId && <button type="button" className="btn ghost small" onClick={() => openClassroom(roomId, assignment.assignmentId, "activities")}>{ui("Open classroom activity")} <ArrowRight size={14} aria-hidden="true" /></button>}
               </article>;
             })}
           </div>}
       </section>
 
       <aside className="analytics-aside">
-        <section className="card analytics-card" aria-label="Weekly task completion">
-          <div className="analytics-card-heading"><span className="analytics-icon"><ListChecks size={21} aria-hidden="true" /></span><div><h3>Weekly completion</h3><p>Scheduled tasks in the next seven days</p></div></div>
+        <section className="card analytics-card" aria-label={ui("Weekly task completion")}>
+          <div className="analytics-card-heading"><span className="analytics-icon"><ListChecks size={21} aria-hidden="true" /></span><div><h3>{ui("Weekly completion")}</h3><p>{ui("Scheduled tasks in the next seven days")}</p></div></div>
           <div style={{ display: "grid", justifyItems: "center", gap: 8 }}>
             {weekTasks.length > 0 && <svg className="analytics-donut" viewBox="0 0 180 180" role="img" aria-label={weekDone + " of " + weekTasks.length + " scheduled tasks completed"}>
               <circle cx="90" cy="90" r="69" fill="none" stroke="var(--student-track, var(--v2-border))" strokeWidth="14" />
               {weekRatio > 0 && <circle key={weekDone + ":" + weekTasks.length} cx="90" cy="90" r="69" fill="none" className="analytics-donut__arc sat-chart-arc" strokeWidth="14" strokeLinecap="round" pathLength="100" strokeDasharray={weekRatio + " 100"} transform="rotate(-90 90 90)" />}
               <text x="90" y="89" className="analytics-donut__number" textAnchor="middle">{weekTasks.length ? Math.round(weekRatio) + "%" : "—"}</text>
-              <text x="90" y="110" className="analytics-donut__label" textAnchor="middle">{weekDone}/{weekTasks.length} complete</text>
+              <text x="90" y="110" className="analytics-donut__label" textAnchor="middle">{weekDone}/{weekTasks.length} {ui("complete")}</text>
             </svg>}
-            <p className="analytics-note">{weekTasks.length ? (weekTasks.length - weekDone) + " scheduled tasks left" : "Schedule tasks to start tracking your week."}</p>
+            <p className="analytics-note">{weekTasks.length ? (weekTasks.length - weekDone) + " scheduled tasks left" : ui("Schedule tasks to start tracking your week.")}</p>
           </div>
           <button type="button" className="btn secondary analytics-wide" onClick={() => {
             if (filter === "unscheduled") checklistHeading.current?.focus();
@@ -246,17 +248,17 @@ export function PlanView({
               focusChecklist.current = true;
               setFilter("unscheduled");
             }
-          }}>Unscheduled tasks ({unscheduled.length}) <ArrowRight size={15} aria-hidden="true" /></button>
+          }}>{ui("Unscheduled tasks (")}{unscheduled.length}) <ArrowRight size={15} aria-hidden="true" /></button>
         </section>
 
-        <section className="card analytics-card student-planner-deadlines" aria-label="Classroom commitments">
-          <div className="analytics-card-heading"><span className="analytics-icon"><CalendarClock size={21} aria-hidden="true" /></span><div><h3>Classroom commitments</h3><p>{displayDate(selectedDay)}</p></div></div>
-          {mode === "cloud" && <button type="button" className="btn ghost small" disabled={coursework.loading} onClick={coursework.refresh}>Refresh coursework</button>}
-          {coursework.loading ? <p role="status">Loading coursework…</p> : <>
+        <section className="card analytics-card student-planner-deadlines" aria-label={ui("Classroom commitments")}>
+          <div className="analytics-card-heading"><span className="analytics-icon"><CalendarClock size={21} aria-hidden="true" /></span><div><h3>{ui("Classroom commitments")}</h3><p>{displayDate(selectedDay)}</p></div></div>
+          {mode === "cloud" && <button type="button" className="btn ghost small" disabled={coursework.loading} onClick={coursework.refresh}>{ui("Refresh coursework")}</button>}
+          {coursework.loading ? <p role="status">{ui("Loading coursework…")}</p> : <>
             {coursework.error && <p role="alert" className="notice">{coursework.error}</p>}
             <CourseworkList items={selectedCommitments} onOpenClassroom={openClassroom} emptyText={mode !== "cloud" ? "Sign in to see classroom deadlines and sessions." : coursework.error ? "Classroom data may be incomplete." : "No classroom commitments for this day."} />
             {mode === "cloud" && <details className="analytics-trend__data">
-              <summary>All upcoming commitments ({upcoming.length}) <ChevronDown size={15} aria-hidden="true" /></summary>
+              <summary>{ui("All upcoming commitments (")}{upcoming.length}) <ChevronDown size={15} aria-hidden="true" /></summary>
               <div style={{ marginTop: 10 }}><CourseworkList items={upcoming} onOpenClassroom={openClassroom} emptyText="No upcoming classroom sessions or assignments." /></div>
             </details>}
           </>}
@@ -264,7 +266,7 @@ export function PlanView({
       </aside>
     </div>
 
-    <section className="analytics-metrics" aria-label="Study planning summary">
+    <section className="analytics-metrics" aria-label={ui("Study planning summary")}>
       {[
         { label: "Today's tasks", value: todayTasks.length ? todayDone + "/" + todayTasks.length : 0, detail: todayTasks.length ? "Completed scheduled tasks" : "No tasks scheduled", Icon: ListChecks, tone: "teal" },
         { label: "Study time today", value: duration(practicedToday), detail: duration(availableToday) + " available", Icon: Clock3, tone: "violet" },
@@ -276,7 +278,7 @@ export function PlanView({
       </article>)}
     </section>
 
-    <div ref={plannerRef} tabIndex={-1} role="group" aria-label="Plan setup" style={{ scrollMarginTop: 90 }}>
+    <div ref={plannerRef} tabIndex={-1} role="group" aria-label={ui("Plan setup")} style={{ scrollMarginTop: 90 }}>
       <AdaptiveStudyPlanPanel
         data={data} coursework={coursework} cloudConflict={cloudConflict}
         evidenceLoading={examHistoryLoading} evidenceError={examHistoryError}
@@ -286,7 +288,7 @@ export function PlanView({
     </div>
 
     <details className="card workspace-disclosure">
-      <summary>Score scenarios, readiness and review reminders</summary>
+      <summary>{ui("Score scenarios, readiness and review reminders")}</summary>
       <ScorePlannerPanel key={`${data.target}-${data.tests.length}-${data.tests[data.tests.length - 1]?.id ?? "none"}`} data={data} onLogTest={() => navigate("add-test")} onAddTask={addTask} />
       <ReadinessMapPanel data={data} onFocus={(category, skill) =>
         focusPractice(category, 5, false, {
@@ -294,12 +296,12 @@ export function PlanView({
           difficulty: "all", skill,
         })} />
       <section className="card" style={{ marginBottom: 18 }}>
-        <div className="card-title"><h3>Spaced review due</h3><span className="tag">{dueReviews.length} SKILLS TO REVISIT</span></div>
-        <p className="muted">Review intervals are estimates based on your previous answers, not official SAT metrics.</p>
+        <div className="card-title"><h3>{ui("Spaced review due")}</h3><span className="tag">{dueReviews.length} {ui("SKILLS TO REVISIT")}</span></div>
+        <p className="muted">{ui("Review intervals are estimates based on your previous answers, not official SAT metrics.")}</p>
         {dueReviews.length ? <div className="academy-stack">{dueReviews.map(item => <div className="academy-row" key={item.section + item.category}>
-          <div><strong>{item.category}</strong><small className="muted" style={{ display: "block" }}>Due {item.dueOn} · last practiced {item.lastPracticed}</small></div>
-          <button type="button" className="btn primary small" onClick={() => focusPractice(item.category)}>Review now</button>
-        </div>)}</div> : <p className="muted">Nothing due from your completed reviews. Continue focused practice to build your schedule.</p>}
+          <div><strong>{item.category}</strong><small className="muted" style={{ display: "block" }}>{ui("Due")} {item.dueOn} {ui("· last practiced")} {item.lastPracticed}</small></div>
+          <button type="button" className="btn primary small" onClick={() => focusPractice(item.category)}>{ui("Review now")}</button>
+        </div>)}</div> : <p className="muted">{ui("Nothing due from your completed reviews. Continue focused practice to build your schedule.")}</p>}
       </section>
     </details>
   </div>;

@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { Download, FileText, LockKeyhole, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -27,6 +28,7 @@ export function ClassroomFiles({
   onRefresh: () => Promise<void>;
   onToast: (message: string, error?: boolean) => void;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [sharingAllowed, setSharingAllowed] = useState(false);
@@ -101,14 +103,14 @@ export function ClassroomFiles({
     >
       <div className="card-title">
         <h3 id="classroom-files-title">
-          <LockKeyhole size={18} /> Private classroom files
+          <LockKeyhole size={18} /> {ui("Private classroom files")}
         </h3>
-        <span className="tag">{files.length} FILES</span>
+        <span className="tag">{files.length} {ui("FILES")}</span>
       </div>
       <p className="muted">
         {isOwner
-          ? "Share your teaching materials with students you have approved. Only you can upload or remove files."
-          : "Materials shared by your instructor. Files are available only to the owner and approved students."}
+          ? ui("Share your teaching materials with students you have approved. Only you can upload or remove files.")
+          : ui("Materials shared by your instructor. Files are available only to the owner and approved students.")}
       </p>
       {error && (
         <p role="alert" className="classroom-error">
@@ -135,7 +137,7 @@ export function ClassroomFiles({
                   aria-label={`Download ${sharedFile.name}`}
                 >
                   <Download size={15} />
-                  <span>Download</span>
+                  <span>{ui("Download")}</span>
                 </a>
                 {isOwner && (
                   <button
@@ -146,7 +148,7 @@ export function ClassroomFiles({
                     aria-label={`Remove ${sharedFile.name}`}
                   >
                     <Trash2 size={15} />
-                    {deletingId === sharedFile.id ? "Removing…" : "Remove"}
+                    {deletingId === sharedFile.id ? ui("Removing…") : ui("Remove")}
                   </button>
                 )}
               </div>
@@ -156,8 +158,8 @@ export function ClassroomFiles({
       ) : (
         <p className="muted classroom-empty">
           {isOwner
-            ? "No files shared yet. Upload your first worksheet or lesson below."
-            : "Your instructor has not shared any files yet."}
+            ? ui("No files shared yet. Upload your first worksheet or lesson below.")
+            : ui("Your instructor has not shared any files yet.")}
         </p>
       )}
       {isOwner && (
@@ -166,7 +168,7 @@ export function ClassroomFiles({
           className="classroom-upload-form"
         >
           <label className="field">
-            <span>Choose a classroom file (up to 1 MB)</span>
+            <span>{ui("Choose a classroom file (up to 1 MB)")}</span>
             <input
               ref={inputRef}
               type="file"
@@ -179,8 +181,7 @@ export function ClassroomFiles({
             />
           </label>
           <small className="muted">
-            PDF, text, CSV, images, Word, PowerPoint, and Excel documents. Up to
-            30 files per classroom.
+            {ui("PDF, text, CSV, images, Word, PowerPoint, and Excel documents. Up to 30 files per classroom.")}
           </small>
           <label className="academy-check">
             <input
@@ -190,7 +191,7 @@ export function ClassroomFiles({
               disabled={busy}
             />
             <span>
-              I own this file or have permission to share it with my students.
+              {ui("I own this file or have permission to share it with my students.")}
             </span>
           </label>
           <button
@@ -199,12 +200,11 @@ export function ClassroomFiles({
             disabled={!file || !sharingAllowed || busy || files.length >= 30}
           >
             <Upload size={16} />
-            {uploading ? "Uploading…" : "Share file"}
+            {uploading ? ui("Uploading…") : ui("Share file")}
           </button>
           {files.length >= 30 && (
             <p className="muted">
-              This classroom has reached its file limit. Remove a file before
-              uploading another.
+              {ui("This classroom has reached its file limit. Remove a file before uploading another.")}
             </p>
           )}
         </form>

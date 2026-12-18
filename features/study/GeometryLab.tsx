@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useCallback, useEffect, useState } from "react";
 import {
   geometryProof,
@@ -19,6 +20,7 @@ export function GeometryLab({
   practice: (skill: string) => void;
   tutor: (draft: string) => void;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const state = value ?? startGeometry;
   const { shape, part, step, arabic, explored } = state;
   const square = shape === "square";
@@ -74,7 +76,7 @@ export function GeometryLab({
       }}
     >
       <summary>
-        Geometry Lab · <span lang="ar">مختبر الهندسة</span> · {explored.length}
+        {ui("Geometry Lab ·")} <span lang="ar">مختبر الهندسة</span> · {explored.length}
         /2
       </summary>
       <div dir={arabic ? "rtl" : "ltr"} lang={arabic ? "ar" : "en"}>
@@ -159,7 +161,7 @@ export function GeometryLab({
             {(["base", "height"] as const).map((key) =>
               key === "height" && square ? null : (
                 <label key={key}>
-                  {names[key]} · <bdi>{state[key]} cm</bdi>
+                  {names[key]} · <bdi>{state[key]} {ui("cm")}</bdi>
                   <input
                     type="range"
                     min={1}

@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useState } from "react";
 import { CalendarDays, Download } from "lucide-react";
 import { request } from "@/lib/client/api";
@@ -20,6 +21,7 @@ export function CenterSchedule({
   rooms: CenterRoomSummary[];
   onToast: (message: string, error?: boolean) => void;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const [sessionsOnly, setSessionsOnly] = useState(false);
   const [period, setPeriod] = useState<"upcoming" | "past" | "all">("upcoming");
   const [roomId, setRoomId] = useState("");
@@ -87,13 +89,13 @@ export function CenterSchedule({
         <div>
           <h3>
             <CalendarDays size={19} />{" "}
-            {sessionsOnly ? "Teaching sessions" : "Shared classroom calendar"}
+            {sessionsOnly ? ui("Teaching sessions") : ui("Shared classroom calendar")}
           </h3>
           <p>
             {sessionsOnly
-              ? "Scheduled lessons and exams in connected classrooms."
-              : "Scheduled events in connected classrooms, including lessons, exams and deadlines."}{" "}
-            Times use your device's time zone.
+              ? ui("Scheduled lessons and exams in connected classrooms.")
+              : ui("Scheduled events in connected classrooms, including lessons, exams and deadlines.")}{" "}
+            {ui("Times use your device's time zone.")}
           </p>
         </div>
         <button
@@ -103,29 +105,29 @@ export function CenterSchedule({
           onClick={() => void exportCalendar()}
         >
           <Download size={16} />{" "}
-          {exporting ? "Preparing calendar…" : "Export calendar"}
+          {exporting ? ui("Preparing calendar…") : ui("Export calendar")}
         </button>
       </div>
       <div className="role-operation-section-head">
         <label className="field">
-          <span>Event type</span>
+          <span>{ui("Event type")}</span>
           <select
             value={sessionsOnly ? "sessions" : "all"}
             onChange={(event) =>
               setSessionsOnly(event.target.value === "sessions")
             }
           >
-            <option value="all">All events</option>
-            <option value="sessions">Sessions only</option>
+            <option value="all">{ui("All events")}</option>
+            <option value="sessions">{ui("Sessions only")}</option>
           </select>
         </label>
         <label className="field">
-          <span>Classroom</span>
+          <span>{ui("Classroom")}</span>
           <select
             value={roomId}
             onChange={(event) => setRoomId(event.target.value)}
           >
-            <option value="">All shared classrooms</option>
+            <option value="">{ui("All shared classrooms")}</option>
             {rooms.map((room) => (
               <option key={room.id} value={room.id}>
                 {room.name} · {room.instructorName}
@@ -134,18 +136,18 @@ export function CenterSchedule({
           </select>
         </label>
         <label className="field">
-          <span>Time period</span>
+          <span>{ui("Time period")}</span>
           <select
             value={period}
             onChange={(event) => setPeriod(event.target.value as typeof period)}
           >
-            <option value="upcoming">Upcoming and in progress</option>
-            <option value="past">Past</option>
-            <option value="all">All dates</option>
+            <option value="upcoming">{ui("Upcoming and in progress")}</option>
+            <option value="past">{ui("Past")}</option>
+            <option value="all">{ui("All dates")}</option>
           </select>
         </label>
         <label className="field">
-          <span>From date</span>
+          <span>{ui("From date")}</span>
           <input
             type="date"
             value={from}
@@ -153,7 +155,7 @@ export function CenterSchedule({
           />
         </label>
         <label className="field">
-          <span>To date</span>
+          <span>{ui("To date")}</span>
           <input
             type="date"
             value={to}
@@ -163,7 +165,7 @@ export function CenterSchedule({
       </div>
       {invalidRange && (
         <p role="alert" className="dash-warning">
-          Choose an end date on or after the start date.
+          {ui("Choose an end date on or after the start date.")}
         </p>
       )}
       <div className="family-agenda">
@@ -174,7 +176,7 @@ export function CenterSchedule({
           >
             <time dateTime={event.startsAt}>
               {display(event.startsAt)}
-              {event.endsAt && <small>Until {display(event.endsAt)}</small>}
+              {event.endsAt && <small>{ui("Until")} {display(event.endsAt)}</small>}
             </time>
             <div>
               <strong>{event.title}</strong>
@@ -188,12 +190,11 @@ export function CenterSchedule({
       </div>
       {!entries.length && !invalidRange && (
         <p className="role-operation-status">
-          No shared events match these filters.
+          {ui("No shared events match these filters.")}
         </p>
       )}
       <p className="muted">
-        Manage approved institutional schedules from Classrooms. A downloaded
-        calendar is a snapshot; export again after schedule changes.
+        {ui("Manage approved institutional schedules from Classrooms. A downloaded calendar is a snapshot; export again after schedule changes.")}
       </p>
     </section>
   );

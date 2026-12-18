@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -119,6 +120,7 @@ export function ClassroomWorkspacePage({
   selectedId,
   onSelectRoom,
 }: Props) {
+  const { t: ui } = useInterfaceLanguage();
   const [list, setList] = useState<RoomSummary[]>([]);
   const [listError, setListError] = useState("");
   const [listLoading, setListLoading] = useState(true);
@@ -263,8 +265,8 @@ export function ClassroomWorkspacePage({
     <div className="role-operation-page">
       <header className="role-operation-header">
         <div>
-          <h2>{copy.title}</h2>
-          <p>{copy.intro}</p>
+          <h2>{ui(copy.title)}</h2>
+          <p>{ui(copy.intro)}</p>
         </div>
         <button
           type="button"
@@ -272,14 +274,14 @@ export function ClassroomWorkspacePage({
           disabled={roomLoading || listLoading}
           onClick={() => setRefreshVersion((value) => value + 1)}
         >
-          <RefreshCcw size={16} /> Refresh
+          <RefreshCcw size={16} /> {ui("Refresh")}
         </button>
       </header>
       {list.length > 0 && (
         <section className="card role-operation-select">
           <label className="field" htmlFor="role-classroom-selection">
             <span id="classroom-selector-label">
-              {owner ? "Teaching classroom" : "Enrolled classroom"}
+              {owner ? ui("Teaching classroom") : ui("Enrolled classroom")}
             </span>
             <select
               id="role-classroom-selection"
@@ -303,7 +305,7 @@ export function ClassroomWorkspacePage({
                   </option>
                 ))
               ) : (
-                <option value="">No classrooms</option>
+                <option value="">{ui("No classrooms")}</option>
               )}
             </select>
           </label>
@@ -313,7 +315,7 @@ export function ClassroomWorkspacePage({
               type="button"
               onClick={() => openClassroom(selectedId, undefined, copy.section)}
             >
-              Open full classroom <ArrowRight size={15} />
+              {ui("Open full classroom")} <ArrowRight size={15} />
             </button>
           )}
         </section>
@@ -325,34 +327,34 @@ export function ClassroomWorkspacePage({
       )}
       {listLoading && (
         <p role="status" className="card role-operation-status">
-          Loading classrooms…
+          {ui("Loading classrooms…")}
         </p>
       )}
       {!listLoading && !listError && list.length === 0 && (
         <section className="card role-operation-empty">
           <h3>
             {owner
-              ? "Your first SAT classroom starts here"
-              : "No approved classrooms yet"}
+              ? ui("Your first SAT classroom starts here")
+              : ui("No approved classrooms yet")}
           </h3>
           <p>
             {owner
-              ? "Create a class to invite students, publish original questions and assign SAT practice."
-              : "Ask your teacher for a classroom code, then request enrollment."}
+              ? ui("Create a class to invite students, publish original questions and assign SAT practice.")
+              : ui("Ask your teacher for a classroom code, then request enrollment.")}
           </p>
           <button
             className="btn primary"
             type="button"
             onClick={onOpenClassroomList}
           >
-            {owner ? "Create classroom" : "Join classroom"}{" "}
+            {owner ? ui("Create classroom") : ui("Join classroom")}{" "}
             <ArrowRight size={16} />
           </button>
         </section>
       )}
       {roomLoading && (
         <p role="status" className="card role-operation-status">
-          Loading classroom data…
+          {ui("Loading classroom data…")}
         </p>
       )}
       {roomError && (
@@ -368,13 +370,11 @@ export function ClassroomWorkspacePage({
               <div className="instructor-operation-attention" role="status">
                 <div>
                   <strong>
-                    {room.pendingMembers!.length} enrollment request
-                    {room.pendingMembers!.length === 1 ? "" : "s"} awaiting
-                    review
+                    {room.pendingMembers!.length} {ui("enrollment request")}
+                    {room.pendingMembers!.length === 1 ? "" : ui("s")} {ui("awaiting review")}
                   </strong>
                   <p>
-                    Only approved students can view SAT assignments and
-                    classroom resources.
+                    {ui("Only approved students can view SAT assignments and classroom resources.")}
                   </p>
                 </div>
                 <button
@@ -384,22 +384,22 @@ export function ClassroomWorkspacePage({
                     openClassroom(room.id, undefined, "enrollment")
                   }
                 >
-                  Review members <ArrowRight size={14} />
+                  {ui("Review members")} <ArrowRight size={14} />
                 </button>
               </div>
             )}
           {!owner && (
             <div className="role-operation-metrics">
               <div className="card">
-                <span>Classroom</span>
+                <span>{ui("Classroom")}</span>
                 <strong>{room.name}</strong>
               </div>
               <div className="card">
-                <span>Published activities</span>
+                <span>{ui("Published activities")}</span>
                 <strong>{room.assignments.length}</strong>
               </div>
               <div className="card">
-                <span>My submissions</span>
+                <span>{ui("My submissions")}</span>
                 <strong>{room.submissions.length}</strong>
               </div>
             </div>
@@ -408,10 +408,10 @@ export function ClassroomWorkspacePage({
             <>
               <div className="role-operation-section-head">
                 <div>
-                  <h3>Enrolled students</h3>
+                  <h3>{ui("Enrolled students")}</h3>
                   <p>
-                    {room.members.length} approved ·{" "}
-                    {(room.pendingMembers ?? []).length} pending requests
+                    {room.members.length} {ui("approved ·")}{" "}
+                    {(room.pendingMembers ?? []).length} {ui("pending requests")}
                   </p>
                 </div>
                 <button
@@ -421,15 +421,14 @@ export function ClassroomWorkspacePage({
                     openClassroom(room.id, undefined, "enrollment")
                   }
                 >
-                  <Users size={16} /> Review enrollment
+                  <Users size={16} /> {ui("Review enrollment")}
                 </button>
               </div>
               {(room.pendingMembers ?? []).length > 0 && (
                 <div className="card role-operation-notice">
-                  <strong>Membership requests need your decision</strong>
+                  <strong>{ui("Membership requests need your decision")}</strong>
                   <p>
-                    Students cannot see private class materials until you
-                    approve them.
+                    {ui("Students cannot see private class materials until you approve them.")}
                   </p>
                   <button
                     className="btn secondary"
@@ -437,15 +436,15 @@ export function ClassroomWorkspacePage({
                       openClassroom(room.id, undefined, "enrollment")
                     }
                   >
-                    Review pending requests
+                    {ui("Review pending requests")}
                   </button>
                 </div>
               )}
               <label className="role-operation-search">
                 <Search size={16} />
                 <input
-                  placeholder="Find student by name"
-                  aria-label="Search student names"
+                  placeholder={ui("Find student by name")}
+                  aria-label={ui("Search student names")}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                 />
@@ -479,11 +478,11 @@ export function ClassroomWorkspacePage({
                         </span>
                         <div className="instructor-student-record__identity">
                           <strong>{member.name}</strong>
-                          <small>Joined {formatDate(member.joinedAt)}</small>
+                          <small>{ui("Joined")} {formatDate(member.joinedAt)}</small>
                         </div>
                         <div className="instructor-student-record__performance">
                           <strong>{submitted.length}</strong>
-                          <small>Submissions</small>
+                          <small>{ui("Submissions")}</small>
                         </div>
                         <div className="instructor-student-record__performance">
                           <strong>
@@ -491,8 +490,8 @@ export function ClassroomWorkspacePage({
                           </strong>
                           <small>
                             {accuracy === null
-                              ? "No graded work"
-                              : "Question accuracy"}
+                              ? ui("No graded work")
+                              : ui("Question accuracy")}
                           </small>
                         </div>
                         <button
@@ -502,7 +501,7 @@ export function ClassroomWorkspacePage({
                             openClassroom(room.id, undefined, "gradebook")
                           }
                         >
-                          Open gradebook <ArrowRight size={14} />
+                          {ui("Open gradebook")} <ArrowRight size={14} />
                         </button>
                       </article>
                     );
@@ -511,8 +510,8 @@ export function ClassroomWorkspacePage({
               ) : (
                 <p className="card role-operation-status">
                   {query
-                    ? "No matching students."
-                    : "No approved students yet."}
+                    ? ui("No matching students.")
+                    : ui("No approved students yet.")}
                 </p>
               )}
             </>
@@ -523,9 +522,9 @@ export function ClassroomWorkspacePage({
               <div className="role-operation-section-head">
                 <div>
                   <h3>
-                    {owner ? "Class assignments" : "Assigned SAT activities"}
+                    {owner ? ui("Class assignments") : ui("Assigned SAT activities")}
                   </h3>
-                  <p>{assignments.length} published</p>
+                  <p>{assignments.length} {ui("published")}</p>
                 </div>
                 {owner && (
                   <button
@@ -533,7 +532,7 @@ export function ClassroomWorkspacePage({
                     type="button"
                     onClick={() => openClassroom(room.id, undefined, "compose")}
                   >
-                    <ClipboardCheck size={16} /> Create assignment
+                    <ClipboardCheck size={16} /> {ui("Create assignment")}
                   </button>
                 )}
               </div>
@@ -541,8 +540,8 @@ export function ClassroomWorkspacePage({
                 <label className="role-operation-search">
                   <Search size={16} />
                   <input
-                    placeholder="Search assignments"
-                    aria-label="Search assignments"
+                    placeholder={ui("Search assignments")}
+                    aria-label={ui("Search assignments")}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                   />
@@ -551,7 +550,7 @@ export function ClassroomWorkspacePage({
                   <div
                     className="instructor-operation-filters"
                     role="group"
-                    aria-label="Assignment deadline filter"
+                    aria-label={ui("Assignment deadline filter")}
                   >
                     {(
                       [
@@ -592,7 +591,7 @@ export function ClassroomWorkspacePage({
                       <div className="role-operation-assignment-top">
                         <span className="tag">{item.kind}</span>
                         <span className="muted">
-                          {item.count} questions · {item.durationMinutes} min
+                          {item.count} {ui("questions ·")} {item.durationMinutes} {ui("min")}
                         </span>
                       </div>
                       <h3>{item.title}</h3>
@@ -610,8 +609,8 @@ export function ClassroomWorkspacePage({
                                 String(mine.total) +
                                 " correct · Submitted"
                               : expired
-                                ? "Past due"
-                                : "Not submitted"}
+                                ? ui("Past due")
+                                : ui("Not submitted")}
                         </span>
                       </div>
                       <button
@@ -622,10 +621,10 @@ export function ClassroomWorkspacePage({
                         }
                       >
                         {owner
-                          ? "Open activity"
+                          ? ui("Open activity")
                           : mine
-                            ? "Review results"
-                            : "Open assignment"}{" "}
+                            ? ui("Review results")
+                            : ui("Open assignment")}{" "}
                         <ArrowRight size={15} />
                       </button>
                     </article>
@@ -634,10 +633,10 @@ export function ClassroomWorkspacePage({
                 {!matchedAssignments.length && (
                   <p className="card role-operation-status">
                     {query || assignmentFilter !== "all"
-                      ? "No activities match these filters."
+                      ? ui("No activities match these filters.")
                       : owner
-                        ? "No published assignments yet. Open this classroom to create one."
-                        : "No assignments published by this teacher yet."}
+                        ? ui("No published assignments yet. Open this classroom to create one.")
+                        : ui("No assignments published by this teacher yet.")}
                   </p>
                 )}
               </div>
@@ -716,7 +715,7 @@ export function ClassroomWorkspacePage({
                   type="button"
                   onClick={() => openClassroom(room.id, undefined, "compose")}
                 >
-                  Create assignment <ArrowRight size={16} />
+                  {ui("Create assignment")} <ArrowRight size={16} />
                 </button>
               </div>
             </>

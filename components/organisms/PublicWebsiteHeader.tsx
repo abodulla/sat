@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import {useLanguage,MenuLanguage} from "@/features/studio/Language";
 import Link from "next/link";
 import { ArrowRight, Menu } from "lucide-react";
@@ -20,6 +21,7 @@ export function PublicWebsiteHeader({
   onSignIn,
   onRegister,
 }: PublicWebsiteHeaderProps) {
+  const { t: ui } = useInterfaceLanguage();
   const {language,t}=useLanguage();
   const summary = useRef<HTMLElement>(null);
   const navigation = PUBLIC_NAVIGATION.map(({ href, label }) => (
@@ -34,7 +36,7 @@ export function PublicWebsiteHeader({
         <Link href="/" className="public-home-link">
           <HybridBrand />
         </Link>
-        <nav {...language} className="public-desktop-nav" aria-label="Public website">
+        <nav {...language} className="public-desktop-nav" aria-label={ui("Public website")}>
           {navigation}
           <MenuLanguage/>
         </nav>
@@ -69,7 +71,7 @@ export function PublicWebsiteHeader({
           }}
         >
           <summary ref={summary}><Menu size={20} aria-hidden="true" /><span>{t("Menu")}</span></summary>
-          <nav {...language} aria-label="Mobile website">
+          <nav {...language} aria-label={ui("Mobile website")}>
             {navigation}
           <MenuLanguage/>
             {onRegister ? (

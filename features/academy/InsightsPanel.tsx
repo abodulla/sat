@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { Head, Note } from "@/features/academy/shared";
 import {
   determineBadges,
@@ -16,6 +17,7 @@ export function InsightsPanel({
   data: Data;
   onFocus: (category: string) => void;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const topic = topicAccuracy(data),
     streak = studyStreak(data),
     prediction = roughScoreTrend(data),
@@ -23,22 +25,22 @@ export function InsightsPanel({
   return (
     <>
       <Head
-        title="Advanced Analytics"
+        title={ui("Advanced Analytics")}
         description="Know your strengths, study consistency, and improvement trend."
       />
       <div className="academy-metrics">
         <div className="card">
-          <span className="muted">Study streak</span>
-          <strong>{streak} {streak === 1 ? "day" : "days"}</strong>
+          <span className="muted">{ui("Study streak")}</span>
+          <strong>{streak} {streak === 1 ? ui("day") : ui("days")}</strong>
         </div>
         <div className="card">
-          <span className="muted">Badges earned</span>
+          <span className="muted">{ui("Badges earned")}</span>
           <strong>
             {badges.filter((b) => b.earned).length} / {badges.length}
           </strong>
         </div>
         <div className="card">
-          <span className="muted">Recorded practices</span>
+          <span className="muted">{ui("Recorded practices")}</span>
           <strong>{data.practices.length}</strong>
         </div>
       </div>
@@ -46,8 +48,8 @@ export function InsightsPanel({
       <div className="academy-two">
         <section className="card">
           <div className="card-title">
-            <h3>Accuracy by SAT topic</h3>
-            <span className="tag">Completed practice and exams</span>
+            <h3>{ui("Accuracy by SAT topic")}</h3>
+            <span className="tag">{ui("Completed practice and exams")}</span>
           </div>
           {topic.map((t) => (
             <div className="academy-topic" key={t.category}>
@@ -55,7 +57,7 @@ export function InsightsPanel({
                 <span>{t.category}</span>
                 <span>
                   {t.percent === null
-                    ? "Not tested"
+                    ? ui("Not tested")
                     : `${t.percent}% · ${t.total} questions`}
                 </span>
               </div>
@@ -66,14 +68,14 @@ export function InsightsPanel({
                 className="academy-link"
                 onClick={() => onFocus(t.category)}
               >
-                Practice this topic →
+                {ui("Practice this topic →")}
               </button>
             </div>
           ))}
         </section>
         <section className="card">
           <div className="card-title">
-            <h3>Score planning range</h3>
+            <h3>{ui("Score planning range")}</h3>
           </div>
           {prediction ? (
             <>
@@ -81,21 +83,20 @@ export function InsightsPanel({
                 {prediction.low}–{prediction.high}
               </div>
               <p className="muted">
-                Exploratory range based on your latest {prediction.samples}{" "}
-                reported practice tests, centered near {prediction.mid}. This is{" "}
+                {ui("Exploratory range based on your latest")} {prediction.samples}{" "}
+                {ui("reported practice tests, centered near")} {prediction.mid}{ui(". This is")}{" "}
                 <strong>
-                  not an official or validated SAT score prediction.
+                  {ui("not an official or validated SAT score prediction.")}
                 </strong>
               </p>
             </>
           ) : (
             <Note>
-              Record at least three scored practice tests to see a simple
-              trend-based planning range.
+              {ui("Record at least three scored practice tests to see a simple trend-based planning range.")}
             </Note>
           )}
           <div className="hr" />
-          <h3 style={{ marginBottom: 14 }}>Achievements</h3>
+          <h3 style={{ marginBottom: 14 }}>{ui("Achievements")}</h3>
           {badges.map((b) => (
             <div className="academy-row badge-row" key={b.label}>
               <span>
@@ -105,7 +106,7 @@ export function InsightsPanel({
                 />{" "}
                 {b.label}
               </span>
-              <small className="muted">{b.earned ? "Earned" : b.detail}</small>
+              <small className="muted">{b.earned ? ui("Earned") : b.detail}</small>
             </div>
           ))}
         </section>

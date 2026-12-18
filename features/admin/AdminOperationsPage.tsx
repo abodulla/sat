@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState } from "react";
 import {
   Activity,
@@ -80,6 +81,7 @@ const TITLES: Record<AdminScreen, string> = {
 
 /** Operational pages use protected admin endpoints, never browser demo data. */
 export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen; accountId?: string | null }) {
+  const { t: ui } = useInterfaceLanguage();
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -126,26 +128,26 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
           <h2>{TITLES[screen]}</h2>
           <p>
             {screen === "approvals"
-              ? "Review instructor requests. Only the primary administrator can also review requests for administrator access."
+              ? ui("Review instructor requests. Only the primary administrator can also review requests for administrator access.")
                 : screen === "activity"
-                  ? "Review recent indexed-account permission changes, timestamps, and audit history."
+                  ? ui("Review recent indexed-account permission changes, timestamps, and audit history.")
                   : screen === "security"
-                    ? "Review live account security, storage configuration, and access controls."
+                    ? ui("Review live account security, storage configuration, and access controls.")
                     : screen === "roles"
-                      ? "See what each account role can access."
+                      ? ui("See what each account role can access.")
                       : screen === "centers"
-                        ? "Review learning center accounts and their current roles."
+                        ? ui("Review learning center accounts and their current roles.")
                         : screen === "classrooms"
-                          ? "Audit platform classrooms, enrollment volumes, and course activity."
+                          ? ui("Audit platform classrooms, enrollment volumes, and course activity.")
                           : screen === "content"
-                            ? "Inspect question-bank counts, validation results and source metadata."
+                            ? ui("Inspect question-bank counts, validation results and source metadata.")
                             : screen === "database"
-                              ? "Check storage availability and response times."
+                              ? ui("Check storage availability and response times.")
                               : screen === "backups"
-                                ? "Check workspace snapshot configuration and recovery readiness."
+                                ? ui("Check workspace snapshot configuration and recovery readiness.")
                                 : screen === "analytics"
-                                  ? "Review indexed accounts and recent activity in the reporting sample."
-                                  : "Check which services are configured."}
+                                  ? ui("Review indexed accounts and recent activity in the reporting sample.")
+                                  : ui("Check which services are configured.")}
           </p>
         </div>
         {(screen === "activity" || screen === "security") && (
@@ -155,7 +157,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
             disabled={loading}
             onClick={() => setVersion((v) => v + 1)}
           >
-            <RefreshCcw size={16} /> Refresh
+            <RefreshCcw size={16} /> {ui("Refresh")}
           </button>
         )}
       </header>
@@ -164,7 +166,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
       {screen === "approvals" && <AdminStaffRequestsPanel />}
       {(screen === "activity" || screen === "security") && loading && (
         <p className="card role-operation-status" role="status">
-          Loading records…
+          {ui("Loading records…")}
         </p>
       )}
       {(screen === "activity" || screen === "security") && error && (
@@ -178,24 +180,24 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
         <>
           <div className="role-operation-metrics">
             <div className="card">
-              <span>Accounts reviewed</span>
+              <span>{ui("Accounts reviewed")}</span>
               <strong>{activity.accountsInspected}</strong>
             </div>
             <div className="card">
-              <span>Permission changes checked</span>
+              <span>{ui("Permission changes checked")}</span>
               <strong>{activity.scannedChangeCount}</strong>
             </div>
             <div className="card">
-              <span>Recent events</span>
+              <span>{ui("Recent events")}</span>
               <strong>{activity.events.length}</strong>
             </div>
           </div>
           <section className="card role-operation-security">
-            <h3>Recent permission changes</h3>
+            <h3>{ui("Recent permission changes")}</h3>
             <p className="muted">{activity.note}</p>
             {activity.hasMore && (
               <p className="notice">
-                Additional indexed accounts are outside this bounded sample.
+                {ui("Additional indexed accounts are outside this bounded sample.")}
               </p>
             )}
             {activity.events.length ? (
@@ -208,15 +210,15 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
                     <div>
                       <strong>{item.targetName}</strong>
                       <small>
-                        {item.changedFields.includes("extended-time-approved")?"Extra time approved":item.changedFields.includes("extended-time-revoked")?"Extra time revoked":item.changedFields.includes("role")
+                        {item.changedFields.includes("extended-time-approved")?ui("Extra time approved"):item.changedFields.includes("extended-time-revoked")?ui("Extra time revoked"):item.changedFields.includes("role")
                           ? item.beforeRole + " → " + item.afterRole
-                          : "Account details updated"}
+                          : ui("Account details updated")}
                       </small>
                       <small>
                         <time dateTime={item.at}>
                           {new Date(item.at).toLocaleString()}
                         </time>
-                        {" · "}Actor reference {item.actorRef}
+                        {" · "}{ui("Actor reference")} {item.actorRef}
                       </small>
                     </div>
                   </article>
@@ -224,7 +226,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
               </div>
             ) : (
               <p className="role-operation-status">
-                No recent changes in this indexed sample.
+                {ui("No recent changes in this indexed sample.")}
               </p>
             )}
           </section>
@@ -237,77 +239,76 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
           <div className="role-operation-metrics">
             <div className="card">
               <span>
-                <KeyRound size={15} /> Accounts
+                <KeyRound size={15} /> {ui("Accounts")}
               </span>
               <strong>
                 {security.services.accountsConfigured
-                  ? "Configured"
-                  : "Not configured"}
+                  ? ui("Configured")
+                  : ui("Not configured")}
               </strong>
             </div>
             <div className="card">
               <span>
-                <Database size={15} /> Storage
+                <Database size={15} /> {ui("Storage")}
               </span>
               <strong>
                 {security.services.storageConnected
-                  ? "Connected"
-                  : "Unavailable"}
+                  ? ui("Connected")
+                  : ui("Unavailable")}
               </strong>
             </div>
             <div className="card">
               <span>
-                <ShieldCheck size={15} /> Admin grants
+                <ShieldCheck size={15} /> {ui("Admin grants")}
               </span>
               <strong>
                 {security.canManageAdmins
-                  ? "Primary admin authorized"
-                  : "Primary approval required"}
+                  ? ui("Primary admin authorized")
+                  : ui("Primary approval required")}
               </strong>
             </div>
           </div>
           <section className="card role-operation-security">
-            <h3>Service configuration</h3>
+            <h3>{ui("Service configuration")}</h3>
             <dl>
               <div>
-                <dt>Storage provider</dt>
+                <dt>{ui("Storage provider")}</dt>
                 <dd>{security.services.storageProvider || "Not available"}</dd>
               </div>
               <div>
-                <dt>AI study service</dt>
+                <dt>{ui("AI study service")}</dt>
                 <dd>
                   {security.services.aiAgentConfigured
-                    ? "Configured"
-                    : "Not configured"}
+                    ? ui("Configured")
+                    : ui("Not configured")}
                 </dd>
               </div>
               <div>
-                <dt>Account service</dt>
+                <dt>{ui("Account service")}</dt>
                 <dd>
                   {security.services.accountsConfigured
-                    ? "Configured"
-                    : "Not configured"}
+                    ? ui("Configured")
+                    : ui("Not configured")}
                 </dd>
               </div>
             </dl>
             <p className="muted">
-              This is live configuration status, not proof of a successful
-              backup restore or security audit.
+              {ui("This is live configuration status, not proof of a successful backup restore or security audit.")}
             </p>
           </section>
           <section className="card role-operation-security">
-            <h3>Role permissions</h3>
+            <h3>{ui("Role permissions")}</h3>
             <dl>
               <div>
-                <dt>Administrator</dt>
+                <dt>{ui("Administrator")}</dt>
                 <dd>{security.permissions.administrator}</dd>
               </div>
               <div>
-                <dt>Instructor</dt>
+                <dt>{ui("Instructor")}</dt>
                 <dd>{security.permissions.instructor}</dd>
               </div>
               <div>
-                <dt>Student</dt>
+                <dt>{ui("Student")}</dt>
                 <dd>{security.permissions.student}</dd>
               </div>
             </dl>
@@ -318,13 +319,13 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
 
       {screen === "roles" && (
         <section className="card role-operation-security">
-          <h3>Access by role</h3>
+          <h3>{ui("Access by role")}</h3>
           <dl>
-            <div><dt>Student</dt><dd>Practice, track scores, join classrooms and choose what to share with a parent.</dd></div>
-            <div><dt>Instructor</dt><dd>Manage owned classrooms, publish coursework and grade submissions after staff approval.</dd></div>
-            <div><dt>Parent</dt><dd>View a connected learner’s shared progress. Assignment summaries require separate consent.</dd></div>
-            <div><dt>Learning center</dt><dd>View approved instructors’ classroom summaries. Each managed classroom needs its own approval.</dd></div>
-            <div><dt>Administrator</dt><dd>Manage accounts and instructor requests. Only the primary administrator can grant or revoke administrator access.</dd></div>
+            <div><dt>{ui("Student")}</dt><dd>{ui("Practice, track scores, join classrooms and choose what to share with a parent.")}</dd></div>
+            <div><dt>{ui("Instructor")}</dt><dd>{ui("Manage owned classrooms, publish coursework and grade submissions after staff approval.")}</dd></div>
+            <div><dt>{ui("Parent")}</dt><dd>{ui("View a connected learner’s shared progress. Assignment summaries require separate consent.")}</dd></div>
+            <div><dt>{ui("Learning center")}</dt><dd>{ui("View approved instructors’ classroom summaries. Each managed classroom needs its own approval.")}</dd></div>
+            <div><dt>{ui("Administrator")}</dt><dd>{ui("Manage accounts and instructor requests. Only the primary administrator can grant or revoke administrator access.")}</dd></div>
           </dl>
         </section>
       )}
@@ -334,12 +335,9 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
         <>
           <AdminCentersDirectoryPanel accountId={accountId}/>
           <section className="card" style={{ marginTop: 16 }}>
-            <h3>Consent and data access</h3>
+            <h3>{ui("Consent and data access")}</h3>
             <p className="muted">
-              A center receives only aggregate classroom summaries after an
-              instructor explicitly approves its invitation. The administrator
-              directory does not expose student identities, grades, answers,
-              classroom files, or private messages.
+              {ui("A center receives only aggregate classroom summaries after an instructor explicitly approves its invitation. The administrator directory does not expose student identities, grades, answers, classroom files, or private messages.")}
             </p>
           </section>
         </>
@@ -350,12 +348,9 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
         <>
           <AdminClassroomsDirectoryPanel />
           <section className="card" style={{ marginTop: 16 }}>
-            <h3>Classroom access rules</h3>
+            <h3>{ui("Classroom access rules")}</h3>
             <p className="muted">
-              Instructors retain ownership and control of their classrooms.
-              This administrative directory shows aggregate counts only; it
-              does not expose student identities, individual grades, answers,
-              classroom files, or private messages.
+              {ui("Instructors retain ownership and control of their classrooms. This administrative directory shows aggregate counts only; it does not expose student identities, individual grades, answers, classroom files, or private messages.")}
             </p>
           </section>
         </>

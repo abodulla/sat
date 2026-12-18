@@ -1,3 +1,4 @@
+import { arabicInterface } from "./arabic-interface.ts";
 const labels: Record<string, string> = {
   ACCOUNT: "الحساب",
   ADMINISTRATION: "الإدارة",
@@ -107,5 +108,9 @@ const labels: Record<string, string> = {
   "Switch workspace": "تبديل مساحة العمل",
 };
 export function arabicLabel(label: string) {
-  return labels[label] ?? label;
+  return Object.hasOwn(labels, label)
+    ? labels[label]
+    : Object.hasOwn(arabicInterface, label)
+      ? arabicInterface[label]
+      : label;
 }

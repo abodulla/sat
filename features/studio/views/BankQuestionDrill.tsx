@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ArrowRight, Bookmark, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, Eye, EyeOff, Flame, Lightbulb, ListChecks, X } from "lucide-react";
 import { request } from "@/lib/client/api";
@@ -34,6 +35,7 @@ function formatClock(seconds:number){
 }
 
 export function BankQuestionDrill({initialIndex,onPosition,questions,total,hasMore,loading,onLoadMore,savedQuestionIds,onBookmark,onFocusPractice}:Props){
+  const { t: ui } = useInterfaceLanguage();
   const [index,setIndex]=useState(()=>Math.min(initialIndex,questions.length-1));
   useEffect(()=>{if(questions[index])onPosition(index,questions[index].id,questions.length);},[index,onPosition,questions]);
   const [selections,setSelections]=useState<Record<string,number>>({});
@@ -203,34 +205,34 @@ export function BankQuestionDrill({initialIndex,onPosition,questions,total,hasMo
   const solutionId=`bank-solution-${id}`;
   const nextLabel=moving?"Loading next question…":atEnd?"Finish":locked?"Next question":"Skip question";
 
-  if(finished)return <section className="card bank-drill-finished" aria-label="Question bank session summary">
+  if(finished)return <section className="card bank-drill-finished" aria-label={ui("Question bank session summary")}>
     <span className="bank-drill-finished__icon"><CheckCircle2 size={30} aria-hidden="true"/></span>
-    <h3 ref={summaryHeading} tabIndex={-1}>Set complete</h3>
+    <h3 ref={summaryHeading} tabIndex={-1}>{ui("Set complete")}</h3>
     <div className="bank-drill-finished__stats">
-      <div><strong>{progress.correct}/{progress.checked}</strong><span>Correct / checked</span></div>
-      <div><strong>{progress.best}</strong><span>Best streak</span></div>
-      <div><strong>{Object.keys(progress.attempts).length}/{total}</strong><span>Reviewed</span></div>
+      <div><strong>{progress.correct}/{progress.checked}</strong><span>{ui("Correct / checked")}</span></div>
+      <div><strong>{progress.best}</strong><span>{ui("Best streak")}</span></div>
+      <div><strong>{Object.keys(progress.attempts).length}/{total}</strong><span>{ui("Reviewed")}</span></div>
     </div>
-    <button type="button" className="btn secondary" onClick={()=>{focusOnMove.current=true;setIndex(0);setFinished(false);}}>Review questions <ArrowRight size={16} aria-hidden="true"/></button>
-    <p>Results from this drill stay in the Question Bank session.</p>
+    <button type="button" className="btn secondary" onClick={()=>{focusOnMove.current=true;setIndex(0);setFinished(false);}}>{ui("Review questions")} <ArrowRight size={16} aria-hidden="true"/></button>
+    <p>{ui("Results from this drill stay in the Question Bank session.")}</p>
   </section>;
 
   return <article data-question-id={id} className="card bank-question bank-question--paper bank-drill" data-subject={q.section} aria-labelledby={promptId}>
     <div className="bank-drill__top">
-      <span className="bank-drill__position"><ListChecks size={17} aria-hidden="true"/><strong>Question {Math.min(index+1,questions.length)} <span>/ {total}</span></strong></span>
+      <span className="bank-drill__position"><ListChecks size={17} aria-hidden="true"/><strong>{ui("Question")} {Math.min(index+1,questions.length)} <span>/ {total}</span></strong></span>
       <div className="bank-drill__metrics">
-        <div className="bank-drill__metric bank-drill__timer" role="timer" aria-label="Question timer" data-running={!locked&&!pending&&!moving}>
+        <div className="bank-drill__metric bank-drill__timer" role="timer" aria-label={ui("Question timer")} data-running={!locked&&!pending&&!moving}>
           <Clock3 size={17} aria-hidden="true"/><span>{formatClock(seconds)}</span>
         </div>
-        <div className="bank-drill__metric bank-drill__streak" role="status" aria-label="Correct answer streak" data-active={progress.streak>0} title="Consecutive correct checked answers. Incorrect answers, reveals, and skips reset the streak.">
-          <Flame size={18} aria-hidden="true"/><strong>{progress.streak}</strong><span>streak</span>
+        <div className="bank-drill__metric bank-drill__streak" role="status" aria-label={ui("Correct answer streak")} data-active={progress.streak>0} title={ui("Consecutive correct checked answers. Incorrect answers, reveals, and skips reset the streak.")}>
+          <Flame size={18} aria-hidden="true"/><strong>{progress.streak}</strong><span>{ui("streak")}</span>
         </div>
-        <div className="bank-drill__metric bank-drill__score" title="Correct checked answers in this session">
+        <div className="bank-drill__metric bank-drill__score" title={ui("Correct checked answers in this session")}>
           <CheckCircle2 size={17} aria-hidden="true"/><span>{progress.correct}/{progress.checked}</span>
         </div>
       </div>
     </div>
-    <div className="bank-drill__progress" role="progressbar" aria-label="Questions reviewed" aria-valuemin={0} aria-valuemax={Math.max(1,total)} aria-valuenow={Math.min(total,Object.keys(progress.attempts).length)}>
+    <div className="bank-drill__progress" role="progressbar" aria-label={ui("Questions reviewed")} aria-valuemin={0} aria-valuemax={Math.max(1,total)} aria-valuenow={Math.min(total,Object.keys(progress.attempts).length)}>
       <span style={{width:Math.min(100,100*Object.keys(progress.attempts).length/Math.max(1,total))+"%"}}/>
     </div>
     <header className="bank-question__header">
@@ -246,17 +248,17 @@ export function BankQuestionDrill({initialIndex,onPosition,questions,total,hasMo
           <span className="bank-question__difficulty-bars" aria-hidden="true"><i/><i/><i/></span>{q.difficulty}
         </span>
         {onBookmark&&<button type="button" className="bank-question__bookmark" aria-pressed={isSaved}
-          aria-label={isSaved?"Remove saved question":"Save question"} disabled={busy||(!locked&&!isSaved)}
-          onClick={handleBookmark} title={isSaved?"Remove from saved questions":locked?"Save question for review":"Check or reveal the answer before saving"}>
+          aria-label={isSaved?ui("Remove saved question"):ui("Save question")} disabled={busy||(!locked&&!isSaved)}
+          onClick={handleBookmark} title={isSaved?ui("Remove from saved questions"):locked?ui("Save question for review"):ui("Check or reveal the answer before saving")}>
           <Bookmark size={19} fill={isSaved?"currentColor":"none"} aria-hidden="true"/>
         </button>}
       </div>
     </header>
     <div className={`bank-question__body${q.passage?" bank-question__body--passage":""}`}>
-      {q.passage&&<section className="bank-question__passage" aria-label="Reading passage"><p>{q.passage}</p></section>}
+      {q.passage&&<section className="bank-question__passage" aria-label={ui("Reading passage")}><p>{q.passage}</p></section>}
       <div className="bank-question__answer">
         <h3 id={promptId} ref={questionHeading} tabIndex={-1} className="bank-question__prompt">{q.prompt}</h3>
-        <ol className="bank-question__options" role="list" aria-label="Answer choices">
+        <ol className="bank-question__options" role="list" aria-label={ui("Answer choices")}>
           {q.options.map((option,optIdx)=>{
             const correct=Boolean(attempt&&attempt.solution.correct===optIdx);
             const chosen=selected===optIdx;
@@ -267,8 +269,8 @@ export function BankQuestionDrill({initialIndex,onPosition,questions,total,hasMo
                 onClick={()=>setSelections(previous=>({...previous,[id]:optIdx}))}>
                 <span className="bank-question__letter">{String.fromCharCode(65+optIdx)}</span>
                 <span className="bank-question__option-text">{option}</span>
-                {correct?<span className="bank-question__correct"><CheckCircle2 size={17} aria-hidden="true"/> Correct</span>:
-                  incorrect?<span className="bank-drill__incorrect"><X size={17} aria-hidden="true"/> Incorrect</span>:
+                {correct?<span className="bank-question__correct"><CheckCircle2 size={17} aria-hidden="true"/> {ui("Correct")}</span>:
+                  incorrect?<span className="bank-drill__incorrect"><X size={17} aria-hidden="true"/> {ui("Incorrect")}</span>:
                   chosen?<Check size={17} className="bank-drill__selected-check" aria-hidden="true"/>:null}
               </button>
             </li>;
@@ -278,12 +280,12 @@ export function BankQuestionDrill({initialIndex,onPosition,questions,total,hasMo
     </div>
     {attempt&&<div className="bank-drill__feedback" data-outcome={attempt.outcome} role="status">
       {attempt.outcome==="correct"?<CheckCircle2 size={20} aria-hidden="true"/>:attempt.outcome==="incorrect"?<X size={20} aria-hidden="true"/>:<Eye size={20} aria-hidden="true"/>}
-      <strong>{attempt.outcome==="correct"?"Correct!":attempt.outcome==="incorrect"?"Incorrect answer":"Answer revealed"}</strong>
-      <span>{attempt.outcome==="revealed"?"No streak credit":`Answered in ${formatClock(attempt.seconds)}`}</span>
+      <strong>{attempt.outcome==="correct"?ui("Correct!"):attempt.outcome==="incorrect"?ui("Incorrect answer"):ui("Answer revealed")}</strong>
+      <span>{attempt.outcome==="revealed"?ui("No streak credit"):`Answered in ${formatClock(attempt.seconds)}`}</span>
     </div>}
-    {attempt&&solutionOpen&&<section id={solutionId} className="bank-question__solution" aria-label="Solution and explanation">
+    {attempt&&solutionOpen&&<section id={solutionId} className="bank-question__solution" aria-label={ui("Solution and explanation")}>
       <div className="bank-question__solution-header">
-        <h4 ref={solutionHeading} tabIndex={-1}><span className="bank-question__solution-icon"><Lightbulb size={19} strokeWidth={1.8} aria-hidden="true"/></span> Solution &amp; Explanation</h4>
+        <h4 ref={solutionHeading} tabIndex={-1}><span className="bank-question__solution-icon"><Lightbulb size={19} strokeWidth={1.8} aria-hidden="true"/></span> {ui("Solution & Explanation")}</h4>
         <span className="bank-question__solution-answer"><CheckCircle2 size={15} aria-hidden="true"/><span>{`Answer ${String.fromCharCode(65+attempt.solution.correct)}`}</span></span>
       </div>
       <p>{attempt.solution.explanation}</p>
@@ -291,19 +293,19 @@ export function BankQuestionDrill({initialIndex,onPosition,questions,total,hasMo
     {error&&<p className="bank-question__error" role="alert">{error}</p>}
     <footer className="bank-question__footer bank-drill__footer">
       <div className="bank-drill__secondary-actions">
-        <button type="button" className="btn ghost small" disabled={busy||index===0} onClick={previousQuestion}><ChevronLeft size={17} aria-hidden="true"/> Previous</button>
+        <button type="button" className="btn ghost small" disabled={busy||index===0} onClick={previousQuestion}><ChevronLeft size={17} aria-hidden="true"/> {ui("Previous")}</button>
         {attempt?<button type="button" className="btn ghost small bank-question__reveal" aria-expanded={solutionOpen} aria-controls={solutionOpen?solutionId:undefined} onClick={()=>setSolutionOpen(value=>!value)}>
-          {solutionOpen?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{solutionOpen?"Hide explanation":"Show explanation"} <ChevronDown size={14} aria-hidden="true"/>
+          {solutionOpen?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{solutionOpen?ui("Hide explanation"):ui("Show explanation")} <ChevronDown size={14} aria-hidden="true"/>
         </button>:<button type="button" className="btn ghost small bank-question__reveal" disabled={busy} onClick={event=>void checkOrReveal(true,event)}>
-          <Eye size={17} aria-hidden="true"/> Reveal answer
+          <Eye size={17} aria-hidden="true"/> {ui("Reveal answer")}
         </button>}
       </div>
       <div className="bank-drill__primary-actions">
         <button type="button" className="btn ghost small bank-question__practice" onClick={()=>onFocusPractice(q.category,5,false,{
           section:q.section,skill:q.skill,difficulty:difficulty==="easy"||difficulty==="medium"||difficulty==="hard"?difficulty:"all",
-        })} disabled={busy}>Practice skill <ArrowRight size={15} aria-hidden="true"/></button>
+        })} disabled={busy}>{ui("Practice skill")} <ArrowRight size={15} aria-hidden="true"/></button>
         {!locked&&<button type="button" className="btn primary" disabled={selected===null||busy} onClick={event=>void checkOrReveal(false,event)}>
-          <Check size={18} aria-hidden="true"/>{pending?"Checking…":"Check answer"}
+          <Check size={18} aria-hidden="true"/>{pending?ui("Checking…"):ui("Check answer")}
         </button>}
         <button type="button" className={`btn ${locked?"primary":"secondary"}`} disabled={busy} onClick={()=>void nextQuestion()}>
           {nextLabel}<ChevronRight size={17} aria-hidden="true"/>

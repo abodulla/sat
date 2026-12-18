@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState } from "react";
 import { request } from "@/lib/client/api";
 import type { CenterProposalView } from "@/lib/domain/center-management";
@@ -8,6 +9,7 @@ export function InstructorClassroomProposals({
 }: {
   onToast: (message: string, error?: boolean) => void;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const [items, setItems] = useState<CenterProposalView[]>([]);
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -102,11 +104,9 @@ export function InstructorClassroomProposals({
     <section className="card family-insight">
       <div className="role-operation-section-head">
         <div>
-          <h3>Center-managed classroom proposals</h3>
+          <h3>{ui("Center-managed classroom proposals")}</h3>
           <p>
-            Summary sharing alone never grants management rights. Review each
-            new classroom separately. Students must acknowledge center
-            enrollment and attendance access when they join.
+            {ui("Summary sharing alone never grants management rights. Review each new classroom separately. Students must acknowledge center enrollment and attendance access when they join.")}
           </p>
         </div>
         <button
@@ -115,7 +115,7 @@ export function InstructorClassroomProposals({
           disabled={loading || busy}
           onClick={() => setVersion((value) => value + 1)}
         >
-          Refresh proposals
+          {ui("Refresh proposals")}
         </button>
       </div>
       {error && (
@@ -123,9 +123,9 @@ export function InstructorClassroomProposals({
           {error}
         </p>
       )}
-      {loading && <p role="status">Loading classroom proposals…</p>}
+      {loading && <p role="status">{ui("Loading classroom proposals…")}</p>}
       {!loading && !items.length && !error && (
-        <p className="muted">No institutional classroom proposals yet.</p>
+        <p className="muted">{ui("No institutional classroom proposals yet.")}</p>
       )}
       <div className="role-operation-cards">
         {!loading &&
@@ -144,7 +144,7 @@ export function InstructorClassroomProposals({
                     disabled={busy || !item.connectionApproved}
                     onClick={() => void decide(item, "approve")}
                   >
-                    Approve managed classroom
+                    {ui("Approve managed classroom")}
                   </button>
                   <button
                     type="button"
@@ -152,13 +152,13 @@ export function InstructorClassroomProposals({
                     disabled={busy}
                     onClick={() => void decide(item, "decline")}
                   >
-                    Decline classroom
+                    {ui("Decline classroom")}
                   </button>
                 </div>
               )}
               {!item.connectionApproved && (
                 <p className="muted">
-                  The center connection is inactive, so management is blocked.
+                  {ui("The center connection is inactive, so management is blocked.")}
                 </p>
               )}
               {item.status === "approved" && !item.management && (
@@ -168,13 +168,13 @@ export function InstructorClassroomProposals({
                   disabled={busy || !item.connectionApproved}
                   onClick={() => void decide(item, "approve")}
                 >
-                  Finish classroom setup
+                  {ui("Finish classroom setup")}
                 </button>
               )}
               {item.management && (
                 <div className="consent-link-actions">
                   <span className="tag">
-                    Management {item.management.status}
+                    {ui("Management")} {item.management.status}
                   </span>
                   <button
                     type="button"
@@ -193,8 +193,8 @@ export function InstructorClassroomProposals({
                     }
                   >
                     {item.management.status === "active"
-                      ? "Revoke classroom management"
-                      : "Enable classroom management"}
+                      ? ui("Revoke classroom management")
+                      : ui("Enable classroom management")}
                   </button>
                 </div>
               )}
@@ -202,9 +202,7 @@ export function InstructorClassroomProposals({
           ))}
       </div>
       <p className="muted">
-        Revoking the overall center connection also blocks its classroom
-        management. Per-class revocation preserves your teaching workspace and
-        all student records.
+        {ui("Revoking the overall center connection also blocks its classroom management. Per-class revocation preserves your teaching workspace and all student records.")}
       </p>
     </section>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import {useLanguage} from "@/features/studio/Language";
 import { ChevronsLeft, Menu, PanelLeftClose, PanelLeftOpen, PanelsTopLeft } from "lucide-react";
 import { CommandPalette } from "@/features/studio/CommandPalette";
@@ -29,6 +30,7 @@ export function WorkspaceTopbar({
   onToggleTheme: () => void;
   onSwitchWorkspace?: () => void;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const {
     mode,
     storageProvider,
@@ -95,7 +97,7 @@ export function WorkspaceTopbar({
           onClick={onToggleSidebar}
           aria-controls="workspace-navigation"
           aria-label={
-            sidebarExpanded ? "Collapse navigation" : "Open navigation"
+            sidebarExpanded ? ui("Collapse navigation") : ui("Open navigation")
           }
           aria-expanded={sidebarExpanded}
         >
@@ -109,7 +111,7 @@ export function WorkspaceTopbar({
         </button>
         <div className={accountRole === "student" ? "student-topbar-page" : undefined}>
           <h1 {...language}>{t(accountRole === "student" && page === "dashboard" ? "Dashboard" : title)}</h1>
-          {accountRole !== "student" && <p>{role} workspace</p>}
+          {accountRole !== "student" && <p>{role} {ui("workspace")}</p>}
         </div>
       </div>
       <div className="top-right">
@@ -125,7 +127,7 @@ export function WorkspaceTopbar({
             type="button"
             aria-label={t("Switch workspace")}
             aria-haspopup="dialog"
-            title="Switch workspace"
+            title={ui("Switch workspace")}
             onClick={onSwitchWorkspace}
           >
             <PanelsTopLeft size={18} aria-hidden="true" />

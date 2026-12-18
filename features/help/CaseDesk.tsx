@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { ReviewedDraft } from "@/features/academy/ReviewedDraft";
 import { useState } from "react";
 import type { visibleCases } from "@/lib/domain/cases";
@@ -11,6 +12,7 @@ export function CaseDesk({
   accountId: string;
   admin: boolean;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const [rows, setRows] = useState<Rows>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -43,13 +45,11 @@ export function CaseDesk({
     >
       <summary>
         {admin
-          ? "Support, corrections and incidents"
-          : "Report a problem or check a request"}
+          ? ui("Support, corrections and incidents")
+          : ui("Report a problem or check a request")}
       </summary>
       <p>
-        Include a page or item ID and what went wrong. Leave out passwords,
-        personal details, assessment text and answer keys. This inbox is not an
-        emergency service.
+        {ui("Include a page or item ID and what went wrong. Leave out passwords, personal details, assessment text and answer keys. This inbox is not an emergency service.")}
       </p>
       <form
         className="field"
@@ -73,15 +73,15 @@ export function CaseDesk({
         }}
       >
         <label>
-          Category
+          {ui("Category")}
           <select name="kind" disabled={busy}>
-            <option value="support">Support</option>
-            <option value="correction">Academic correction</option>
-            <option value="incident">Safety or privacy incident</option>
+            <option value="support">{ui("Support")}</option>
+            <option value="correction">{ui("Academic correction")}</option>
+            <option value="incident">{ui("Safety or privacy incident")}</option>
           </select>
         </label>
         <label>
-          What happened?
+          {ui("What happened?")}
           <textarea
             disabled={busy}
             required
@@ -91,7 +91,7 @@ export function CaseDesk({
           />
         </label>
         <button className="btn primary" disabled={busy}>
-          Submit report
+          {ui("Submit report")}
         </button>
       </form>
       <button
@@ -99,11 +99,11 @@ export function CaseDesk({
         disabled={busy}
         onClick={() => void run()}
       >
-        Refresh requests
+        {ui("Refresh requests")}
       </button>
-      {busy && <p role="status">Updating requests…</p>}
+      {busy && <p role="status">{ui("Updating requests…")}</p>}
       {error && <p role="alert">{error}</p>}
-      {rows?.length === 0 && <p>No requests yet.</p>}
+      {rows?.length === 0 && <p>{ui("No requests yet.")}</p>}
       {rows?.map((c) => {
         const action = (action: string, response?: string) =>
           run({ action, id: c.id, revision: c.revision, response });
@@ -120,7 +120,7 @@ export function CaseDesk({
             {c.response && <p dir="auto">{c.response}</p>}
             {admin && c.history && (
               <details>
-                <summary>Case history</summary>
+                <summary>{ui("Case history")}</summary>
                 {c.history.map((h, i) => (
                   <p key={i}>
                     {new Date(h.at).toLocaleString()} · {h.action} ·{" "}
@@ -135,7 +135,7 @@ export function CaseDesk({
                 disabled={busy}
                 onClick={() => void action("claim")}
               >
-                Assign to me
+                {ui("Assign to me")}
               </button>
             )}
             {admin && c.assignedToMe && c.status === "assigned" && (
@@ -158,7 +158,7 @@ export function CaseDesk({
                 }}
               >
                 <label>
-                  Response
+                  {ui("Response")}
                   <textarea
                     required
                     minLength={8}
@@ -169,8 +169,8 @@ export function CaseDesk({
                 </label>
                 <button disabled={busy} className="btn secondary">
                   {c.kind === "support"
-                    ? "Send and close"
-                    : "Request independent review"}
+                    ? ui("Send and close")
+                    : ui("Request independent review")}
                 </button>
               </form>
             )}
@@ -181,14 +181,14 @@ export function CaseDesk({
                   disabled={busy}
                   onClick={() => void action("return")}
                 >
-                  Return for revision
+                  {ui("Return for revision")}
                 </button>
                 <button
                   className="btn primary"
                   disabled={busy}
                   onClick={() => void action("approve")}
                 >
-                  Approve response and close
+                  {ui("Approve response and close")}
                 </button>
               </div>
             )}

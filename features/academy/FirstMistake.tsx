@@ -1,15 +1,17 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useState } from "react";
 import { explainSteps } from "@/lib/domain/first-mistake";
 
 export function FirstMistake({ draft }: { draft: (text: string) => void }) {
+  const { t: ui } = useInterfaceLanguage();
   const [work, setWork] = useState(""),
     [checked, check] = useState(false);
   const [ar, toggle] = useState(false);
   return (
     <details className="tutor-selected-question">
       <summary>
-        First Mistake Detection · <span lang="ar">اكتشاف أول خطأ</span>
+        {ui("First Mistake Detection ·")} <span lang="ar">اكتشاف أول خطأ</span>
       </summary>
       <div lang={ar ? "ar" : "en"} dir={ar ? "rtl" : "ltr"}>
         <button

@@ -18,12 +18,13 @@ function subscribe(fn: () => void) {
     window.removeEventListener("storage", fn);
   };
 }
+const englishLabel = (s:string) => s;
 export function useLanguage() {
   const ar = useSyncExternalStore(subscribe, read, () => false);
   return {
     ar,
     language: { lang: ar ? "ar" : "en", dir: ar ? "rtl" : "ltr" },
-    t: ar ? arabicLabel : (s: string) => s,
+    t: ar ? arabicLabel : englishLabel,
   };
 }
 export function MenuLanguage() {

@@ -4012,6 +4012,11 @@ try {
     sessions.set("student", cookieJars.get("managed-student"));
     await inspectAccessibility(base,sessions);
   }
+  if (process.env.SAT_ARABIC_TESTS === "1") {
+    const sessions = new Map(cookieJars);
+    sessions.set("student", cookieJars.get("managed-student"));
+    await (await import("./test-arabic-browser.mjs")).rtl(base,sessions);
+  }
   if (process.env.SAT_BROWSER_TESTS === "1") {
     const { verifyReviewPacket } = await import("./test-review-packet.mjs");
     await verifyReviewPacket();

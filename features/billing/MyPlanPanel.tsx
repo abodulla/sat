@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useCallback, useId, useState } from "react";
 import {
   BadgeCheck,
@@ -85,11 +86,12 @@ function Benefits({
   access: EntitlementSnapshot;
   eligible: FeatureId[];
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const metered = eligible.filter((id) => access.features[id].usage);
   return (
     <>
       {metered.length > 0 && (
-        <div className={styles.usage} role="group" aria-label="Remaining usage">
+        <div className={styles.usage} role="group" aria-label={ui("Remaining usage")}>
           {metered.map((id) => {
             const { usage, source } = access.features[id];
             if (!usage) return null;
@@ -100,7 +102,7 @@ function Benefits({
                 <div>
                   <strong>{FEATURES[id]}</strong>
                   <span>
-                    {usage.remaining} of {usage.limit} remaining
+                    {usage.remaining} {ui("of")} {usage.limit} {ui("remaining")}
                   </span>
                 </div>
                 <progress
@@ -112,7 +114,7 @@ function Benefits({
                   <small>
                     <Clock3 size={14} aria-hidden />
                     <time dateTime={usage.resetsAt}>
-                      {ends ? "Pass ends" : "Resets"}{" "}
+                      {ends ? ui("Pass ends") : ui("Resets")}{" "}
                       {new Date(usage.resetsAt).toLocaleString(undefined, {
                         dateStyle: "medium",
                         timeStyle: "short",
@@ -152,13 +154,13 @@ function Benefits({
                       <span>
                         {FEATURES[id]}
                         {allowed ? (
-                          <span className={styles.sr}> included</span>
+                          <span className={styles.sr}> {ui("included")}</span>
                         ) : (
                           <small>
-                            {limited ? "Limit reached" : "Unavailable"}
+                            {limited ? ui("Limit reached") : ui("Unavailable")}
                           </small>
                         )}
-                        {source === "grant" && <small>Access by grant</small>}
+                        {source === "grant" && <small>{ui("Access by grant")}</small>}
                       </span>
                     </li>
                   );
@@ -177,17 +179,18 @@ function HourlyLimits({
   error,
   retry,
 }: ReturnType<typeof useStudyPlanAccess>) {
+  const { t: ui } = useInterfaceLanguage();
   return (
-    <section className={styles.hourly} aria-label="Hourly AI limits">
+    <section className={styles.hourly} aria-label={ui("Hourly AI limits")}>
       <h4>
         <Clock3 size={16} aria-hidden />
-        Hourly AI limits
+        {ui("Hourly AI limits")}
       </h4>
       {error ? (
         <p role="alert">
           {error}{" "}
           <button type="button" className={styles.refresh} onClick={retry}>
-            Retry limits
+            {ui("Retry limits")}
           </button>
         </p>
       ) : access ? (
@@ -202,15 +205,15 @@ function HourlyLimits({
                   {limit > 0
                     ? limit + (limit === 1 ? " request" : " requests")
                     : exhausted
-                      ? "Limit reached"
-                      : "Unavailable"}
+                      ? ui("Limit reached")
+                      : ui("Unavailable")}
                 </dd>
               </div>
             );
           })}
         </dl>
       ) : (
-        <p role="status">Checking AI limits…</p>
+        <p role="status">{ui("Checking AI limits…")}</p>
       )}
     </section>
   );
@@ -223,6 +226,7 @@ function ComparePlans({
   plans: PlanVersion[];
   eligible: FeatureId[];
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const [selected, select] = useState("");
   const alternative = plans.find((plan) => plan.planId === selected);
   const columns = alternative ? [alternative] : plans;
@@ -230,19 +234,19 @@ function ComparePlans({
     return (
       <div className={styles.empty}>
         <Layers3 size={26} aria-hidden />
-        <strong>No plans to compare yet</strong>
-        <span>New plans for your account will appear here.</span>
+        <strong>{ui("No plans to compare yet")}</strong>
+        <span>{ui("New plans for your account will appear here.")}</span>
       </div>
     );
   return (
     <div className={styles.compare}>
       <label>
-        Plan to review
+        {ui("Plan to review")}
         <select
           value={alternative?.planId ?? ""}
           onChange={(event) => select(event.target.value)}
         >
-          <option value="">All plans</option>
+          <option value="">{ui("All plans")}</option>
           {plans.map((plan) => (
             <option key={plan.planId} value={plan.planId}>
               {plan.name}
@@ -253,22 +257,22 @@ function ComparePlans({
       {alternative && (
         <div className={styles.review} role="status">
           <strong>
-            {alternative.name} · {alternative.durationDays} days
+            {alternative.name} · {alternative.durationDays} {ui("days")}
           </strong>
           <p>{alternative.description}</p>
-          <p>Plan changes will be available when checkout opens.</p>
+          <p>{ui("Plan changes will be available when checkout opens.")}</p>
         </div>
       )}
       <div
         className={styles.matrix}
         tabIndex={0}
         role="region"
-        aria-label="Plan comparison"
+        aria-label={ui("Plan comparison")}
       >
-        <table aria-label="Benefits by plan">
+        <table aria-label={ui("Benefits by plan")}>
           <thead>
             <tr>
-              <th scope="col">Benefit</th>
+              <th scope="col">{ui("Benefit")}</th>
               {columns.map((plan) => (
                 <th
                   key={plan.planId}
@@ -276,7 +280,7 @@ function ComparePlans({
                   data-selected={alternative === plan}
                 >
                   {plan.name}
-                  <small>{plan.durationDays} days</small>
+                  <small>{plan.durationDays} {ui("days")}</small>
                 </th>
               ))}
             </tr>
@@ -290,12 +294,12 @@ function ComparePlans({
                   return (
                     <td key={plan.planId} data-selected={alternative === plan}>
                       {!benefit
-                        ? "Standard access"
+                        ? ui("Standard access")
                         : !benefit.enabled
-                          ? "Unavailable"
+                          ? ui("Unavailable")
                           : benefit.limit
                             ? `${benefit.limit.count} / ${benefit.limit.window === "assignment" ? "pass" : benefit.limit.window}`
-                            : "Included"}
+                            : ui("Included")}
                     </td>
                   );
                 })}
@@ -309,13 +313,14 @@ function ComparePlans({
 }
 
 function PlanHistory({ history }: Pick<PlanView, "history">) {
+  const { t: ui } = useInterfaceLanguage();
   if (!history.length)
     return (
       <div className={styles.empty}>
         <History size={26} aria-hidden />
-        <strong>No plan history yet</strong>
+        <strong>{ui("No plan history yet")}</strong>
         <span>
-          When you activate a pass, its dates and status will appear here.
+          {ui("When you activate a pass, its dates and status will appear here.")}
         </span>
       </div>
     );
@@ -344,6 +349,7 @@ const tabs = [
 ];
 
 export function MyPlanPanel({ accountId }: { accountId: string }) {
+  const { t: ui } = useInterfaceLanguage();
   const load = useCallback(
     (signal: AbortSignal) =>
       dashboardJson<PlanView>("/api/account/plan", signal, accountId),
@@ -367,34 +373,34 @@ export function MyPlanPanel({ accountId }: { accountId: string }) {
   }).length;
 
   return (
-    <section className={styles.panel} aria-label="My Plan">
+    <section className={styles.panel} aria-label={ui("My Plan")}>
       <header className={styles.banner}>
         <div>
           <h3>
             <Ticket size={17} aria-hidden />
-            My Plan
+            {ui("My Plan")}
           </h3>
           {data && (
             <>
               <strong>
                 {active
                   ? (active.version?.name ?? active.assignment.planId)
-                  : "Standard access"}
+                  : ui("Standard access")}
               </strong>
               <div className={styles.summary}>
                 <span>
                   <BadgeCheck size={17} aria-hidden />
-                  {included} {included === 1 ? "feature" : "features"} included
+                  {included} {included === 1 ? ui("feature") : ui("features")} {ui("included")}
                 </span>
                 {active ? (
                   <span>
                     <CalendarDays size={16} aria-hidden />
-                    Access ends {date(active.assignment.endsAt)}
+                    {ui("Access ends")} {date(active.assignment.endsAt)}
                   </span>
                 ) : (
                   latest?.status === "expired" && (
                     <span>
-                      Last pass expired {date(latest.assignment.endsAt)}
+                      {ui("Last pass expired")} {date(latest.assignment.endsAt)}
                     </span>
                   )
                 )}
@@ -405,7 +411,7 @@ export function MyPlanPanel({ accountId }: { accountId: string }) {
       </header>
       <div className={styles.toolbar}>
         {data && (
-          <div role="tablist" aria-label="Plan details" className={styles.tabs}>
+          <div role="tablist" aria-label={ui("Plan details")} className={styles.tabs}>
             {tabs.map(({ label, compact, icon: Icon }, index) => (
               <button
                 key={label}
@@ -445,16 +451,16 @@ export function MyPlanPanel({ accountId }: { accountId: string }) {
             refresh();
             if (student) hourly.retry();
           }}
-          aria-label="Refresh plan"
-          title="Refresh plan"
+          aria-label={ui("Refresh plan")}
+          title={ui("Refresh plan")}
         >
           <RefreshCw size={16} aria-hidden />
-          <span>Refresh plan</span>
+          <span>{ui("Refresh plan")}</span>
         </button>
       </div>
       {loading && (
         <p className={data ? styles.sr : styles.message} role="status">
-          Loading plan access…
+          {ui("Loading plan access…")}
         </p>
       )}
       {error && (

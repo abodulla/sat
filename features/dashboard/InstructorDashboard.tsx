@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 
 import {
@@ -138,6 +139,7 @@ export function InstructorDashboard({
   navigate,
   openClassroom,
 }: InstructorDashboardProps) {
+  const { t: ui } = useInterfaceLanguage();
   const { data, error, loading, refresh } =
     useDashboardResource(loadInstructorData);
   const rooms = data?.rooms ?? [];
@@ -174,9 +176,9 @@ export function InstructorDashboard({
       <header className="teaching-banner">
         <div className="teaching-banner-copy">
           <span className="teaching-kicker">
-            <GraduationCap size={16} /> Instructor workspace
+            <GraduationCap size={16} /> {ui("Instructor workspace")}
           </span>
-          <h2>Teaching overview</h2>
+          <h2>{ui("Teaching overview")}</h2>
           <p>{statusDescription}</p>
           <div className="teaching-banner-actions">
             <button
@@ -184,7 +186,7 @@ export function InstructorDashboard({
               className="teaching-banner-action"
               onClick={() => navigate("classrooms")}
             >
-              Manage classrooms <ArrowRight size={16} />
+              {ui("Manage classrooms")} <ArrowRight size={16} />
             </button>
             <button
               type="button"
@@ -192,7 +194,7 @@ export function InstructorDashboard({
               disabled={loading}
               onClick={refresh}
             >
-              <RefreshCcw size={15} /> Refresh
+              <RefreshCcw size={15} /> {ui("Refresh")}
             </button>
           </div>
         </div>
@@ -201,16 +203,16 @@ export function InstructorDashboard({
       {loading && (
         <StudioLoading>
           {data
-            ? "Refreshing classroom overview…"
-            : "Loading classroom overview…"}
+            ? ui("Refreshing classroom overview…")
+            : ui("Loading classroom overview…")}
         </StudioLoading>
       )}
       {error && (
         <StudioError
           title={
             data
-              ? "Classroom overview couldn’t refresh"
-              : "Classroom overview unavailable"
+              ? ui("Classroom overview couldn’t refresh")
+              : ui("Classroom overview unavailable")
           }
           message={
             data ? `${error} Showing the last loaded information.` : error
@@ -223,7 +225,7 @@ export function InstructorDashboard({
         <>
           <div
             className="dash-stats instructor-overview-stats"
-            aria-label="Teaching activity"
+            aria-label={ui("Teaching activity")}
           >
             <DashboardStat
               tone="blue"
@@ -258,7 +260,7 @@ export function InstructorDashboard({
           <div className="instructor-overview-work">
             <DashboardPanel
               className="instructor-priorities-panel"
-              title="Enrollment and class setup"
+              title={ui("Enrollment and class setup")}
 
               action={
                 <button
@@ -266,7 +268,7 @@ export function InstructorDashboard({
                   className="btn ghost small"
                   onClick={() => navigate("instructor-students")}
                 >
-                  View students <ArrowRight size={15} />
+                  {ui("View students")} <ArrowRight size={15} />
                 </button>
               }
             >
@@ -306,30 +308,30 @@ export function InstructorDashboard({
                 <div className="instructor-priorities-empty">
                   <CheckCircle2 size={24} aria-hidden="true" />
                   <div>
-                    <strong>{rooms.length ? "No setup tasks pending" : "Ready for your first class?"}</strong>
+                    <strong>{rooms.length ? ui("No setup tasks pending") : ui("Ready for your first class?")}</strong>
                     <p>{rooms.length
-                      ? "All classrooms have activities and no enrollment requests are waiting."
-                      : "Create a classroom to invite learners and publish activities."}</p>
+                      ? ui("All classrooms have activities and no enrollment requests are waiting.")
+                      : ui("Create a classroom to invite learners and publish activities.")}</p>
                   </div>
                   <button
                     type="button"
                     className="btn secondary small"
                     onClick={() => navigate("classrooms")}
                   >
-                    Open classrooms
+                    {ui("Open classrooms")}
                   </button>
                 </div>
               )}
               {priorities.length > 6 && (
                 <p className="instructor-priorities-note">
-                  Showing the first six priorities.
+                  {ui("Showing the first six priorities.")}
                 </p>
               )}
             </DashboardPanel>
 
             <DashboardPanel
               className="instructor-feedback-panel"
-              title="Submissions awaiting feedback"
+              title={ui("Submissions awaiting feedback")}
 
               action={
                 <button
@@ -337,7 +339,7 @@ export function InstructorDashboard({
                   className="btn ghost small"
                   onClick={() => navigate("instructor-gradebook")}
                 >
-                  Open gradebooks <ArrowRight size={15} />
+                  {ui("Open gradebooks")} <ArrowRight size={15} />
                 </button>
               }
             >
@@ -357,8 +359,8 @@ export function InstructorDashboard({
                         <div>
                           <strong>{room.name}</strong>
                           <p>
-                            {room.awaitingFeedback} of {room.submissions}{" "}
-                            submissions need review
+                            {room.awaitingFeedback} {ui("of")} {room.submissions}{" "}
+                            {ui("submissions need review")}
                           </p>
                         </div>
                         <button
@@ -368,7 +370,7 @@ export function InstructorDashboard({
                             openClassroom(room.id, undefined, "gradebook")
                           }
                         >
-                          Review class <ArrowRight size={14} />
+                          {ui("Review class")} <ArrowRight size={14} />
                         </button>
                       </div>
                     ))}
@@ -378,8 +380,8 @@ export function InstructorDashboard({
                   <CheckCircle2 size={20} aria-hidden="true" />
                   <span>
                     {feedback?.submittedTotal
-                      ? "No submissions currently need teacher feedback."
-                      : "There are no student submissions yet. Results will appear after students complete assignments."}
+                      ? ui("No submissions currently need teacher feedback.")
+                      : ui("There are no student submissions yet. Results will appear after students complete assignments.")}
                   </span>
                 </div>
               )}
@@ -388,7 +390,7 @@ export function InstructorDashboard({
 
           <DashboardPanel
             className="instructor-rooms-panel"
-            title="Your classrooms"
+            title={ui("Your classrooms")}
 
             action={
               <button
@@ -396,7 +398,7 @@ export function InstructorDashboard({
                 className="btn ghost small"
                 onClick={() => navigate("classrooms")}
               >
-                All classrooms <ArrowRight size={15} />
+                {ui("All classrooms")} <ArrowRight size={15} />
               </button>
             }
           >
@@ -410,22 +412,22 @@ export function InstructorDashboard({
                       </span>
                       {(room.pendingRequests ?? 0) > 0 ? (
                         <span className="instructor-room-card__alert">
-                          {room.pendingRequests} pending
+                          {room.pendingRequests} {ui("pending")}
                         </span>
                       ) : (
                         <span className="instructor-room-card__status">
-                          Active classroom
+                          {ui("Active classroom")}
                         </span>
                       )}
                     </div>
                     <h4>{room.name}</h4>
                     <div className="instructor-room-card__metrics">
                       <span>
-                        <Users size={14} /> {room.students ?? 0} students
+                        <Users size={14} /> {room.students ?? 0} {ui("students")}
                       </span>
                       <span>
                         <ClipboardCheck size={14} /> {room.assignments ?? 0}{" "}
-                        activities
+                        {ui("activities")}
                       </span>
                     </div>
                     <div className="instructor-room-card__actions">
@@ -434,7 +436,7 @@ export function InstructorDashboard({
                         className="btn secondary small"
                         onClick={() => openClassroom(room.id)}
                       >
-                        Open classroom <ArrowRight size={14} />
+                        {ui("Open classroom")} <ArrowRight size={14} />
                       </button>
                       {(room.pendingRequests ?? 0) > 0 && (
                         <button
@@ -444,7 +446,7 @@ export function InstructorDashboard({
                             openClassroom(room.id, undefined, "enrollment")
                           }
                         >
-                          Review requests
+                          {ui("Review requests")}
                         </button>
                       )}
                     </div>
@@ -455,10 +457,9 @@ export function InstructorDashboard({
               <div className="instructor-priorities-empty">
                 <GraduationCap size={25} aria-hidden="true" />
                 <div>
-                  <strong>Create your first SAT classroom.</strong>
+                  <strong>{ui("Create your first SAT classroom.")}</strong>
                   <p>
-                    Create a classroom, share its private enrollment code, and
-                    review student requests.
+                    {ui("Create a classroom, share its private enrollment code, and review student requests.")}
                   </p>
                 </div>
                 <button
@@ -466,7 +467,7 @@ export function InstructorDashboard({
                   className="btn primary"
                   onClick={() => navigate("classrooms")}
                 >
-                  Create classroom
+                  {ui("Create classroom")}
                 </button>
               </div>
             )}
@@ -474,7 +475,7 @@ export function InstructorDashboard({
 
           <DashboardPanel
             className="instructor-toolkit-panel"
-            title="Teaching tools"
+            title={ui("Teaching tools")}
           >
             <div className="instructor-toolkit-grid">
               {TEACHING_TOOLS.map((item) => {

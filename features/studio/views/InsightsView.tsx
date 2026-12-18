@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useLearningFeature } from "../useLearningFeature";
 import { useState } from "react";
 import {
@@ -16,6 +17,7 @@ const subjectName=(section:"rw"|"math")=>section==="rw"?"Reading & Writing":"Mat
 const timeLabel=(seconds:number)=>seconds>=3600?`${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m`:seconds>=60?`${Math.floor(seconds/60)} min`:seconds>0?"<1 min":"0 min";
 type Point={id:string;date:string;value:number;detail:string};
 function TrendChart({points,min,max,suffix,label}:{points:Point[];min:number;max:number;suffix:string;label:string}){
+  const { t: ui } = useInterfaceLanguage();
   const x=(i:number)=>points.length===1?320:53+i*536/Math.max(1,points.length-1);
   const y=(value:number)=>18+(max-value)/(max-min)*160;
   const ticks=Array.from({length:5},(_,i)=>max-i*(max-min)/4);
@@ -35,31 +37,33 @@ function TrendChart({points,min,max,suffix,label}:{points:Point[];min:number;max
         <text x="53" y="204">{dateLabel(points[0].date)}</text><text x="589" y="204" textAnchor="end">{dateLabel(points.at(-1)!.date)}</text>
       </>}
     </svg>
-    <details className="analytics-trend__data"><summary>View chart data <ChevronDown size={15} aria-hidden="true"/></summary>
+    <details className="analytics-trend__data"><summary>{ui("View chart data")} <ChevronDown size={15} aria-hidden="true"/></summary>
       <ul>{points.map(p=><li key={p.id}><span>{dateLabel(p.date)} · {p.detail}</span><strong>{p.value}{suffix}</strong></li>)}</ul>
     </details>
   </div>;
 }
 
 function AccuracyDonut({counts}:{counts:Counts}){
+  const { t: ui } = useInterfaceLanguage();
   const ratio=counts.total?100*counts.correct/counts.total:0;
   const accuracy=percent(counts);
   return <div className="analytics-donut-layout">
-    <svg className="analytics-donut" viewBox="0 0 180 180" role="img" aria-label={accuracy===null?"No graded questions yet":`${accuracy}% correct, ${counts.correct} correct and ${counts.total-counts.correct} missed`}>
+    <svg className="analytics-donut" viewBox="0 0 180 180" role="img" aria-label={accuracy===null?ui("No graded questions yet"):`${accuracy}% correct, ${counts.correct} correct and ${counts.total-counts.correct} missed`}>
       <circle cx="90" cy="90" r="69" fill="none" className="analytics-donut__track" strokeWidth="17"/>
       {counts.total>0&&<circle key={counts.correct+":"+counts.total} cx="90" cy="90" r="69" fill="none" className="analytics-donut__arc sat-chart-arc" strokeWidth="17" pathLength="100" strokeDasharray={ratio+" 100"} transform="rotate(-90 90 90)"/>}
       <text className="analytics-donut__number" x="90" y="88" textAnchor="middle">{accuracy===null?"—":accuracy+"%"}</text>
-      <text className="analytics-donut__label" x="90" y="108" textAnchor="middle">Accuracy</text>
+      <text className="analytics-donut__label" x="90" y="108" textAnchor="middle">{ui("Accuracy")}</text>
     </svg>
     <dl className="analytics-donut__legend">
-      <div><dt><i data-tone="correct"/>Correct</dt><dd>{fmt(counts.correct)}</dd></div>
-      <div><dt><i data-tone="missed"/>Missed or skipped</dt><dd>{fmt(counts.total-counts.correct)}</dd></div>
-      <div><dt>Total graded</dt><dd>{fmt(counts.total)}</dd></div>
+      <div><dt><i data-tone="correct"/>{ui("Correct")}</dt><dd>{fmt(counts.correct)}</dd></div>
+      <div><dt><i data-tone="missed"/>{ui("Missed or skipped")}</dt><dd>{fmt(counts.total-counts.correct)}</dd></div>
+      <div><dt>{ui("Total graded")}</dt><dd>{fmt(counts.total)}</dd></div>
     </dl>
   </div>;
 }
 
 export function InsightsView({accountId,data,focusPractice,navigate}:Pick<StudioViewProps,"accountId"|"data"|"focusPractice"|"navigate">){
+  const { t: ui } = useInterfaceLanguage();
   const [range,setRange]=useState<AnalyticsRange>("all");
   const [source,setSource]=useState<AnalyticsSource>("all");
   const [subject,setSubject]=useState<"all"|"rw"|"math">("all");
@@ -79,16 +83,16 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
   const practiceTopic=(category:string,section:"rw"|"math")=>focusPractice(category,8,false,{section,difficulty:"all"});
 
   return <div className="student-analytics">
-    <header className="analytics-header"><div><h2>Performance analytics</h2><p>Understand your progress, strengths and areas to improve.</p></div>
-      <button type="button" className="btn primary" onClick={()=>navigate("history")}>Score Progress <ArrowRight size={16} aria-hidden="true"/></button>
+    <header className="analytics-header"><div><h2>{ui("Performance analytics")}</h2><p>{ui("Understand your progress, strengths and areas to improve.")}</p></div>
+      <button type="button" className="btn primary" onClick={()=>navigate("history")}>{ui("Score Progress")} <ArrowRight size={16} aria-hidden="true"/></button>
     </header>
-    <section className="analytics-controls" aria-label="Analytics filters">
-      <div className="analytics-segment" role="group" aria-label="Activity date range">
+    <section className="analytics-controls" aria-label={ui("Analytics filters")}>
+      <div className="analytics-segment" role="group" aria-label={ui("Activity date range")}>
         {([{id:"7",label:"7 days"},{id:"30",label:"30 days"},{id:"all",label:"All time"}] as const).map(item=><button key={item.id} type="button" aria-pressed={range===item.id} onClick={()=>setRange(item.id)}>{item.label}</button>)}
       </div>
-      <label className="analytics-source"><span>Activity</span><span><select aria-label="Activity source" value={source} onChange={event=>setSource(event.target.value as AnalyticsSource)}><option value="all">Practice &amp; exams</option><option value="practice">Practice only</option><option value="sat-exam">SAT exams only</option></select><ChevronDown size={15} aria-hidden="true"/></span></label>
+      <label className="analytics-source"><span>{ui("Activity")}</span><span><select aria-label={ui("Activity source")} value={source} onChange={event=>setSource(event.target.value as AnalyticsSource)}><option value="all">{ui("Practice & exams")}</option><option value="practice">{ui("Practice only")}</option><option value="sat-exam">{ui("SAT exams only")}</option></select><ChevronDown size={15} aria-hidden="true"/></span></label>
     </section>
-    <section className="analytics-metrics" aria-label="Performance summary">
+    <section className="analytics-metrics" aria-label={ui("Performance summary")}>
       {[
         {label:"Questions graded",value:fmt(result.overall.total),detail:"Includes missed and skipped",Icon:ListChecks,tone:"blue"},
         {label:"Overall accuracy",value:accuracy===null?"—":accuracy+"%",detail:fmt(result.overall.correct)+" correct answers",Icon:Target,tone:"teal"},
@@ -96,58 +100,58 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
         {label:"Answering time",value:timeLabel(result.seconds),detail:"Recorded session durations",Icon:Clock3,tone:"amber"},
       ].map(({label,value,detail,Icon,tone})=><article key={label} className="card analytics-metric" data-tone={tone}><span className="analytics-icon"><Icon size={22} strokeWidth={1.8} aria-hidden="true"/></span><div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div></article>)}
     </section>
-    {!result.sessions.length&&<p className="analytics-empty-banner"><ListChecks size={18} aria-hidden="true"/> No completed results in this selection. {range==="all"&&source==="all"?<button className="btn ghost small" onClick={()=>navigate("practice")}>Start practice <ArrowRight size={14}/></button>:<button className="btn ghost small" onClick={()=>{setRange("all");setSource("all");}}>Show all activity</button>}</p>}
+    {!result.sessions.length&&<p className="analytics-empty-banner"><ListChecks size={18} aria-hidden="true"/> {ui("No completed results in this selection.")} {range==="all"&&source==="all"?<button className="btn ghost small" onClick={()=>navigate("practice")}>{ui("Start practice")} <ArrowRight size={14}/></button>:<button className="btn ghost small" onClick={()=>{setRange("all");setSource("all");}}>{ui("Show all activity")}</button>}</p>}
     {result.sessions.length > 0 && <>
     <div className="analytics-chart-grid">
-      <section className="card analytics-card" aria-label="Accuracy trend">
-        <div className="analytics-card-heading"><span className="analytics-icon"><ChartNoAxesCombined size={21} aria-hidden="true"/></span><div><h3>Accuracy trend</h3><p>Latest 12 completed sessions in this selection</p></div></div>
-        {trend.length>0?<><div className="analytics-trend__summary"><strong>{latest!.value}%</strong><span>Latest session</span>{delta!==null&&<span className="analytics-delta" data-positive={delta>=0}>{delta>0?"+":""}{delta} pp since first shown</span>}</div>
-          <TrendChart points={trend} min={0} max={100} suffix="%" label="Line chart of completed session accuracy"/></>:<div className="analytics-chart-empty"><ChartNoAxesCombined size={32}/><p>Complete a session to begin your accuracy history.</p></div>}
+      <section className="card analytics-card" aria-label={ui("Accuracy trend")}>
+        <div className="analytics-card-heading"><span className="analytics-icon"><ChartNoAxesCombined size={21} aria-hidden="true"/></span><div><h3>{ui("Accuracy trend")}</h3><p>{ui("Latest 12 completed sessions in this selection")}</p></div></div>
+        {trend.length>0?<><div className="analytics-trend__summary"><strong>{latest!.value}%</strong><span>{ui("Latest session")}</span>{delta!==null&&<span className="analytics-delta" data-positive={delta>=0}>{delta>0?"+":""}{delta} {ui("pp since first shown")}</span>}</div>
+          <TrendChart points={trend} min={0} max={100} suffix="%" label="Line chart of completed session accuracy"/></>:<div className="analytics-chart-empty"><ChartNoAxesCombined size={32}/><p>{ui("Complete a session to begin your accuracy history.")}</p></div>}
       </section>
-      <section className="card analytics-card" aria-label="Question accuracy"><div className="analytics-card-heading"><span className="analytics-icon"><PieChart size={21} aria-hidden="true"/></span><div><h3>Question accuracy</h3><p>All graded questions in this selection</p></div></div><AccuracyDonut counts={result.overall}/></section>
+      <section className="card analytics-card" aria-label={ui("Question accuracy")}><div className="analytics-card-heading"><span className="analytics-icon"><PieChart size={21} aria-hidden="true"/></span><div><h3>{ui("Question accuracy")}</h3><p>{ui("All graded questions in this selection")}</p></div></div><AccuracyDonut counts={result.overall}/></section>
     </div>
-    <section className="card analytics-card" aria-label="Subject performance">
-      <div className="analytics-card-heading"><span className="analytics-icon"><BookOpen size={21} aria-hidden="true"/></span><div><h3>Subject performance</h3><p>Compare Reading &amp; Writing and Math accuracy</p></div></div>
+    <section className="card analytics-card" aria-label={ui("Subject performance")}>
+      <div className="analytics-card-heading"><span className="analytics-icon"><BookOpen size={21} aria-hidden="true"/></span><div><h3>{ui("Subject performance")}</h3><p>{ui("Compare Reading & Writing and Math accuracy")}</p></div></div>
       <div className="analytics-subjects">{(["rw","math"] as const).map(section=>{
         const stat=result.subjects[section],value=percent(stat),Icon=section==="rw"?BookOpen:Calculator;
         return <div className="analytics-subject" data-subject={section} key={section}>
           <div><span className="analytics-icon"><Icon size={21} aria-hidden="true"/></span><h4>{subjectName(section)}</h4><strong>{value===null?"—":value+"%"}</strong></div>
-          <progress value={value??0} max={100} aria-label={subjectName(section)+" accuracy"}/><p>{stat.total?fmt(stat.correct)+" / "+fmt(stat.total)+" correct":"No graded subject data"}</p>
+          <progress value={value??0} max={100} aria-label={subjectName(section)+" accuracy"}/><p>{stat.total?fmt(stat.correct)+" / "+fmt(stat.total)+" correct":ui("No graded subject data")}</p>
         </div>;
       })}</div>
-      {result.unclassified>0&&<p className="analytics-note">{fmt(result.unclassified)} legacy graded questions have no reliable subject breakdown; included in overall totals only.</p>}
+      {result.unclassified>0&&<p className="analytics-note">{fmt(result.unclassified)} {ui("legacy graded questions have no reliable subject breakdown; included in overall totals only.")}</p>}
     </section>
     </>}
     <div className="analytics-detail-grid">
-      <section className="card analytics-card" aria-label="Accuracy by SAT topic">
-        <div className="analytics-card-heading"><span className="analytics-icon"><ListChecks size={21} aria-hidden="true"/></span><div><h3>Accuracy by SAT topic</h3><p>Observed results, not predicted mastery</p></div></div>
-        <div className="analytics-segment analytics-topic-filter" role="group" aria-label="Topic subject">
+      <section className="card analytics-card" aria-label={ui("Accuracy by SAT topic")}>
+        <div className="analytics-card-heading"><span className="analytics-icon"><ListChecks size={21} aria-hidden="true"/></span><div><h3>{ui("Accuracy by SAT topic")}</h3><p>{ui("Observed results, not predicted mastery")}</p></div></div>
+        <div className="analytics-segment analytics-topic-filter" role="group" aria-label={ui("Topic subject")}>
           {([{id:"all",label:"All topics"},{id:"rw",label:"Reading & Writing"},{id:"math",label:"Math"}] as const).map(item=><button type="button" key={item.id} aria-pressed={subject===item.id} onClick={()=>setSubject(item.id)}>{item.label}</button>)}
         </div>
         <div className="analytics-topics">{visibleTopics.map(topic=>{
           const value=percent(topic);return <article className="analytics-topic" key={topic.category}>
-            <div><strong>{topic.category}</strong><span>{value===null?"Not tested":value+"%"}</span></div>
+            <div><strong>{topic.category}</strong><span>{value===null?ui("Not tested"):value+"%"}</span></div>
             <progress max={100} value={value??0} aria-label={topic.category+" accuracy"}/>
-            <footer><small>{topic.total?fmt(topic.correct)+" / "+fmt(topic.total)+" correct":"No results yet"}</small><button className="btn ghost small" onClick={()=>practiceTopic(topic.category,topic.section)}>Practice topic <ArrowRight size={14} aria-hidden="true"/></button></footer>
+            <footer><small>{topic.total?fmt(topic.correct)+" / "+fmt(topic.total)+" correct":ui("No results yet")}</small><button className="btn ghost small" onClick={()=>practiceTopic(topic.category,topic.section)}>{ui("Practice topic")} <ArrowRight size={14} aria-hidden="true"/></button></footer>
           </article>;
         })}</div>
       </section>
       <aside className="analytics-aside">
-        <section className="card analytics-card" aria-label="Recommended focus">
-          <div className="analytics-card-heading"><span className="analytics-icon"><Target size={21}/></span><div><h3>Focus next</h3><p>Lowest observed accuracy with at least 2 graded questions</p></div></div>
-          {result.priority.length?result.priority.map(topic=><button type="button" className="analytics-focus" key={topic.category} onClick={()=>practiceTopic(topic.category,topic.section)}><div><strong>{topic.category}</strong><small>{fmt(topic.total-topic.correct)} missed / {fmt(topic.total)} graded</small></div><span>{percent(topic)}%</span><ArrowRight size={16} aria-hidden="true"/></button>):<p className="analytics-note">More completed questions will reveal useful focus areas.</p>}
-          <button type="button" className="btn secondary analytics-wide" onClick={()=>navigate("mistakes")}>Open Mistake-to-Mastery <ArrowRight size={16}/></button>
+        <section className="card analytics-card" aria-label={ui("Recommended focus")}>
+          <div className="analytics-card-heading"><span className="analytics-icon"><Target size={21}/></span><div><h3>{ui("Focus next")}</h3><p>{ui("Lowest observed accuracy with at least 2 graded questions")}</p></div></div>
+          {result.priority.length?result.priority.map(topic=><button type="button" className="analytics-focus" key={topic.category} onClick={()=>practiceTopic(topic.category,topic.section)}><div><strong>{topic.category}</strong><small>{fmt(topic.total-topic.correct)} {ui("missed /")} {fmt(topic.total)} {ui("graded")}</small></div><span>{percent(topic)}%</span><ArrowRight size={16} aria-hidden="true"/></button>):<p className="analytics-note">{ui("More completed questions will reveal useful focus areas.")}</p>}
+          <button type="button" className="btn secondary analytics-wide" onClick={()=>navigate("mistakes")}>{ui("Open Mistake-to-Mastery")} <ArrowRight size={16}/></button>
         </section>
-        <section className="card analytics-card" aria-label="Study consistency and achievements"><div className="analytics-card-heading"><span className="analytics-icon"><Flame size={21}/></span><div><h3>Study consistency</h3><p>All-time study activity</p></div></div>
-          <div className="analytics-streak"><strong>{streak}</strong><span>day{streak===1?"":"s"} study streak</span></div>
-          <details className="analytics-achievements"><summary><Trophy size={17}/> Achievements <span>{badges.filter(b=>b.earned).length}/{badges.length}</span><ChevronDown size={15}/></summary><ul>{badges.map(b=><li key={b.label}><Trophy size={15} className={b.earned?"earned":""}/><div><strong>{b.label}</strong><small>{b.earned?"Earned":b.detail}</small></div></li>)}</ul></details>
+        <section className="card analytics-card" aria-label={ui("Study consistency and achievements")}><div className="analytics-card-heading"><span className="analytics-icon"><Flame size={21}/></span><div><h3>{ui("Study consistency")}</h3><p>{ui("All-time study activity")}</p></div></div>
+          <div className="analytics-streak"><strong>{streak}</strong><span>{ui("day")}{streak===1?"":ui("s")} {ui("study streak")}</span></div>
+          <details className="analytics-achievements"><summary><Trophy size={17}/> {ui("Achievements")} <span>{badges.filter(b=>b.earned).length}/{badges.length}</span><ChevronDown size={15}/></summary><ul>{badges.map(b=><li key={b.label}><Trophy size={15} className={b.earned?"earned":""}/><div><strong>{b.label}</strong><small>{b.earned?ui("Earned"):b.detail}</small></div></li>)}</ul></details>
         </section>
       </aside>
     </div>
-    <section className="card analytics-card analytics-score" aria-label="Logged SAT score history">
-      <div className="analytics-card-heading"><span className="analytics-icon"><TrendingUp size={21}/></span><div><h3>Logged SAT score history</h3><p>Latest 12 recorded scores · independent of activity filters</p></div><button type="button" className="btn secondary" onClick={()=>navigate("add-test")}>Log a score <ArrowRight size={15}/></button></div>
-      {scores.length?<><div className="analytics-trend__summary"><strong>{scores.at(-1)!.value}</strong><span>Latest logged score</span></div><TrendChart points={scores} min={400} max={1600} suffix="" label="Line chart of logged SAT scores"/></>:<div className="analytics-chart-empty"><TrendingUp size={32}/><p>Log a scored practice test to build your score history.</p></div>}
-      <p className="analytics-note">Question accuracy is not a scaled SAT score. Scores are taken from your logged test results, not estimated from simulator or practice accuracy.</p>
+    <section className="card analytics-card analytics-score" aria-label={ui("Logged SAT score history")}>
+      <div className="analytics-card-heading"><span className="analytics-icon"><TrendingUp size={21}/></span><div><h3>{ui("Logged SAT score history")}</h3><p>{ui("Latest 12 recorded scores · independent of activity filters")}</p></div><button type="button" className="btn secondary" onClick={()=>navigate("add-test")}>{ui("Log a score")} <ArrowRight size={15}/></button></div>
+      {scores.length?<><div className="analytics-trend__summary"><strong>{scores.at(-1)!.value}</strong><span>{ui("Latest logged score")}</span></div><TrendChart points={scores} min={400} max={1600} suffix="" label="Line chart of logged SAT scores"/></>:<div className="analytics-chart-empty"><TrendingUp size={32}/><p>{ui("Log a scored practice test to build your score history.")}</p></div>}
+      <p className="analytics-note">{ui("Question accuracy is not a scaled SAT score. Scores are taken from your logged test results, not estimated from simulator or practice accuracy.")}</p>
     </section>
   </div>;
 }

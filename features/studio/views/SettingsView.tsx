@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useEffect, useState, type ReactNode } from "react";
 import { Camera, LogOut, MapPin, Save, Target } from "lucide-react";
 import { SectionHeading } from "@/components/ui/StudioUI";
@@ -49,15 +50,16 @@ type SettingsProps = Pick<
 > & { appearanceSettings?: ReactNode };
 
 export function SettingsView(props: SettingsProps) {
+  const { t: ui } = useInterfaceLanguage();
   const google = props.googleEnabled && props.emailVerified && props.accountId ?
     <GoogleAccess accountId={props.accountId} linked={props.googleLinked}
       disabled={Boolean(props.saving || props.cloudConflict || props.cloudSaveError || props.profileBusy)}/> : null;
   const setup=props.accountSetup;
   return <><ProfileSettings {...props}/>
     {(setup?.organization || setup?.specialty) && <section className="card">
-      <h3>{setup.role==="center"?"Center profile":"Teaching profile"}</h3>
+      <h3>{setup.role==="center"?ui("Center profile"):ui("Teaching profile")}</h3>
       {setup.organization&&<p>{setup.organization}</p>}
-      {setup.specialty&&<p>Teaching focus · {setup.specialty}</p>}
+      {setup.specialty&&<p>{ui("Teaching focus ·")} {setup.specialty}</p>}
     </section>}
     {google}</>;
 }
@@ -111,6 +113,7 @@ function StudentSettings({
   appearanceSettings,
   recoverySettings,
 }: SettingsProps & { recoverySettings?: ReactNode }) {
+  const { t: ui } = useInterfaceLanguage();
   const { location, photo, graduationYear, satExperience } = data.studentProfile ?? {};
   const [profileDraft, setProfileDraft] = useState({ location, photo, graduationYear, satExperience });
   useEffect(() => {
@@ -127,9 +130,9 @@ function StudentSettings({
 
   return (
     <div className="student-settings">
-      <SectionHeading title="Profile & Settings" />
+      <SectionHeading title={ui("Profile & Settings")} />
       {appearanceSettings && (
-        <nav className="settings-index" aria-label="Jump to settings">
+        <nav className="settings-index" aria-label={ui("Jump to settings")}>
           {[
             ["profile-goal", "Academic profile"],
             ["student-workspace-setting", "Workspace"],
@@ -140,7 +143,7 @@ function StudentSettings({
               const target = document.getElementById(id);
               target?.focus({preventScroll:true});
               target?.scrollIntoView({block:"start"});
-            }}>{label}</button>
+            }}>{ui(label)}</button>
           ))}
         </nav>
       )}
@@ -155,7 +158,7 @@ function StudentSettings({
         }
       >
         <section className="card student-profile-card">
-          <h3>Personal information</h3>
+          <h3>{ui("Personal information")}</h3>
           <div className="student-profile-photo-row">
             <div className="student-profile-photo" aria-hidden="true">
               {profileDraft.photo ? (
@@ -169,12 +172,12 @@ function StudentSettings({
               )}
             </div>
             <div>
-              <strong>Profile photo</strong>
-              <p className="muted">JPG, PNG, or WebP. Up to 8 MB.</p>
+              <strong>{ui("Profile photo")}</strong>
+              <p className="muted">{ui("JPG, PNG, or WebP. Up to 8 MB.")}</p>
               <div className="student-profile-photo-actions">
                 <label className="btn secondary small student-photo-upload">
                   <Camera size={15} aria-hidden="true" />{" "}
-                  {photoBusy ? "Preparing photo…" : "Upload photo"}
+                  {photoBusy ? ui("Preparing photo…") : ui("Upload photo")}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
@@ -213,7 +216,7 @@ function StudentSettings({
                       }));
                     }}
                   >
-                    Remove photo
+                    {ui("Remove photo")}
                   </button>
                 )}
               </div>
@@ -226,7 +229,7 @@ function StudentSettings({
           )}
           <div className="student-profile-fields">
             <label className="field">
-              <span>Display name</span>
+              <span>{ui("Display name")}</span>
               <input
                 id="profile-name"
                 value={profileName}
@@ -240,11 +243,11 @@ function StudentSettings({
             </label>
             <label className="field">
               <span>
-                <MapPin size={14} aria-hidden="true" /> Location (optional)
+                <MapPin size={14} aria-hidden="true" /> {ui("Location (optional)")}
               </span>
               <input
                 value={profileDraft.location ?? ""}
-                placeholder="City, country"
+                placeholder={ui("City, country")}
                 maxLength={100}
                 disabled={disabled}
                 onChange={(event) =>
@@ -261,7 +264,7 @@ function StudentSettings({
           <div className="student-profile-icon">
             <Target size={22} aria-hidden="true" />
           </div>
-          <h3 id="profile-goal" tabIndex={-1}>SAT goal</h3>
+          <h3 id="profile-goal" tabIndex={-1}>{ui("SAT goal")}</h3>
           <AcademicProfileFields
             value={profileDraft}
             onChange={(academic) => setProfileDraft((previous) => ({
@@ -273,7 +276,7 @@ function StudentSettings({
             disabled={disabled}
           />
           <label className="field">
-            <span>Target SAT score</span>
+            <span>{ui("Target SAT score")}</span>
             <input
               id="profile-target"
               type="number"
@@ -301,7 +304,7 @@ function StudentSettings({
               disabled={disabled}
               onClick={() => void refreshProfile()}
             >
-              Load current name
+              {ui("Load current name")}
             </button>
           )}
           <button
@@ -315,16 +318,16 @@ function StudentSettings({
             }
           >
             <Save size={16} />{" "}
-            {profileBusy ? "Saving profile…" : "Save profile"}
+            {profileBusy ? ui("Saving profile…") : ui("Save profile")}
           </button>
         </div>
       </form>
       {mode === "cloud" && accountRole === "student" && (
         <>
           <section className="card student-profile-card" aria-labelledby="student-workspace-setting">
-            <h3 id="student-workspace-setting" tabIndex={-1}>Student workspace</h3>
+            <h3 id="student-workspace-setting" tabIndex={-1}>{ui("Student workspace")}</h3>
             <p className="muted" role="status">
-              {workspaceExperience === "dynamic" ? "Dynamic Workspace" : "AI Workspace"} is active.
+              {workspaceExperience === "dynamic" ? ui("Dynamic Workspace") : ui("AI Workspace")} {ui("is active.")}
             </p>
             <WorkspaceExperiencePicker
               value={workspaceDraft}
@@ -339,7 +342,7 @@ function StudentSettings({
                 disabled={workspaceExperienceBusy || workspaceDraft === workspaceExperience}
                 onClick={() => void setWorkspaceExperience(workspaceDraft)}
               >
-                {workspaceExperienceBusy ? "Saving workspace…" : "Apply workspace design"}
+                {workspaceExperienceBusy ? ui("Saving workspace…") : ui("Apply workspace design")}
               </button>
             </div>
           </section>
@@ -350,11 +353,11 @@ function StudentSettings({
       )}
       <section className="card student-settings-account">
         <div>
-          <h3>Account</h3>
+          <h3>{ui("Account")}</h3>
           <p className="muted">
             {mode === "cloud"
-              ? storageProvider === "local-file-dev" ? "Your account is saved on this development computer." : "Your account uses cloud storage."
-              : "Workspace unavailable."}
+              ? storageProvider === "local-file-dev" ? ui("Your account is saved on this development computer.") : ui("Your account uses cloud storage.")
+              : ui("Workspace unavailable.")}
           </p>
         </div>
         <button
@@ -363,7 +366,7 @@ function StudentSettings({
           disabled={profileBusy}
           onClick={logout}
         >
-          <LogOut size={16} /> Sign out
+          <LogOut size={16} /> {ui("Sign out")}
         </button>
       </section>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useId, useRef, useState } from "react";
 import { CircleHelp, Mail, Search } from "lucide-react";
 import { PlatinumPreviewFrame } from "@/components/molecules/PlatinumPreviewFrame";
@@ -19,6 +20,7 @@ export function HelpCenter({
   onNavigate?: (page: Page) => void;
   supportEmail?: string | null;
 }) {
+  const { t: ui, language } = useInterfaceLanguage();
   const [query, setQuery] = useState("");
   const searchId = useId();
   const searchField = useRef<HTMLInputElement>(null);
@@ -41,18 +43,17 @@ export function HelpCenter({
   const TopicTitle = isWorkspace ? "h3" : "h2";
 
   return (
-    <div className={"help-center" + (isWorkspace ? "" : " " + styles.helpPublic)}>
+    <div {...language} className={"help-center" + (isWorkspace ? "" : " " + styles.helpPublic)}>
       <header className={"help-center__header" + (isWorkspace ? "" : " " + styles.helpHero)}>
         <div className={isWorkspace ? undefined : styles.heroCopy}>
-        {!isWorkspace && <span className={styles.kicker}><CircleHelp size={15} aria-hidden="true" /> Help center</span>}
+        {!isWorkspace && <span className={styles.kicker}><CircleHelp size={15} aria-hidden="true" /> {ui("Help center")}</span>}
         <Title>
-          {isWorkspace ? "What do you need help with?" : "Help & guides"}
+          {isWorkspace ? ui("What do you need help with?") : ui("Help & guides")}
         </Title>
         <p>
-          Find answers about accounts, SAT exams, classroom access and saved
-          work.
+          {ui("Find answers about accounts, SAT exams, classroom access and saved work.")}
         </p>
-        <label htmlFor={searchId}>Search guides</label>
+        <label htmlFor={searchId}>{ui("Search guides")}</label>
         <div className="help-center__search">
           <Search size={18} aria-hidden="true" />
           <input
@@ -60,31 +61,31 @@ export function HelpCenter({
             id={searchId}
             ref={searchField}
             value={query}
-            placeholder="Try exam history"
+            placeholder={ui("Try exam history")}
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
         {terms.length > 0 && (
           <div className="help-center__search-actions">
-            <p role="status">{resultCount} {resultCount === 1 ? "guide" : "guides"} found</p>
+            <p role="status">{resultCount} {resultCount === 1 ? ui("guide") : ui("guides")} {ui("found")}</p>
             <button type="button" className="help-center__clear" onClick={() => {
               setQuery("");
               searchField.current?.focus();
-            }}>Clear your search</button>
+            }}>{ui("Clear your search")}</button>
           </div>
         )}
-        {isWorkspace && <a href="/help#contact-support" target="_blank" rel="noopener noreferrer">Support options (new tab)</a>}
+        {isWorkspace && <a href="/help#contact-support" target="_blank" rel="noopener noreferrer">{ui("Support options (new tab)")}</a>}
         </div>
-        {!isWorkspace && <PlatinumPreviewFrame title="Find an answer" description="Pick a common question or search by topic." label="Live guide search" footer={<><span>Searches the help library</span><a href="#contact-support">{supportEmail ? "Support contact" : "Support options"} <Mail size={13} aria-hidden="true"/></a></>}>
-          <div className={previewStyles.choices} role="group" aria-label="Quick guide searches">
+        {!isWorkspace && <PlatinumPreviewFrame title={ui("Find an answer")} description="Pick a common question or search by topic." label="Live guide search" footer={<><span>{ui("Searches the help library")}</span><a href="#contact-support">{supportEmail ? ui("Support contact") : ui("Support options")} <Mail size={13} aria-hidden="true"/></a></>}>
+          <div className={previewStyles.choices} role="group" aria-label={ui("Quick guide searches")}>
             {["Password reset","Exam history","Join a classroom"].map(term=><button type="button" key={term} aria-pressed={query===term.toLowerCase()} onClick={()=>{setQuery(term.toLowerCase());searchField.current?.focus();}}>{term}</button>)}
           </div>
-          <div className={previewStyles.demoTop} style={{marginTop:12}}><strong>{query.trim()?"Matching topics":"Available topics"}</strong><span>{resultCount} {resultCount === 1 ? "guide" : "guides"}</span></div>
-          <div className={previewStyles.previewStack}>{topics.length?topics.slice(0,3).map(({id,title,guides})=>{const Icon=HELP_ICONS[id]??CircleHelp;return <a href={"#"+id} key={id} className={previewStyles.previewRow}><Icon size={16} aria-hidden="true"/><strong>{title}</strong><span>{guides.length} {guides.length===1?"guide":"guides"}</span></a>;}):<p className={previewStyles.previewHint}>Try another search term.</p>}</div>
+          <div className={previewStyles.demoTop} style={{marginTop:12}}><strong>{query.trim()?ui("Matching topics"):ui("Available topics")}</strong><span>{resultCount} {resultCount === 1 ? ui("guide") : ui("guides")}</span></div>
+          <div className={previewStyles.previewStack}>{topics.length?topics.slice(0,3).map(({id,title,guides})=>{const Icon=HELP_ICONS[id]??CircleHelp;return <a href={"#"+id} key={id} className={previewStyles.previewRow}><Icon size={16} aria-hidden="true"/><strong>{title}</strong><span>{guides.length} {guides.length===1?ui("guide"):ui("guides")}</span></a>;}):<p className={previewStyles.previewHint}>{ui("Try another search term.")}</p>}</div>
         </PlatinumPreviewFrame>}
       </header>
       {role && onNavigate && (
-        <nav className="help-center__actions" aria-label="Workspace shortcuts">
+        <nav className="help-center__actions" aria-label={ui("Workspace shortcuts")}>
           {HELP_ACTIONS[role].map(({ label, page }) => (
             <button
               key={page}
@@ -98,17 +99,17 @@ export function HelpCenter({
         </nav>
       )}
       {resultCount > 0 && (
-        <nav className={"help-center__topics" + (isWorkspace ? "" : " " + styles.helpTiles)} aria-label="Help topics">
+        <nav className={"help-center__topics" + (isWorkspace ? "" : " " + styles.helpTiles)} aria-label={ui("Help topics")}>
           {topics.map(({ id, title, guides }) => {
             const Icon = HELP_ICONS[id] ?? CircleHelp;
             return <a href={`#${id}`} key={id} className={isWorkspace ? undefined : styles.helpTile}>
               {showTopicDetails && <span className={isWorkspace ? "help-center__topic-icon" : styles.icon}><Icon size={20} aria-hidden="true" /></span>}
-              <span>{title}{showTopicDetails && <small>{guides.length} {guides.length === 1 ? "guide" : "guides"}</small>}</span>
+              <span>{title}{showTopicDetails && <small>{guides.length} {guides.length === 1 ? ui("guide") : ui("guides")}</small>}</span>
             </a>;
           })}
         </nav>
       )}
-      {!resultCount && <p>No guides match your search. Try a different term.</p>}
+      {!resultCount && <p>{ui("No guides match your search. Try a different term.")}</p>}
       {topics.map(({ id, title, guides }) => (
         <section id={id} key={id} data-platinum-surface={isWorkspace ? undefined : "card"}>
           <TopicTitle>{title}</TopicTitle>
@@ -122,14 +123,14 @@ export function HelpCenter({
       ))}
       {!isWorkspace && (
         <section id="contact-support" className="help-center__contact" data-platinum-surface="card">
-          <h2 className={styles.helpHeading}><Mail size={21} aria-hidden="true" /> {supportEmail ? "Contact support" : "Support options"}</h2>
+          <h2 className={styles.helpHeading}><Mail size={21} aria-hidden="true" /> {supportEmail ? ui("Contact support") : ui("Support options")}</h2>
           {supportEmail ? (
             <>
-              <p>Email <a href={`mailto:${supportEmail}`}>{supportEmail}</a> for account, classroom or payment help.</p>
-              <p>Include the affected account email and a short description. For payment questions, include the order reference from your billing history. Keep passwords, verification links and card details private.</p>
+              <p>{ui("Email")} <a href={`mailto:${supportEmail}`}>{supportEmail}</a> {ui("for account, classroom or payment help.")}</p>
+              <p>{ui("Include the affected account email and a short description. For payment questions, include the order reference from your billing history. Keep passwords, verification links and card details private.")}</p>
             </>
           ) : (
-            <p>No support email is listed here. For enrollment or feedback, contact your instructor. For account access, use the recovery options on the sign-in screen.</p>
+            <p>{ui("No support email is listed here. For enrollment or feedback, contact your instructor. For account access, use the recovery options on the sign-in screen.")}</p>
           )}
         </section>
       )}

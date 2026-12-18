@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { ArrowRight, GraduationCap } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { ClassroomAttempt } from "./ClassroomAttempt";
@@ -12,6 +13,7 @@ import {
 export function ClassroomsPanel(
   props: ClassroomsProps & { onSignIn: () => void },
 ) {
+  const { t: ui } = useInterfaceLanguage();
   const controller = useClassroomsController(props);
   const { activity, room } = controller;
   const { mode, classroomFocus } = props;
@@ -30,14 +32,14 @@ export function ClassroomsPanel(
     return (
       <div className="student-analytics">
         <header className="analytics-header">
-          <div><h2>My Classrooms</h2><p>Join your instructor’s classroom, access coursework, and read private feedback.</p></div>
+          <div><h2>{ui("My Classrooms")}</h2><p>{ui("Join your instructor’s classroom, access coursework, and read private feedback.")}</p></div>
         </header>
         <section className="card analytics-card">
           <div className="analytics-card-heading">
             <span className="analytics-icon"><GraduationCap size={22} aria-hidden="true" /></span>
-            <div><h3>Sign in to your classroom</h3><p>Classroom access requires an approved student membership.</p></div>
+            <div><h3>{ui("Sign in to your classroom")}</h3><p>{ui("Classroom access requires an approved student membership.")}</p></div>
           </div>
-          <button type="button" className="btn primary" onClick={props.onSignIn}>Sign in <ArrowRight size={16} aria-hidden="true" /></button>
+          <button type="button" className="btn primary" onClick={props.onSignIn}>{ui("Sign in")} <ArrowRight size={16} aria-hidden="true" /></button>
         </section>
       </div>
     );

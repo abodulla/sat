@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { Empty, buttonIcon } from "@/components/ui/StudioUI";
 import { displayDate } from "@/lib/client/format";
 import type { TestRecord } from "@/lib/core";
@@ -13,24 +14,25 @@ export function TestsTable({
   onDelete?: (id: string) => void;
   compact?: boolean;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   if (!tests.length)
     return (
       <Empty
-        title="No tests recorded"
+        title={ui("No tests recorded")}
         detail="Your results appear here after you log a practice test."
       />
     );
   return (
-    <div className="table-wrapper" role="region" aria-label="Recorded scores" tabIndex={0}>
-      <table className="data-table" aria-label="Recorded SAT results">
+    <div className="table-wrapper" role="region" aria-label={ui("Recorded scores")} tabIndex={0}>
+      <table className="data-table" aria-label={ui("Recorded SAT results")}>
         <thead>
           <tr>
-            <th>Date</th>
-            <th>Reading & Writing</th>
-            <th>Math</th>
-            <th>Total</th>
-            {!compact && <th>Source</th>}
-            {onDelete && <th>Action</th>}
+            <th>{ui("Date")}</th>
+            <th>{ui("Reading & Writing")}</th>
+            <th>{ui("Math")}</th>
+            <th>{ui("Total")}</th>
+            {!compact && <th>{ui("Source")}</th>}
+            {onDelete && <th>{ui("Action")}</th>}
           </tr>
         </thead>
         <tbody>
@@ -72,16 +74,17 @@ export function ScoreChart({
   tests: TestRecord[];
   onAdd: () => void;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   if (!tests.length)
     return (
       <div style={{ minHeight: 240 }}>
         <Empty
-          title="Your graph starts with one test"
+          title={ui("Your graph starts with one test")}
           detail="Log a Reading & Writing and Math score to see your progress over time."
         />
         <div style={{ textAlign: "center" }}>
           <button className="btn ghost small" onClick={onAdd}>
-            Log first test {buttonIcon(ArrowRight)}
+            {ui("Log first test")} {buttonIcon(ArrowRight)}
           </button>
         </div>
       </div>
@@ -130,7 +133,7 @@ export function ScoreChart({
           strokeWidth="2"
         >
           <title>
-            {name} · {n} points on {displayDate(tests[i].date)}
+            {name} · {n} {ui("points on")} {displayDate(tests[i].date)}
           </title>
         </circle>
       ))}
@@ -179,7 +182,7 @@ export function ScoreChart({
         </span>)}
       </div>
       <details>
-        <summary>View score data <ChevronDown size={16} aria-hidden /></summary>
+        <summary>{ui("View score data")} <ChevronDown size={16} aria-hidden /></summary>
         <TestsTable tests={[...tests].reverse()} compact />
       </details>
     </div>
@@ -190,6 +193,7 @@ export function MistakeChart({
 }: {
   totals: Record<string, { wrong: number; seen: number; right: number }>;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   const entries = RW_CATEGORIES.map((c) => ({
       name: c,
       wrong: totals[c]?.wrong ?? 0,
@@ -199,7 +203,7 @@ export function MistakeChart({
     return (
       <div style={{ minHeight: 246 }}>
         <Empty
-          title="No mistake patterns yet"
+          title={ui("No mistake patterns yet")}
           detail="Log category mistakes or complete a practice session to reveal your focus areas."
         />
       </div>
@@ -218,7 +222,7 @@ export function MistakeChart({
             }}
           >
             <span>{name}</span>
-            <strong>{wrong} mistakes</strong>
+            <strong>{wrong} {ui("mistakes")}</strong>
           </div>
           <div
             className="goalbar"

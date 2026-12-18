@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import type { ClassroomSection } from "@/features/classrooms/types";
 import type { StudyCommitment } from "@/lib/domain/study-commitments";
 
@@ -18,6 +19,7 @@ export function CourseworkList({
   onOpenClassroom: OpenStudyClassroom;
   emptyText?: string;
 }) {
+  const { t: ui } = useInterfaceLanguage();
   if (!items.length) return <p className="muted">{emptyText}</p>;
   return (
     <div className="academy-stack">
@@ -35,7 +37,7 @@ export function CourseworkList({
               <small className="muted" style={{ display: "block" }}>
                 {item.startsAt
                   ? `${item.source === "assignment" ? "Due " : "Starts "}${new Date(item.startsAt).toLocaleString()}`
-                  : "No deadline set"}
+                  : ui("No deadline set")}
                 {item.endsAt
                   ? ` – ${new Date(item.endsAt).toLocaleString()}`
                   : ""}
@@ -43,12 +45,12 @@ export function CourseworkList({
             </div>
             <span className="tag">
               {item.status === "submitted"
-                ? "Submitted"
+                ? ui("Submitted")
                 : item.status === "closed"
-                  ? "Deadline passed"
+                  ? ui("Deadline passed")
                   : item.source === "event"
-                    ? "Class session"
-                    : "To do"}
+                    ? ui("Class session")
+                    : ui("To do")}
             </span>
           </div>
           <button
@@ -66,8 +68,8 @@ export function CourseworkList({
             style={{ marginTop: 10 }}
           >
             {item.source === "assignment" && item.status === "open"
-              ? "Open assignment"
-              : "Open classroom"}
+              ? ui("Open assignment")
+              : ui("Open classroom")}
           </button>
         </article>
       ))}

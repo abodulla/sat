@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { useState, type FormEvent } from "react";
 import { Bell, CalendarClock, Pin, PinOff, Plus, Trash2 } from "lucide-react";
 import { request as api } from "@/lib/client/api";
@@ -16,6 +17,7 @@ type Props = {
 export function ClassroomAnnouncements({
   roomId, isOwner, announcements, onRefresh, onToast,
 }: Props) {
+  const { t: ui } = useInterfaceLanguage();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
@@ -64,22 +66,22 @@ export function ClassroomAnnouncements({
         <div className="class-announcements-title">
           <span className="class-announcements-symbol"><Bell size={20} aria-hidden="true"/></span>
           <div>
-            <h3 id="class-announcements-heading">Class announcements</h3>
+            <h3 id="class-announcements-heading">{ui("Class announcements")}</h3>
             <p className="muted">
               {isOwner
-                ? "Share course updates with approved students."
-                : "Updates posted by your classroom instructor."}
+                ? ui("Share course updates with approved students.")
+                : ui("Updates posted by your classroom instructor.")}
             </p>
           </div>
         </div>
         <div className="class-announcements-actions">
-          <span className="tag">{announcements.length} POSTS</span>
+          <span className="tag">{announcements.length} {ui("POSTS")}</span>
           {isOwner && (
             <button type="button" className="btn secondary small"
               aria-expanded={open} aria-controls="class-announcement-form"
               onClick={() => setOpen(value => !value)}
               disabled={busy || announcements.length >= 30}>
-              <Plus size={16}/> New announcement
+              <Plus size={16}/> {ui("New announcement")}
             </button>
           )}
         </div>
@@ -88,24 +90,24 @@ export function ClassroomAnnouncements({
       {isOwner && open && (
         <form id="class-announcement-form" className="class-announcement-form" onSubmit={publish}>
           <label className="field">
-            <span>Title</span>
+            <span>{ui("Title")}</span>
             <input required minLength={3} maxLength={100} value={title}
-              placeholder="e.g. Practice quiz on Thursday"
+              placeholder={ui("e.g. Practice quiz on Thursday")}
               onChange={event => setTitle(event.target.value)} />
           </label>
           <label className="field">
-            <span>Message</span>
+            <span>{ui("Message")}</span>
             <textarea required minLength={4} maxLength={1500} rows={4}
-              placeholder="Share the important information students should know."
+              placeholder={ui("Share the important information students should know.")}
               value={message} onChange={event => setMessage(event.target.value)} />
           </label>
-          <p className="muted">Visible only to approved students in this classroom. Announcements do not send email or push notifications.</p>
+          <p className="muted">{ui("Visible only to approved students in this classroom. Announcements do not send email or push notifications.")}</p>
           <div className="class-announcement-form-actions">
             <button type="submit" className="btn primary" disabled={busy || !title.trim() || !message.trim()}>
-              {busy ? "Publishing…" : "Publish announcement"}
+              {busy ? ui("Publishing…") : ui("Publish announcement")}
             </button>
             <button type="button" className="btn ghost" disabled={busy} onClick={() => setOpen(false)}>
-              Cancel
+              {ui("Cancel")}
             </button>
           </div>
         </form>
@@ -114,10 +116,10 @@ export function ClassroomAnnouncements({
       {!announcements.length ? (
         <div className="class-announcement-empty">
           <Bell size={24} aria-hidden="true"/>
-          <strong>No announcements yet</strong>
+          <strong>{ui("No announcements yet")}</strong>
           <p>{isOwner
-            ? "Publish a class update to keep everyone informed."
-            : "Your instructor's announcements will appear here."}</p>
+            ? ui("Publish a class update to keep everyone informed.")
+            : ui("Your instructor's announcements will appear here.")}</p>
         </div>
       ) : (
         <div className="class-announcement-feed">
@@ -125,13 +127,13 @@ export function ClassroomAnnouncements({
             <article key={item.id} className={`class-announcement ${item.pinned ? "is-pinned" : ""}`}>
               <div className="class-announcement-top">
                 <div className="class-announcement-meta">
-                  {item.pinned && <span className="class-announcement-pin"><Pin size={12}/> PINNED</span>}
+                  {item.pinned && <span className="class-announcement-pin"><Pin size={12}/> {ui("PINNED")}</span>}
                   <span><CalendarClock size={13} aria-hidden="true" />{
                     Number.isFinite(Date.parse(item.createdAt))
                       ? new Date(item.createdAt).toLocaleDateString(undefined, {year:"numeric",month:"short",day:"numeric"})
-                      : "Announcement"
+                      : ui("Announcement")
                   }</span>
-                  <span>By {item.authorName}</span>
+                  <span>{ui("By")} {item.authorName}</span>
                 </div>
                 {isOwner && (
                   <div className="class-announcement-controls">
@@ -139,11 +141,11 @@ export function ClassroomAnnouncements({
                       aria-label={item.pinned ? `Unpin ${item.title}` : `Pin ${item.title}`}
                       onClick={() => pin(item)}>
                       {item.pinned ? <PinOff size={15}/> : <Pin size={15}/>}
-                      {item.pinned ? "Unpin" : "Pin"}
+                      {item.pinned ? ui("Unpin") : ui("Pin")}
                     </button>
                     <button type="button" className="btn ghost small" disabled={busy}
                       aria-label={`Delete ${item.title}`} onClick={() => remove(item)}>
-                      <Trash2 size={15}/> Delete
+                      <Trash2 size={15}/> {ui("Delete")}
                     </button>
                   </div>
                 )}
@@ -155,7 +157,7 @@ export function ClassroomAnnouncements({
         </div>
       )}
       {isOwner && announcements.length >= 30 && (
-        <p className="muted class-announcement-limit">The classroom has reached its 30-post limit. Remove an older post before publishing again.</p>
+        <p className="muted class-announcement-limit">{ui("The classroom has reached its 30-post limit. Remove an older post before publishing again.")}</p>
       )}
     </section>
   );

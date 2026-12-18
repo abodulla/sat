@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { ClassroomVenues } from "./ClassroomVenues";
 import { ReviewedDraft } from "@/features/academy/ReviewedDraft";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -6,6 +7,7 @@ import { request } from "@/lib/client/api";
 import { roomMatches, type SiteCalendar } from "@/lib/domain/room-reservations";
 
 export function RoomCalendar({ accountId }: { accountId: string }) {
+  const { t: ui } = useInterfaceLanguage();
   const [state, setState] = useState<SiteCalendar | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -65,7 +67,7 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
       style={{ marginBlock: 16, overflowWrap: "anywhere" }}
     >
       <summary style={{ cursor: "pointer", fontWeight: 700 }}>
-        Rooms and reservations
+        {ui("Rooms and reservations")}
       </summary>
       {state && state.rooms.length > 0 && (
         <ReviewedDraft
@@ -75,8 +77,7 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
         />
       )}
       <p>
-        Reserve a room independently or link it to a scheduled class. Times use
-        this device’s time zone.
+        {ui("Reserve a room independently or link it to a scheduled class. Times use this device’s time zone.")}
       </p>
       <button
         type="button"
@@ -84,14 +85,14 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
         disabled={busy}
         onClick={() => void sync()}
       >
-        Refresh rooms
+        {ui("Refresh rooms")}
       </button>
-      {busy && <p role="status">Updating rooms…</p>}
+      {busy && <p role="status">{ui("Updating rooms…")}</p>}
       {error && <p role="alert">{error}</p>}
       {state && (
         <>
           <details style={{ marginBlock: 12 }}>
-            <summary>Add a room</summary>
+            <summary>{ui("Add a room")}</summary>
             <form
               className="form-grid"
               onSubmit={async (e) => {
@@ -113,15 +114,15 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
               }}
             >
               <label className="field">
-                Room name
+                {ui("Room name")}
                 <input name="name" required maxLength={80} />
               </label>
               <label className="field">
-                Branch or location
+                {ui("Branch or location")}
                 <input name="location" required maxLength={80} />
               </label>
               <label className="field">
-                Capacity
+                {ui("Capacity")}
                 <input
                   name="capacity"
                   required
@@ -131,14 +132,14 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                 />
               </label>
               <label className="field">
-                Equipment, separated by commas
+                {ui("Equipment, separated by commas")}
                 <input name="equipment" maxLength={200} />
               </label>
               <label>
-                <input name="accessible" type="checkbox" /> Step-free access
+                <input name="accessible" type="checkbox" /> {ui("Step-free access")}
               </label>
               <button className="btn primary" disabled={busy}>
-                Save room
+                {ui("Save room")}
               </button>
             </form>
           </details>
@@ -149,26 +150,26 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
             sync={sync}
           />
           {state.rooms.length === 0 ? (
-            <p>Add a room to check availability.</p>
+            <p>{ui("Add a room to check availability.")}</p>
           ) : (
             <>
               <div className="form-grid">
                 <label className="field">
-                  Location
+                  {ui("Location")}
                   <input
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                   />
                 </label>
                 <label className="field">
-                  Required equipment, separated by commas
+                  {ui("Required equipment, separated by commas")}
                   <input
                     value={equipment}
                     onChange={(e) => setEquipment(e.target.value)}
                   />
                 </label>
                 <label className="field">
-                  Seats needed
+                  {ui("Seats needed")}
                   <input
                     type="number"
                     min={1}
@@ -178,7 +179,7 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                   />
                 </label>
                 <label className="field">
-                  Reservation start
+                  {ui("Reservation start")}
                   <input
                     type="datetime-local"
                     value={start}
@@ -186,7 +187,7 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                   />
                 </label>
                 <label className="field">
-                  Reservation end
+                  {ui("Reservation end")}
                   <input
                     type="datetime-local"
                     value={end}
@@ -199,7 +200,7 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                     checked={accessible}
                     onChange={(e) => setAccessible(e.target.checked)}
                   />{" "}
-                  Step-free only
+                  {ui("Step-free only")}
                 </label>
                 <label>
                   <input
@@ -208,17 +209,16 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                     disabled={!valid}
                     onChange={(e) => setFreeOnly(e.target.checked)}
                   />{" "}
-                  Available only
+                  {ui("Available only")}
                 </label>
               </div>
               {!valid && (
                 <p>
-                  Choose a future interval of up to 24 hours to see
-                  availability.
+                  {ui("Choose a future interval of up to 24 hours to see availability.")}
                 </p>
               )}
               <p role="status">
-                {matches.length} matching rooms · Smallest available fit first
+                {matches.length} {ui("matching rooms · Smallest available fit first")}
               </p>
               {matches.map((r) => (
                 <article key={r.id} style={{ marginBlock: 14 }}>
@@ -226,7 +226,7 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                     {r.name} · {r.location}
                   </strong>
                   <p>
-                    {r.capacity} seats {r.accessible ? "· Step-free" : ""}{" "}
+                    {r.capacity} {ui("seats")} {r.accessible ? ui("· Step-free") : ""}{" "}
                     {r.equipment && "· " + r.equipment}
                   </p>
                   <div className="role-actions">
@@ -261,7 +261,7 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                           });
                       }}
                     >
-                      {valid && !r.free ? "Time conflict" : "Reserve room"}
+                      {valid && !r.free ? ui("Time conflict") : ui("Reserve room")}
                     </button>
                     <button
                       className="btn ghost small"
@@ -273,12 +273,12 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                           void sync({ action: "remove", id: r.id });
                       }}
                     >
-                      Remove room
+                      {ui("Remove room")}
                     </button>
                   </div>
                 </article>
               ))}
-              <h4>Active and upcoming bookings</h4>
+              <h4>{ui("Active and upcoming bookings")}</h4>
               {state.bookings
                 .filter((b) => b.end > Date.now())
                 .sort((a, b) => a.start - b.start)
@@ -286,8 +286,8 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                   <div className="role-list-item" key={b.id}>
                     <span>
                       {state.rooms.find((r) => r.id === b.roomId)?.name} ·{" "}
-                      {b.link && <strong>Class session · </strong>}
-                      {b.seats} seats · {new Date(b.start).toLocaleString()} –{" "}
+                      {b.link && <strong>{ui("Class session ·")} </strong>}
+                      {b.seats} {ui("seats ·")} {new Date(b.start).toLocaleString()} –{" "}
                       {new Date(b.end).toLocaleString()}
                     </span>
                     <button
@@ -299,12 +299,12 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                           void sync({ action: "cancel", id: b.id });
                       }}
                     >
-                      Cancel booking
+                      {ui("Cancel booking")}
                     </button>
                   </div>
                 ))}
               {!state.bookings.some((b) => b.end > Date.now()) && (
-                <p>No current reservations.</p>
+                <p>{ui("No current reservations.")}</p>
               )}
             </>
           )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage as useInterfaceLanguage } from "@/features/studio/Language";
 import { Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -7,6 +8,7 @@ const STORAGE_KEY = "sat-studio-public-motion-paused";
 
 /** Decorative layers only: motion never changes content, focus or navigation. */
 export function PublicAmbientMotion() {
+  const { t: ui } = useInterfaceLanguage();
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
@@ -50,9 +52,9 @@ export function PublicAmbientMotion() {
         <div className="public-ambient__sphere public-ambient__sphere--small" />
         <div className="public-ambient__dots" />
       </div>
-      <button type="button" className="public-motion-toggle" aria-label={paused ? "Resume background motion" : "Pause background motion"} onClick={toggleMotion}>
+      <button type="button" className="public-motion-toggle" aria-label={paused ? ui("Resume background motion") : ui("Pause background motion")} onClick={toggleMotion}>
         {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
-        {paused ? "Resume motion" : "Pause motion"}
+        {paused ? ui("Resume motion") : ui("Pause motion")}
       </button>
     </>
   );

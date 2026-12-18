@@ -6,10 +6,11 @@ import { ApplicationError } from "../errors";
 import { hashToken } from "./credentials";
 import { ensureAccountRole, resolvedAccountRole, type Account } from "./accounts";
 export const SESSION_AGE = 60 * 60 * 24 * 7;
-type SessionRecord = string | {userId:string;version:number};
-export async function establishSession(userId: string, version = 0) {
+import { adminFactor } from "./admin-factor";
+type SessionRecord = string | {userId:string;version:number;factor?:string};
+export async function establishSession(userId: string, version = 0, factor?: string) {
   const value = randomBytes(32).toString("base64url");
-  await kvSet(`session:${hashToken(value)}`, {userId,version}, SESSION_AGE);
+  await kvSet(`session:${hashToken(value)}`, {userId,version,...(factor ? {factor} : {})}, SESSION_AGE);
   (await cookies()).set("sat_session_next", value, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -34,7 +35,12 @@ export async function loggedInAccount(): Promise<Account | null> {
   if ((persisted.sessionVersion ?? 0) !== issuedVersion) return null;
   // Never trust a persisted "admin" role. The allowlist and admin-issued
   // grant are checked against server storage on every authenticated request.
-  return { ...persisted, role: await resolvedAccountRole(persisted) };
+  const role = await resolvedAccountRole(persisted);
+  if (role === "admin") {
+    const policy = adminFactor(userId, persisted.adminGrantNonce);
+    if (policy === false || (policy && (typeof session === "string" || session.factor !== policy.binding))) return null;
+  }
+  return { ...persisted, role };
 }
 export async function dropSession(expectedAccountId: string | null = null) {
   const store = await cookies();

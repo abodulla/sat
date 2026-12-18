@@ -3,7 +3,7 @@ import {useEffect,useState} from "react";
 import {request} from "@/lib/client/api";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 import {ShieldCheck,GraduationCap,RefreshCcw} from "lucide-react";
-type Pending={id:string;email:string;name:string;currentRole:string;requestedRole:"admin"|"instructor";requestedAt:string;requestId?:string};
+type Pending={professionalDetails?:string[];id:string;email:string;name:string;currentRole:string;requestedRole:"admin"|"instructor";requestedAt:string;requestId?:string};
 type Inbox={requests:Pending[];nextOffset:number|null;note:string};
 
 export function AdminStaffRequestsPanel(){
@@ -57,7 +57,8 @@ export function AdminStaffRequestsPanel(){
       inbox?.requests.length?<div className="role-list">
         {inbox.requests.map(item=><div className="role-list-item" key={item.id}>
           <div style={{minWidth:0,flex:"1 1 220px"}}><strong>{item.name}</strong>
-            <p>{item.email} · Requests {item.requestedRole} · Current: {item.currentRole}</p></div>
+            <p>{item.email} · Requests {item.requestedRole} · Current: {item.currentRole}</p>
+            {Boolean(item.professionalDetails?.length)&&<p>Applicant statement · {item.professionalDetails?.join(" · ")}</p>}</div>
           <div className="role-actions" style={{marginTop:0}}>
             <button className="btn primary small" type="button" disabled={busy} onClick={()=>void review(item,"approve")}>
               {item.requestedRole==="admin"?<ShieldCheck size={15}/>:<GraduationCap size={15}/>} Approve</button>

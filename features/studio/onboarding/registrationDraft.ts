@@ -29,6 +29,10 @@ export type RegistrationDraft = {
   explanation: string;
   organization: string;
   specialty: string;
+  preference?: string;
+  qualification?: string;
+  coordinator?: string;
+  documentation?: string;
 };
 
 export function clearDraft() {
@@ -86,6 +90,7 @@ export function readDraft(): RegistrationDraft | null {
         d.explanation,
         d.organization,
         d.specialty,
+        d.preference ?? "", d.qualification ?? "", d.coordinator ?? "", d.documentation ?? "",
       ].every((v) => typeof v === "string" && v.length <= 180) &&
       d.academicProfile &&
       typeof d.academicProfile === "object" &&

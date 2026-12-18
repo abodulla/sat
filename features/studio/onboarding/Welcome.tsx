@@ -540,6 +540,10 @@ export function Welcome({
         )}
         {!student && (
           <>
+            {setup.preference && <p>{parent ? "Family study goal" : "Teaching preferences"} · {setup.preference}</p>}
+            {setup.qualification && <p>Experience · {setup.qualification}</p>}
+            {setup.coordinator && <p>Coordinator · {setup.coordinator}</p>}
+            {setup.documentation && <p>Documentation for review · {setup.documentation}</p>}
             {setup.organization && <p>{setup.organization}</p>}
             {setup.specialty && <p>Teaching focus · {setup.specialty}</p>}
             <p>

@@ -19,3 +19,7 @@
 | EXAM | Integration tests cover timing, extended time, concurrent completion, reconnect and receipts. Browser tests cover numeric entry and breaks. |
 
 No separate 140-check or enabled-trials register was found in the supplied branch. The historical 97-entry feature inventory is a different document.
+
+## 1 · Identity
+
+Added role-scoped onboarding answers, opt-in draft restoration and a limited instructor statement for pending reviewers. These self-reports do not verify credentials. Administrator sign-in on Vercel or with SAT_STAGING=1 requires an operator-provisioned SAT_ADMIN_TOTP_KEYS server secret, a JSON map of authorized account UUIDs to unique random 160-bit uppercase Base32 keys. Provision each key separately and securely in the administrator's authenticator app before deployment. Use six-digit SHA-1 codes every 30 seconds. Never store this map in the repository. Administrator Google-only entry cannot bypass the password and code. Key or grant rotation invalidates the session. Isolated local development without this configuration retains existing access. RFC vectors, grant binding, malformed config and role-field rejection passed unit checks. Internal invitation governance and live provider validation remain open.

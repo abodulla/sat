@@ -93,6 +93,16 @@ export function AuthView({
   const [method,setMethod]=useState("");
   const [explanation,setExplanation]=useState("");
   const [organization,setOrganization]=useState("");
+  const [details,setDetails]=useState({preference:"",qualification:"",coordinator:"",documentation:""});
+  const roleDetails = {
+    ...(onboardingRole!=="student" && details.preference.trim()?{preference:details.preference.trim()}:{}),
+    ...(onboardingRole==="instructor" && details.qualification.trim()?{qualification:details.qualification.trim()}:{}),
+    ...(onboardingRole==="center" && details.coordinator.trim()?{coordinator:details.coordinator.trim()}:{}),
+    ...(onboardingRole==="center" && details.documentation.trim()?{documentation:details.documentation.trim()}:{}),
+  };
+  const profileField=(key:keyof typeof details,label:string)=><label className="field">{label} (optional)
+    <input maxLength={100} value={details[key]} onChange={e=>setDetails({...details,[key]:e.target.value})}/>
+  </label>;
   const [specialty,setSpecialty]=useState("");
 
   const [tutor,setTutor]=useState(false);
@@ -149,10 +159,11 @@ export function AuthView({
       workspace:workspaceExperience,reading:student?reading:"",math:student?math:"",
       method:student?method:"",explanation:student?explanation:"",
       organization:onboardingRole==="center"||onboardingRole==="instructor"?organization:"",
+      ...roleDetails,
       specialty:onboardingRole==="instructor"?specialty:"",
     });
     if (!saved) {setRemember(false);setError("Tab storage is unavailable. You can continue without saving a draft.");}
-  },[remember,authMode,flow,authBusy,onboardingRole,signupStep,authInput.name,authInput.email,academicProfile,targetScore,targetDate,studyDays,studyMinutes,includeBaseline,baselineDraft,workspaceExperience,reading,math,method,explanation,organization,specialty,tutor,studentProfile,resumeStep]);
+  },[remember,authMode,flow,authBusy,onboardingRole,signupStep,authInput.name,authInput.email,academicProfile,targetScore,targetDate,studyDays,studyMinutes,includeBaseline,baselineDraft,workspaceExperience,reading,math,method,explanation,organization,specialty,details,tutor,studentProfile,resumeStep]);
 
   function resume() {
     const draft=readDraft();
@@ -167,6 +178,7 @@ export function AuthView({
     setStudyDays(draft.days);setStudyMinutes(draft.minutes);
     setReading(draft.reading);setMath(draft.math);
     setMethod(draft.method);setExplanation(draft.explanation);
+    setDetails({preference:draft.preference??"",qualification:draft.qualification??"",coordinator:draft.coordinator??"",documentation:draft.documentation??""});
     setSpecialty(draft.specialty);setOrganization(draft.organization);
     setWorkspaceExperience(eligible && !eligible[draft.workspace] ? eligible.ai?"ai":"dynamic" : draft.workspace);
     setIncludeBaseline(Boolean(draft.baseline));
@@ -196,6 +208,7 @@ export function AuthView({
     if(next!==onboardingRole || tutor!==(option==="tutor")){
       setOnboardingRole(next);
       setTutor(option==="tutor");
+      setDetails({preference:"",qualification:"",coordinator:"",documentation:""});
       setSpecialty("");setOrganization("");setRoleReviewed(false);setError("");
     }
   }
@@ -257,6 +270,7 @@ export function AuthView({
     setSuccessDetail("");
     setConfirmPassword("");
     setAuthInput({name:"",email:"",password:""});
+    setDetails({preference:"",qualification:"",coordinator:"",documentation:""});setOrganization("");setSpecialty("");
     setOnboardingRole("student");setTutor(false);setPhoto("");setResumeStep(1);
     setMessageDelivery(null);
   }
@@ -317,7 +331,7 @@ export function AuthView({
     event.preventDefault();
     if(authBusy||busy)return;
     setError("");
-    const result=await signin(event);
+    const result=await signin(event,undefined,undefined,undefined,undefined,String(new FormData(event.currentTarget).get("authenticator") || ""));
     if(result?.error)setError(result.error);
   }
   function previousStep(target=signupStep-1){
@@ -375,7 +389,7 @@ export function AuthView({
     const setup: SetupInput = onboardingRole==="student" ? {
       profile,sectionGoals,method:method as SetupInput["method"]||undefined,explanation:explanation as SetupInput["explanation"]||undefined,
     } : {
-      profile,
+      profile, ...roleDetails,
       ...(onboardingRole==="instructor" && specialty.trim()?{specialty:specialty.trim()}:{}),
       ...((onboardingRole==="instructor"||onboardingRole==="center")&&organization.trim()?{organization:organization.trim()}:{}),
     };
@@ -614,6 +628,16 @@ export function AuthView({
                   <label htmlFor="signup-specialty">Teaching focus (optional)</label>
                   <input id="signup-specialty" maxLength={100} placeholder="e.g. SAT Math" value={specialty} onChange={e=>setSpecialty(e.target.value)}/>
                 </div>}
+                {onboardingRole==="instructor"&&<>
+                  {profileField("qualification","Teaching qualification or experience")}
+                  <p>Reviewers see your professional details. Leave out ID numbers and private student information.</p>
+                </>}
+                {onboardingRole==="center"&&<>
+                  {profileField("coordinator","Staff member responsible for operations")}
+                  {profileField("documentation","Accreditation or registration document title")}
+                  <p>Provide a title only. Keep personal records and document numbers private.</p>
+                </>}
+                {onboardingRole!=="student"&&profileField("preference",onboardingRole==="parent"?"Family study goal":onboardingRole==="center"?"Teaching hours and delivery format":"Preferred teaching format")}
                 <details className="auth-options">
                   <summary>{onboardingRole==="student"?"Academic details and draft options":"Draft options"}</summary>
                   {onboardingRole==="student"&&<AcademicProfileFields value={academicProfile} onChange={setAcademicProfile} idPrefix="signup" disabled={pending}/>}
@@ -720,6 +744,13 @@ export function AuthView({
             <p className="auth-lead">Sign in to continue to SAT Studio.</p>
             <form onSubmit={submitLogin} className="platinum-login-form">
               {credentials}
+              <details className="auth-options">
+                <summary>Administrator sign-in</summary>
+                <label className="field">Authenticator code
+                  <input name="authenticator" inputMode="numeric" maxLength={6} autoComplete="one-time-code" />
+                </label>
+                <p>Use your password and the six digits from your authenticator app.</p>
+              </details>
               <div className="hybrid-auth-login-links">
                 <button type="button" disabled={pending} onClick={()=>{
                   setAuthInput(a=>({...a,password:""}));setFlow("forgot");setEmailForReset(authInput.email);setError("");

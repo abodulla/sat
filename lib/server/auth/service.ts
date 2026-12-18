@@ -4,7 +4,8 @@ import { accountMail } from "./email-provider";
 import { parseSetup } from "../../domain/account-setup";
 import { validAccountName } from "../../domain/account-profile";
 import { entitlements } from "../entitlements";
-import { storage, kvGet, rateLimited } from "../storage";
+import { adminFactor, matchingStep } from "./admin-factor";
+import { storage, kvGet, kvSetNX, rateLimited } from "../storage";
 import {
   makePasswordHash,
   checkPassword,
@@ -193,10 +194,10 @@ export async function authenticate(
       "Verify your email address before signing in. You can request a new verification link.",
       403,
     );
-  return signInAccount(account);
+  return signInAccount(account, input.authenticator);
 }
 
-export async function signInAccount(account: Account) {
+export async function signInAccount(account: Account, authenticator?: unknown) {
   const authenticatedVersion = account.sessionVersion ?? 0;
   const upgraded = await ensureAccountRole(account);
   let staffRequestSubmitted = false;
@@ -224,7 +225,16 @@ export async function signInAccount(account: Account) {
   if (!latest || (latest.sessionVersion ?? 0) !== authenticatedVersion)
     return reject("Your password changed while signing in. Try again.", 401);
   const user = publicSessionAccount(latest, await resolvedAccountRole(latest));
-  await establishSession(upgraded.id, authenticatedVersion);
+  const factor = user.role === "admin" ? adminFactor(latest.id, latest.adminGrantNonce) : null;
+  if (factor === false) return reject("An operator must provision your administrator authenticator before sign-in.", 403);
+  if (factor) {
+    if (!authenticator) return reject("Enter your administrator authenticator code.", 401);
+    if (await rateLimited("admin-factor:" + latest.id, 8, 300)) return reject("Too many attempts. Try again in five minutes.", 429);
+    const step = matchingStep(factor.key, authenticator);
+    if (step === null || !(await kvSetNX("admin-factor-used:" + factor.binding + ":" + step, true, 120)))
+      return reject("Enter a fresh administrator authenticator code.", 401);
+  }
+  await establishSession(upgraded.id, authenticatedVersion, factor?.binding);
   await recordPlatformActivity("sign-in").catch(() => {
     console.warn("Platform activity counter unavailable for sign-in.");
   });

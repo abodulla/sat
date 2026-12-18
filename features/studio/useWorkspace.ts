@@ -290,6 +290,7 @@ export function useWorkspace({
     signupExperience?: WorkspaceExperience,
     setup?: SetupInput,
     invitation?:string,
+    authenticator?:string,
   ) => {
     e.preventDefault();
     setAuthBusy(true);
@@ -306,7 +307,7 @@ export function useWorkspace({
           ? {...authInput,setup,invitation,role:onboardingRole==="instructor"?"student":onboardingRole,
               requestedRole:onboardingRole==="instructor"?"instructor":undefined,
               ...(onboardingRole==="student" ? {studentOnboarding, workspaceExperience: signupExperience} : {})}
-          : authInput);
+          : {...authInput,authenticator});
       if(result.verificationRequired) {
         clearDraft();
         setAuthInput({name:"",email:result.email??authInput.email,password:""});

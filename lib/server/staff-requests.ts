@@ -73,6 +73,7 @@ export async function markStaffRequest(
 export type PendingStaffRequest={
   id:string;email:string;name:string;currentRole:string;
   requestId?:string;
+  professionalDetails?:string[];
   requestedRole:RequestedStaffRole;requestedAt:string;
 };
 /** Recheck each request and its current account role on every queue read. */
@@ -85,6 +86,9 @@ async function pendingStaffRequest(id: string, canManageAdmins: boolean) {
   const currentRole = await resolvedAccountRole(account);
   if (currentRole === request.role || currentRole === "admin") return null;
   return {
+    ...(request.role==="instructor" && account.setup?.role==="instructor"
+      ? {professionalDetails:[account.setup.organization,account.setup.specialty,account.setup.qualification,account.setup.preference].filter((text):text is string=>Boolean(text))}
+      : {}),
     id, email: account.email, name: account.name, currentRole,
     requestId: request.requestId, requestedRole: request.role, requestedAt: request.requestedAt,
   } satisfies PendingStaffRequest;

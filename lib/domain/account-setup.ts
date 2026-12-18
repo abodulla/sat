@@ -41,6 +41,10 @@ export type SetupInput = StudentChoices & {
   profile?: SignupProfile;
   organization?: string;
   specialty?: string;
+  qualification?: string;
+  coordinator?: string;
+  documentation?: string;
+  preference?: string;
 };
 export type AccountSetup = SetupInput & {
   role: Exclude<AccountRole, "admin">;
@@ -107,10 +111,10 @@ export function parseSetup(
     role === "student"
       ? ["sectionGoals", "method", "explanation"]
       : role === "instructor"
-        ? ["organization", "specialty"]
+        ? ["organization", "specialty", "qualification", "preference"]
         : role === "center"
-          ? ["organization"]
-          : [];
+          ? ["organization", "coordinator", "documentation", "preference"]
+          : ["preference"];
   if (Object.keys(value).some((k) => k !== "profile" && !allowed.includes(k)))
     return null;
   const setup: AccountSetup = { role, revision: 0, stage: "welcome" };
@@ -141,7 +145,7 @@ export function parseSetup(
       return null;
     setup.explanation = value.explanation as keyof typeof explanations;
   }
-  for (const key of ["organization", "specialty"] as const) {
+  for (const key of ["organization", "specialty", "qualification", "coordinator", "documentation", "preference"] as const) {
     const text = value[key];
     if (text === undefined) continue;
     if (

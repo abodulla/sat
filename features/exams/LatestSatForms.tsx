@@ -56,7 +56,7 @@ export function LatestSatForms({onStart}:Props){
     {forms&&!error&&sections.length>0&&<>
       <h3>Independent section exams</h3>
       <p>Each set uses different questions from Forms A and B. Complete two timed modules in one subject.</p>
-      <div className="latest-sat-form-grid">{sections.map(form=><article className="card latest-sat-form-card" key={form.id}>
+      <div className="latest-sat-form-grid">{sections.map(form=><article className="card independent-section-card" key={form.id}>
         <h4>{form.title}</h4>
         {(["rw","math"] as const).map(section=><button className="btn secondary" key={section} type="button"
           onClick={()=>onStart({form,section})}>

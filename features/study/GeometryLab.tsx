@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {geometryProof,startGeometry,type GeometryState,type Part} from "@/lib/domain/geometry";
 import styles from "./GeometryLab.module.css";
 
@@ -15,13 +15,13 @@ export function GeometryLab({value,save,practice,tutor}:{value?:GeometryState;sa
     play(false);
     save({...state,step:0,...next});
   };
-  const show=(n:number)=>save({...state,step:n,explored:n===2&&!explored.includes(shape)?[...explored,shape]:explored});
+  const show=useCallback((n:number)=>save({...state,step:n,explored:n===2&&!explored.includes(shape)?[...explored,shape]:explored}),[save,state,explored,shape]);
   useEffect(()=>{
     if(!playing)return;
     if(step===2){play(false);return;}
     const timer=window.setTimeout(()=>show(step+1),1800);
     return ()=>window.clearTimeout(timer);
-  });
+  },[playing,step,show]);
   const scale=200/Math.max(a,b);
   const w=scale*a,h=scale*b;
   const x=(320-w)/2,y=(246+h)/2;

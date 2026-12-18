@@ -260,6 +260,21 @@ export async function verifyPreparation({
   assert.equal((await cycle()).status,"verified");
   console.log("PASS: exact skill grading, reserved questions, 24-hour rejection and independent 48-hour verification.");
 
+  const ticket=crypto.randomUUID();
+  const cases=(who,body,status=200)=>request("/api/cases",{...who,status,...(body?{method:"POST",body}:{})});
+  const issue={id:ticket,action:"open",kind:"correction",summary:"Check the units in the sample problem."};
+  await Promise.all([cases(actor,issue),cases(actor,issue)]);
+  assert.equal((await cases(actor)).cases.length,1);
+  assert.equal((await cases(other)).cases.length,0);
+  const claim={id:ticket,action:"claim",revision:1};
+  await cases(other,claim,403);
+  await cases(admin,claim);
+  await cases(admin,claim,409);
+  await cases(admin,{id:ticket,action:"respond",response:"Independent review required.",revision:2});
+  await cases(admin,{id:ticket,action:"approve",revision:3},403);
+  const pending=(await cases(actor)).cases[0];
+  assert.equal(pending.status,"review");
+  assert.ok(!("response" in pending || "history" in pending));
   const chat = (who, body, status = 200) =>
     request("/api/student-chat", {
       ...who,
@@ -284,6 +299,12 @@ export async function verifyPreparation({
   await chat(admin, { action: "approve", postId: first });
   const shown = (await chat(other)).posts;
   assert.equal(shown.length, 1);
+  assert.equal((await chat(other)).activity.unread,1);
+  const prefs=await chat(other,{action:"preferences",muted:true,quietStart:22,quietEnd:6});
+  assert.equal(prefs.activity.notify,false);
+  await chat(other,{action:"read",ids:[first]});
+  assert.equal((await chat(other)).activity.unread,0);
+  assert.equal((await chat(other)).activity.quietEnd,6);
   assert.ok(!JSON.stringify(shown).includes(student.user.id));
   await chat(other, { action: "report", postId: first, reason: "spam" });
   assert.deepEqual((await chat(actor)).posts, []);

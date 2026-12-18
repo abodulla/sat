@@ -313,3 +313,15 @@ test("workspace URLs respect account roles and explicit views override payment r
   assert.equal(read(order, "instructor"), "dashboard");
   assert.equal(read(order + "&view=dashboard", "student"), "dashboard");
 });
+
+import {arabicLabel} from "../lib/domain/arabic-navigation.ts";
+test("Arabic search preserves all five role menus and access boundaries",()=>{
+  for(const role of ["student","parent","instructor","center","admin"] as const){
+    for(const item of searchNavigation("",role)){
+      const label=arabicLabel(item.label);
+      assert.match(label,/\p{Script=Arabic}/u,item.label);
+      assert.ok(searchNavigation(label,role).some(found=>found.id===item.id));
+    }
+    assert.equal(searchNavigation("إدارة المستخدمين",role).length,role==="admin"?1:0);
+  }
+});

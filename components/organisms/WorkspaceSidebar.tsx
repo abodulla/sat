@@ -1,4 +1,5 @@
 "use client";
+import {useLanguage,MenuLanguage} from "@/features/studio/Language";
 import {
   ChevronDown,
   ChevronRight,
@@ -36,6 +37,7 @@ export function WorkspaceSidebar({
     accountName,
     logout,
   } = controller;
+  const {language,t}=useLanguage();
   const name = accountName || data.name;
   const HelpIcon = HELP_NAVIGATION.icon;
   const navigationGroups = navigationForRole(accountRole, activeTrack);
@@ -130,7 +132,7 @@ export function WorkspaceSidebar({
           ref={closeButton}
           type="button"
           onClick={closeDrawer}
-          aria-label="Close menu"
+          aria-label={t("Close menu")}
         >
           ×
         </button>
@@ -166,7 +168,7 @@ export function WorkspaceSidebar({
           </button>
         </div>
       )}
-      <nav className="nav" aria-label="Main navigation">
+      <nav {...language} className="nav" aria-label={t("Main navigation")}>
         {navigationGroups.map((group) => {
           const closed = closedGroups.includes(group.label);
           const regionId =
@@ -181,7 +183,7 @@ export function WorkspaceSidebar({
                 aria-controls={regionId}
                 onClick={() => toggleGroup(group.label)}
               >
-                <span>{group.label}</span>
+                <span>{t(group.label)}</span>
                 <ChevronDown
                   size={14}
                   aria-hidden="true"
@@ -200,7 +202,7 @@ export function WorkspaceSidebar({
                     <span className="icon">
                       <Icon size={17} aria-hidden="true" />
                     </span>
-                    <span>{label}</span>
+                    <span>{t(label)}</span>
                     {accountRole === "student" &&
                     id === "exams" &&
                     data.activeExam ? (
@@ -217,7 +219,7 @@ export function WorkspaceSidebar({
           );
         })}
       </nav>
-      <div className="sidebar-bottom">
+      <div className="sidebar-bottom" {...language}>
         <button
           type="button"
           className={`nav-btn workspace-help-link ${page === "help" ? "active" : ""}`}
@@ -225,16 +227,17 @@ export function WorkspaceSidebar({
           onClick={() => openDestination("help")}
         >
           <span className="icon"><HelpIcon size={17} aria-hidden="true" /></span>
-          <span>{HELP_NAVIGATION.label}</span>
+          <span>{t(HELP_NAVIGATION.label)}</span>
         </button>
         <div className="hybrid-sidebar-account">
+          <MenuLanguage/>
           <span>
             {mode === "cloud"
               ? storageProvider === "local-file-dev" ? "Local account" : "Cloud account"
               : "Workspace unavailable"}
           </span>
-          <button type="button" onClick={logout} aria-label="Sign out">
-            <LogOut size={15} /> Sign out
+          <button type="button" onClick={logout} aria-label={t("Sign out")}>
+            <LogOut size={15} /> {t("Sign out")}
           </button>
         </div>
       </div>

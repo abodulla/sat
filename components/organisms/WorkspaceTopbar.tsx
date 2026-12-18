@@ -1,5 +1,6 @@
 "use client";
 
+import {useLanguage} from "@/features/studio/Language";
 import { ChevronsLeft, Menu, PanelLeftClose, PanelLeftOpen, PanelsTopLeft } from "lucide-react";
 import { CommandPalette } from "@/features/studio/CommandPalette";
 import { WorkspaceThemeToggle } from "@/components/molecules/WorkspaceThemeToggle";
@@ -55,6 +56,7 @@ export function WorkspaceTopbar({
             : "Student";
   const displayName = accountName || data?.name || role;
   const initials = displayName.slice(0, 2).toUpperCase();
+  const {language,t}=useLanguage();
   const title =
     navigationForRole(accountRole, activeTrack)
       .flatMap((group) => group.items)
@@ -80,7 +82,7 @@ export function WorkspaceTopbar({
           className="mobile-menu"
           id="workspace-mobile-toggle"
           onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+          aria-label={t(mobileOpen ? "Close navigation" : "Open navigation")}
           aria-expanded={mobileOpen}
           aria-controls="workspace-navigation"
         >
@@ -106,7 +108,7 @@ export function WorkspaceTopbar({
           )}
         </button>
         <div className={accountRole === "student" ? "student-topbar-page" : undefined}>
-          <h1>{accountRole === "student" && page === "dashboard" ? "Dashboard" : title}</h1>
+          <h1 {...language}>{t(accountRole === "student" && page === "dashboard" ? "Dashboard" : title)}</h1>
           {accountRole !== "student" && <p>{role} workspace</p>}
         </div>
       </div>
@@ -121,13 +123,13 @@ export function WorkspaceTopbar({
             id="workspace-experience-switch"
             className="hybrid-topbar-help workspace-experience-switch"
             type="button"
-            aria-label="Switch workspace"
+            aria-label={t("Switch workspace")}
             aria-haspopup="dialog"
             title="Switch workspace"
             onClick={onSwitchWorkspace}
           >
             <PanelsTopLeft size={18} aria-hidden="true" />
-            <span className="workspace-experience-switch__label">Workspace</span>
+            <span className="workspace-experience-switch__label">{t("Workspace")}</span>
           </button>
         )}
         <WorkspaceThemeToggle theme={theme} onToggle={onToggleTheme} />
@@ -138,7 +140,7 @@ export function WorkspaceTopbar({
           className="hybrid-topbar-help"
           type="button"
           onClick={() => navigate("help")}
-          aria-label={HELP_NAVIGATION.label}
+          aria-label={t(HELP_NAVIGATION.label)}
         >
           <HelpIcon size={18} aria-hidden="true" />
         </button>

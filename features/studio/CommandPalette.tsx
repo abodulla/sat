@@ -1,5 +1,6 @@
 "use client";
 
+import {useLanguage} from "@/features/studio/Language";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
 import { searchNavigation } from "./navigation";
@@ -17,7 +18,8 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
   const dialog=useRef<HTMLDivElement>(null);
   const resultsList=useRef<HTMLDivElement>(null);
   const navigated=useRef(false);
-  const results=searchNavigation(query,role,workspace);
+  const {language,t}=useLanguage();
+  const results=searchNavigation(query,role,workspace).map(item=>({...item,label:t(item.label)}));
 
   useEffect(()=>{
     const handle=(event:globalThis.KeyboardEvent)=>{
@@ -86,7 +88,7 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
   return (
     <>
       <button type="button" className="command-trigger" ref={trigger}
-        aria-label="Find a page, Ctrl K"
+        aria-label={t("Find a page, Ctrl K")}
         aria-keyshortcuts="Control+K Meta+K"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -99,19 +101,19 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
         <div className="command-overlay" onMouseDown={event=>{
           if(event.target===event.currentTarget)setOpen(false);
         }}>
-          <div className="command-dialog" ref={dialog} onKeyDown={trapFocus} role="dialog" aria-modal="true"
-            aria-label="Quick navigation">
+          <div {...language} className="command-dialog" ref={dialog} onKeyDown={trapFocus} role="dialog" aria-modal="true"
+            aria-label={t("Quick navigation")}>
             <div className="command-search">
               <Search size={20} aria-hidden="true"/>
               <input ref={input} type="search" value={query}
-                placeholder="Find a page or tool..."
-                aria-label="Search SAT Studio pages"
+                placeholder={t("Find a page or tool...")}
+                aria-label={t("Search SAT Studio pages")}
                 aria-controls="command-results"
                 aria-describedby="command-selection"
                 onChange={event=>{setQuery(event.target.value);setSelected(0);}}
                 onKeyDown={keyDown}/>
               <button type="button" className="command-close" onClick={()=>setOpen(false)}
-                aria-label="Close search"><X size={18}/></button>
+                aria-label={t("Close search")}><X size={18}/></button>
             </div>
             <span id="command-selection" className="command-announcement" role="status">
               {results[selected] ? results[selected].label + ", " + (selected + 1) + " of " + results.length : "No matching pages"}

@@ -1,3 +1,4 @@
+import {arabicLabel} from "../../lib/domain/arabic-navigation.ts";
 import {
   BookMarked,
   BookOpen,
@@ -663,7 +664,7 @@ export function searchNavigation(
   const q = query.trim().toLocaleLowerCase();
   if (!q) return [...entries];
   return entries.filter((item) =>
-    [item.label, item.id, item.keywords ?? ""].some((text) =>
+    [item.label, arabicLabel(item.label), item.id, item.keywords ?? ""].some((text) =>
       text.toLocaleLowerCase().includes(q),
     ),
   );

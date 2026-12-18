@@ -262,8 +262,8 @@ export async function verifyPreparation({
 
   const ticket=crypto.randomUUID();
   const cases=(who,body,status=200)=>request("/api/cases",{...who,status,...(body?{method:"POST",body}:{})});
-  const issue={id:ticket,action:"open",kind:"correction",summary:"Check the units in the sample problem."};
-  await Promise.all([cases(actor,issue),cases(actor,issue)]);
+  const caseIssue={id:ticket,action:"open",kind:"correction",summary:"Check the units in the sample problem."};
+  await Promise.all([cases(actor,caseIssue),cases(actor,caseIssue)]);
   assert.equal((await cases(actor)).cases.length,1);
   assert.equal((await cases(other)).cases.length,0);
   const claim={id:ticket,action:"claim",revision:1};

@@ -68,7 +68,7 @@ export function SetupProgress({
                     ) : (
                       index + 1
                     )}
-                  </span>
+                  </span>{" "}
                   <span className="platinum-step-label">{label}</span>
                 </button>
               </li>

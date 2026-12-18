@@ -1,5 +1,6 @@
 "use client";
 
+import {useLanguage,MenuLanguage} from "@/features/studio/Language";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Building2, CalendarDays, CheckCircle2, Eye, EyeOff,
@@ -71,6 +72,7 @@ export function AuthView({
   authInput,setAuthInput,authBusy,googleEnabled,cloudEnabled,storageProvider,emailDelivery,toastMessage,
   onBackToHome,
 }:AuthProps) {
+  const {language,t}=useLanguage();
   const [flow,setFlow]=useState<RecoveryFlow>("standard");
   const [signupStep,setSignupStep]=useState(0);
   const [invitation,setInvitation]=useState("");
@@ -421,18 +423,18 @@ export function AuthView({
       placeholder={onboardingRole==="center"?"Center display name":"Enter your full name"} value={authInput.name}
       onChange={e=>setAuthInput(a=>({...a,name:e.target.value}))}/></div>;
   const credentials=<>
-    <div className="field"><label htmlFor="auth-email">Email</label>
-      <input id="auth-email" aria-label="Email address" name="username" type="email" autoComplete="username" required maxLength={180}
+    <div className="field"><label htmlFor="auth-email">{t("Email")}</label>
+      <input id="auth-email" aria-label={t("Email address")} name="username" type="email" autoComplete="username" required maxLength={180}
         placeholder="Enter your email" value={authInput.email}
         onChange={e=>setAuthInput(a=>({...a,email:e.target.value}))}/></div>
-    <div className="field"><label htmlFor="auth-password">Password</label>
+    <div className="field"><label htmlFor="auth-password">{t("Password")}</label>
       <div className="hybrid-auth-password">
         <input id="auth-password" name="password" type={showPassword?"text":"password"}
           autoComplete={isSignup?"new-password":"current-password"} minLength={8} maxLength={128} required
           aria-describedby={isSignup?"password-rules":undefined}
           placeholder={isSignup?"Create a password":"Enter your password"} value={authInput.password}
           onChange={e=>setAuthInput(a=>({...a,password:e.target.value}))}/>
-        <button type="button" aria-label={showPassword?"Hide password":"Show password"}
+        <button type="button" aria-label={t(showPassword?"Hide password":"Show password")}
           onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button>
       </div>
     </div>
@@ -449,8 +451,8 @@ export function AuthView({
           setAuthInput({name:"",email:"",password:""});onBackToHome();
         }}><HybridBrand/></a>
         <div className="platinum-auth-header-actions">
-          {isSignup&&<button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={()=>changeMode("login")}>Sign in</button>}
-          <PublicThemeToggle/>
+          {isSignup&&<button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={()=>changeMode("login")}>{t("Sign in")}</button>}
+          <MenuLanguage/><PublicThemeToggle/>
         </div>
       </header>
       {isSignup&&<SetupProgress step={signupStep} onBack={pending?undefined:previousStep}/>}
@@ -466,7 +468,7 @@ export function AuthView({
             <h1>{localDelivery?"Verify your local account":"Verify your email"}</h1>
             <p role="status">{successDetail||"A one-time verification link is required before you can sign in."}</p>
             <div className="field">
-              <label htmlFor="verification-email">Email address</label>
+              <label htmlFor="verification-email">{t("Email address")}</label>
               <input id="verification-email" type="email" autoComplete="email" required
                 maxLength={180} placeholder="you@example.com" value={emailForReset}
                 onChange={e=>setEmailForReset(e.target.value)}/>
@@ -501,7 +503,7 @@ export function AuthView({
               :"Enter the email connected to your SAT Studio account. We'll send a secure, single-use recovery link."}</p>
             <form onSubmit={requestReset}>
               <div className="field">
-                <label htmlFor="recovery-email">Email address</label>
+                <label htmlFor="recovery-email">{t("Email address")}</label>
                 <input id="recovery-email" type="email" autoComplete="email" required
                   maxLength={180} placeholder="you@example.com"
                   value={emailForReset} onChange={e=>setEmailForReset(e.target.value)}/>
@@ -737,28 +739,28 @@ export function AuthView({
           </form>}
           {login&&<>
             <div className="auth-tabs">
-              <span aria-current="page">Sign in</span>
-              <button type="button" disabled={pending} onClick={()=>changeMode("register")}>Create account</button>
+              <span aria-current="page">{t("Sign in")}</span>
+              <button type="button" disabled={pending} onClick={()=>changeMode("register")}>{t("Create account")}</button>
             </div>
-            <h1>Welcome back</h1>
-            <p className="auth-lead">Sign in to continue to SAT Studio.</p>
-            <form onSubmit={submitLogin} className="platinum-login-form">
+            <h1 {...language}>{t("Welcome back")}</h1>
+            <p className="auth-lead">{t("Sign in to continue to SAT Studio.")}</p>
+            <form {...language} onSubmit={submitLogin} className="platinum-login-form">
               {credentials}
               <details className="auth-options">
-                <summary>Administrator sign-in</summary>
-                <label className="field">Authenticator code
+                <summary>{t("Administrator sign-in")}</summary>
+                <label className="field">{t("Authenticator code")}
                   <input name="authenticator" inputMode="numeric" maxLength={6} autoComplete="one-time-code" />
                 </label>
-                <p>Use your password and the six digits from your authenticator app.</p>
+                <p>{t("Use your password and the six digits from your authenticator app.")}</p>
               </details>
               <div className="hybrid-auth-login-links">
                 <button type="button" disabled={pending} onClick={()=>{
                   setAuthInput(a=>({...a,password:""}));setFlow("forgot");setEmailForReset(authInput.email);setError("");
-                }}>Forgot password?</button>
+                }}>{t("Forgot password?")}</button>
               </div>
               {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
               <button type="submit" className="btn primary wide" disabled={authBusy||!cloudEnabled}>
-                {authBusy?"Signing in…":"Sign in"}
+                {t(authBusy?"Signing in…":"Sign in")}
               </button>
               {googleEnabled&&<GoogleAccess disabled={pending||!cloudEnabled}/>}
 

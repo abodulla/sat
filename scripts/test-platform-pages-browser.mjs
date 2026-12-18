@@ -265,6 +265,18 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           if (link.origin === new URL(base).origin)
             assert.ok(publicPaths.includes(link.path), `${path} links to unexpected public route ${link.href}`);
         }
+        if(path==="/families"){
+          const preview=page.locator("#sharing-preview");
+          await preview.getByLabel("Scores",{exact:true}).check();
+          await preview.locator("select").selectOption("1");
+          await preview.getByText("No shared records.").waitFor();
+          await preview.getByLabel("Calendar",{exact:true}).check();
+          await preview.locator("select").selectOption("0");
+          assert.equal(await preview.getByLabel("Calendar",{exact:true}).isChecked(),false);
+          assert.equal(await preview.getByLabel("Scores",{exact:true}).isChecked(),true);
+          await preview.getByRole("button",{name:"Revoke all for this guardian"}).click();
+          await preview.getByText("No shared records.").waitFor();
+        }
         if (path === "/pricing") {
           await page.getByText("These passes are planned offers. Checkout is in testing and live purchases are closed.", { exact: true }).waitFor();
           const purchaseAction = /^(?:buy|purchase|checkout|pay now|subscribe)\b/i;
@@ -896,6 +908,18 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           await page.setViewportSize({ width: 390, height: 844 });
         }
         await openFromSearch("Lessons");
+        const lab=main.locator("details").filter({has:page.locator("summary").filter({hasText:"Geometry Lab"})}).last();
+        const labSummary=lab.locator("summary").first();
+        await labSummary.click();
+        await lab.getByRole("button",{name:"Square",exact:true}).click();
+        await lab.getByRole("button",{name:"Diagonal",exact:true}).click();
+        await lab.getByRole("button",{name:"العربية",exact:true}).click();
+        await lab.getByRole("button",{name:"كل الخطوات",exact:true}).click();
+        assert.equal(await lab.locator("ol li").count(),3);
+        await checkWidth(page,"Arabic Geometry Lab");
+        await lab.getByRole("button",{name:"English",exact:true}).click();
+        await lab.getByRole("button",{name:"Reset figure",exact:true}).click();
+        await labSummary.click();
         const library=main.locator(".lesson-library");
         await library.getByRole("heading",{name:"SAT Concept Library",exact:true}).waitFor();
         await library.getByRole("progressbar",{name:"Lessons completed",exact:true}).waitFor();

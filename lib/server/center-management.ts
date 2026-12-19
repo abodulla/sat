@@ -1,4 +1,7 @@
 import "server-only";
+import {activeAt, grantDates, windowFor, recordChange, endStaffDuties, reconcilePermissions, permissionEvent} from "../domain/permissions";
+import {appendDecision} from "./permission-history";
+import type {SiteCalendar} from "../domain/room-reservations";
 import { createHash, randomUUID } from "node:crypto";
 import { createClassroom, editClassroom } from "../classrooms";
 import type { Classroom } from "../academy";
@@ -21,10 +24,15 @@ import {
 import { retryAtomicUpdate } from "../domain/atomic-update";
 import { kvGet, kvSetNX, kvCompareAndSet, rateLimited } from "./storage";
 import { resolvedAccountRole, type Account } from "./auth/accounts";
+import { loggedInAccount } from "./auth/sessions";
 import { ApplicationError } from "./errors";
 import { hasApprovedCenterConsent, delegationConsent } from "./consent-links";
 import { requireClassroomOwner } from "./classroom-access";
 
+async function requireCurrent(actor:Account){
+  const live=await loggedInAccount();
+  if(!live||live.id!==actor.id||live.role!==actor.role)throw noDuty();
+}
 function requestedScopes(input:unknown):CenterScope[]|undefined{
   if(input===undefined)return undefined; // Existing clients approve the original full scope.
   if(!Array.isArray(input)||!input.length||input.some(s=>!centerScopes.includes(s))||new Set(input).size!==input.length)
@@ -55,7 +63,7 @@ function requireRole(actor: Account, role: "center" | "instructor") {
       403,
     );
 }
-async function appendIndex(key: string, id: string) {
+export async function appendIndex(key: string, id: string) {
   await retryAtomicUpdate<string[], void>(
     () => kvGet<string[]>(key),
     (previous) => {
@@ -218,6 +226,7 @@ export async function withdrawCenterProposal(
       decidedAt: new Date().toISOString(),
     };
   });
+  if(saved.status==="pending")await appendDecision(permissionEvent(actor.id,"Proposal "+saved.id.slice(0,12),"Center classroom","Withdrawn","Center withdrew request"));
   return { proposal: updated };
 }
 
@@ -251,6 +260,7 @@ export async function decideCenterProposal(
     return {
       ...current,
       status: decision,
+      ...(decision==="approved"?windowFor({...input,startsAt:undefined}):{}),
       scopes:requestedScopes(input.scopes),
       decidedAt: new Date().toISOString(),
     };
@@ -259,6 +269,7 @@ export async function decideCenterProposal(
     await createClassroom(actor, accepted.name, accepted.description, {
       id: accepted.id,
       centerManagement: {
+        ...grantDates(accepted),
         scopes:accepted.scopes,
         centerId: accepted.centerId,
         centerName: accepted.centerName,
@@ -269,6 +280,7 @@ export async function decideCenterProposal(
       },
     });
   }
+  if(saved.status==="pending" && decision==="declined")await appendDecision(permissionEvent(actor.id,"Proposal "+saved.id.slice(0,12),"Center classroom","Denied","Instructor declined request"));
   return { proposal: accepted };
 }
 
@@ -313,12 +325,22 @@ export async function setCenterClassroomManagement(
         "Classroom management changed. Refresh and review the current permission.",
         409,
       );
-    delete room.centerStaff;
+    reconcilePermissions(room);
+    const previous=room.centerManagement;
+    if(input.enabled&&previous.status==="active"&&!activeAt(previous)&&input.renewExpired!==true)
+      throw new ApplicationError("Classroom authority expired. Reload to approve a new grant.",409);
+    const dates=input.enabled?windowFor({...input,startsAt:undefined}):grantDates(previous);
+    endStaffDuties(room,actor.id,"Classroom authority changed");
+    recordChange(room,actor.id,input.enabled?revision:previous.revision,"Center management",input.enabled?(previous.status==="active"?"Modified":"Approved"):"Revoked","Instructor updated classroom authority");
     const granted=scopes??room.centerManagement.scopes;
     if(!input.enabled || (granted && !granted.includes("schedule")))
       for(const event of room.events??[]) if(Date.parse(event.endsAt??event.startsAt)>Date.now()) delete event.venue;
-    room.centerManagement = { ...room.centerManagement, scopes:granted, status, revision };
+    room.centerManagement = { ...room.centerManagement, ...dates, expiredAt:undefined,remindedAt:undefined,reviewVersion:undefined, scopes:granted, status, revision };
     return { changed: true, result: undefined };
+  },async room=>{
+    await requireCurrent(actor);
+    if(input.enabled&&(!await hasApprovedCenterConsent(room.centerManagement!.centerId,actor.id)||
+      (room.centerManagement?.status==="active"&&!activeAt(room.centerManagement)&&input.renewExpired!==true)))throw noDuty();
   });
   return { status, revision };
 }
@@ -360,8 +382,10 @@ export async function listCenterProposals(actor: Account) {
       const management =
         room?.centerManagement?.proposalId === saved.id
           ? {
+              ...grantDates(room.centerManagement),
+              expired:room.centerManagement.status==="active"&&!activeAt(room.centerManagement),
               scopes:room.centerManagement.scopes,
-              status: room.centerManagement.status,
+              status: activeAt(room.centerManagement)?room.centerManagement.status:"revoked" as const,
               revision: room.centerManagement.revision,
             }
           : undefined;
@@ -406,15 +430,21 @@ export async function authorizedManagedRoom(actor: Account, id: unknown) {
     );
   return latest;
 }
+export async function placementFor(centerId:string,roomId:string){
+  const calendar=await kvGet<SiteCalendar>("center-rooms:v1:"+centerId);
+  const branch=calendar?.branches?.find(b=>b.classIds.includes(roomId));
+  return {branch:branch?{id:branch.id,name:branch.name}:null,placement:calendar?.placements?.[roomId]};
+}
 export async function getManagedClassroom(actor: Account, id: unknown) {
   const room = await authorizedManagedRoom(actor, id);
-  return {
-    classroom: managedClassroomProjection(
-      room,
-      actor,
-      managementRevision(room),
-    ),
-  };
+  const {branch,placement}=await placementFor(actor.id,room.id);
+  const classroom=managedClassroomProjection(room,actor,managementRevision(room));
+  classroom.branch=branch;
+  classroom.staff=classroom.staff.filter(g=>{
+    const saved=room.centerStaff?.find(s=>s.staffId===g.staffId);
+    return saved?.placement===placement && (g.branchId??null)===(branch?.id??null);
+  });
+  return {classroom,serverTime:Date.now()};
 }
 
 export async function mutateManagedClassroom(
@@ -438,10 +468,10 @@ export async function mutateManagedClassroom(
     if(!Array.isArray(input.scopes)||input.scopes.some(s=>!dutyNames.includes(s)))throw new ApplicationError("Choose valid staff permissions.");
     const scopes=[...new Set<Duty>(input.scopes)];
     if(scopes.some(s=>!managementScopes(authorized).includes(s))) throw noDuty();
-    const expiresAt=input.expiresAt;
-    if(expiresAt!==undefined && (typeof expiresAt!=="number" || !Number.isSafeInteger(expiresAt) ||
-      expiresAt<=Date.now() || expiresAt>8640000000000000))
-      throw new ApplicationError("Choose a future expiration time.",400);
+    const {branch,placement}=await placementFor(actor.id,authorized.id);
+    const branchId=branch?.id??null;
+    if(scopes.length && (input.branchId??null)!==branchId)throw new ApplicationError("Classroom branch changed. Reload first.",409);
+    const dates=scopes.length?windowFor(input,Date.now(),authorized.centerManagement?.expiresAt):{};
     if(scopes.length){
       if(!await delegationConsent(actor.id,staffId))throw new ApplicationError("An approved center connection is required.",403);
       await appendIndex(dutyKey(staffId),authorized.id);
@@ -450,14 +480,25 @@ export async function mutateManagedClassroom(
     await editClassroom(authorized.id,async room=>{
       if(!canManageCenterClassroom(room,actor)||managementRevision(room)!==input.expectedRevision)
         throw new ApplicationError("Classroom permissions changed. Reload first.",409);
+      reconcilePermissions(room);
+      const prior=room.centerStaff?.find(g=>g.staffId===staffId);
+      if(!prior&&!scopes.length)throw noDuty();
+      if(prior)recordChange(room,actor.id,prior.id,"Staff duties",scopes.length?"Modified":prior.accepted?"Revoked":"Withdrawn",scopes.length?"Replacement requires acceptance":"Center removed duties");
       room.centerStaff=(room.centerStaff??[]).filter(g=>g.staffId!==staffId);
       if(scopes.length){
         const [consent,ownerConsent]=await Promise.all([delegationConsent(actor.id,staffId),delegationConsent(actor.id,room.teacherId)]);
         if(!consent||!ownerConsent)throw new ApplicationError("The center connection is no longer active.",403);
         if(room.centerStaff.length>=20)throw new ApplicationError("This classroom already has 20 staff members.");
-        room.centerStaff.push({staffId,scopes,expiresAt,id:grantId,consent,ownerConsent,management:room.centerManagement!.revision,accepted:false});
+        recordChange(room,actor.id,grantId,"Staff duties","Pending","Center invitation for "+scopes.join(", "));
+        room.centerStaff.push({staffId,scopes,...dates,branchId,placement,id:grantId,consent,ownerConsent,management:room.centerManagement!.revision,accepted:false});
       }
       return {changed:true,result:true};
+    },async room=>{
+      await requireCurrent(actor);
+      const [site,ownerCurrent,staffCurrent]=await Promise.all([placementFor(actor.id,room.id),delegationConsent(actor.id,room.teacherId),scopes.length?delegationConsent(actor.id,staffId):true]);
+      if(!ownerCurrent||!staffCurrent)throw noDuty();
+      if(!canManageCenterClassroom(room,actor)||site.placement!==placement||site.branch?.id!==branch?.id||
+        (dates.expiresAt!==undefined&&dates.expiresAt<=Date.now()))throw noDuty();
     });
     return getManagedClassroom(actor,id);
   }
@@ -580,6 +621,11 @@ export async function mutateManagedClassroom(
         });
     }
     return { changed: true, result: undefined };
+  },async room=>{
+    await requireCurrent(delegate??actor);
+    if(delegate)await checkedDuty(room,delegate,input);
+    else if(!await hasApprovedCenterConsent(actor.id,room.teacherId))throw noDuty();
+    if(!canManageCenterClassroom(room,actor))throw noDuty();
   });
   // Check the current connection and per-class grant again before disclosing the updated roster.
   if(delegate){
@@ -592,7 +638,7 @@ export async function mutateManagedClassroom(
 
 const dutyKey=(id:string)=>"classroom-duties:v1:"+id;
 const noDuty=()=>new ApplicationError("No active staff permission for this task.",403);
-async function checkedDuty(room:Classroom,staff:Account,input?:Record<string,unknown>){
+export async function checkedDuty(room:Classroom,staff:Account,input?:Record<string,unknown>){
   const mgmt=room.centerManagement;
   const grant=room.centerStaff?.find(g=>g.staffId===staff.id);
   if(staff.role!=="instructor"||!mgmt||mgmt.status!=="active"||!grant||grant.management!==mgmt.revision)throw noDuty();
@@ -600,9 +646,10 @@ async function checkedDuty(room:Classroom,staff:Account,input?:Record<string,unk
   if(grant.expiresAt!==undefined && !(grant.expiresAt>Date.now()))throw noDuty();
   if(input){
     const scope=dutyNames.find(d=>(d==="schedule"?"event":d)===input.action);
-    if(!scope||!grant.accepted||grant.id!==input.grantId||!grant.scopes.includes(scope))throw noDuty();
+    if(!activeAt(grant)||!scope||!grant.accepted||grant.id!==input.grantId||!grant.scopes.includes(scope))throw noDuty();
   }
-  const [consent,ownerConsent]=await Promise.all([delegationConsent(mgmt.centerId,staff.id),delegationConsent(mgmt.centerId,room.teacherId)]);
+  const [consent,ownerConsent,site]=await Promise.all([delegationConsent(mgmt.centerId,staff.id),delegationConsent(mgmt.centerId,room.teacherId),placementFor(mgmt.centerId,room.id)]);
+  if(!activeAt(mgmt)||site.placement!==grant.placement||(grant.branchId??null)!==(site.branch?.id??null))throw noDuty();
   if(grant.expiresAt!==undefined && !(grant.expiresAt>Date.now()))throw noDuty();
   if(grant.consent!==consent||grant.ownerConsent!==ownerConsent)throw noDuty();
   return grant;
@@ -618,10 +665,11 @@ export async function staffClassrooms(staff:Account, input?:Record<string,unknow
         const grant=await checkedDuty(room,staff);
         if(input.grantId!==grant.id)throw noDuty();
         if(input.action==="accept-duty" && grant.accepted)throw noDuty();
+        recordChange(room,staff.id,grant.id,"Staff duties",input.action==="accept-duty"?"Approved":grant.accepted?"Withdrawn":"Denied","Staff decision");
         if(input.action==="accept-duty")grant.accepted=true;
         else room.centerStaff=room.centerStaff?.filter(g=>g.id!==grant.id);
         return {changed:true,result:true};
-      });
+      },async room=>{await requireCurrent(staff);await checkedDuty(room,staff)});
     }else{
       const room=await kvGet<Classroom>(roomKey(id));
       if(!room)throw noDuty();
@@ -635,13 +683,15 @@ export async function staffClassrooms(staff:Account, input?:Record<string,unknow
     try{
       const room=await kvGet<Classroom>(roomKey(id));
       if(!room)return null;
+      const site=await placementFor(room.centerManagement?.centerId??"",room.id);
       const grant=await checkedDuty(room,staff);
       const center=room.centerManagement!;
       const actor={id:center.centerId,role:"center" as const};
-      return {id,name:room.name,center:center.centerName,grantId:grant.id,scopes:grant.scopes,expiresAt:grant.expiresAt,
-        ...(grant.accepted?{classroom:projectDuties(managedClassroomProjection(room,actor,managementRevision(room)),grant.scopes)}:{})
+      return {...grantDates(grant),accepted:grant.accepted,branch:site.branch?.name,id,name:room.name,center:center.centerName,grantId:grant.id,scopes:grant.scopes,expiresAt:grant.expiresAt,
+        ...(grant.accepted&&activeAt(grant)?{classroom:projectDuties(managedClassroomProjection(room,actor,managementRevision(room)),grant.scopes)}:{})
       } satisfies DelegatedView;
     }catch(error){if(error instanceof ApplicationError&&error.status===403)return null;throw error;}
   }));
-  return {duties:output.filter(Boolean)};
+  const serverTime=Date.now();
+  return {serverTime,duties:output.filter(d=>d&&(!d.expiresAt||d.expiresAt>serverTime))};
 }

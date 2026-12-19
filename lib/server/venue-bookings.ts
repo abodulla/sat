@@ -1,4 +1,5 @@
 import "server-only";
+import {recordChange,reconcilePermissions} from "../domain/permissions";
 import { randomUUID } from "node:crypto";
 import { editClassroom } from "../classrooms";
 import { retryAtomicUpdate } from "../domain/atomic-update";
@@ -29,8 +30,11 @@ export async function venueCalendar(
         const next = update(old ?? empty);
         return { next, result: next };
       },
-      (old, next) =>
-        old ? kvCompareAndSet(key, old, next) : kvSetNX(key, next),
+      async (old, next) => {
+        if(input?.action==="place" && !managementScopes(await authorizedManagedRoom(actor,input.id)).includes("schedule"))
+          throw new ApplicationError("Scheduling access required.",403);
+        return old ? kvCompareAndSet(key, old, next) : kvSetNX(key, next);
+      },
     );
   const detach = async (booking: Booking) => {
     const link = booking.link;
@@ -53,6 +57,23 @@ export async function venueCalendar(
     changeRooms(state, input, Date.now());
   if(input.action==="place" && !managementScopes(await authorizedManagedRoom(actor,input.id)).includes("schedule"))
     throw new ApplicationError("Scheduling access required.",403);
+  if(input.action==="place"&&typeof input.id==="string"){
+    const id=input.id;
+    const saved=await write(command);
+    // Scope checks compare the calendar generation even before cleanup runs.
+    // A simultaneous invitation for the new branch must survive this sweep.
+    await editClassroom(id,async room=>{
+      const placement=saved.placements?.[id];
+      if(!placement||room.centerManagement?.centerId!==actor.id||!room.centerStaff?.length||
+        (await read())?.placements?.[id]!==placement)return {changed:false,result:null};
+      reconcilePermissions(room);
+      const stale=room.centerStaff.filter(g=>g.placement!==placement);
+      for(const g of stale)if(!g.expiredAt)recordChange(room,actor.id,g.id,"Staff duties","Revoked","Classroom branch changed");
+      room.centerStaff=room.centerStaff.filter(g=>g.placement===placement);
+      return {changed:stale.length>0,result:null};
+    });
+    return saved;
+  }
   if (input.action === "cancel") {
     const prior = (await read())?.bookings.find((b) => b.id === input.id);
     if (prior?.link) await detach(prior);
@@ -137,6 +158,9 @@ export async function venueCalendar(
         capacity: venue.capacity,
       };
       return { changed: true, result: null };
+    },async previous=>{
+      if(!await hasApprovedCenterConsent(actor.id,previous.teacherId)||!managementScopes(previous).includes("schedule"))
+        throw new ApplicationError("Scheduling access required.",403);
     });
     const current = await read();
     if (

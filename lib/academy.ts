@@ -20,7 +20,7 @@ export interface ClassroomMember {
   /** Explicit acknowledgment when joining a newly created center-managed class. */
   centerConsent?: { centerId: string; version: 1; acknowledgedAt: string };
 }
-export type CenterClassroomManagement = {
+export type CenterClassroomManagement = import("./domain/permissions.ts").Window & {
   scopes?: import("./domain/center-management").CenterScope[];
   centerId: string;
   centerName: string;
@@ -87,6 +87,8 @@ export interface ClassroomSubmission {
 }
 export type RelationshipDecision = {at:string;action:"remove"|"deduplicate"|"revoke"|"uphold";by:string;reason:string;reference?:string};
 export interface Classroom {
+  permissionHistory?: import("./domain/permissions.ts").PermissionEvent[];
+  teachingGrants?: import("./domain/permissions.ts").TeachingGrant[];
   resolutions?: RelationshipDecision[];
   centerStaff?: import("./domain/center-management.ts").StaffDuty[];
   capacity?:number;

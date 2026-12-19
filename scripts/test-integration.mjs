@@ -34,11 +34,11 @@ const expirations = new Map();
 const staleReads = new Map();
 let onStorageRead;
 let deliveryGate;
-function holdFamilyDelivery(id, siblingId){
+function holdFamilyDelivery(id, siblingId, storageKey){
   let release;
   const held=new Promise(resolve=>{release=resolve;});
   const key = siblingId ? "consent-links:v1:parent:"+siblingId : "commercial:v1:account:"+id;
-  const gate={key:storagePrefix+key,reads:0,held,
+  const gate={key:storagePrefix+(storageKey??key),reads:0,held,
     release(){deliveryGate=undefined;release();}};
   deliveryGate=gate;
   return gate;
@@ -4046,6 +4046,7 @@ try {
   const centerFixtures = await testCenterIntegration({base,cookieJars, request, registerAccount, legacyRoomId: room.id });
   await request("/api/center/classrooms/"+centerFixtures.roomId,{user:"center",status:403});
   assert.ok(!JSON.stringify(await request("/api/center/classrooms",{user:"center"})).includes(centerFixtures.roomId));
+  await (await import("./test-phase-1c.mjs")).testPermissions({request,registerAccount,room,centerFixtures,gate:holdFamilyDelivery,base,cookieJars});
   await testProfileIntegration({ request, values, storagePrefix });
   const courseworkCallsBefore = modelRequests.length;
   await request("/api/agent", { method: "POST", user: "managed-student", body: { goal: "Plan study around my classroom sessions" } });

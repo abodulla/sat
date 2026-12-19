@@ -325,7 +325,7 @@ export function navigationForRole(
             id: "admin-roles",
             label: "Role Permissions",
             icon: UserCheck,
-            keywords: "roles permissions staff promotion",
+            keywords: "roles permissions staff promotion fictional preview",
           },
           {
             id: "admin-approvals",
@@ -497,7 +497,7 @@ export function navigationForRole(
             id: "instructor-centers",
             label: "Center Invitations",
             icon: Building2,
-            keywords: "accept decline center access partnerships",
+            keywords: "accept decline center access partnerships teaching duties delegation permission reviews",
           },
         ],
       },

@@ -45,8 +45,9 @@ export function POST(request: NextRequest) {
           403,
         );
       await entitlements.require(actor, "reports.detailed", { consume: true });
-      for (const link of links.filter(item=>item.status==="approved"))
-        if(!await stillShared("center",actor.id,link))
+      const current=await loggedInAccount();
+      if (current?.id!==actor.id || current.role!=="center" ||
+          !(await Promise.all(links.filter(item=>item.status==="approved").map(item=>stillShared("center",actor.id,item)))).every(Boolean))
           throw new EntitlementFailure("scope_forbidden","Classroom access changed. Reopen this report.",403);
       return { csv: centerReportCsv(classrooms) };
     }

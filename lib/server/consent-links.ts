@@ -1,4 +1,6 @@
 import "server-only";
+import {appendDecision} from "./permission-history";
+import {permissionEvent} from "../domain/permissions";
 import {canReport} from "../domain/center-management";
 import type {Classroom} from "../academy";
 import {centerRestricted} from "../domain/center-review";
@@ -422,6 +424,7 @@ export async function setParentSharing(
       result: null,
     };
   }, requesterId);
+  await appendDecision(permissionEvent(actor.id,"parent link "+actor.id.slice(0,12)+"/"+requesterId.slice(0,12),"Guardian sharing",share?"Modified":"Revoked","Student changed "+String(scope)+" sharing"));
   return {
     message: "Sharing preference updated.",
   };
@@ -516,7 +519,7 @@ export async function decideConsent(
     if (!requester || !isRequester(kind, requester.role ?? ""))
       throw new ApplicationError("The requester is no longer eligible.", 403);
   }
-  return updateList<ConsentRecord, string>(key(kind, targetId), (old) => {
+  const result = await updateList<ConsentRecord, string>(key(kind, targetId), (old) => {
     const prior = old.find((item) => item.actorId === requesterId);
     if (!prior) throw new ApplicationError("Connection was not found.", 404);
     if (input.expected !== undefined && prior.updatedAt !== input.expected)
@@ -559,6 +562,9 @@ export async function decideConsent(
       result: next.status,
     };
   }, kind === "parent" ? requesterId : undefined);
+  const outcome={approve:"Approved",decline:"Denied",withdraw:"Withdrawn",revoke:"Revoked"} as const;
+  await appendDecision(permissionEvent(actor.id,kind+" link "+targetId.slice(0,12)+"/"+requesterId.slice(0,12),"Connection",outcome[input.action],fromTarget?"Recipient decision":"Requester withdrawal"));
+  return result;
 }
 export type ParentSummary = ReturnType<typeof sharedProgress>;
 export type { CenterRoomSummary } from "../domain/consent-summaries";

@@ -1,4 +1,6 @@
 "use client";
+import {PermissionHistory,RolePreview} from "./PermissionTools";
+import type {PermissionEvent} from "@/lib/domain/permissions";
 import {accessEventLabel} from "@/lib/domain/admin-activity";
 import { useEffect, useState } from "react";
 import {
@@ -42,6 +44,7 @@ type Change = {
 };
 
 type ActivityResponse = {
+  history:PermissionEvent[];
   events: Change[];
   accountsInspected: number;
   scannedChangeCount: number;
@@ -175,6 +178,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
       )}
 
       {/* Activity screen */}
+      {screen==="roles"&&accountId&&<RolePreview key={accountId} accountId={accountId}/>}
       {!loading && !error && screen === "activity" && activity && (
         <>
           <div className="role-operation-metrics">
@@ -191,6 +195,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
               <strong>{activity.events.length}</strong>
             </div>
           </div>
+          <PermissionHistory events={activity.history}/>
           <section className="card role-operation-security">
             <h3>Recent permission changes</h3>
             <p className="muted">{activity.note}</p>

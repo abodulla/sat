@@ -1,4 +1,5 @@
 "use client";
+import { PermissionPanel } from "@/features/permissions/PermissionPanel";
 import { MyDuties } from "@/features/center/StaffAccess";
 import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
 import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
@@ -164,7 +165,7 @@ export function WorkspacePageContent({
       {/* ADMINISTRATOR WORKSPACE */}
       {accountRole === "admin" && page === "admin-users" && <AdminUsersPanel accountId={accountId} onOpenApprovals={() => navigate("admin-approvals")} />}
       {accountRole === "admin" && page === "admin-roles" && (
-        <AdminOperationsPage screen="roles" />
+        <AdminOperationsPage screen="roles" accountId={accountId}/>
       )}
       {accountRole === "admin" && page === "admin-approvals" && (
         <AdminOperationsPage screen="approvals" />
@@ -219,6 +220,7 @@ export function WorkspacePageContent({
           openClassroom={controller.openClassroom} onToast={controller.showToast}
           onOpenClassroomList={() => navigate("classrooms")}/>
       )}
+      {accountId && ((accountRole==="instructor" && (page==="instructor-centers"||page==="classrooms"))||(accountRole==="center"&&page==="center-classrooms"))&&<PermissionPanel key={accountId} accountId={accountId} center={accountRole==="center"}/>}
       {accountRole==="instructor" && accountId && page==="instructor-centers" && <MyDuties key={"duties:"+accountId} accountId={accountId}/>}
       {accountRole === "instructor" && accountId && page === "instructor-centers" && (
         <IncomingConnections accountId={accountId} kind="center" onToast={controller.showToast} />

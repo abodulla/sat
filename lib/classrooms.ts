@@ -1,4 +1,5 @@
 import "server-only";
+import {recordChange,reconcilePermissions,endStaffDuties} from "./domain/permissions";
 import {hasApprovedCenterConsent} from "./server/consent-links";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { kvGet, kvSet, kvSetNX, kvDel, type Account } from "./cloud";
@@ -64,6 +65,7 @@ export const allowedRole = classroomRole;
 export async function editClassroom<T>(
   id: string,
   change: (room: Classroom) => { result: T; changed: boolean } | Promise<{ result: T; changed: boolean }>,
+  beforeCommit?: (room: Classroom) => void | Promise<void>,
 ): Promise<T> {
   try {
     return await retryAtomicUpdate(
@@ -78,7 +80,10 @@ export async function editClassroom<T>(
         }
         return { result: edit.result, ...(edit.changed ? { next: room } : {}) };
       },
-      (previous, next) => kvCompareAndSet(roomKey(id), previous, next),
+      async (previous, next) => {
+        if(beforeCommit && previous)await beforeCommit(previous);
+        return kvCompareAndSet(roomKey(id), previous, next);
+      },
     );
   } catch (error) {
     if (error instanceof AtomicConflictError)
@@ -182,8 +187,10 @@ export async function resolveClassroomRelationship(actor:Account,input:Record<st
     if(action==="revoke"){
       if(reference)throw new ApplicationError("Choose center management for this decision.",400);
       if(room.centerManagement?.status!=="active")throw new ApplicationError("Management is inactive.",409);
+      reconcilePermissions(room);
+      recordChange(room,actor.id,room.centerManagement.revision,"Center management","Revoked","Administrator relationship decision");
       room.centerManagement={...room.centerManagement,status:"revoked",revision:randomUUID()};
-      delete room.centerStaff;
+      endStaffDuties(room,actor.id,"Management revoked");
       for(const event of room.events??[])if(Date.parse(event.endsAt??event.startsAt)>Date.now())delete event.venue;
     }else if(action==="remove"||action==="deduplicate"){
       if(!match)throw new ApplicationError("Select the enrollment under review.",400);
@@ -393,6 +400,7 @@ export async function createClassroom(
     submissions: [],
     ...(context ? { centerManagement: context.centerManagement } : {}),
   };
+  if (context) recordChange(room,user.id,context.centerManagement.revision,"Center management","Approved","Classroom proposal approved");
   if (!(await kvSetNX(roomKey(id), room))) {
     try {
       await kvDel("academy-code:" + code);

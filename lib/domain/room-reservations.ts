@@ -26,6 +26,7 @@ export const sameSite = (a: string, b: string) =>
   a.trim().normalize("NFKC").toLowerCase() ===
   b.trim().normalize("NFKC").toLowerCase();
 export type SiteCalendar = {
+  placements?:Record<string,string>;
   branches?: Branch[];
   archivedReviews?:Branch[];
   rooms: RoomResource[];
@@ -155,6 +156,8 @@ export function changeRooms(
     return {
       ...state,
       bookings,
+      placements:(branches.find(b=>b.classIds.includes(id))?.id??null)===input.branchId
+        ? state.placements : {...state.placements,[id]:crypto.randomUUID()},
       branches: branches.map((b) => ({
         ...b,
         classIds: [

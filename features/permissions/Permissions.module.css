@@ -1,0 +1,79 @@
+.panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin-block: 14px;
+}
+.panel summary {
+  cursor: pointer;
+  padding-block: 10px;
+  font-weight: 650;
+}
+.panel fieldset {
+  min-inline-size: 0;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 8px 0;
+}
+.panel label {
+  min-width: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+  align-items: end;
+}
+.panel :is(input, select, textarea, button) {
+  max-width: 100%;
+  min-width: 0;
+}
+.panel button {
+  white-space: normal;
+  height: auto;
+}
+.block {
+  padding-block: 12px;
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-block: 8px;
+}
+.note {
+  background: color-mix(in srgb, #538aff 10%, transparent);
+  border-inline-start: 3px solid #538aff;
+  padding: 12px;
+  margin-block: 12px;
+  border-radius: 4px;
+}
+.preview {
+  width: min(1000px, 95vw);
+  height: min(800px, 94dvh);
+  max-width: 95vw;
+  max-height: 94dvh;
+  border: 0;
+  padding: 14px;
+  border-radius: 18px;
+  background: #101c36;
+  color: white;
+}
+.preview[open] {
+  display: flex;
+  flex-direction: column;
+}
+.preview::backdrop {
+  background: rgb(5 12 28 / 80%);
+}
+.preview iframe {
+  border: 0;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border-radius: 10px;
+  background: white;
+}

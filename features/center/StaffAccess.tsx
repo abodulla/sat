@@ -1,7 +1,9 @@
 "use client";
-import { DateInput } from "@/components/molecules/DateInput";
+import { GrantDates, readDates, timing, useDeadlines } from "@/features/permissions/PermissionPanel";
+import { staffActions } from "@/lib/domain/permissions";
+import styles from "@/features/permissions/Permissions.module.css";
 import { displayDateTime } from "@/lib/client/format";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   dutyNames,
   type DelegatedView,
@@ -30,7 +32,7 @@ export function StaffAccess({
 }) {
   const [who, choose] = useState("");
   return (
-    <details className="card">
+    <details className={"card "+styles.panel}>
       <summary style={{ cursor: "pointer" }}>
         Staff access for this class
       </summary>
@@ -39,6 +41,7 @@ export function StaffAccess({
         a new acceptance. Access ends when the connection or class permission is
         revoked.
       </p>
+      <p>{room.name} · {room.branch?.name??"No assigned branch"}. Moving this class ends existing staff duties.</p>
       {room.staff.map((grant) => (
         <div key={grant.staffId}>
           <bdi>
@@ -47,7 +50,7 @@ export function StaffAccess({
           </bdi>{" "}
           · {grant.scopes.map((s) => labels[s]).join(", ")} ·{" "}
           {grant.expiresAt && grant.expiresAt <= Date.now() ? "Expired" : grant.accepted ? "Accepted" : "Pending"}
-          {grant.expiresAt && " · " + displayDateTime(grant.expiresAt)}{" "}
+          {grant.startsAt && " · Starts " + displayDateTime(grant.startsAt)} {grant.expiresAt && " · Expires " + displayDateTime(grant.expiresAt)}{" "}
           <button
             className="btn secondary small"
             disabled={busy}
@@ -70,15 +73,16 @@ export function StaffAccess({
           e.preventDefault();
           const form = new FormData(e.currentTarget);
           const scopes = form.getAll("scope");
-          const until = form.get("until");
-          const expiresAt = until ? new Date(String(until)).getTime() : undefined;
+          const dates=readDates(form);
+          dates.expiresAt??=room.management.expiresAt;
+          const recipient=instructors.find(i=>i.id===who);
           if (!scopes.length) {
             alert("Choose a duty.");
             return;
           }
           if (
-            confirm("Assign the selected duties for this classroom?") &&
-            (await onSave({ action: "staff", staffId: who, scopes, expiresAt }))
+            confirm([recipient?.name||recipient?.email,room.name+" · "+(room.branch?.name??"No assigned branch"),...scopes.map(s=>staffActions[s as Duty]),timing(dates),"No exports, grades, messages or other classes. Assign these duties?"].join("\n")) &&
+            (await onSave({ action: "staff", staffId: who, scopes, ...dates, branchId:room.branch?.id??null }))
           )
             choose("");
         }}
@@ -96,9 +100,7 @@ export function StaffAccess({
               ))}
           </select>
         </label>
-        <label className="field">Access expires (optional, local time)
-          <DateInput withTime name="until" />
-        </label>
+        <GrantDates key={who}/>
         <fieldset key={who}>
           <legend>Permitted actions</legend>
           {dutyNames.filter(d=>room.scopes.includes(d)).map((d) => (
@@ -111,7 +113,7 @@ export function StaffAccess({
                   (s) => s.staffId === who && s.scopes.includes(d),
                 )}
               />
-              {labels[d]}
+              {labels[d]} · {staffActions[d]}
             </label>
           ))}
         </fieldset>
@@ -129,17 +131,11 @@ export function StaffAccess({
 
 export function MyDuties({ accountId }: { accountId: string }) {
   const { value, error, update, busy } = useScopedResource<{
-    duties: DelegatedView[];
+    serverTime:number;duties: DelegatedView[];
   }>(accountId, "/api/center/staff");
 
-  const [now,tick]=useState(Date.now);
+  const now=useDeadlines(value?.serverTime,value?.duties??[],update,value?.duties.some(g=>!!g.classroom));
   const duties=value?.duties.filter(d=>!d.expiresAt||d.expiresAt>now);
-  const next=Math.min(...(duties??[]).map(d=>d.expiresAt??Infinity));
-  useEffect(()=>{
-    if(!Number.isFinite(next))return;
-    const timer=setTimeout(()=>tick(Date.now()),Math.min(2147483647,Math.max(1,next-Date.now())));
-    return ()=>clearTimeout(timer);
-  },[next,now]);
   return (
     <section className="card">
       <h3>Assigned center duties</h3>
@@ -161,12 +157,15 @@ export function MyDuties({ accountId }: { accountId: string }) {
           <details key={d.grantId} style={{ marginBlock: 10 }}>
             <summary style={{ cursor: "pointer" }}>
               <bdi>
-                {d.center} · {d.name}
+                {d.center} · {d.name} {d.branch&&" · "+d.branch}
               </bdi>{" "}
+              {d.startsAt&&" · Starts "+displayDateTime(d.startsAt)}
               {d.expiresAt && " · Expires " + displayDateTime(d.expiresAt)}
               · {d.scopes.map((s) => labels[s]).join(", ")}
             </summary>
-            {!d.classroom && (
+            {d.scopes.map(s=><p key={s}>{staffActions[s]}</p>)}
+            {!d.classroom&&d.accepted&&<p>Accepted. Access begins at the scheduled start.</p>}
+            {!d.classroom && !d.accepted && (
               <button
                 className="btn primary small"
                 disabled={busy}
@@ -180,7 +179,7 @@ export function MyDuties({ accountId }: { accountId: string }) {
               disabled={busy}
               onClick={() => act("decline-duty")}
             >
-              {d.classroom ? "Leave duties" : "Decline duties"}
+              {d.accepted ? "Leave duties" : "Decline duties"}
             </button>
             {d.classroom && (
               <ManagedClassroomDetails

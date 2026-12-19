@@ -1,10 +1,11 @@
+import {activeAt,grantDates,type Window} from "./permissions.ts";
 import type { Classroom, ClassroomMember } from "../academy.ts";
 import type { AccountRole } from "../roles.ts";
 
 export const centerScopes = ["enrollment","schedule","attendance","reporting"] as const;
 export type CenterScope = typeof centerScopes[number];
 export function managementScopes(room:Classroom):readonly CenterScope[]{
-  return room.centerManagement?.status==="active" ? room.centerManagement.scopes??centerScopes : [];
+  return room.centerManagement?.status==="active" && activeAt(room.centerManagement) ? room.centerManagement.scopes??centerScopes : [];
 }
 /** A connection lets the center propose classes. Only a classroom grant shares reports. */
 export function canReport(room: Classroom, centerId: string) {
@@ -13,7 +14,7 @@ export function canReport(room: Classroom, centerId: string) {
     managementScopes(room).includes("reporting")
   );
 }
-export type CenterClassroomProposal = {
+export type CenterClassroomProposal = Window & {
   scopes?:CenterScope[];
   id: string;
   centerId: string;
@@ -28,7 +29,7 @@ export type CenterClassroomProposal = {
 };
 export type CenterProposalView = CenterClassroomProposal & {
   connectionApproved: boolean;
-  management?: { scopes?:CenterScope[]; status: "active" | "revoked"; revision: string };
+  management?: Window & { expired?:boolean; scopes?:CenterScope[]; status: "active" | "revoked"; revision: string };
 };
 export type CenterJoinPreview = {
   id: string;
@@ -46,7 +47,7 @@ export function canManageCenterClassroom(
   return (
     actor.role === "center" &&
     room.centerManagement?.centerId === actor.id &&
-    room.centerManagement.status === "active"
+    room.centerManagement.status === "active" && activeAt(room.centerManagement)
   );
 }
 export function hasCenterEnrollmentConsent(
@@ -106,6 +107,7 @@ export function managedClassroomProjection(
   const enrollment=scopes.includes("enrollment");
   const attendance=scopes.includes("attendance");
   return {
+    branch: null as {id:string;name:string} | null,
     id: room.id,
     name: room.name,
     description: room.description,
@@ -114,8 +116,9 @@ export function managedClassroomProjection(
     scopes,
     revision,
     ownerId:room.teacherId,
-    staff:(room.centerStaff??[]).map(({staffId,scopes,accepted,expiresAt})=>({staffId,scopes,accepted,expiresAt})),
+    staff:(room.centerStaff??[]).map(g=>({staffId:g.staffId,scopes:g.scopes,accepted:g.accepted,branchId:g.branchId,...grantDates(g)})),
     management: {
+      ...grantDates(room.centerManagement!),
       status: room.centerManagement!.status,
       instructorApprovedAt: room.centerManagement!.instructorApprovedAt,
     },
@@ -150,12 +153,14 @@ export type ManagedClassroomView = ReturnType<
 
 export const dutyNames = ["schedule","attendance","enrollment"] as const;
 export type Duty = typeof dutyNames[number];
-export type StaffDuty = {
-  expiresAt?:number; staffId:string; scopes:Duty[]; id:string; accepted:boolean;
+export type StaffDuty = Window & {
+  branchId?:string|null; placement?:string;
+  staffId:string; scopes:Duty[]; id:string; accepted:boolean;
   consent:string; ownerConsent:string; management:string;
 };
-export type DelegatedView = {
-  expiresAt?:number; id:string; center:string; name:string; grantId:string; scopes:Duty[];
+export type DelegatedView = Window & {
+  accepted?:boolean; branch?:string;
+  id:string; center:string; name:string; grantId:string; scopes:Duty[];
   classroom?: ManagedClassroomView;
 };
 

@@ -30,6 +30,15 @@ export function CenterManagedClassrooms({
   const [instructorId, setInstructorId] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [room, setRoom] = useState<ManagedClassroomView | null>(null);
+  const [remaining,setRemaining]=useState<number|null>(null);
+  useEffect(()=>{
+    if(!room||remaining===null || remaining>2147483647)return;
+    const timer=window.setTimeout(()=>{
+      setRoom(null);
+      setRoomError("Classroom access expired. Ask the instructor for a new approval.");
+    },Math.max(0,remaining));
+    return ()=>window.clearTimeout(timer);
+  },[remaining,room]);
   const [stale, setStale] = useState(false);
   const requestId = useRef<string | null>(null);
   const actionInFlight = useRef(false);
@@ -38,6 +47,11 @@ export function CenterManagedClassrooms({
   )
     ? instructorId
     : (instructors[0]?.id ?? "");
+  useEffect(()=>{
+    const reload=()=>setVersion(v=>v+1);
+    window.addEventListener("sat-review-saved",reload);
+    return ()=>window.removeEventListener("sat-review-saved",reload);
+  },[]);
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (!stale && document.visibilityState === "visible")
@@ -79,12 +93,13 @@ export function CenterManagedClassrooms({
     setRoom((previous) => (previous?.id === selectedId ? previous : null));
     setRoomError("");
     if (selectedId)
-      void request<{ classroom: ManagedClassroomView }>(
+      void request<{ classroom: ManagedClassroomView;serverTime:number }>(
         "/api/center/classrooms/" + selectedId,
       )
         .then((result) => {
           if (active) {
             setRoom(result.classroom);
+            setRemaining(result.classroom.management.expiresAt?result.classroom.management.expiresAt-result.serverTime:null);
             setRoomError("");
           }
         })
@@ -174,12 +189,14 @@ export function CenterManagedClassrooms({
     actionInFlight.current = true;
     setBusy(true);
     try {
-      const result = await request<{ classroom: ManagedClassroomView }>(
+      const result = await request<{ classroom: ManagedClassroomView;serverTime:number }>(
         "/api/center/classrooms/" + room.id,
         "POST",
         { ...payload, expectedRevision: expectedRevision ?? room.revision },{accountId},
       );
       setRoom(result.classroom);
+      setRemaining(result.classroom.management.expiresAt?result.classroom.management.expiresAt-result.serverTime:null);
+      if(payload.action==="staff")window.dispatchEvent(new Event("sat-permissions-changed"));
       onToast("Classroom records saved.");
       return true;
     } catch (reason) {
@@ -274,7 +291,7 @@ export function CenterManagedClassrooms({
                 )}
                 {item.management?.status === "revoked" && (
                   <p className="muted">
-                    Management access has been revoked. The instructor retains the classroom and student records.
+                    Management access has {item.management.expired?"expired":"been revoked"}. The instructor retains the classroom and student records.
                   </p>
                 )}
               </article>

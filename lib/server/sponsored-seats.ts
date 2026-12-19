@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { kvGet, kvCompareAndSet, kvSetNX } from "./storage";
 import { resolvedAccountRole, type Account } from "./auth/accounts";
 import { delegationConsent } from "./consent-links";
-import { hasCenterEnrollmentConsent } from "../domain/center-management";
+import { managementScopes, hasCenterEnrollmentConsent } from "../domain/center-management";
 import { retryAtomicUpdate } from "../domain/atomic-update";
 import { ApplicationError } from "./errors";
 import {
@@ -32,13 +32,12 @@ async function enrollment(center: string, roomId: string, learner: string) {
     !member ||
     !manager ||
     manager.centerId !== center ||
-    manager.status !== "active" ||
-    (manager.scopes && !manager.scopes.includes("enrollment")) ||
+    !managementScopes(room).includes("enrollment") ||
     !hasCenterEnrollmentConsent(room, member)
   )
     return null;
   const consent = await delegationConsent(center, room.teacherId);
-  if (!consent) return null;
+  if (!consent || !managementScopes(room).includes("enrollment")) return null;
   return { management: manager.revision, consent, joined: member.joinedAt };
 }
 async function current(center: string, seat: SponsoredSeat) {

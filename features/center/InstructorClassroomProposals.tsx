@@ -1,4 +1,6 @@
 "use client";
+import { DateInput } from "@/components/molecules/DateInput";
+import { displayDateTime } from "@/lib/client/format";
 import { useEffect, useState } from "react";
 import { request } from "@/lib/client/api";
 import { centerScopes,type CenterScope,type CenterProposalView } from "@/lib/domain/center-management";
@@ -8,6 +10,7 @@ export function InstructorClassroomProposals({
 }: {
   onToast: (message: string, error?: boolean) => void;
 }) {
+  const [dates,setDates]=useState<Record<string,{until?:string;review?:string}>>({});
   const [items, setItems] = useState<CenterProposalView[]>([]);
   const [choices,choose]=useState<Record<string,CenterScope[]>>({});
   const key=(item:CenterProposalView)=>item.id+(item.management?.revision??"");
@@ -16,6 +19,11 @@ export function InstructorClassroomProposals({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  useEffect(()=>{
+    const reload=()=>setVersion(v=>v+1);
+    window.addEventListener("sat-review-saved",reload);
+    return ()=>window.removeEventListener("sat-review-saved",reload);
+  },[]);
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible")
@@ -57,6 +65,14 @@ export function InstructorClassroomProposals({
     action: "approve" | "decline" | "set-management",
     enabled?: boolean,
   ) {
+    if(action==="approve"||enabled){
+      const invalid=document.getElementById("grant-"+item.id)?.querySelector<HTMLInputElement>("input:invalid");
+      if(invalid){invalid.reportValidity();return}
+    }
+    const values=dates[key(item)];
+    const expiresAt=values?.until?new Date(values.until).getTime():item.management?.status==="active"?item.management.expiresAt:undefined;
+    const reviewAt=values?.review?new Date(values.review).getTime():undefined;
+    const datesInput={expiresAt,reviewAt,renewExpired:item.management?.expired===true};
     const message =
       action === "approve"
         ? `Approve ${item.name} for ${item.centerName}? This creates a new classroom assigned to you and grants these responsibilities: ${selected(item).join(", ")}. Your other classrooms, student answers, grades and private messages remain private.`
@@ -65,7 +81,7 @@ export function InstructorClassroomProposals({
           : enabled
             ? "Grant "+selected(item).join(", ")+" for this classroom? Existing staff duties will need approval again."
             : "Revoke center management for this classroom? Teaching content, student memberships and progress will be preserved.";
-    if (busy || !window.confirm(message)) return;
+    if (busy || !window.confirm(message+((action==="approve"||enabled)?"\n"+(expiresAt?"Expires "+displayDateTime(expiresAt):"No expiration")+(reviewAt?" · Review "+displayDateTime(reviewAt):" · Review in 90 days if still active"):""))) return;
     setBusy(true);
     try {
       await request(
@@ -75,11 +91,12 @@ export function InstructorClassroomProposals({
           ? {
               action,
               roomId: item.id,
-              enabled,scopes:enabled?selected(item):undefined,
+              enabled,...datesInput,scopes:enabled?selected(item):undefined,
               expectedRevision: item.management?.revision,
             }
-          : { action, proposalId: item.id,scopes:action==="approve"?selected(item):undefined },
+          : { action, proposalId: item.id,...datesInput,scopes:action==="approve"?selected(item):undefined },
       );
+      window.dispatchEvent(new Event("sat-permissions-changed"));
       onToast(
         action === "approve"
           ? "Classroom approved and created."
@@ -137,14 +154,17 @@ export function InstructorClassroomProposals({
                 {item.centerName} · {item.status}
               </p>
               {item.description && <p>{item.description}</p>}
-              {(item.status==="pending"||item.management) && <fieldset>
+              {(item.status==="pending"||item.management) && <fieldset id={"grant-"+item.id}>
                 <legend>Center responsibilities</legend>
                 {centerScopes.map(scope=><label className="checkline" key={scope}>
                   <input type="checkbox" checked={selected(item).includes(scope)} disabled={busy}
                     onChange={e=>choose({...choices,[key(item)]:e.target.checked?[...selected(item),scope]:selected(item).filter(s=>s!==scope)})}/>
                   {{enrollment:"Enrollment and capacity",schedule:"Scheduling",attendance:"Attendance",reporting:"Aggregate reports"}[scope]}
                 </label>)}
-                {item.management?.status==="active" && choices[key(item)] && <button className="btn secondary small" type="button" disabled={!selected(item).length||busy||!item.connectionApproved}
+                {item.management?.expiresAt&&<p>Access deadline · {displayDateTime(item.management.expiresAt)}</p>}
+                <label className="field">Set expiration (local time)<DateInput withTime value={dates[key(item)]?.until??""} onChange={until=>setDates({...dates,[key(item)]:{...dates[key(item)],until}})}/></label>
+                <label className="field">Review on (local time)<DateInput withTime value={dates[key(item)]?.review??""} onChange={review=>setDates({...dates,[key(item)]:{...dates[key(item)],review}})}/></label>
+                {item.management?.status==="active" && (choices[key(item)]||dates[key(item)]) && <button className="btn secondary small" type="button" disabled={!selected(item).length||busy||!item.connectionApproved}
                   onClick={()=>void decide(item,"set-management",true)}>Save responsibilities</button>}
               </fieldset>}
               {item.status === "pending" && (
@@ -185,13 +205,14 @@ export function InstructorClassroomProposals({
               {item.management && (
                 <div className="consent-link-actions">
                   <span className="tag">
-                    Management {item.management.status}
+                    Management {item.management.expired?"expired":item.management.status}
                   </span>
                   <button
                     type="button"
                     className="btn secondary small"
                     disabled={
                       busy ||
+                      (item.management.status!=="active"&&!selected(item).length)||
                       (item.management.status !== "active" &&
                         !item.connectionApproved)
                     }

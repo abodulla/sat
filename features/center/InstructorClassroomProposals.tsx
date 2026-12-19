@@ -107,7 +107,7 @@ export function InstructorClassroomProposals({
         <div>
           <h3>Center-managed classroom proposals</h3>
           <p>
-            Summary sharing alone never grants management rights. Review each new classroom separately. Students must acknowledge center enrollment and attendance access when they join.
+            Choose the center’s responsibilities for each classroom. Only classes with Aggregate reports enabled appear in center reports. Students must acknowledge center access when they join.
           </p>
         </div>
         <button

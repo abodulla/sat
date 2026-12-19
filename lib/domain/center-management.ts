@@ -6,8 +6,12 @@ export type CenterScope = typeof centerScopes[number];
 export function managementScopes(room:Classroom):readonly CenterScope[]{
   return room.centerManagement?.status==="active" ? room.centerManagement.scopes??centerScopes : [];
 }
-export function canReport(room:Classroom,centerId:string){
-  return !room.centerManagement || (room.centerManagement.centerId===centerId && managementScopes(room).includes("reporting"));
+/** A connection lets the center propose classes. Only a classroom grant shares reports. */
+export function canReport(room: Classroom, centerId: string) {
+  return (
+    room.centerManagement?.centerId === centerId &&
+    managementScopes(room).includes("reporting")
+  );
 }
 export type CenterClassroomProposal = {
   scopes?:CenterScope[];

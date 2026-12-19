@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { Classroom, ClassroomMember } from "../lib/academy.ts";
 import {
   canManageCenterClassroom,
+  canReport,
   centerJoinConsent,
   hasCenterEnrollmentConsent,
   managedClassroomProjection,
@@ -361,6 +362,22 @@ test("failed enrollment preview never proceeds to a join mutation", async (t) =>
     /Classroom unavailable/,
   );
   assert.equal(calls, 1);
+});
+
+test("a center connection alone never shares an instructor's other classrooms", () => {
+  const managed = classroom();
+  const personal = { ...managed, id: "personal", centerManagement: undefined };
+  assert.equal(canReport(personal, center.id), false);
+  assert.equal(canReport(managed, "different-center"), false);
+  managed.centerManagement!.scopes = ["attendance"];
+  assert.equal(canReport(managed, center.id), false);
+  managed.centerManagement!.scopes = ["reporting"];
+  assert.deepEqual(
+    [personal, managed].filter(room => canReport(room, center.id)).map(room => room.id),
+    [managed.id],
+  );
+  managed.centerManagement!.status = "revoked";
+  assert.equal(canReport(managed, center.id), false);
 });
 
 test("classroom responsibilities independently narrow the center projection", () => {

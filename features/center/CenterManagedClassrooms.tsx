@@ -207,7 +207,7 @@ export function CenterManagedClassrooms({
           <div>
             <h3>Center-managed classrooms</h3>
             <p>
-              Propose a new class for a connected instructor. Each class needs separate instructor approval for enrollment, scheduling and attendance management.
+            Propose a class for a connected instructor. They approve enrollment, scheduling, attendance and reporting separately for each class.
             </p>
           </div>
           <button
@@ -282,7 +282,7 @@ export function CenterManagedClassrooms({
         </div>
         {!loading && !proposals.length && (
           <p className="muted">
-            No managed classrooms proposed yet. Existing shared classrooms remain unchanged.
+              No managed classrooms proposed yet.
           </p>
         )}
         <details className="center-proposal-details">

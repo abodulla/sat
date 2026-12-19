@@ -323,7 +323,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
             <div><dt>Student</dt><dd>Practice, track scores, join classrooms and choose what to share with a parent.</dd></div>
             <div><dt>Instructor</dt><dd>Manage owned classrooms, publish coursework and grade submissions after staff approval.</dd></div>
             <div><dt>Parent</dt><dd>View a connected learner’s shared progress. Assignment summaries require separate consent.</dd></div>
-            <div><dt>Learning center</dt><dd>View approved instructors’ classroom summaries. Each managed classroom needs its own approval.</dd></div>
+            <div><dt>Learning center</dt><dd>Connect with instructors and request specific permissions for each classroom.</dd></div>
             <div><dt>Administrator</dt><dd>Manage accounts and instructor requests. Only the primary administrator can grant or revoke administrator access.</dd></div>
           </dl>
         </section>
@@ -336,7 +336,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
           <section className="card" style={{ marginTop: 16 }}>
             <h3>Consent and data access</h3>
             <p className="muted">
-              A center receives only aggregate classroom summaries after an instructor explicitly approves its invitation. The administrator directory does not expose student identities, grades, answers, classroom files, or private messages.
+              Connecting with an instructor shares no classroom data. The instructor must approve reporting for each classroom. The administrator directory does not expose student identities, grades, answers, classroom files, or private messages.
             </p>
           </section>
         </>

@@ -2099,12 +2099,25 @@ try {
   assert.deepEqual(Object.keys(centerInviteResult),["message"]);
   assert.equal(emailMessages.length,beforeCenterInvite+1);
   assert.deepEqual(emailMessages.at(-1).to,["teacher@example.test"]);
-  assert.match(emailMessages.at(-1).subject,/learning center requested access/i);
+  assert.match(emailMessages.at(-1).subject,/learning center wants to connect/i);
   assert.match(emailMessages.at(-1).text,/No access is granted until you approve/);
-  assert.match(emailMessages.at(-1).text,/aggregate classroom summaries/);
+  assert.match(emailMessages.at(-1).text,/Connecting shares no classroom data/);
   let centerLinks=await request("/api/consent-links?kind=center",{user:"center"});
   assert.equal(centerLinks.links[0].status,"pending");
   assert.equal(centerLinks.links[0].classrooms,undefined);
+  // Advance only this invitation's reminder clock in the isolated store.
+  const centerTarget = centerLinks.links[0].id;
+  const reminder = { method:"POST", user:"center", body:{kind:"center",action:"resend",targetId:centerTarget} };
+  await request("/api/consent-links", { ...reminder, status:429 });
+  const inviteKey = storagePrefix + "consent-links:v1:center:" + centerTarget;
+  const invitations = JSON.parse(values.get(inviteKey));
+  invitations.find(item => item.actorId === center.user.id).lastEmailAttemptAt = new Date(Date.now()-61000).toISOString();
+  values.set(inviteKey, JSON.stringify(invitations));
+  assert.equal((await request("/api/consent-links", reminder)).emailSent, true);
+  assert.match(emailMessages.at(-1).text, /Connecting shares no classroom data/);
+  const reminded = (await request("/api/consent-links?kind=center",{user:"center"})).links[0];
+  assert.equal(reminded.status, "pending");
+  assert.equal(reminded.classrooms, undefined);
   await request("/api/consent-links",{
     method:"POST",user:"center",status:403,
     body:{kind:"center",action:"approve",requesterId:center.user.id},
@@ -2121,20 +2134,14 @@ try {
   });
   centerLinks=await request("/api/consent-links?kind=center",{user:"center"});
   assert.equal(centerLinks.links[0].status,"approved");
-  assert.equal(centerLinks.links[0].classrooms.length,1);
-  assert.equal(centerLinks.links[0].classrooms[0].id,room.id);
-  assert.ok(!("instructorId" in centerLinks.links[0].classrooms[0]),
-    "Center summaries must not expose unnecessary internal instructor identifiers.");
-  assert.ok(!("members" in centerLinks.links[0].classrooms[0]),
-    "Centers must not receive student rosters.");
-  assert.ok(!("grades" in centerLinks.links[0].classrooms[0]),
-    "Centers must not receive private student grades.");
+  assert.deepEqual(centerLinks.links[0].classrooms, [],
+    "Approving an instructor connection alone must not reveal a personal classroom.");
+  assert.ok(!JSON.stringify(centerLinks).includes(room.id));
   const sharedCenterReport = {
     user: "center", expectedAccountId: center.user.id, method: "POST", body: {},
   };
-  const { csv: orgReport } = await request("/api/account/report", sharedCenterReport);
-  assert.ok(orgReport.includes(centerLinks.links[0].classrooms[0].name));
-  assert.doesNotMatch(orgReport, /student@example.test|Test Student/);
+  await request("/api/account/report", { ...sharedCenterReport, status: 403 });
+  await request("/api/consent-links", { ...reminder, status:409 });
   await request("/api/consent-links",{
     method:"POST",user:"teacher",requestOrigin:"https://attacker.example",status:403,
     body:{kind:"center",action:"revoke",requesterId:center.user.id},
@@ -2149,6 +2156,7 @@ try {
   assert.equal(centerLinks.links[0].status,"revoked");
   assert.equal(centerLinks.links[0].classrooms,undefined);
   await request("/api/account/report", { ...sharedCenterReport, status: 403 });
+  console.log("PASS: instructor invitation, reminder, approval and revocation leave personal classes private and block exports.");
 
   // Distinct learners can join simultaneously without losing pending enrollment.
   await Promise.all(["student", "pending-student"].map(user =>

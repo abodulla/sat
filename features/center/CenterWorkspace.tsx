@@ -116,9 +116,9 @@ export function CenterWorkspace({
             {(
                 {
                   overview:
-                    `${name || "Your center"} · ${"Instructors approve connections before you can see class summaries."}`,
+                    `${name || "Your center"} · Instructors approve reporting for each classroom separately.`,
                   instructors:
-                    "Invite instructors and manage permission to view their classroom summaries.",
+                    "Connect with instructors to propose classes. A connection alone shares no classroom data.",
                   students:
                     "Compare enrollment totals across shared classrooms.",
                   classrooms:
@@ -237,7 +237,7 @@ export function CenterWorkspace({
                 <div>
                   <h3>Invite an instructor</h3>
                   <p>
-                    An existing SAT Studio instructor receives an in-app request, with an email notification attempted when available. They must approve before any class information is shown.
+              The instructor receives an invitation in SAT Studio and, when available, by email. Once connected, you can propose a class for their approval.
                   </p>
                 </div>
                 <form onSubmit={invite}>
@@ -625,7 +625,7 @@ export function CenterWorkspace({
               <section className="card family-insight">
                 <h3>Instructor connection notices</h3>
                 <p className="muted">
-                  Current invitation and sharing decisions. A connection grants access to classroom summaries and can be revoked by the instructor.
+              Instructors can end a connection at any time. Each classroom requires separate approval for reporting.
                 </p>
                 <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
                   {links.map((link, i) => (

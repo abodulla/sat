@@ -58,6 +58,8 @@ export function IncomingConnections({
           (guardianScopes.filter((scope) => selected[scope]).join(", ") ||
             "none") +
           "."
+        : action === "approve" && !parent
+          ? " The center can propose classes. No classroom data will be shared."
         : action === "revoke" && !parent
           ? " This stops classroom summary sharing and all center management for classrooms assigned to you. Student enrollment and teaching records are preserved."
           : "";
@@ -88,7 +90,7 @@ export function IncomingConnections({
           <p>
             {parent
               ? "Choose what each parent may see. You can stop sharing at any time."
-              : "An approved connection shares class-level activity, attendance counts and session dates. Management of a new center classroom needs your separate approval below."}
+              : "Connecting lets a center propose classes. You decide what it can do in each classroom separately."}
           </p>
         </div>
         <button
@@ -107,7 +109,7 @@ export function IncomingConnections({
           <p>
             {parent
               ? "Only connect with a parent or guardian you recognize. No answers, personal notes or saved questions are shared."
-              : "Only accept an organization you trust. Summary sharing excludes student rosters, individual grades and question answers. Center-managed classes additionally require your approval and students' enrollment acknowledgement."}
+              : "A connection shares no classroom data. Select Aggregate reports for a classroom to share its activity totals, attendance counts and session dates. Individual grades and answers stay private."}
           </p>
         </div>
       </section>

@@ -142,7 +142,11 @@ export async function testCenterIntegration({
   await request("/api/center/instructor-proposals", {
     method: "POST",
     user: teacherUser,
-    body: { action: "approve", proposalId: pending.proposal.id },
+    body: {
+      action: "approve",
+      proposalId: pending.proposal.id,
+      scopes: ["enrollment", "attendance", "schedule", "reporting"],
+    },
   });
   await request("/api/center/instructor-proposals", {
     method: "POST",
@@ -344,6 +348,38 @@ export async function testCenterIntegration({
   await (await import("./test-meeting-integration.mjs")).testMeetings({request,registerAccount,roomId,teacher,learner});
   await (await import("./test-institution.mjs")).testInstitution({request,teacher,center,roomId,learner});
   await (await import("./test-venues.mjs")).testVenues({request,roomId,center,event});
+  const summaries = async (user) =>
+    (await request("/api/consent-links?kind=center", { user })).links
+      .flatMap(link => link.classrooms ?? []);
+  const exportReport = (status) => request("/api/account/report", {
+    user: centerUser, expectedAccountId: center.user.id, method: "POST", body: {}, status,
+  });
+  const shared = await summaries(centerUser);
+  assert.deepEqual(shared.map(item => item.id), [roomId]);
+  for (const field of ["instructorId", "members", "grades", "code", "pendingMembers"])
+    assert.ok(!(field in shared[0]), "Classroom summaries must exclude " + field);
+  const { csv } = await exportReport(200);
+  assert.ok(csv.includes(proposal.name));
+  assert.ok(!csv.includes(learner.user.email) && !csv.includes(learner.user.name));
+
+  // The same instructor can be connected to two centers without sharing classes between them.
+  const otherCenter = (await request("/api/auth/me", { user: "center" })).user;
+  const connect = (user, body) => request("/api/consent-links", {
+    user, method: "POST", body: { kind: "center", ...body },
+  });
+  await connect("center", { action: "request", email: teacher.user.email });
+  await connect(teacherUser, { action: "approve", requesterId: otherCenter.id });
+  assert.deepEqual(await summaries("center"), []);
+  await request("/api/account/report", {
+    user: "center", expectedAccountId: otherCenter.id, method: "POST", body: {}, status: 403,
+  });
+  const withdrawn = await connect("center", { action: "withdraw", targetId: teacher.user.id });
+  assert.equal(withdrawn.status, "withdrawn");
+  await connect("center", { action: "request", email: "teacher2@example.test" });
+  const declined = await connect("teacher2", { action: "decline", requesterId: otherCenter.id });
+  assert.equal(declined.status, "declined");
+  assert.deepEqual(await summaries("center"), []);
+  assert.deepEqual(await summaries(centerUser), shared);
   const approvedProposal = (
     await request("/api/center/instructor-proposals", { user: teacherUser })
   ).proposals.find((item) => item.id === roomId);
@@ -358,6 +394,9 @@ export async function testCenterIntegration({
     },
   });
   assert.equal(revoked.status, "revoked");
+  assert.deepEqual(await summaries(centerUser), []);
+  await exportReport(403);
+  console.log("PASS: only an authorized center can report on its approved class. Withdrawal, decline and revocation preserve classroom privacy.");
   await request(`/api/center/classrooms/${roomId}`, {
     user: centerUser,
     status: 403,

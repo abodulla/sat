@@ -181,10 +181,10 @@ async function sendConsentInvitation(
   const link = platformLoginUrl();
   const isCenter = kind === "center";
   const subject = isCenter
-    ? "A learning center requested access on SAT Studio"
+    ? "A learning center wants to connect on SAT Studio"
     : "A parent requested SAT progress access";
   const description = isCenter
-    ? "A learning center requested permission to view aggregate classroom summaries."
+    ? "A learning center wants to connect so it can propose classes. Connecting shares no classroom data. You approve each classroom and its permissions separately."
     : "A parent requested a connection. You choose whether to share scores, activity, attendance and calendar data. Assignment details are shared only if you separately allow them.";
   await sendPlatformEmail(
     {

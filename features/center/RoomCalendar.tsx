@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/molecules/DateInput";
 import { ClassroomVenues } from "./ClassroomVenues";
 import { ReviewedDraft } from "@/features/academy/ReviewedDraft";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,7 +19,9 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
     [freeOnly, setFreeOnly] = useState(false);
   const from = Date.parse(start),
     to = Date.parse(end);
-  const valid = from >= Date.now() && to > from && to - from <= 86400000;
+  const [invalidStart, setInvalidStart] = useState(false);
+  const [invalidEnd, setInvalidEnd] = useState(false);
+  const valid = !invalidStart && !invalidEnd && from >= Date.now() && to > from && to - from <= 86400000;
   const inProgress = useRef(false);
   const url = "/api/center/rooms";
   const sync = useCallback(
@@ -178,18 +181,18 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                 </label>
                 <label className="field">
                   Reservation start
-                  <input
-                    type="datetime-local"
-                    value={start}
-                    onChange={(e) => setStart(e.target.value)}
+                  <DateInput
+                    withTime
+                    value={start} onInvalidChange={setInvalidStart}
+                    onChange={setStart}
                   />
                 </label>
                 <label className="field">
                   Reservation end
-                  <input
-                    type="datetime-local"
-                    value={end}
-                    onChange={(e) => setEnd(e.target.value)}
+                  <DateInput
+                    withTime
+                    value={end} onInvalidChange={setInvalidEnd}
+                    onChange={setEnd}
                   />
                 </label>
                 <label>

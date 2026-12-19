@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/molecules/DateInput";
 import { Note } from "@/features/academy/shared";
 import type { AssignmentKind, Difficulty } from "@/lib/academy";
 import { MATH_CATEGORIES, RW_CATEGORIES } from "@/lib/core";
@@ -171,16 +172,16 @@ export function AssignmentComposer({
           </label>
           <label className="field">
             <span>Due date (optional)</span>
-            <input
-              type="datetime-local"
+            <DateInput
+              withTime
               value={dueAt}
-              onChange={(e) => setDueAt(e.target.value)}
+              onChange={setDueAt}
             />
           </label>
           <label><input type="checkbox" style={{width:"auto"}} checked={withholdSolutions}
             onChange={e=>setWithholdSolutions(e.target.checked)}/> Show scores immediately and hold answer reviews</label>
           {withholdSolutions&&<label className="field">Release reviews at (leave blank for manual release)
-            <input type="datetime-local" min={dueAt||undefined} value={releaseAt} onChange={e=>setReleaseAt(e.target.value)}/>
+            <DateInput withTime min={dueAt||undefined} value={releaseAt} onChange={setReleaseAt}/>
           </label>}
         </div>
         <button

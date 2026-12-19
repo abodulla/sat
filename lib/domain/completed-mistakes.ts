@@ -48,12 +48,12 @@ export function filterCompletedMistakes(
   entries: readonly CompletedMistake[],
   filters: MistakeNotebookFilters,
 ): CompletedMistake[] {
-  const search = filters.query.trim().toLocaleLowerCase();
+  const search = filters.query.trim().toLocaleLowerCase("en-US");
   return entries.filter(({ review, session }) =>
     (filters.category === "all" || review.category === filters.category) &&
     (filters.section === "all" || review.section === filters.section) &&
     (filters.source === "all" || session.source === filters.source) &&
-    (!search || review.prompt.toLocaleLowerCase().includes(search))
+    (!search || review.prompt.toLocaleLowerCase("en-US").includes(search))
   );
 }
 

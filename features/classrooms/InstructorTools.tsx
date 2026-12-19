@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/molecules/DateInput";
 import { learnerDeadline } from "@/lib/domain/classroom-attempt-timing";
 import { useState } from "react";
 import { request } from "@/lib/client/api";
@@ -33,6 +34,7 @@ export function InstructorTools({
     { dueAt: dueAt ?? null, extensions },
     learnerId,
   );
+  const [invalidDeadline, setInvalidDeadline] = useState(false);
   const [deadline, setDeadline] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [note, setNote] = useState<Note | null>(null);
@@ -173,16 +175,16 @@ export function InstructorTools({
               )}
               <label className="field">
                 New deadline
-                <input
-                  type="datetime-local"
-                  value={deadline}
-                  onChange={(e) => setDeadline(e.target.value)}
+                <DateInput
+                  withTime
+                  value={deadline} onInvalidChange={setInvalidDeadline} key={learnerId}
+                  onChange={setDeadline}
                 />
               </label>
               <button
                 type="button"
                 className="btn secondary small"
-                disabled={busy || !deadline || Boolean(learnerId && !learner)}
+                disabled={busy || invalidDeadline || !deadline || Boolean(learnerId && !learner)}
                 onClick={() => void run("extend")}
               >
                 Confirm extension

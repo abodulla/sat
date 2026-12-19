@@ -1,4 +1,5 @@
 "use client";
+import { displayDate } from "@/lib/client/format";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Moon, Sun, Target, UserRound } from "lucide-react";
 import { SetupProgress } from "./SetupProgress";
@@ -86,7 +87,7 @@ function Roadmap({ data, setup, enabled, accountId }: RoadmapProps) {
         </div>
         <div>
           <dt>Next SAT</dt>
-          <dd>{targetDate || "Undecided"}</dd>
+          <dd>{targetDate ? displayDate(targetDate) : "Undecided"}</dd>
         </div>
       </dl>
       {validGoals(setup.sectionGoals, data.target) && (
@@ -97,7 +98,7 @@ function Roadmap({ data, setup, enabled, accountId }: RoadmapProps) {
       )}
       {latest && (
         <p>
-          {latest.source} · {latest.rw + latest.math} on {latest.date}
+          {latest.source} · {latest.rw + latest.math} on {displayDate(latest.date)}
         </p>
       )}
       {diagnostic ? (
@@ -120,7 +121,7 @@ function Roadmap({ data, setup, enabled, accountId }: RoadmapProps) {
       {setup.profile?.country && (
         <p>
           Country ·{" "}
-          {new Intl.DisplayNames(["en"], { type: "region" }).of(
+          {new Intl.DisplayNames(["en-US"], { type: "region" }).of(
             setup.profile.country,
           )}
         </p>
@@ -152,7 +153,7 @@ function Roadmap({ data, setup, enabled, accountId }: RoadmapProps) {
           {first ? (
             <>
               <p>
-                {first.scheduledFor} · {first.title} · {first.estimatedMinutes}{" "}
+                {displayDate(first.scheduledFor)} · {first.title} · {first.estimatedMinutes}{" "}
                 min
               </p>
               <p>{first.reason}</p>

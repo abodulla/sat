@@ -12,4 +12,11 @@ export const displayDate = (input: string) => {
         year: "numeric",
       });
 };
+export const displayDateTime = (value: string | number, options?: Intl.DateTimeFormatOptions) =>
+  new Date(value).toLocaleString("en-US", {
+    ...options,
+    calendar: "gregory",
+    numberingSystem: "latn",
+    hour12: true,
+  });
 export const fmt = (n: number) => n.toLocaleString("en-US");

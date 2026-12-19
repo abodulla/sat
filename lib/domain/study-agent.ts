@@ -3,6 +3,7 @@ import {
   RW_CATEGORIES,
   type Data,
 } from "./types.ts";
+import { usableModelText } from "./ai-provider.ts";
 import { completedMistakes } from "./completed-mistakes.ts";
 import { diagnosticBreakdown, latestDiagnostic } from "./diagnostic.ts";
 import { completedLearningSessions } from "./learning-evidence.ts";
@@ -110,6 +111,7 @@ export function validateAgentTasks(
         typeof item.category !== "string")
       throw Error("A proposed study task is invalid.");
     const title = item.title.trim();
+    if (!usableModelText(title)) throw Error("The AI returned an invalid study task.");
     if (title.length < 8 || title.length > 120 || /[\u0000-\u001F\u007F]/.test(title))
       throw Error("Study task titles must be 8–120 characters on one line.");
     if (!AGENT_CATEGORIES.some(category => category === item.category))
@@ -375,7 +377,7 @@ export async function runStudyAgent(
       continue;
     }
     const answer = response.content?.trim();
-    if (!answer || steps.length === 0)
+    if (!usableModelText(answer) || steps.length === 0)
       throw Error("The AI agent did not finish a valid tool-backed run.");
     return {
       message: answer.slice(0, 4000),

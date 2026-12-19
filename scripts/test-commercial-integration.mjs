@@ -286,6 +286,12 @@ export async function testCommercialIntegration({
   assert.equal(guided.reason,"provider-unavailable");
   assert.equal(guided.mode,"guided");
   await request("/api/tutor",{...failed,status:409});
+  const rejected = await request("/api/tutor", {
+    ...authenticated, method: "POST", body: { requestId: crypto.randomUUID(), message: "Reply in Arabic" },
+  });
+  assert.equal(rejected.mode, "guided");
+  assert.equal(rejected.reason, "provider-unavailable");
+  assert.doesNotMatch(rejected.message, /\p{Script=Arabic}/u);
   assert.equal(await usageLeft(),2);
   const tutors = await Promise.all(
     Array.from({ length: 6 }, () =>

@@ -53,7 +53,7 @@ export function MistakesView({accountId,data,focusPractice,openTutor,openAgentFo
   if(accountId && !access.result) return access.status;
   const cycles=access.result?.cycles ?? masteryRecoveryCycles(data);
   const queue=smartRevision(data,cycles);
-  const topics=[...frequency.keys()].sort((a,b)=>(frequency.get(b)??0)-(frequency.get(a)??0)||a.localeCompare(b));
+  const topics=[...frequency.keys()].sort((a,b)=>(frequency.get(b)??0)-(frequency.get(a)??0)||a.localeCompare(b, "en-US"));
   const selectedCategory=topics.includes(category)?category:"all";
   const filtered=filterCompletedMistakes(wrong,{section,source,category:selectedCategory,query});
   const {entries,page:currentPage,pageCount}=paginateCompletedMistakes(filtered,page,1);

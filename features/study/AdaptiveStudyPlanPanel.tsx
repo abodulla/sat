@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/molecules/DateInput";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarClock, CalendarDays, Check, CheckCircle2, ClipboardList, Clock3, Loader2, Target } from "lucide-react";
 import { displayDate } from "@/lib/client/format";
@@ -55,6 +56,7 @@ export function AdaptiveStudyPlanPanel({
 }: Props) {
   const preferences = studyPreferences(data);
   const [minutes, setMinutes] = useState(preferences.weekdayMinutes.map(String));
+  const [invalidDate, setInvalidDate] = useState(false);
   const [targetDate, setTargetDate] = useState(preferences.targetDate ?? "");
   const [stage, setStage] = useState<Stage>("setup");
   const [proposal, setProposal] = useState<StudyPlanProposal | null>(null);
@@ -275,7 +277,7 @@ export function AdaptiveStudyPlanPanel({
           </dl>
           <div className={styles.divider} />
           <label className={`field ${styles.targetField}`}><span>Target SAT date (optional)</span>
-            <input type="date" min={today} max="2200-12-31" disabled={locked} value={targetDate} onChange={event => setTargetDate(event.target.value)} />
+            <DateInput min={today} max="2200-12-31" disabled={locked} value={targetDate} onChange={setTargetDate} onInvalidChange={setInvalidDate} />
           </label>
           <p className={styles.muted}>The plan will prioritize weaker topics, consider classroom deadlines, and stop before your target exam date.</p>
           <div className={styles.divider} />
@@ -284,7 +286,7 @@ export function AdaptiveStudyPlanPanel({
       </div>
       <footer className={styles.actions}>
         <small className={styles.muted}>Generating a preview saves your availability, but does not schedule tasks.</small>
-        <button type="button" className="btn secondary" disabled={locked || !validDraft || (!unsavedPreferences && Boolean(data.studyPreferences))} onClick={saveAvailability}>Save availability</button>
+        <button type="button" className="btn secondary" disabled={locked || invalidDate || !validDraft || (!unsavedPreferences && Boolean(data.studyPreferences))} onClick={saveAvailability}>Save availability</button>
         <button type="submit" className="btn primary" disabled={previewBlocked || !validDraft}>
           {busy ? <><Loader2 size={16} aria-hidden="true" /> Generating…</> : <>Generate my plan <ArrowRight size={16} aria-hidden="true" /></>}
         </button>

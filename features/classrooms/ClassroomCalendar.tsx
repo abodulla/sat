@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/molecules/DateInput";
 import { useMemo, useState, type FormEvent } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Pencil, Plus, Trash2, BookOpenCheck } from "lucide-react";
 import { request as api } from "@/lib/client/api";
@@ -148,10 +149,10 @@ export function ClassroomCalendar({room,onRefresh,onToast}:Props) {
               </select>
             </label>
             <label className="field"><span>Start date & time</span>
-              <input required type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} disabled={busy}/>
+              <DateInput required withTime value={start} onChange={setStart} disabled={busy}/>
             </label>
             <label className="field"><span>End date & time (optional)</span>
-              <input type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} disabled={busy}/>
+              <DateInput withTime value={end} onChange={setEnd} disabled={busy}/>
             </label>
           </div>
           <label className="field"><span>Details (optional)</span>

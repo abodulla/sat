@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/molecules/DateInput";
 import { useState } from "react";
 import { calendarReminder } from "@/lib/domain/private-reminder";
 
@@ -42,7 +43,7 @@ export function WeeklyReminder() {
       >
         <label className="field">
           First weekly review
-          <input type="datetime-local" name="first" required />
+          <DateInput withTime name="first" required />
         </label>
         <button className="btn secondary">Download calendar reminder</button>
       </form>

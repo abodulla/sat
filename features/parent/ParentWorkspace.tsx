@@ -1,5 +1,6 @@
 "use client";
 
+import { displayDate } from "@/lib/client/format";
 import { WeeklyReminder } from "./CalendarReminder";
 import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
 import { FamilyReminders } from "./FamilyReminders";
@@ -215,14 +216,14 @@ export function ParentWorkspace({
               </section>
             )}
             {child?.attendance && (screen === "overview" || screen === "progress") && <section className="card family-insight"><h3>Attendance</h3>
-              {child.attendance.length===0 ? "No attendance recorded." : child.attendance.map((mark,i)=><p key={i}>{mark.date} · {mark.roomName} · {mark.status}</p>)}
+              {child.attendance.length===0 ? "No attendance recorded." : child.attendance.map((mark,i)=><p key={i}>{displayDate(mark.date)} · {mark.roomName} · {mark.status}</p>)}
             </section>}
             {child && !scores && !activity && (screen === "overview" || screen === "progress") && <p>Scores and activity are private.</p>}
             {child && !progress?.calendar && screen === "calendar" && <p>Calendar sharing is off.</p>}
             {progress?.practiceWeek && (screen === "overview" || screen === "progress") && (
               <section className="card family-insight" aria-label="Weekly practice summary">
                 <h3>Weekly practice for {child?.name || "your learner"}</h3>
-                <p><time dateTime={progress.practiceWeek.from}>{progress.practiceWeek.from}</time> to <time dateTime={progress.practiceWeek.through}>{progress.practiceWeek.through}</time> (UTC)</p>
+                <p><time dateTime={progress.practiceWeek.from}>{displayDate(progress.practiceWeek.from)}</time> to <time dateTime={progress.practiceWeek.through}>{displayDate(progress.practiceWeek.through)}</time> (UTC)</p>
                 {progress.practiceWeek.sessions ? (
                   <p>
                     {progress.practiceWeek.sessions} {progress.practiceWeek.sessions === 1 ? "session" : "sessions"} · {progress.practiceWeek.questions} {progress.practiceWeek.questions === 1 ? "question" : "questions"} attempted · {progress.practiceWeek.minutes} min
@@ -305,7 +306,7 @@ export function ParentWorkspace({
                     <small>Latest recorded result</small>
                     <strong>{progress.latestScore?.score ?? "—"}</strong>
                     <span>
-                      {progress.latestScore?.date ?? "No test scores yet"}
+                      {progress.latestScore?.date ? displayDate(progress.latestScore.date) : "No test scores yet"}
                     </span>
                   </div>}
                   {scores && <div className="card">

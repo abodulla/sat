@@ -15,7 +15,7 @@ import {
   listConsent,
   type ConsentView,
 } from "@/lib/server/consent-links";
-import { tutorChatProvider } from "@/lib/domain/ai-provider";
+import { englishInstruction, tutorChatProvider, usableModelText } from "@/lib/domain/ai-provider";
 import type { Cases } from "@/lib/domain/cases";
 import type { SiteCalendar } from "@/lib/domain/room-reservations";
 import {
@@ -158,7 +158,7 @@ export async function POST(req: NextRequest) {
           {
             role: "system",
             content:
-              "SAT Studio draft for human review. Use plain text, no links, no contact information and no claims of taking actions. Use only the given facts. Respond in English. " +
+              "SAT Studio draft for human review. Use plain text, no links, no contact information and no claims of taking actions. Use only the given facts. " + englishInstruction + " " +
               draftTasks[kind],
           },
           { role: "user", content: JSON.stringify(before.facts) },
@@ -169,7 +169,7 @@ export async function POST(req: NextRequest) {
     if (response.ok) await recordUsage("drafts",provider.model,payload);
     const reply = payload?.choices?.[0]?.message?.content;
     if (
-      typeof reply !== "string" ||
+      !usableModelText(reply) ||
       reply.trim().length < 10 ||
       /https?:\/\/|www\.|[\w.-]+@[\w.-]+/i.test(reply)
     )

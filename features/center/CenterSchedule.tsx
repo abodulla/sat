@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/molecules/DateInput";
 import { useState } from "react";
 import { CalendarDays, Download } from "lucide-react";
 import { request } from "@/lib/client/api";
@@ -33,7 +34,9 @@ export function CenterSchedule({
     to,
     sessionsOnly,
   };
-  const invalidRange = Boolean(from && to && from > to);
+  const [invalidFrom, setInvalidFrom] = useState(false);
+  const [invalidTo, setInvalidTo] = useState(false);
+  const invalidRange = invalidFrom || invalidTo || Boolean(from && to && from > to);
   const entries = invalidRange ? [] : centerScheduleEntries(rooms, filter);
   async function exportCalendar() {
     if (exporting || invalidRange) return;
@@ -146,22 +149,20 @@ export function CenterSchedule({
         </label>
         <label className="field">
           <span>From date</span>
-          <input
-            type="date"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
+          <DateInput
+            value={from} onInvalidChange={setInvalidFrom}
+            onChange={setFrom}
           />
         </label>
         <label className="field">
           <span>To date</span>
-          <input
-            type="date"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
+          <DateInput
+            value={to} onInvalidChange={setInvalidTo}
+            onChange={setTo}
           />
         </label>
       </div>
-      {invalidRange && (
+      {invalidRange && !invalidFrom && !invalidTo && (
         <p role="alert" className="dash-warning">
           Choose an end date on or after the start date.
         </p>

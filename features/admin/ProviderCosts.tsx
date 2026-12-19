@@ -1,4 +1,5 @@
 "use client";
+import { displayDate, fmt } from "@/lib/client/format";
 import { services, type CostReport } from "@/lib/domain/provider-cost";
 
 const names = {
@@ -27,7 +28,7 @@ export function ProviderCosts({ report }: { report: CostReport | null }) {
         <>
           <p className="muted">
             <bdi>
-              {report.from} – {report.through} UTC
+              {displayDate(report.from)} – {displayDate(report.through)} UTC
             </bdi>
           </p>
           {!items.length ? (
@@ -42,13 +43,13 @@ export function ProviderCosts({ report }: { report: CostReport | null }) {
                 <p>
                   Responses with token counts{" "}
                   <bdi>
-                    {row.reported} / {row.responses}
+                    {fmt(row.reported)} / {fmt(row.responses)}
                   </bdi>
                 </p>
                 {row.reported > 0 && (
                   <p>
-                    Input tokens {row.input} · Of these, cached {row.cached} ·{" "}
-                    Output tokens {row.output}
+                    Input tokens {fmt(row.input)} · Of these, cached {fmt(row.cached)} ·{" "}
+                    Output tokens {fmt(row.output)}
                   </p>
                 )}
                 <p>
@@ -56,7 +57,7 @@ export function ProviderCosts({ report }: { report: CostReport | null }) {
                     <>
                       Estimated cost for priced responses{" "}
                       <bdi>
-                        ({row.priced}/{row.responses})
+                        ({fmt(row.priced)}/{fmt(row.responses)})
                       </bdi>{" "}
                       <strong>{currency.format(row.estimatedUsd)}</strong>
                     </>

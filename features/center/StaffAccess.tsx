@@ -1,4 +1,6 @@
 "use client";
+import { DateInput } from "@/components/molecules/DateInput";
+import { displayDateTime } from "@/lib/client/format";
 import { useState } from "react";
 import {
   dutyNames,
@@ -45,7 +47,7 @@ export function StaffAccess({
           </bdi>{" "}
           · {grant.scopes.map((s) => labels[s]).join(", ")} ·{" "}
           {grant.expiresAt && grant.expiresAt <= Date.now() ? "Expired" : grant.accepted ? "Accepted" : "Pending"}
-          {grant.expiresAt && " · " + new Date(grant.expiresAt).toLocaleString()}{" "}
+          {grant.expiresAt && " · " + displayDateTime(grant.expiresAt)}{" "}
           <button
             className="btn secondary small"
             disabled={busy}
@@ -95,7 +97,7 @@ export function StaffAccess({
           </select>
         </label>
         <label className="field">Access expires (optional, local time)
-          <input type="datetime-local" name="until" />
+          <DateInput withTime name="until" />
         </label>
         <fieldset key={who}>
           <legend>Permitted actions</legend>
@@ -153,7 +155,7 @@ export function MyDuties({ accountId }: { accountId: string }) {
               <bdi>
                 {d.center} · {d.name}
               </bdi>{" "}
-              {d.expiresAt && " · Expires " + new Date(d.expiresAt).toLocaleString()}
+              {d.expiresAt && " · Expires " + displayDateTime(d.expiresAt)}
               · {d.scopes.map((s) => labels[s]).join(", ")}
             </summary>
             {!d.classroom && (

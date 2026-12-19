@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/molecules/DateInput";
 import { ScoreImport } from "./onboarding/ScoreImport";
 import { localDateKey } from "@/lib/domain/study";
 import { REPORTED_SAT_SOURCES, isReportedSatSource, type ReportedSatSource } from "@/lib/domain/reported-sat-baseline";
@@ -33,8 +34,8 @@ export function ReportedBaselineFields({ enabled, onEnabled, value, onChange, di
         </div>
         <div className="field">
           <label htmlFor="signup-baseline-date">Previous test date</label>
-          <input id="signup-baseline-date" type="date" min="2000-01-01" max={localDateKey()} required disabled={disabled}
-            value={value.date} onChange={event => onChange({ ...value, date: event.target.value })}/>
+          <DateInput id="signup-baseline-date" min="2000-01-01" max={localDateKey()} required disabled={disabled}
+            value={value.date} onChange={date => onChange({ ...value, date })}/>
         </div>
         <div className="form-grid">
           <div className="field">

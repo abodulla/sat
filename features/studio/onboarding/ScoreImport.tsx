@@ -1,4 +1,5 @@
 "use client";
+import { displayDate } from "@/lib/client/format";
 import { useState } from "react";
 import {
   parseReportedSatBaseline,
@@ -77,7 +78,7 @@ export function ScoreImport({
       {preview && (
         <div>
           <p role="status">
-            {preview.source} · {preview.date} · Reading & Writing{" "}
+            {preview.source} · {displayDate(preview.date)} · Reading & Writing{" "}
             {preview.rw} · Math {preview.math}
           </p>
           <button

@@ -83,7 +83,7 @@ export function StudentClassroomDetail({
     if(status==="submitted" && !submitted)return false;
     if(status==="closed" && (submitted || !expired))return false;
     return [item.title,item.description,item.kind,item.section].join(" ")
-      .toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+      .toLocaleLowerCase("en-US").includes(query.trim().toLocaleLowerCase("en-US"));
   }).sort((a,b) => {
     if (sort === "newest") return b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
     const rank = (item:ActivitySummary) => submissions.has(item.id) ? 2 : hasExpired(item.dueAt, now) ? 1 : 0;

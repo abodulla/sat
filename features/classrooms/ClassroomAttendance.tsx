@@ -1,5 +1,7 @@
 "use client";
 
+import { displayDate } from "@/lib/client/format";
+import { DateInput } from "@/components/molecules/DateInput";
 import { useMemo, useState } from "react";
 import { CalendarCheck2, Check, Clock4, CircleHelp, FileCheck2, UserCheck, UserX } from "lucide-react";
 import { request as api } from "@/lib/client/api";
@@ -24,6 +26,7 @@ export function ClassroomAttendance({
   onRefresh:()=>Promise<unknown>;
   onToast:(message:string,error?:boolean)=>void;
 }) {
+  const [invalidDate,setInvalidDate]=useState(false);
   const [date,setDate]=useState(localDay);
   const [busyId,setBusyId]=useState<string|null>(null);
   const [filter,setFilter]=useState<"all"|"unmarked"|"marked">("all");
@@ -72,7 +75,7 @@ export function ClassroomAttendance({
     {isTeacher?<>
       <div className="classroom-attendance-controls">
         <label className="field"><span>Class date</span>
-          <input type="date" value={date} onChange={event=>setDate(event.target.value)}
+          <DateInput required onInvalidChange={setInvalidDate} value={date} onChange={setDate}
             disabled={Boolean(busyId)} aria-label="Attendance date"/>
         </label>
         <label className="field"><span>Show</span>
@@ -104,14 +107,14 @@ export function ClassroomAttendance({
                   const Icon=STATUS_ICONS[status];
                   return <button key={status} type="button"
                     className={`classroom-attendance-choice ${item?.status===status?"active "+status:""}`}
-                    disabled={Boolean(busyId)}
+                    disabled={invalidDate || Boolean(busyId)}
                     aria-pressed={item?.status===status}
                     onClick={()=>void record(member.id,status)}>
                     <Icon size={14}/>{LABELS[status]}
                   </button>;
                 })}
                 {item&&<button type="button" className="classroom-attendance-clear"
-                  disabled={Boolean(busyId)} onClick={()=>void record(member.id,"clear")}
+                  disabled={invalidDate || Boolean(busyId)} onClick={()=>void record(member.id,"clear")}
                   aria-label={`Clear attendance mark for ${member.name}`}>
                   Clear
                 </button>}
@@ -135,7 +138,7 @@ export function ClassroomAttendance({
       </div>}
       {latest.length?<div className="classroom-attendance-history">
         {latest.map(entry=><div key={entry.date} className="classroom-attendance-row">
-          <time dateTime={entry.date}>{entry.date}</time>
+          <time dateTime={entry.date}>{displayDate(entry.date)}</time>
           <span className={`classroom-attendance-status ${entry.status}`}><Check size={13}/>{LABELS[entry.status]}</span>
         </div>)}
       </div>:<p className="classroom-attendance-empty">

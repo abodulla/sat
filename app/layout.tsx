@@ -59,7 +59,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" dir="ltr" translate="no">
       <body>
         {children}
         {process.env.VERCEL === "1" && process.env.SAT_PUBLIC_ANALYTICS === "1" && (

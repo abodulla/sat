@@ -1,7 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { displayDateTime } from "@/lib/client/format";
 import { request } from "@/lib/client/api";
 import type { chatView } from "@/lib/domain/student-chat";
+
+const quietHours = Array.from({ length: 24 }, (_, hour) =>
+  displayDateTime(hour * 3_600_000, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }),
+);
 
 type View = ReturnType<typeof chatView> & {
   disabled?: boolean;
@@ -201,8 +206,16 @@ export function StudentChat({
             <label><input type="checkbox" name="mute" defaultChecked={view.activity.muted}/> Mute alerts</label>
             <label><input type="checkbox" name="quiet" defaultChecked={view.activity.quietStart!==null}/> Quiet hours</label>
             <div className="form-grid">
-              <label className="field">Start hour (0–23)<input type="number" min={0} max={23} required name="from" defaultValue={view.activity.quietStart??22}/></label>
-              <label className="field">End hour (0–23)<input type="number" min={0} max={23} required name="until" defaultValue={view.activity.quietEnd??7}/></label>
+              <label className="field">Start hour
+                <select name="from" defaultValue={view.activity.quietStart??22}>
+                  {quietHours.map((text, hour) => <option key={hour} value={hour}>{text}</option>)}
+                </select>
+              </label>
+              <label className="field">End hour
+                <select name="until" defaultValue={view.activity.quietEnd??7}>
+                  {quietHours.map((text, hour) => <option key={hour} value={hour}>{text}</option>)}
+                </select>
+              </label>
             </div>
             <button className="btn secondary small" disabled={busy}>Save alerts</button>
           </form>

@@ -34,7 +34,7 @@ export function StudyRoutinePreview({ days, minutes, target, targetDate }: Routi
             <strong>Track your progress</strong>
             Compare your recorded scores{validTarget(target) ? ` with your ${target} goal` : " " + "over time"}
             {exam && Number.isFinite(exam.getTime()) && <> before your planned SAT on <time dateTime={targetDate}>
-              {exam.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}
+              {exam.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
             </time></>}.
           </li>
         </ol>

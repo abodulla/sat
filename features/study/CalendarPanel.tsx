@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/molecules/DateInput";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ArrowRight, CalendarDays, CalendarClock, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListChecks, Plus, Target, Trash2 } from "lucide-react";
 import { MATH_CATEGORIES, RW_CATEGORIES, type StudyTask } from "@/lib/core";
@@ -216,7 +217,7 @@ export function CalendarPanel(props: CalendarProps) {
         </div>
         <div className={styles.calendarFooter}>
           <div className={styles.legend}>{eventKinds.map(kind => <span key={kind.id}><i className={styles.dot} data-kind={kind.id} />{kind.label}</span>)}</div>
-          <label className={styles.jump}>Jump to date<input aria-label="Jump to calendar date" type="date" min="1900-01-01" max="2200-12-31" value={selectedDate} onChange={event => selectDate(event.target.value)} /></label>
+          <label className={styles.jump}>Jump to date<DateInput aria-label="Jump to calendar date" min="1900-01-01" max="2200-12-31" value={selectedDate} onChange={selectDate} /></label>
         </div>
         <p className={styles.muted}>{examDateNote(preferences.targetDate)}</p>
       </section>
@@ -266,7 +267,7 @@ export function CalendarPanel(props: CalendarProps) {
                 <button type="button" className="text-btn danger" disabled={locked} aria-label={"Delete " + task.title} onClick={() => { if (window.confirm("Remove this study task?")) calendar.deleteTask(task.id); }}><Trash2 size={15} aria-hidden="true" /></button>
               </div>
               {!task.done && <div className={styles.taskActions}>
-                <label>Move to date<input type="date" min="1900-01-01" max="2200-12-31" aria-label={"Date for " + task.title} value={task.scheduledFor ?? ""} disabled={locked} onChange={event => calendar.rescheduleTask(task.id, event.target.value)} /></label>
+                <label>Move to date<DateInput min="1900-01-01" max="2200-12-31" aria-label={"Date for " + task.title} value={task.scheduledFor ?? ""} disabled={locked} onChange={date => calendar.rescheduleTask(task.id, date)} /></label>
                 <button type="button" className="btn ghost small" onClick={() => roomId ? onOpenClassroom(roomId, assignment.assignmentId, "activities") : onFocus(task.category)}>{roomId ? "Open assignment" : "Practice topic"} <ArrowRight size={13} aria-hidden="true" /></button>
               </div>}
               {task.done && roomId && <button type="button" className="btn ghost small" onClick={() => onOpenClassroom(roomId, assignment.assignmentId, "activities")}>Open classroom activity <ArrowRight size={13} aria-hidden="true" /></button>}

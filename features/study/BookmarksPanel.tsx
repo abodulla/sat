@@ -169,8 +169,8 @@ export function BookmarksPanel({
   const [reviewVersion, setReviewVersion] = useState(0);
   const readerRef = useRef<HTMLElement>(null);
   const bookmarks = useMemo(() => data.bookmarks ?? [], [data.bookmarks]);
-  const lists = useMemo(() => [...new Set(bookmarks.map(bookmark => bookmark.list))].sort((a, b) => a.localeCompare(b)), [bookmarks]);
-  const categories = useMemo(() => [...new Set(bookmarks.filter(bookmark => section === null || bookmark.question.section === section).map(bookmark => bookmark.question.category))].sort((a, b) => a.localeCompare(b)), [bookmarks, section]);
+  const lists = useMemo(() => [...new Set(bookmarks.map(bookmark => bookmark.list))].sort((a, b) => a.localeCompare(b, "en-US")), [bookmarks]);
+  const categories = useMemo(() => [...new Set(bookmarks.filter(bookmark => section === null || bookmark.question.section === section).map(bookmark => bookmark.question.category))].sort((a, b) => a.localeCompare(b, "en-US")), [bookmarks, section]);
   const filtered = useMemo(() => filterSavedQuestions(bookmarks, { list, section, category, outcome, query, sort }), [bookmarks, list, section, category, outcome, query, sort]);
   const active = filtered.find(bookmark => bookmark.id === activeId) ?? filtered[0];
   const activeIndex = active ? filtered.findIndex(bookmark => bookmark.id === active.id) : -1;

@@ -1,5 +1,6 @@
 "use client";
 
+import { fmt } from "@/lib/client/format";
 import { useLearningFeature } from "../useLearningFeature";
 import { useState } from "react";
 import {
@@ -10,7 +11,6 @@ import { determineBadges, studyStreak } from "@/lib/academy";
 import { studentAnalytics, percent, type AnalyticsRange, type AnalyticsSource, type Counts } from "@/lib/domain/student-analytics";
 import type { StudioViewProps } from "../useStudioController";
 
-const fmt=(n:number)=>n.toLocaleString("en-US");
 const dateLabel=(value:string)=>new Date(value.length===10?value+"T12:00:00Z":value).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
 const subjectName=(section:"rw"|"math")=>section==="rw"?"Reading & Writing":"Math";
 const timeLabel=(seconds:number)=>seconds>=3600?`${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m`:seconds>=60?`${Math.floor(seconds/60)} min`:seconds>0?"<1 min":"0 min";

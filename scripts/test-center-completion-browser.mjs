@@ -62,6 +62,7 @@ export async function runCenterCompletionBrowser({
       baseURL: base,
       viewport: { width: 1440, height: 1000 },
       timezoneId: "Africa/Cairo",
+      locale: "ar-EG",
     });
     contexts.push(context);
     await context.addCookies([
@@ -219,6 +220,12 @@ export async function runCenterCompletionBrowser({
     await details
       .getByLabel("Start time (your local time)", { exact: true })
       .fill(start);
+    const startTime = details.getByLabel("Start time (your local time)", { exact: true });
+    assert.match(await startTime.inputValue(), /^\d{2}\/\d{2}\/\d{4} 2:00 PM$/);
+    await startTime.press("Alt+ArrowDown");
+    const calendarDialog = center.getByRole("dialog", { name: "Choose a date" });
+    assert.equal(await calendarDialog.getByLabel("AM or PM").inputValue(), "PM");
+    await calendarDialog.getByRole("button", {name: "Apply"}).click();
     const created = await mutation(center, path, "event", () =>
       details.getByRole("button", { name: "Add event", exact: true }).click(),
     );
@@ -226,6 +233,7 @@ export async function runCenterCompletionBrowser({
       (event) => event.title === "Browser SAT planning session",
     );
     assert.ok(newEvent);
+    assert.equal(Date.parse(newEvent.startsAt), await center.evaluate(local => Date.parse(local), start));
     const eventCard = details.locator("article").filter({
       has: center.getByText("Browser SAT planning session", { exact: true }),
     });

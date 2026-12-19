@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { advanceSetup, parseSetup } from "../lib/domain/account-setup.ts";
+import { advanceSetup, parseSetup, sessionSetup, type SignupProfile } from "../lib/domain/account-setup.ts";
 
 test("role-specific profile fields are optional and cannot override account permissions", () => {
   for (const role of ["parent", "student", "instructor", "center"] as const) {
@@ -78,9 +78,15 @@ test("optional goals are valid SAT sections totaling the chosen score", () => {
 });
 
 test("five-step signup stores private profile choices and keeps privileges server-controlled", () => {
-  const profile = { language:"ar", grade: "Grade 11", country: "EG", focus: ["rw", "math"] };
+  const profile: SignupProfile = { grade: "Grade 11", country: "EG", focus: ["rw", "math"] };
   const student = parseSetup({ profile }, "student")!;
   assert.deepEqual(student.profile, profile);
+  for (const language of ["en", "ar"]) {
+    const legacy = { ...profile, language };
+    assert.deepEqual(parseSetup({ profile: legacy }, "student"), student);
+    assert.deepEqual(sessionSetup({ ...student, profile: legacy }), student);
+    assert.equal(legacy.language, language);
+  }
   assert.equal(student.stage, "ready");
   assert.equal(
     advanceSetup(student, { expectedRevision: 0, stage: "complete" })?.stage,

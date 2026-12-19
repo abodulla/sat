@@ -1,5 +1,6 @@
 "use client";
 
+import { displayDate } from "@/lib/client/format";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Activity, ArrowUpRight, BrainCircuit, Check, ClipboardList, GraduationCap, RefreshCcw, Target,
@@ -443,7 +444,7 @@ export function StudyAgentPanel({
               <li key={index}>
                 <strong>{task.title}</strong>
                 <span>{task.category} · {task.estimatedMinutes} minutes
-                  {task.scheduledFor ? " · " + task.scheduledFor : " " + "· Not scheduled"}</span>
+                  {task.scheduledFor ? " · " + displayDate(task.scheduledFor) : " · Not scheduled"}</span>
               </li>
             ))}
           </ul>

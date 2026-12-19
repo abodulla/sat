@@ -18,7 +18,7 @@ export function savedOutcome(question: ReviewItem): SavedOutcome {
 }
 
 export function filterSavedQuestions(bookmarks: readonly Bookmark[], filters: SavedQuestionFilters): Bookmark[] {
-  const query = filters.query.trim().toLocaleLowerCase();
+  const query = filters.query.trim().toLocaleLowerCase("en-US");
   const priority: Record<SavedOutcome, number> = { incorrect: 0, skipped: 1, correct: 2 };
   return bookmarks.filter(bookmark => {
     const question = bookmark.question;
@@ -27,7 +27,7 @@ export function filterSavedQuestions(bookmarks: readonly Bookmark[], filters: Sa
       && (filters.category === null || question.category === filters.category)
       && (filters.outcome === null || savedOutcome(question) === filters.outcome)
       && (!query || [question.prompt, question.passage, question.category, bookmark.list]
-        .some(text => text.toLocaleLowerCase().includes(query)));
+        .some(text => text.toLocaleLowerCase("en-US").includes(query)));
   }).sort((a, b) => {
     if (filters.sort === "mistakes") {
       const difference = priority[savedOutcome(a.question)] - priority[savedOutcome(b.question)];

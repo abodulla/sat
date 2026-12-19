@@ -1,5 +1,6 @@
 import type { StudentAcademicProfile } from "@/lib/domain/account-profile";
 import {
+  currentProfile,
   validSignupProfile,
   type SignupProfile,
   type AccountSetup,
@@ -104,7 +105,7 @@ export function readDraft(): RegistrationDraft | null {
     ) {
       clearTimeout(expiry);
       expiry = setTimeout(clearDraft, expires - Date.now());
-      return d;
+      return d.profile ? { ...d, profile: currentProfile(d.profile) } : d;
     }
   } catch {
     /* Expired, invalid or unavailable. */

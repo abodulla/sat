@@ -51,7 +51,7 @@ export function TestsTable({
                 <td>
                   <button
                     className="text-btn danger"
-                    aria-label={`Delete test from ${t.date}`}
+                    aria-label={`Delete test from ${displayDate(t.date)}`}
                     onClick={() => onDelete(t.id)}
                   >
                     <Trash2 size={15} />

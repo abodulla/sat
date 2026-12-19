@@ -1,4 +1,6 @@
 "use client";
+import { displayDate } from "@/lib/client/format";
+import { DateInput } from "@/components/molecules/DateInput";
 import { useState, type FormEvent } from "react";
 import type { ManagedClassroomView } from "@/lib/domain/center-management";
 
@@ -289,21 +291,21 @@ export function ManagedClassroomDetails({
             </label>
             <label className="field">
               <span>Start time (your local time)</span>
-              <input
+              <DateInput
                 required
-                type="datetime-local"
+                withTime
                 value={startsAt}
                 disabled={disabled}
-                onChange={(event) => setStartsAt(event.target.value)}
+                onChange={setStartsAt}
               />
             </label>
             <label className="field">
               <span>End time (optional)</span>
-              <input
-                type="datetime-local"
+              <DateInput
+                withTime
                 value={endsAt}
                 disabled={disabled}
-                onChange={(event) => setEndsAt(event.target.value)}
+                onChange={setEndsAt}
               />
             </label>
             <div className="consent-link-actions">
@@ -403,12 +405,11 @@ export function ManagedClassroomDetails({
             </label>
             <label className="field">
               <span>Attendance date</span>
-              <input
+              <DateInput
                 required
-                type="date"
                 value={date}
                 disabled={disabled}
-                onChange={(event) => setDate(event.target.value)}
+                onChange={setDate}
               />
             </label>
             <label className="field">
@@ -433,7 +434,7 @@ export function ManagedClassroomDetails({
               Save attendance
             </button>
           </form>
-          <h4>Attendance for {date || "selected day"}</h4>
+          <h4>Attendance for {date ? displayDate(date) : "selected day"}</h4>
           <div className="role-operation-cards">
             {room.members.map((member) => (
               <article className="card consent-link-card" key={member.id}>

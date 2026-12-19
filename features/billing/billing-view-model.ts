@@ -11,7 +11,7 @@ export const billingStatusLabel: Record<BillingStatus, string> = {
 };
 
 export function formatEgp(amountCents: number): string {
-  return new Intl.NumberFormat("en-EG", {
+  return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "EGP",
   }).format(amountCents / 100);

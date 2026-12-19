@@ -13,6 +13,7 @@ import { getUserCoachFollowup } from "./agent-followup";
 import { studentStudyCommitmentsEvidence } from "./study-commitments";
 import { createAgentModelCall } from "../domain/agent-provider.ts";
 import {
+  englishInstruction,
   gatewayChatProvider,
   type ChatCompletionProvider,
 } from "../domain/ai-provider.ts";
@@ -213,7 +214,8 @@ const AGENT_SYSTEM_INSTRUCTION = [
   "For questions about learning after an AI lesson, call get_recent_coaching_followup. The lesson score NEVER counts as independently verified mastery. Follow-up comes only from saved independent Practice Lab reviews.",
   "For student safety, be encouraging without promoting overwork or restrictive schedules. Keep suggestions realistic and balanced.",
   "No copyright-protected SAT questions. Never claim affiliation with College Board.",
-  "Be clear, concise and useful. Answer in English and highlight what tools actually found.",
+  englishInstruction,
+  "Be clear, concise and useful. Highlight what tools actually found.",
 ].join("\n");
 
 export function studyAgentProvider(): ChatCompletionProvider | null {

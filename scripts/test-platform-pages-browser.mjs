@@ -73,8 +73,9 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
     );
     overflows.push({ label, ...dimensions, elements });
   };
-  const open = async (viewport, cookie) => {
-    const context = await browser.newContext({ baseURL: base, viewport });
+  const open = async (viewport, cookie, locale = process.env.SAT_BROWSER_LOCALE ?? "ar-EG") => {
+    const context = await browser.newContext({ baseURL: base, viewport, locale, timezoneId: "UTC" });
+    if (locale === "ar-EG") await context.addInitScript(() => localStorage.setItem("sat:menus:language", "ar"));
     if (cookie) {
       assert.match(cookie, /^sat_session_next=/);
       const pair = cookie.split(";")[0];
@@ -92,6 +93,64 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
     );
     return { context, page };
   };
+  async function compareLocales(cookie, path, ready, selector) {
+    const snapshots = [];
+    for (const locale of ["en-US", "ar-EG"]) {
+      const { context, page } = await open(sizes.desktop, cookie, locale);
+      try {
+        await page.goto(path);
+        await page.locator(ready).first().waitFor();
+        assert.equal(await page.evaluate(() => navigator.language), locale);
+        assert.equal(await page.locator("html").getAttribute("lang"), "en");
+        assert.equal(await page.locator('html[dir="rtl"],[lang="ar"],.menu-language,option[value="ar"]').count(), 0);
+        assert.equal(await page.getByLabel(/preferred language/i).count(), 0);
+        const labels = await page.locator(selector).allTextContents();
+        assert.ok(labels.length > 0);
+        assert.doesNotMatch(labels.join(" "), /\p{Script=Arabic}/u);
+        const snapshot = { labels };
+        if (path === "/?view=add-test") {
+          const field = page.getByLabel("Test date", { exact: true });
+          await field.fill("2024-02-29");
+          assert.equal(await field.inputValue(), "02/29/2024");
+          await field.press("Alt+ArrowDown");
+          const calendar = page.getByRole("dialog", { name: "Choose a date" });
+          await calendar.getByRole("button", { name: "Feb 29, 2024" }).waitFor();
+          assert.equal(await calendar.locator("select").first().locator("option:checked").innerText(), "February");
+          snapshot.weekdays = await calendar.locator("small").allTextContents();
+          assert.deepEqual(snapshot.weekdays, ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]);
+          await page.setViewportSize(sizes.mobile);
+          await checkWidth(page, locale + " calendar");
+          await calendar.getByRole("button", { name: "Feb 28, 2024" }).click();
+          assert.equal(await field.inputValue(), "02/28/2024");
+        }
+        const expiresAt = Date.UTC(2090, 6, 12, 17, 6);
+        if (cookie === cookies.admin) {
+          await page.route("**/api/admin/users?email=*", route => route.fulfill({ json: {
+            user: { id: "staff", name: "ليلى أحمد", role: "center", email: "staff@example.test",
+              createdAt: "2024-02-29T12:00:00Z", staffExpiresAt: expiresAt }, audit: [],
+          }}));
+          await page.goto("/?view=admin-users");
+          await page.getByLabel("Registered email").fill("staff@example.test");
+          await page.getByRole("button", { name: "Find user" }).click();
+          snapshot.expiry = await page.getByText(/^Staff access expires /).innerText();
+          assert.equal(await page.locator("#admin-user-name").inputValue(), "ليلى أحمد");
+        }
+        if (cookie === cookies.instructor) {
+          await page.route("**/api/center/staff", route => route.fulfill({ json: {
+            duties: [{ id: "room", grantId: "duty", center: "Center", name: "Algebra", expiresAt, scopes: ["schedule"] }],
+          }}));
+          await page.goto("/?view=instructor-centers");
+          snapshot.expiry = await page.locator("summary").filter({ hasText: "Expires" }).innerText();
+        }
+        if (snapshot.expiry) assert.match(snapshot.expiry, /7\/12\/2090, 5:06:00\sPM/);
+        snapshots.push(snapshot);
+      } finally {
+        await context.close();
+      }
+    }
+    assert.deepEqual(snapshots[0], snapshots[1], "English labels must match in both locales on " + path);
+  }
+
   const openDrawer = async (page) => {
     const toggle = page.locator(".mobile-menu");
     if (
@@ -209,6 +268,14 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
   };
 
   try {
+    await compareLocales(undefined, "/?entry=login", "#auth-password", ".auth-card h1, .auth-card label");
+    await compareLocales(undefined, "/pricing", ".public-header", "main h1, main h2");
+    await compareLocales(cookies.student, "/?view=add-test", "#test-date", "#workspace-main-content label");
+    for (const [role, cookie] of Object.entries(cookies)) {
+      await compareLocales(cookie, "/?view=settings", `.role-${role}[data-page="settings"] #workspace-main-content :is(h2,h3)`,
+        "#workspace-navigation .nav-group-items button, .topbar h1");
+    }
+    console.log("PASS: English public, login, Gregorian calendar and five workspace labels match en-US and ar-EG.");
     if (cookies.student) {
       const student = await open(sizes.desktop, cookies.student);
       try {

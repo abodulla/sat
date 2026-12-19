@@ -8,7 +8,7 @@ import type { AdminAuditEntry } from "../../domain/admin-audit";
 import type { StaffAccessRequest } from "../../domain/staff-requests";
 import { defaultWorkspaceExperience, type WorkspaceExperience } from "../../domain/workspace-experience";
 import type { WorkspaceAppearanceSnapshot } from "../../domain/workspace-appearance";
-import type { AccountSetup } from "../../domain/account-setup";
+import { sessionSetup, type AccountSetup } from "../../domain/account-setup";
 export type Account = {
   googleSubject?: string;
   setup?: AccountSetup;
@@ -58,7 +58,7 @@ export function publicSessionAccount(account: Account, verifiedRole?: AccountRol
   const user = publicAccount(account, verifiedRole);
   return {
     ...user,
-    ...(account.setup ? {setup:account.setup} : {}),
+    ...(account.setup ? { setup: sessionSetup(account.setup) } : {}),
     googleLinked:Boolean(account.googleSubject),
     emailVerified:Boolean(account.emailVerifiedAt && !account.emailVerificationRequired),
     ...(user.role === "student"

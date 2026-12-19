@@ -1,3 +1,4 @@
+import { englishInstruction, usableModelText } from "../domain/ai-provider.ts";
 import { recordUsage } from "./provider-cost.ts";
 import "server-only";
 import { studyAgentProvider } from "./study-agent.ts";
@@ -21,7 +22,8 @@ export async function coachNarration(context: Opening | Answer): Promise<string>
   if (!provider) throw Error("The live AI teaching model is not connected.");
   const policy=[
     "You are SAT Studio's teaching assistant for a learner.",
-    "Teach clearly and concisely in plain English.",
+    englishInstruction,
+    "Teach clearly and concisely.",
     "Do not claim to be an official College Board grader or predict a score.",
     "Never claim that an AI explanation proves mastery.",
     "Be supportive, not patronizing. Do not infer how a student was thinking.",
@@ -73,7 +75,7 @@ export async function coachNarration(context: Opening | Answer): Promise<string>
   };
   await recordUsage("coach",provider.model,payload);
   const message=payload.choices?.[0]?.message?.content;
-  if(typeof message!=="string"||!message.trim())
+  if(!usableModelText(message))
     throw Error("The AI teaching model returned no explanation.");
   return message.trim().slice(0,1500);
 }

@@ -252,7 +252,7 @@ export function ClassroomWorkspacePage({
       const right = b.dueAt ? Date.parse(b.dueAt) : Infinity;
       const leftTime = Number.isFinite(left) ? left : Infinity;
       const rightTime = Number.isFinite(right) ? right : Infinity;
-      return leftTime - rightTime || a.title.localeCompare(b.title);
+      return leftTime - rightTime || a.title.localeCompare(b.title, "en-US");
     });
   const members =
     room?.members.filter((item) =>

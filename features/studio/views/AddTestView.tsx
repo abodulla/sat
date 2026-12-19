@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/molecules/DateInput";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import { dateToday, fmt } from "@/lib/client/format";
 import { RW_CATEGORIES, validScore } from "@/lib/core";
@@ -30,14 +31,13 @@ export function AddTestView({
           <div className="form-grid">
             <div className="field">
               <label htmlFor="test-date">Test date</label>
-              <input
+              <DateInput
                 id="test-date"
-                type="date"
                 max={dateToday()}
                 required
                 value={testInput.date}
-                onChange={(e) =>
-                  setTestInput((p) => ({ ...p, date: e.target.value }))
+                onChange={date =>
+                  setTestInput((p) => ({ ...p, date }))
                 }
               />
             </div>

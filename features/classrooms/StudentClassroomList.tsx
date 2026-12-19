@@ -35,19 +35,19 @@ export function StudentClassroomList({
   const assignments = approved.reduce((sum, room) => sum + room.assignments, 0);
   const completed = approved.reduce((sum, room) => sum + Math.min(room.assignments, room.completed), 0);
   const unavailable = listLoading || Boolean(listError);
-  const search = query.trim().toLocaleLowerCase();
+  const search = query.trim().toLocaleLowerCase("en-US");
   const visible = memberships.filter(room =>
     (filter === "all" || filter === room.status) &&
     [room.name, room.teacherName, room.description, room.center?.name ?? ""]
-      .some(value => value.toLocaleLowerCase().includes(search))
+      .some(value => value.toLocaleLowerCase("en-US").includes(search))
   ).sort((a, b) => {
     // Approval requests never compete with active classes in progress sorting.
     const statusOrder = Number(a.status === "pending") - Number(b.status === "pending");
     if (statusOrder) return statusOrder;
-    const result = sort === "instructor" ? a.teacherName.localeCompare(b.teacherName)
+    const result = sort === "instructor" ? a.teacherName.localeCompare(b.teacherName, "en-US")
       : sort === "progress" ? (b.assignments ? b.completed / b.assignments : 0) - (a.assignments ? a.completed / a.assignments : 0)
-      : a.name.localeCompare(b.name);
-    return result || a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+      : a.name.localeCompare(b.name, "en-US");
+    return result || a.name.localeCompare(b.name, "en-US") || a.id.localeCompare(b.id);
   });
   const hasFilters = Boolean(search || filter !== "all" || sort !== "name");
   const normalizedCode = code.trim().replace(/[\s-]/g, "").toUpperCase();

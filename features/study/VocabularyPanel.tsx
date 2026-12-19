@@ -69,9 +69,9 @@ function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverD
   const reviewed=cards.filter(card=>card.reviews>0).length;
   const reviewedToday=cards.filter(card=>card.lastReviewedAt===today).length;
   const starterRemaining=addStarterVocabulary(cards,today).length-cards.length;
-  const search=query.trim().toLocaleLowerCase();
-  const visible=(view==="due"?due:[...cards].sort((a,b)=>a.term.localeCompare(b.term)))
-    .filter(card=>!search||[card.term,card.definition,card.example].some(part=>part.toLocaleLowerCase().includes(search)));
+  const search=query.trim().toLocaleLowerCase("en-US");
+  const visible=(view==="due"?due:[...cards].sort((a,b)=>a.term.localeCompare(b.term, "en-US")))
+    .filter(card=>!search||[card.term,card.definition,card.example].some(part=>part.toLocaleLowerCase("en-US").includes(search)));
   const ratedIds=new Set(rated.map(item=>item.id));
   const pending=visible.filter(card=>!ratedIds.has(card.id));
   const active=pending.find(card=>card.id===activeId)??pending[0];

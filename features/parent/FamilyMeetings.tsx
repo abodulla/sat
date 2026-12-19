@@ -1,4 +1,6 @@
 "use client";
+import { DateInput } from "@/components/molecules/DateInput";
+import { displayDateTime } from "@/lib/client/format";
 import { downloadReminder } from "./CalendarReminder";
 import { request } from "@/lib/client/api";
 import { useState } from "react";
@@ -109,7 +111,7 @@ export function FamilyMeetings({
             >
               <label className="field">
                 Meeting start
-                <input type="datetime-local" required name="start" />
+                <DateInput withTime required name="start" />
               </label>
               <label className="field">
                 Meeting length in minutes
@@ -138,7 +140,7 @@ export function FamilyMeetings({
             return (
               <div key={s.id} style={{ paddingBlock: 8 }}>
                 <time dateTime={new Date(s.start).toISOString()}>
-                  {new Date(s.start).toLocaleString("en")}
+                  {displayDateTime(s.start)}
                 </time>{" "}
                 · {(s.end - s.start) / 60000} min ·{" "}
                 {s.booked ? "Booked" : "Open"}{" "}

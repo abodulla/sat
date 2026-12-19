@@ -202,6 +202,8 @@ const modelFixture = createServer(async (req,res)=>{
     for await(const chunk of req)raw+=chunk;
     assert.ok(raw.length<35_000);
     const payload=JSON.parse(raw);
+    assert.equal(payload.messages[0].role, "system");
+    assert.match(payload.messages[0].content, /Respond only in English/);
     if(payload.model==="sat-fixture-tutor"){
       if(payload.messages[0].content.startsWith("SAT Studio draft for human review.")){
         assert.doesNotMatch(raw,/example.test|sample problem|student-test-password|private student/i);
@@ -212,6 +214,11 @@ const modelFixture = createServer(async (req,res)=>{
         }
         res.end(JSON.stringify({usage:{prompt_tokens:100,completion_tokens:20,prompt_tokens_details:{cached_tokens:40}},
           choices:[{message:{content:"Review the supplied facts before taking the next step."}}]}));
+        return;
+      }
+      if (payload.messages.at(-1)?.content === "Reply in Arabic") {
+        res.writeHead(200, {"content-type":"application/json"});
+        res.end(JSON.stringify({choices:[{message:{content:"الجواب"}}]}));
         return;
       }
       const success=payload.messages.at(-1)?.content==="What does the distributive property do?";

@@ -441,7 +441,7 @@ export async function runStudentCompletionBrowser({
     await planner.waitFor();
     assert.equal(
       await planner.getByLabel("Target SAT date (optional)").inputValue(),
-      targetDate,
+      targetDate.slice(5,7) + "/" + targetDate.slice(8,10) + "/" + targetDate.slice(0,4),
     );
     for (let index = 0; index < weekdays.length; index++)
       assert.equal(

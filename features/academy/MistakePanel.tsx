@@ -46,7 +46,7 @@ export function MistakePanel({
     frequency.set(item.review.category, (frequency.get(item.review.category) ?? 0) + 1);
   }
   const topics = [...frequency.keys()].sort(
-    (a, b) => (frequency.get(b) ?? 0) - (frequency.get(a) ?? 0) || a.localeCompare(b),
+    (a, b) => (frequency.get(b) ?? 0) - (frequency.get(a) ?? 0) || a.localeCompare(b, "en-US"),
   );
   const selectedCategory = category === "all" || topics.includes(category) ? category : "all";
   const filtered = filterCompletedMistakes(wrong, {
@@ -64,7 +64,7 @@ export function MistakePanel({
     );
   }
   const suggestedTopic = [...filteredFrequency.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "en-US"))[0]?.[0];
   const { entries: visible, page: currentPage, pageCount } = paginateCompletedMistakes(filtered, page);
   const clearFilters = () => {
     setCategory("all");

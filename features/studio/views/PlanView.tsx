@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/molecules/DateInput";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, ArrowRight, CalendarClock, CalendarDays, ChevronDown, Clock3, ListChecks, Plus, Trash2 } from "lucide-react";
 import { MATH_CATEGORIES, RW_CATEGORIES, type StudyTask } from "@/lib/core";
@@ -188,7 +189,7 @@ export function PlanView({
             </select>
           </label>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(128px, 1fr))", gap: 10 }}>
-            <label className="field" style={{ margin: 0 }}><span>Study date (optional)</span><input type="date" min="1900-01-01" max="2200-12-31" disabled={locked} value={taskDate} onChange={event => setTaskDate(event.target.value)} /></label>
+            <label className="field" style={{ margin: 0 }}><span>Study date (optional)</span><DateInput min="1900-01-01" max="2200-12-31" disabled={locked} value={taskDate} onChange={setTaskDate} /></label>
             <label className="field" style={{ margin: 0 }}><span>Minutes (optional)</span><input type="number" min={1} max={240} step={1} disabled={locked} value={taskMinutes} onChange={event => setTaskMinutes(event.target.value)} /></label>
           </div>
           <p className="analytics-note">Leave the date blank to add an unscheduled checklist task.</p>
@@ -214,7 +215,7 @@ export function PlanView({
                 {!task.done && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
                   <label style={{ display: "grid", gap: 4, color: "var(--v2-muted)", fontSize: 11, flex: "1 1 125px" }}>
                     Move to date
-                    <input type="date" aria-label={"Move " + task.title + " to date"} min="1900-01-01" max="2200-12-31" disabled={locked} value={task.scheduledFor ?? ""} onChange={event => calendar.rescheduleTask(task.id, event.target.value)} />
+                    <DateInput aria-label={"Move " + task.title + " to date"} min="1900-01-01" max="2200-12-31" disabled={locked} value={task.scheduledFor ?? ""} onChange={date => calendar.rescheduleTask(task.id, date)} />
                   </label>
                   <button type="button" className="btn ghost small" onClick={() => roomId
                     ? openClassroom(roomId, assignment.assignmentId, "activities")
@@ -297,7 +298,7 @@ export function PlanView({
         <div className="card-title"><h3>Spaced review due</h3><span className="tag">{dueReviews.length} SKILLS TO REVISIT</span></div>
         <p className="muted">Review intervals are estimates based on your previous answers, not official SAT metrics.</p>
         {dueReviews.length ? <div className="academy-stack">{dueReviews.map(item => <div className="academy-row" key={item.section + item.category}>
-          <div><strong>{item.category}</strong><small className="muted" style={{ display: "block" }}>Due {item.dueOn} · last practiced {item.lastPracticed}</small></div>
+          <div><strong>{item.category}</strong><small className="muted" style={{ display: "block" }}>Due {displayDate(item.dueOn)} · last practiced {displayDate(item.lastPracticed)}</small></div>
           <button type="button" className="btn primary small" onClick={() => focusPractice(item.category)}>Review now</button>
         </div>)}</div> : <p className="muted">Nothing due from your completed reviews. Continue focused practice to build your schedule.</p>}
       </section>

@@ -125,12 +125,12 @@ export function ConceptLibraryPanel({data,onChange,onToast,onFocus,initialFocus,
   const percent=lessonCount?Math.round(completedCount*100/lessonCount):0;
   const inProgressCount=CONCEPT_LESSONS.filter(lesson=>progressMap.has(lesson.id)&&!completed.has(lesson.id)).length;
   const categories=useMemo(()=>[...new Set(CONCEPT_LESSONS.filter(lesson=>section==="all"||lesson.section===section).map(lesson=>lesson.category))],[section]);
-  const term=query.trim().toLocaleLowerCase();
+  const term=query.trim().toLocaleLowerCase("en-US");
   const filtered=CONCEPT_LESSONS.filter(lesson=>
     (section==="all"||lesson.section===section)&&
     (category==="all"||lesson.category===category)&&
     (status==="all"||(status==="completed"?completed.has(lesson.id):!completed.has(lesson.id)))&&
-    (!term||[lesson.title,lesson.summary,lesson.category,lesson.rule].some(part=>part.toLocaleLowerCase().includes(term)||part.toLocaleLowerCase().includes(term))));
+    (!term||[lesson.title,lesson.summary,lesson.category,lesson.rule].some(part=>part.toLocaleLowerCase("en-US").includes(term))));
   const groups=(["rw","math"] as const).map(id=>({
     id,title:sectionName(id),
     domains:categories.map(domain=>({domain,lessons:filtered.filter(lesson=>lesson.section===id&&lesson.category===domain)}))

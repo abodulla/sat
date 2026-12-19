@@ -99,13 +99,13 @@ export function assignmentSummary(items: readonly StudentAssignment[], now: numb
   }, { open: 0, submitted: 0, closed: 0, dueSoon: 0 });
 }
 export function filterStudentAssignments(items: readonly StudentAssignment[], filters: AssignmentFilters, now: number): StudentAssignment[] {
-  const query = filters.query.trim().toLocaleLowerCase();
+  const query = filters.query.trim().toLocaleLowerCase("en-US");
   const priority: Record<AssignmentStatus, number> = { open: 0, closed: 1, submitted: 2 };
   return items.filter(item =>
     (filters.roomId === null || item.roomId === filters.roomId)
     && (filters.kind === "all" || filters.kind === item.kind)
     && (filters.status === "all" || (filters.status === "due-soon" ? assignmentDueSoon(item, now) : assignmentStatus(item, now) === filters.status))
-    && (!query || [item.title, item.description, item.roomName, item.teacherName, item.kind].some(value => value.toLocaleLowerCase().includes(query)))
+    && (!query || [item.title, item.description, item.roomName, item.teacherName, item.kind].some(value => value.toLocaleLowerCase("en-US").includes(query)))
   ).sort((a, b) => {
     if (filters.sort === "priority") {
       const statusA = assignmentStatus(a, now), statusB = assignmentStatus(b, now);

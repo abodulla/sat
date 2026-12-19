@@ -303,14 +303,12 @@
 }
 .signup-picture input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
 .signup-picture:focus-within {outline:2px solid var(--studio-focus);outline-offset:3px;}
-.auth-score,.auth-date {position:relative;}
-.auth-score>svg,.auth-date>svg {position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--auth-accent);pointer-events:none;}
-.platinum-auth .auth-card .auth-score select,.platinum-auth .auth-card .auth-date input {padding-left:44px;}
-.auth-date span {
-  position:absolute;inset:2px 44px 2px 42px;padding-left:2px;display:flex;align-items:center;
-  color:var(--auth-muted);background:var(--studio-surface);pointer-events:none;white-space:nowrap;font-size:15px;
-}
-.auth-date:focus-within span {display:none;}
+.platinum-auth .auth-card .field #signup-date {padding-left:44px;padding-right:13px !important;}
+.platinum-auth #signup-date + button {left:5px;right:auto;color:var(--auth-accent);width:36px;}
+.platinum-auth #signup-date + button svg {width:20px;height:20px;}
+.auth-score {position:relative;}
+.auth-score>svg {position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--auth-accent);pointer-events:none;}
+.platinum-auth .auth-card .auth-score select {padding-left:44px;}
 .signup-focus {display:flex;flex-wrap:wrap;gap:6px 9%;padding:0;border:0;min-width:0;margin:18px 0 12px;}
 .signup-focus label {display:flex;align-items:center;gap:8px;padding:6px 0;font-size:15px;font-weight:550;cursor:pointer;}
 .signup-focus input {width:22px;height:22px;accent-color:var(--auth-accent);}
@@ -433,13 +431,11 @@
   .platinum-auth-days button {font-size:10px;padding-inline:0;}
   .auth-support,.auth-support nav {gap:4px 14px;}
   .platinum-auth .auth-card.auth-finish h1 {font-size:clamp(22px,6.1vw,29px);}
-  .platinum-auth .auth-card .field input[type="date"] {appearance:none;}
 }
 @media(max-width:370px) {
   .platinum-auth-header .hybrid-brand {width:120px;}
   .auth-tabs :is(span,button) {font-size:13px;}
   .signup-focus svg {display:none;}
-  .auth-date span {font-size:14px;}
   .hybrid-auth-role-option:after {top:7px;right:7px;}
   .signup-profile {grid-template-columns:23% minmax(0,1fr);gap:5%;}
   .signup-picture span {width:45%;}

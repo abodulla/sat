@@ -77,7 +77,7 @@ function SeatEditor({
         </bdi>{" "}
         ·{" "}
         {current
-          ? new Date(until).toLocaleDateString("en")
+          ? new Date(until).toLocaleDateString("en-US")
           : "No active allocation"}
       </p>
       {current && (

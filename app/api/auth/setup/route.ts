@@ -2,7 +2,7 @@ import { entitlements } from "@/lib/server/entitlements";
 import type { NextRequest } from "next/server";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 import { loggedInAccount } from "@/lib/server/auth/sessions";
-import { advanceSetup } from "@/lib/domain/account-setup";
+import { advanceSetup, sessionSetup } from "@/lib/domain/account-setup";
 import { kvGet, kvCompareAndSet, rateLimited } from "@/lib/server/storage";
 import type { Account } from "@/lib/server/auth/accounts";
 
@@ -30,7 +30,7 @@ export async function PUT(req: NextRequest) {
     const setup = advanceSetup(current.setup, input);
     if (!setup || !(await kvCompareAndSet(key, current, { ...current, setup })))
       return fail("Setup changed elsewhere. Reload to continue.", 409);
-    return json({ setup });
+    return json({ setup: sessionSetup(setup) });
   } catch {
     return fail("Setup could not be saved. Please try again.", 503);
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { displayDate } from "@/lib/client/format";
 import {
   ArrowRight, BookOpen, CalendarDays, ClipboardList,
   FileCheck2, MessageCircle, Sparkles, Target, TrendingUp, PlayCircle, Calculator,
@@ -57,7 +58,7 @@ export function StudentDashboard({
       category, seen: values.seen,
       percent: Math.round(100 * values.right / Math.max(1, values.seen)),
     }))
-    .sort((a,b) => b.seen - a.seen || a.category.localeCompare(b.category))
+    .sort((a,b) => b.seen - a.seen || a.category.localeCompare(b.category, "en-US"))
     .slice(0,4);
   const tasks = todaysStudyTasks(data.tasks, localDateKey());
   const completedTasks = data.tasks.filter(task => task.done).length;
@@ -103,7 +104,7 @@ export function StudentDashboard({
       {total !== null && <progress value={scoreProgress} max={100} aria-label={`${scoreProgress}% of target score`} />}
       {targetDate && targetDate >= localDateKey() && (
         <p className="student-exam-date"><CalendarDays size={16} aria-hidden /> Planned SAT
-          <time dateTime={targetDate}>{new Date(targetDate + "T12:00:00").toLocaleDateString("en", {month:"short", day:"numeric", year:"numeric"})}</time>
+          <time dateTime={targetDate}>{displayDate(targetDate)}</time>
         </p>
       )}
       <div className="student-score-actions">
@@ -186,7 +187,7 @@ export function StudentDashboard({
               <input type="checkbox" checked={task.done}
                 onChange={event => toggleTask(task.id, event.target.checked)}/>
               <span><strong>{task.title}</strong>
-                <small>{task.category}{task.scheduledFor ? ` · ${task.scheduledFor}` : ""}</small>
+                <small>{task.category}{task.scheduledFor ? ` · ${displayDate(task.scheduledFor)}` : ""}</small>
               </span>
               <em>{status}</em>
             </label>
@@ -250,12 +251,12 @@ export function StudentDashboard({
         <ScoreChart tests={tests} onAdd={() => navigate("add-test")}/>
       </DashboardPanel>
       <DashboardPanel title="Study activity this week" detail="Minutes logged during completed study activities">
-        <div className="dash-week" role="img" aria-label={snapshot.week.map(day=>`${day.day}: ${day.minutes} minutes`).join("; ")}>
+        <div className="dash-week" role="img" aria-label={snapshot.week.map(day=>`${displayDate(day.day)}: ${day.minutes} minutes`).join("; ")}>
           {snapshot.week.map(day => <div className="dash-week__day" key={day.day}>
             <div className="dash-week__column">
               <span style={{height:`${Math.min(100,day.minutes / Math.max(snapshot.goalMinutes,...snapshot.week.map(d=>d.minutes),1)*100)}%`}}/>
             </div>
-            <small>{new Date(day.day+"T12:00:00Z").toLocaleDateString("en",{weekday:"short",timeZone:"UTC"}).slice(0,2)}</small>
+            <small>{new Date(day.day+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"short",timeZone:"UTC"}).slice(0,2)}</small>
           </div>)}
         </div>
         <div className="dash-week__summary">

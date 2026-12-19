@@ -31,7 +31,6 @@ export const countryCodes =
   );
 export type Focus = "math" | "rw";
 export type SignupProfile = {
-  language?: "en" | "ar";
   grade?: string;
   country?: string;
   focus?: Focus[];
@@ -71,6 +70,15 @@ export function validGoals(
     validTarget(target) &&
     value.rw + value.math === target
   );
+}
+
+// Discard the retired field on read without mutating saved accounts or drafts.
+export function currentProfile({ language: _legacy, ...profile }: SignupProfile & { language?: unknown }): SignupProfile {
+  return profile;
+}
+
+export function sessionSetup(setup: AccountSetup): AccountSetup {
+  return setup.profile ? { ...setup, profile: currentProfile(setup.profile) } : setup;
 }
 
 export function validSignupProfile(
@@ -124,7 +132,7 @@ export function parseSetup(
   // the original roadmap directly. Neither flow can grant account access.
   if (value.profile !== undefined) {
     if (!validSignupProfile(value.profile, role)) return null;
-    setup.profile = value.profile;
+    setup.profile = currentProfile(value.profile);
     setup.stage = "ready";
   }
   if (value.sectionGoals !== undefined) {

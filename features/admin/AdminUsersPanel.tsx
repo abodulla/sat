@@ -1,4 +1,5 @@
 "use client";
+import { displayDateTime } from "@/lib/client/format";
 import { InternalInvitation } from "./InternalInvitation";
 import { useRef,useState, type FormEvent } from "react";
 import { AdminDirectoryPanel } from "./AdminDirectoryPanel";
@@ -242,7 +243,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
       </div>
     </section>}
     {user&&accountId&&user.id!==accountId&&!protectedAdmin&&!review&&<section>
-      {user.staffExpiresAt && <p>Staff access {user.staffExpiresAt<=Date.now()?"expired":"expires"} {new Date(user.staffExpiresAt).toLocaleString()}</p>}
+      {user.staffExpiresAt && <p>Staff access {user.staffExpiresAt<=Date.now()?"expired":"expires"} {displayDateTime(user.staffExpiresAt)}</p>}
       <h3>{user.suspended?"Access suspended":"Account access"}</h3>
       <div className="role-actions">
         {(Object.keys(actions) as (keyof typeof actions)[]).filter(key=>user.suspended?key==="reinstate":key!=="reinstate"&&(key!=="suspend"||user.role!=="center")).map(key=>
@@ -257,7 +258,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
           <div>
             <strong>{entry.changedFields[0] in actions ? actions[entry.changedFields[0] as keyof typeof actions] : entry.changedFields.includes("extended-time-approved")?"Extra time approved":entry.changedFields.includes("extended-time-revoked")?"Extra time revoked":entry.changedFields.includes("role") ?
               `Role: ${entry.beforeRole} → ${entry.afterRole}` : "Display name updated"}</strong>
-            <p><time dateTime={entry.at}>{new Date(entry.at).toLocaleString("en-US")}</time>
+            <p><time dateTime={entry.at}>{displayDateTime(entry.at)}</time>
               {" · "}Admin {entry.actorId.slice(0,8)}…</p>
           </div>
         </div>)}

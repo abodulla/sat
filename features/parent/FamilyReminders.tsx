@@ -1,5 +1,6 @@
 "use client";
 
+import { displayDate, displayDateTime } from "@/lib/client/format";
 import type { ConsentLink } from "@/features/connections/types";
 import { familyReminders } from "@/lib/domain/family-reminders";
 
@@ -24,7 +25,7 @@ export function FamilyReminders({ learner }: { learner: ConsentLink }) {
         <ul>
           {tasks.map((item) => (
             <li key={item.day}>
-              <time dateTime={item.day}>{item.day}</time> · {item.remaining}{" "}
+              <time dateTime={item.day}>{displayDate(item.day)}</time> · {item.remaining}{" "}
               {item.remaining === 1 ? "study task" : "study tasks"} left
             </li>
           ))}
@@ -32,7 +33,7 @@ export function FamilyReminders({ learner }: { learner: ConsentLink }) {
             <li key={item.id}>
               {item.title} due{" "}
               <time dateTime={item.dueAt}>
-                {new Date(item.dueAt).toUTCString()}
+                {displayDateTime(item.dueAt, { timeZone: "UTC", dateStyle: "medium", timeStyle: "long" })}
               </time>
             </li>
           ))}

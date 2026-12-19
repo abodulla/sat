@@ -1,8 +1,9 @@
 "use client";
 
+import { DateInput } from "@/components/molecules/DateInput";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
-  ArrowLeft, ArrowRight, BookOpen, Building2, CalendarDays, CheckCircle2, Eye, EyeOff,
+  ArrowLeft, ArrowRight, BookOpen, Building2, CheckCircle2, Eye, EyeOff,
   GraduationCap, Presentation, Mail, ShieldCheck, Users, Sigma, Target,
 } from "lucide-react";
 import { Toast } from "@/components/ui/StudioUI";
@@ -657,11 +658,7 @@ export function AuthView({
                   </div>
                 </div>
                 <div className="field"><label htmlFor="signup-date">Test date</label>
-                  <div className="auth-date">
-                    <CalendarDays aria-hidden="true" size={20}/>
-                    <input id="signup-date" type="date" min={localDateKey()} max="2100-12-31" value={targetDate} onChange={e=>setTargetDate(e.target.value)}/>
-                    {!targetDate&&<span aria-hidden="true">Select your test date</span>}
-                  </div>
+                  <DateInput id="signup-date" placeholder="Select your test date" min={localDateKey()} max="2100-12-31" value={targetDate} onChange={setTargetDate}/>
                   {targetDate&&<button type="button" className="hybrid-auth-text-link" onClick={()=>setTargetDate("")}>Clear date — I haven’t decided</button>}
                 </div>
                 <fieldset className="signup-focus"><legend>What do you want to focus on?</legend>

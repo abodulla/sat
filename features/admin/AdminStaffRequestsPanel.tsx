@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/molecules/DateInput";
 import {useEffect,useState} from "react";
 import {request} from "@/lib/client/api";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
@@ -65,16 +66,16 @@ export function AdminStaffRequestsPanel(){
             {item.priorNote&&<p>Requested changes · {item.priorNote}</p>}
             {item.response&&<p>{item.disputed?"Dispute · independent review required":"Revised statement"} · {item.response}</p>}
             {Boolean(item.professionalDetails?.length)&&<p>Applicant statement · {item.professionalDetails?.join(" · ")}</p>}</div>
-          <div className="role-actions" style={{marginTop:0}}>
+          <form className="role-actions" style={{marginTop:0}} onSubmit={e=>{e.preventDefault();void review(item,"approve");}}>
             <label className="field">Access expires (optional, local time)
-              <input type="datetime-local" disabled={busy} value={expiry[item.requestId??item.id]??""}
-                onChange={e=>setExpiry({...expiry,[item.requestId??item.id]:e.target.value})}/>
+              <DateInput withTime disabled={busy} value={expiry[item.requestId??item.id]??""}
+                onChange={date =>setExpiry({...expiry,[item.requestId??item.id]:date})}/>
             </label>
-            <button className="btn primary small" type="button" disabled={busy} onClick={()=>void review(item,"approve")}>
+            <button className="btn primary small" type="submit" disabled={busy}>
               {item.requestedRole==="admin"?<ShieldCheck size={15}/>:<GraduationCap size={15}/>} Approve</button>
             {item.requestedRole==="instructor"&&<button type="button" className="btn secondary small" disabled={busy} onClick={()=>void review(item,"correct")}>Request changes</button>}
             <button className="btn secondary small" type="button" disabled={busy} onClick={()=>void review(item,"decline")}>Decline</button>
-          </div>
+          </form>
         </div>)}
       </div>:inbox&&<p className="muted">
         {inbox.nextOffset !== null || offset > 0

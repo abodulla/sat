@@ -690,6 +690,12 @@ async function run() {
       browser = await chromium.launch({ headless: true });
       const contexts = [];
       const responseChecks = [];
+      // Chromium can discard a response body when a test leaves the current document.
+      // Complete all credential checks before navigating away from an auth transition.
+      const finishAuthChecks = async page => {
+        await page.waitForLoadState("networkidle");
+        await Promise.all(responseChecks);
+      };
       const openPage = async (locale="en-US") => {
         const context = await browser.newContext({
           locale, baseURL: base,
@@ -717,7 +723,8 @@ async function run() {
                 assertSafeBody(text, "Browser authentication response");
               })
               .catch((error) => {
-                browserIssues.push(error.name === "AssertionError" ? "auth response assertion" : "auth response read");
+                browserIssues.push(error.name === "AssertionError" ? "auth response assertion" :
+                  "auth response read " + new URL(response.url()).pathname);
               }),
           );
         });
@@ -839,6 +846,7 @@ async function run() {
       await snap(page, "platinum-auth-signup-light");
       await page.getByRole("button", { name: "Switch to dark mode" }).click();
       await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
+      await finishAuthChecks(page);
       await page.reload({waitUntil:"domcontentloaded"});
       await page.getByRole("heading", {name:"Create your account",exact:true}).waitFor();
       await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "dark");
@@ -907,6 +915,8 @@ async function run() {
         assert.equal(await stepbar.locator('li[data-state="upcoming"] button:disabled').count(),3);
         await card.getByRole("button",{name:"Continue",exact:true}).click();
         await card.getByLabel(profileLabel,{exact:true}).fill("Local Browser Learner");
+        assert.equal(await card.getByLabel(/preferred language/i).count(),0);
+        assert.equal(await card.locator('option[value="ar"]').count(),0);
         await card.getByRole("button",{name:"Continue",exact:true}).click();
         await card.getByRole("heading",{name:guide,exact:true}).waitFor();
         assert.equal(await card.getByLabel("Target score",{exact:true}).count(),0);
@@ -930,7 +940,9 @@ async function run() {
       await card.getByLabel("Full name",{exact:true}).fill("Local Browser Learner");
 
       await card.getByLabel("Grade",{exact:true}).selectOption("Grade 11");
-      await card.getByLabel("Preferred language").selectOption("ar");
+      assert.equal(await card.getByLabel(/preferred language/i).count(),0);
+      assert.equal(await card.locator('option[value="ar"]').count(),0);
+      assert.doesNotMatch(await card.innerText(),/interface currently uses English/i);
       await card.getByLabel("Country",{exact:true}).selectOption("EG");
       await card.getByText("Academic details and draft options",{exact:true}).click();
       await card.getByRole("checkbox",{name:/Remember my answers/}).check();
@@ -990,7 +1002,7 @@ async function run() {
 
       await card.getByRole("button",{name:"Remove photo"}).click();
       assert.equal(await card.getByLabel("Grade",{exact:true}).inputValue(),"Grade 11");
-      assert.equal(await card.getByLabel("Preferred language").inputValue(),"ar");
+      assert.equal(await card.getByLabel(/preferred language/i).count(),0);
       assert.equal(await card.getByLabel("Country",{exact:true}).inputValue(),"EG");
       await card.getByText("Academic details and draft options",{exact:true}).click();
       assert.equal(await card.getByLabel("Graduation year (optional)",{exact:true}).inputValue(),"2028");
@@ -1023,16 +1035,20 @@ async function run() {
       await snap(page,"platinum-student-study-routine");
       const storedDraft=await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
       assert.ok(!storedDraft.includes(oldPassword),"No password in browser storage.");
+      await page.evaluate(() => {
+        const stored = JSON.parse(sessionStorage.getItem("sat-registration-v1"));
+        if ("language" in stored.draft.profile) throw Error("Unexpected language preference");
+        stored.draft.profile.language = "ar";
+        sessionStorage.setItem("sat-registration-v1", JSON.stringify(stored));
+      });
       // Simulate the provider cancellation redirect without contacting Google.
-      await page.waitForLoadState("networkidle");
-      await Promise.all(responseChecks);
+      await finishAuthChecks(page);
       await page.goto("/?entry=login&google=failed");
       await page.getByText(/Google sign-in didn’t finish/).waitFor();
       await page.getByRole("button",{name:"Create account",exact:true}).click();
       await card.getByRole("button",{name:"Resume registration",exact:true}).waitFor();
       // Reopen the private invitation. The draft must never retain its token.
-      await page.waitForLoadState("networkidle");
-      await Promise.all(responseChecks);
+      await finishAuthChecks(page);
       await page.goto(signupUrl, { waitUntil: "networkidle" });
       await Promise.all(responseChecks);
       await page.reload();
@@ -1045,6 +1061,8 @@ async function run() {
       await enterCredentials();
       await card.getByRole("heading",{name:"Your study goals"}).waitFor();
       assert.equal(await focusReading.isChecked(),false);
+      assert.equal(await page.evaluate(() =>
+        "language" in JSON.parse(sessionStorage.getItem("sat-registration-v1")).draft.profile), false);
       assert.equal(await focusMath.isChecked(),true);
       assert.equal(await stepbar.getByRole("status").textContent(),"Goals");
       await card.getByText("Study preferences and workspace",{exact:true}).click();
@@ -1105,6 +1123,7 @@ async function run() {
         await latestMail(uiEmail, "verification"),
         "verify",
       );
+      await finishAuthChecks(page);
       await page.goto(uiVerification.href, { waitUntil: "domcontentloaded" });
       await page
         .getByRole("heading", { name: "Email verified", exact: true })
@@ -1146,6 +1165,7 @@ async function run() {
       await snap(page,"onboarding-roadmap");
       await page.getByRole("button",{name:"Appearance and plan"}).click();
       await page.getByRole("heading",{name:"Your plan benefits"}).waitFor();
+      await finishAuthChecks(page);
       await page.reload();
       await page.getByRole("heading",{name:"Your plan benefits"}).waitFor();
       await page.getByRole("button",{name:"Previous",exact:true}).click();
@@ -1164,6 +1184,7 @@ async function run() {
       await page.setViewportSize(authViewport);
       await page.getByRole("button",{name:"Review your study plan",exact:true}).click();
       await page.getByRole("region",{name:"Adaptive study planner"}).waitFor();
+      await finishAuthChecks(page);
       await page.goto("/?view=dashboard");
       await page.locator('.role-student[data-workspace-variant="dynamic"]').waitFor();
       const uiSession = (await context.cookies()).find(
@@ -1266,6 +1287,7 @@ async function run() {
       await phone.locator(".role-layout.role-student").waitFor();
       assert.equal(await phone.locator("html").getAttribute("lang"),"en");
       assert.equal(await phone.locator('.menu-language, [lang="ar"], [dir="rtl"]').count(),0);
+      await finishAuthChecks(phone);
       await phone.goto("/?view=practice",{waitUntil:"domcontentloaded"});
       const phoneButton=name=>phone.getByRole("button",{name,exact:true});
       await phoneButton("Resume practice").click();
@@ -1413,6 +1435,7 @@ async function run() {
       );
       // Open the recovery link in a browser that already has an active session.
       await recoveryPage.context().addCookies([uiSession]);
+      await finishAuthChecks(recoveryPage);
       await recoveryPage.goto(uiReset.href, { waitUntil: "domcontentloaded" });
       await recoveryPage
         .getByRole("heading", { name: "Choose a new password", exact: true })
@@ -1479,6 +1502,7 @@ async function run() {
           }),
         { times: 1 },
       );
+      await finishAuthChecks(recoveryPage);
       await recoveryPage.reload();
       await recoveryPage
         .getByRole("heading", { name: "Workspace temporarily unavailable" })
@@ -1529,6 +1553,7 @@ async function run() {
       await recoveryPage
         .getByRole("heading", { name: "Welcome back", exact: true })
         .waitFor();
+      await finishAuthChecks(recoveryPage);
       await recoveryPage.goto("/?view=admin-users");
       await recoveryPage
         .getByRole("button", { name: "Sign in", exact: true })

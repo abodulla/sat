@@ -1,3 +1,12 @@
+export const englishInstruction =
+  "Respond only in English, even if the user, history or reference material uses or requests another language. Write all explanations, hints, summaries, recommendations and proposed task titles in English. Use Western digits and preserve mathematical notation.";
+
+// Check generated prose only. User input, names, records and tool data stay intact.
+export function usableModelText(value: unknown): value is string {
+  return typeof value === "string" && !!value.trim() &&
+    !/\p{Script=Arabic}|(?![\p{Script=Latin}\p{Script=Greek}\p{Script=Common}])\p{Letter}|(?![0-9])\p{Decimal_Number}/u.test(value);
+}
+
 type ProviderEnvironment = Record<string, string | undefined>;
 
 export type ChatCompletionProvider = {

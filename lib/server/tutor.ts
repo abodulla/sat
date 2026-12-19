@@ -1,6 +1,6 @@
 import { recordUsage } from "./provider-cost.ts";
 import "server-only";
-import { tutorChatProvider } from "../domain/ai-provider";
+import { tutorChatProvider, usableModelText } from "../domain/ai-provider";
 import type { ReviewItem } from "../domain/types";
 import { logServiceWarning } from "./service-monitoring";
 import {
@@ -46,7 +46,7 @@ export async function createTutorReply(
       };
       await recordUsage("tutor",provider.model,payload);
       const content = payload.choices?.[0]?.message?.content;
-      if (typeof content === "string" && content.trim())
+      if (usableModelText(content))
         return { mode: "ai", message: content.trim().slice(0, 6000) };
     }
   } catch {

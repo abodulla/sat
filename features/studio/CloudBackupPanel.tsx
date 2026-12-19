@@ -1,4 +1,5 @@
 "use client";
+import { displayDate } from "@/lib/client/format";
 import { useCallback, useEffect, useState } from "react";
 import { Download, RefreshCw, ShieldCheck, RotateCcw, Eye, X } from "lucide-react";
 import { fileDownload } from "@/lib/client/download";
@@ -133,7 +134,7 @@ export function CloudBackupPanel({
       <div className="academy-stack">
         {items.map(item=><div className="settings-row cloud-backups__row" key={item.date}>
           <div>
-            <strong>{item.date} (UTC)</strong>
+            <strong>{displayDate(item.date)} (UTC)</strong>
             <p>Saved {new Date(item.savedAt).toLocaleString("en-US")}</p>
           </div>
           <div className="cloud-backups__row-actions">
@@ -155,7 +156,7 @@ export function CloudBackupPanel({
       <div className="cloud-backups__preview-head">
         <div>
           <span className="tag lime">RECOVERY PREVIEW</span>
-          <h4>Snapshot from {preview.date} (UTC)</h4>
+          <h4>Snapshot from {displayDate(preview.date)} (UTC)</h4>
           <p className="muted">Compare what will be restored with your current saved progress.</p>
         </div>
         <button type="button" className="btn ghost small"

@@ -660,11 +660,11 @@ export function searchNavigation(
     ...navigationForRole(role, workspace).flatMap((group) => group.items),
     HELP_NAVIGATION,
   ];
-  const q = query.trim().toLocaleLowerCase();
+  const q = query.trim().toLocaleLowerCase("en-US");
   if (!q) return [...entries];
   return entries.filter((item) =>
     [item.label, item.id, item.keywords ?? ""].some((text) =>
-      text.toLocaleLowerCase().includes(q),
+      text.toLocaleLowerCase("en-US").includes(q),
     ),
   );
 }

@@ -7,13 +7,10 @@ import {
   type SignupProfile,
 } from "@/lib/domain/account-setup";
 
-function countryList(lang: string) {
-  const regions = new Intl.DisplayNames([lang], { type: "region" });
-  return countryCodes
-    .map((code) => ({ code, name: regions.of(code) ?? code }))
-    .sort((a, b) => a.name.localeCompare(b.name, lang));
-}
-const countries = countryList("en");
+const regions = new Intl.DisplayNames("en-US", { type: "region" });
+const countries = countryCodes
+  .map((code) => ({ code, name: regions.of(code) ?? code }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en-US"));
 
 export function StudentProfileFields({
   profile,
@@ -67,14 +64,6 @@ export function StudentProfileFields({
       </div>
       <div>
         {children}
-        <label className="field">Preferred language
-          <select disabled={disabled} value={profile.language ?? "en"}
-            onChange={e => onChange({...profile, language: e.target.value === "ar" ? "ar" : "en"})}>
-            <option value="en">English</option>
-            <option value="ar">Arabic</option>
-          </select>
-          <small>The interface currently uses English.</small>
-        </label>
         <div className="field">
           <label htmlFor="signup-grade">
             Grade

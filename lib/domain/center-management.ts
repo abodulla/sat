@@ -1,7 +1,16 @@
 import type { Classroom, ClassroomMember } from "../academy.ts";
 import type { AccountRole } from "../roles.ts";
 
+export const centerScopes = ["enrollment","schedule","attendance","reporting"] as const;
+export type CenterScope = typeof centerScopes[number];
+export function managementScopes(room:Classroom):readonly CenterScope[]{
+  return room.centerManagement?.status==="active" ? room.centerManagement.scopes??centerScopes : [];
+}
+export function canReport(room:Classroom,centerId:string){
+  return !room.centerManagement || (room.centerManagement.centerId===centerId && managementScopes(room).includes("reporting"));
+}
 export type CenterClassroomProposal = {
+  scopes?:CenterScope[];
   id: string;
   centerId: string;
   centerName: string;
@@ -15,7 +24,7 @@ export type CenterClassroomProposal = {
 };
 export type CenterProposalView = CenterClassroomProposal & {
   connectionApproved: boolean;
-  management?: { status: "active" | "revoked"; revision: string };
+  management?: { scopes?:CenterScope[]; status: "active" | "revoked"; revision: string };
 };
 export type CenterJoinPreview = {
   id: string;
@@ -89,12 +98,16 @@ export function managedClassroomProjection(
     hasCenterEnrollmentConsent(room, member),
   );
   const memberIds = new Set(members.map((member) => member.id));
+  const scopes=managementScopes(room);
+  const enrollment=scopes.includes("enrollment");
+  const attendance=scopes.includes("attendance");
   return {
     id: room.id,
     name: room.name,
     description: room.description,
     teacherName: room.teacherName,
-    code: room.code,
+    code: enrollment?room.code:"",
+    scopes,
     revision,
     ownerId:room.teacherId,
     staff:(room.centerStaff??[]).map(({staffId,scopes,accepted,expiresAt})=>({staffId,scopes,accepted,expiresAt})),
@@ -102,13 +115,13 @@ export function managedClassroomProjection(
       status: room.centerManagement!.status,
       instructorApprovedAt: room.centerManagement!.instructorApprovedAt,
     },
-    capacity:room.capacity??200,
-    full:room.members.length>=(room.capacity??200),
-    members: members.map(visible),
-    pendingMembers: (room.pendingMembers ?? [])
+    capacity:enrollment?room.capacity??200:0,
+    full:enrollment&&room.members.length>=(room.capacity??200),
+    members: enrollment||attendance ? members.map(visible):[],
+    pendingMembers: (enrollment?room.pendingMembers ?? []:[])
       .filter((member) => hasCenterEnrollmentConsent(room, member))
       .map(visible),
-    events: (room.events ?? []).map((event) => ({
+    events: (scopes.includes("schedule")?room.events ?? []:[]).map((event) => ({
       id: event.id,
       title: event.title,
       description: event.description,
@@ -117,7 +130,7 @@ export function managedClassroomProjection(
       startsAt: event.startsAt,
       endsAt: event.endsAt,
     })),
-    attendance: (room.attendance ?? [])
+    attendance: (attendance?room.attendance ?? []:[])
       .filter((mark) => memberIds.has(mark.studentId))
       .map((mark) => ({
         studentId: mark.studentId,
@@ -147,7 +160,7 @@ export type DelegatedView = {
 export function projectDuties(view:ManagedClassroomView,permissions:readonly Duty[]):ManagedClassroomView{
   const enrollment=permissions.includes("enrollment");
   const attendance=permissions.includes("attendance");
-  return {...view,ownerId:"",code:"",description:"",
+  return {...view,scopes:permissions,ownerId:"",code:"",description:"",
     members:attendance||enrollment?view.members:[],
     pendingMembers:enrollment?view.pendingMembers:[],
     events:permissions.includes("schedule")?view.events:[],

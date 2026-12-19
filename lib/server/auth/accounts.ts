@@ -31,6 +31,7 @@ export type Account = {
   /** Incremented on password reset to invalidate previously issued sessions. */
   sessionVersion?: number;
   suspended?: boolean;
+  deletedAt?:string;
   staffExpiresAt?: number;
   /** New public registrations cannot sign in until their email is verified. */
   emailVerificationRequired?: boolean;
@@ -59,6 +60,8 @@ export function publicSessionAccount(account: Account, verifiedRole?: AccountRol
   return {
     ...user,
     ...(account.setup ? { setup: sessionSetup(account.setup) } : {}),
+    ...((user.role==="instructor" || user.role==="admin") && account.staffExpiresAt!==undefined
+      ? {staffExpiresAt:account.staffExpiresAt,serverTime:Date.now()} : {}),
     googleLinked:Boolean(account.googleSubject),
     emailVerified:Boolean(account.emailVerifiedAt && !account.emailVerificationRequired),
     ...(user.role === "student"
@@ -79,6 +82,8 @@ export async function resolvedAccountRole(account: Account): Promise<AccountRole
   if(account.staffExpiresAt!==undefined && !(account.staffExpiresAt>Date.now()))
     return effectiveAccountRole(account.id,"student",process.env.SAT_ADMIN_ACCOUNT_IDS);
   const grant = await kvGet<unknown>(grantKey);
+  if(account.staffExpiresAt!==undefined && !(account.staffExpiresAt>Date.now()))
+    return effectiveAccountRole(account.id,"student",process.env.SAT_ADMIN_ACCOUNT_IDS);
   return effectiveAccountRole(account.id, account.role,
     process.env.SAT_ADMIN_ACCOUNT_IDS, grant, account.adminGrantNonce);
 }

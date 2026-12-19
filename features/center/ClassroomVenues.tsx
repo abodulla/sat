@@ -1,4 +1,5 @@
 "use client";
+import {BranchOwnership} from "./BranchOwnership";
 import { useState } from "react";
 import { useScopedResource } from "@/features/connections/useScopedResource";
 import type {
@@ -27,12 +28,13 @@ export function ClassroomVenues(props: Props) {
   );
   const classes =
     list.value?.proposals.filter(
-      (c) => c.connectionApproved && c.management?.status === "active",
+      (c) => c.connectionApproved && c.management?.status === "active" && (!c.management.scopes||c.management.scopes.includes("schedule")),
     ) ?? [];
   const room = classes.find((c) => c.id === selected);
   return (
     <section>
       <h3>Branches and classroom bookings</h3>
+      <BranchOwnership accountId={accountId}/>
       <details>
         <summary>Add a branch</summary>
         <form
@@ -92,6 +94,7 @@ export function ClassroomVenues(props: Props) {
               {rooms.reduce((n, r) => n + r.capacity, 0)} · Classes{" "}
               {b.classIds.length} · Bookings {bookings.length}
             </p>
+
             {b.classIds.map((id) => (
               <div key={id}>
                 {classes.find((c) => c.id === id)?.name ?? "Unavailable class"}{" "}

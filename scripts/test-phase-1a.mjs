@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 export async function testPhase1A({
   request,
   registerAccount,
-  adminId,
+  adminId,adminPassword,
   values,
   storagePrefix,
 }) {
@@ -128,6 +128,7 @@ export async function testPhase1A({
       users,
       {
         lifecycle,
+        ...(lifecycle==="recovery"?{password:adminPassword,confirmed:true,confirmEmail:student.email,reason:"Recovery test request"}:{}),
         revision,
         email: student.email,
         targetAccountId: student.id,

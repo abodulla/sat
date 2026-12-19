@@ -27,7 +27,7 @@ import {
 } from "./server/classroom-access";
 import { ApplicationError } from "./server/errors";
 import {
-  centerJoinConsent,
+  managementScopes,centerJoinConsent,
   hasCenterEnrollmentConsent,
   type CenterJoinPreview,
 } from "./domain/center-management";
@@ -155,6 +155,56 @@ async function indexClassroomForAdmin(room: Classroom) {
 }
 
 /** Admin overview only: classroom metadata and aggregate counts, never student records. */
+function relationshipSnapshot(room:Classroom) {
+  const references=new Map<string,{reference:string;approved:number;pending:number}>();
+  for(const [status,list] of [["approved",room.members],["pending",room.pendingMembers??[]]] as const){
+    for(const member of list){
+      const ref=references.get(member.id)??{reference:createHash("sha256").update(room.id+":"+member.id).digest("hex").slice(0,16),approved:0,pending:0};
+      ref[status]++;
+      references.set(member.id,ref);
+    }
+  }
+  const revision=createHash("sha256").update(JSON.stringify([room.teacherId,room.members,room.pendingMembers,room.centerManagement,room.centerStaff,room.resolutions])).digest("hex");
+  return {references,revision};
+}
+
+export async function resolveClassroomRelationship(actor:Account,input:Record<string,unknown>) {
+  const {id,expected,action,reason,reference}=input;
+  if(actor.role!=="admin"||input.confirmed!==true)throw new ApplicationError("Administrator confirmation required.",403);
+  if(typeof id!=="string"||!/^[a-f0-9-]{36}$/i.test(id)||typeof reason!=="string"||reason.trim().length<8||reason.length>240||
+    !["remove","deduplicate","revoke","uphold"].includes(String(action)))throw new ApplicationError("Review the resolution and provide a reason.",400);
+  return editClassroom(id,room=>{
+    const {revision,references}=relationshipSnapshot(room);
+    if(expected!==revision)throw new ApplicationError("Relationships changed. Refresh before resolving.",409);
+    if(actor.id===room.teacherId||actor.id===room.centerManagement?.centerId||references.has(actor.id))
+      throw new ApplicationError("Independent review required.",403);
+    const match=[...references].find(([,v])=>v.reference===reference);
+    if(action==="revoke"){
+      if(reference)throw new ApplicationError("Choose center management for this decision.",400);
+      if(room.centerManagement?.status!=="active")throw new ApplicationError("Management is inactive.",409);
+      room.centerManagement={...room.centerManagement,status:"revoked",revision:randomUUID()};
+      delete room.centerStaff;
+      for(const event of room.events??[])if(Date.parse(event.endsAt??event.startsAt)>Date.now())delete event.venue;
+    }else if(action==="remove"||action==="deduplicate"){
+      if(!match)throw new ApplicationError("Select the enrollment under review.",400);
+      const [student,{approved,pending}]=match;
+      if(action==="deduplicate" && approved+pending<2)throw new ApplicationError("No duplicate enrollment.",409);
+      // Never promote a waiting learner or transfer consent across members.
+      let kept=false;
+      const retain=(m:Classroom["members"][number])=>{
+        if(m.id!==student)return true;
+        if(action==="remove"||kept)return false;
+        kept=true;return true;
+      };
+      room.members=room.members.filter(retain);
+      room.pendingMembers=room.pendingMembers?.filter(retain);
+    }else if(action!=="uphold"||(!match&&!room.centerManagement))throw new ApplicationError("Select a relationship.",400);
+    const decision={at:new Date().toISOString(),by:actor.id,action,reason,reference:action==="revoke"?undefined:match?.[1].reference} as import("./academy").RelationshipDecision;
+    room.resolutions=[...(room.resolutions??[]),decision];
+    return {changed:true,result:decision};
+  });
+}
+
 export async function listAdminClassrooms(page: number, limit = 10) {
   const shards = await Promise.all(
     ACCOUNT_INDEX_BUCKETS.map((bucket) =>
@@ -170,7 +220,13 @@ export async function listAdminClassrooms(page: number, limit = 10) {
       kvGet<Account>("user:" + ref.teacherId),
     ]);
     if (!room) return null;
+    const {references,revision}=relationshipSnapshot(room);
+    const management=room.centerManagement;
+    const connected=management && await hasApprovedCenterConsent(management.centerId,room.teacherId);
     return {
+      revision,relationships:[...references.values()],resolutions:room.resolutions??[],
+      management:management?{center:management.centerName,status:connected?management.status:"disconnected",
+        scopes:connected?managementScopes(room):[]}:undefined,
       id: room.id,
       name: room.name,
       instructorName: room.teacherName,

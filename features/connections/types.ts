@@ -1,6 +1,6 @@
 import type {
   ConsentKind,
-  sharedProgress, GuardianPermissions,
+  sharedProgress, GuardianPermissions, SharingEvent, SharingExpiry,
 } from "@/lib/domain/consent-links";
 import type {
   CenterRoomSummary,
@@ -17,6 +17,10 @@ export type ConsentLink = {
   shareAssignments?: boolean;
   assignments?: ParentAssignmentSummary[];
   permissions?: GuardianPermissions;
+  expires?:SharingExpiry;
+  history?:SharingEvent[];
+  reminderDue?:boolean;
+  scoreReminder?:number;
   attendance?: {roomName:string;date:string;status:string}[];
   progress?: ReturnType<typeof sharedProgress>;
   classrooms?: CenterRoomSummary[];
@@ -25,4 +29,5 @@ export type ConsentResponse = {
   kind: ConsentKind;
   view: "incoming" | "outgoing";
   links: ConsentLink[];
+  serverTime:number;
 };

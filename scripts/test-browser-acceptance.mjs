@@ -588,6 +588,8 @@ export async function runSatBrowserAcceptance({
     const confirmRole=roleCheckpoint.getByRole("button",{name:"Confirm role change"});
     assert.equal(await confirmRole.isDisabled(),true);
     await roleCheckpoint.getByLabel("Type APPROVE to confirm this change").fill("APPROVE");
+    assert.equal(await confirmRole.isDisabled(),true, "A typed confirmation still needs a reason.");
+    await roleCheckpoint.getByLabel("Reason for change").fill("Reviewing a proposed staff assignment");
     assert.equal(await confirmRole.isEnabled(),true);
     await roleCheckpoint.getByRole("button",{name:"Cancel review"}).click();
     assert.equal(await admin.getByLabel("Account role").inputValue(),"instructor");

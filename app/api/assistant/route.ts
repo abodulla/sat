@@ -142,6 +142,7 @@ export async function POST(req: NextRequest) {
     await claimGeneration(user, "draft", raw.requestId);
     if (user.role === "instructor")
       await (await authorizeStudyFeature(user, "tutor")).consume();
+    if(kind==="family" && JSON.stringify(before)!==JSON.stringify(await context(await confirmActor(user),kind,raw))) throw denied();
     const response = await fetch(provider.endpoint, {
       method: "POST",
       headers: {

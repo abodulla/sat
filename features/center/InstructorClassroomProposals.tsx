@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { request } from "@/lib/client/api";
-import type { CenterProposalView } from "@/lib/domain/center-management";
+import { centerScopes,type CenterScope,type CenterProposalView } from "@/lib/domain/center-management";
 
 export function InstructorClassroomProposals({
   onToast,
@@ -9,6 +9,9 @@ export function InstructorClassroomProposals({
   onToast: (message: string, error?: boolean) => void;
 }) {
   const [items, setItems] = useState<CenterProposalView[]>([]);
+  const [choices,choose]=useState<Record<string,CenterScope[]>>({});
+  const key=(item:CenterProposalView)=>item.id+(item.management?.revision??"");
+  const selected=(item:CenterProposalView)=>choices[key(item)]??item.management?.scopes??item.scopes??[...centerScopes];
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -56,11 +59,11 @@ export function InstructorClassroomProposals({
   ) {
     const message =
       action === "approve"
-        ? `Approve ${item.name} for ${item.centerName}? This creates a new classroom assigned to you and permits the center to manage acknowledged enrollments, the schedule and attendance. Your other classrooms, student answers, grades and private messages remain private.`
+        ? `Approve ${item.name} for ${item.centerName}? This creates a new classroom assigned to you and grants these responsibilities: ${selected(item).join(", ")}. Your other classrooms, student answers, grades and private messages remain private.`
         : action === "decline"
           ? "Decline this classroom proposal? No classroom or enrollment will be created."
           : enabled
-            ? "Restore this center's enrollment, scheduling and attendance management for this classroom?"
+            ? "Grant "+selected(item).join(", ")+" for this classroom? Existing staff duties will need approval again."
             : "Revoke center management for this classroom? Teaching content, student memberships and progress will be preserved.";
     if (busy || !window.confirm(message)) return;
     setBusy(true);
@@ -72,10 +75,10 @@ export function InstructorClassroomProposals({
           ? {
               action,
               roomId: item.id,
-              enabled,
+              enabled,scopes:enabled?selected(item):undefined,
               expectedRevision: item.management?.revision,
             }
-          : { action, proposalId: item.id },
+          : { action, proposalId: item.id,scopes:action==="approve"?selected(item):undefined },
       );
       onToast(
         action === "approve"
@@ -134,12 +137,22 @@ export function InstructorClassroomProposals({
                 {item.centerName} · {item.status}
               </p>
               {item.description && <p>{item.description}</p>}
+              {(item.status==="pending"||item.management) && <fieldset>
+                <legend>Center responsibilities</legend>
+                {centerScopes.map(scope=><label className="checkline" key={scope}>
+                  <input type="checkbox" checked={selected(item).includes(scope)} disabled={busy}
+                    onChange={e=>choose({...choices,[key(item)]:e.target.checked?[...selected(item),scope]:selected(item).filter(s=>s!==scope)})}/>
+                  {{enrollment:"Enrollment and capacity",schedule:"Scheduling",attendance:"Attendance",reporting:"Aggregate reports"}[scope]}
+                </label>)}
+                {item.management?.status==="active" && choices[key(item)] && <button className="btn secondary small" type="button" disabled={!selected(item).length||busy||!item.connectionApproved}
+                  onClick={()=>void decide(item,"set-management",true)}>Save responsibilities</button>}
+              </fieldset>}
               {item.status === "pending" && (
                 <div className="consent-link-actions">
                   <button
                     type="button"
                     className="btn primary small"
-                    disabled={busy || !item.connectionApproved}
+                    disabled={busy || !item.connectionApproved || !selected(item).length}
                     onClick={() => void decide(item, "approve")}
                   >
                     Approve managed classroom
@@ -163,7 +176,7 @@ export function InstructorClassroomProposals({
                 <button
                   type="button"
                   className="btn secondary small"
-                  disabled={busy || !item.connectionApproved}
+                  disabled={busy || !item.connectionApproved || !selected(item).length}
                   onClick={() => void decide(item, "approve")}
                 >
                   Finish classroom setup

@@ -3,7 +3,7 @@ import { requestAddress } from "@/lib/server/request-address";
 import { loggedInAccount } from "@/lib/cloud";
 import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import {
-  listConsent,
+  listConsent, scheduleScoreReminder,
   familyViewCurrent,
   requestConsent,
   resendConsent,
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
     if (!account) return fail("Sign in required.", 401);
     const conflict = accountContextConflict(req, account.id);
     if (conflict) return conflict;
-    return json(await listConsent(kind, account));
+    return json({...await listConsent(kind, account),serverTime:Date.now()});
   } catch (error) {
     return errorReply(error);
   }
@@ -47,6 +47,10 @@ export async function POST(req: NextRequest) {
     const input = await body(req, 4096);
     const kind = selectedKind(input.kind);
     if (!kind) return fail("Choose a valid connection type.", 400);
+    if(kind==="parent" && input.action==="score-reminder") {
+      if(req.headers.get("x-sat-account")!==account.id) return fail("Reopen the workspace.",409);
+      return json(await scheduleScoreReminder(account,input.targetId,input.at,input.expected));
+    }
     if (kind === "parent" && input.action === "recheck")
       return json({ current: await familyViewCurrent(account, input.links) });
     if (input.action === "request" || input.action === "resend") {
@@ -69,6 +73,7 @@ export async function POST(req: NextRequest) {
           input.requesterId,
           input.action === "sharing" ? input.enabled : input.shareAssignments,
           input.action === "sharing" ? input.scope ?? null : "assignments",
+          input.expiresAt,input.expected,
         ),
       );
     }
@@ -91,7 +96,7 @@ export async function POST(req: NextRequest) {
           action: input.action,
           requesterId: input.requesterId,
           targetId: input.targetId,
-          permissions:input.permissions,
+          permissions:input.permissions,expires:input.expires,expected:input.expected,
           shareAssignments: input.shareAssignments,
         }),
       });

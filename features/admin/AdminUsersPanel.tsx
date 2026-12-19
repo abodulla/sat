@@ -1,4 +1,7 @@
 "use client";
+import {fileDownload} from "@/lib/client/download";
+import {DateInput} from "@/components/molecules/DateInput";
+import {accessEventLabel} from "@/lib/domain/admin-activity";
 import { displayDateTime } from "@/lib/client/format";
 import { InternalInvitation } from "./InternalInvitation";
 import { useRef,useState, type FormEvent } from "react";
@@ -8,8 +11,14 @@ import { request } from "@/lib/client/api";
 import type { AccountRole } from "@/lib/roles";
 import { ShieldCheck, UserRoundSearch } from "lucide-react";
 
-const actions = {suspend:"Suspend access",reinstate:"Restore access",signout:"Sign out all sessions",recovery:"Request password recovery"};
-type AdminAudit={id:string;at:string;actorId:string;beforeRole:AccountRole;afterRole:AccountRole;changedFields:(keyof typeof actions|"name"|"role"|"extended-time-approved"|"extended-time-revoked")[]};
+const impact={
+  export:"Generate a JSON file with account identity, settings, permissions and decisions. Learning records, messages and credentials are excluded.",
+  delete:"Permanently remove the login, identity, profile and all access. Prior study, classroom, billing and audit records remain under the old account ID. This cannot be undone.",
+  recovery:"Send a one-time link to the verified inbox. Existing sessions end when the owner sets a new password. Sharing permissions stay unchanged."
+};
+type Sensitive=keyof typeof impact;
+const actions = {export:"Export account",delete:"Delete account",suspend:"Suspend access",reinstate:"Restore access",signout:"Sign out all sessions",recovery:"Request password recovery"};
+type AdminAudit={reason?:string;outcome?:string;expiresAt?:number;id:string;at:string;actorId:string;beforeRole:AccountRole;afterRole:AccountRole;changedFields:(keyof typeof actions|"name"|"role"|"extended-time-approved"|"extended-time-revoked")[]};
 type AdminUser={
   id:string; email:string; name:string; createdAt:string;
   staffExpiresAt?:number; suspended?:boolean; revision:string; role:AccountRole;extendedPracticeTime?:boolean;
@@ -45,6 +54,10 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
   const [directoryRevision,setDirectoryRevision]=useState(0);
   const lookupSequence=useRef(0);
   const [review,setReview]=useState<PendingRoleReview|null>(null);
+  const [sensitive,selectAction]=useState<Sensitive>();
+  const [reason,setReason]=useState("");
+  const [until,setUntil]=useState("");
+  const [invalidTime,setInvalidTime]=useState(false);
   const [reviewConfirmation,setReviewConfirmation]=useState("");
   const apply=(value:AdminUser,history:AdminAudit[]=[])=>{
     setUser(value);setName(value.name);setRole(value.role);setAudit(history);
@@ -52,7 +65,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
   async function loadAccount(targetEmail:string) {
     // A slow prior lookup cannot overwrite a newer selected account.
     const lookupId=++lookupSequence.current;
-    setBusy(true);setUser(null);setReview(null);setReviewConfirmation("");
+    selectAction(undefined);setBusy(true);setUser(null);setReview(null);setReviewConfirmation("");
     setError("");setNotice("");
     try{
       const result=await request<{user:AdminUser;audit:AdminAudit[];canManageAdmins:boolean}>(
@@ -78,9 +91,10 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
     try{
       const result=await request<{user:AdminUser;audit:AdminAudit[];canManageAdmins:boolean}>(
         "/api/admin/users","POST",{
-          email:change.email,name:change.name,
+          email:change.email,name:change.name,targetAccountId:change.id,revision:user.revision,
+          ...(change.nextRole!==change.previousRole?{reason,staffExpiresAt:until?Date.parse(until):undefined}:{}),
           ...(change.nextRole!==change.previousRole?{role:change.nextRole}:{}),
-        });
+        },{accountId:accountId??undefined});
       apply(result.user,result.audit);
       setReview(null);setReviewConfirmation("");
       setCanManageAdmins(result.canManageAdmins);
@@ -97,7 +111,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
       previousRole:user.role,nextRole:role,
     };
     if(role!==user.role){
-      setReview(change);
+      setReview(change);setReason("");setUntil("");setInvalidTime(false);selectAction(undefined);
       setReviewConfirmation("");
       setNotice("");
       return;
@@ -118,7 +132,29 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
   }
   const requiredReviewWord=review?.nextRole==="admin"?"APPROVE":
     review?.previousRole==="admin"?"REVOKE":null;
+  async function confirmLifecycle(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();
+    if(!user||!accountId||!sensitive||busy)return;
+    const form=e.currentTarget;
+    if(!confirm(actions[sensitive]+" for "+user.email+"? "+impact[sensitive]))return;
+    const seq=++lookupSequence.current;
+    setBusy(true);setError("");setNotice("");
+    try{
+      const result=await request<{outcome:string;receipt:string;record?:unknown}>("/api/admin/users","POST",{
+        ...Object.fromEntries(new FormData(form)),confirmed:true,lifecycle:sensitive,email:user.email,targetAccountId:user.id,revision:user.revision
+      },{accountId,timeoutMs:30000});
+      if(seq!==lookupSequence.current)return;
+      if(result.record)fileDownload("sat-studio-account.json",JSON.stringify(result.record,null,2),"application/json");
+      selectAction(undefined);
+      if(sensitive==="delete"){setUser(null);setAudit([]);setEmail("");setDirectoryRevision(r=>r+1);}
+      else await loadAccount(user.email);
+      setNotice(result.outcome+" · Receipt "+result.receipt);
+    }catch(e){if(seq===lookupSequence.current)setError((e as Error).message);}
+    finally{form.reset();setBusy(false);}
+  }
   async function lifecycle(action:keyof typeof actions){
+    if(action==="delete"||action==="export"||action==="recovery"){selectAction(action);setNotice("");return;}
+    selectAction(undefined);
     if(!user || !accountId || busy || !confirm(actions[action]+" for "+user.email+"?"))return;
     const seq=++lookupSequence.current;
     setBusy(true);setError("");setNotice("");
@@ -218,8 +254,11 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
           ?"Administrator access is powerful. Only the primary administrator can approve it."
           :review.previousRole==="admin"
           ?"Removing administrator access takes effect for the account's existing sessions."
-          :"Instructor access permits creating classrooms, publishing assignments and grading enrolled students."}
+          :review.nextRole==="student"?"Teaching and administrative permissions end. Saved records stay with the account.":"Instructor access permits creating classrooms, publishing assignments and grading enrolled students."}
       </p>
+      <label className="field">Reason for change<input required minLength={5} maxLength={240} value={reason} onChange={e=>setReason(e.target.value)}/></label>
+      {review.nextRole!=="student" && <label className="field">Access expires (optional, local time)
+        <DateInput withTime value={until} onChange={setUntil} onInvalidChange={setInvalidTime}/></label>}
       {requiredReviewWord&&<div className="field">
         <label htmlFor="admin-review-confirm">
           Type {requiredReviewWord} to confirm this change
@@ -236,7 +275,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
             setRole(user.role);setName(user.name);
           }}>Cancel review</button>
         <button type="button" className="btn primary" disabled={busy||
-          Boolean(requiredReviewWord&&reviewConfirmation!==requiredReviewWord)}
+          reason.trim().length<5||invalidTime||Boolean(requiredReviewWord&&reviewConfirmation!==requiredReviewWord)}
           onClick={()=>void commitChanges(review)}>
           <ShieldCheck size={16}/> {busy?"Saving…":"Confirm role change"}
         </button>
@@ -246,9 +285,20 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
       {user.staffExpiresAt && <p>Staff access {user.staffExpiresAt<=Date.now()?"expired":"expires"} {displayDateTime(user.staffExpiresAt)}</p>}
       <h3>{user.suspended?"Access suspended":"Account access"}</h3>
       <div className="role-actions">
-        {(Object.keys(actions) as (keyof typeof actions)[]).filter(key=>user.suspended?key==="reinstate":key!=="reinstate"&&(key!=="suspend"||user.role!=="center")).map(key=>
+        {(Object.keys(actions) as (keyof typeof actions)[]).filter(key=>key==="export"||key==="delete"?canManageAdmins:user.suspended?key==="reinstate":key!=="reinstate"&&(key!=="suspend"||user.role!=="center")).map(key=>
           <button key={key} type="button" className="btn secondary small" disabled={busy} onClick={()=>void lifecycle(key)}>{actions[key]}</button>)}
       </div>
+      {sensitive && <form key={sensitive} onSubmit={confirmLifecycle} className="field">
+        <h4>{actions[sensitive]}</h4>
+        <p>{impact[sensitive]}</p>
+        <label>Confirm account email<input name="confirmEmail" type="email" autoComplete="off" required/></label>
+        <label>Reason or case reference<input name="reason" minLength={5} maxLength={240} required/></label>
+        <label>Your administrator password<input name="password" type="password" autoComplete="current-password" required maxLength={128}/></label>
+        <div className="role-actions">
+          <button className="btn secondary small" type="button" disabled={busy} onClick={()=>selectAction(undefined)}>Cancel</button>
+          <button className="btn primary small" disabled={busy}>Confirm {sensitive}</button>
+        </div>
+      </form>}
       <p>Recovery uses the registered inbox. Only the account holder can set a new password.</p>
     </section>}
     {user&&<section aria-label="Account activity" style={{marginTop:16}}>
@@ -256,8 +306,10 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
       {audit.length?<div className="role-list" style={{marginTop:12}}>
         {audit.slice(0,10).map(entry=><div className="role-list-item" key={entry.id}>
           <div>
-            <strong>{entry.changedFields[0] in actions ? actions[entry.changedFields[0] as keyof typeof actions] : entry.changedFields.includes("extended-time-approved")?"Extra time approved":entry.changedFields.includes("extended-time-revoked")?"Extra time revoked":entry.changedFields.includes("role") ?
-              `Role: ${entry.beforeRole} → ${entry.afterRole}` : "Display name updated"}</strong>
+            <strong>{entry.outcome||accessEventLabel(entry.changedFields[0])||(entry.changedFields[0] in actions ? actions[entry.changedFields[0] as keyof typeof actions] : entry.changedFields.includes("extended-time-approved")?"Extra time approved":entry.changedFields.includes("extended-time-revoked")?"Extra time revoked":entry.changedFields.includes("role") ?
+              `Role: ${entry.beforeRole} → ${entry.afterRole}` : "Display name updated")}</strong>
+            {entry.reason&&<p>{entry.reason}</p>}
+            {entry.expiresAt&&<p>Expiry · {displayDateTime(entry.expiresAt)}</p>}
             <p><time dateTime={entry.at}>{displayDateTime(entry.at)}</time>
               {" · "}Admin {entry.actorId.slice(0,8)}…</p>
           </div>

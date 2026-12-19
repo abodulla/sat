@@ -33,6 +33,16 @@ values.set(storagePrefix+"user:"+adminId,JSON.stringify({
 const expirations = new Map();
 const staleReads = new Map();
 let onStorageRead;
+let deliveryGate;
+function holdFamilyDelivery(id, siblingId){
+  let release;
+  const held=new Promise(resolve=>{release=resolve;});
+  const key = siblingId ? "consent-links:v1:parent:"+siblingId : "commercial:v1:account:"+id;
+  const gate={key:storagePrefix+key,reads:0,held,
+    release(){deliveryGate=undefined;release();}};
+  deliveryGate=gate;
+  return gate;
+}
 let failNextWorkspaceWrite = false;
 let failNextAccountWrite = false;
 let failNextExamWrite = false;
@@ -61,6 +71,12 @@ const fixture = createServer(async (req, res) => {
     for await (const chunk of req) raw += chunk;
     const commandArgs = JSON.parse(raw);
     const [command, key, value, ...options] = commandArgs;
+    // Pause at the second read, either the consuming export entitlement
+    // or the sibling's final permission check, depending on the scenario.
+    if(command==="GET" && deliveryGate && key===deliveryGate.key && ++deliveryGate.reads===2){
+      deliveryGate.heldAt=Date.now();
+      await deliveryGate.held;
+    }
     if(command==="GET" && onStorageRead?.key===key){
       const callback=onStorageRead.run;
       onStorageRead=undefined;
@@ -207,6 +223,11 @@ const modelFixture = createServer(async (req,res)=>{
     if(payload.model==="sat-fixture-tutor"){
       if(payload.messages[0].content.startsWith("SAT Studio draft for human review.")){
         assert.doesNotMatch(raw,/example.test|sample problem|student-test-password|private student/i);
+        if(deliveryGate){
+          deliveryGate.modelAt=Date.now();
+          deliveryGate.facts=JSON.parse(payload.messages[1].content);
+          await deliveryGate.held;
+        }
         res.writeHead(200,{"content-type":"application/json"});
         if(payload.messages[0].content.includes("usage drivers")){
           assert.ok(JSON.parse(payload.messages[1].content).providerUsage);
@@ -4026,6 +4047,8 @@ try {
   assert.doesNotMatch(JSON.stringify(sharedCoursework), /Private instructor attendance note|explanation|correctAnswer|passwordHash/);
 
   await (await import("./test-center-review.mjs")).testCenterReview({request,registerAccount});
+  await (await import("./test-phase-1b.mjs")).testCombinedPhase({request,registerAccount,adminId,adminPassword,values,storagePrefix,centerFixtures,
+    gate:holdFamilyDelivery,emailMessages,waitForAccountMail,cookieJars,base});
   if (process.env.SAT_DESMOS_TESTS === "1") {
     const { checkStudyCalculators } = await import("./test-desmos-browser.mjs");
     await checkStudyCalculators(base, cookieJars.get("managed-student"));
@@ -4090,6 +4113,8 @@ try {
     await registerAccount("billing-browser-parent", { name: giftBrowserParentName, email: "billing-browser-parent@example.test", password: "billing-browser-parent-password", role: "parent", preferredExam: "sat" });
     const { runBillingBrowser } = await import("./test-billing-browser.mjs");
     await runBillingBrowser({ base, studentCookie: cookieJars.get("billing-student"), parentCookie: cookieJars.get("billing-browser-parent"), adminCookie: cookieJars.get("admin"), paymob: paymobFixture, studentEmail: "billing-student@example.test", parentName: giftBrowserParentName });
+  }
+  if (process.env.SAT_BROWSER_TESTS === "1" || process.env.SAT_ACCEPTANCE_TESTS === "1") {
     // An isolated learner takes the whole enrollment -> quiz -> feedback
     // journey in Chromium. Production and real students are never accessed.
     // A separate private account performs a true historical restore drill.
@@ -4268,7 +4293,7 @@ try {
     cookieFor: (user) => cookieJars.get(user),
     modelRequestCount: () => modelRequests.length,
   });
-  await (await import("./test-phase-1a.mjs")).testPhase1A({request,registerAccount,adminId,values,storagePrefix});
+  await (await import("./test-phase-1a.mjs")).testPhase1A({request,registerAccount,adminId,adminPassword,values,storagePrefix});
   const { data: workspaceBeforePromotion } = await request("/api/workspace", { user: "student" });
   if (process.env.SAT_BROWSER_TESTS === "1") {
     const { conceptProgress, vocabulary, geometry,...originalRecords } = workspaceBeforePromotion;

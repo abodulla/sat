@@ -38,10 +38,10 @@ export function AdminDirectoryPanel({onSelect,revision=0}:{
         {data.users.map(user=><div className="role-list-item" key={user.id}>
           <div style={{minWidth:0}}>
             <strong>{user.name}</strong>
-            <p style={{overflowWrap:"anywhere"}}>{user.email} · {user.role}</p>
+            <p style={{overflowWrap:"anywhere"}}>{user.email ? user.email+" · "+user.role : "Access removed"}</p>
           </div>
-          <button className="btn secondary small" type="button"
-            onClick={()=>void onSelect(user.email)}>Manage</button>
+          {user.email && <button className="btn secondary small" type="button"
+            onClick={()=>void onSelect(user.email)}>Manage</button>}
         </div>)}
       </div>:<p className="muted">No accounts indexed on this page. Use exact-email lookup for older accounts.</p>}
     <div className="role-actions" style={{alignItems:"center",justifyContent:"space-between"}}>

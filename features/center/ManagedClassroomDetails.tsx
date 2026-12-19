@@ -32,9 +32,11 @@ export function ManagedClassroomDetails({
   ) => Promise<boolean>;
   onRefresh: () => void;
 }) {
-  const [section, setSection] = useState<
+  const available=(["enrollment","schedule","attendance"] as const).filter(s=>(scopes??room.scopes).includes(s));
+  const [chosen, setSection] = useState<
     "enrollment" | "schedule" | "attendance"
   >(scopes?.[0]??"enrollment");
+  const section=available.includes(chosen)?chosen:available[0];
   const [eventId, setEventId] = useState("");
   const [eventRevision, setEventRevision] = useState("");
   const [title, setTitle] = useState("");
@@ -136,7 +138,7 @@ export function ManagedClassroomDetails({
           </span>
           <h3>{room.name}</h3>
           <p>Responsible instructor: {room.teacherName}</p>
-          {!scopes && <p>Enrollment code: <strong>{room.code}</strong></p>}
+          {!scopes && room.code && <p>Enrollment code: <strong>{room.code}</strong></p>}
           <p className="muted">
             Students review center enrollment and attendance access before requesting to join. Their answers, grades and private instructor conversations remain private.
           </p>
@@ -161,7 +163,8 @@ export function ManagedClassroomDetails({
         </p>
       )}
       <div className="consent-link-actions" aria-label="Management sections">
-        {(["enrollment", "schedule", "attendance"] as const).filter(value=>!scopes||scopes.includes(value)).map((value) => (
+        {!available.length && <p>Reporting only. Open Center Reports to view shared totals.</p>}
+        {available.map((value) => (
           <button
             key={value}
             type="button"

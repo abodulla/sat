@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { editClassroom } from "../classrooms";
 import { retryAtomicUpdate } from "../domain/atomic-update";
-import { canManageCenterClassroom } from "../domain/center-management";
+import { managementScopes,canManageCenterClassroom } from "../domain/center-management";
 import {
   changeRooms,
   sameSite,
@@ -51,8 +51,8 @@ export async function venueCalendar(
   if (!input) return (await read()) ?? empty;
   const command = (state: SiteCalendar) =>
     changeRooms(state, input, Date.now());
-  if (input.action === "place" && input.branchId !== null)
-    await authorizedManagedRoom(actor, input.id);
+  if(input.action==="place" && !managementScopes(await authorizedManagedRoom(actor,input.id)).includes("schedule"))
+    throw new ApplicationError("Scheduling access required.",403);
   if (input.action === "cancel") {
     const prior = (await read())?.bookings.find((b) => b.id === input.id);
     if (prior?.link) await detach(prior);
@@ -65,6 +65,7 @@ export async function venueCalendar(
   }
   if (input.action !== "link") return write(command);
   const classroom = await authorizedManagedRoom(actor, input.classId);
+  if(!managementScopes(classroom).includes("schedule")) throw new ApplicationError("Scheduling access required.",403);
   const event = classroom.events?.find((e) => e.id === input.eventId);
   if (
     !event?.endsAt ||

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFamilyUpdates } from "./useFamilyUpdates";
 import { request } from "@/lib/client/api";
-import type { ConsentKind } from "@/lib/domain/consent-links";
+import { guardianScopes, type ConsentKind } from "@/lib/domain/consent-links";
 import type { ConsentLink, ConsentResponse } from "./types";
 
 const noConnections: ConsentLink[] = [];
@@ -37,6 +37,7 @@ export function useConsentLinks(
     accountId?: string;
     kind: ConsentKind;
     links: ConsentLink[];
+    refreshAt?:number;
   }>();
   const links =
     snapshot?.accountId === accountId && snapshot?.kind === kind
@@ -58,6 +59,11 @@ export function useConsentLinks(
   const loadedKind = useRef<ConsentKind | null>(null);
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  useEffect(()=>{
+    if(snapshot?.refreshAt===undefined)return;
+    const timer=setTimeout(()=>{clear();refresh();},Math.min(2147483647,Math.max(0,snapshot.refreshAt-performance.now())));
+    return ()=>clearTimeout(timer);
+  },[snapshot,clear,refresh]);
   useEffect(() => {
     const invalidate = () => {
       clear();
@@ -97,6 +103,7 @@ export function useConsentLinks(
     if (guardian && !watch.version) return;
     let mounted = true;
     const epoch = advanceGeneration();
+    const started=performance.now();
     // Background permission checks must not unmount open forms and discard drafts.
     setLoading(loadedKind.current !== kind);
     setError("");
@@ -110,7 +117,18 @@ export function useConsentLinks(
         if (mounted && epoch === generation.current) {
           loadedKind.current = kind;
           setLoadFailed(false);
-          setSnapshot({ accountId, kind, links: result.links });
+          // Use server time and the start of the request to avoid trusting
+          // the local clock or displaying a response already past its grant.
+          const deadlines=result.links.flatMap(item=>guardianScopes.flatMap(scope=>{
+            const until=item.expires?.[scope];
+            return item.permissions?.[scope] && until!==undefined?[until]:[];
+          }));
+          const cutoff=started+Math.min(...deadlines)-result.serverTime;
+          if(cutoff<=performance.now()){clear();refresh();return;}
+          const reminders=result.links.flatMap(link=>link.scoreReminder && link.scoreReminder>result.serverTime?[link.scoreReminder]:[]);
+          const due=performance.now()+Math.min(...reminders)-result.serverTime;
+          const refreshAt=Math.min(cutoff,due);
+          setSnapshot({ accountId, kind, links: result.links,refreshAt:Number.isFinite(refreshAt)?refreshAt:undefined });
           setView(result.view);
         }
       })

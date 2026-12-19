@@ -33,6 +33,7 @@ async function enrollment(center: string, roomId: string, learner: string) {
     !manager ||
     manager.centerId !== center ||
     manager.status !== "active" ||
+    (manager.scopes && !manager.scopes.includes("enrollment")) ||
     !hasCenterEnrollmentConsent(room, member)
   )
     return null;

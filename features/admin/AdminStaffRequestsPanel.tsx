@@ -27,6 +27,9 @@ export function AdminStaffRequestsPanel(){
   async function review(item:Pending,decision:"approve"|"decline"|"correct"){
     const note=decision==="correct"?prompt("What should the instructor correct? Use 5–400 characters. Exclude private student details."):undefined;
     if(note===null)return;
+    const reason=decision==="approve"?prompt("Reason for granting "+item.requestedRole+" access (5–240 characters)") : undefined;
+    if(reason===null)return;
+    if(reason!==undefined&&reason.trim().length<5){setError("Enter a reason of at least five characters.");return;}
     const verb=decision==="correct"?"request changes to":decision;
     if(!confirm(`Do you want to ${verb} ${item.requestedRole} access for ${item.email}?`))return;
     setBusy(true);setError("");setNotice("");
@@ -38,7 +41,7 @@ export function AdminStaffRequestsPanel(){
       };
       if(decision==="approve")
         await request("/api/admin/users","POST",{
-          email:item.email,role:item.requestedRole,targetAccountId:item.id,staffReview,
+          email:item.email,role:item.requestedRole,targetAccountId:item.id,staffReview,reason,
           staffExpiresAt: expiry[item.requestId??item.id] ? new Date(expiry[item.requestId??item.id]).getTime() : undefined,
         });
       else
@@ -63,6 +66,7 @@ export function AdminStaffRequestsPanel(){
         {inbox.requests.map(item=><div className="role-list-item" key={item.id}>
           <div style={{minWidth:0,flex:"1 1 220px"}}><strong>{item.name}</strong>
             <p>{item.email} · Requests {item.requestedRole} · Current: {item.currentRole}</p>
+            <p>{item.requestedRole==="admin"?"Grants administrative review and account management. Primary-only actions remain restricted.":"Grants classroom creation, assignment publishing and grading in owned classes."}</p>
             {item.priorNote&&<p>Requested changes · {item.priorNote}</p>}
             {item.response&&<p>{item.disputed?"Dispute · independent review required":"Revised statement"} · {item.response}</p>}
             {Boolean(item.professionalDetails?.length)&&<p>Applicant statement · {item.professionalDetails?.join(" · ")}</p>}</div>

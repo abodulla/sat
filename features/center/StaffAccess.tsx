@@ -1,7 +1,7 @@
 "use client";
 import { DateInput } from "@/components/molecules/DateInput";
 import { displayDateTime } from "@/lib/client/format";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   dutyNames,
   type DelegatedView,
@@ -101,7 +101,7 @@ export function StaffAccess({
         </label>
         <fieldset key={who}>
           <legend>Permitted actions</legend>
-          {dutyNames.map((d) => (
+          {dutyNames.filter(d=>room.scopes.includes(d)).map((d) => (
             <label className="checkline" key={d}>
               <input
                 name="scope"
@@ -132,6 +132,14 @@ export function MyDuties({ accountId }: { accountId: string }) {
     duties: DelegatedView[];
   }>(accountId, "/api/center/staff");
 
+  const [now,tick]=useState(Date.now);
+  const duties=value?.duties.filter(d=>!d.expiresAt||d.expiresAt>now);
+  const next=Math.min(...(duties??[]).map(d=>d.expiresAt??Infinity));
+  useEffect(()=>{
+    if(!Number.isFinite(next))return;
+    const timer=setTimeout(()=>tick(Date.now()),Math.min(2147483647,Math.max(1,next-Date.now())));
+    return ()=>clearTimeout(timer);
+  },[next,now]);
   return (
     <section className="card">
       <h3>Assigned center duties</h3>
@@ -143,8 +151,8 @@ export function MyDuties({ accountId }: { accountId: string }) {
       >
         Reload duties
       </button>
-      {value && !value.duties.length && <p>No duties assigned.</p>}
-      {value?.duties.map((d) => {
+      {duties && !duties.length && <p>No duties assigned.</p>}
+      {duties?.map((d) => {
         const act = (action: string) => {
           if (confirm("Confirm this change to your duties?"))
             void update({ action, roomId: d.id, grantId: d.grantId });

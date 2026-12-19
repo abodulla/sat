@@ -23,6 +23,7 @@ type ResetRecord = {
   userId: string;
   sessionVersion: number;
   consumed: boolean;
+  adminEntry?:string;
 };
 
 const resetKey = (token: string) => "auth-reset:" + hashToken(token);
@@ -58,6 +59,7 @@ export async function requestPasswordReset(
   emailInput: unknown,
   ip: string,
   context?: EmailRequestContext,
+  administrative?:{id:string;entry:string},
 ) {
   const email = String(emailInput ?? "")
     .trim()
@@ -76,15 +78,17 @@ export async function requestPasswordReset(
       429,
     );
 
-  await accountMail(provider.delivery, async () => {
+  const send=async () => {
     const id = await kvGet<string>("email:" + hashToken(email));
     const account = id ? await kvGet<Account>("user:" + id) : null;
-    if (account && id) {
+    if(administrative && (!account||id!==administrative.id||account.suspended||!account.adminAudit?.some(e=>e.id===administrative.entry)))
+      throw new ApplicationError("The account changed.",409);
+    if (account && id && !account.deletedAt && account.email===email) {
       const token = randomBytes(32).toString("base64url");
       const record: ResetRecord = {
         userId: id,
         sessionVersion: account.sessionVersion ?? 0,
-        consumed: false,
+        consumed: false,adminEntry:administrative?.entry,
       };
       await kvSet(resetKey(token), record, RESET_TTL_SECONDS);
       const link = new URL("/", provider.origin);
@@ -96,10 +100,13 @@ export async function requestPasswordReset(
         await sendRecoveryMail(email, link.toString(), provider);
       } catch {
         await kvDel(resetKey(token));
+        if(administrative)throw new ApplicationError("Recovery email was not delivered.",503);
         console.warn("Recovery email was not delivered.");
       }
     }
-  });
+  };
+  if(administrative)await send();
+  else await accountMail(provider.delivery,send);
   // Always use the same message for known and unknown addresses.
   return {
     ok: true,
@@ -151,6 +158,7 @@ export async function confirmPasswordReset(
     if (
       await kvCompareAndSet(accountKey, account, {
         ...account,
+        ...(record.adminEntry?{adminAudit:account.adminAudit?.map(e=>e.id===record.adminEntry?{...e,outcome:"Password reset completed"}:e)}:{}),
         passwordHash,
         sessionVersion: record.sessionVersion + 1,
       })

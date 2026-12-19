@@ -1,3 +1,4 @@
+import {deniedPromotions} from "@/lib/server/admin-lifecycle";
 import {loggedInAccount,kvGet} from "@/lib/cloud";
 import {listAdminAccounts} from "@/lib/server/account-directory";
 import {summarizeAdminActivity} from "@/lib/domain/admin-activity";
@@ -19,7 +20,8 @@ export async function GET(){
       actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID);
     const directory=await listAdminAccounts(0,25);
     const records=await Promise.all(directory.users.map(user=>kvGet<Account>("user:"+user.id)));
-    const activity=summarizeAdminActivity(records.flatMap(account=>account?[account]:[]),primary);
+    const denials=(await deniedPromotions()).map(entry=>({id:entry.actorId,name:records.find(r=>r?.id===entry.actorId)?.name??"Account "+entry.actorId.slice(0,8),adminAudit:[entry]}));
+    const activity=summarizeAdminActivity([...records.flatMap(account=>account?[account]:[]),...denials],primary);
     return json({
       ...activity,accountsInspected:records.length,hasMore:directory.hasMore,
       note:"Recent indexed-account changes only. Older accounts and earlier changes may not be included.",

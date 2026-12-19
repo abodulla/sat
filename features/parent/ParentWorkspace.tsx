@@ -1,6 +1,9 @@
 "use client";
+import {DateInput} from "@/components/molecules/DateInput";
 
-import { displayDate } from "@/lib/client/format";
+import { guardianScopes } from "@/lib/domain/consent-links";
+import { CaseDesk } from "@/features/help/CaseDesk";
+import { displayDateTime, displayDate } from "@/lib/client/format";
 import { WeeklyReminder } from "./CalendarReminder";
 import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
 import { FamilyReminders } from "./FamilyReminders";
@@ -70,9 +73,9 @@ export function ParentWorkspace({
     () => links.filter((item) => item.status === "approved" && item.progress), [links],
   );
   useEffect(() => {
-    if (!loading && !loadFailed && !connected.some((item) => item.id === selectedId))
+    if (!loading && !loadFailed && links.length && !connected.some((item) => item.id === selectedId))
       setSelectedId(connected[0]?.id ?? "");
-  }, [connected, loading, loadFailed, selectedId, setSelectedId]);
+  }, [links.length,connected, loading, loadFailed, selectedId, setSelectedId]);
   const child =
     connected.find((item) => item.id === selectedId) ?? connected[0] ?? null;
   const progress = child?.progress;
@@ -113,7 +116,7 @@ export function ParentWorkspace({
       )
     )
       return;
-    void mutate("withdraw", { targetId: link.id });
+    void mutate("withdraw", { targetId: link.id,expected:link.updatedAt });
   }
   const tracked = connected.reduce(
     (count, item) => count + (item.progress?.practiceSessions ?? 0),
@@ -156,6 +159,11 @@ export function ParentWorkspace({
         <StudioError title={"Family connections" + (loadFailed ? " unavailable" : " couldn’t update")}
           message={error} onRetry={loadFailed ? refresh : undefined} busy={busy || loading} />
       )}
+      {screen==="children" && accountId && <section className="card family-insight">
+        <h3>Privacy and corrections</h3>
+        <p>Remove a connection to end access. Purchases do not grant permission to view study records. For incorrect records, choose Academic correction below for staff review.</p>
+        <CaseDesk key={accountId} accountId={accountId} admin={false}/>
+      </section>}
       {loading && <StudioLoading>Loading family connections…</StudioLoading>}
       {!loading && !loadFailed &&
         (screen === "overview" ||
@@ -461,9 +469,16 @@ export function ParentWorkspace({
                   <span>
                     Active connection with <strong>{c.name || c.email}</strong>
                   </span>
-                  <span className="tag lime">Approved & sharing</span>
+                  <span className="tag lime">Approved</span>
                 </div>
               ))}
+              {connected.filter(c=>c.permissions?.scores).map(c=><form key={c.id} className="field"
+                onSubmit={e=>{e.preventDefault();void mutate("score-reminder",{targetId:c.id,expected:c.updatedAt,at:c.scoreReminder?null:Date.parse(String(new FormData(e.currentTarget).get("due")))});}}>
+                <strong>Score reminder · {c.name}</strong>
+                {c.scoreReminder ? <p role="status">{c.reminderDue?"Latest score: "+(c.progress?.latestScore?.score??"No score recorded"):"Scheduled for "+displayDateTime(c.scoreReminder)}</p> :
+                <label>Show in Family Notifications at (local time)<DateInput withTime name="due" required /></label>}
+                <button type="submit" disabled={busy} className="btn secondary small">{c.scoreReminder?"Clear reminder":"Schedule reminder"}</button>
+              </form>)}
               {links
                 .filter((l) => l.status !== "approved")
                 .map((l) => (
@@ -601,6 +616,7 @@ export function ParentWorkspace({
                 )}
                 {item.status === "approved" && (
                   <p className="muted">
+                    Shared · {guardianScopes.filter(scope=>item.permissions?.[scope]).map(scope=>scope+(item.expires?.[scope]?" until "+displayDateTime(item.expires[scope]!):"")).join(", ")||"No learning records"}.{" "}
                     {item.shareAssignments
                       ? "Assignment summaries shared by the learner."
                       : "Assignment sharing is off."}

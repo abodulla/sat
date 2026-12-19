@@ -345,11 +345,11 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
       {/* Classroom Directory */}
       {screen === "classrooms" && (
         <>
-          <AdminClassroomsDirectoryPanel />
+          <AdminClassroomsDirectoryPanel accountId={accountId}/>
           <section className="card" style={{ marginTop: 16 }}>
             <h3>Classroom access rules</h3>
             <p className="muted">
-              Instructors retain ownership and control of their classrooms. This administrative directory shows aggregate counts only; it does not expose student identities, individual grades, answers, classroom files, or private messages.
+              Instructors retain ownership and control of their classrooms. This directory uses classroom-specific references and aggregate counts. It does not expose student identities, individual grades, answers, classroom files, or private messages.
             </p>
           </section>
         </>

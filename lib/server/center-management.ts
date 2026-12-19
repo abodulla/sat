@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { createClassroom, editClassroom } from "../classrooms";
 import type { Classroom } from "../academy";
 import {
-  dutyNames,projectDuties,type Duty,type DelegatedView,
+  centerScopes,managementScopes,type CenterScope,dutyNames,projectDuties,type Duty,type DelegatedView,
   canManageCenterClassroom,
   hasCenterEnrollmentConsent,
   managedClassroomProjection,
@@ -24,6 +24,18 @@ import { resolvedAccountRole, type Account } from "./auth/accounts";
 import { ApplicationError } from "./errors";
 import { hasApprovedCenterConsent, delegationConsent } from "./consent-links";
 import { requireClassroomOwner } from "./classroom-access";
+
+function requestedScopes(input:unknown):CenterScope[]|undefined{
+  if(input===undefined)return undefined; // Existing clients approve the original full scope.
+  if(!Array.isArray(input)||!input.length||input.some(s=>!centerScopes.includes(s))||new Set(input).size!==input.length)
+    throw new ApplicationError("Choose one or more classroom responsibilities.",400);
+  return input;
+}
+function authorizeAction(room:Classroom,action:unknown){
+  const scope=action==="event"?"schedule":action==="capacity"?"enrollment":action;
+  if(!managementScopes(room).includes(scope as CenterScope))
+    throw new ApplicationError("The instructor has not authorized this classroom responsibility.",403);
+}
 
 const proposalKey = (id: string) => "center-class-proposal:v1:" + id;
 const centerIndex = (id: string) => "center-class-proposals:v1:" + id;
@@ -239,6 +251,7 @@ export async function decideCenterProposal(
     return {
       ...current,
       status: decision,
+      scopes:requestedScopes(input.scopes),
       decidedAt: new Date().toISOString(),
     };
   });
@@ -246,6 +259,7 @@ export async function decideCenterProposal(
     await createClassroom(actor, accepted.name, accepted.description, {
       id: accepted.id,
       centerManagement: {
+        scopes:accepted.scopes,
         centerId: accepted.centerId,
         centerName: accepted.centerName,
         proposalId: accepted.id,
@@ -287,6 +301,7 @@ export async function setCenterClassroomManagement(
       403,
     );
   const revision = randomUUID();
+  const scopes=requestedScopes(input.scopes);
   const status = input.enabled ? "active" : "revoked";
   await editClassroom(current.id, (room) => {
     requireClassroomOwner(room, actor);
@@ -299,8 +314,10 @@ export async function setCenterClassroomManagement(
         409,
       );
     delete room.centerStaff;
-    for(const event of room.events??[]) delete event.venue;
-    room.centerManagement = { ...room.centerManagement, status, revision };
+    const granted=scopes??room.centerManagement.scopes;
+    if(!input.enabled || (granted && !granted.includes("schedule")))
+      for(const event of room.events??[]) if(Date.parse(event.endsAt??event.startsAt)>Date.now()) delete event.venue;
+    room.centerManagement = { ...room.centerManagement, scopes:granted, status, revision };
     return { changed: true, result: undefined };
   });
   return { status, revision };
@@ -343,6 +360,7 @@ export async function listCenterProposals(actor: Account) {
       const management =
         room?.centerManagement?.proposalId === saved.id
           ? {
+              scopes:room.centerManagement.scopes,
               status: room.centerManagement.status,
               revision: room.centerManagement.revision,
             }
@@ -419,6 +437,7 @@ export async function mutateManagedClassroom(
     if(!validId(staffId)||staffId===authorized.teacherId)throw new ApplicationError("Select another connected instructor.");
     if(!Array.isArray(input.scopes)||input.scopes.some(s=>!dutyNames.includes(s)))throw new ApplicationError("Choose valid staff permissions.");
     const scopes=[...new Set<Duty>(input.scopes)];
+    if(scopes.some(s=>!managementScopes(authorized).includes(s))) throw noDuty();
     const expiresAt=input.expiresAt;
     if(expiresAt!==undefined && (typeof expiresAt!=="number" || !Number.isSafeInteger(expiresAt) ||
       expiresAt<=Date.now() || expiresAt>8640000000000000))
@@ -445,6 +464,7 @@ export async function mutateManagedClassroom(
   if (!["enrollment", "event", "attendance","capacity"].includes(String(input.action)))
     throw new ApplicationError("Unsupported classroom management action.", 400);
   const now = new Date().toISOString();
+  authorizeAction(authorized,input.action);
   const eventAction = input.eventAction;
   if (
     input.action === "event" &&
@@ -472,6 +492,8 @@ export async function mutateManagedClassroom(
     throw new ApplicationError((error as Error).message, 400);
   }
   await editClassroom(authorized.id, async (room) => {
+    authorizeAction(room,input.action);
+    if(!(await hasApprovedCenterConsent(actor.id,room.teacherId)))throw noDuty();
     if(delegate)await checkedDuty(room,delegate,input);
     // This check runs inside every fresh-room CAS attempt, including after a concurrent revocation.
     if (!canManageCenterClassroom(room, actor))
@@ -574,12 +596,14 @@ async function checkedDuty(room:Classroom,staff:Account,input?:Record<string,unk
   const mgmt=room.centerManagement;
   const grant=room.centerStaff?.find(g=>g.staffId===staff.id);
   if(staff.role!=="instructor"||!mgmt||mgmt.status!=="active"||!grant||grant.management!==mgmt.revision)throw noDuty();
+  if(grant.scopes.some(s=>!managementScopes(room).includes(s)))throw noDuty();
   if(grant.expiresAt!==undefined && !(grant.expiresAt>Date.now()))throw noDuty();
   if(input){
     const scope=dutyNames.find(d=>(d==="schedule"?"event":d)===input.action);
     if(!scope||!grant.accepted||grant.id!==input.grantId||!grant.scopes.includes(scope))throw noDuty();
   }
   const [consent,ownerConsent]=await Promise.all([delegationConsent(mgmt.centerId,staff.id),delegationConsent(mgmt.centerId,room.teacherId)]);
+  if(grant.expiresAt!==undefined && !(grant.expiresAt>Date.now()))throw noDuty();
   if(grant.consent!==consent||grant.ownerConsent!==ownerConsent)throw noDuty();
   return grant;
 }

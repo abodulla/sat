@@ -353,8 +353,8 @@ export function CenterManagedClassrooms({
           {roomError}
         </p>
       )}
-      {room && !stale && <SponsoredSeats key={"seats:"+room.id} room={room} accountId={accountId}/>}
-      {room && !stale && <StaffAccess room={room} instructors={instructors} busy={busy} onSave={save} key={room.id}/>}
+      {room && room.scopes.includes("enrollment") && !stale && <SponsoredSeats key={"seats:"+room.id} room={room} accountId={accountId}/>}
+      {room && room.scopes.some(s=>s!=="reporting") && !stale && <StaffAccess room={room} instructors={instructors} busy={busy} onSave={save} key={room.id}/>}
       {room && (
         <ManagedClassroomDetails
           key={room.id}

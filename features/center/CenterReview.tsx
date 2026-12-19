@@ -1,4 +1,5 @@
 "use client";
+import {BranchOwnership} from "./BranchOwnership";
 import {
   useCallback,
   useEffect,
@@ -60,6 +61,7 @@ export function CenterReview({
       style={{ minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }}
     >
       <summary>Verify center</summary>
+      {open && <BranchOwnership accountId={accountId} target={target}/> }
       {open && (
         <RecordReview
           key={accountId + target}
@@ -149,7 +151,7 @@ function RecordReview({ accountId, children, target, logout }: Props) {
                   <ul>
                     {record.history.map((entry) => (
                       <li key={entry.at}>
-                        {labels[entry.status]} · {entry.at} · {entry.actor}
+                        {labels[entry.status]} · {new Date(entry.at).toLocaleString("en-US")} · {entry.actor} · {entry.note || entry.evidence}
                       </li>
                     ))}
                   </ul>

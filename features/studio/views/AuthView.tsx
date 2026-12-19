@@ -75,7 +75,13 @@ export function AuthView({
   const [signupStep,setSignupStep]=useState(0);
   const [invitation,setInvitation]=useState("");
   useEffect(()=>{
-    if(authMode==="register") setInvitation(new URLSearchParams(location.hash.slice(1)).get("invite")??"");
+    if(authMode==="register") {
+      const token=new URLSearchParams(location.hash.slice(1)).get("invite");
+      if(token){
+        setInvitation(token);
+        history.replaceState(null,"","/?entry=register");
+      }
+    }
     else setInvitation("");
   },[authMode]);
   const [stepDirection,setStepDirection]=useState<"forward"|"backward">("forward");
@@ -191,7 +197,7 @@ export function AuthView({
     setPhoto("");
     setSignupStep(0);
     // Restore answers, but collect credentials again before returning to the saved step.
-    setResumeStep(draft.profile && validAccountName(draft.name) ? Math.max(1,Math.min(draft.step,3)) : 1);
+    setResumeStep(Math.max(1,Math.min(draft.step,validAccountName(draft.name)?3:2)));
   }
 
   async function choosePhoto(file?:File) {
@@ -351,7 +357,9 @@ export function AuthView({
     setError("");
     // The native form constraints apply only to the currently mounted step.
     // Keep the complete draft in React state; never submit from an intermediate step.
-    if(signupStep===0 && savedDraft){clearDraft();setSavedDraft(null);}
+    if(signupStep===0 && savedDraft){
+      setError("Resume or discard the saved registration before starting another.");return;
+    }
 
     if(signupStep===0){
       if(!/^[0-9a-f]{64}$/.test(invitation)){setError("Open your private invitation link to continue.");return;}
@@ -721,6 +729,10 @@ export function AuthView({
               </>}
 
             </div>
+            {signupStep<2 && !savedDraft && <label className="platinum-auth-review">
+              <input type="checkbox" checked={remember} onChange={e=>{setRemember(e.target.checked);if(!e.target.checked)clearDraft();}}/>
+              <span>Remember my answers in this tab for 30 minutes, including scores. Use a private device. Reopen your invitation and enter your password again to resume.</span>
+            </label>}
             {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
             <button type="submit" className="btn primary wide" disabled={pending||!cloudEnabled||(signupStep===3&&(mailUnavailable||onboardingRole==="student"&&!eligible?.[workspaceExperience]))}>
               {authBusy?"Creating…":"Continue"}

@@ -16,6 +16,7 @@ export type Booking = {
   seats: number;
 };
 export type Branch = {
+  ownership?:import("./branch-review.ts").Ownership;
   id: string;
   name: string;
   location: string;
@@ -26,6 +27,7 @@ export const sameSite = (a: string, b: string) =>
   b.trim().normalize("NFKC").toLowerCase();
 export type SiteCalendar = {
   branches?: Branch[];
+  archivedReviews?:Branch[];
   rooms: RoomResource[];
   bookings: Booking[];
 };
@@ -135,6 +137,7 @@ export function changeRooms(
     return {
       ...state,
       bookings,
+      ...(branches.some(b=>b.id===id&&b.ownership)?{archivedReviews:[...(state.archivedReviews??[]),...branches.filter(b=>b.id===id)]}:{}),
       branches: branches.filter((b) => b.id !== id),
     };
   }

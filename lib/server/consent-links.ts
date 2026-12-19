@@ -1,4 +1,6 @@
 import "server-only";
+import {canReport} from "../domain/center-management";
+import type {Classroom} from "../academy";
 import {centerRestricted} from "../domain/center-review";
 import { kvGet, kvSetNX, kvCompareAndSet, rateLimited } from "./storage";
 import { writeFamilyGrant } from "./family-updates";
@@ -13,7 +15,7 @@ import {
   parentProgressSummary,
   consentReminderAvailableAt,
   reserveConsentReminder,
-  updateAssignmentSharing, guardianPermissions, guardianScopes, validPermissions, privatePermissions, sharedProgress, type GuardianPermissions, type GuardianScope,
+  sharingHistory, recordSharing, validExpiry, type SharingExpiry, type SharingEvent, guardianPermissions, guardianScopes, validPermissions, privatePermissions, sharedProgress, type GuardianPermissions, type GuardianScope,
   type ConsentIndexEntry,
   type ConsentKind,
   type ConsentRecord,
@@ -96,11 +98,15 @@ async function approvedRecord(
   );
 }
 /** Recheck after the last asynchronous read, including other siblings' projections. */
-export async function stillShared(kind:ConsentKind,actorId:string,link:Pick<ConsentView, "id" | "requestedAt" | "updatedAt" | "permissions">) {
+export async function stillShared(kind:ConsentKind,actorId:string,link:Pick<ConsentView, "id" | "requestedAt" | "updatedAt" | "permissions" | "classrooms">) {
   const grant=await approvedRecord(kind,link.id,actorId);
   if(!grant || grant.requestedAt!==link.requestedAt || grant.updatedAt!==link.updatedAt) return false;
   const allowed=guardianPermissions(grant);
-  return kind==="center" || guardianScopes.every(scope=>!link.permissions?.[scope] || allowed[scope]);
+  if(kind==="center"){
+    const rooms=await Promise.all((link.classrooms??[]).map(item=>kvGet<Classroom>("academy-room:"+item.id)));
+    return rooms.every(room=>room && room.teacherId===link.id && canReport(room,actorId));
+  }
+  return guardianScopes.every(scope=>!link.permissions?.[scope] || allowed[scope]);
 }
 /** A parent can revalidate the displayed grants without repeatedly reading
  * learner workspaces, classrooms, or the full progress projection. */
@@ -112,8 +118,14 @@ export async function familyViewCurrent(account: Account, links: unknown) {
       typeof link.requestedAt !== "string" || typeof link.updatedAt !== "string" ||
       !validPermissions(link.permissions)))
     throw new ApplicationError("Invalid family view.", 400);
-  const checks = await Promise.all(links.map(link => stillShared("parent", account.id, link)));
-  return checks.every(Boolean);
+  const current=await Promise.all(links.map(link=>approvedRecord("parent",link.id,account.id)));
+  const now=Date.now();
+  return current.every((grant,i)=>{
+    const link=links[i];
+    if(!grant || grant.requestedAt!==link.requestedAt || grant.updatedAt!==link.updatedAt)return false;
+    const allowed=guardianPermissions(grant,now);
+    return guardianScopes.every(scope=>!link.permissions[scope]||allowed[scope]);
+  });
 }
 /** Authorization only: callers receive no learner data or sharing details. */
 export async function hasApprovedParentConsent(
@@ -365,6 +377,8 @@ export async function setParentSharing(
   requesterId: unknown,
   share: unknown,
   scope: unknown = "assignments",
+  expiresAt?: unknown,
+  expected?: unknown,
 ) {
   if (actor.role !== "student")
     throw new ApplicationError(
@@ -388,10 +402,21 @@ export async function setParentSharing(
         "This connection has changed. Refresh and try again.",
         409,
       );
-    const now = new Date().toISOString();
-    const next = scope === "assignments" ? updateAssignmentSharing(prior, share, now)
-      : {...prior, permissions: {...guardianPermissions(prior), [scope as GuardianScope]:share}, updatedAt:now};
-    if ((scope === "calendar" || scope === "assignments") && !share) next.meetingEpoch = crypto.randomUUID();
+    if (expected !== undefined && expected !== prior.updatedAt)
+      throw new ApplicationError("Sharing changed. Review the latest permissions.",409);
+    const at = Date.now();
+    const category = scope as GuardianScope;
+    const expires = {...prior.expires};
+    delete expires[category];
+    if (expiresAt !== undefined) {
+      if (!share || !validExpiry(expiresAt,at)) throw new ApplicationError("Choose a future sharing deadline.",400);
+      expires[category] = expiresAt;
+    }
+    const allowed = guardianPermissions(prior,at);
+    const permissions = {...allowed,[category]:share};
+    const next = recordSharing(prior,{...prior,permissions,expires,shareAssignments:permissions.assignments},
+      {at,action:share?"enabled":"disabled",scope:category,until:expires[category]});
+    if ((scope === "calendar" || scope === "assignments") && (!share || !allowed[category])) next.meetingEpoch = crypto.randomUUID();
     return {
       next: old.map((item) => (item.actorId === requesterId ? next : item)),
       result: null,
@@ -466,6 +491,8 @@ export async function decideConsent(
     requesterId?: unknown;
     targetId?: unknown;
     permissions?: unknown;
+    expires?: unknown;
+    expected?:unknown;
     shareAssignments?: unknown;
   },
 ) {
@@ -492,6 +519,8 @@ export async function decideConsent(
   return updateList<ConsentRecord, string>(key(kind, targetId), (old) => {
     const prior = old.find((item) => item.actorId === requesterId);
     if (!prior) throw new ApplicationError("Connection was not found.", 404);
+    if (input.expected !== undefined && prior.updatedAt !== input.expected)
+      throw new ApplicationError("Connection changed. Refresh first.",409);
     let next: ConsentRecord;
     try {
       next = nextConsentStatus(
@@ -511,7 +540,20 @@ export async function decideConsent(
         throw new ApplicationError("Review your sharing preferences.", 400);
       next.permissions = input.permissions ?? {...privatePermissions, assignments:input.shareAssignments === true};
       next.shareAssignments = next.permissions.assignments;
+      if (input.expires !== undefined) {
+        if (!input.expires || typeof input.expires !== "object" || Array.isArray(input.expires))
+          throw new ApplicationError("Check the sharing deadlines.",400);
+        next.expires = {};
+        for (const [key,until] of Object.entries(input.expires)) {
+          const scope = key as GuardianScope;
+          if (!guardianScopes.includes(scope) || !next.permissions[scope] || !validExpiry(until))
+            throw new ApplicationError("Choose future deadlines for shared categories only.",400);
+          next.expires[scope] = until;
+        }
+      }
     }
+    if(kind==="parent") recordSharing(prior,next,{at:Date.now(),action:next.status,
+      shared:guardianScopes.filter(scope=>next.permissions?.[scope])});
     return {
       next: old.map((item) => (item.actorId === requesterId ? next : item)),
       result: next.status,
@@ -530,6 +572,10 @@ export type ConsentView = {
   resendAvailableAt?: string | null;
   shareAssignments?: boolean;
   permissions?: GuardianPermissions;
+  expires?: SharingExpiry;
+  history?: SharingEvent[];
+  reminderDue?:boolean;
+  scoreReminder?: number;
   attendance?: {roomName:string;date:string;status:string}[];
   progress?: ParentSummary;
   classrooms?: CenterRoomSummary[];
@@ -549,7 +595,7 @@ async function visibleCenterRooms(
     list.map(async (item) => {
       try {
         const { room, role } = await getRoomForUser(item.id, teacher);
-        if (role !== "teacher") return null;
+        if (role !== "teacher" || !canReport(room,centerId)) return null;
         return centerRoomSummary(room, teacher.name);
       } catch (error) {
         if (
@@ -611,6 +657,7 @@ export async function listConsent(kind: ConsentKind, user: Account) {
           updatedAt: item.updatedAt,
           ...(kind === "parent"
             ? {
+                expires:item.expires, history:sharingHistory(item),
                 permissions: guardianPermissions(item),
                 shareAssignments: guardianPermissions(item).assignments,
               }
@@ -663,35 +710,53 @@ export async function listConsent(kind: ConsentKind, user: Account) {
           allowed.activity || allowed.calendar || allowed.scores ? getWorkspace(target.id) : undefined,
           allowed.assignments || allowed.attendance ? visibleParentRooms(target) : [],
         ]);
-        // A different browser might have revoked the consent during the read.
-        const fresh = await approvedRecord(kind, target.id, user.id);
-        if (!fresh || fresh.requestedAt !== current.requestedAt) return null;
-        const permissions = {...guardianPermissions(fresh)};
-        for (const scope of guardianScopes) permissions[scope] &&= allowed[scope];
-        const assignments = permissions.assignments ? parentAssignmentSummaries(rooms,target.id)
-          .map(item=>permissions.scores ? item : {...item, correct:null,total:null,accuracy:null}) : undefined;
-        const attendance = permissions.attendance ? rooms.flatMap(room=>
-          (room.attendance??[]).filter(mark=>mark.studentId===target.id)
-            .map(({date,status})=>({roomName:room.name,date,status}))) : undefined;
+        // Delay projection until all sibling reads and grant checks have settled.
+        // A deadline during another learner's read removes just that category.
         return {
           ...base,
-          name: target.name,
-          progress: data ? sharedProgress(parentProgressSummary(data),permissions) : {},
-          permissions, shareAssignments:permissions.assignments, assignments, attendance,
-        } satisfies ConsentView;
+          project(fresh: ConsentRecord, now: number): ConsentView {
+            const permissions = guardianPermissions(fresh, now);
+            for (const scope of guardianScopes) permissions[scope] &&= allowed[scope];
+            const assignments = permissions.assignments
+              ? parentAssignmentSummaries(rooms, target.id).map(item => permissions.scores
+                ? item : {...item, correct:null, total:null, accuracy:null})
+              : undefined;
+            const attendance = permissions.attendance
+              ? rooms.flatMap(room => (room.attendance ?? [])
+                .filter(mark => mark.studentId === target.id)
+                .map(({date,status}) => ({roomName:room.name, date, status})))
+              : undefined;
+            return {
+              ...base, name: target.name,
+              progress: data ? sharedProgress(parentProgressSummary(data, now), permissions) : {},
+              permissions, expires:fresh.expires, history:sharingHistory(fresh, now),
+              reminderDue:permissions.scores && !!fresh.scoreReminder && fresh.scoreReminder <= now,
+              scoreReminder:permissions.scores ? fresh.scoreReminder : undefined,
+              shareAssignments:permissions.assignments, assignments, attendance,
+            };
+          },
+        };
       }
       const classrooms = await visibleCenterRooms(target, user.id);
       if (!(await approvedLink(kind, target.id, user.id))) return null;
       return { ...base, name: target.name, classrooms } satisfies ConsentView;
     }),
   );
-  const confirmed=await Promise.all(links.map(async item=>
-    item?.status==="approved" && !(await stillShared(kind,user.id,item))?null:item));
-  return {
-    view: "outgoing" as const,
-    kind,
-    links: confirmed.flatMap((item) => (item ? [item] : [])),
-  };
+  const confirmed = await Promise.all(links.map(async item => {
+    if (!item || item.status !== "approved") return item;
+    if ("project" in item) {
+      const grant = await approvedRecord("parent", item.id, user.id);
+      if (!grant || grant.requestedAt !== item.requestedAt || grant.updatedAt !== item.updatedAt)
+        return null;
+      return () => item.project(grant, Date.now());
+    }
+    return await stillShared(kind, user.id, item) ? item : null;
+  }));
+  const visible: ConsentView[] = [];
+  for (const item of confirmed) {
+    if (item) visible.push(typeof item === "function" ? item() : item);
+  }
+  return { view: "outgoing" as const, kind, links: visible };
 }
 
 /** A meeting exposes a classroom association and a date. Both grants must
@@ -707,4 +772,19 @@ export async function meetingConsent(parentId: string, studentId: string) {
 export async function delegationConsent(centerId: string, instructorId: string) {
   if (!allowedId(centerId) || !allowedId(instructorId)) return null;
   return (await approvedRecord("center", instructorId, centerId))?.requestedAt ?? null;
+}
+
+// Only schedule the trigger. The in-app notification reads the live score
+// projection on delivery and never stores or replays an earlier score.
+export async function scheduleScoreReminder(actor:Account,id:unknown,at:unknown,expected:unknown) {
+  if(actor.role!=="parent" || !allowedId(id) || !(await approvedRecord("parent",id,actor.id)))
+    throw new ApplicationError("Guardian connection required.",403);
+  return updateList<ConsentRecord,{message:string}>(key("parent",id),old=>{
+    const prior=old.find(link=>link.actorId===actor.id);
+    if(!prior || !guardianPermissions(prior).scores) throw new ApplicationError("Scores are private.",403);
+    if(prior.updatedAt!==expected) throw new ApplicationError("Sharing changed. Refresh first.",409);
+    if(at!==null && !validExpiry(at)) throw new ApplicationError("Choose a future reminder time.",400);
+    const next=recordSharing(prior,{...prior,scoreReminder:at??undefined},{action:"reminder",at:Date.now(),until:at??undefined});
+    return {next:old.map(item=>item===prior?next:item),result:{message:at?"Score reminder scheduled.":"Reminder cleared."}};
+  },actor.id);
 }

@@ -21,6 +21,7 @@ export interface ClassroomMember {
   centerConsent?: { centerId: string; version: 1; acknowledgedAt: string };
 }
 export type CenterClassroomManagement = {
+  scopes?: import("./domain/center-management").CenterScope[];
   centerId: string;
   centerName: string;
   proposalId: string;
@@ -84,7 +85,9 @@ export interface ClassroomSubmission {
   feedbackRevision?: string;
   teacherRubric?: RubricAssessment;
 }
+export type RelationshipDecision = {at:string;action:"remove"|"deduplicate"|"revoke"|"uphold";by:string;reason:string;reference?:string};
 export interface Classroom {
+  resolutions?: RelationshipDecision[];
   centerStaff?: import("./domain/center-management.ts").StaffDuty[];
   capacity?:number;
   id: string;

@@ -1,3 +1,4 @@
+import {recordDeniedPromotion} from "@/lib/server/admin-lifecycle";
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
 import { publicSessionAccount, resolvedAccountRole } from "@/lib/server/auth/accounts";
@@ -42,6 +43,7 @@ export async function PUT(request: NextRequest) {
     } catch {
       return fail("Enter a valid account profile request.", 400);
     }
+    if(input.role!==undefined)await recordDeniedPromotion(actor,input.role);
     const updated = await updateAccountProfile(storage, actor, input);
     return json({
       user: publicSessionAccount(updated, await resolvedAccountRole(updated)),

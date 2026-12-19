@@ -6,7 +6,7 @@ export type CenterReview = {
   at: string;
   note: string;
   disputedReviewer?: string;
-  history: { status: CenterDecision; at: string; actor: string }[];
+  history: { note?:string;evidence?:string;status: CenterDecision; at: string; actor: string }[];
 };
 export type CenterReviewView = {
   status: CenterDecision | "existing";

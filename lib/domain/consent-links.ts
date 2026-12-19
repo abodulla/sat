@@ -11,6 +11,9 @@ export type ConsentRecord = {
   updatedAt: string;
   /** Optional on legacy records. Assignment details require a separate opt-in. */
   permissions?: GuardianPermissions;
+  expires?: SharingExpiry;
+  history?: SharingEvent[];
+  scoreReminder?: number;
   shareAssignments?: boolean;
   meetingEpoch?: string;
   lastEmailAttemptAt?: string;
@@ -241,14 +244,57 @@ export type GuardianPermissions = Record<GuardianScope, boolean>;
 export const privatePermissions: GuardianPermissions = {
   scores: false, activity: false, assignments: false, attendance: false, calendar: false,
 };
-export function guardianPermissions(record: ConsentRecord): GuardianPermissions {
-  if (record.status !== "approved") return privatePermissions;
-  // Older approvals explicitly shared the original aggregate study summary.
-  if (record.permissions !== undefined) return validPermissions(record.permissions) ? record.permissions : privatePermissions;
-  return {
-    scores: true, activity: true, assignments: record.shareAssignments === true,
-    attendance: false, calendar: true,
-  };
+export type SharingExpiry = Partial<Record<GuardianScope, number>>;
+export type SharingEvent = {
+  at: number;
+  action: ConsentStatus | "enabled" | "disabled" | "expired" | "reminder";
+  scope?: GuardianScope;
+  until?: number;
+  shared?: GuardianScope[];
+};
+export function validExpiry(value: unknown, now = Date.now()): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > now && value <= 8640000000000000;
+}
+
+export function guardianPermissions(record: ConsentRecord, now = Date.now()): GuardianPermissions {
+  if (record.status !== "approved") return {...privatePermissions};
+  const grants = record.permissions === undefined
+    ? {scores:true,activity:true,assignments:record.shareAssignments===true,attendance:false,calendar:true}
+    : validPermissions(record.permissions) ? {...record.permissions} : {...privatePermissions};
+  for (const scope of guardianScopes) {
+    const until = record.expires?.[scope];
+    if (until !== undefined && !validExpiry(until, now)) grants[scope] = false;
+  }
+  return grants;
+}
+
+// A persisted deadline is also the effective time of its audit event, even
+// when no session was open. Materialize elapsed events before replacing a grant.
+export function sharingHistory(record: ConsentRecord, now = Date.now()): SharingEvent[] {
+  const events = [...(record.history ?? [])];
+  if (record.status === "approved") for (const scope of guardianScopes) {
+    const at = record.expires?.[scope];
+    if (at !== undefined && at <= now && record.permissions?.[scope])
+      events.push({at,scope,action:"expired"});
+  }
+  return events.sort((a,b)=>a.at-b.at).slice(-100);
+}
+export function recordSharing(prior:ConsentRecord, next:ConsentRecord, event:SharingEvent) {
+  next.history = [...sharingHistory(prior,event.at),event].slice(-100);
+  next.updatedAt = new Date(Math.max(event.at,Date.parse(prior.updatedAt)+1)).toISOString();
+  if (next.status !== "approved") {
+    next.permissions = {...privatePermissions};
+    next.shareAssignments = false;
+    delete next.expires;
+  } else if (next.expires) {
+    // Pruning a deadline must not restore the underlying stored boolean.
+    next.permissions=guardianPermissions(next,event.at);
+    next.shareAssignments=next.permissions.assignments;
+    next.expires = Object.fromEntries(Object.entries(next.expires).filter(([,until])=>until>event.at));
+  }
+  if (next.status !== "approved" || !guardianPermissions(prior,event.at).scores || event.scope === "scores")
+    delete next.scoreReminder;
+  return next;
 }
 export function validPermissions(value: unknown): value is GuardianPermissions {
   return !!value && typeof value === "object" && Object.keys(value).length === guardianScopes.length &&

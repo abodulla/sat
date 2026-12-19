@@ -1,3 +1,6 @@
+import {reviewOwnership} from "@/lib/domain/branch-review";
+import type {SiteCalendar} from "@/lib/domain/room-reservations";
+import {ApplicationError} from "@/lib/server/errors";
 import type { NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
 import { loggedInAccount, kvGet, rateLimited, type Account } from "@/lib/cloud";
@@ -46,12 +49,30 @@ async function handle(req: NextRequest) {
       return fail("Choose an authorized center.", 403);
     const center = await kvGet<Account>("user:" + id);
     if (
-      !center ||
+      !center || center.suspended ||
       center.id !== id ||
       (await resolvedAccountRole(center)) !== "center" ||
       center.emailVerificationRequired
     )
       return fail("Verified account required.", 403);
+    if(req.nextUrl.searchParams.get("branches")==="1"){
+      if(!admin && center.centerReview && center.centerReview.status!=="approved")return fail("Center approval required.",403);
+      const key="center-rooms:v1:"+id;
+      const state=await kvGet<SiteCalendar>(key);
+      const branches=state?.branches??[];
+      if(req.method==="POST"){
+        const input=await body(req,4096);
+        const branch=branches.find(b=>b.id===input.branchId);
+        if(!state||!branch)return fail("Branch not found for this center.",404);
+        if(await rateLimited("ownership:"+actor.id,admin?160:30,3600))return fail("Try again later.",429);
+        const ownership=reviewOwnership(branch.ownership,id,actor.id,admin,input,randomUUID());
+        const next=branches.map(b=>b===branch?{...b,ownership}:b);
+        if(!await kvCompareAndSet(key,state,{...state,branches:next}))return fail("Branch changed. Review the latest evidence.",409);
+        branch.ownership=ownership;
+      }
+      return json({branches:branches.map(({id,name,location,ownership})=>({id,name,location,ownership:ownership&&{...ownership,
+        history:ownership.history.map(h=>({...h,actor:admin?h.actor:""}))}}))});
+    }
     const current = project(center, admin);
     if (req.method === "GET") return json(current);
     const input = await body(req, 3072);
@@ -137,13 +158,14 @@ async function handle(req: NextRequest) {
       revision: randomUUID(),
       history: [
         ...(center.centerReview?.history ?? []),
-        { status, at, actor: actor.id },
+        { status, at, actor: actor.id, note, evidence:admin?undefined:next.setup?.documentation },
       ].slice(-50),
     };
     if (!(await kvCompareAndSet("user:" + id, center, next)))
       return fail("Account changed. Refresh the record.", 409);
     return json(project(next, admin));
-  } catch {
+  } catch (error) {
+    if(error instanceof ApplicationError)return fail(error.message,error.status);
     return fail("Center review is unavailable. Retry.", 503);
   }
 }

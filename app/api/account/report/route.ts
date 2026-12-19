@@ -75,7 +75,7 @@ export function POST(request: NextRequest) {
       ["Study tasks completed", progress.tasksCompleted],
     ];
     await entitlements.require(actor, "reports.detailed", { consume: true });
-    if(!await stillShared("parent",actor.id,link))
+    if((await loggedInAccount())?.id!==actor.id || !await stillShared("parent",actor.id,link))
       throw new EntitlementFailure("scope_forbidden","Sharing changed. Reopen this report.",403);
     return {
       csv: rows.filter(row=>row[1] !== undefined).map((row) => row.map(v=>csvField(v ?? "")).join(",")).join("\r\n") + "\r\n",

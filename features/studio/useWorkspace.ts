@@ -23,7 +23,7 @@ type Dependencies = {
   onAccountReady: (role: AccountRole) => void;
   onLogout: () => void;
 };
-type SessionAccount = { setup?:AccountSetup; googleLinked?:boolean; emailVerified?:boolean; id: string; name: string; role: AccountRole; workspaceExperience?: WorkspaceExperience };
+type SessionAccount = { staffExpiresAt?:number;serverTime?:number;setup?:AccountSetup; googleLinked?:boolean; emailVerified?:boolean; id: string; name: string; role: AccountRole; workspaceExperience?: WorkspaceExperience };
 const experienceEndpoint = "/api/account/workspace-experience";
 
 /** Owns account lifecycle and local/cloud workspace persistence. */
@@ -42,6 +42,21 @@ export function useWorkspace({
   const [googleLinked,setGoogleLinked] = useState(false);
   const [emailVerified,setEmailVerified] = useState(false);
   const [accountSetup,setAccountSetup] = useState<AccountSetup>();
+  const [staffDeadline,setStaffDeadline]=useState<number>();
+  useEffect(()=>{
+    if(mode!=="cloud"||staffDeadline===undefined)return;
+    let timer:ReturnType<typeof setTimeout>;
+    const check=()=>{
+      const remaining=staffDeadline-performance.now();
+      clearTimeout(timer);
+      if(remaining<=0)setSessionExpired(true);
+      else timer=setTimeout(check,Math.min(remaining,2147483647));
+    };
+    check();
+    window.addEventListener("pageshow",check);
+    document.addEventListener("visibilitychange",check);
+    return ()=>{clearTimeout(timer);window.removeEventListener("pageshow",check);document.removeEventListener("visibilitychange",check);};
+  },[mode,staffDeadline]);
   const [sessionExpired,setSessionExpired] = useState(false);
   const [cloudEnabled, setCloudEnabled] = useState(false);
   const [storageProvider,setStorageProvider]=useState("");
@@ -118,8 +133,9 @@ export function useWorkspace({
     });
   }
 
-  function hydrateCloudAccount(user: SessionAccount, serverData: Data, revision: string | undefined) {
+  function hydrateCloudAccount(user: SessionAccount, serverData: Data, revision: string | undefined, started: number) {
     clearDraft();
+    setStaffDeadline(user.staffExpiresAt===undefined?undefined:started+user.staffExpiresAt-(user.serverTime??Date.now()));
     setAccountSetup(user.setup);
     setGoogleLinked(Boolean(user.googleLinked));
     setEmailVerified(Boolean(user.emailVerified));
@@ -167,6 +183,7 @@ export function useWorkspace({
     let live = true;
     (async () => {
       try {
+        const started = performance.now();
         const result = await req<{
           user: SessionAccount | null;
           data?: Data;
@@ -188,7 +205,7 @@ export function useWorkspace({
           setAccountRole(result.user.role);
           setAccountName(result.user.name);
           accountLoaded(result.user.role);
-          hydrateCloudAccount(result.user, result.data, result.revision);
+          hydrateCloudAccount(result.user, result.data, result.revision, started);
           return;
         }
         setCloudEnabled(Boolean(result.cloudEnabled));
@@ -256,12 +273,14 @@ export function useWorkspace({
       // An endpoint can reject one operation while the session is still valid.
       void req<{user:SessionAccount|null}>("/api/auth/me","GET",undefined,{timeoutMs:10000})
         .then(({user})=>{
-          if(accountId && cloudAccountId.current===accountId && user?.id!==accountId) setSessionExpired(true);
+          if(accountId && cloudAccountId.current===accountId && (user?.id!==accountId||user.role!==accountRole)) setSessionExpired(true);
         }).catch(()=>{ /* Preserve the current page on a temporary outage. */ });
     };
     window.addEventListener("sat-session-expired", expired);
-    return () => window.removeEventListener("sat-session-expired", expired);
-  }, [mode]);
+    const verify=()=>{if(!document.hidden && accountRole!=="student")expired();};
+    window.addEventListener("focus",verify);
+    return () => {window.removeEventListener("sat-session-expired", expired);window.removeEventListener("focus",verify);};
+  }, [mode,accountRole]);
 
   async function advanceAccountSetup(stage: AccountSetup["stage"]) {
     const accountId = cloudAccountId.current;
@@ -297,6 +316,7 @@ export function useWorkspace({
     e.preventDefault();
     setAuthBusy(true);
     try {
+      const started = performance.now();
       const result = await req<{
         verificationRequired?:boolean;email?:string;
         emailDelivery?:EmailDeliveryMode;
@@ -340,7 +360,7 @@ export function useWorkspace({
       setAccountRole(result.user.role);
       setAccountName(result.user.name);
       onAccountReady(result.user.role);
-      hydrateCloudAccount(result.user, result.data, result.revision);
+      hydrateCloudAccount(result.user, result.data, result.revision, started);
       setAuthInput({name:"",email:"",password:""});
       showToast(successMessage,staffRequestError);
       return {verificationRequired:false};

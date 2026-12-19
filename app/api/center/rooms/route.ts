@@ -28,7 +28,12 @@ async function handle(req: NextRequest) {
       !req.headers.has("x-sat-account")
     )
       return fail("Refresh your account before saving.", 409);
-    return json(await venueCalendar(actor, input));
+    // Evidence and reviewer identities belong exclusively to the review API.
+    const { rooms, bookings, branches } = await venueCalendar(actor, input);
+    return json({
+      rooms, bookings,
+      branches: branches?.map(({ id, name, location, classIds }) => ({ id, name, location, classIds })),
+    });
   } catch (e) {
     return e instanceof ApplicationError
       ? fail(e.message, e.status)

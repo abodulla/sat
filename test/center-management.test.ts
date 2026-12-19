@@ -362,3 +362,28 @@ test("failed enrollment preview never proceeds to a join mutation", async (t) =>
   );
   assert.equal(calls, 1);
 });
+
+test("classroom responsibilities independently narrow the center projection", () => {
+  for (const scope of [
+    "attendance",
+    "enrollment",
+    "schedule",
+    "reporting",
+  ] as const) {
+    const room = classroom();
+    room.centerManagement!.scopes = [scope];
+    const view = managedClassroomProjection(room, center, "revision");
+    assert.equal(!!view.code, scope === "enrollment");
+    assert.equal(!!view.pendingMembers.length, scope === "enrollment");
+    assert.equal(
+      !!view.members.length,
+      scope === "attendance" || scope === "enrollment",
+    );
+    assert.equal(!!view.events.length, scope === "schedule");
+    assert.equal(!!view.attendance.length, scope === "attendance");
+    assert.doesNotMatch(
+      JSON.stringify(view),
+      /PRIVATE_|submissions|teacherFeedback/,
+    );
+  }
+});

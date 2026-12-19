@@ -15,6 +15,10 @@ type ClassroomSummary = {
   pendingEnrollments: number;
   activities: number;
   submissionCount: number;
+  revision:string;
+  relationships:{reference:string;approved:number;pending:number}[];
+  resolutions:import("@/lib/academy").RelationshipDecision[];
+  management?:{center:string;status:string;scopes:string[]};
 };
 
 type DirectoryResponse = {
@@ -27,7 +31,7 @@ type DirectoryResponse = {
 };
 
 /** Admin-only directory with aggregate metrics; never renders learner-level records. */
-export function AdminClassroomsDirectoryPanel() {
+export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|null}) {
   const [page, setPage] = useState(0);
   const [data, setData] = useState<DirectoryResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,6 +99,34 @@ export function AdminClassroomsDirectoryPanel() {
                   <div><span>Assignments & quizzes</span><strong>{room.activities}</strong></div>
                   <div><span>Submissions</span><strong>{room.submissionCount}</strong></div>
                 </div>
+                <details style={{overflowWrap:"anywhere"}}>
+                  <summary>Review relationships</summary>
+                  {room.management && <p>{room.management.center} · {room.management.status} · {room.management.scopes.join(", ")}</p>}
+                  {accountId && (room.management||room.relationships.length>0) && <form className="field" onSubmit={async e=>{
+                    e.preventDefault();
+                    const input=Object.fromEntries(new FormData(e.currentTarget));
+                    if(!confirm("Record this decision for "+room.name+"? Removal ends access. Learning records are preserved."))return;
+                    setLoading(true);
+                    try{
+                      await request("/api/admin/classrooms","POST",{...input,id:room.id,expected:room.revision,confirmed:true},{accountId});
+                      setRevision(r=>r+1);
+                    }catch(e){setError((e as Error).message);setLoading(false);}
+                  }}>
+                    <label>Enrollment reference<select name="reference">
+                      {room.management&&<option value="">Center management</option>}
+                      {room.relationships.map(r=><option key={r.reference} value={r.reference}>{r.reference} · {r.approved} approved · {r.pending} pending</option>)}
+                    </select></label>
+                    <label>Decision<select name="action">
+                      <option value="uphold">Uphold relationship</option>
+                      <option value="deduplicate">Consolidate duplicate enrollment</option>
+                      <option value="remove">Remove disputed enrollment</option>
+                      {room.management&&<option value="revoke">Revoke center management</option>}
+                    </select></label>
+                    <label>Reason or case reference, without personal details<input name="reason" minLength={8} maxLength={240} required/></label>
+                    <button className="btn secondary small">Review decision</button>
+                  </form>}
+                  {room.resolutions.map((r,i)=><p key={i}>{new Date(r.at).toLocaleString("en-US")} · {r.action} · {r.reference??"Center"} · {r.reason} · {r.by.slice(0,8)}</p>)}
+                </details>
               </div>
               <span className="tag">Classroom</span>
             </article>

@@ -686,6 +686,7 @@ async function run() {
     } else {
       // Check access before signup and keep development route compilation out of browser timeouts.
       await http("/api/account/entitlements", { status: 401 });
+      await http("/api/consent-links?kind=parent", {status:401});
       await http("/api/auth/setup", { method: "PUT", body: {}, status: 401 });
       browser = await chromium.launch({ headless: true });
       const contexts = [];
@@ -739,10 +740,118 @@ async function run() {
           style: "nextjs-portal { display: none !important; }",
         });
       };
+      {
+        const { page: guardian } = await openPage();
+        const address="guardian-onboarding@example.test";
+        const token=await invite(address,"parent");
+        const url="/?entry=register#invite="+token;
+        const next=()=>guardian.getByRole("button",{name:"Continue",exact:true}).click();
+        const restore=async()=>{
+          await guardian.waitForFunction(()=>!!sessionStorage.getItem("sat-registration-v1"));
+          const storage=await guardian.evaluate(()=>JSON.stringify([sessionStorage,localStorage]));
+          assert.ok(!storage.includes(oldPassword)&&!storage.includes(token));
+          await finishAuthChecks(guardian);
+          await guardian.goto("/?entry=login",{waitUntil:"networkidle"});
+          await finishAuthChecks(guardian);
+          await guardian.goto(url,{waitUntil:"networkidle"});
+          await guardian.getByRole("button",{name:"Resume registration"}).click();
+          assert.equal(await guardian.locator("#auth-password").inputValue(),"");
+          assert.equal(await guardian.locator("#auth-email").inputValue(),address);
+          await guardian.locator("#auth-password").fill(oldPassword);
+          await guardian.getByLabel("Confirm password",{exact:true}).fill(oldPassword);
+          await next();
+        };
+        await guardian.goto(url,{waitUntil:"networkidle"});
+        await guardian.locator("#auth-email").fill(address);
+        await guardian.getByRole("checkbox",{name:/Remember my answers/}).check();
+        await restore();
+        const parent=guardian.getByRole("button",{name:"Parent",exact:true});
+        await parent.click();
+        await restore();
+        assert.equal(await parent.getAttribute("aria-pressed"),"true");
+        await next();
+        await guardian.getByLabel("Full name",{exact:true}).fill("Private Guardian");
+        await guardian.getByLabel(/Family study goal/).fill("Discuss practice on Friday");
+        await restore();
+        assert.equal(await guardian.getByLabel(/Family study goal/).inputValue(),"Discuss practice on Friday");
+        await next();
+        const confirm=guardian.getByRole("checkbox",{name:/learner access requires/});
+        await confirm.check();
+        await restore();
+        assert.equal(await confirm.isChecked(),false);
+        await confirm.check();
+        await next();
+        await guardian.getByRole("heading",{name:"Verify your local account"}).waitFor();
+        assert.equal(await guardian.evaluate(()=>sessionStorage.getItem("sat-registration-v1")),null);
+        await finishAuthChecks(guardian);
+        await guardian.goto(privateLink(await latestMail(address,"verification"),"verify").href);
+        await guardian.getByRole("heading",{name:"Email verified"}).waitFor();
+        await finishAuthChecks(guardian);
+        await guardian.goto("/?entry=login");
+        await guardian.locator("#auth-email").fill(address);
+        await guardian.locator("#auth-password").fill(oldPassword);
+        const loginResponse = guardian.waitForResponse(r=>new URL(r.url()).pathname==="/api/auth/login" && r.request().method()==="POST");
+        await guardian.locator("#auth-password").press("Enter");
+        const signedIn = await loginResponse;
+        assert.equal(signedIn.status(),200);
+        const owner=(await signedIn.json()).user;
+        assert.equal(owner.role,"parent");
+        const verifyGuardian = async () => {
+          const current=await guardian.evaluate(async()=> (await (await fetch("/api/auth/me")).json()).user);
+          assert.equal(current?.role,"parent");
+          assert.equal(current.id,owner.id);
+        };
+        await finishAuthChecks(guardian);
+        await verifyGuardian();
+        await finishAuthChecks(guardian);
+        await guardian.reload({waitUntil:"networkidle"});
+        await verifyGuardian();
+        const links=await guardian.evaluate(async()=> (await fetch("/api/consent-links?kind=parent",{headers:{"x-sat-request":"1"}})).json());
+        assert.equal(links.error,undefined);
+        assert.deepEqual(links.links,[]);
+        await finishAuthChecks(guardian);
+        console.log("PASS: invited guardian resumes account, role, profile and goals, verifies, signs in and reloads without learner access.");
+      }
       const { page, context } = await openPage();
       const uiEmail = "local-auth-browser@example.test";
       await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
       const signupUrl="/?entry=register#invite="+await invite(uiEmail);
+      {
+        const { page: learner } = await openPage("ar-EG");
+        const next=()=>learner.getByRole("button",{name:"Continue",exact:true}).click();
+        const resume=async()=>{
+          await learner.waitForFunction(()=>!!sessionStorage.getItem("sat-registration-v1"));
+          await finishAuthChecks(learner);
+          await learner.goto("/?entry=login&google=failed",{waitUntil:"networkidle"});
+          await learner.getByText(/Google sign-in didn’t finish/).waitFor();
+          await finishAuthChecks(learner);
+          await learner.goto(signupUrl,{waitUntil:"networkidle"});
+          await learner.getByRole("button",{name:"Resume registration"}).click();
+          assert.equal(await learner.locator("#auth-password").inputValue(),"");
+          assert.equal(await learner.locator("#auth-email").inputValue(),uiEmail);
+          await learner.locator("#auth-password").fill(oldPassword);
+          await learner.getByLabel("Confirm password",{exact:true}).fill(oldPassword);
+          await next();
+        };
+        await learner.goto(signupUrl,{waitUntil:"networkidle"});
+        await learner.locator("#auth-email").fill(uiEmail);
+        await learner.getByRole("checkbox",{name:/Remember my answers/}).check();
+        await resume();
+        const student=learner.getByRole("button",{name:/^Student(?:\s|$)/});
+        await student.click();
+        await resume();
+        assert.equal(await student.getAttribute("aria-pressed"),"true");
+        await next();
+        await learner.getByLabel("Full name",{exact:true}).fill("Local Browser Learner");
+        await learner.getByLabel("Grade",{exact:true}).selectOption("Grade 11");
+        await resume();
+        assert.equal(await learner.getByLabel("Grade",{exact:true}).inputValue(),"Grade 11");
+        await next();
+        await learner.getByRole("heading",{name:"Your study goals"}).waitFor();
+        await finishAuthChecks(learner);
+        await learner.close();
+        console.log("PASS: interrupted student account, role and profile resume after Google cancellation redirects.");
+      }
       await page.goto(signupUrl, {
         waitUntil: "domcontentloaded",
         timeout: 90000,
@@ -876,6 +985,13 @@ async function run() {
       assert.equal(await stepbar.evaluate(node=>node.previousElementSibling?.classList.contains("platinum-auth-header")),true);
       assert.ok(await stepbar.evaluate(node=>Math.abs(node.getBoundingClientRect().width-node.parentElement.getBoundingClientRect().width)<=1),"Stepper must span the full page.");
 
+      // Reload removes the invitation fragment. Re-enter the private link,
+      // never persist it as part of the recoverable answers.
+      const provideInvitation=async()=>{
+        const field=card.getByLabel("Private invitation link");
+        if (await field.isVisible()) await field.fill(signupUrl);
+      };
+      await provideInvitation();
       const nextStep=()=>card.getByRole("button",{name:"Continue",exact:true}).click();
       const enterCredentials=async()=>{
         await page.locator("#auth-password").fill(oldPassword);
@@ -1047,12 +1163,23 @@ async function run() {
       await page.getByText(/Google sign-in didn’t finish/).waitFor();
       await page.getByRole("button",{name:"Create account",exact:true}).click();
       await card.getByRole("button",{name:"Resume registration",exact:true}).waitFor();
+      // Recover an existing account in this tab before resuming the invited signup.
+      await http("/api/auth/reset-request",{method:"POST",body:{email}});
+      const link=privateLink(await latestMail(email,"password-reset"),"reset");
+      await finishAuthChecks(page);
+      await page.goto(link.href);
+      await page.getByLabel("New password",{exact:true}).fill(newPassword);
+      await page.getByLabel("Confirm new password",{exact:true}).fill(newPassword);
+      await page.getByRole("button",{name:"Set new password",exact:true}).click();
+      await page.getByRole("heading",{name:"Password reset successful"}).waitFor();
+      assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem("sat-registration-v1")).draft.target),"1350");
       // Reopen the private invitation. The draft must never retain its token.
       await finishAuthChecks(page);
       await page.goto(signupUrl, { waitUntil: "networkidle" });
       await Promise.all(responseChecks);
       await page.reload();
       await card.getByRole("button",{name:"Resume registration",exact:true}).click();
+      await provideInvitation();
 
       await card.getByRole("heading",{name:"Create your account"}).waitFor();
       assert.equal(await page.locator("#auth-password").inputValue(),"");

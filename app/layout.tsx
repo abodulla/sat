@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { publicSeoOrigin } from "@/features/marketing/seo";
 import "./design-tokens.css";
 import "./globals.css";
@@ -59,7 +60,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        {process.env.VERCEL === "1" && process.env.SAT_PUBLIC_ANALYTICS === "1" && (
+          <Script src="/sat-public-analytics.js" strategy="afterInteractive" />
+        )}
+      </body>
     </html>
   );
 }

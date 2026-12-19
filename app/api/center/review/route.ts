@@ -26,6 +26,8 @@ function project(account: Account, admin: boolean): CenterReviewView {
     revision: review?.revision ?? "existing",
     at: review?.at ?? account.createdAt,
     note: review?.note ?? "",
+    disputed: Boolean(review?.disputedReviewer),
+    submitted: review?.status==="pending" && Boolean(review.history.length),
     details,
     ...(admin ? { history: review?.history ?? [] } : {}),
   };
@@ -61,7 +63,7 @@ async function handle(req: NextRequest) {
     let status: CenterDecision,
       note = "";
     if (admin) {
-      if (actor.id === id || input.confirmed !== true)
+      if (actor.id === id || actor.id === center.centerReview?.disputedReviewer || input.confirmed !== true)
         return fail("Independent review required.", 403);
       const action = input.action;
       if (
@@ -74,6 +76,7 @@ async function handle(req: NextRequest) {
         (action === "suspended" &&
           !["existing", "approved"].includes(current.status)) ||
         (action === "rejected" && current.status !== "pending") ||
+        (action === "approved" && current.status === "rejected") ||
         action === current.status
       )
         return fail("Review the current status.", 409);
@@ -95,7 +98,9 @@ async function handle(req: NextRequest) {
       if (status === "suspended")
         next.sessionVersion = (center.sessionVersion ?? 0) + 1;
     } else {
-      if (current.status === "approved" || input.action !== "submit")
+      if (current.status === "pending" && center.centerReview?.history.length)
+        return fail("Wait for the administrator to review this submission.",409);
+      if (!["pending","rejected"].includes(current.status) || input.action !== "submit")
         return fail("Administrator review required.", 403);
       const details: CenterReviewView["details"] = {};
       for (const field of fields) {
@@ -120,6 +125,7 @@ async function handle(req: NextRequest) {
         stage: center.setup?.stage ?? "complete",
         revision: (center.setup?.revision ?? 0) + 1,
       };
+      if(input.dispute===true && current.status!=="rejected")return fail("Only a returned decision can be disputed.",409);
       status = "pending";
     }
     const at = new Date().toISOString();
@@ -127,6 +133,7 @@ async function handle(req: NextRequest) {
       status,
       note,
       at,
+      ...(!admin && input.dispute===true ? {disputedReviewer:center.centerReview?.history.at(-1)?.actor} : {}),
       revision: randomUUID(),
       history: [
         ...(center.centerReview?.history ?? []),

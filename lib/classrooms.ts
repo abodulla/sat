@@ -278,6 +278,7 @@ export async function createClassroom(
   name: string,
   description: string,
   context?: { id: string; centerManagement: CenterClassroomManagement },
+  individual = false,
 ) {
   if (!canCreateClassroom(user.role))
     throw Error("Only instructor accounts can create classrooms.");
@@ -321,6 +322,7 @@ export async function createClassroom(
     id,
     name,
     description: description.slice(0, 500),
+    ...(individual ? {capacity: 1} : {}),
     teacherId: user.id,
     teacherName: user.name,
     code,
@@ -531,14 +533,27 @@ export async function reviewMembership(
   id: string,
   user: Account,
   studentId: string,
-  action: "approve" | "reject",
+  action: "approve" | "reject" | "remove",
+  joinedAt?: unknown,
 ) {
   return editClassroom(id, (room) => {
     requireClassroomOwner(room, user);
+    if (action === "remove") {
+      const member = room.members.find(m => m.id === studentId);
+      if (!member || typeof joinedAt !== "string" || member.joinedAt !== joinedAt)
+        throw new ApplicationError("Enrollment changed. Refresh the roster.", 409);
+      // Membership controls access. Preserve submissions and attendance history.
+      room.members = room.members.filter(m => m.id !== studentId);
+      return { result: room, changed: true };
+    }
     const pending = room.pendingMembers ?? [];
     const applicant = pending.find((member) => member.id === studentId);
     if (!applicant) throw new ApplicationError("Student request not found.", 404);
+    if (joinedAt !== undefined && applicant.joinedAt !== joinedAt)
+      throw new ApplicationError("Enrollment changed. Refresh the roster.", 409);
     if (action === "approve") {
+      if (room.centerManagement && !hasCenterEnrollmentConsent(room, applicant))
+        throw new ApplicationError("The student must confirm center enrollment first.", 428);
       if (room.members.length >= (room.capacity??200))
         throw new ApplicationError("Classroom is full. The request remains on the waiting list.", 400);
       if (!room.members.some((member) => member.id === applicant.id))

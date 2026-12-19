@@ -695,6 +695,7 @@ try {
     method: "POST", user: "pending-email", status: 200, ip: recoveryIp,
     body: { email: pendingEmail, password: recoveredPassword },
   });
+  assert.equal((await request("/api/auth/me",{user:"pending-email"})).user.setup.stage,"personalize","Password recovery preserves unfinished setup.");
   const sessionFixture = { method: "POST", ip: recoveryIp, body: { email: pendingEmail, password: recoveredPassword } };
   function fixtureSessionKey(user) {
     const token = cookieJars.get(user)?.split("=")[1];
@@ -4260,6 +4261,7 @@ try {
     cookieFor: (user) => cookieJars.get(user),
     modelRequestCount: () => modelRequests.length,
   });
+  await (await import("./test-phase-1a.mjs")).testPhase1A({request,registerAccount,adminId,values,storagePrefix});
   const { data: workspaceBeforePromotion } = await request("/api/workspace", { user: "student" });
   if (process.env.SAT_BROWSER_TESTS === "1") {
     const { conceptProgress, vocabulary, geometry,...originalRecords } = workspaceBeforePromotion;

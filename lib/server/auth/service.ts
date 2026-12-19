@@ -201,6 +201,7 @@ export async function authenticate(
 }
 
 export async function signInAccount(account: Account, authenticator?: unknown) {
+  if(account.suspended) return reject("Account suspended. Contact your administrator.",403);
   const authenticatedVersion = account.sessionVersion ?? 0;
   const upgraded = await ensureAccountRole(account);
   let staffRequestSubmitted = false;

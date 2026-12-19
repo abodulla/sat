@@ -97,7 +97,7 @@ export function managedClassroomProjection(
     code: room.code,
     revision,
     ownerId:room.teacherId,
-    staff:(room.centerStaff??[]).map(({staffId,scopes,accepted})=>({staffId,scopes,accepted})),
+    staff:(room.centerStaff??[]).map(({staffId,scopes,accepted,expiresAt})=>({staffId,scopes,accepted,expiresAt})),
     management: {
       status: room.centerManagement!.status,
       instructorApprovedAt: room.centerManagement!.instructorApprovedAt,
@@ -134,11 +134,11 @@ export type ManagedClassroomView = ReturnType<
 export const dutyNames = ["schedule","attendance","enrollment"] as const;
 export type Duty = typeof dutyNames[number];
 export type StaffDuty = {
-  staffId:string; scopes:Duty[]; id:string; accepted:boolean;
+  expiresAt?:number; staffId:string; scopes:Duty[]; id:string; accepted:boolean;
   consent:string; ownerConsent:string; management:string;
 };
 export type DelegatedView = {
-  id:string; center:string; name:string; grantId:string; scopes:Duty[];
+  expiresAt?:number; id:string; center:string; name:string; grantId:string; scopes:Duty[];
   classroom?: ManagedClassroomView;
 };
 

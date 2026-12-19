@@ -78,7 +78,7 @@ test("optional goals are valid SAT sections totaling the chosen score", () => {
 });
 
 test("five-step signup stores private profile choices and keeps privileges server-controlled", () => {
-  const profile = { grade: "Grade 11", country: "EG", focus: ["rw", "math"] };
+  const profile = { language:"ar", grade: "Grade 11", country: "EG", focus: ["rw", "math"] };
   const student = parseSetup({ profile }, "student")!;
   assert.deepEqual(student.profile, profile);
   assert.equal(student.stage, "ready");
@@ -91,6 +91,7 @@ test("five-step signup stores private profile choices and keeps privileges serve
     [],
     { role: "admin" },
     { grade: "13" },
+    { language: "unknown" },
     { country: "ZZ" },
     { tutor: true },
     { focus: [] },

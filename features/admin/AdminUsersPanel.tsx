@@ -7,10 +7,11 @@ import { request } from "@/lib/client/api";
 import type { AccountRole } from "@/lib/roles";
 import { ShieldCheck, UserRoundSearch } from "lucide-react";
 
-type AdminAudit={id:string;at:string;actorId:string;beforeRole:AccountRole;afterRole:AccountRole;changedFields:("name"|"role"|"extended-time-approved"|"extended-time-revoked")[]};
+const actions = {suspend:"Suspend access",reinstate:"Restore access",signout:"Sign out all sessions",recovery:"Request password recovery"};
+type AdminAudit={id:string;at:string;actorId:string;beforeRole:AccountRole;afterRole:AccountRole;changedFields:(keyof typeof actions|"name"|"role"|"extended-time-approved"|"extended-time-revoked")[]};
 type AdminUser={
   id:string; email:string; name:string; createdAt:string;
-  role:AccountRole;extendedPracticeTime?:boolean;
+  staffExpiresAt?:number; suspended?:boolean; revision:string; role:AccountRole;extendedPracticeTime?:boolean;
 };
 type PendingRoleReview={
   id:string;email:string;name:string;
@@ -116,6 +117,17 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
   }
   const requiredReviewWord=review?.nextRole==="admin"?"APPROVE":
     review?.previousRole==="admin"?"REVOKE":null;
+  async function lifecycle(action:keyof typeof actions){
+    if(!user || !accountId || busy || !confirm(actions[action]+" for "+user.email+"?"))return;
+    const seq=++lookupSequence.current;
+    setBusy(true);setError("");setNotice("");
+    try{
+      await request("/api/admin/users","POST",{email:user.email,targetAccountId:user.id,revision:user.revision,lifecycle:action},{accountId});
+      if(seq!==lookupSequence.current)return;
+      await loadAccount(user.email);
+    }catch(e){if(seq===lookupSequence.current)setError((e as Error).message);}
+    finally{if(seq===lookupSequence.current)setBusy(false);}
+  }
   const protectedAdmin=Boolean(user?.role==="admin"&&!canManageAdmins);
   return <div className="role-dashboard">
     <details className="card">
@@ -229,12 +241,21 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
         </button>
       </div>
     </section>}
+    {user&&accountId&&user.id!==accountId&&!protectedAdmin&&!review&&<section>
+      {user.staffExpiresAt && <p>Staff access {user.staffExpiresAt<=Date.now()?"expired":"expires"} {new Date(user.staffExpiresAt).toLocaleString()}</p>}
+      <h3>{user.suspended?"Access suspended":"Account access"}</h3>
+      <div className="role-actions">
+        {(Object.keys(actions) as (keyof typeof actions)[]).filter(key=>user.suspended?key==="reinstate":key!=="reinstate"&&(key!=="suspend"||user.role!=="center")).map(key=>
+          <button key={key} type="button" className="btn secondary small" disabled={busy} onClick={()=>void lifecycle(key)}>{actions[key]}</button>)}
+      </div>
+      <p>Recovery uses the registered inbox. Only the account holder can set a new password.</p>
+    </section>}
     {user&&<section aria-label="Account activity" style={{marginTop:16}}>
       <h3>Recent account changes</h3>
       {audit.length?<div className="role-list" style={{marginTop:12}}>
         {audit.slice(0,10).map(entry=><div className="role-list-item" key={entry.id}>
           <div>
-            <strong>{entry.changedFields.includes("extended-time-approved")?"Extra time approved":entry.changedFields.includes("extended-time-revoked")?"Extra time revoked":entry.changedFields.includes("role") ?
+            <strong>{entry.changedFields[0] in actions ? actions[entry.changedFields[0] as keyof typeof actions] : entry.changedFields.includes("extended-time-approved")?"Extra time approved":entry.changedFields.includes("extended-time-revoked")?"Extra time revoked":entry.changedFields.includes("role") ?
               `Role: ${entry.beforeRole} → ${entry.afterRole}` : "Display name updated"}</strong>
             <p><time dateTime={entry.at}>{new Date(entry.at).toLocaleString("en-US")}</time>
               {" · "}Admin {entry.actorId.slice(0,8)}…</p>

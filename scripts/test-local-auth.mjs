@@ -703,7 +703,7 @@ async function run() {
         });
         const page = await context.newPage();
         page.setDefaultTimeout(30000);
-        page.on("pageerror", (error) => browserIssues.push(safeError(error)));
+        page.on("pageerror", (error) => browserIssues.push("page runtime"));
         page.on("request", (request) =>
           observedRequestUrls.push(request.url()),
         );
@@ -717,7 +717,7 @@ async function run() {
                 assertSafeBody(text, "Browser authentication response");
               })
               .catch((error) => {
-                browserIssues.push(safeError(error));
+                browserIssues.push(error.name === "AssertionError" ? "auth response assertion" : "auth response read");
               }),
           );
         });
@@ -735,7 +735,8 @@ async function run() {
       const { page, context } = await openPage();
       const uiEmail = "local-auth-browser@example.test";
       await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
-      await page.goto("/?entry=register#invite="+await invite(uiEmail), {
+      const signupUrl="/?entry=register#invite="+await invite(uiEmail);
+      await page.goto(signupUrl, {
         waitUntil: "domcontentloaded",
         timeout: 90000,
       });
@@ -929,6 +930,7 @@ async function run() {
       await card.getByLabel("Full name",{exact:true}).fill("Local Browser Learner");
 
       await card.getByLabel("Grade",{exact:true}).selectOption("Grade 11");
+      await card.getByLabel("Preferred language").selectOption("ar");
       await card.getByLabel("Country",{exact:true}).selectOption("EG");
       await card.getByText("Academic details and draft options",{exact:true}).click();
       await card.getByRole("checkbox",{name:/Remember my answers/}).check();
@@ -988,6 +990,7 @@ async function run() {
 
       await card.getByRole("button",{name:"Remove photo"}).click();
       assert.equal(await card.getByLabel("Grade",{exact:true}).inputValue(),"Grade 11");
+      assert.equal(await card.getByLabel("Preferred language").inputValue(),"ar");
       assert.equal(await card.getByLabel("Country",{exact:true}).inputValue(),"EG");
       await card.getByText("Academic details and draft options",{exact:true}).click();
       assert.equal(await card.getByLabel("Graduation year (optional)",{exact:true}).inputValue(),"2028");
@@ -1020,6 +1023,18 @@ async function run() {
       await snap(page,"platinum-student-study-routine");
       const storedDraft=await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
       assert.ok(!storedDraft.includes(oldPassword),"No password in browser storage.");
+      // Simulate the provider cancellation redirect without contacting Google.
+      await page.waitForLoadState("networkidle");
+      await Promise.all(responseChecks);
+      await page.goto("/?entry=login&google=failed");
+      await page.getByText(/Google sign-in didn’t finish/).waitFor();
+      await page.getByRole("button",{name:"Create account",exact:true}).click();
+      await card.getByRole("button",{name:"Resume registration",exact:true}).waitFor();
+      // Reopen the private invitation. The draft must never retain its token.
+      await page.waitForLoadState("networkidle");
+      await Promise.all(responseChecks);
+      await page.goto(signupUrl, { waitUntil: "networkidle" });
+      await Promise.all(responseChecks);
       await page.reload();
       await card.getByRole("button",{name:"Resume registration",exact:true}).click();
 
@@ -1528,7 +1543,7 @@ async function run() {
       assert.equal(
         browserIssues.length,
         0,
-        "The local browser flow must not emit runtime errors or leak auth credentials.",
+        "The local browser flow must not emit runtime errors or leak auth credentials. " + browserIssues.join(", "),
       );
       for (const url of observedRequestUrls) {
         assert.equal(

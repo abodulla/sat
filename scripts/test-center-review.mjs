@@ -86,17 +86,38 @@ export async function testCenterReview({ request, registerAccount }) {
   const pending = await own({ ...details, expected: original.revision });
   assert.equal(pending.status, "pending");
   assert.equal(pending.history, undefined);
+  await own({ ...details, expected: pending.revision }, 409);
   await request("/api/center/rooms", { ...center, status: 401 });
   await review("approved", pending.revision, 403, false);
   const rejected = await review("rejected", pending.revision);
   assert.equal(rejected.status, "rejected");
+  await review("approved", rejected.revision, 409);
   await review("approved", pending.revision, 409);
-  const revised = await own({ ...details, expected: rejected.revision });
+  const revised = await own({
+    ...details,
+    dispute: true,
+    expected: rejected.revision,
+  });
+  await review("approved", revised.revision, 403);
+  const independent = {
+    user: "invite-probe",
+    expectedAccountId: (await request("/api/auth/me", { user: "invite-probe" }))
+      .user.id,
+  };
   assert.equal(
     (await request(route, admin)).details.documentation,
     details.documentation,
   );
-  const approved = await review("approved", revised.revision);
+  const approved = await request(route, {
+    ...independent,
+    method: "POST",
+    body: {
+      action: "approved",
+      confirmed: true,
+      expected: revised.revision,
+      note: "Independent evidence reviewed.",
+    },
+  });
   assert.equal(approved.status, "approved");
   await request("/api/center/rooms", center);
   const suspended = await review("suspended", approved.revision);

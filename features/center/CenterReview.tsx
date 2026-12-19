@@ -117,6 +117,7 @@ function RecordReview({ accountId, children, target, logout }: Props) {
             <strong>{labels[record.status]}</strong> ·{" "}
             {new Date(record.at).toLocaleDateString("en-US")}
           </p>
+          {record.disputed && <p>Disputed decision. A different administrator must review this submission.</p>}
           {record.note && <p dir="auto">{record.note}</p>}
           {target ? (
             <form
@@ -158,7 +159,7 @@ function RecordReview({ accountId, children, target, logout }: Props) {
                 Decision
                 <select required name="decision" defaultValue="">
                   <option value="">Choose decision</option>
-                  {record.status !== "approved" && (
+                  {record.status !== "approved" && record.status !== "rejected" && (
                     <option
                       value="approved"
                       disabled={
@@ -187,6 +188,10 @@ function RecordReview({ accountId, children, target, logout }: Props) {
                 Record decision
               </button>
             </form>
+          ) : record.status === "suspended" ? (
+            <p>Only an administrator can restore access.</p>
+          ) : record.submitted ? (
+            <p>Your submission is under review. Refresh to check for a decision.</p>
           ) : (
             <form
               className="form-grid"
@@ -197,6 +202,7 @@ function RecordReview({ accountId, children, target, logout }: Props) {
                 void sync({
                   ...Object.fromEntries(form),
                   action: "submit",
+                  dispute: form.has("dispute"),
                   expected: record.revision,
                 });
               }}
@@ -217,6 +223,9 @@ function RecordReview({ accountId, children, target, logout }: Props) {
                   />
                 </label>
               ))}
+              {record.status==="rejected" && <label className="checkline">
+                <input type="checkbox" name="dispute"/> Dispute the decision and request another administrator
+              </label>}
               <button className="btn primary" disabled={busy}>
                 Submit center details for review
               </button>

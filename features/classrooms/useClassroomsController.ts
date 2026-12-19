@@ -182,13 +182,14 @@ export function useClassroomsController({
   };
   const resolveMember = async (
     studentId: string,
-    action: "approve" | "reject",
+    action: "approve" | "reject" | "remove",
   ) => {
     if (!room || room.role !== "teacher") return;
     setMembershipBusyId(studentId);
     try {
       await api(`/api/classrooms/${room.id}/members`, "POST", {
         studentId,
+        joinedAt: (action === "remove" ? room.members : room.pendingMembers)?.find(m => m.id === studentId)?.joinedAt,
         action,
       });
       await refreshRoom();
@@ -196,7 +197,7 @@ export function useClassroomsController({
       onToast(
         action === "approve"
           ? "Student approved. They can now access classroom materials."
-          : "Enrollment request rejected.",
+          : action === "remove" ? "Classroom access removed." : "Enrollment request rejected.",
       );
     } catch (error) {
       onToast((error as Error).message, true);
@@ -217,6 +218,7 @@ export function useClassroomsController({
         "POST",
         {
           action: "create",
+          individual: new FormData(e.currentTarget as HTMLFormElement).has("individual"),
           name: newName.trim(),
           description: newDescription.trim(),
         },

@@ -203,6 +203,9 @@ export function ClassroomList({
                   placeholder="What will this class cover?"
                 />
               </label>
+              <label className="checkline">
+                <input type="checkbox" name="individual" /> Individual tutoring (one enrolled student)
+              </label>
             </>
           ) : (
             <label className="field">

@@ -30,7 +30,7 @@ async function indexRequest(id:string,createdAt:string){
 export async function submitStaffRequest(
   id:string,
   role:RequestedStaffRole,
-  { fromRegistration = false, invitation }: {fromRegistration?:boolean;invitation?:unknown} = {},
+  { fromRegistration = false, invitation, revision, response, dispute }: {revision?:unknown;response?:unknown;dispute?:unknown;fromRegistration?:boolean;invitation?:unknown} = {},
 ){
   const now=new Date().toISOString();
   await indexRequest(id,now);
@@ -48,6 +48,19 @@ export async function submitStaffRequest(
       if(fromRegistration)delete next.requestedAccessRole;
       if(eligible&&current?.status!=="pending")
         next.staffRequest={...newStaffRequest(role,now),requestId:randomUUID()};
+      if (role==="instructor" && !fromRegistration && next.staffRequest) {
+        if (revision !== undefined && revision !== current?.requestId)
+          throw new ApplicationError("Reload the current application.",409);
+        if (current?.role==="instructor" && current.correction) {
+          if (revision !== current.requestId || typeof response !== "string" ||
+              response.trim().length < 5 || response.length > 400)
+            throw new ApplicationError("Respond to the requested changes in 5–400 characters.",400);
+          next.staffRequest.response=response.trim();
+          next.staffRequest.previous=[...(current.previous??[]),
+            {at:current.decidedAt!,by:current.decidedBy!,note:current.correction}].slice(-10);
+          if(dispute===true) next.staffRequest.disputedReviewer=current.decidedBy;
+        }
+      }
       if(role==="admin"&&approvalRequired(account)){
         const invite=await candidateInvitation(account);
         if(!invite||invite.id!==invitation||!next.staffRequest?.requestId)throw new ApplicationError("Accept a current internal invitation first.",403);
@@ -60,7 +73,7 @@ export async function submitStaffRequest(
 }
 export async function markStaffRequest(
   id:string,decision:"declined"|"cancelled",actorId?:string,
-  expected?:StaffRequestReview,
+  expected?:StaffRequestReview, correction?:string,
 ){
   return retryAtomicUpdate<Account,StaffAccessRequest|null>(
     ()=>kvGet<Account>(accountKey(id)),
@@ -70,7 +83,10 @@ export async function markStaffRequest(
         throw new ApplicationError(
           "This staff request changed since review. Refresh the approval queue.",409);
       if(!account||current?.status!=="pending")return {result:current};
+      if (actorId && decision!=="cancelled" && (actorId===id || actorId===current.disputedReviewer))
+        throw new ApplicationError("A different reviewer must decide this dispute.",403);
       const staffRequest=decideStaffRequest(current,decision,new Date().toISOString(),actorId);
+      if(correction) staffRequest.correction=correction;
       return {result:staffRequest,next:{...account,staffRequest}};
     },
     (old,next)=>old!==null?kvCompareAndSet(accountKey(id),old,next):Promise.resolve(false),
@@ -79,13 +95,13 @@ export async function markStaffRequest(
 export type PendingStaffRequest={
   id:string;email:string;name:string;currentRole:string;
   requestId?:string;
-  professionalDetails?:string[];
+  professionalDetails?:string[]; response?:string; disputed?:boolean; priorNote?:string;
   requestedRole:RequestedStaffRole;requestedAt:string;
 };
 /** Recheck each request and its current account role on every queue read. */
 async function pendingStaffRequest(id: string, canManageAdmins: boolean) {
   const account = await kvGet<Account>(accountKey(id));
-  if (!account) return null;
+  if (!account || account.suspended) return null;
   const request = await accountStaffRequest(account);
   if (!request || request.status !== "pending" ||
       (request.role === "admin" && !canManageAdmins)) return null;
@@ -95,6 +111,7 @@ async function pendingStaffRequest(id: string, canManageAdmins: boolean) {
     ...(request.role==="instructor" && account.setup?.role==="instructor"
       ? {professionalDetails:[account.setup.organization,account.setup.specialty,account.setup.qualification,account.setup.preference].filter((text):text is string=>Boolean(text))}
       : {}),
+    response:request.response, disputed:Boolean(request.disputedReviewer), priorNote:request.previous?.at(-1)?.note,
     id, email: account.email, name: account.name, currentRole,
     requestId: request.requestId, requestedRole: request.role, requestedAt: request.requestedAt,
   } satisfies PendingStaffRequest;

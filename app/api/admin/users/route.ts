@@ -1,3 +1,6 @@
+import { requestPasswordReset } from "@/lib/server/auth/password-reset";
+import { emailRequestContext } from "@/lib/server/auth/email-policy";
+import { requestAddress } from "@/lib/server/request-address";
 import {verifyPromotion} from "@/lib/server/admin-invitations";
 import {ApplicationError} from "@/lib/server/errors";
 import { randomUUID } from "node:crypto";
@@ -37,7 +40,7 @@ export async function GET(req:NextRequest) {
     if(!target)return fail("No account found for this email.",404);
     // Exact-email lookup also helps index older accounts without altering their records.
     try {await indexAccountForAdmin(target);}catch{}
-    return json({user:{...publicAccount(target,await resolvedAccountRole(target)),extendedPracticeTime:target.extendedPracticeTime===true},audit:target.adminAudit??[],canManageAdmins:isPrimaryAdminId(actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID)});
+    return json({user:{...publicAccount(target,await resolvedAccountRole(target)),extendedPracticeTime:target.extendedPracticeTime===true,suspended:!!target.suspended,staffExpiresAt:target.staffExpiresAt,revision:target.adminAudit?.[0]?.id??"initial"},audit:target.adminAudit??[],canManageAdmins:isPrimaryAdminId(actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID)});
   }catch {
     return fail("Could not retrieve account.",503);
   }
@@ -59,6 +62,31 @@ export async function POST(req:NextRequest) {
     const changingRole=input.role!==undefined;
     if((originalRole==="admin" || (changingRole && input.role==="admin")) && !primary)
       return fail("Only the primary administrator can approve or edit administrator accounts.",403);
+    if(input.lifecycle!==undefined){
+      const action=input.lifecycle;
+      if(action!=="suspend"&&action!=="reinstate"&&action!=="signout"&&action!=="recovery")
+        return fail("Choose an account action.",400);
+      if(actor.id===target.id || isProvisionedAdminId(target.id,process.env.SAT_ADMIN_ACCOUNT_IDS))
+        return fail("You cannot change this account.",403);
+      if(req.headers.get("x-sat-account")!==actor.id || input.targetAccountId!==target.id ||
+        input.revision!==(target.adminAudit?.[0]?.id??"initial") || changingRole)
+        return fail("Reload the account and review the action.",409);
+      if((action==="suspend"||action==="reinstate") && originalRole==="center")
+        return fail("Use the learning center review to manage suspension.",409);
+      if((action==="reinstate")!==Boolean(target.suspended))
+        return fail("Review the current suspension status.",409);
+      const entry=makeAdminAuditEntry(randomUUID(),new Date().toISOString(),actor.id,originalRole,originalRole,[action]);
+      const updated={...target,adminAudit:appendAdminAudit(target.adminAudit,entry)};
+      if(action!=="recovery")updated.sessionVersion=(target.sessionVersion??0)+1;
+      if(action==="suspend"||action==="reinstate")updated.suspended=action==="suspend";
+      if(!await kvCompareAndSet("user:"+target.id,target,updated))return fail("Account changed. Reload.",409);
+      if(action==="recovery") {
+        try { await requestPasswordReset(target.email,requestAddress(req),emailRequestContext(req)); }
+        catch(error){return fail("Recovery request recorded. Delivery could not be confirmed.",error instanceof ApplicationError?error.status:503);}
+      }
+      return json({ok:true});
+    }
+    if(target.suspended)return fail("Reinstate the account before editing it.",409);
     if(changingRole && !["student","instructor","admin"].includes(String(input.role)))
       return fail("Choose a supported account role.",400);
     if(changingRole && target.id===actor.id)
@@ -73,6 +101,12 @@ export async function POST(req:NextRequest) {
     const requestedFinalRole=changingRole
       ? input.role as "student"|"instructor"|"admin" : originalRole;
     const staffRequest=changingRole?await accountStaffRequest(target):null;
+    if(changingRole && requestedFinalRole==="instructor" && originalRole==="student"){
+      if(target.emailVerificationRequired)return fail("Email verification required.",403);
+      if(staffRequest?.disputedReviewer===actor.id)return fail("An independent administrator must review this dispute.",403);
+      if(staffRequest?.correction || (staffRequest?.response && staffRequest.status!=="approved" && !input.staffReview))
+        return fail("Wait for resubmission and review the application in Staff Approvals.",409);
+    }
     if(input.staffReview!==undefined){
       const expected=parseStaffRequestReview(input.staffReview);
       if(!expected||expected.role!==requestedFinalRole||!changingRole)
@@ -82,6 +116,16 @@ export async function POST(req:NextRequest) {
         return fail("This staff request changed since review. Refresh the approval queue.",409);
     }
     const next:Account={...target};
+    if(input.staffExpiresAt!==undefined && (!input.staffReview || !changingRole ||
+       typeof input.staffExpiresAt!=="number" || !Number.isSafeInteger(input.staffExpiresAt) ||
+       input.staffExpiresAt<=Date.now() || input.staffExpiresAt>8640000000000000))
+      return fail("Choose a future expiry for this approval.",400);
+    if(changingRole && requestedFinalRole!==originalRole){
+      // Retire a dormant administrator grant before clearing its expiry.
+      if(target.staffExpiresAt!==undefined && target.staffExpiresAt<=Date.now())next.adminGrantNonce=randomUUID();
+      delete next.staffExpiresAt;
+      if(typeof input.staffExpiresAt==="number") next.staffExpiresAt=input.staffExpiresAt;
+    }
     if(input.name!==undefined)next.name=(input.name as string).trim();
     if(input.preferredExam!==undefined)next.preferredExam=parseExamTrack(input.preferredExam)!;
     if(changingRole && input.role!==originalRole)
@@ -133,7 +177,7 @@ export async function POST(req:NextRequest) {
     // delayed delete that could erase a newer, independently approved grant.
     const role=await resolvedAccountRole(next);
     try {await indexAccountForAdmin(next);}catch{}
-    return json({user:{...publicAccount(next,role),extendedPracticeTime:next.extendedPracticeTime===true},audit:next.adminAudit??[],canManageAdmins:primary});
+    return json({user:{...publicAccount(next,role),extendedPracticeTime:next.extendedPracticeTime===true,suspended:!!next.suspended,staffExpiresAt:next.staffExpiresAt,revision:next.adminAudit?.[0]?.id??"initial"},audit:next.adminAudit??[],canManageAdmins:primary});
   } catch {
     return fail("Account update unavailable. Verify the saved role before retrying.",503);
   }

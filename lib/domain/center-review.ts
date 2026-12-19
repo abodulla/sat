@@ -5,6 +5,7 @@ export type CenterReview = {
   revision: string;
   at: string;
   note: string;
+  disputedReviewer?: string;
   history: { status: CenterDecision; at: string; actor: string }[];
 };
 export type CenterReviewView = {
@@ -12,6 +13,8 @@ export type CenterReviewView = {
   revision: string;
   at: string;
   note: string;
+  submitted?: boolean;
+  disputed?: boolean;
   details: Pick<
     AccountSetup,
     "organization" | "coordinator" | "documentation" | "preference"

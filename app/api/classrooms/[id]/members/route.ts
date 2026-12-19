@@ -19,7 +19,7 @@ export async function POST(
     const input = await body(request);
     if (
       typeof input.studentId !== "string" ||
-      !["approve", "reject"].includes(String(input.action))
+      typeof input.action !== "string" || !["approve", "reject", "remove"].includes(input.action)
     ) {
       return fail("Choose a student request and approve or reject it.", 400);
     }
@@ -28,7 +28,8 @@ export async function POST(
       id,
       user,
       input.studentId,
-      input.action as "approve" | "reject",
+      input.action as "approve" | "reject" | "remove",
+      input.joinedAt,
     );
     return json({ ok: true });
   } catch (error) {

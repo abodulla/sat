@@ -263,7 +263,8 @@ export function AuthView({
 
   function changeMode(next:"login"|"register"){
     if(authBusy||busy||(next===authMode&&flow==="standard"))return;
-    clearDraft();setRemember(false);setSavedDraft(null);
+    // Changing screens after a cancelled sign-in must not discard an opt-in draft.
+    setRemember(false);setSavedDraft(null);
     window.history.replaceState(null,"","/?entry="+next);
     setAuthMode(next);setFlow("standard");setStepDirection("forward");setSignupStep(0);setError("");setShowPassword(false);
     setSuccessDetail("");

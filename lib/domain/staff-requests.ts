@@ -10,6 +10,10 @@ export type StaffAccessRequest={
   requestedAt:string;
   decidedAt?:string;
   decidedBy?:string;
+  correction?:string;
+  response?:string;
+  disputedReviewer?:string;
+  previous?:{at:string;by:string;note:string}[];
 };
 export function canRequestStaffRole(current:AccountRole,role:unknown):role is RequestedStaffRole{
   return current==="student"

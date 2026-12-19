@@ -3,13 +3,14 @@ import {useEffect,useState} from "react";
 import {request} from "@/lib/client/api";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 import {ShieldCheck,GraduationCap,RefreshCcw} from "lucide-react";
-type Pending={professionalDetails?:string[];id:string;email:string;name:string;currentRole:string;requestedRole:"admin"|"instructor";requestedAt:string;requestId?:string};
+type Pending={response?:string;priorNote?:string;disputed?:boolean;professionalDetails?:string[];id:string;email:string;name:string;currentRole:string;requestedRole:"admin"|"instructor";requestedAt:string;requestId?:string};
 type Inbox={requests:Pending[];nextOffset:number|null;note:string};
 
 export function AdminStaffRequestsPanel(){
   const [inbox,setInbox]=useState<Inbox|null>(null);
   const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
   const [error,setError]=useState(""),[notice,setNotice]=useState("");
+  const [expiry,setExpiry]=useState<Record<string,string>>({});
   const [reload,setReload]=useState(0);
   const [offsets, setOffsets] = useState([0]);
   const offset = offsets.at(-1) ?? 0;
@@ -22,8 +23,10 @@ export function AdminStaffRequestsPanel(){
       .finally(()=>{if(live)setLoading(false);});
     return()=>{live=false;abort.abort();};
   },[offset,reload]);
-  async function review(item:Pending,decision:"approve"|"decline"){
-    const verb=decision==="approve"?"approve":"decline";
+  async function review(item:Pending,decision:"approve"|"decline"|"correct"){
+    const note=decision==="correct"?prompt("What should the instructor correct? Use 5–400 characters. Exclude private student details."):undefined;
+    if(note===null)return;
+    const verb=decision==="correct"?"request changes to":decision;
     if(!confirm(`Do you want to ${verb} ${item.requestedRole} access for ${item.email}?`))return;
     setBusy(true);setError("");setNotice("");
     try{
@@ -35,12 +38,13 @@ export function AdminStaffRequestsPanel(){
       if(decision==="approve")
         await request("/api/admin/users","POST",{
           email:item.email,role:item.requestedRole,targetAccountId:item.id,staffReview,
+          staffExpiresAt: expiry[item.requestId??item.id] ? new Date(expiry[item.requestId??item.id]).getTime() : undefined,
         });
       else
         await request("/api/admin/access-requests","POST",{
-          action:"decline",id:item.id,...staffReview,
+          action:decision,note,id:item.id,...staffReview,
         });
-      setNotice(decision==="approve"?"Account approved. They can refresh or sign in again.":"Request declined.");
+      setNotice(decision==="approve"?"Account approved. They can refresh or sign in again.":decision==="correct"?"Changes requested.":"Request declined.");
       setReload(r=>r+1);
     }catch(err){setError((err as Error).message);}
     finally{setBusy(false);}
@@ -58,10 +62,17 @@ export function AdminStaffRequestsPanel(){
         {inbox.requests.map(item=><div className="role-list-item" key={item.id}>
           <div style={{minWidth:0,flex:"1 1 220px"}}><strong>{item.name}</strong>
             <p>{item.email} · Requests {item.requestedRole} · Current: {item.currentRole}</p>
+            {item.priorNote&&<p>Requested changes · {item.priorNote}</p>}
+            {item.response&&<p>{item.disputed?"Dispute · independent review required":"Revised statement"} · {item.response}</p>}
             {Boolean(item.professionalDetails?.length)&&<p>Applicant statement · {item.professionalDetails?.join(" · ")}</p>}</div>
           <div className="role-actions" style={{marginTop:0}}>
+            <label className="field">Access expires (optional, local time)
+              <input type="datetime-local" disabled={busy} value={expiry[item.requestId??item.id]??""}
+                onChange={e=>setExpiry({...expiry,[item.requestId??item.id]:e.target.value})}/>
+            </label>
             <button className="btn primary small" type="button" disabled={busy} onClick={()=>void review(item,"approve")}>
               {item.requestedRole==="admin"?<ShieldCheck size={15}/>:<GraduationCap size={15}/>} Approve</button>
+            {item.requestedRole==="instructor"&&<button type="button" className="btn secondary small" disabled={busy} onClick={()=>void review(item,"correct")}>Request changes</button>}
             <button className="btn secondary small" type="button" disabled={busy} onClick={()=>void review(item,"decline")}>Decline</button>
           </div>
         </div>)}

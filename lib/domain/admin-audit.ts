@@ -2,14 +2,14 @@
 import type {AccountRole} from "../roles.ts";
 export type AdminAuditEntry={
   id:string;at:string;actorId:string;beforeRole:AccountRole;afterRole:AccountRole;
-  changedFields:("name"|"role"|"extended-time-approved"|"extended-time-revoked")[];
+  changedFields:("suspend"|"reinstate"|"recovery"|"signout"|"name"|"role"|"extended-time-approved"|"extended-time-revoked")[];
 };
 export function makeAdminAuditEntry(
   id:string,at:string,actorId:string,beforeRole:AccountRole,afterRole:AccountRole,
-  changedFields:("name"|"role"|"extended-time-approved"|"extended-time-revoked")[],
+  changedFields:("suspend"|"reinstate"|"recovery"|"signout"|"name"|"role"|"extended-time-approved"|"extended-time-revoked")[],
 ):AdminAuditEntry {
   if(!id||!actorId||!Number.isFinite(Date.parse(at))||
-    changedFields.length===0||!changedFields.every(x=>x==="name"||x==="role"||x==="extended-time-approved"||x==="extended-time-revoked"))
+    changedFields.length===0||!changedFields.every(x=>x==="suspend"||x==="reinstate"||x==="signout"||x==="recovery"||x==="name"||x==="role"||x==="extended-time-approved"||x==="extended-time-revoked"))
     throw new TypeError("Invalid audit event.");
   return {id,at,actorId,beforeRole,afterRole,changedFields:[...changedFields]};
 }

@@ -31,6 +31,7 @@ export const countryCodes =
   );
 export type Focus = "math" | "rw";
 export type SignupProfile = {
+  language?: "en" | "ar";
   grade?: string;
   country?: string;
   focus?: Focus[];
@@ -79,13 +80,14 @@ export function validSignupProfile(
   if (!record(value)) return false;
   const allowed =
     role === "student"
-      ? ["grade", "focus", "country"]
+      ? ["grade", "focus", "country", "language"]
       : role === "instructor"
         ? ["tutor"]
         : [];
   if (Object.keys(value).some((k) => !allowed.includes(k))) return false;
   const { grade, country, focus, tutor } = value;
   return (
+    (value.language === undefined || value.language === "en" || value.language === "ar") &&
     (grade === undefined ||
       (typeof grade === "string" && schoolGrades.includes(grade))) &&
     (country === undefined ||

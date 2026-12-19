@@ -1073,6 +1073,15 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await main.getByRole("heading",{name:"Choose your next practice set",exact:true}).waitFor();
       }
       if (role === "instructor") {
+        await openFromSearch("My Classrooms");
+        const teachingRoom = main.locator(".directory-room").filter({hasText:"Integration SAT Classroom"});
+        await teachingRoom.getByRole("button",{name:"Manage classroom"}).click();
+        const roster = main.getByRole("searchbox",{name:"Search enrolled students"});
+        await roster.fill("nobody-matches-this-name");
+        await main.getByText("No matching students.").waitFor();
+        await roster.clear();
+        await main.getByRole("button",{name:/Remove .+ from classroom/}).first().waitFor();
+        await checkWidth(page,"Instructor roster");
         await openFromSearch("Lesson Materials");
         await main.locator(".classroom-files").waitFor();
         const messageRequests = [];

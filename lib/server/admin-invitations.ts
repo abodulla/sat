@@ -37,7 +37,7 @@ export const approvalRequired = (target: Account) =>
 
 async function eligible(invite: InternalInvitation, target: Account) {
   if (
-    invite.withdrawn ||
+    target.suspended || invite.withdrawn ||
     invite.expires <= Date.now() ||
     invite.issuer === target.id ||
     primary(invite.issuer) ||
@@ -48,7 +48,7 @@ async function eligible(invite: InternalInvitation, target: Account) {
     return false;
   const issuer = await kvGet<Account>("user:" + invite.issuer);
   return Boolean(
-    issuer &&
+    issuer && !issuer.suspended &&
     issuer.adminGrantNonce === invite.issuerGrant &&
     (await resolvedAccountRole(issuer)) === "admin",
   );

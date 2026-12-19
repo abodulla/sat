@@ -5,7 +5,7 @@ import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
 import { FamilyReminders } from "./FamilyReminders";
 import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -62,6 +62,8 @@ export function ParentWorkspace({
     true,
   );
   const [email, setEmail] = useState("");
+  const selection = useRef(0);
+  useEffect(() => () => { selection.current++; }, [selectedId, accountId]);
   const [exporting, setExporting] = useState(false);
   const connected = useMemo(
     () => links.filter((item) => item.status === "approved" && item.progress), [links],
@@ -78,13 +80,16 @@ export function ParentWorkspace({
   async function exportProgress(studentId: string) {
     if (exporting) return;
     const started = generation.current;
+    const view = selection.current;
     setExporting(true);
     try {
       const report = await request<{ csv: string }>("/api/account/report", "POST", { studentId }, {
         accountId: accountId ?? undefined,
       });
       const original = connected.find(item => item.id === studentId);
-      if (!original || !(await familyViewCurrent([original], accountId ?? undefined)) || started !== generation.current) {
+      const current = original && await familyViewCurrent([original], accountId ?? undefined);
+      if (view !== selection.current) return;
+      if (!current || started !== generation.current) {
         refresh();
         throw new Error("Sharing changed. Reopen this report.");
       }
@@ -176,7 +181,7 @@ export function ParentWorkspace({
                   <select
                     id="family-child-selection"
                     value={child?.id ?? ""}
-                    onChange={(e) => setSelectedId(e.target.value)}
+                    onChange={(e) => { selection.current++; setSelectedId(e.target.value); }}
                   >
                     {connected.map((item) => (
                       <option key={item.id} value={item.id}>

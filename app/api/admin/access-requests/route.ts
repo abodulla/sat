@@ -26,7 +26,7 @@ export async function POST(req:NextRequest){
     if(!actor)return fail("Sign in required.",401);
     if(actor.role!=="admin")return fail("Administrator access required.",403);
     const payload=await body(req,2048),id=payload.id;
-    if(payload.action!=="decline"||typeof id!=="string"||
+    if((payload.action!=="decline"&&payload.action!=="correct")||typeof id!=="string"||
       !/^[0-9a-f]{8}-[0-9a-f-]{27,36}$/i.test(id))
       return fail("Invalid staff access review.",400);
     const current=await readStaffRequest(id);
@@ -36,7 +36,10 @@ export async function POST(req:NextRequest){
     const expected=parseStaffRequestReview(payload);
     if(!expected)
       return fail("Refresh the queue and select the exact staff request.",428);
-    return json({request:await markStaffRequest(id,"declined",actor.id,expected)});
+    const correction=payload.action==="correct"&&typeof payload.note==="string"?payload.note.trim():"";
+    if(payload.action==="correct"&&(current.role!=="instructor"||correction.length<5||correction.length>400))
+      return fail("Describe the required changes in 5–400 characters.",400);
+    return json({request:await markStaffRequest(id,"declined",actor.id,expected,correction)});
   }catch(error){
     return fail(error instanceof ApplicationError?error.message:
       "Could not review staff request.",

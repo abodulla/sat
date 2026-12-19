@@ -44,7 +44,8 @@ export function StaffAccess({
               "Former connection"}
           </bdi>{" "}
           · {grant.scopes.map((s) => labels[s]).join(", ")} ·{" "}
-          {grant.accepted ? "Accepted" : "Pending"}{" "}
+          {grant.expiresAt && grant.expiresAt <= Date.now() ? "Expired" : grant.accepted ? "Accepted" : "Pending"}
+          {grant.expiresAt && " · " + new Date(grant.expiresAt).toLocaleString()}{" "}
           <button
             className="btn secondary small"
             disabled={busy}
@@ -65,14 +66,17 @@ export function StaffAccess({
         key={room.revision}
         onSubmit={async (e) => {
           e.preventDefault();
-          const scopes = new FormData(e.currentTarget).getAll("scope");
+          const form = new FormData(e.currentTarget);
+          const scopes = form.getAll("scope");
+          const until = form.get("until");
+          const expiresAt = until ? new Date(String(until)).getTime() : undefined;
           if (!scopes.length) {
             alert("Choose a duty.");
             return;
           }
           if (
             confirm("Assign the selected duties for this classroom?") &&
-            (await onSave({ action: "staff", staffId: who, scopes }))
+            (await onSave({ action: "staff", staffId: who, scopes, expiresAt }))
           )
             choose("");
         }}
@@ -89,6 +93,9 @@ export function StaffAccess({
                 </option>
               ))}
           </select>
+        </label>
+        <label className="field">Access expires (optional, local time)
+          <input type="datetime-local" name="until" />
         </label>
         <fieldset key={who}>
           <legend>Permitted actions</legend>
@@ -146,6 +153,7 @@ export function MyDuties({ accountId }: { accountId: string }) {
               <bdi>
                 {d.center} · {d.name}
               </bdi>{" "}
+              {d.expiresAt && " · Expires " + new Date(d.expiresAt).toLocaleString()}
               · {d.scopes.map((s) => labels[s]).join(", ")}
             </summary>
             {!d.classroom && (

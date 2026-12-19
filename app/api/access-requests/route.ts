@@ -58,6 +58,7 @@ export async function POST(req: NextRequest) {
     return json({
       request: await submitStaffRequest(account.id, input.role, {
         invitation: input.invitation,
+        revision: input.revision, response: input.response, dispute: input.dispute,
       }),
     });
   } catch (error) {

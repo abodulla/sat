@@ -30,6 +30,8 @@ export type Account = {
   adminInvitation?: import("../admin-invitations").InternalInvitation;
   /** Incremented on password reset to invalidate previously issued sessions. */
   sessionVersion?: number;
+  suspended?: boolean;
+  staffExpiresAt?: number;
   /** New public registrations cannot sign in until their email is verified. */
   emailVerificationRequired?: boolean;
   emailVerifiedAt?: string;
@@ -72,6 +74,10 @@ export async function resolvedAccountRole(account: Account): Promise<AccountRole
   const grantKey = account.adminGrantNonce
     ? `admin-grant:${account.id}:${account.adminGrantNonce}`
     : `admin-grant:${account.id}`;
+  // Expired staff return to their personal student workspace. Provisioned
+  // operators still derive authority only from server configuration.
+  if(account.staffExpiresAt!==undefined && !(account.staffExpiresAt>Date.now()))
+    return effectiveAccountRole(account.id,"student",process.env.SAT_ADMIN_ACCOUNT_IDS);
   const grant = await kvGet<unknown>(grantKey);
   return effectiveAccountRole(account.id, account.role,
     process.env.SAT_ADMIN_ACCOUNT_IDS, grant, account.adminGrantNonce);

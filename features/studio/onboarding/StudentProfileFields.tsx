@@ -67,6 +67,14 @@ export function StudentProfileFields({
       </div>
       <div>
         {children}
+        <label className="field">Preferred language
+          <select disabled={disabled} value={profile.language ?? "en"}
+            onChange={e => onChange({...profile, language: e.target.value === "ar" ? "ar" : "en"})}>
+            <option value="en">English</option>
+            <option value="ar">Arabic</option>
+          </select>
+          <small>The interface currently uses English.</small>
+        </label>
         <div className="field">
           <label htmlFor="signup-grade">
             Grade

@@ -16,7 +16,7 @@ export async function testInstitution({
   const delegate = { user: "teacher2", expectedAccountId: staff.id };
   const roomUrl = "/api/center/classrooms/" + roomId;
   const latest = async () => (await request(roomUrl, owner)).classroom;
-  const grant = async (scopes, status = 200) =>
+  const grant = async (scopes, status = 200, expiresAt) =>
     request(roomUrl, {
       ...owner,
       method: "POST",
@@ -25,6 +25,7 @@ export async function testInstitution({
         action: "staff",
         scopes,
         staffId: staff.id,
+        expiresAt,
         expectedRevision: (await latest()).revision,
       },
     });
@@ -47,7 +48,8 @@ export async function testInstitution({
     action: "approve",
     requesterId: center.user.id,
   });
-  await grant(["schedule"]);
+  await grant(["schedule"], 400, Date.now() - 1);
+  await grant(["schedule"], 200, Date.now() + 3600000);
   const duty = (await duties()).duties.find((r) => r.id === roomId);
   assert.equal(duty.classroom, undefined);
   const binding = { roomId, grantId: duty.grantId };

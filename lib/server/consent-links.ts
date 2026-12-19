@@ -62,7 +62,7 @@ async function updateList<T, R>(
 }
 async function accountForId(id: string): Promise<Account | null> {
   const account = await kvGet<Account>("user:" + id);
-  return account&&!centerRestricted(account)
+  return account&&!account.suspended&&!centerRestricted(account)
     ? { ...account, role: await resolvedAccountRole(account) }
     : null;
 }

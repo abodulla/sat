@@ -91,6 +91,8 @@ export function ClassroomDetail(props: Props) {
         ? "gradebook"
         : (focusSection ?? "enrollment");
   const [active, setActive] = useState<Section>(entrySection);
+  const [rosterSearch, setRosterSearch] = useState("");
+  const matches = room.members.filter(m => m.name.toLowerCase().includes(rosterSearch.trim().toLowerCase()));
   const [composing, setComposing] = useState(focusSection === "compose");
   const [feedbackTarget, setFeedbackTarget] = useState<{
     id: string;
@@ -211,14 +213,25 @@ export function ClassroomDetail(props: Props) {
             <span className="tag">{room.members.length}</span>
           </div>
           {room.members.length ? (
+            <>
+            <label className="field">Search enrolled students
+              <input type="search" value={rosterSearch} onChange={e => setRosterSearch(e.target.value)} />
+            </label>
+            {!matches.length && <p role="status">No matching students.</p>}
             <ul className="room-roster">
-              {room.members.map((member) => (
+              {matches.map((member) => (
                 <li key={member.id}>
                   <strong>{member.name}</strong>
                   <small>Joined {fmtDate(member.joinedAt)}</small>
+                  <button type="button" className="btn secondary small" disabled={Boolean(props.membershipBusyId)}
+                    aria-label={"Remove " + member.name + " from classroom"}
+                    onClick={() => {
+                      if (confirm("Remove " + member.name + " from " + room.name + "? Access ends now. Past work stays on record."))
+                        void props.resolveMember(member.id, "remove");
+                    }}>Remove</button>
                 </li>
               ))}
-            </ul>
+            </ul></>
           ) : (
             <Note>
               Share the join code above to invite your first students.

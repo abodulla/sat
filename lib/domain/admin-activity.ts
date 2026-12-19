@@ -2,7 +2,7 @@ import type {AccountRole} from "../roles.ts";
 
 export type RoleAuditChange={
   id:string;at:string;actorId:string;beforeRole:AccountRole;afterRole:AccountRole;
-  changedFields:readonly ("role"|"name"|"extended-time-approved"|"extended-time-revoked")[];
+  changedFields:readonly ("suspend"|"reinstate"|"signout"|"recovery"|"role"|"name"|"extended-time-approved"|"extended-time-revoked")[];
 };
 export type ActivityAccount={
   id:string;name:string;adminAudit?:readonly RoleAuditChange[];
@@ -10,7 +10,7 @@ export type ActivityAccount={
 export type AdminActivityEvent={
   id:string;at:string;targetName:string;actorRef:string;
   beforeRole:AccountRole;afterRole:AccountRole;
-  changedFields:("role"|"name"|"extended-time-approved"|"extended-time-revoked")[];
+  changedFields:("suspend"|"reinstate"|"signout"|"recovery"|"role"|"name"|"extended-time-approved"|"extended-time-revoked")[];
 };
 /** Only use persisted server-created audit records. The UI never derives role
  * changes from user-controlled flags or guesses about account activity.
@@ -18,7 +18,7 @@ export type AdminActivityEvent={
 export function summarizeAdminActivity(
   accounts:readonly ActivityAccount[],canManageAdmins:boolean,limit=8,
 ){
-  const validRoles:AccountRole[]=["student","instructor","admin"];
+  const validRoles:AccountRole[]=["student","instructor","admin","center","parent"];
   const events:AdminActivityEvent[]=accounts.flatMap(account=>
     (account.adminAudit??[]).flatMap(change=>{
       if(!change||typeof change.id!=="string"||typeof change.at!=="string"||
@@ -27,8 +27,8 @@ export function summarizeAdminActivity(
         !validRoles.includes(change.beforeRole)||!validRoles.includes(change.afterRole)||
         !Array.isArray(change.changedFields))return [];
       if(!canManageAdmins&&(change.beforeRole==="admin"||change.afterRole==="admin"))return [];
-      const changedFields=change.changedFields.filter((field):field is "role"|"name"|"extended-time-approved"|"extended-time-revoked"=>
-        field==="role"||field==="name"||field==="extended-time-approved"||field==="extended-time-revoked");
+      const changedFields=change.changedFields.filter((field):field is "suspend"|"reinstate"|"signout"|"recovery"|"role"|"name"|"extended-time-approved"|"extended-time-revoked"=>
+        field==="suspend"||field==="reinstate"||field==="signout"||field==="recovery"||field==="role"||field==="name"||field==="extended-time-approved"||field==="extended-time-revoked");
       if(!changedFields.length)return [];
       return [{id:change.id,at:change.at,targetName:account.name,
         actorRef:change.actorId.slice(0,8),beforeRole:change.beforeRole,
@@ -37,4 +37,13 @@ export function summarizeAdminActivity(
   events.sort((a,b)=>b.at.localeCompare(a.at)||a.id.localeCompare(b.id));
   const max=Math.max(0,Math.min(30,Math.trunc(limit)));
   return {events:events.slice(0,max),scannedChangeCount:events.length};
+}
+
+export function accessEventLabel(field:string) {
+  switch(field){
+    case "suspend":return "Access suspended";
+    case "reinstate":return "Access restored";
+    case "signout":return "Sessions revoked";
+    case "recovery":return "Recovery requested";
+  }
 }

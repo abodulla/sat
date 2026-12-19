@@ -419,6 +419,10 @@ export async function mutateManagedClassroom(
     if(!validId(staffId)||staffId===authorized.teacherId)throw new ApplicationError("Select another connected instructor.");
     if(!Array.isArray(input.scopes)||input.scopes.some(s=>!dutyNames.includes(s)))throw new ApplicationError("Choose valid staff permissions.");
     const scopes=[...new Set<Duty>(input.scopes)];
+    const expiresAt=input.expiresAt;
+    if(expiresAt!==undefined && (typeof expiresAt!=="number" || !Number.isSafeInteger(expiresAt) ||
+      expiresAt<=Date.now() || expiresAt>8640000000000000))
+      throw new ApplicationError("Choose a future expiration time.",400);
     if(scopes.length){
       if(!await delegationConsent(actor.id,staffId))throw new ApplicationError("An approved center connection is required.",403);
       await appendIndex(dutyKey(staffId),authorized.id);
@@ -432,7 +436,7 @@ export async function mutateManagedClassroom(
         const [consent,ownerConsent]=await Promise.all([delegationConsent(actor.id,staffId),delegationConsent(actor.id,room.teacherId)]);
         if(!consent||!ownerConsent)throw new ApplicationError("The center connection is no longer active.",403);
         if(room.centerStaff.length>=20)throw new ApplicationError("This classroom already has 20 staff members.");
-        room.centerStaff.push({staffId,scopes,id:grantId,consent,ownerConsent,management:room.centerManagement!.revision,accepted:false});
+        room.centerStaff.push({staffId,scopes,expiresAt,id:grantId,consent,ownerConsent,management:room.centerManagement!.revision,accepted:false});
       }
       return {changed:true,result:true};
     });
@@ -570,6 +574,7 @@ async function checkedDuty(room:Classroom,staff:Account,input?:Record<string,unk
   const mgmt=room.centerManagement;
   const grant=room.centerStaff?.find(g=>g.staffId===staff.id);
   if(staff.role!=="instructor"||!mgmt||mgmt.status!=="active"||!grant||grant.management!==mgmt.revision)throw noDuty();
+  if(grant.expiresAt!==undefined && !(grant.expiresAt>Date.now()))throw noDuty();
   if(input){
     const scope=dutyNames.find(d=>(d==="schedule"?"event":d)===input.action);
     if(!scope||!grant.accepted||grant.id!==input.grantId||!grant.scopes.includes(scope))throw noDuty();
@@ -588,6 +593,7 @@ export async function staffClassrooms(staff:Account, input?:Record<string,unknow
       await editClassroom(id,async room=>{
         const grant=await checkedDuty(room,staff);
         if(input.grantId!==grant.id)throw noDuty();
+        if(input.action==="accept-duty" && grant.accepted)throw noDuty();
         if(input.action==="accept-duty")grant.accepted=true;
         else room.centerStaff=room.centerStaff?.filter(g=>g.id!==grant.id);
         return {changed:true,result:true};
@@ -608,7 +614,7 @@ export async function staffClassrooms(staff:Account, input?:Record<string,unknow
       const grant=await checkedDuty(room,staff);
       const center=room.centerManagement!;
       const actor={id:center.centerId,role:"center" as const};
-      return {id,name:room.name,center:center.centerName,grantId:grant.id,scopes:grant.scopes,
+      return {id,name:room.name,center:center.centerName,grantId:grant.id,scopes:grant.scopes,expiresAt:grant.expiresAt,
         ...(grant.accepted?{classroom:projectDuties(managedClassroomProjection(room,actor,managementRevision(room)),grant.scopes)}:{})
       } satisfies DelegatedView;
     }catch(error){if(error instanceof ApplicationError&&error.status===403)return null;throw error;}

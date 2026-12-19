@@ -1,4 +1,5 @@
 "use client";
+import {accessEventLabel} from "@/lib/domain/admin-activity";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import {ArrowRight,Activity,Database,KeyRound,RefreshCcw,ShieldCheck,UserRoundCog,Users} from "lucide-react";
 import {DashboardHeader} from "./components/DashboardHeader";
@@ -143,7 +144,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
         {activity.events.map(event=><div key={event.id} className="dash-list__row">
           <div className="dash-list__avatar"><ShieldCheck size={19}/></div>
           <div className="dash-list__main"><strong>{event.targetName}</strong>
-            <p>{event.changedFields.includes("extended-time-approved")?"Extra time approved":event.changedFields.includes("extended-time-revoked")?"Extra time revoked":event.changedFields.includes("role")
+            <p>{accessEventLabel(event.changedFields[0]) ? accessEventLabel(event.changedFields[0]) : event.changedFields.includes("extended-time-approved")?"Extra time approved":event.changedFields.includes("extended-time-revoked")?"Extra time revoked":event.changedFields.includes("role")
               ?`Access: ${event.beforeRole} → ${event.afterRole}`:"Display name updated"}</p>
             <p><time dateTime={event.at}>{new Date(event.at).toLocaleString("en-US")}</time>
               {" · "}Admin {event.actorRef}…</p>

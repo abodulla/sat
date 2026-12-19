@@ -52,9 +52,11 @@ export type ReviewItem = Window & {
   roomId: string;
   roomName: string;
   recipient: string;
-  kind: "Teaching" | "Staff" | "Management";
+  kind: "Teaching" | "Staff" | "Management" | "Administration";
   accepted: boolean;
-  scopes: readonly (TeachingScope | CenterScope | Duty)[];
+  scopes: readonly (
+    TeachingScope | CenterScope | Duty | "triage" | "reports"
+  )[];
 };
 export type PermissionsView = {
   serverTime: number;
@@ -75,6 +77,7 @@ export type PermissionEvent = {
   actor: string;
   record: string;
   action: string;
+  detail?: string;
   reason: string;
   outcome:
     | "Approved"
@@ -87,6 +90,24 @@ export type PermissionEvent = {
     | "Retained"
     | "Due";
 };
+// In-app reminders open seven days before review, or on activation for shorter cycles.
+export const reviewLead = 7 * 86400000;
+export function reminderTime(g: Window) {
+  return g.reviewAt === undefined
+    ? undefined
+    : Math.max(g.startsAt ?? 0, g.reviewAt - reviewLead);
+}
+export function remind(g: Window, now: number) {
+  if (
+    !activeAt(g, now) ||
+    !g.reviewAt ||
+    g.remindedAt === g.reviewAt ||
+    now < reminderTime(g)!
+  )
+    return false;
+  g.remindedAt = g.reviewAt;
+  return true;
+}
 export function activeAt(grant: Window, now = Date.now()) {
   return (
     !grant.expiredAt &&
@@ -211,21 +232,17 @@ export function reconcilePermissions(room: Classroom, now = Date.now()) {
         grant.expiresAt,
       );
       changed = true;
-    } else if (
-      accepted &&
-      grant.reviewAt &&
-      now >= grant.reviewAt &&
-      grant.remindedAt !== grant.reviewAt
-    ) {
-      grant.remindedAt = grant.reviewAt;
+    } else if (accepted && remind(grant, now)) {
       recordChange(
         room,
         "System",
         id,
         kind + " review",
         "Due",
-        "Scheduled permission review",
-        grant.reviewAt,
+        now < grant.reviewAt!
+          ? "Upcoming permission review"
+          : "Scheduled permission review",
+        now,
       );
       changed = true;
     }

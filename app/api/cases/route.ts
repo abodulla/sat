@@ -4,6 +4,7 @@ import { loggedInAccount, kvGet, kvSetNX, rateLimited } from "@/lib/cloud";
 import { kvCompareAndSet } from "@/lib/server/storage";
 import { ApplicationError } from "@/lib/server/errors";
 import { retryAtomicUpdate } from "@/lib/domain/atomic-update";
+import {prioritizeCases} from "@/lib/server/administrative-duties";
 import { visibleCases, updateCases, type Cases } from "@/lib/domain/cases";
 const key = "beta-cases:v1";
 async function handle(req: NextRequest) {
@@ -33,10 +34,11 @@ async function handle(req: NextRequest) {
             old ? kvCompareAndSet(key, old, next) : kvSetNX(key, next),
         )
       : ((await read()) ?? []);
+    const queue=actor.role==="admin"?await prioritizeCases(all):all;
     const current = await loggedInAccount();
     if (current?.id !== actor.id || current.role !== actor.role)
       return fail("Account changed.", 403);
-    return json({ cases: visibleCases(all, current) });
+    return json({ cases: visibleCases(queue, current) });
   } catch (e) {
     return e instanceof ApplicationError
       ? fail(e.message, e.status)

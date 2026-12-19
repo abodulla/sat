@@ -25,7 +25,7 @@
   --dynamic-focus: #a0e4b8;
   --dynamic-danger: #ffb5bb;
 }
-.role-layout.role-student[data-workspace-variant="dynamic"][data-workspace-theme]:not(
+.role-layout:is(.role-student,.role-admin,.role-instructor,.role-parent,.role-center)[data-workspace-variant="dynamic"][data-workspace-theme]:not(
     [data-exam-session="active"]
   ) {
   --v2-background: var(--dynamic-canvas);
@@ -55,12 +55,12 @@
   background: var(--dynamic-canvas);
   font-family: var(--dynamic-font);
 }
-.role-layout.role-student[data-workspace-variant="dynamic"][data-workspace-theme="dark"]:not(
+.role-layout:is(.role-student,.role-admin,.role-instructor,.role-parent,.role-center)[data-workspace-variant="dynamic"][data-workspace-theme="dark"]:not(
     [data-exam-session="active"]
   ) {
   color-scheme: dark;
 }
-.role-layout.role-student[data-workspace-variant="dynamic"][data-workspace-theme]:not(
+.role-layout:is(.role-student,.role-admin,.role-instructor,.role-parent,.role-center)[data-workspace-variant="dynamic"][data-workspace-theme]:not(
     [data-exam-session="active"]
   )
   > .main {
@@ -563,3 +563,20 @@
     transition: none;
   }
 }
+.role-layout-picker {
+  padding: 4px 14px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.role-layout-picker select {
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  width: 100%;
+  padding: 7px;
+  border: 1px solid color-mix(in srgb,currentColor 24%,transparent);
+  border-radius: 8px;
+  margin-top: 4px;
+}
+.role-layout-picker option { color: CanvasText; background: Canvas; }

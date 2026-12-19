@@ -148,7 +148,7 @@ export async function testPermissions({
   const reviewAt = Date.now() + 1400;
   binding = await direct(["attendance", "grading", "co-teacher"], {
     reviewAt,
-    expiresAt: Date.now() + 86400000,
+    expiresAt: Date.now() + 30 * 86400000,
   });
   const granted = (await panel(delegate, { ...binding, action: "accept" }))
     .incoming[0];
@@ -197,7 +197,7 @@ export async function testPermissions({
     decision: "modify",
     scopes: ["attendance"],
     reason: "Change in duties",
-    reviewAt: Date.now() + 3600000,
+    reviewAt: Date.now() + 10 * 86400000,
   };
   await panel(delegate, review, 403);
   const changed = await panel(teacher, review);
@@ -211,7 +211,7 @@ export async function testPermissions({
     reviewVersion: changed.issued.find((g) => g.id === binding.grantId)
       .reviewVersion,
     expectedReview: review.reviewAt,
-    reviewAt: Date.now() + 7200000,
+    reviewAt: Date.now() + 20 * 86400000,
     reason: "Responsibilities confirmed",
   }).then(async (result) => {
     await panel(teacher, {

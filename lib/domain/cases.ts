@@ -8,6 +8,7 @@ type Ticket = {
   summary: string;
   createdAt: string;
   owner: string;
+  priority?:"Normal"|"High";
   assigned?: string;
   response?: string;
   status: "open" | "assigned" | "review" | "closed";
@@ -29,6 +30,7 @@ export function visibleCases(all: Cases, user: Actor) {
       ...(c.status === "closed" || admin ? { response: c.response } : {}),
       ...(admin
         ? {
+            ...(c.priority?{priority:c.priority}:{}),
             history: c.history,
             assignedToMe: c.assigned === user.id,
             own: c.owner === user.id,

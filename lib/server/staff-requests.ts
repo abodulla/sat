@@ -1,4 +1,6 @@
 import "server-only";
+import {indexDecisionAccount} from "./permission-history";
+import {permissionEvent} from "../domain/permissions";
 import {candidateInvitation,approvalRequired} from "./admin-invitations";
 import {randomUUID} from "node:crypto";
 import {kvGet,kvSetNX,kvCompareAndSet} from "./storage";
@@ -73,8 +75,9 @@ export async function submitStaffRequest(
 }
 export async function markStaffRequest(
   id:string,decision:"declined"|"cancelled",actorId?:string,
-  expected?:StaffRequestReview, correction?:string,
+  expected?:StaffRequestReview, correction?:string, reason?:string,
 ){
+  await indexDecisionAccount(id);
   return retryAtomicUpdate<Account,StaffAccessRequest|null>(
     ()=>kvGet<Account>(accountKey(id)),
     async account=>{
@@ -87,7 +90,14 @@ export async function markStaffRequest(
         throw new ApplicationError("A different reviewer must decide this dispute.",403);
       const staffRequest=decideStaffRequest(current,decision,new Date().toISOString(),actorId);
       if(correction) staffRequest.correction=correction;
-      return {result:staffRequest,next:{...account,staffRequest}};
+      const cancelled=decision==="cancelled";
+      const event=permissionEvent(actorId??id,"Account "+id.slice(0,12),
+        current.role+" application"+(correction?" corrections":""),
+        cancelled?"Withdrawn":correction?"Modified":"Denied",
+        correction||reason||(cancelled?"Applicant withdrew request":"Staff request declined"),
+        Date.parse(staffRequest.decidedAt!));
+      const staffDecisions=[{primaryOnly:current.role==="admin",event},...(account.staffDecisions??[])].slice(0,40);
+      return {result:staffRequest,next:{...account,staffRequest,staffDecisions}};
     },
     (old,next)=>old!==null?kvCompareAndSet(accountKey(id),old,next):Promise.resolve(false),
   );

@@ -1,7 +1,7 @@
 "use client";
 import {PermissionHistory,RolePreview} from "./PermissionTools";
 import type {PermissionEvent} from "@/lib/domain/permissions";
-import {accessEventLabel} from "@/lib/domain/admin-activity";
+import {accountAction} from "@/lib/domain/admin-activity";
 import { useEffect, useState } from "react";
 import {
   Activity,
@@ -40,6 +40,7 @@ type Change = {
   actorRef: string;
   beforeRole: string;
   afterRole: string;
+  reason?:string;outcome?:string;
   changedFields: string[];
 };
 
@@ -214,9 +215,9 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
                     <div>
                       <strong>{item.targetName}</strong>
                       <small>
-                        {accessEventLabel(item.changedFields[0]) ? accessEventLabel(item.changedFields[0]) : item.changedFields.includes("extended-time-approved")?"Extra time approved":item.changedFields.includes("extended-time-revoked")?"Extra time revoked":item.changedFields.includes("role")
-                          ? item.beforeRole + " → " + item.afterRole
-                          : "Account details updated"}
+                        {accountAction(item)}
+                        {item.reason && " · "+item.reason}
+                        {item.outcome && " · "+item.outcome}
                       </small>
                       <small>
                         <time dateTime={item.at}>

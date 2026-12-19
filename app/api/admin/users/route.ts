@@ -1,3 +1,4 @@
+import {indexDecisionAccount} from "@/lib/server/permission-history";
 import {recordDeniedPromotion,sensitiveLifecycle} from "@/lib/server/admin-lifecycle";
 import {verifyPromotion} from "@/lib/server/admin-invitations";
 import {ApplicationError} from "@/lib/server/errors";
@@ -16,6 +17,9 @@ import { body, fail, json, sameOrigin } from "@/lib/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function visibleAudit(target:Account,primary:boolean){
+  return (target.adminAudit??[]).filter(change=>primary||(change.beforeRole!=="admin"&&change.afterRole!=="admin"));
+}
 function normalizedEmail(input: unknown) {
   if (typeof input !== "string") return null;
   const email=input.trim().toLowerCase();
@@ -38,7 +42,8 @@ export async function GET(req:NextRequest) {
     if(!target||target.deletedAt)return fail("No account found for this email.",404);
     // Exact-email lookup also helps index older accounts without altering their records.
     try {await indexAccountForAdmin(target);}catch{}
-    return json({user:{...publicAccount(target,await resolvedAccountRole(target)),extendedPracticeTime:target.extendedPracticeTime===true,suspended:!!target.suspended,staffExpiresAt:target.staffExpiresAt,revision:target.adminAudit?.[0]?.id??"initial"},audit:target.adminAudit??[],canManageAdmins:isPrimaryAdminId(actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID)});
+    const primary=isPrimaryAdminId(actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID);
+    return json({user:{...publicAccount(target,await resolvedAccountRole(target)),extendedPracticeTime:target.extendedPracticeTime===true,suspended:!!target.suspended,staffExpiresAt:target.staffExpiresAt,revision:target.adminAudit?.[0]?.id??"initial"},audit:visibleAudit(target,primary),canManageAdmins:primary});
   }catch {
     return fail("Could not retrieve account.",503);
   }
@@ -66,6 +71,8 @@ export async function POST(req:NextRequest) {
     const changingRole=input.role!==undefined;
     if((originalRole==="admin" || (changingRole && input.role==="admin")) && !primary)
       return fail("Only the primary administrator can approve or edit administrator accounts.",403);
+    if(input.reason!==undefined && (typeof input.reason!=="string" || input.reason.trim().length<5 || input.reason.length>240))
+      return fail("Provide a reason of 5–240 characters.",400);
     if(input.lifecycle!==undefined){
       const action=input.lifecycle;
       if(action!=="delete"&&action!=="export"&&action!=="suspend"&&action!=="reinstate"&&action!=="signout"&&action!=="recovery")
@@ -75,6 +82,7 @@ export async function POST(req:NextRequest) {
       if(req.headers.get("x-sat-account")!==actor.id || input.targetAccountId!==target.id ||
         input.revision!==(target.adminAudit?.[0]?.id??"initial") || changingRole)
         return fail("Reload the account and review the action.",409);
+      await indexDecisionAccount(target.id);
       if(action==="delete"||action==="export"||action==="recovery"){
         if(action==="recovery"&&target.suspended)return fail("Reinstate the account before recovery.",409);
         return await sensitiveLifecycle(req,actor,target,originalRole,action,input,primary);
@@ -84,6 +92,7 @@ export async function POST(req:NextRequest) {
       if((action==="reinstate")!==Boolean(target.suspended))
         return fail("Review the current suspension status.",409);
       const entry=makeAdminAuditEntry(randomUUID(),new Date().toISOString(),actor.id,originalRole,originalRole,[action]);
+      if(typeof input.reason==="string") entry.reason=input.reason.trim();
       const updated={...target,adminAudit:appendAdminAudit(target.adminAudit,entry)};
       updated.sessionVersion=(target.sessionVersion??0)+1;
       if(action==="suspend"||action==="reinstate")updated.suspended=action==="suspend";
@@ -122,8 +131,6 @@ export async function POST(req:NextRequest) {
     const next:Account={...target};
     if(input.revision!==undefined && (input.targetAccountId!==target.id||input.revision!==(target.adminAudit?.[0]?.id??"initial")))
       return fail("Reload this account before changing access.",409);
-    if(input.reason!==undefined && (typeof input.reason!=="string" || input.reason.trim().length<5 || input.reason.length>240))
-      return fail("Provide a reason of 5–240 characters.",400);
     if(input.staffExpiresAt!==undefined && (!changingRole || requestedFinalRole==="student" || requestedFinalRole===originalRole ||
        typeof input.staffExpiresAt!=="number" || !Number.isSafeInteger(input.staffExpiresAt) ||
        input.staffExpiresAt<=Date.now() || input.staffExpiresAt>8640000000000000))
@@ -168,9 +175,10 @@ export async function POST(req:NextRequest) {
     if(changedFields.length)next.adminAudit=appendAdminAudit(target.adminAudit,
       makeAdminAuditEntry(randomUUID(),changedAt,actor.id,
         originalRole,requestedFinalRole,changedFields));
-    if(changedFields.includes("role")&&next.adminAudit?.[0]){
-      next.adminAudit[0].reason=typeof input.reason==="string"?input.reason:input.staffReview?"Staff application approved":"Administrator role decision";
-      next.adminAudit[0].expiresAt=next.staffExpiresAt;
+    if(changedFields.length&&next.adminAudit?.[0]){
+      await indexDecisionAccount(target.id);
+      next.adminAudit[0].reason=typeof input.reason==="string"?input.reason.trim():input.staffReview?"Staff application approved":undefined;
+      if(changedFields.includes("role"))next.adminAudit[0].expiresAt=next.staffExpiresAt;
     }
     // Write the new grant FIRST, while it cannot yet authorize the account:
     // the account record still lacks the matching nonce. A failed account CAS
@@ -189,7 +197,7 @@ export async function POST(req:NextRequest) {
     // delayed delete that could erase a newer, independently approved grant.
     const role=await resolvedAccountRole(next);
     try {await indexAccountForAdmin(next);}catch{}
-    return json({user:{...publicAccount(next,role),extendedPracticeTime:next.extendedPracticeTime===true,suspended:!!next.suspended,staffExpiresAt:next.staffExpiresAt,revision:next.adminAudit?.[0]?.id??"initial"},audit:next.adminAudit??[],canManageAdmins:primary});
+    return json({user:{...publicAccount(next,role),extendedPracticeTime:next.extendedPracticeTime===true,suspended:!!next.suspended,staffExpiresAt:next.staffExpiresAt,revision:next.adminAudit?.[0]?.id??"initial"},audit:visibleAudit(next,primary),canManageAdmins:primary});
   } catch {
     return fail("Account update unavailable. Verify the saved role before retrying.",503);
   }

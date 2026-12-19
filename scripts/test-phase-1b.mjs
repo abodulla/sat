@@ -366,6 +366,11 @@ export async function testCombinedPhase({
       },
     });
     assert.equal(selected.workspaceExperience, mode);
+    const parentMode="/api/account/role-experience?role=parent";
+    const parentContext={user:a.name,expectedAccountId:a.id};
+    const saved=await request(parentMode,parentContext);
+    await request(parentMode,{...parentContext,method:"PUT",body:{expectedWorkspaceExperience:saved.workspaceExperience,workspaceExperience:mode}});
+    assert.equal((await request("/api/auth/me",{user:alternate})).user.roleExperience,mode);
     const until = Date.now() + 3000;
     await adjust(until);
     const live = await current(a.name);
@@ -644,6 +649,10 @@ export async function testCombinedPhase({
   assert.equal(merged.approvedStudents, 1);
   await resolve("admin", merged.revision, "revoke");
   await request(path, { user: center, status: 403 });
+  const decisions=(await request("/api/admin/activity",{user:"admin"})).history.filter(e=>e.reason==="Fixture dispute resolved");
+  assert.equal(decisions.length,2);
+  assert.deepEqual(decisions.map(e=>e.outcome).sort(),["Modified","Revoked"]);
+  assert.ok(decisions.every(e=>e.actor===adminId.slice(0,12)&&e.record.includes(room.slice(0,12))&&e.at&&e.action));
   await resolve("admin", (await directory()).revision, "remove");
   const final = await directory();
   assert.deepEqual(
@@ -685,6 +694,8 @@ export async function testCombinedPhase({
     "Temporary course coverage",
   );
   await roleChange("student");
+  const historyForOther=async()=>(await request("/api/admin/activity",{user:"admin"})).history.filter(e=>e.record==="Account "+other.id.slice(0,12));
+  assert.equal((await historyForOther()).filter(e=>e.reason==="Temporary course coverage").length,2);
   await post(
     other.name,
     "/api/classrooms",
@@ -721,6 +732,7 @@ export async function testCombinedPhase({
   console.log(
     "PASS: temporary instructor authority expires in existing Dynamic and AI sessions.",
   );
+  assert.equal((await historyForOther()).filter(e=>e.outcome==="Expired").length,2);
   const deletion = await lifecycle(other, "delete");
   assert.equal(deletion.outcome, "Identity deleted");
   assert.equal(

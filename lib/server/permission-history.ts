@@ -1,4 +1,5 @@
 import "server-only";
+import { currentRegister } from "./administrative-duties";
 import { kvGet, kvSetNX, kvCompareAndSet } from "./storage";
 import { retryAtomicUpdate } from "../domain/atomic-update";
 import { ACCOUNT_INDEX_BUCKETS } from "../domain/account-directory";
@@ -7,6 +8,26 @@ import {
   type PermissionEvent,
 } from "../domain/permissions";
 import type { Classroom } from "../academy";
+
+// Register the reference before changing the account. Failed writes cannot
+// fabricate a decision: the account CAS remains its sole source of truth.
+const accountIndex = "recent-permission-accounts:v1";
+export async function indexDecisionAccount(id: string) {
+  await retryAtomicUpdate<string[], void>(
+    () => kvGet(accountIndex),
+    (old) => ({
+      next: [id, ...(old ?? []).filter((item) => item !== id)].slice(0, 50),
+      result: undefined,
+    }),
+    (old, next) =>
+      old
+        ? kvCompareAndSet(accountIndex, old, next)
+        : kvSetNX(accountIndex, next),
+  );
+}
+export async function decisionAccounts() {
+  return (await kvGet<string[]>(accountIndex)) ?? [];
+}
 
 // Events without an existing classroom (including denied attempts) have their own
 // private, bounded journal. No request bodies, names, addresses or session IDs.
@@ -38,10 +59,27 @@ export async function permissionHistory() {
     recent.map(async (ref) => {
       const room = await kvGet<Classroom>("academy-room:" + ref.id);
       if (!room) return [];
-      // Project deadlines even before the reviewer next visits the workspace.
-      reconcilePermissions(room);
-      return room.permissionHistory ?? [];
+      // Commit both the event and the cycle marker, even when activity is
+      // the first screen to notice the deadline.
+      if (!reconcilePermissions(room)) return room.permissionHistory ?? [];
+      const key = "academy-room:" + ref.id;
+      return retryAtomicUpdate<Classroom, PermissionEvent[]>(
+        () => kvGet<Classroom>(key),
+        (current) => {
+          if (!current) return { result: [] };
+          const changed = reconcilePermissions(current);
+          return {
+            next: changed ? current : undefined,
+            result: current.permissionHistory ?? [],
+          };
+        },
+        (old, next) => kvCompareAndSet(key, old, next),
+      );
     }),
   );
-  return [...events, ...records.flat()].sort((a, b) => b.at - a.at);
+  return [
+    ...events,
+    ...(await currentRegister()).events,
+    ...records.flat(),
+  ].sort((a, b) => b.at - a.at);
 }

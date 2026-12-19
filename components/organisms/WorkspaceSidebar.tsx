@@ -1,4 +1,5 @@
 "use client";
+import {RoleLayoutPicker} from "@/features/studio/RoleLayoutPicker";
 import {
   ChevronDown,
   ChevronRight,
@@ -167,6 +168,7 @@ export function WorkspaceSidebar({
           </button>
         </div>
       )}
+      <RoleLayoutPicker controller={controller}/>
       <nav className="nav" aria-label="Main navigation">
         {navigationGroups.map((group) => {
           const closed = closedGroups.includes(group.label);

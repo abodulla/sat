@@ -1,4 +1,5 @@
 "use client";
+import { RoleLayoutPicker } from "@/features/studio/RoleLayoutPicker";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 
 import {
@@ -33,7 +34,7 @@ type Controller = ReturnType<typeof useStudioController>;
 
 type Destination = "study" | "plan" | "classroom" | "account";
 
-const destinations: Record<
+const studentAreas: Record<
   Destination,
   { label: string; icon: typeof BookOpen; pages: Page[] }
 > = {
@@ -74,9 +75,96 @@ const destinations: Record<
     pages: ["settings", "student-parent-access", "billing"],
   },
 };
-const destinationIds = Object.keys(destinations) as Destination[];
+const destinationIds = Object.keys(studentAreas) as Destination[];
+function areas(role: Controller["accountRole"]): typeof studentAreas {
+  if (!role || role === "student") return studentAreas;
+  const groups: Record<
+    Exclude<NonNullable<typeof role>, "student">,
+    [string, Page[]][]
+  > = {
+    instructor: [
+      [
+        "Teaching",
+        [
+          "dashboard",
+          "classrooms",
+          "instructor-students",
+          "instructor-assignments",
+          "instructor-question-bank",
+          "instructor-lessons",
+        ],
+      ],
+      [
+        "Grading",
+        ["instructor-gradebook", "instructor-feedback", "instructor-analytics"],
+      ],
+      [
+        "Connect",
+        ["instructor-calendar", "instructor-messages", "instructor-centers"],
+      ],
+    ],
+    admin: [
+      [
+        "Overview",
+        [
+          "dashboard",
+          "admin-classrooms",
+          "admin-centers",
+          "admin-content",
+          "admin-analytics",
+        ],
+      ],
+      [
+        "Access",
+        [
+          "admin-users",
+          "admin-approvals",
+          "admin-roles",
+          "admin-activity",
+          "admin-security",
+        ],
+      ],
+      [
+        "System",
+        [
+          "admin-database",
+          "admin-backups",
+          "admin-integrations",
+          "admin-billing",
+        ],
+      ],
+    ],
+    center: [
+      ["People", ["dashboard", "center-instructors", "center-students"]],
+      [
+        "Planning",
+        ["center-classrooms", "center-calendar", "center-notifications"],
+      ],
+      ["Reports", ["center-performance", "center-reports"]],
+    ],
+    parent: [
+      ["Family", ["dashboard", "parent-children"]],
+      ["Learning", ["parent-progress", "parent-assignments"]],
+      ["Updates", ["parent-calendar", "parent-notifications"]],
+    ],
+  };
+  const [first, second, third] = groups[role];
+  return {
+    study: { label: first[0], pages: first[1], icon: BookOpen },
+    plan: { label: second[0], pages: second[1], icon: CalendarDays },
+    classroom: { label: third[0], pages: third[1], icon: School },
+    account: {
+      label: "Account",
+      pages: ["settings", "billing"],
+      icon: UserRound,
+    },
+  };
+}
 
-function destinationFor(page: Page): Destination {
+function destinationFor(
+  page: Page,
+  destinations: typeof studentAreas,
+): Destination {
   const match = destinationIds.find((id) =>
     destinations[id].pages.includes(page),
   );
@@ -105,12 +193,16 @@ export function DynamicWorkspaceSidebar({
     page: Page;
     area: Destination;
   } | null>(null);
-  const area = exploring?.page === page ? exploring.area : destinationFor(page);
+  const destinations = areas(accountRole);
+  const area =
+    exploring?.page === page
+      ? exploring.area
+      : destinationFor(page, destinations);
   const allowed = navigationForRole(accountRole, activeTrack).flatMap(
     (group) => group.items,
   );
   const links = allowed
-    .filter((item) => destinationFor(item.id) === area)
+    .filter((item) => destinationFor(item.id,destinations) === area)
     .sort(
       (a, b) =>
         destinations[area].pages.indexOf(a.id) -
@@ -156,10 +248,13 @@ export function DynamicWorkspaceSidebar({
     }
     if (event.key === "Tab") {
       const controls = Array.from(
-        drawer.current?.querySelectorAll<HTMLElement>("button, a[href], [tabindex]") ?? [],
+        drawer.current?.querySelectorAll<HTMLElement>(
+          "button, a[href], [tabindex]",
+        ) ?? [],
       ).filter(
         (control) =>
-          control.tabIndex >= 0 && !control.matches(":disabled") &&
+          control.tabIndex >= 0 &&
+          !control.matches(":disabled") &&
           control.getClientRects().length > 0,
       );
       const first = controls.at(0);
@@ -214,8 +309,12 @@ export function DynamicWorkspaceSidebar({
     >
       <div className="dynamic-sidebar__masthead">
         <div className="dynamic-wordmark">
-          <button type="button" onClick={() => open("dashboard")}
-            aria-label="SAT Studio overview" aria-describedby="dynamic-workspace-label">
+          <button
+            type="button"
+            onClick={() => open("dashboard")}
+            aria-label="SAT Studio overview"
+            aria-describedby="dynamic-workspace-label"
+          >
             <HybridBrand />
           </button>
           <small id="dynamic-workspace-label">Dynamic Workspace</small>
@@ -230,11 +329,14 @@ export function DynamicWorkspaceSidebar({
           <X size={19} aria-hidden="true" />
         </button>
       </div>
+      <RoleLayoutPicker controller={controller} />
       <nav className="dynamic-sidebar__navigation" aria-label="Main navigation">
         <div
           className="dynamic-sidebar__tabs"
           role="tablist"
-          aria-label="Student areas"
+          aria-label={
+            accountRole === "student" ? "Student areas" : "Workspace areas"
+          }
         >
           {destinationIds.map((id) => {
             const { label, icon: Icon } = destinations[id];
@@ -287,7 +389,7 @@ export function DynamicWorkspaceSidebar({
           ))}
         </div>
       </nav>
-      {data.activeExam && (
+      {accountRole === "student" && data.activeExam && (
         <div className="dynamic-sidebar__resume">
           <button
             className="dynamic-nav-link"
@@ -349,6 +451,7 @@ export function DynamicWorkspaceTopbar({
     storageProvider,
   } = controller;
   if (page === "exams" && data?.activeExam) return null;
+  const destinations = areas(accountRole);
   const title = PAGE_LABELS[page];
   const name = accountName || data?.name || "Student";
   const initials = name.slice(0, 2).toUpperCase();
@@ -393,7 +496,7 @@ export function DynamicWorkspaceTopbar({
         <div className="dynamic-topbar__title">
           {page !== HELP_NAVIGATION.id && (
             <span aria-hidden="true">
-              {destinations[destinationFor(page)].label}
+              {destinations[destinationFor(page, destinations)].label}
               <ChevronRight size={12} />
             </span>
           )}

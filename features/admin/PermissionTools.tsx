@@ -86,8 +86,7 @@ export function PermissionHistory({ events }: { events: PermissionEvent[] }) {
       <h3>Security and audit history</h3>
       <p className={styles.note}>
         Partial history. Includes recent connection decisions, up to 300 events
-        per class for the 50 newest indexed classrooms and recent indexed
-        account changes. Earlier or unindexed records may be missing.
+        per class for the 50 newest indexed classrooms, 500 recent administrative coverage events and recent account decisions. Earlier or unindexed records may be missing.
       </p>
       <div className={styles.grid}>
         {(["actor", "record", "reason"] as const).map((k) => (
@@ -131,7 +130,7 @@ export function PermissionHistory({ events }: { events: PermissionEvent[] }) {
       {matches.slice(0, limit).map((event) => (
         <article className={styles.block} key={event.id}>
           <strong>
-            {event.action} · {event.outcome}
+            {event.action} · {event.outcome}{event.detail && " · "+event.detail}
           </strong>
           <p>
             {event.record} · {event.reason}

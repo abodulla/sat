@@ -27,7 +27,7 @@ export function AdminStaffRequestsPanel(){
   async function review(item:Pending,decision:"approve"|"decline"|"correct"){
     const note=decision==="correct"?prompt("What should the instructor correct? Use 5–400 characters. Exclude private student details."):undefined;
     if(note===null)return;
-    const reason=decision==="approve"?prompt("Reason for granting "+item.requestedRole+" access (5–240 characters)") : undefined;
+    const reason=decision==="correct"?undefined:prompt("Reason for "+(decision==="approve"?"granting ":"declining ")+item.requestedRole+" access (5–240 characters)");
     if(reason===null)return;
     if(reason!==undefined&&reason.trim().length<5){setError("Enter a reason of at least five characters.");return;}
     const verb=decision==="correct"?"request changes to":decision;
@@ -46,7 +46,7 @@ export function AdminStaffRequestsPanel(){
         });
       else
         await request("/api/admin/access-requests","POST",{
-          action:decision,note,id:item.id,...staffReview,
+          action:decision,note,reason,id:item.id,...staffReview,
         });
       setNotice(decision==="approve"?"Account approved. They can refresh or sign in again.":decision==="correct"?"Changes requested.":"Request declined.");
       setReload(r=>r+1);

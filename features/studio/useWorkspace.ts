@@ -23,8 +23,8 @@ type Dependencies = {
   onAccountReady: (role: AccountRole) => void;
   onLogout: () => void;
 };
-type SessionAccount = { staffExpiresAt?:number;serverTime?:number;setup?:AccountSetup; googleLinked?:boolean; emailVerified?:boolean; id: string; name: string; role: AccountRole; workspaceExperience?: WorkspaceExperience };
-const experienceEndpoint = "/api/account/workspace-experience";
+type SessionAccount = { staffExpiresAt?:number;serverTime?:number;setup?:AccountSetup; googleLinked?:boolean; emailVerified?:boolean; id: string; name: string; role: AccountRole; roleExperience?:WorkspaceExperience; workspaceExperience?: WorkspaceExperience };
+
 
 /** Owns account lifecycle and local/cloud workspace persistence. */
 export function useWorkspace({
@@ -142,7 +142,7 @@ export function useWorkspace({
     setSessionExpired(false);
     const userId = user.id;
     cloudAccountId.current = userId;
-    setConfirmedExperience(user.role === "student" ? user.workspaceExperience ?? "ai" : "ai");
+    setConfirmedExperience(user.role === "student" ? user.workspaceExperience ?? "ai" : user.roleExperience ?? "ai");
     setExperienceError("");
     revisionRef.current = revision ?? null;
     cloudBlocked.current = false;
@@ -374,7 +374,8 @@ export function useWorkspace({
   };
   async function setWorkspaceExperience(next: WorkspaceExperience) {
     const accountId = cloudAccountId.current;
-    if (mode !== "cloud" || accountRole !== "student" || !accountId ||
+    const experienceEndpoint = accountRole==="student"?"/api/account/workspace-experience":"/api/account/role-experience?role="+accountRole;
+    if (mode !== "cloud" || !accountRole || !accountId ||
         signingOut.current || experienceSaveLock.current || next === workspaceExperience) return;
 
     experienceSaveLock.current = true;

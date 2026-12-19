@@ -39,7 +39,7 @@ export default function Studio() {
     : eligible.ai ? "ai" as const : "dynamic" as const;
   const controller = { ...session, workspaceExperience: experience };
   const { setAuthMode } = controller;
-  const dynamic = canSwitchExperience && controller.workspaceExperience === "dynamic";
+  const dynamic = mode === "cloud" && controller.workspaceExperience === "dynamic";
   const Sidebar = dynamic ? DynamicWorkspaceSidebar : WorkspaceSidebar;
   const Topbar = dynamic ? DynamicWorkspaceTopbar : WorkspaceTopbar;
   const openExperienceDialog = () => setExperienceDialogOpen(true);
@@ -220,9 +220,9 @@ export default function Studio() {
             onToggleSidebar={() => setSidebarExpanded((expanded) => !expanded)}
             theme={theme}
             onToggleTheme={toggleTheme}
-            onSwitchWorkspace={openExperienceDialog}
+            onSwitchWorkspace={canSwitchExperience?openExperienceDialog:undefined}
           />
-          <WorkspacePageContent key={controller.accountId ?? accountRole} controller={controller} data={data} dynamic={dynamic}
+          <WorkspacePageContent key={controller.accountId ?? accountRole} controller={controller} data={data} dynamic={canSwitchExperience && dynamic}
             dashboardLayout={studentAppearance.appearance.dashboard}
             appearanceSettings={canSwitchExperience ? (
               <>

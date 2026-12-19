@@ -1198,7 +1198,7 @@ try {
   assert.equal(reviewedAdminRequest.requestedRole,"admin");
   assert.equal(typeof reviewedAdminRequest.requestId,"string");
   const reviewedAdminDecline={
-    id:reviewedAdminRequest.id,action:"decline",
+    id:reviewedAdminRequest.id,action:"decline",reason:"Primary review rejected the application",
     expectedRole:reviewedAdminRequest.requestedRole,
     expectedRequestedAt:reviewedAdminRequest.requestedAt,
     expectedRequestId:reviewedAdminRequest.requestId,
@@ -1211,6 +1211,9 @@ try {
     user:"admin",method:"POST",body:reviewedAdminDecline,
   });
   assert.equal((await request("/api/access-requests",{user:"pending-student"})).request.status,"declined");
+  const declinedApplication=e=>e.reason==="Primary review rejected the application"&&e.outcome==="Denied";
+  assert.ok((await request("/api/admin/activity",{user:"admin"})).history.some(declinedApplication));
+  assert.ok(!(await request("/api/admin/activity",{user:"invite-probe"})).history.some(declinedApplication));
   // The same student may create another access request after a decline.
   // An administrator's old queue row must not decline the replacement.
   const freshInstructor=await request("/api/access-requests",{
@@ -1235,6 +1238,8 @@ try {
   }};
   await request("/api/access-requests",{...cancelInstructor,expectedAccountId:adminId,status:409});
   assert.equal((await request("/api/access-requests",cancelInstructor)).request.status,"cancelled");
+  assert.ok((await request("/api/admin/activity",{user:"admin"})).history.some(e=>
+    e.actor===reviewedInstructor.id.slice(0,12)&&e.action==="instructor application"&&e.outcome==="Withdrawn"));
   const replacementAdmin=await request("/api/access-requests",{
     user:"pending-student",method:"POST",body:{role:"admin"},
   });
@@ -4047,6 +4052,7 @@ try {
   await request("/api/center/classrooms/"+centerFixtures.roomId,{user:"center",status:403});
   assert.ok(!JSON.stringify(await request("/api/center/classrooms",{user:"center"})).includes(centerFixtures.roomId));
   await (await import("./test-phase-1c.mjs")).testPermissions({request,registerAccount,room,centerFixtures,gate:holdFamilyDelivery,base,cookieJars});
+  await (await import("./test-phase-1c-modes.mjs")).verifyModes({request,registerAccount,centerFixtures,gate:holdFamilyDelivery,base,cookieJars});
   await testProfileIntegration({ request, values, storagePrefix });
   const courseworkCallsBefore = modelRequests.length;
   await request("/api/agent", { method: "POST", user: "managed-student", body: { goal: "Plan study around my classroom sessions" } });

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   activeAt,
+  reviewLead,
   windowFor,
   filterHistory,
   reconcilePermissions,
@@ -38,17 +39,17 @@ test("a clock sweep records one reminder per cycle and never reactivates expired
     staffId: "a",
     accepted: true,
     scopes: ["attendance" as const],
-    reviewAt: 20,
-    expiresAt: 60,
+    reviewAt: reviewLead + 20,
+    expiresAt: 2 * reviewLead + 60,
   };
   const room = { id: "room", teachingGrants: [grant] } as Classroom;
   assert.equal(reconcilePermissions(room, 19), false);
   assert.equal(reconcilePermissions(room, 20), true);
   assert.equal(reconcilePermissions(room, 30), false);
-  grant.reviewAt = 35;
+  grant.reviewAt = reviewLead + 35;
   assert.equal(reconcilePermissions(room, 36), true);
-  assert.equal(reconcilePermissions(room, 60), true);
-  assert.equal(reconcilePermissions(room, 61), false);
+  assert.equal(reconcilePermissions(room, 2 * reviewLead + 60), true);
+  assert.equal(reconcilePermissions(room, 2 * reviewLead + 61), false);
   assert.equal(activeAt(grant, 40), false);
   assert.deepEqual(
     room.permissionHistory?.map((e) => e.outcome),

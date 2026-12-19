@@ -112,7 +112,7 @@ export function CaseDesk({
             style={{ overflowWrap: "anywhere", marginBlock: 12 }}
           >
             <h4>
-              {c.kind} · {c.id.slice(0, 8)} · {c.status}
+              {c.kind} · {c.id.slice(0, 8)} · {c.status}{admin&&c.priority==="High"?" · High priority":""}
             </h4>
             <p dir="auto">{c.summary}</p>
             {c.response && <p dir="auto">{c.response}</p>}

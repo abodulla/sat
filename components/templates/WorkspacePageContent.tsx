@@ -1,4 +1,5 @@
 "use client";
+import { AdministrativeDuties } from "@/features/permissions/AdministrativeDuties";
 import { PermissionPanel } from "@/features/permissions/PermissionPanel";
 import { MyDuties } from "@/features/center/StaffAccess";
 import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
@@ -164,6 +165,7 @@ export function WorkspacePageContent({
 
       {/* ADMINISTRATOR WORKSPACE */}
       {accountRole === "admin" && page === "admin-users" && <AdminUsersPanel accountId={accountId} onOpenApprovals={() => navigate("admin-approvals")} />}
+      {accountId&&((accountRole==="admin"&&page==="admin-roles")||(accountRole==="instructor"&&page==="instructor-centers"))&&<AdministrativeDuties key={"admin-coverage:"+accountId} accountId={accountId} admin={accountRole==="admin"}/>}
       {accountRole === "admin" && page === "admin-roles" && (
         <AdminOperationsPage screen="roles" accountId={accountId}/>
       )}

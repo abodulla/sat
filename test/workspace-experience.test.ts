@@ -21,8 +21,11 @@ const selection = {
 };
 const resolveRole = async (account: Account) => account.role ?? "student";
 
-function fixture(competingEdit?: (account: Account) => Account) {
-  let account = structuredClone(student);
+function fixture(
+  competingEdit?: (account: Account) => Account,
+  initial = student,
+) {
+  let account = structuredClone(initial);
   let writeCount = 0;
   const store: Pick<KeyValueStore, "get" | "compareAndSet"> = {
     async get<T>(key: string) {
@@ -126,4 +129,46 @@ test("switching rejects extra fields, stale account sessions, and concurrent rol
     (error) => error instanceof ApplicationError && error.status === 403,
   );
   assert.equal(promoted.snapshot().workspaceExperience, undefined);
+});
+
+test("role layouts preserve other workspaces and reject a role change during a conditional save", async () => {
+  const instructor: Account = {
+    ...student,
+    role: "instructor",
+    workspaceExperience: "ai",
+    roleExperiences: { parent: "dynamic" },
+  };
+  const f = fixture(undefined, instructor);
+  assert.equal(
+    await saveWorkspaceExperience(
+      f.store,
+      instructor,
+      selection,
+      resolveRole,
+      "instructor",
+    ),
+    "dynamic",
+  );
+  assert.deepEqual(f.snapshot(), {
+    ...instructor,
+    roleExperiences: { parent: "dynamic", instructor: "dynamic" },
+  });
+  const stale = fixture(
+    (account) => ({ ...account, role: "parent" }),
+    instructor,
+  );
+  await assert.rejects(
+    saveWorkspaceExperience(
+      stale.store,
+      instructor,
+      selection,
+      resolveRole,
+      "instructor",
+    ),
+    (e) => e instanceof ApplicationError && e.status === 403,
+  );
+  assert.deepEqual(
+    stale.snapshot().roleExperiences,
+    instructor.roleExperiences,
+  );
 });

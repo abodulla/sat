@@ -1,7 +1,7 @@
 "use client";
 import {fileDownload} from "@/lib/client/download";
 import {DateInput} from "@/components/molecules/DateInput";
-import {accessEventLabel} from "@/lib/domain/admin-activity";
+import {accountAction} from "@/lib/domain/admin-activity";
 import { displayDateTime } from "@/lib/client/format";
 import { InternalInvitation } from "./InternalInvitation";
 import { useRef,useState, type FormEvent } from "react";
@@ -60,7 +60,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
   const [invalidTime,setInvalidTime]=useState(false);
   const [reviewConfirmation,setReviewConfirmation]=useState("");
   const apply=(value:AdminUser,history:AdminAudit[]=[])=>{
-    setUser(value);setName(value.name);setRole(value.role);setAudit(history);
+    setUser(value);setReason("");setName(value.name);setRole(value.role);setAudit(history);
   };
   async function loadAccount(targetEmail:string) {
     // A slow prior lookup cannot overwrite a newer selected account.
@@ -92,7 +92,8 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
       const result=await request<{user:AdminUser;audit:AdminAudit[];canManageAdmins:boolean}>(
         "/api/admin/users","POST",{
           email:change.email,name:change.name,targetAccountId:change.id,revision:user.revision,
-          ...(change.nextRole!==change.previousRole?{reason,staffExpiresAt:until?Date.parse(until):undefined}:{}),
+          reason:reason.trim()||undefined,
+          ...(change.nextRole!==change.previousRole?{staffExpiresAt:until?Date.parse(until):undefined}:{}),
           ...(change.nextRole!==change.previousRole?{role:change.nextRole}:{}),
         },{accountId:accountId??undefined});
       apply(result.user,result.audit);
@@ -156,10 +157,12 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
     if(action==="delete"||action==="export"||action==="recovery"){selectAction(action);setNotice("");return;}
     selectAction(undefined);
     if(!user || !accountId || busy || !confirm(actions[action]+" for "+user.email+"?"))return;
+    const note=prompt("Reason for this action (5–240 characters)");
+    if(note===null)return;
     const seq=++lookupSequence.current;
     setBusy(true);setError("");setNotice("");
     try{
-      await request("/api/admin/users","POST",{email:user.email,targetAccountId:user.id,revision:user.revision,lifecycle:action},{accountId});
+      await request("/api/admin/users","POST",{email:user.email,targetAccountId:user.id,revision:user.revision,lifecycle:action,reason:note},{accountId});
       if(seq!==lookupSequence.current)return;
       await loadAccount(user.email);
     }catch(e){if(seq===lookupSequence.current)setError((e as Error).message);}
@@ -228,6 +231,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
           </select>
         </div>
       </div>
+      {role===user.role&&name!==user.name&&<label className="field">Reason for name change<input minLength={5} maxLength={240} value={reason} onChange={e=>setReason(e.target.value)}/></label>}
       <p className="muted" style={{fontSize:12}}>
         Account lookup does not reveal passwords or private study records. This edits profile and staff permissions—not exam attempts or saved grades.
       </p>
@@ -306,8 +310,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
       {audit.length?<div className="role-list" style={{marginTop:12}}>
         {audit.slice(0,10).map(entry=><div className="role-list-item" key={entry.id}>
           <div>
-            <strong>{entry.outcome||accessEventLabel(entry.changedFields[0])||(entry.changedFields[0] in actions ? actions[entry.changedFields[0] as keyof typeof actions] : entry.changedFields.includes("extended-time-approved")?"Extra time approved":entry.changedFields.includes("extended-time-revoked")?"Extra time revoked":entry.changedFields.includes("role") ?
-              `Role: ${entry.beforeRole} → ${entry.afterRole}` : "Display name updated")}</strong>
+            <strong>{accountAction(entry)}{entry.outcome && " · "+entry.outcome}</strong>
             {entry.reason&&<p>{entry.reason}</p>}
             {entry.expiresAt&&<p>Expiry · {displayDateTime(entry.expiresAt)}</p>}
             <p><time dateTime={entry.at}>{displayDateTime(entry.at)}</time>

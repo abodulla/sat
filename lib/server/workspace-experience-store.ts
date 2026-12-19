@@ -17,6 +17,7 @@ export async function saveWorkspaceExperience(
   actor: Pick<Account, "id" | "sessionVersion">,
   input: Record<string, unknown>,
   resolveRole: (account: Account) => Promise<AccountRole>,
+  role: AccountRole = "student",
 ): Promise<WorkspaceExperience> {
   const { workspaceExperience, expectedWorkspaceExperience } = input;
   if (
@@ -24,9 +25,7 @@ export async function saveWorkspaceExperience(
     !isWorkspaceExperience(workspaceExperience) ||
     !isWorkspaceExperience(expectedWorkspaceExperience)
   )
-    throw new ApplicationError(
-      "Choose a valid student workspace before saving.",
-    );
+    throw new ApplicationError("Choose a valid workspace before saving.");
 
   const accountKey = `user:${actor.id}`;
   try {
@@ -42,13 +41,19 @@ export async function saveWorkspaceExperience(
             "Your session changed. Sign in again before switching workspaces.",
             401,
           );
-        if ((await resolveRole(current)) !== "student")
+        if (
+          current.suspended ||
+          current.deletedAt ||
+          (await resolveRole(current)) !== role
+        )
           throw new ApplicationError(
-            "Workspace selection is available for students.",
+            "Your role changed. Reload the workspace.",
             403,
           );
         const selected = defaultWorkspaceExperience(
-          current.workspaceExperience,
+          role === "student"
+            ? current.workspaceExperience
+            : current.roleExperiences?.[role],
         );
         if (selected === workspaceExperience) return { result: selected };
         if (selected !== expectedWorkspaceExperience)
@@ -58,7 +63,16 @@ export async function saveWorkspaceExperience(
           );
         return {
           result: workspaceExperience,
-          next: { ...current, workspaceExperience },
+          next:
+            role === "student"
+              ? { ...current, workspaceExperience }
+              : {
+                  ...current,
+                  roleExperiences: {
+                    ...current.roleExperiences,
+                    [role]: workspaceExperience,
+                  },
+                },
         };
       },
       (previous, next) =>

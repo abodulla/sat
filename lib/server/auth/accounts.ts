@@ -23,8 +23,10 @@ export type Account = {
   role?: AccountRole;
   preferredExam?: ExamTrack;
   workspaceExperience?: WorkspaceExperience;
+  roleExperiences?:Partial<Record<Exclude<AccountRole,"student">,WorkspaceExperience>>;
   workspaceAppearance?: WorkspaceAppearanceSnapshot;
   adminAudit?: AdminAuditEntry[];
+  staffDecisions?: {primaryOnly:boolean;event:import("../../domain/permissions").PermissionEvent}[];
   /** Matches the currently issued admin grant; a revocation invalidates old grants. */
   adminGrantNonce?: string;
   adminInvitation?: import("../admin-invitations").InternalInvitation;
@@ -66,7 +68,7 @@ export function publicSessionAccount(account: Account, verifiedRole?: AccountRol
     emailVerified:Boolean(account.emailVerifiedAt && !account.emailVerificationRequired),
     ...(user.role === "student"
       ? { workspaceExperience: defaultWorkspaceExperience(account.workspaceExperience) }
-      : {}),
+      : {roleExperience:defaultWorkspaceExperience(account.roleExperiences?.[user.role])}),
   };
 }
 /** Always revalidate a stored admin grant; an account's mutable role field alone cannot confer admin. */

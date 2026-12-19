@@ -188,7 +188,7 @@ export async function resolveClassroomRelationship(actor:Account,input:Record<st
       if(reference)throw new ApplicationError("Choose center management for this decision.",400);
       if(room.centerManagement?.status!=="active")throw new ApplicationError("Management is inactive.",409);
       reconcilePermissions(room);
-      recordChange(room,actor.id,room.centerManagement.revision,"Center management","Revoked","Administrator relationship decision");
+      recordChange(room,actor.id,room.centerManagement.revision,"Center management","Revoked",reason.trim());
       room.centerManagement={...room.centerManagement,status:"revoked",revision:randomUUID()};
       endStaffDuties(room,actor.id,"Management revoked");
       for(const event of room.events??[])if(Date.parse(event.endsAt??event.startsAt)>Date.now())delete event.venue;
@@ -206,6 +206,8 @@ export async function resolveClassroomRelationship(actor:Account,input:Record<st
       room.members=room.members.filter(retain);
       room.pendingMembers=room.pendingMembers?.filter(retain);
     }else if(action!=="uphold"||(!match&&!room.centerManagement))throw new ApplicationError("Select a relationship.",400);
+    if(action!=="revoke")recordChange(room,actor.id,match?.[1].reference??room.centerManagement!.revision,
+      "Relationship "+action,action==="remove"?"Revoked":action==="uphold"?"Retained":"Modified",reason.trim());
     const decision={at:new Date().toISOString(),by:actor.id,action,reason,reference:action==="revoke"?undefined:match?.[1].reference} as import("./academy").RelationshipDecision;
     room.resolutions=[...(room.resolutions??[]),decision];
     return {changed:true,result:decision};

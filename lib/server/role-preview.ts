@@ -125,6 +125,8 @@ export function rolePreview() {
     "Co-teacher",
     "Scheduling",
     "Enrollment",
+    "Case triage",
+    "Case reports",
   ]) {
     const example: Record<string, string> = {
       Attendance: "Sam · Present",
@@ -132,17 +134,22 @@ export function rolePreview() {
       "Co-teacher": "Class announcement · Bring your notes.",
       Scheduling: "Wednesday · Session at 4:00 PM",
       Enrollment: "Sam · Join request pending",
+      "Case triage": "Support · High priority · Message hidden",
+      "Case reports": "Support · Open · 3 cases · Aggregate only",
     };
     views.push({
       name: "Temporary · " + duty,
       content:
-        '<p>North campus · Algebra A only. Other duties, branches and exports are unavailable.</p><details name="status-' +
+        (duty.startsWith("Case")
+          ? "<p>Administrative coverage only. No account management or delegation.</p>"
+          : "<p>North campus · Algebra A only. Other duties, branches and exports are unavailable.</p>") +
+        '<details name="status-' +
         duty +
         '" open><summary>Active coverage</summary><article>' +
         example[duty] +
         '</article></details><details name="status-' +
         duty +
-        '"><summary>Before activation</summary><article>No classroom records available.</article></details><details name="status-' +
+        '"><summary>Before activation</summary><article>No records available.</article></details><details name="status-' +
         duty +
         '"><summary>Expired or revoked</summary><article>Records hidden. Pending actions blocked.</article></details>',
     });

@@ -5,6 +5,7 @@ import { useScopedResource } from "@/features/connections/useScopedResource";
 import { displayDateTime, dateToday } from "@/lib/client/format";
 import {
   reviewReasons,
+  reminderTime,
   teachingActions,
   teachingScopes,
   type PermissionsView,
@@ -25,18 +26,33 @@ export function readDates(form: FormData) {
     reviewAt: timestamp("review"),
   };
 }
-export function GrantDates({ start = true }: { start?: boolean }) {
+export function GrantDates({
+  start = true,
+  temporary = false,
+}: {
+  start?: boolean;
+  temporary?: boolean;
+}) {
   return (
     <div className={styles.grid}>
       {start && (
         <label className="field">
           Start (local time)
-          <DateInput withTime name="start" placeholder="On acceptance" />
+          <DateInput
+            withTime
+            name="start"
+            placeholder={temporary ? "On confirmation" : "On acceptance"}
+          />
         </label>
       )}
       <label className="field">
         Access expires (local time)
-        <DateInput withTime name="until" placeholder="No earlier deadline" />
+        <DateInput
+          withTime
+          name="until"
+          required={temporary}
+          placeholder={temporary ? "Required" : "No earlier deadline"}
+        />
       </label>
       <label className="field">
         Review on (local time)
@@ -78,7 +94,7 @@ export function useDeadlines(
   const clock = Math.max(serverTime ?? 0, serverTime ? now : Date.now());
   const next = Math.min(
     ...grants
-      .flatMap((g) => [g.startsAt, g.expiresAt, g.reviewAt])
+      .flatMap((g) => [g.startsAt, g.expiresAt, reminderTime(g), g.reviewAt])
       .filter((n): n is number => !!n && n > clock),
   );
   useEffect(() => {
@@ -97,7 +113,7 @@ const values = (e: FormEvent<HTMLFormElement>) => {
   e.preventDefault();
   return new FormData(e.currentTarget);
 };
-function Review({
+export function Review({
   grant: g,
   busy,
   save,
@@ -114,7 +130,7 @@ function Review({
   return (
     <details className={styles.block}>
       <summary>
-        {due && "Review due · "}
+        {due && (g.reviewAt! > now ? "Upcoming review · " : "Review due · ")}
         {g.roomName} · {g.recipient} · {g.kind} ·{" "}
         {started ? "Active" : g.accepted ? "Scheduled" : "Awaiting acceptance"}
       </summary>
@@ -482,6 +498,10 @@ export function PermissionPanel({
           Open the marked records below.
         </p>
       )}
+      <p className="muted">
+        Reviews appear seven days in advance, or on activation for shorter
+        assignments.
+      </p>
       {issued.map((g) => (
         <Review
           grant={g}

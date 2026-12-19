@@ -39,7 +39,9 @@ export async function POST(req:NextRequest){
     const correction=payload.action==="correct"&&typeof payload.note==="string"?payload.note.trim():"";
     if(payload.action==="correct"&&(current.role!=="instructor"||correction.length<5||correction.length>400))
       return fail("Describe the required changes in 5–400 characters.",400);
-    return json({request:await markStaffRequest(id,"declined",actor.id,expected,correction)});
+    if(payload.reason!==undefined&&(typeof payload.reason!=="string"||payload.reason.trim().length<5||payload.reason.length>240))
+      return fail("Provide a reason of 5–240 characters.",400);
+    return json({request:await markStaffRequest(id,"declined",actor.id,expected,correction,typeof payload.reason==="string"?payload.reason.trim():undefined)});
   }catch(error){
     return fail(error instanceof ApplicationError?error.message:
       "Could not review staff request.",

@@ -138,8 +138,8 @@ export function AdminUsersPanel({onOpenApprovals}:{onOpenApprovals:()=>void}){
         </div>
       </div>
       <p className="muted" style={{fontSize:12}}>
-        Account lookup does not reveal passwords or private study records.
-        This edits profile and staff permissions—not exam attempts or saved grades.
+        Changes to a name or role preserve exam attempts and grades.
+        Passwords and personal study records stay private.
       </p>
       <button type="submit" className="btn primary"
         disabled={busy||protectedAdmin||Boolean(review)||(name===user.name&&role===user.role)}>
@@ -150,18 +150,19 @@ export function AdminUsersPanel({onOpenApprovals}:{onOpenApprovals:()=>void}){
     {user&&review&&<section className="card admin-role-review"
       role="region" aria-label="Review account role change">
       <h3>Review permission change</h3>
-      <p className="muted">Confirm this account's new permissions before updating the server.</p>
+      <p className="muted">Check the account and its new permissions before confirming.</p>
       <dl className="admin-role-review__details">
         <div><dt>Account</dt><dd>{review.email}</dd></div>
         <div><dt>Current role</dt><dd>{review.previousRole}</dd></div>
         <div><dt>New role</dt><dd>{review.nextRole}</dd></div>
       </dl>
       <p className="notice" role="note">
-        {review.nextRole==="admin"
-          ?"Administrator access is powerful. Only the primary administrator can approve it."
-          :review.previousRole==="admin"
-          ?"Removing administrator access takes effect for the account's existing sessions."
-          :"Instructor access permits creating classrooms, publishing assignments and grading enrolled students."}
+        {review.previousRole === "admin" && "Removing administrator access affects existing sessions. "}
+        {review.nextRole === "admin"
+          ? "Only the primary administrator can grant access to account management and staff review."
+          : review.nextRole === "instructor"
+            ? "Instructors can create classrooms, publish assignments and grade enrolled students."
+            : "The account will switch to the student workspace and lose its current role permissions."}
       </p>
       {requiredReviewWord&&<div className="field">
         <label htmlFor="admin-review-confirm">

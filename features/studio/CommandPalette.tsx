@@ -15,13 +15,20 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
   const trigger=useRef<HTMLButtonElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const dialog=useRef<HTMLDivElement>(null);
+  const navigating=useRef(false);
   const results=searchNavigation(query,role,workspace);
+
+  function resetSearch() {
+    setQuery("");
+    setSelected(0);
+  }
 
   useEffect(()=>{
     const handle=(event:globalThis.KeyboardEvent)=>{
-      if (trigger.current?.closest("[inert]")) return;
+      if (trigger.current?.closest('[inert], [data-exam-session="active"]')) return;
       if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){
         event.preventDefault();
+        resetSearch();
         setOpen(wasOpen=>!wasOpen);
       }
       if(event.key==="Escape")setOpen(false);
@@ -32,15 +39,21 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
   useEffect(()=>{
     if (!open) return;
     const returnFocus = trigger.current;
-    setQuery("");
     input.current?.focus();
-    setSelected(0);
-    return () => returnFocus?.focus();
+    return () => {
+      if (navigating.current) {
+        document.getElementById("workspace-main-content")?.focus({ preventScroll: true });
+        navigating.current = false;
+      } else {
+        returnFocus?.focus({ preventScroll: true });
+      }
+    };
   },[open]);
   useEffect(() => {
     if (open) dialog.current?.querySelector(".command-result.selected")?.scrollIntoView({ block: "nearest" });
   }, [open, selected, query]);
   function choose(page:Page){
+    navigating.current = true;
     setOpen(false);
     setQuery("");
     onNavigate(page);
@@ -78,7 +91,7 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
         aria-keyshortcuts="Control+K Meta+K"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={()=>setOpen(true)}>
+        onClick={()=>{resetSearch();setOpen(true);}}>
         <Search size={17} aria-hidden="true"/>
         <span>Find a page</span>
         <kbd>Ctrl K</kbd>
@@ -114,7 +127,7 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
                 const Icon=item.icon;
                 return <button key={item.id} type="button"
                   className={`command-result ${selected===i?"selected":""}`}
-                  onMouseEnter={()=>setSelected(i)}
+                  onFocus={()=>setSelected(i)}
                   onClick={()=>choose(item.id)}>
                   <span className="command-result-icon"><Icon size={19}/></span>
                   <span>{item.label}</span><ArrowRight size={16} aria-hidden="true"/>

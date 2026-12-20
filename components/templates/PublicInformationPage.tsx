@@ -13,7 +13,7 @@ const secondary: Record<PublicPageKey, { label: string; href: string }> = {
   students: { label: "Open student workspace", href: workspaceLink("dashboard") },
   teachers: { label: "Explore classroom tools", href: "#teacher-authoring" },
   families: { label: "See how access works", href: "#parent-linking" },
-  resources: { label: "Browse official resources", href: "#public-official-links" },
+  resources: { label: "Browse external resources", href: "#public-official-links" },
   about: { label: "Explore student tools", href: "/students" },
 };
 
@@ -36,7 +36,6 @@ export function PublicInformationPage({ pageKey }: { pageKey: PublicPageKey }) {
           {page.questions && <a href="#frequently-asked-questions">Common questions</a>}
         </nav>
         {pageKey === "students" ? <StudentFeatureShowcase /> : <>
-          <p className={styles.note}>Examples show how each tool works.</p>
           {page.sections.map(({ id, title, cards }, index) => (
             <section className={styles.section} id={id} key={id} aria-labelledby={`${id}-title`}>
               <div className={styles.heading}>

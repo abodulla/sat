@@ -307,7 +307,7 @@
   background:#fff;color:#1d2b45;box-shadow:-20px 0 50px #1a2b4850;
   padding:22px clamp(16px,3vw,28px) 40px;
 }
-.exam-tool-heading{display:flex;justify-content:space-between;gap:16px;align-items:start;}
+.exam-tool-heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;}
 .exam-tool-heading>div>span{font-size:10px;letter-spacing:1.6px;color:#6a7b9a;font-weight:830;}
 .exam-tool-heading h2{font-size:23px;color:#192942;margin-top:6px;}
 .exam-tool-close{

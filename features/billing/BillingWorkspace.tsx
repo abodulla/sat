@@ -519,7 +519,7 @@ export function BillingWorkspace({
       />
       <div className="section-head" style={{ marginBottom: 0 }}>
         <p className="muted">
-          <ShieldCheck size={16} aria-hidden="true" /> One-time payments in Egyptian pounds (EGP) through Paymob
+          <ShieldCheck size={16} aria-hidden="true" /> One payment in Egyptian pounds (EGP) through Paymob. No automatic renewal.
         </p>
         <button
           type="button"

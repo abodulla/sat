@@ -242,14 +242,15 @@
 
 }
 
-@media (max-width: 1150px) {
-  .role-layout .topbar .hybrid-topbar-sync {
-    display: block;
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    overflow: hidden;
+.role-layout:not([data-exam-session="active"]) .topbar .hybrid-topbar-sync {
+  display: block;
+  white-space: nowrap;
+  line-height: 1.5;
+}
+
+@media (max-width: 1099px) {
+  .role-layout .topbar .command-trigger :is(span, kbd) {
+    display: none;
   }
 }
 
@@ -287,7 +288,11 @@
   body:has(.role-layout .sidebar.open) { overflow: hidden; }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 540px) {
+  .role-layout:not([data-exam-session="active"]) .topbar .hybrid-topbar-sync {
+    margin-right: auto;
+  }
+
   .role-layout[data-workspace-theme]:not([data-exam-session="active"]) .topbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

@@ -1,6 +1,6 @@
 # SAT Studio workspace review
 
-This review covers changes on `dev-v2-dashboard` starting from `47c4eac`. The working tree had no unpublished handoff files. The branch already included shared Help, role-aware titles, a student-specific instructor grouping key and four launch pages beyond the handoff inventory.
+The review started from `0d922b1` on `dev-v2-dashboard`. This revision already included shared Help, role-aware navigation, separate instructor identities and four launch pages beyond the handoff inventory. No unpublished handoff files were present.
 
 ## Where to go
 
@@ -8,20 +8,27 @@ The public routes are `/`, `/digital-sat`, `/students`, `/teachers`, `/families`
 
 | Role | Menu entries | Key changes |
 | --- | ---: | --- |
-| Student | 23 | Next action before analysis, earlier checklist, question bank handoff, calculator under SAT Resources, pending enrollment status and access to personal backups |
-| Instructor | 13 | Compact overview with pending enrollment and feedback counts, direct classroom controls and shorter settings |
-| Parent | 8 | A selected learner follows the parent across views. Each new screen fetches current permissions. Assignment summaries require separate student consent. |
-| Learning center | 9 | Existing classes precede the proposal form. Instructor connections and individual classroom approvals remain separate. |
-| Administrator | 15 | Distinct primary and delegated authority, account storage status and focused staff review |
+| Student | 23 | A single row of dates keeps the checklist near the top on phones. Practice shows how many questions match a bank selection. The header shows local or cloud save status even on narrow screens. |
+| Instructor | 13 | The overview lists outstanding enrollment and feedback work, offers a first step for empty accounts and shows one loading or retry message. |
+| Parent | 8 | Details follow the selected learner. Notifications distinguish progress access from separately approved assignment summaries. Family totals are labeled. |
+| Learning center | 9 | Existing classes precede the proposal form. The overview explains the separate approvals for a connection and management of a new class. |
+| Administrator | 15 | Staff review reflects the current administrator’s authority. Role changes explain the requested destination, including the loss of permissions on a switch to Student. |
 
 The 68 entries are role menu positions. Help is shared outside each menu. Signed-in destinations use the existing workspace router. Further breakdown into separate pages would duplicate tools already available from a task or its detail view.
+
+## Content and interaction
+
+- The public pages keep the independent study and score disclosures. They identify external resources, describe approved sharing and label examples. The pricing page retains the existing planned offers and closed-checkout notice. Repeated notices and duplicate mobile policy links have been removed.
+- Help offers common searches and keyboard access to matching guides. Topic links focus the destination. Account guidance covers expiring links, unavailable delivery, the private local mailbox and staff review. Recovery still warns about replacing edits and protecting private downloads.
+- Page search accepts reordered words and punctuation. Escape returns focus to the launcher. Opening a page moves focus into the workspace. The shortcut stays inactive during a timed exam.
+- The Question Bank already passed subject, topic, difficulty and skill into Practice. Its new `practiceTotal` counts matching questions before free-text search. For example, the current hard probability filter has one question even when the requested limit is eight. Changing a practice filter clears that estimate. Fresh-question rules stay in effect.
 
 ## Data boundaries
 
 - The teacher list groups by the existing opaque per-student identifier and falls back to a single room per group when unavailable. Only approved rooms provide an entry button. Both enrollment paths use the center disclosure.
 - Choosing a different family screen retains only the selected link ID in the account-keyed workspace. A failed consent fetch displays no learner details. The selector is reconciled to currently approved links.
 - Profile & Settings restores access to JSON and score exports, confirmed JSON imports and daily snapshot recovery. The two restore paths have different active-exam behavior. See [dashboard contracts](DASHBOARD-WORKSPACES.md).
-- The simulator describes its own timing and recovery window. The exam runner, question content, answer keys and scoring are unchanged. The timed math tools and study calculator are separate.
+- The [simulation blueprint](../lib/domain/exam-blueprints.ts) specifies two 27-question Reading & Writing modules of 32 minutes each and two 22-question Math modules of 35 minutes each. The 10-minute break brings elapsed time to 144 minutes. Session behavior, question content, answer keys and scoring are unchanged. The timed math tools and study calculator are separate.
 - No changes to provider credentials, local mailbox policy, approval or consent endpoints, checkout gates, billing records or callback verification.
 
 ## Remaining launch checks
@@ -34,35 +41,23 @@ The Cloud network disallowed direct requests to the College Board and Khan Acade
 
 ## Local evidence
 
-Use the locked dependencies and Playwright setup in `.github/workflows/validate.yml`. All accounts, payment callbacks, messages, storage, AI responses and local mailbox data in these tests are disposable. Keep screenshots and logs outside the repository.
+Local checks used Node.js 24, the locked Next.js 15.5.29 dependencies and Playwright 1.56.1 with Chromium. See `.github/workflows/validate.yml` for the CI setup on Node.js 22. All accounts, payment callbacks, messages, storage, AI responses and local mailbox data in these tests are disposable. Keep screenshots and logs outside the repository.
 
 | Check | Local result |
 | --- | --- |
 | `npm run typecheck -- --incremental false` | Passed |
 | `npm run audit:source` | Completed with 11 advisory candidates. No source was removed based on this scan. |
-| `npm test` | 477 passed |
+| `npm test` | 478 passed |
 | `npm run test:local-auth -- --require-browser` | Passed 53 policy cases, HTTP and Chromium verification, resend and reset checks |
-| `npm run build` | A clean production build passed with 11 existing CSS compatibility warnings. |
+| `npm run build` | Passed without the previous 11 CSS compatibility warnings. |
 | `npm run verify:exam-bank-client` | 100 browser assets checked against 247 private explanations |
 | `npm run test:integration` | Passed with isolated Redis, email, model and Paymob fixtures |
-| Browser-enabled integration | Passed in Chromium across 12 public routes, 68 role menu entries, shared Help and the full account, study, classroom and payment journeys |
+| Browser-enabled integration | Passed all page and workflow checks in Chromium, including the full 98-question and compact exams, resuming the break, numeric Math, completed results and study handoffs. |
 
 For browser acceptance set `SAT_BROWSER_TESTS=1` and point `SAT_TEST_ARTIFACT_DIR` at a temporary directory before running `npm run test:integration`. The page sweep covers public links, in-page anchors, role-specific navigation, light and dark themes, search and all 12 Help shortcuts. The deeper tests cover the 98-question and compact exams, personal records, restoration, classroom workflows, permissions and simulated billing.
 
-The first page sweep found a mobile overflow in Score Progress. A populated results table expanded the page to 577 px at a 360 px viewport. The table now scrolls within its own labeled, keyboard-focusable region. Selecting Add to study plan from a completed exam opens the unscheduled task list, leaving the student in control of the date.
+A targeted Chromium check repeated Escape, reopen and arrow-key selection four times in every role. The pointer moved over the search results between key presses. All 20 cycles preserved the keyboard selection. Role samples were checked for overflow at 320, 390, 540, 541, 640, 740, 768, 820, 1024, 1099, 1100 and 1280 pixels. The expanded center proposal stacks its fields at 320 px and uses both columns on tablet and desktop.
 
-The browser checks used phone widths of 320, 360 and 390 px, an 820 px tablet and a 1440 px desktop. Screenshot review covered the family permissions preview, Help, classroom lists, all five overviews and a populated results table. At 320 px two instructors with the same long name remain distinct, with entry available only for an approved classroom. Browsers now load the existing SVG tab icon directly, avoiding a failed default icon request.
+The full page sweep checked desktop (1440 px), tablet (820 px) and phones (320 and 360 px). Help and practice handoffs also ran at 390 px. The suite checked cross-page anchors, empty states, keyboard actions, role isolation, unavailable email, service errors, retries and refreshed permissions. It reported no uncaught page errors or page overflow. Screenshot review covered the public pages and account wizard, all five role overviews, Help, narrow score history, a filtered practice set and two instructors with the same long name.
 
-The browser tests also check the exact saved lesson attempt and removal of the last vocabulary card. They compare the complete learner record before promotion, after promotion and again after signing in. A stale test originally compared the final account against its state before the lesson.
-
-## Help follow-up after 855ff1d
-
-The current branch already contains the routes and workspace changes described above. Keep the existing pricing and policy pages subject to owner review. The shared Help page can answer the remaining questions without adding separate role-specific sites.
-
-- Students can distinguish saved questions, personal mistakes and completed exams.
-- Parents can check the selected learner and separate assignment permission. Instructors and centers can find the two approval steps. Staff can identify which administrator can review each request.
-- Searches such as “staff approvals?” and “sign in” now match across punctuation and hyphens. Clear remains available alongside a nonempty query and returns focus to the field. Topic links lead to focusable sections.
-
-The follow-up used Node 24 and the locked Next.js 15.5.29 dependencies. Type checking, all 477 unit tests, local authentication including Chromium, the production build, the private explanation scan and isolated API integration passed. The audit again listed 11 review candidates and the build reported 11 CSS compatibility warnings. Direct access to the College Board structure page returned HTTP 403. The external checks and launch decisions above remain open.
-
-Browser-enabled integration passed across all 12 public routes, 68 menu entries, Help shortcuts, recovery, classroom permissions, simulated payments and the full and compact exam journeys. The Help checks cover keyboard clearing, punctuation, empty results, retained search focus and disclosure controls. Screenshot review included the family page, all five workspaces, long instructor names and Help at phone, tablet and desktop widths.
+The first visual pass at 320 px showed the weekly agenda occupying four rows before the checklist. The new layout shows a single week with details for the selected date. Browser checks exercise day selection, returning to today and keyboard focus on the plan builder. Another check caught an incorrect selection after reopening page search. The launcher resets the query and selection together, and pointer movement no longer changes the keyboard selection.

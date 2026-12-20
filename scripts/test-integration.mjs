@@ -3182,6 +3182,13 @@ try {
   assert.equal(search.total, 0);
   const specific = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("exactly one is square"));
   assert.equal(specific.total, 1);
+  const filteredBank = await request("/api/questions?view=bank&section=math&skill=probability&q=exactly%20one%20is%20square");
+  assert.equal(filteredBank.total, 1);
+  assert.equal(filteredBank.practiceTotal, scopedBank.total, "Free-text search must not limit practice");
+  const hardBank = await request("/api/questions?view=bank&section=math&skill=probability&difficulty=hard");
+  assert.equal(hardBank.practiceTotal, 1);
+  const hardPractice = await request("/api/questions?section=math&skill=probability&difficulty=hard&count=8");
+  assert.deepEqual(hardPractice.questions, hardBank.questions);
   const explanationPath = "/api/questions/" + specific.questions[0].id + "/explanation";
   await request(explanationPath, { status: 401 });
   await request(explanationPath, { user: "teacher", status: 403 });

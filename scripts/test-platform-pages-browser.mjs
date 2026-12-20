@@ -87,6 +87,8 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     const article = page
       .locator(".help-center summary")
       .filter({ hasText: "password reset link" });
+    await input.press("Enter");
+    assert.equal(await article.evaluate(node => node === document.activeElement), true);
     await article.press("Enter");
     assert.equal(await article.locator("..").getAttribute("open"), "");
     await article.press("Space");
@@ -106,6 +108,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       .getByRole("link", { name: "Classrooms and permissions" })
       .click();
     assert.equal(new URL(page.url()).hash, "#classrooms");
+    await page.waitForFunction(() => document.activeElement?.id === "classrooms");
     // Clear the in-page fragment so subsequent actions exercise the actual workspace.
     await page.evaluate(() =>
       history.replaceState(null, "", location.pathname + location.search),
@@ -187,16 +190,27 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       await page.locator("#policy-1").waitFor();
     }else if(path==="/help"){
       const demo=region("Find an answer");
-      await demo.getByRole("button",{name:"Password reset",exact:true}).click();
-      assert.equal(await page.getByRole("searchbox",{name:"Search guides"}).inputValue(),"password reset");
-      await demo.getByText("Accounts and sign-in",{exact:true}).waitFor();
-      await page.getByRole("searchbox",{name:"Search guides"}).fill("");
+      const input = page.getByRole("searchbox", { name: "Search guides" });
+      for (const [term, topic, question] of [
+        ["Password reset", "Accounts and sign-in", "password reset link"],
+        ["Exam history", "Practice and exams", "resume an exam"],
+        ["Join a classroom", "Classrooms and permissions", "join a classroom"],
+      ]) {
+        await demo.getByRole("button", { name: term, exact: true }).click();
+        assert.equal(await input.inputValue(), term.toLowerCase());
+        assert.ok(await input.evaluate(node => node === document.activeElement));
+        await demo.getByRole("link", { name: topic, exact: true }).waitFor();
+        await page.locator(".help-center summary", { hasText: question }).waitFor();
+      }
+      await input.fill("");
     }
   };
 
   try {
     const { context, page } = await open(sizes.desktop);
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    const sectionTargets = new Map();
+    const publicIds = new Map();
     for (const [device, viewport] of Object.entries({
       ...sizes,
       narrow: { width: 320, height: 720 },
@@ -206,6 +220,9 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         const response = await page.goto(path);
         assert.equal(response?.status(), 200, path);
         await page.locator("#public-main h1").waitFor();
+        if (device === "desktop") {
+          publicIds.set(path, await page.locator("[id]").evaluateAll(nodes => nodes.map(node => node.id)));
+        }
         const links = await page
           .locator("a[href]")
           .evaluateAll((anchors) =>
@@ -221,8 +238,12 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         for (const link of links) {
           if (link.href.startsWith("#"))
             assert.equal(link.targetExists, true, `${path} ${link.href}`);
-          if (link.origin === new URL(base).origin)
+          if (link.origin === new URL(base).origin) {
             assert.ok(publicPaths.includes(link.path), `${path} links to unexpected public route ${link.href}`);
+            const target = new URL(link.href, page.url());
+            if (target.hash && target.pathname !== path)
+              sectionTargets.set(link.href, target);
+          }
         }
         if (path === "/pricing") {
           await page.getByText("These passes are planned offers. Checkout is in testing and live purchases are closed.", { exact: true }).waitFor();
@@ -237,6 +258,9 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         if (device === "desktop" || ["/", "/families", "/pricing", "/privacy", "/terms", "/refunds", "/help"].includes(path))
           await capture(page, `public-${path.slice(1) || "home"}-${device}`);
       }
+    }
+    for (const [href, target] of sectionTargets) {
+      assert.ok(publicIds.get(target.pathname)?.includes(target.hash.slice(1)), "Missing cross-page section " + href);
     }
     // Platinum Motion acceptance: both public palettes, persistence, actual motion,
     // manual pause/resume, OS reduced motion and narrow mobile overflow.
@@ -366,6 +390,14 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     await page.getByRole("heading", { level: 1, name: "Welcome back" }).waitFor();
     await page.getByRole("link", { name: "Account help" }).click();
     await page.locator("#accounts").waitFor();
+    await page.route("**/api/auth/me", route => route.fulfill({
+      json: { user: null, cloudEnabled: true, emailDelivery: "unavailable" },
+    }), { times: 1 });
+    await page.goto("/?entry=login");
+    await page.getByRole("button", { name: "Forgot password?" }).click();
+    await page.getByText(/Password recovery is currently unavailable/).waitFor();
+    assert.ok(await page.getByRole("button", { name: "Send recovery link" }).isDisabled());
+    assert.equal(await page.getByText(/We'll send a secure/).count(), 0);
     await context.close();
 
     const helpDestinations = {
@@ -397,11 +429,11 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       await page.reload();
       await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
       await page.goBack();
-      await heading(role === "student" ? "Dashboard" : "Overview").waitFor();
+      await heading("Overview").waitFor();
       await page.goForward();
       await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
       await page.goto(role === "admin" ? "/?view=practice" : "/?view=admin-users");
-      await heading(role === "student" ? "Dashboard" : "Overview").waitFor();
+      await heading("Overview").waitFor();
       await page.waitForURL("/?view=dashboard");
 
       const overviewRequests = {
@@ -471,7 +503,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       assert.equal(entries.length, expected[role], role);
       if (role === "student") {
         assert.equal(await sidebar.getByRole("button", { name: "Hide sidebar", exact: true }).count(), 0, "Student desktop navigation has no duplicate close control");
-        await heading("Dashboard").waitFor();
+        await heading("Overview").waitFor();
       }
       await topbar.getByRole("button", { name: "Collapse navigation" }).click();
       await sidebar.waitFor({ state: "hidden" });
@@ -517,6 +549,11 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
             await sidebar.waitFor({ state: "hidden" });
             await page.waitForFunction(() => document.activeElement.id === "workspace-mobile-toggle");
           }
+          if (role === "student") {
+            const status = topbar.locator(".hybrid-topbar-sync");
+            await status.getByText(/Cloud synced|Saved locally/).waitFor();
+            assert.ok(await status.evaluate(node => node.clientWidth > 30 && getComputedStyle(node).clipPath === "none"));
+          }
           for (const entry of entries) {
             const label = entry.trim();
             await openDrawer(page);
@@ -530,13 +567,35 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
               await toggle.click();
             await destination.click();
             await topbar
-              .getByRole("heading", { level: 1, name: role === "student" && label === "Overview" ? "Dashboard" : label, exact: true })
+              .getByRole("heading", { level: 1, name: label, exact: true })
               .waitFor();
             await main.locator("h2:visible, h3:visible").first().waitFor();
             const integrationScreen = role === "admin" && label === "Integrations";
             if (integrationScreen)
               await main.getByRole("button", { name: "Send delivery test" }).waitFor();
             await checkWidth(page, `${role} ${label} ${device} ${theme}`);
+            const extraSize = device === "desktop" ? sizes.tablet : { width: 320, height: 720 };
+            await page.setViewportSize(extraSize);
+            await checkWidth(page, `${role} ${label} ${extraSize.width} ${theme}`);
+            if (label === "Study Planner") {
+              const agenda = main.getByRole("region", { name: "Next seven days" });
+              const days = agenda.getByRole("button", { name: /tasks complete/ });
+              assert.equal(await days.count(), 7);
+              const rows = await days.evaluateAll(nodes => new Set(nodes.map(node => node.offsetTop)).size);
+              assert.equal(rows, 1, "The weekly agenda should leave room for the checklist");
+              await days.nth(1).press("Enter");
+              assert.equal(await days.nth(1).getAttribute("aria-pressed"), "true");
+              await agenda.getByRole("button", { name: "Today", exact: true }).click();
+              assert.equal(await days.first().getAttribute("aria-pressed"), "true");
+              await main.getByRole("region", { name: "Study tasks" }).getByRole("heading", { name: "Today's study tasks" }).waitFor();
+              await main.getByRole("button", { name: "Build study plan", exact: true }).press("Enter");
+              assert.ok(await main.getByRole("region", { name: "Adaptive study planner" })
+                .evaluate(node => document.activeElement?.contains(node) && document.activeElement !== document.body));
+              await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+            }
+            if (label === "Study Planner" || label === "Center Classrooms")
+              await capture(page, `${role}-${label.replaceAll(" ", "-")}-${extraSize.width}-${theme}`);
+            await page.setViewportSize(sizes[device]);
             if (label === "My Classrooms" && (role === "student" || role === "instructor")) {
               await main.locator(role === "student" ? ".hybrid-classroom-directory[aria-busy=false]" : ".directory-panel[aria-busy=false]").waitFor();
               await capture(page, `${role}-classrooms-${device}-${theme}`);
@@ -606,12 +665,27 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
       const search = page.getByRole("searchbox", {
         name: "Search SAT Studio pages",
       });
+      await search.fill("missing page zzz");
+      await page.locator(".command-empty").getByText("No matching pages").waitFor();
+      await search.press("Escape");
+      const trigger = topbar.getByRole("button", { name: /Find a page/ });
+      await page.waitForFunction(() => document.activeElement?.classList.contains("command-trigger"));
+      await trigger.press("Enter");
+      const selected = page.locator(".command-result.selected");
+      await selected.getByText("Overview", { exact: true }).waitFor();
+      assert.equal(await search.inputValue(), "");
+      await search.press("ArrowDown");
+      await selected.getByText(entries[1].trim(), {exact:true}).waitFor();
+      await search.press("ArrowUp");
+      await selected.getByText("Overview", {exact:true}).waitFor();
+      if (role === "student") await capture(page, "student-page-search-dark");
       await search.fill("help & guides");
       await search.press("Enter");
       await main
         .getByRole("heading", { name: "What do you need help with?" })
         .waitFor();
       assert.equal(await search.count(), 0);
+      await page.waitForFunction(() => document.activeElement?.id === "workspace-main-content");
       await topbar.getByRole("button", { name: /Open settings for/ }).click();
       await topbar
         .getByRole("heading", { level: 1, name: /Settings/ })
@@ -709,6 +783,12 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
         const summary=main.getByRole("region",{name:"Your session",exact:true});
         await summary.getByText("Probability and conditional probability",{exact:true}).waitFor();
         await summary.getByText("Hard",{exact:true}).waitFor();
+        await summary.getByText(/1 question matches these filters/).waitFor();
+        await capture(page, "student-bank-practice-mobile");
+        await main.getByRole("button", { name: "All levels", exact: true }).click();
+        assert.equal(await summary.getByText(/1 question matches these filters/).count(), 0);
+        await summary.getByText("Question limit", { exact: true }).waitFor();
+        await main.getByRole("button", { name: "Hard", exact: true }).click();
       }
       const openFromSearch = async (label) => {
         await page.keyboard.press("Control+k");
@@ -731,7 +811,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
           await main.getByRole("button", { name: "Start practice session" }).click();
           await started;
           await openFromSearch("Overview");
-          await heading(role === "student" ? "Dashboard" : "Overview").waitFor();
+          await heading("Overview").waitFor();
           await page.goBack();
           await heading("Practice").waitFor();
           const received = page.waitForResponse(response =>
@@ -925,6 +1005,15 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
           await openFromSearch("Assignment Overview");
           await main.getByRole("heading", { name: "Assignment sharing is off" }).waitFor();
           assert.equal(await selector.inputValue(), "link-1");
+          await openFromSearch("Notifications");
+          await main.getByText("Progress only", {exact:true}).nth(1).waitFor();
+          learners[0].shareAssignments = true;
+          await main.getByRole("button", { name: "Refresh", exact: true }).click();
+          await main.getByText("Progress and assignments", {exact:true}).waitFor();
+          assert.equal(await main.getByText("Progress only", {exact:true}).count(), 1);
+          learners[0].shareAssignments = false;
+          await openFromSearch("Assignment Overview");
+          await main.getByRole("heading", { name: "Assignment sharing is off" }).waitFor();
           learners.pop();
           await main.getByRole("button", { name: "Refresh", exact: true }).click();
           await main.getByText(/First learner can share assignment summaries/).waitFor();
@@ -942,7 +1031,14 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
           await main.getByLabel("Registered email").fill(currentRole + "@example.test");
           await main.getByRole("button", { name: "Find user" }).click();
           await main.locator("#admin-user-role option:checked", { hasText: currentRole === "parent" ? "Parent" : "Learning center" }).waitFor({ state: "attached" });
-          assert.equal(await main.getByLabel("Account role").inputValue(), currentRole);
+          const accountRole = main.getByLabel("Account role");
+          assert.equal(await accountRole.inputValue(), currentRole);
+          await accountRole.selectOption("student");
+          await main.getByRole("button", { name: "Review role change" }).click();
+          const review = main.getByRole("region", { name: "Review account role change" });
+          await review.getByRole("note").filter({ hasText: /switch to the student workspace/ }).waitFor();
+          await review.getByRole("button", { name: "Cancel review" }).click();
+          assert.equal(await accountRole.inputValue(), currentRole);
         }
         await main.getByRole("button", { name: "Review staff requests" }).click();
         await main.getByRole("region", { name: "Pending staff approvals" }).waitFor();

@@ -203,9 +203,8 @@ export function CenterManagedClassrooms({
           <div>
             <h3>Center-managed classrooms</h3>
             <p>
-              Propose a new class for a connected instructor. Each class needs
-              separate instructor approval for enrollment, scheduling and
-              attendance management.
+              Each proposal needs the instructor’s approval. Students see what
+              the center can manage before they request enrollment.
             </p>
           </div>
           <button

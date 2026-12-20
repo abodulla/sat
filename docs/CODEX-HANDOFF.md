@@ -2,6 +2,8 @@
 
 6 December 2026 · Branch `dev-v2-dashboard`
 
+This is a historical handoff. See the [workspace review](WORKSPACE-REVIEW.md) for the current navigation, validation evidence and open launch decisions.
+
 ## Recovered state
 
 The checkout was clean at `1513872` and fast-forwarded to the actual Phase 1 stopping point, `079e77c`. That commit includes the [97-entry feature inventory](PHASE-1-FEATURE-INVENTORY.csv), the [platform audit](PHASE-1-PLATFORM-AUDIT.md), and the related code changes. The historical roadmap and workflow reports describe earlier revisions. No existing worktree edits needed reconciliation.

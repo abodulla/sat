@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ArrowRight, ClipboardCheck, CreditCard, LockKeyhole } from "lucide-react";
+import { ArrowRight, ClipboardCheck, CreditCard } from "lucide-react";
 import { PublicHeroVisual } from "@/components/molecules/PublicVisual";
 import styles from "@/components/molecules/PublicVisual.module.css";
 import { PlatinumPublicPreview } from "@/components/molecules/PlatinumPublicPreview";
@@ -47,7 +47,6 @@ export default async function Page({ params }: Props) {
         {launchPage === "pricing" ? (
           <section className={styles.section} id="planned-passes" aria-labelledby="planned-passes-title">
             <div className={styles.heading}><CreditCard size={24} aria-hidden="true" /><h2 id="planned-passes-title">Compare planned passes</h2></div>
-            <p className={styles.notice}><LockKeyhole size={18} aria-hidden="true" />Checkout is in testing. Live purchases are closed; the prices shown are planned offers.</p>
             <div className={styles.grid}>
               {LAUNCH_PAGES.pricing.sections.slice(0, 2).map(({ title, body }, index) => {
                 const [name, price] = title.split(" · ");
@@ -62,7 +61,6 @@ export default async function Page({ params }: Props) {
                     </div>
                   </div>
                   <p>{body}</p>
-                  <p className={styles.notice}><LockKeyhole size={16} aria-hidden="true" />Live purchases closed</p>
                 </article>;
               })}
             </div>

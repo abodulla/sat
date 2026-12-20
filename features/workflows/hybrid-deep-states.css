@@ -176,8 +176,21 @@
 .role-layout[data-workspace-theme] .command-search input {color:var(--v2-foreground);}
 .role-layout[data-workspace-theme] .command-result {color:var(--v2-foreground);}
 .role-layout[data-workspace-theme] .command-result:hover,
-.role-layout[data-workspace-theme] .command-result[aria-selected="true"] {
+.role-layout[data-workspace-theme] .command-result.selected {
   background:var(--v2-selection);
+  border-color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .command-empty,
+.role-layout[data-workspace-theme] .command-search input::placeholder {
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .command-search > svg,
+.role-layout[data-workspace-theme] .command-result.selected .command-result-icon {
+  color:var(--v2-accent);
+  background:var(--v2-surface);
+}
+.role-layout[data-workspace-theme] .command-result:focus-visible {
+  outline-offset:-3px;
 }
 .role-layout[data-workspace-theme] .command-foot {
   border-color:var(--v2-border);

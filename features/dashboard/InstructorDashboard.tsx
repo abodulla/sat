@@ -141,17 +141,15 @@ export function InstructorDashboard({
   const publishedBank =
     data?.questions.filter((item) => item.status === "published").length ?? 0;
   const reviewCount = feedback?.awaitingFeedback ?? 0;
-  const attention = pending + reviewCount;
+  const attention = [
+    pending > 0 && `${pending} enrollment request${pending === 1 ? "" : "s"}`,
+    reviewCount > 0 && `${reviewCount} submission${reviewCount === 1 ? "" : "s"} awaiting feedback`,
+  ].filter(Boolean).join(" · ");
   // Feedback already has a dedicated queue with a gradebook link for each class.
   const priorities = instructorPriorities(rooms, [], 7);
-  const statusDescription =
-    loading && !data
-      ? "Loading classroom activity…"
-      : error && !data
-        ? "Classroom information is temporarily unavailable."
-        : attention > 0
-          ? `${pending} enrollment request${pending === 1 ? "" : "s"} · ${reviewCount} submission${reviewCount === 1 ? "" : "s"} awaiting feedback`
-          : "No pending enrollments or feedback reviews.";
+  const statusDescription = rooms.length
+    ? attention || "No pending enrollments or feedback reviews."
+    : "Create your first classroom to accept students and assign work.";
 
   return (
     <div className="dash-page dash-page--instructor instructor-overview-v4">
@@ -161,7 +159,7 @@ export function InstructorDashboard({
             <GraduationCap size={16} /> Instructor workspace
           </span>
           <h2>Teaching overview</h2>
-          <p>{statusDescription}</p>
+          {data && <p>{statusDescription}</p>}
           <div className="teaching-banner-actions">
             <button
               type="button"

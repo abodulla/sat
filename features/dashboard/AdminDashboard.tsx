@@ -57,7 +57,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
       aside={<div className="dash-feature-kpi"><span>ADMIN ACCESS</span>
         <strong><ShieldCheck size={32}/></strong>
         <p>{data?(adminAccess?"Primary administrator":"Authorized administrator"):loading?"Verifying permissions…":"Permissions could not be loaded"}</p>
-        {data && <small>{adminAccess?"You can authorize other administrators":"New administrator approvals are restricted"}</small>}
+        {data && <small>{adminAccess?"You can authorize other administrators":"Only the primary administrator can grant admin access"}</small>}
       </div>}/>
     {loading && <StudioLoading>{data ? "Refreshing administration overview…" : "Loading administration overview…"}</StudioLoading>}
     {error && <StudioError
@@ -85,14 +85,14 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
             <div className="dash-list__main"><strong>{user.name}</strong><p>{user.email}</p></div>
             <span className="dash-tag">{user.role}</span>
           </div>)}</div>}
-        <p className="dash-subtext">The indexed count is not guaranteed to include older accounts. Exact-email lookup is available in account management.</p>
+        <p className="dash-subtext">Older accounts may be missing from this list. Search by exact email in User Management.</p>
       </DashboardPanel>
       <DashboardPanel title="Administration workflow" detail="Review access, manage users and verify permission changes">
         <DashboardWorkflow steps={[
           {
             id:"requests",title:"Review staff access requests",
-            description:"Check instructor or administrator requests before granting any new privileges.",
-            context:approvals?`${approvals.requests.length} visible request${approvals.requests.length===1?"":"s"}`:"Approvals unavailable",
+            description:adminAccess?"Review instructor and administrator requests.":"Review instructor requests.",
+            context:approvals?`${approvals.requests.length} request${approvals.requests.length===1?"":"s"} on this page`:"Approvals unavailable",
             attention:Boolean(approvals?.requests.length),
             actionLabel:"Review requests",onAction:()=>navigate("admin-approvals"),
           },
@@ -117,7 +117,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
         ]}/>
       </DashboardPanel>
     </div>
-    <DashboardPanel title="Staff access requests" detail="Review requests for instructor and administrator access"
+    <DashboardPanel title="Staff access requests" detail={adminAccess?"Instructor and administrator requests":"Instructor requests"}
       action={<button type="button" className="btn ghost small"
         onClick={()=>navigate("admin-approvals")}>Open approvals <ArrowRight size={15}/></button>}>
       {!approvals?<StudioError title="Staff requests unavailable"

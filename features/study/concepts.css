@@ -23,7 +23,7 @@
 .concept-list-text small{font-size:10px;color:var(--muted);line-height:1.4}
 .concept-list-item>svg:last-child{color:var(--muted);flex-shrink:0}
 .concept-detail>.card{display:grid;gap:19px}
-.concept-detail-head{display:flex;align-items:start;justify-content:space-between;gap:14px}
+.concept-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
 .concept-detail-head>div{display:grid;gap:10px}
 .concept-detail-head h2{font-size:clamp(21px,2.5vw,27px);letter-spacing:-.4px}
 .concept-detail h3{font-size:16px;margin:0 0 10px}
@@ -39,7 +39,7 @@
 .concept-question{min-width:0;border:1px solid var(--line);padding:14px;border-radius:12px;margin:0;display:grid;gap:11px}
 .concept-question legend{max-width:100%;white-space:normal;padding:0 6px;line-height:1.6}
 .concept-options{display:grid;gap:8px}
-.concept-option{display:flex;gap:11px;align-items:start;text-align:left;width:100%;background:#172138;border:1px solid #39465f;border-radius:10px;white-space:normal;color:var(--text);padding:11px 12px;font-size:13px;line-height:1.5}
+.concept-option{display:flex;gap:11px;align-items:flex-start;text-align:left;width:100%;background:#172138;border:1px solid #39465f;border-radius:10px;white-space:normal;color:var(--text);padding:11px 12px;font-size:13px;line-height:1.5}
 .concept-option:hover:not(:disabled){background:#273451}
 .concept-option.selected{background:#283a33;border-color:var(--lime)}
 .concept-option.correct{background:#213c32;border-color:#7bcf8a}

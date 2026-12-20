@@ -116,3 +116,10 @@
   .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder .practice-builder__numeric-body{padding:0 12px 12px}
 }
 @media(prefers-reduced-motion:reduce){.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .practice-builder :is(.practice-builder__subject,.practice-builder__choice,.practice-builder__numeric-chevron){transition:none}}
+
+.practice-builder .practice-builder__availability {
+  color: var(--v2-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}

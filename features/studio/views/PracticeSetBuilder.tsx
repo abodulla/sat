@@ -39,12 +39,14 @@ export function PracticeSetBuilder({
   const skills=satSkills(practice.section,practice.category);
   const skillLabel=skills.find(skill=>skill.id===practice.skill)?.label??"All skills";
   const difficultyLabel=DIFFICULTIES.find(item=>item.id===practice.difficulty)?.label??"All levels";
+  const available = practice.freshOnly ? undefined : practice.practiceTotal;
+  const sessionSize = available === undefined ? practice.count : Math.min(available, practice.count);
   const timerLabel=practice.timerMinutes===0?"Untimed":practice.timerMinutes+" min";
 
   return <div className="practice-builder">
     <header className="practice-builder__header">
       <h2>Choose your next practice set</h2>
-      <p>Customize your focus and practice at your own pace.</p>
+      <p>Choose a topic and a question limit. Submit before leaving to save your results.</p>
     </header>
 
     {practice.freshOnly&&<div className="practice-builder__fresh" role="status">
@@ -67,7 +69,7 @@ export function PracticeSetBuilder({
               {SUBJECTS.map(({id,title,detail,Icon})=><button key={id} type="button"
                 className={`practice-builder__subject ${practice.section===id?"selected":""}`}
                 aria-label={title} aria-pressed={practice.section===id} disabled={practiceBusy}
-                data-subject={id} onClick={()=>setPractice(p=>({...p,section:id,category:"all",skill:undefined,freshOnly:false}))}>
+                data-subject={id} onClick={()=>setPractice(p=>({...p,section:id,category:"all",skill:undefined,practiceTotal:undefined,freshOnly:false}))}>
                 <span className="practice-builder__subject-top">
                   <span className="practice-builder__subject-icon"><Icon size={23} strokeWidth={1.8} aria-hidden="true"/></span>
                   <span className="practice-builder__selection" aria-hidden="true">{practice.section===id&&<Check size={13} strokeWidth={2.8}/>}</span>
@@ -82,7 +84,7 @@ export function PracticeSetBuilder({
               <label htmlFor="practice-topic">Topic</label>
               <div className="practice-builder__select">
                 <select id="practice-topic" value={practice.category} disabled={practiceBusy}
-                  onChange={event=>{const category=event.target.value;setPractice(p=>({...p,category,skill:undefined,freshOnly:false}));}}>
+                  onChange={event=>{const category=event.target.value;setPractice(p=>({...p,category,skill:undefined,practiceTotal:undefined,freshOnly:false}));}}>
                   <option value="all">All topics</option>
                   {categories.map(category=><option key={category} value={category}>{category}</option>)}
                 </select><ChevronDown size={16} aria-hidden="true"/>
@@ -92,7 +94,7 @@ export function PracticeSetBuilder({
               <label htmlFor="practice-skill">Skill</label>
               <div className="practice-builder__select">
                 <select id="practice-skill" value={practice.skill??"all"} disabled={practiceBusy}
-                  onChange={event=>{const skill=event.target.value;setPractice(p=>({...p,skill,freshOnly:false}));}}>
+                  onChange={event=>{const skill=event.target.value;setPractice(p=>({...p,skill,practiceTotal:undefined,freshOnly:false}));}}>
                   <option value="all">All skills</option>
                   {skills.map(skill=><option key={skill.id} value={skill.id}>{skill.label}</option>)}
                 </select><ChevronDown size={16} aria-hidden="true"/>
@@ -107,7 +109,7 @@ export function PracticeSetBuilder({
             <h3 id="practice-settings-title">Session settings</h3>
           </div>
           <div className="practice-builder__group">
-            <h4 id="practice-count-label">Question count</h4>
+            <h4 id="practice-count-label">Question limit</h4>
             <div className="practice-builder__options practice-builder__options--count" role="group" aria-labelledby="practice-count-label">
               {COUNTS.map(count=><button key={count} type="button"
                 className={`practice-builder__choice ${practice.count===count?"selected":""}`}
@@ -123,7 +125,7 @@ export function PracticeSetBuilder({
               {DIFFICULTIES.map(({id,label})=><button key={id} type="button"
                 className={`practice-builder__choice ${practice.difficulty===id?"selected":""}`}
                 aria-pressed={practice.difficulty===id} disabled={practiceBusy}
-                data-difficulty={id} onClick={()=>setPractice(p=>({...p,difficulty:id,freshOnly:false}))}>
+                data-difficulty={id} onClick={()=>setPractice(p=>({...p,difficulty:id,practiceTotal:undefined,freshOnly:false}))}>
                 {id!=="all"&&<span className="practice-builder__difficulty-dot" aria-hidden="true"/>}{label}
               </button>)}
             </div>
@@ -153,7 +155,7 @@ export function PracticeSetBuilder({
             <div><strong>{subject.title}</strong><span>{practice.freshOnly?"Unseen questions only":"SAT-style practice"}</span></div>
           </div>
           <div className="practice-builder__summary-metrics">
-            <div><ListChecks size={17} aria-hidden="true"/><strong>{practice.count}</strong><span>Question target</span></div>
+            <div><ListChecks size={17} aria-hidden="true"/><strong>{sessionSize}</strong><span>{available !== undefined || practice.freshOnly ? (sessionSize === 1 ? "Question" : "Questions") : "Question limit"}</span></div>
             <div><Clock3 size={17} aria-hidden="true"/><strong>{timerLabel}</strong><span>Session timer</span></div>
           </div>
           <dl className="practice-builder__summary-facts">
@@ -161,13 +163,20 @@ export function PracticeSetBuilder({
             <div><dt>Skill</dt><dd>{skillLabel}</dd></div>
             <div><dt>Difficulty</dt><dd>{difficultyLabel}</dd></div>
           </dl>
+          {!practice.freshOnly && (available === undefined || available < practice.count) && (
+            <p className="practice-builder__availability" role="status">
+              {available === undefined
+                ? "Your set may be shorter if fewer questions match."
+                : `${available} ${available === 1 ? "question matches" : "questions match"} these filters. Choose a broader skill or difficulty for a longer set.`}
+            </p>
+          )}
           <button type="button" className="btn primary wide practice-builder__start"
-            onClick={beginPractice} disabled={practiceBusy}>
+            onClick={beginPractice} disabled={practiceBusy || available === 0}>
             <Play size={17} aria-hidden="true"/>
             <span>{practiceBusy?"Preparing questions…":"Start practice session"}</span>
             <ArrowRight size={17} aria-hidden="true"/>
           </button>
-          <p className="practice-builder__fine-print">Practice accuracy, not an official SAT score.</p>
+          <p className="practice-builder__fine-print">Results show practice accuracy.</p>
         </section>
         {!practice.freshOnly&&<section className="card practice-builder__diagnostic" aria-labelledby="practice-diagnostic-title">
           <div className="practice-builder__diagnostic-heading">

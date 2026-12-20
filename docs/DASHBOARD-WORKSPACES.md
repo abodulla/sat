@@ -10,7 +10,7 @@ Profile & Settings includes private JSON export and import, score CSV export and
 
 ## Instructor
 
-The instructor home loads owner-scoped `GET /api/classrooms` and `GET /api/question-bank`, with abortable requests. Only rooms owned by that instructor and their question bank contribute to its metrics. All classrooms, assignments, members and feedback are managed through the instructor classroom UI. The instructor does not see student SAT profile settings or the admin account directory.
+The instructor home loads owner-scoped `GET /api/classrooms`, `GET /api/question-bank` and `GET /api/dashboard/instructor-review` with abortable requests. Only rooms owned by that instructor and their question bank contribute to its metrics. All classrooms, assignments, members and feedback are managed through the instructor classroom UI. The instructor does not see student SAT profile settings or the admin account directory.
 
 ## Administrator
 
@@ -27,8 +27,8 @@ A center can review classroom summaries once an instructor accepts the connectio
 ## Authorization and migration
 
 - Public registration offers Student, Parent and Learning center accounts. An Instructor request starts with student access and requires staff approval after email verification. Administrator access requires separate authorization.
-- Administrative authorization → server-only primary UUID from `SAT_ADMIN_ACCOUNT_IDS`, or `SAT_PRIMARY_ADMIN_ACCOUNT_ID` when multiple UUIDs are provisioned.
-- Promoted admins cannot approve other admins.
+- The server recognizes both provisioned administrator IDs and valid stored administrator grants. A saved role label alone grants no authority.
+- Only the primary administrator can authorize other administrators. When `SAT_ADMIN_ACCOUNT_IDS` contains multiple IDs, `SAT_PRIMARY_ADMIN_ACCOUNT_ID` must identify one of them for this permission to apply.
 - Instructor approval and admin edits produce audit records.
 - Historic EST/ACT storage is untouched; the now-retired exam APIs and UI are removed. A later retention policy may address old data in a separate, reviewed migration.
 - Private workspaces require an authenticated account. Local development can use the file backend described in [Local development](LOCAL-DEVELOPMENT.md).
@@ -100,26 +100,21 @@ outcomes. Older pending requests are read from their existing records and are
 reviewable using their role and timestamp. Direct role management remains
 available under the existing administrator permissions.
 
-
-
 ## Content, navigation and acceptance
 
-The public site explains what learners and staff can do today, including the separate approvals for assignment sharing and center classroom management. The eight public destinations include the searchable `/help` page. The same guides are available from the sidebar, topbar and page search in each role. Workspace shortcuts lead only to destinations available to the signed-in role. Pricing, contact and legal pages require confirmed launch details before publication.
+The [workspace review](WORKSPACE-REVIEW.md) lists the 12 public routes and 68 role menu entries. The shared Help page is available from the public site, account screens, sidebar, top bar and page search. Search results and shortcuts use the current role’s destinations. The API authorizes every protected action independently.
 
-The student planner puts the checklist and next actions first. The mistake notebook comes before supporting skill analysis. A Question Bank practice session starts with the selected section, topic and difficulty. My Teachers groups classrooms using a viewer-scoped identifier, so instructors with matching names are displayed separately without exposing their account IDs.
+The planner puts the checklist before supporting analysis. My Teachers groups classrooms by a student-specific identifier, so instructors with matching names remain separate. Only approved enrollments offer entry.
 
-The browser-enabled isolated integration suite includes a page sweep at desktop and narrow mobile widths in both workspace themes. It also visits the public pages at 320, 360, 820 and 1440 pixels. Run it with Playwright and Chromium available:
+Question Bank passes the subject, topic, skill and difficulty into practice setup. Its GET response includes `total` for text search and `practiceTotal` for all items matching the other filters. The latter is a count for the setup screen only. Changing any of those filters clears the estimate. The server still selects questions and enforces the existing fresh-question rules.
+
+Use the locked dependencies and the Chromium setup from `.github/workflows/validate.yml`. Test against the production build and write screenshots outside the repository.
 
 ```sh
 npm run build
+npm run verify:exam-bank-client
+npm run test:integration
 SAT_BROWSER_TESTS=1 SAT_TEST_ARTIFACT_DIR="$(mktemp -d)" npm run test:integration
 ```
 
-The broader acceptance scripts cover completed and resumed exams, private exam assets, classroom work, consent, account recovery and payment fixtures. These fixtures run without real learner accounts. Hosted email delivery, live payment confirmation, production configuration and provider-backed AI need separate validation before launch. Checkout should remain closed until the owner confirms pass prices and benefits and opens it.
-
-Cloud validation used Node.js 24 and Chromium 156. Type checking, the source
-audit, all 449 unit tests, local verification and recovery with browser
-coverage, the production build, the private exam-bank asset scan, and the
-isolated API and Chromium suites passed. The exam checks exercised both the
-full 98-question simulation and the compact exam. The Cloud proxy blocked
-direct checks of College Board links.
+Browser acceptance uses disposable accounts and loopback services. Hosted storage, email delivery, AI responses and payment settlement require separate checks. Keep live checkout closed pending owner approval and merchant verification.

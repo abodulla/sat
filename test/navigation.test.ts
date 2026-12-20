@@ -185,6 +185,15 @@ test("command palette filters labels and aliases predictably", () => {
   );
 });
 
+test("page search handles punctuation, wording and role-specific billing", () => {
+  assert.deepEqual(searchNavigation("planner study").map(item => item.id), ["plan"]);
+  assert.equal(searchNavigation("mistake to mastery")[0].id, "mistakes");
+  assert.equal(searchNavigation("plans and gifts", "parent")[0].id, "billing");
+  assert.deepEqual(searchNavigation("plans and gifts", "student"), []);
+  assert.deepEqual(searchNavigation("staff approvals", "parent"), []);
+  assert.deepEqual(searchNavigation("???", "admin"), []);
+});
+
 test("account roles cannot navigate to other roles' operation screens", () => {
   const instructorPages = [
     "instructor-students",

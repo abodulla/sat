@@ -34,13 +34,16 @@ export function listQuestions(
   search: string, offset: number, count: number,
 ) {
   const query = search.trim().toLowerCase();
-  const pool = matchingQuestions(section, category, difficulty, skill).filter(q =>
+  const eligible = matchingQuestions(section, category, difficulty, skill);
+  const pool = eligible.filter(q =>
     !query || [q.prompt, q.passage, q.category, SAT_SKILLS.find(item => item.id === q.skill)?.label, ...q.options]
       .some(value => value?.toLowerCase().includes(query)),
   );
   return {
     questions: pool.slice(offset, offset + count).map(publicQuestion),
     total: pool.length,
+    // Practice uses the same filters except for free-text search.
+    practiceTotal: eligible.length,
     nextOffset: offset + count < pool.length ? offset + count : null,
   };
 }

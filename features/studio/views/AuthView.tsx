@@ -275,8 +275,8 @@ export function AuthView({
       <aside className="auth-showcase" aria-label="About SAT Studio">
         <div className="hybrid-auth-visual">
           <span className="hybrid-auth-eyebrow"><Layers size={15} aria-hidden="true"/> Your digital SAT workspace</span>
-          <p className="hybrid-auth-visual-title">{recovery?"Get back to your":isSignup?"Your next chapter.":"Good to"} <span>{recovery?"workspace.":isSignup?"Starts here.":"see you again."}</span></p>
-          <p>{recovery?"Verify your email or recover access to your account.":isSignup?"A dedicated space to learn, practice and move forward.":"Return to your personal study tools, classroom activities, or approved connected accounts."}</p>
+          <p className="hybrid-auth-visual-title">{recovery?"Get back to your":isSignup?"One account for":"Return to"} <span>{recovery?"workspace.":isSignup?"your role.":"your workspace."}</span></p>
+          <p>{recovery?"Verify your email or recover access to your account.":isSignup?"Students, parents and instructors use separate accounts. Each learning center has its own workspace.":"Your study records, classes and approved connections are tied to the email you registered with."}</p>
           <div className="platinum-auth-sculpture" aria-hidden="true">
             <div className="platinum-auth-sculpture-halo"/>
             <div className="platinum-auth-orbit platinum-auth-orbit--one"/>
@@ -331,7 +331,9 @@ export function AuthView({
           {flow==="forgot"&&<>
             <div className="hybrid-auth-icon"><Mail size={21}/></div>
             <h1>Reset your password</h1>
-            <p>{localDelivery
+            <p>{mailUnavailable || !cloudEnabled
+              ? "Password recovery is currently unavailable. You can return to sign in or open Account help."
+              : localDelivery
               ?"Enter the email connected to your local SAT Studio account. A single-use recovery link will be saved to the local development mailbox."
               :"Enter the email connected to your SAT Studio account. We'll send a secure, single-use recovery link."}</p>
             <form onSubmit={requestReset}>
@@ -401,13 +403,13 @@ export function AuthView({
           {!recovery&&<>
             <span className="platinum-auth-form-kicker">{isSignup?"Account setup":"Your private workspace"}</span>
             <h1>{isSignup?"Create your SAT Studio profile":"Welcome back"}</h1>
-            <p>{isSignup?"Make your next step count.":"Enter your details to continue to your workspace."}</p>
+            {!isSignup && <p>Sign in with your verified email address.</p>}
             {isSignup?<form onSubmit={submitRegistration} className="platinum-registration-form">
               <div className="platinum-registration-viewport">
               <div key={signupStep} className="platinum-registration-panel" data-direction={stepDirection} data-step={signupStep+1}>
               {signupStep===0&&<>
                 <h2 id="auth-step-heading" tabIndex={-1}>Choose your workspace.</h2>
-                <p className="hybrid-auth-step-copy">How will you use SAT Studio?</p>
+                <p className="hybrid-auth-step-copy">You’ll verify your email before signing in.</p>
                 <div className="hybrid-auth-role-options">
                   {ROLE_OPTIONS.map(role=><button key={role.id} type="button"
                     disabled={!role.available||pending} aria-pressed={onboardingRole===role.id}
@@ -420,9 +422,8 @@ export function AuthView({
                   </button>)}
                 </div>
                 {onboardingRole==="instructor"&&<p className="hybrid-auth-info">
-                  Your initial account will be a student account. An instructor access request
-                  will be sent to an administrator after you verify your account and sign in. Teaching permissions
-                  are not activated until approval.
+                  Your first sign-in submits an instructor access request.
+                  You’ll have student access until an administrator approves it.
                 </p>}
               </>}
 
@@ -549,7 +550,7 @@ export function AuthView({
             </p>
           </>}
 
-          {cloudEnabled&&mailUnavailable&&(isSignup||flow==="forgot"||flow==="verification-sent")&&
+          {cloudEnabled&&mailUnavailable&&(isSignup||flow==="verification-sent")&&
             <p className="hybrid-auth-error" role="status">
               {storageProvider==="local-file-dev"
                 ?"Email delivery is unavailable for this development server. Check the local email settings in docs/LOCAL-DEVELOPMENT.md, then restart the server."

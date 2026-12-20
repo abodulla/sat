@@ -257,7 +257,7 @@
   background:var(--class-surface);padding:clamp(16px,2.5vw,24px);
 }
 .student-classroom-panel__head{
-  display:flex;justify-content:space-between;align-items:start;
+  display:flex;justify-content:space-between;align-items:flex-start;
   gap:14px;flex-wrap:wrap;
 }
 .student-classroom-panel__head>div{display:grid;gap:4px;}
@@ -305,7 +305,7 @@
   display:grid;gap:12px;
 }
 .student-classroom-review__heading{
-  display:flex;justify-content:space-between;align-items:start;gap:14px;flex-wrap:wrap;
+  display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;
 }
 .student-classroom-review__heading h3{
   color:var(--class-ink);font-size:18px;font-weight:820;margin-top:6px;

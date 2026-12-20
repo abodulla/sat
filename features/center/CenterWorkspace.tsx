@@ -121,7 +121,7 @@ export function CenterWorkspace({
                   classrooms:
                     "Propose a class or manage enrollment, schedules and attendance in approved center classes.",
                   performance:
-                    "See observed teaching activity without exposing student identities or private grades.",
+                    "Compare assignment and submission totals across shared classes.",
                   calendar:
                     "Review scheduled teaching dates and events from classrooms shared with your center.",
                   reports:
@@ -164,7 +164,7 @@ export function CenterWorkspace({
             </div>
             <div className="card">
               <span>
-                <GraduationCap size={15} /> Enrollment seats
+                <GraduationCap size={15} /> Class enrollments
               </span>
               <strong>{students}</strong>
             </div>
@@ -190,10 +190,9 @@ export function CenterWorkspace({
                   onClick={() => navigate("center-classrooms")}
                 >
                   <BookOpen size={21} />
-                  <strong>View approved classrooms</strong>
+                  <strong>Manage center classrooms</strong>
                   <p>
-                    Review classroom names, enrollment totals, assignments, and
-                    submissions shared by approved instructors.
+                    Propose a class or manage enrollment, sessions and attendance after approval.
                   </p>
                   <span>
                     Open classrooms <ArrowRight size={15} />
@@ -237,10 +236,8 @@ export function CenterWorkspace({
                 <div>
                   <h3>Invite an instructor</h3>
                   <p>
-                    An existing SAT Studio instructor receives an in-app
-                    request, with an email notification attempted when
-                    available. They must approve before any class information is
-                    shown.
+                    Ask the instructor to open Center Invitations. Once they approve,
+                    you can see their classroom summaries.
                   </p>
                 </div>
                 <form onSubmit={invite}>
@@ -481,7 +478,7 @@ export function CenterWorkspace({
                   <span>Approved instructors only</span>
                 </div>
                 <div className="card">
-                  <small>Enrollment seats</small>
+                  <small>Class enrollments</small>
                   <strong>{students}</strong>
                   <span>Across the linked classes</span>
                 </div>
@@ -557,7 +554,7 @@ export function CenterWorkspace({
                 <div>
                   <h3>Classroom enrollment</h3>
                   <p>
-                    Enrollment seats across shared classrooms. A learner in more
+                    Class enrollments across shared classrooms. A learner in more
                     than one class is counted once in each class. Manage
                     enrollment requests for separately approved institutional
                     classrooms from the Classrooms page.

@@ -55,14 +55,14 @@ Do not invent a different visual direction or create a standalone demo as a subs
 
 ## Student workspace — required complete layout
 
-The student workspace is a primary implementation priority. Finish every navigation destination and its internal screens, with a coherent sidebar organized into clear groups. Reconcile this target information architecture with existing routes and features rather than creating duplicate destinations.
+The [role menus](features/studio/navigation.ts) define student destinations and their labels. Graphing Calculator is part of SAT Resources. Help & guides is shared across all five workspaces.
 
 **Learning**
 - Overview
 - SAT Exams
 - Practice
 - Question Bank
-- Lessons and Masterclasses
+- Lessons
 - Vocabulary
 - SAT Resources
 
@@ -72,6 +72,7 @@ The student workspace is a primary implementation priority. Finish every navigat
 - Score Progress
 - Study Planner
 - Calendar
+- Saved Questions
 
 **My Classroom**
 - My Classrooms
@@ -81,8 +82,11 @@ The student workspace is a primary implementation priority. Finish every navigat
 
 **Personal**
 - AI Study Tutor
+- AI Study Agent
 - Notifications
-- Profile and Settings
+- Parent Connections
+- Plans & Billing
+- Profile & Settings
 
 Every destination must open a complete, usable screen. The student overview should use real account data for target score, latest performance, Reading and Writing progress, Math progress, skill strengths and weaknesses, recent practice, upcoming assignments, study tasks and progress history. Never fabricate statistics to fill an empty state.
 
@@ -115,67 +119,65 @@ Required capabilities:
 
 ## Instructor workspace
 
-Complete:
 - Overview
 - My Classrooms
 - My Students
-- Assignments and Quizzes
+- Assignments & Quizzes
 - Question Bank Builder
-- Gradebook and Feedback
+- Lesson Materials
+- Gradebook
+- Feedback
 - Class Analytics
-- Lessons and Courses
-- Sessions and Calendar
+- Sessions & Calendar
 - Messages
-- Profile and Settings
+- Center Invitations
+- Settings
 
 Instructors should be able to create and manage classrooms, invite or approve students, author and reuse questions, create assignments and quizzes, review submissions, grade work, provide feedback, schedule sessions and inspect performance for their own classes.
 
 ## Parent workspace
 
-Complete:
 - Overview
 - My Children
 - Child Progress
 - Study Calendar
 - Assignment Overview
 - Notifications
-- Messages and Requests
-- Profile and Settings
+- Plans & Gifts
+- Settings
 
 Implement secure connection requests, student approval, scoped visibility and revocation. Parent access must never be granted solely because someone enters a student's email address or claims a relationship.
 
 ## Learning Center workspace
 
-Complete:
 - Overview
 - Instructors
-- Authorized Students and Relationships
-- Classrooms
+- Students & Relationships
+- Center Classrooms
 - Center Performance
-- Calendar and Sessions
+- Calendar
 - Reports
 - Notifications
-- Center Profile and Settings
+- Settings
 
 Implement center membership and instructor approval. Restrict access to authorized center resources. Do not expose private student grades, answers, messages or records without explicit authorization.
 
 ## Administrator workspace
 
-Complete:
 - Overview
 - User Management
-- Role Management
-- Instructor Approvals
-- Administrator Approvals
-- Learning Center Management
+- Role Permissions
+- Staff Approvals
+- Learning Centers
 - Classroom Directory
 - Content Governance
 - Security Center
-- Permission Activity and Audit Logs
+- Permission Activity
 - Database Reliability
-- Backup and Recovery
+- Backup & Recovery
 - Platform Analytics
 - Integrations
+- Billing & Plans
 - Settings
 
 Sensitive operations require server-side authorization and audit records. Only the primary administrator may approve or modify other administrator accounts.
@@ -209,13 +211,17 @@ The following systems must be connected to real data and usable workflows:
 
 ## Public website
 
-Use the approved Hybrid design for the public website. Its navbar destinations are:
+The [public header](features/marketing/navigation.ts) links to these pages.
+
 - Digital SAT
 - Students
 - Teachers
-- Parents and Centers
+- Parents & centers
 - Resources
-- About SAT Studio
+- About
+- Help
+
+The footer also links to pricing, privacy, terms and refunds. Help provides support options.
 
 Every destination needs complete, accurate, professional content explaining its audience, value, workflows and relevant features. The homepage must include a concise About SAT Studio section. Clearly distinguish available functionality from planned work; do not publish unsupported claims.
 

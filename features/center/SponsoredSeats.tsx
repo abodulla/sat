@@ -40,11 +40,15 @@ function SeatEditor({
     "/api/center/seats" +
       (center ? "?center=" + encodeURIComponent(center) : ""),
   );
+  const [reason,setReason]=useState("");
   const [notice, set] = useState("");
   async function save(data: object) {
+    if(reason.trim().length<4){set("Enter the reason before changing study access.");return;}
     if (!value || !confirm("Confirm this change to study access?")) return;
-    if (await update({ ...data, expected: value.revision }))
+    if (await update({ ...data, expected: value.revision, reason })) {
+      setReason("");
       set("Allocation updated.");
+    }
   }
   const refresh = (
     <button
@@ -77,7 +81,7 @@ function SeatEditor({
         </bdi>{" "}
         ·{" "}
         {current
-          ? new Date(until).toLocaleDateString("en-US")
+          ? new Date(until).toLocaleString("en-US",{dateStyle:"medium",timeStyle:"long"})
           : "No active allocation"}
       </p>
       {current && (
@@ -85,6 +89,16 @@ function SeatEditor({
           Tutor {limits.tutor} · Agent {limits.agent} · Coach {limits.coach}
         </p>
       )}
+      <details>
+        <summary>Seat change history</summary>
+        {!value.history.length && <p>No changes yet.</p>}
+        {value.history.slice().reverse().map((entry,i)=><p key={i}>
+          {new Date(entry.at).toLocaleString("en-US")} · {entry.actor} · {entry.action} · {entry.reason??"Earlier allocation"}
+        </p>)}
+      </details>
+      <label className="field">Reason for seat change (4–250 characters, no personal data)
+        <input maxLength={250} value={reason} onChange={e=>setReason(e.target.value)}/>
+      </label>
       {value.primary && (
         <form
           key={value.revision}

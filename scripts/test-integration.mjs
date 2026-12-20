@@ -3092,6 +3092,7 @@ try {
   values.set(paidOrderKey, JSON.stringify(paidOrder));
   assert.deepEqual(await request(studyAccessUrl, studentContext), {
     planNames: [paidOrder.plan.name], features: paidOrder.plan.entitlements,
+    coverage: [{source:"personal", name:paidOrder.plan.name, endsAt:paidOrder.pass.endsAt, allowances:paidOrder.plan.entitlements}],
   });
   const modeUrl = "/api/account/workspace-experience";
   const modeBeforeAccessCheck = await request(modeUrl, studentContext);
@@ -4048,7 +4049,8 @@ try {
     student, room, examResult: exam.result,
   });
   const billingFixtures = await testBillingIntegration({ request, registerAccount, paymob: paymobFixture, base });
-  const centerFixtures = await testCenterIntegration({base,cookieJars, request, registerAccount, legacyRoomId: room.id });
+  const centerFixtures = await testCenterIntegration({base,cookieJars, values, storagePrefix, request, registerAccount, legacyRoomId: room.id });
+  await (await import("./test-phase-1d.mjs")).testPhase1D({request,base,cookieJars,adminEmail,adminPassword,registerAccount});
   await request("/api/center/classrooms/"+centerFixtures.roomId,{user:"center",status:403});
   assert.ok(!JSON.stringify(await request("/api/center/classrooms",{user:"center"})).includes(centerFixtures.roomId));
   await (await import("./test-phase-1c.mjs")).testPermissions({request,registerAccount,room,centerFixtures,gate:holdFamilyDelivery,base,cookieJars});

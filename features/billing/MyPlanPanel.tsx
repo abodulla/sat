@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useState } from "react";
+import { useEffect, useCallback, useId, useState } from "react";
 import {
   BadgeCheck,
   BookOpen,
@@ -50,7 +50,7 @@ type PlanView = {
 };
 
 const date = (value: string) =>
-  new Date(value).toLocaleDateString("en-US", { dateStyle: "medium" });
+  new Date(value).toLocaleString("en-US", { dateStyle: "medium", timeStyle:"long", calendar:"gregory" });
 
 const groups = [
   { title: "Workspaces & AI", icon: Sparkles },
@@ -183,6 +183,11 @@ function HourlyLimits({
         <Clock3 size={16} aria-hidden />
         Hourly AI limits
       </h4>
+      {access?.coverage?.map((item,i)=><div key={i}>
+        <strong>{item.source==="sponsorship" ? item.name : (item.source==="personal"?"Personal":"Family gift")+" · "+item.name}</strong>
+        <p>Ends <time dateTime={item.endsAt}>{date(item.endsAt)}</time></p>
+        {item.allowances && <p>{studentFeatures.map(k=>studentFeatureNames[k]+" "+item.allowances![k]+"/hour").join(" · ")}</p>}
+      </div>)}
       {error ? (
         <p role="alert">
           {error}{" "}
@@ -350,11 +355,17 @@ export function MyPlanPanel({ accountId }: { accountId: string }) {
     [accountId],
   );
   const { data, error, loading, refresh } = useDashboardResource(load);
-  const student = data?.access.role === "student";
+  const student = data?.access.role === "student" || data?.access.role === "instructor";
   const hourly = useStudyPlanAccess(student ? accountId : null);
   const [tab, setTab] = useState(0);
   const id = useId();
   const active = data?.history.find((item) => item.status === "active");
+  const endsAt = active?.assignment.endsAt;
+  useEffect(()=>{
+    if (!endsAt) return;
+    const timer = window.setTimeout(refresh, Math.min(2147483647,Math.max(500,Date.parse(endsAt)-Date.now()+100)));
+    return ()=>clearTimeout(timer);
+  },[endsAt,refresh,data]);
   const latest = data?.history[0];
   const eligible = data
     ? FEATURE_IDS.filter((feature) =>

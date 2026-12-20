@@ -53,6 +53,17 @@ export function useStudyPlanAccess(accountId: string | null) {
     };
   }, [accountId, attempt]);
 
+  useEffect(() => {
+    if (!accountId || result?.accountId !== accountId) return;
+    const deadline = Math.min(...(result.access?.coverage ?? []).map(c=>Date.parse(c.endsAt)));
+    const refresh = () => {
+      if (Date.now() >= deadline) setResult(undefined);
+      setAttempt(n=>n+1);
+    };
+    const timer = window.setTimeout(refresh, Math.max(250,Math.min(60000, deadline-Date.now()+100)));
+    window.addEventListener("online",refresh);
+    return ()=>{ window.clearTimeout(timer); window.removeEventListener("online",refresh); };
+  }, [result,accountId]);
   return {
     access: result?.accountId === accountId ? result?.access : undefined,
     error: result?.accountId === accountId ? result?.error : undefined,

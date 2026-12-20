@@ -99,7 +99,7 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
         </div>
       ) : (
         <>
-          <div className="gradebook-table-wrap">
+          <div className="gradebook-table-wrap" tabIndex={0} role="region" aria-label="Scrollable gradebook">
             <table className="gradebook-table">
               <caption>Gradebook results for {room.members.length} enrolled learners and {room.assignments.length} activities</caption>
               <thead><tr>

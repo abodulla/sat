@@ -133,7 +133,21 @@ export function useStudioController(onSignedOut: () => void) {
       onSignedOut();
     },
   });
-  const history = useExamHistory(accountId, mode === "cloud" && accountRole === "student", workspaceData?.mockExams, historyRevision);
+  useEffect(()=>{
+    setTutorDraft("");
+    setTutorQuestion(null);
+    setTutorContext("study");
+    setAgentFocus(null);
+    setClassroomFocus(null);
+    setConceptFocus(null);
+    setTaskText("");
+    setTaskCategory("General");
+    setHistoryFilter("all");
+    setTestInput({date:dateToday(),rw:"",math:"",source:"Bluebook practice",notes:"",
+      mistakes:Object.fromEntries(RW_CATEGORIES.map(c=>[c,"0"]))});
+    setToastMessage(null);
+  },[accountId,accountRole,sessionExpired]);
+  const history = useExamHistory(accountId, !sessionExpired && mode === "cloud" && accountRole === "student", workspaceData?.mockExams, historyRevision);
   const data = useMemo(() => workspaceData && history.records.length
     ? { ...workspaceData, mockExams: history.records } : workspaceData,
   [workspaceData, history.records]);

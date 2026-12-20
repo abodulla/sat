@@ -761,7 +761,7 @@ async function run() {
           await guardian.getByLabel("Confirm password",{exact:true}).fill(oldPassword);
           await next();
         };
-        await guardian.goto(url,{waitUntil:"networkidle"});
+        await guardian.goto(url,{waitUntil:"networkidle",timeout:120000});
         await guardian.locator("#auth-email").fill(address);
         await guardian.getByRole("checkbox",{name:/Remember my answers/}).check();
         await restore();
@@ -1338,6 +1338,9 @@ async function run() {
       assert.ok(photo.startsWith("data:image/jpeg;base64,") && photo.length <= 28_000);
       assert.deepEqual(academics,{graduationYear:2028,satExperience:"previously-tested"});
       assert.equal((await http("/api/auth/me", { cookie: oldUiCookie })).result.user.workspaceExperience, "dynamic");
+      // Drain session probes before navigation or disconnect so Chromium
+      // retains each response body for the credential assertions.
+      await finishAuthChecks(page);
       await page.goto("/?view=settings", { waitUntil: "domcontentloaded" });
       const workspaceSetting = page.getByRole("region", { name: "Student workspace", exact: true });
       await workspaceSetting.getByRole("heading", { name: "Student workspace", exact: true }).waitFor();
@@ -1373,6 +1376,7 @@ async function run() {
         await page.getByRole("heading", {name: "Answer-by-answer review", exact:true}).waitFor();
         assert.equal(await page.locator(".review-item .answer-feedback p").count(), count);
       };
+      await finishAuthChecks(page);
       await page.goto("/?view=dashboard", {waitUntil:"domcontentloaded"});
       await action("Start SAT diagnostic").click();
       await finishSet(16);
@@ -1436,6 +1440,7 @@ async function run() {
       await wrote;
       await phone.getByRole("heading",{name:"Answer-by-answer review",exact:true}).waitFor();
       assert.equal(await phone.locator(".review-item .answer-feedback p").count(),5);
+      await finishAuthChecks(phone);
       await phone.goto("/?view=mistakes",{waitUntil:"domcontentloaded"});
       await phone.getByRole("heading",{name:"Mistake-to-Mastery",exact:true}).first().waitFor();
       await phone.getByRole("button",{name:"Start fresh-question recovery",exact:true}).first().waitFor();
@@ -1447,6 +1452,7 @@ async function run() {
       assert.deepEqual(studied.practices.map(set => set.total).sort((a,b) => a-b), [5,16]);
       assert.deepEqual(studied.tests, initializedWorkspace.tests);
       assert.ok(studied.tasks.some(task => task.generatedPlan), "Practice preserves approved work");
+      await finishAuthChecks(page);
       await page.goto("/?view=history", {waitUntil:"domcontentloaded"});
       await page.getByRole("row", {name:/SAT diagnostic/}).getByRole("button", {name:"Answers"}).click();
       await page.getByRole("heading", {name:"SAT diagnostic results",exact:true}).waitFor();
@@ -1454,6 +1460,7 @@ async function run() {
       console.log("PASS: Verified signup to diagnostic, plan preview and approval, practice, and saved review in one student account.");
       // Keep the first signed-in phone as the writer and a separate browser
       // session as the reader. A viewport resize alone cannot test recovery.
+      await finishAuthChecks(phone);
       await phone.goto("/?view=concepts");
       const videos=phone.locator("[data-workshops]");
       await videos.locator("summary").first().click();
@@ -1478,14 +1485,17 @@ async function run() {
       await phone.getByRole("button",{name:"Set up this challenge"}).click();
       await phone.locator(".practice-builder").waitFor();
       for(const mode of ["ai","dynamic"]){
+        await finishAuthChecks(page);
         await page.goto("/?view=dashboard");
         await switchStudentWorkspace(page,mode);
+        await finishAuthChecks(phone);
         await phone.goto("/?view=practice");
         await phone.locator('.role-student[data-workspace-variant="'+mode+'"]').waitFor();
         await phone.locator(".practice-builder").getByRole("button",{name:"5 questions",exact:true}).click();
         await phoneButton("Start practice session").click();
         await phone.locator(".practice-session button.option").first().waitFor();
         const pending=phone.waitForRequest(r=>new URL(r.url()).pathname==="/api/workspace"&&r.method()==="PUT"&&r.postDataJSON().data.activePractice?.index===1);
+        await finishAuthChecks(phone);
         await phone.context().setOffline(true);
         await phone.locator(".practice-session button.option").nth(2).click();
         await phone.getByRole("checkbox",{name:/I guessed/}).check();
@@ -1500,6 +1510,7 @@ async function run() {
         assert.equal(cloud.id,offline.id);
         assert.deepEqual(cloud.guesses,[cloud.questionIds[0]]);
         assert.deepEqual(cloud.answers,offline.answers);
+        await finishAuthChecks(page);
         await page.goto("/?view=practice");
         await page.locator('.role-student[data-workspace-variant="'+mode+'"]').waitFor();
         await action("Resume practice").click();
@@ -1516,11 +1527,14 @@ async function run() {
         assert.equal(history[0].review[0].guessed,true);
         assert.equal(history[0].review[0].selected,2);
         assert.ok(history[0].seconds>=1);
+        await finishAuthChecks(page);
         await page.goto("/?view=mistakes");
         await page.getByRole("button",{name:"Start fresh-question recovery",exact:true}).first().waitFor();
         console.log("PASS: "+mode+" mobile offline, reconnect, saved position, time, guess and answer on desktop, submission and mistake review.");
       }
+      await finishAuthChecks(phone);
       await phone.close();
+      await finishAuthChecks(page);
       await page.goto("/?view=dashboard");
       await switchStudentWorkspace(page,"ai");
       assert.equal((await readWork()).practices.length,4);

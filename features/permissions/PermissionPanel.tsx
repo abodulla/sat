@@ -1,4 +1,5 @@
 "use client";
+import { useTabDraft } from "@/features/studio/useTabDraft";
 import { useEffect, useState, type FormEvent } from "react";
 import { DateInput } from "@/components/molecules/DateInput";
 import { useScopedResource } from "@/features/connections/useScopedResource";
@@ -237,6 +238,19 @@ function Duty({
   save: Save;
 }) {
   const w = d.work;
+  const notes=useTabDraft<Record<string,Record<string,string>>>("delegated:"+d.id+":"+d.roomId);
+  function fields(id:string) {
+    return (event:FormEvent<HTMLFormElement>)=>{
+      const data=new FormData(event.currentTarget);
+      const drafts=notes.read()??{};
+      drafts[id]=Object.fromEntries(Array.from(data.entries()).map(([k,v])=>[k,String(v)]));
+      notes.write(drafts);
+    };
+  }
+  function clear(id:string){
+    const drafts=notes.read()??{};
+    delete drafts[id]; notes.write(drafts);
+  }
   const act = (action: string, extra = {}) =>
     save({
       action,
@@ -281,12 +295,13 @@ function Duty({
         <div key={w.revision}>
           {w.posts && (
             <form
+              onChange={fields("post")}
               onSubmit={(e) => {
                 const f = values(e);
                 void act("post", {
                   title: f.get("title"),
                   body: f.get("body"),
-                });
+                }).then(ok=>{if(ok)clear("post")});
               }}
             >
               <h4>Class announcements</h4>
@@ -297,11 +312,11 @@ function Duty({
               ))}
               <label className="field">
                 Announcement title
-                <input name="title" required minLength={3} maxLength={100} />
+                <input name="title" defaultValue={notes.read()?.post?.title} required minLength={3} maxLength={100} />
               </label>
               <label className="field">
                 Message to the class
-                <textarea name="body" required minLength={4} maxLength={1500} />
+                <textarea name="body" defaultValue={notes.read()?.post?.body} required minLength={4} maxLength={1500} />
               </label>
               <button className="btn primary small" disabled={busy}>
                 Publish announcement
@@ -378,19 +393,24 @@ function Duty({
                     </p>
                   ))}
                   <form
+                    onChange={fields(s.id)}
                     onSubmit={(e) => {
                       const f = values(e);
                       void act("grade", {
                         submissionId: s.id,
-                        expectedRubricRevision:
-                          s.teacherRubric?.revision ?? null,
+                        expectedRubricRevision: f.get("base") || null,
                         comment: f.get("comment"),
                         scores: Object.fromEntries(
                           RUBRIC_CRITERIA.map((k) => [k, Number(f.get(k))]),
                         ),
-                      });
+                      }).then(ok=>{if(ok)clear(s.id)});
                     }}
                   >
+                    <input type="hidden" name="base" defaultValue={notes.read()?.[s.id]?.base??s.teacherRubric?.revision??""}/>
+                    {notes.read()?.[s.id] && notes.read()?.[s.id]?.base!==(s.teacherRubric?.revision??"") &&
+                      <p role="alert">The saved grade changed. Copy your draft before reloading.
+                        <button type="button" className="btn secondary" onClick={()=>{clear(s.id);location.reload()}}>Discard draft and reload</button>
+                      </p>}
                     <div className={styles.grid}>
                       {RUBRIC_CRITERIA.map((k) => (
                         <label className="field" key={k}>
@@ -401,7 +421,7 @@ function Duty({
                             max="4"
                             name={k}
                             required
-                            defaultValue={s.teacherRubric?.scores[k]}
+                            defaultValue={notes.read()?.[s.id]?.[k]??s.teacherRubric?.scores[k]}
                           />
                         </label>
                       ))}
@@ -411,7 +431,7 @@ function Duty({
                       <textarea
                         name="comment"
                         maxLength={600}
-                        defaultValue={s.teacherRubric?.comment}
+                        defaultValue={notes.read()?.[s.id]?.comment??s.teacherRubric?.comment}
                       />
                     </label>
                     <button className="btn primary small" disabled={busy}>

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 export async function testCenterIntegration({
   request,
   registerAccount,
-  legacyRoomId,base,cookieJars,
+  legacyRoomId,base,cookieJars,values,storagePrefix,
 }) {
   const center = await registerAccount("managed-center", {
     name: "Managed Fixture Center",
@@ -346,7 +346,7 @@ export async function testCenterIntegration({
     "Center attendance edits preserve the instructor's private note.",
   );
   await (await import("./test-meeting-integration.mjs")).testMeetings({request,registerAccount,roomId,teacher,learner});
-  await (await import("./test-institution.mjs")).testInstitution({request,teacher,center,roomId,learner});
+  await (await import("./test-institution.mjs")).testInstitution({base,cookieJars,values,storagePrefix,request,teacher,center,roomId,learner});
   await (await import("./test-venues.mjs")).testVenues({request,roomId,center,event});
   const summaries = async (user) =>
     (await request("/api/consent-links?kind=center", { user })).links

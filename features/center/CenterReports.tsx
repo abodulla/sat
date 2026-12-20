@@ -68,7 +68,7 @@ export function CenterReports({
           {exporting ? "Preparing report…" : "Export CSV"}
         </button>
       </div>
-      <section className="card family-insight" style={{ overflowX: "auto" }}>
+      <section tabIndex={0} aria-label="Classroom activity table" className="card family-insight" style={{ overflowX: "auto" }}>
         <table
           style={{
             width: "100%",

@@ -1,6 +1,7 @@
 "use client";
 import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 import { InstructorTools } from "./InstructorTools";
+import { useTabDraft } from "@/features/studio/useTabDraft";
 import { useEffect, useState } from "react";
 import type { RoomDetail } from "./types";
 import { request, ApiError } from "@/lib/client/api";
@@ -12,6 +13,12 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
  target?:{id:string;version:number}|null;
 }) {
 
+ const local=useTabDraft<Record<string,{text:string;revision:string|null}>>(room.role==="teacher"?"feedback:"+room.id:"");
+ function store(id:string,text?:string,revision=editingRevision){
+   const entries=local.read()??{};
+   if(text===undefined)delete entries[id]; else entries[id]={text,revision};
+   local.write(Object.keys(entries).length?entries:undefined);
+ }
  const [editing,setEditing]=useState<string|null>(null);
  const [draft,setDraft]=useState("");
  const [editingRevision,setEditingRevision]=useState<string|null>(null);
@@ -27,10 +34,14 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
  const focusFeedback=useCommittedCallback((id:string)=>{
    const submission=room.submissions.find(item=>item.id===id);
    if(!submission)return;
+   const prior=local.read()?.[submission.id];
+   const revision=submission.feedbackRevision??null;
    setEditing(submission.id);
-   setDraft(submission.teacherFeedback??"");
-   setEditingRevision(submission.feedbackRevision??null);
-   setConflict(false);setNeedsRefresh(false);
+   setDraft(prior?.text??submission.teacherFeedback??"");
+   setEditingRevision(prior?prior.revision:revision);
+   setConflict(!!prior && prior.revision!==revision);
+   if(prior)onToast("Feedback draft recovered. Check before sending.");
+   setNeedsRefresh(false);
    const handle=requestAnimationFrame(()=>{
      document.getElementById("classroom-feedback-"+submission.id)
        ?.scrollIntoView({behavior:"smooth",block:"center"});
@@ -43,10 +54,14 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
  },[targetId,target?.version,room.id,room.role,focusFeedback]);
  if(room.role!=="teacher" || room.submissions.length===0)return null;
  const beginEdit=(submission:RoomDetail["submissions"][number])=>{
+   const prior=local.read()?.[submission.id];
+   const revision=submission.feedbackRevision??null;
    setEditing(submission.id);
-   setDraft(submission.teacherFeedback??"");
-   setEditingRevision(submission.feedbackRevision??null);
-   setConflict(false);setNeedsRefresh(false);
+   setDraft(prior?.text??submission.teacherFeedback??"");
+   setEditingRevision(prior?prior.revision:revision);
+   setConflict(!!prior && prior.revision!==revision);
+   if(prior)onToast("Feedback draft recovered. Check before sending.");
+   setNeedsRefresh(false);
  };
  async function reloadLatest(){
    if(!editing||saving||!window.confirm(
@@ -59,7 +74,7 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
      const latest=response.room.submissions.find(s=>s.id===editing);
      if(!latest)throw Error("Submission is no longer available.");
      await onRefresh();
-     beginEdit(latest);
+     store(latest.id);beginEdit(latest);
      onToast("Latest feedback loaded. Review before editing.");
    }catch(error){onToast((error as Error).message,true);}
    finally{setSaving(false);}
@@ -92,7 +107,7 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
    });
    const confirmed=confirmedTeacherFeedbackSave(response,editing,text);
    if(!confirmed)throw Error("The server did not confirm this feedback save. Reload the classroom before retrying.");
-   setEditingRevision(confirmed.feedbackRevision);
+   store(editing);setEditingRevision(confirmed.feedbackRevision);
    // Saving and refreshing are separate operations. Never tell the instructor
    // that the write failed just because a subsequent GET was interrupted.
    try{
@@ -125,7 +140,7 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
       <small className="muted">{room.assignments.find(a=>a.id===s.assignmentId)?.title ?? "Classroom activity"}</small>
       <InstructorTools key={room.id+s.id} roomId={room.id} submissionId={s.id} refresh={onRefresh} copy={text=>{
         if(saving || (editing&&draft.trim()&&!window.confirm("Replace the feedback draft with this private note for review?")))return;
-        beginEdit(s);setDraft(text);
+        beginEdit(s);setDraft(text);store(s.id,text,s.feedbackRevision??null);
       }}/>
       {s.teacherFeedback && <p>Saved feedback: {s.teacherFeedback}</p>}
       {editing===s.id ? <form onSubmit={e=>{e.preventDefault();void submit()}}>
@@ -138,14 +153,14 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
         </div>}
         <label className="field"><span>Feedback to student</span>
           <textarea required minLength={3} maxLength={1000} value={draft} rows={3}
-            disabled={saving||needsRefresh} onChange={e=>setDraft(e.target.value)}/>
+            disabled={saving||needsRefresh} onChange={e=>{setDraft(e.target.value);store(s.id,e.target.value)}}/>
         </label>
         <p>Save feedback releases this text to the learner immediately. Check that it contains no private notes.</p>
         <div className="academy-row" style={{marginTop:8}}>
           <button className="btn primary small" type="submit"
             disabled={saving || conflict || needsRefresh || draft.trim().length<3}>{saving?"Saving…":"Save feedback"}</button>
           <button className="btn ghost small" type="button" onClick={()=>{
-            closeEditor();
+            store(s.id);closeEditor();
           }} disabled={saving}>Cancel</button>
         </div>
       </form> : <button className="btn secondary small" onClick={()=>beginEdit(s)}>

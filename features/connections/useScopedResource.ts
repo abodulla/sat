@@ -13,7 +13,11 @@ export function useScopedResource<T>(accountId: string, url: string) {
   const [busy, pending] = useState(false);
   const update = useCallback(
     async (input?: object) => {
-      if (saving.current || document.hidden || !navigator.onLine) return false;
+      if (!navigator.onLine) {
+        set({key,error:"Offline. Reconnect to check permissions and reload."});
+        return false;
+      }
+      if (saving.current || document.hidden) return false;
       const token = ++seq.current;
       if (input) {
         saving.current = true;

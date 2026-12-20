@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
 import { saveSubmissionRubric } from "@/lib/classrooms";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import { ApplicationError } from "@/lib/server/errors";
 
 export const runtime="nodejs";
@@ -11,7 +11,9 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
   try{
     const user=await loggedInAccount();
     if(!user)return fail("Sign in to assess a submission.",401);
-    const {id}=await params;
+    const conflict=accountContextConflict(request,user.id);
+  if(conflict)return conflict;
+  const {id}=await params;
     if(!/^[a-f\d-]{36}$/i.test(id))return fail("Invalid classroom.",400);
     const input=await body(request,4096);
     const assessment=await saveSubmissionRubric(id,user,input.submissionId,{

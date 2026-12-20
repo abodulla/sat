@@ -1,4 +1,5 @@
 "use client";
+import { DraftOwner } from "@/features/studio/useTabDraft";
 import { CenterGate } from "@/features/center/CenterReview";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { StudioError } from "@/components/atoms/StudioStatus";
@@ -18,38 +19,69 @@ import { AppearanceSettings } from "@/features/studio/appearance/AppearanceSetti
 import { appearancePresentation } from "@/features/studio/appearance/presentation";
 import { useStudentAppearance } from "@/features/studio/appearance/useStudentAppearance";
 import { useEffect, useRef, useState } from "react";
+import { defaultWorkspaceAppearance } from "@/lib/domain/workspace-appearance";
+import { DisplayControls, DisplayStatus } from "@/features/studio/appearance/DisplayControls";
+import { CaseDesk } from "@/features/help/CaseDesk";
 import { useWorkspaceTheme } from "@/features/dashboard/hooks/useWorkspaceTheme";
 
 import { useStudioController } from "@/features/studio/useStudioController";
 import { RoadmapReview, Welcome } from "@/features/studio/onboarding/Welcome";
 import { AuthView } from "@/features/studio/views/AuthView";
 export default function Studio() {
+  const [draftError, setDraftError] = useState(false);
+  useEffect(()=>{
+    const warn=()=>setDraftError(true);
+    window.addEventListener("sat-draft-error",warn);
+    return ()=>window.removeEventListener("sat-draft-error",warn);
+  },[]);
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [authPageOpen, setAuthPageOpen] = useState(false);
   const [experienceDialogOpen, setExperienceDialogOpen] = useState(false);
   const restoreExperienceFocus = useRef(false);
   const session = useStudioController(() => setAuthPageOpen(true));
-  const { theme, toggleTheme, preference, selectTheme, temporary } = useWorkspaceTheme();
+  const prefs = useWorkspaceTheme(session.sessionExpired ? null : session.accountId, session.accountRole);
+  const { theme, toggleTheme, preference, selectTheme } = prefs;
   const { mode, data, toastMessage, accountRole } = session;
   const canSwitchExperience = mode === "cloud" && accountRole === "student";
-  const studentAppearance = useStudentAppearance(canSwitchExperience ? session.accountId : null);
+  const studentAppearance = useStudentAppearance(canSwitchExperience && !session.sessionExpired ? session.accountId : null);
   const eligible = studentAppearance.access?.workspaces;
   // Keep the stored choice for the conditional save and possible renewal.
   const experience = !eligible || eligible[session.workspaceExperience] ? session.workspaceExperience
     : eligible.ai ? "ai" as const : "dynamic" as const;
-  const controller = { ...session, workspaceExperience: experience };
+  const pendingLayout = useRef<{ owner: string; scroll: number } | null>(null);
+  const owner = session.accountId + ":" + accountRole;
+  const controller = {
+    ...session,
+    workspaceExperience: experience,
+    setWorkspaceExperience(next: typeof experience) {
+      if (!canSwitchExperience && next !== experience && !session.workspaceExperienceBusy) {
+        pendingLayout.current = {owner, scroll: window.scrollY};
+      }
+      return session.setWorkspaceExperience(next);
+    },
+  };
+  // Switching shells replaces the sidebar, including the focused select.
+  // Restore after the new drawer's initial focus effect has run.
+  useEffect(() => {
+    const pending = pendingLayout.current;
+    if (!pending || session.workspaceExperienceBusy) return;
+    pendingLayout.current = null;
+    if (pending.owner !== owner || session.sessionExpired) return;
+    document.getElementById("role-mode-choice")?.focus({preventScroll:true});
+    window.scrollTo({top:pending.scroll,behavior:"instant"});
+  }, [experience, owner, session.workspaceExperienceBusy, session.sessionExpired]);
   const { setAuthMode } = controller;
   const dynamic = mode === "cloud" && controller.workspaceExperience === "dynamic";
   const Sidebar = dynamic ? DynamicWorkspaceSidebar : WorkspaceSidebar;
   const Topbar = dynamic ? DynamicWorkspaceTopbar : WorkspaceTopbar;
   const openExperienceDialog = () => setExperienceDialogOpen(true);
-  const sidebarPreference = studentAppearance.appearance.sidebar;
-  const workspacePresentation = canSwitchExperience
-    ? appearancePresentation(studentAppearance.appearance, theme) : undefined;
+  const appearance = canSwitchExperience ? studentAppearance.appearance : {...defaultWorkspaceAppearance,...prefs.display};
+  const sidebarPreference = appearance.sidebar;
+  const workspacePresentation = appearancePresentation(appearance, theme);
 
   useEffect(() => {
     setSidebarExpanded(sidebarPreference !== "collapsed");
-  }, [controller.accountId, sidebarPreference]);
+  }, [controller.accountId, accountRole, sidebarPreference]);
 
   useEffect(() => {
     if (!canSwitchExperience) setExperienceDialogOpen(false);
@@ -147,7 +179,7 @@ export default function Studio() {
   }
   if (canSwitchExperience && session.accountId && eligible && !eligible.ai && !eligible.dynamic && !(controller.page === "exams" && data.activeExam))
     return (
-      <div className="role-layout" data-workspace-theme={theme}>
+      <div className="role-layout" data-workspace-theme={theme} data-session-owner={owner} data-text-size={prefs.display.text}>
         <main className="workspace-access">
           <header>
             <HybridBrand />
@@ -167,6 +199,9 @@ export default function Studio() {
             </div>
           </div>
           {studentAppearance.error && <p role="alert">{studentAppearance.error}</p>}
+          <DraftOwner.Provider value={owner}>
+            <CaseDesk accountId={session.accountId} admin={false} />
+          </DraftOwner.Provider>
           <MyPlanPanel key={session.accountId} accountId={session.accountId} />
         </main>
       </div>
@@ -180,6 +215,7 @@ export default function Studio() {
       theme={theme} toggleTheme={toggleTheme}/>;
 
   return (
+    <DraftOwner.Provider value={session.accountId && accountRole ? session.accountId+":"+accountRole : ""}>
     <CenterGate accountId={accountRole==="center"?session.accountId:null} logout={()=>void controller.logout()}>
     <WorkspaceEligibility.Provider value={eligible ?? {ai:true, dynamic:true}}>
       {controller.logoutBusy && (
@@ -191,6 +227,8 @@ export default function Studio() {
         inert={controller.logoutBusy || controller.restoreBusy}
         style={controller.logoutBusy ? { ...workspacePresentation?.style, display: "none" } : workspacePresentation?.style}
         className={`layout role-layout role-${accountRole ?? "student"} ${sidebarExpanded ? "navigation-expanded" : "navigation-collapsed"}`}
+        data-session-owner={owner}
+        data-text-size={prefs.display.text}
         data-page={controller.page}
         data-workspace-theme={theme}
         data-workspace-variant={dynamic ? "dynamic" : "ai"}
@@ -222,18 +260,22 @@ export default function Studio() {
             onToggleTheme={toggleTheme}
             onSwitchWorkspace={canSwitchExperience?openExperienceDialog:undefined}
           />
-          <WorkspacePageContent key={controller.accountId ?? accountRole} controller={controller} data={data} dynamic={canSwitchExperience && dynamic}
+          <DisplayStatus prefs={prefs} />
+          {draftError && <p role="alert">Draft storage unavailable. Keep this tab open until you save your work.</p>}
+          <WorkspacePageContent alerts={prefs.display.alerts} key={controller.accountId + ":" + accountRole} controller={controller} data={data} dynamic={canSwitchExperience && dynamic}
             dashboardLayout={studentAppearance.appearance.dashboard}
-            appearanceSettings={canSwitchExperience ? (
+            appearanceSettings={accountRole && <>
+              <DisplayControls prefs={prefs} role={accountRole} />
+              {canSwitchExperience && (
               <>
               <AppearanceSettings
                 settings={studentAppearance} theme={theme} experience={controller.workspaceExperience}
-                preference={preference} onTheme={selectTheme} temporary={temporary}
+                preference={preference} onTheme={selectTheme}
               />
                 {setup?.role==="student" && <RoadmapReview data={data} setup={setup} accountId={session.accountId}
                   enabled={Boolean(studentAppearance.access?.features["study.adaptive"].allowed && !session.cloudConflict && !session.examHistoryLoading && !session.examHistoryError)}/>}
               </>
-            ) : undefined}
+            )}</>}
             onSignIn={() => { setAuthPageOpen(true); void controller.logout(); }} />
           <footer className="footer-small workspace-footer">
             SAT Studio is an independent SAT preparation platform, not affiliated with or endorsed by College Board.
@@ -252,6 +294,6 @@ export default function Studio() {
       )}
       {toastMessage && <Toast {...toastMessage} />}
     </WorkspaceEligibility.Provider>
-    </CenterGate>
+    </CenterGate></DraftOwner.Provider>
   );
 }

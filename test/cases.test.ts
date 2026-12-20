@@ -17,7 +17,7 @@ test("corrections stay isolated and require a different reviewer before release"
   const cases = updateCases([], author, open, at);
   assert.deepEqual(updateCases(cases, author, open, at), cases);
   assert.deepEqual(visibleCases(cases, { id: "D", role: "parent" }), []);
-  const claim = { id, action: "claim", revision: 1 };
+  const claim = { id, action: "claim",reason:"Review the reported issue", revision: 1 };
   assert.throws(() => updateCases(cases, author, claim, at));
   const assigned = updateCases(cases, reviewer, claim, at);
   assert.throws(() => updateCases(assigned, second, claim, at));
@@ -29,7 +29,7 @@ test("corrections stay isolated and require a different reviewer before release"
     at,
   );
   assert.equal(visibleCases(pending, author)[0].response, undefined);
-  const approve = { id, action: "approve", revision: 3 };
+  const approve = { id, action: "approve", reason:"Checked independently", revision: 3 };
   assert.throws(() => updateCases(pending, reviewer, approve, at));
   const done = updateCases(pending, second, approve, at);
   assert.equal(visibleCases(done, author)[0].response, response);

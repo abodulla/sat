@@ -416,9 +416,16 @@ export function createBillingService(dependencies: BillingDependencies) {
     async studentPlanAccess(accountId: string) {
       const received = await ordersAt(beneficiaryIndex(accountId));
       const time = Date.parse(now());
-      return resolveStudentEntitlements(received.filter(order =>
+      const active = received.filter(order =>
         order.beneficiaryId === accountId && isActiveBillingPass(order, time)
-      ).map(order => order.plan));
+      );
+      return {
+        ...resolveStudentEntitlements(active.map(order => order.plan)),
+        coverage: active.map(order => ({
+          source: order.buyerId === accountId ? "personal" as const : "family" as const,
+          name: order.plan.name, endsAt: order.pass!.endsAt, allowances: order.plan.entitlements,
+        })),
+      };
     },
     async summary(actor: BillingActor) {
       purchaser(actor);

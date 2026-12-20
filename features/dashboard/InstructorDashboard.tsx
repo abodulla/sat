@@ -135,9 +135,9 @@ const TEACHING_TOOLS = [
 
 /** Data is read from instructor-scoped endpoints; the dashboard never invents students or results. */
 export function InstructorDashboard({
-  navigate,
+  alerts, navigate,
   openClassroom,
-}: InstructorDashboardProps) {
+}: InstructorDashboardProps & { alerts: import("@/lib/domain/display").Display["alerts"] }) {
   const { data, error, loading, refresh } =
     useDashboardResource(loadInstructorData);
   const rooms = data?.rooms ?? [];
@@ -177,7 +177,8 @@ export function InstructorDashboard({
             <GraduationCap size={16} /> Instructor workspace
           </span>
           <h2>Teaching overview</h2>
-          <p>{statusDescription}</p>
+          {alerts!=="none" && <p role="status">{!data || alerts==="all" ? statusDescription :
+            alerts==="feedback" ? reviewCount + " awaiting feedback" : pending + " pending enrollment requests"}</p>}
           <div className="teaching-banner-actions">
             <button
               type="button"

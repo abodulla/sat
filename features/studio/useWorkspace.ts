@@ -2,7 +2,7 @@
 import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 import { type Mode } from "@/features/studio/model";
 import { ApiError, request as req } from "@/lib/client/api";
-import { recoveryKey, recoveryPayload, readRecoveryPayload } from "@/lib/client/cloud-recovery";
+import { recoveryStore, recoveryPayload, readRecoveryPayload } from "@/lib/client/cloud-recovery";
 import { createWriteQueue } from "@/lib/client/write-queue";
 import type { Data } from "@/lib/core";
 import { parseImport, validTarget } from "@/lib/core";
@@ -100,6 +100,7 @@ export function useWorkspace({
   const signingOut = useRef(false);
   const revisionRef = useRef<string | null>(null);
   const cloudAccountId = useRef<string | null>(null);
+  const recovery = useRef<ReturnType<typeof recoveryStore> | null>(null);
   const cloudBlocked = useRef(false);
   const cloudWriteQueue = useRef<ReturnType<typeof createWriteQueue<Data>> | null>(null);
   const latestCloudData = useRef<Data | null>(null);
@@ -120,7 +121,7 @@ export function useWorkspace({
         confirmedCloudData.current = snapshot;
         setCloudSaveError(null);
         if (latestCloudData.current === snapshot && cloudAccountId.current) {
-          try { localStorage.removeItem(recoveryKey(cloudAccountId.current)); } catch {}
+          try { recovery.current?.clear(); } catch {}
         }
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
@@ -151,14 +152,15 @@ export function useWorkspace({
     setSaving(false);
     let candidate: Data | null = null;
     let matchesRevision=false;
+    recovery.current = null;
     try {
-      const key = recoveryKey(userId);
-      const raw = localStorage.getItem(key);
+      recovery.current = recoveryStore(userId, user.role, sessionStorage, localStorage);
+      const raw = recovery.current.read();
       candidate = readRecoveryPayload(raw);
       matchesRevision=Boolean(candidate && raw && revision && JSON.parse(raw).revision===revision);
-      if (raw && !candidate) localStorage.removeItem(key);
+      if (raw && !candidate) recovery.current.clear();
       if (candidate && JSON.stringify(candidate) === JSON.stringify(serverData)) {
-        localStorage.removeItem(key);
+        recovery.current.clear();
         candidate = null;
       }
     } catch {
@@ -220,11 +222,13 @@ export function useWorkspace({
     };
   }, [sessionLoadAttempt, accountLoaded]);
   useEffect(() => {
-    if (mode !== "cloud" || !data || data === confirmedCloudData.current) return;
+    if (sessionExpired || mode !== "cloud" || !data || data === confirmedCloudData.current) return;
     if (cloudAccountId.current) {
       try {
         // Keep a recovery copy until the matching snapshot is confirmed by the server.
-        localStorage.setItem(recoveryKey(cloudAccountId.current), recoveryPayload(data, undefined, revisionRef.current));
+        if (!recovery.current) throw new Error("Recovery storage unavailable.");
+        // Never rebase a conflicting draft just because the user reloaded.
+        recovery.current.write(recoveryPayload(data, undefined, cloudBlocked.current ? null : revisionRef.current));
       } catch {
         showToast("Browser recovery storage is unavailable. Keep this tab open until syncing finishes.", true);
       }
@@ -263,7 +267,7 @@ export function useWorkspace({
       document.removeEventListener("visibilitychange", hide);
       window.removeEventListener("pagehide", flush);
     };
-  }, [data, mode, showToast]);
+  }, [data, mode, showToast,sessionExpired]);
   // Keep unsaved work in the revisioned recovery queue. Never hydrate a
   // different account into an expired tab without a fresh entry through login.
   useEffect(() => {
@@ -277,9 +281,12 @@ export function useWorkspace({
         }).catch(()=>{ /* Preserve the current page on a temporary outage. */ });
     };
     window.addEventListener("sat-session-expired", expired);
-    const verify=()=>{if(!document.hidden && accountRole!=="student")expired();};
+    const verify=()=>{if(!document.hidden)expired();};
+    const interval=window.setInterval(verify,30000);
+    document.addEventListener("visibilitychange",verify);
+    window.addEventListener("online",verify);
     window.addEventListener("focus",verify);
-    return () => {window.removeEventListener("sat-session-expired", expired);window.removeEventListener("focus",verify);};
+    return () => {clearInterval(interval);document.removeEventListener("visibilitychange",verify);window.removeEventListener("online",verify);window.removeEventListener("sat-session-expired", expired);window.removeEventListener("focus",verify);};
   }, [mode,accountRole]);
 
   async function advanceAccountSetup(stage: AccountSetup["stage"]) {
@@ -293,14 +300,14 @@ export function useWorkspace({
 
   // Warn before closing the tab if there is a cloud update still pending.
   useEffect(() => {
-    if (mode !== "cloud" || (!saving && !cloudConflict)) return;
+    if (mode !== "cloud" || (!saving && !cloudConflict && !cloudSaveError)) return;
     const warnOnExit = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", warnOnExit);
     return () => window.removeEventListener("beforeunload", warnOnExit);
-  }, [mode, saving, cloudConflict]);
+  }, [mode, saving, cloudConflict, cloudSaveError]);
   const changeData = useCallback((update: (previous: Data) => Data) => {
     if (signingOut.current) return;
     setData((prev) => (prev ? update(prev) : prev));
@@ -515,7 +522,7 @@ export function useWorkspace({
         }
       }
       if (cloudAccountId.current) {
-        try { localStorage.removeItem(recoveryKey(cloudAccountId.current)); } catch {}
+        try { recovery.current?.clear(); } catch {}
       }
       confirmedCloudData.current = restored;
       revisionRef.current = confirmedRevision;
@@ -562,7 +569,7 @@ export function useWorkspace({
   const retryAttempts=useRef(0);
   useEffect(()=>{
     if(!cloudSaveError){retryAttempts.current=0;return;}
-    if(cloudBlocked.current || mode!=="cloud" || saving)return;
+    if(sessionExpired || cloudBlocked.current || mode!=="cloud" || saving)return;
     const retry=()=>void retryLatest();
     window.addEventListener("online",retry);
     const timer=retryAttempts.current<4 && navigator.onLine ? window.setTimeout(()=>{
@@ -570,7 +577,7 @@ export function useWorkspace({
       retry();
     },2000*2**retryAttempts.current):undefined;
     return ()=>{window.clearTimeout(timer);window.removeEventListener("online",retry);};
-  },[cloudSaveError,mode,saving,retryLatest]);
+  },[cloudSaveError,mode,saving,retryLatest,sessionExpired]);
   const refreshProfile = async () => {
     if (mode !== "cloud" || profileLock.current || !cloudAccountId.current) return;
     const accountId = cloudAccountId.current;
@@ -583,8 +590,8 @@ export function useWorkspace({
       );
       if (cloudAccountId.current !== accountId || result.user?.id !== accountId)
         throw new Error("Your account changed. Sign in again to edit this profile.");
+      if(result.user.role!==accountRole) {setSessionExpired(true);return;}
       setAccountName(result.user.name);
-      setAccountRole(result.user.role);
       setProfileName(result.user.name);
       setProfileConflict(false);
       showToast("Current account name loaded. Review it before saving another change.");
@@ -635,8 +642,8 @@ export function useWorkspace({
       );
       if (cloudAccountId.current !== accountId || result.user?.id !== accountId)
         throw new Error("Your account changed. Sign in again to edit this profile.");
+      if(result.user.role!==accountRole) {setSessionExpired(true);return;}
       setAccountName(result.user.name);
-      setAccountRole(result.user.role);
       setProfileName(result.user.name);
       if (studentWorkspace && result.user.role === "student") {
         // The account update and workspace revision are independent. Preserve
@@ -693,7 +700,7 @@ export function useWorkspace({
       setCloudConflict(null);
       try {
         if(cloudAccountId.current)
-          localStorage.removeItem(recoveryKey(cloudAccountId.current));
+          recovery.current?.clear();
       }catch {}
       showToast(result.restoredDate==="undo"?"Previous workspace restored.":"Your "+result.restoredDate+" backup was restored and confirmed in your account.");
     }catch(e){

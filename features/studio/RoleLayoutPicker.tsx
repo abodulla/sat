@@ -13,12 +13,12 @@ export function RoleLayoutPicker({
       <label>
         Workspace layout
         <select
+          id="role-mode-choice"
           value={c.workspaceExperience}
           disabled={c.workspaceExperienceBusy}
           onChange={(e) => {
             const value = e.target.value;
-            if (isWorkspaceExperience(value))
-              void c.setWorkspaceExperience(value);
+            if (isWorkspaceExperience(value)) void c.setWorkspaceExperience(value);
           }}
         >
           <option value="ai">AI · Grouped menu</option>

@@ -48,7 +48,14 @@ export function parseStudentEntitlements(value: unknown): StudentEntitlements {
   };
 }
 
+export type StudyCoverage = {
+  source: "personal" | "family" | "sponsorship";
+  name: string;
+  endsAt: string;
+  allowances?: StudentEntitlements;
+};
 export type StudentPlanAccess = {
+  coverage?: StudyCoverage[];
   planNames: string[];
   features: StudentEntitlements;
   usage?: Partial<Record<StudentFeature, EntitlementUsage>>;

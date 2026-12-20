@@ -1002,6 +1002,10 @@ export async function runSatBrowserAcceptance({
     await feedbackRow.getByRole("button",{name:"Edit feedback"}).click();
     const staleDraft="This unsaved teacher note must not overwrite another tab.";
     await feedbackRow.getByRole("textbox",{name:"Feedback to student"}).fill(staleDraft);
+    await teacherNav.getByRole("button",{name:"Gradebook",exact:true}).click();
+    await teacherNav.getByRole("button",{name:"Feedback",exact:true}).click();
+    await feedbackRow.getByRole("button",{name:"Edit feedback"}).click();
+    assert.equal(await feedbackRow.getByRole("textbox",{name:"Feedback to student"}).inputValue(),staleDraft);
     const remoteFeedback=await teacher.evaluate(async({roomName,quizTitle,studentName})=>{
       const roomsResponse=await fetch("/api/classrooms",{
         cache:"no-store",headers:{"X-SAT-Request":"1"},
@@ -1104,6 +1108,15 @@ export async function runSatBrowserAcceptance({
     const staleRubricComment="My unsaved rubric explanation must not be lost.";
     await rubricRow.getByRole("textbox",{name:"Rubric comment (optional)"})
       .fill(staleRubricComment);
+    // Remount the grading editor before the independent write.
+    const selectedRoom=await teacher.locator("#role-classroom-selection").inputValue();
+    await teacherNav.getByRole("button",{name:"Gradebook",exact:true}).click();
+    await rubricPanel.waitFor({state:"detached"});
+    await teacherNav.getByRole("button",{name:"Feedback",exact:true}).click();
+    await teacher.locator("#role-classroom-selection").selectOption(selectedRoom);
+    await rubricRow.getByRole("button",{name:"Grade with rubric"}).click();
+    assert.equal(await rubricRow.locator(".classroom-rubric-fields select").first().inputValue(),"3");
+    assert.equal(await rubricRow.getByRole("textbox",{name:"Rubric comment (optional)"}).inputValue(),staleRubricComment);
     const remoteRubric=await teacher.evaluate(async({roomName,quizTitle,studentName})=>{
       const roomsResponse=await fetch("/api/classrooms",{
         cache:"no-store",headers:{"X-SAT-Request":"1"},

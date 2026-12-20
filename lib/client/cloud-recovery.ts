@@ -32,3 +32,28 @@ export function readRecoveryPayload(
     return null;
   }
 }
+
+// A reload must recover this tab's edits even if another tab also went
+// offline. Keep the shared copy for a closed tab, but only clear a copy
+// this tab actually loaded or wrote.
+export function recoveryStore(accountId: string, role: string, tab: Storage, browser: Storage) {
+  const key = recoveryKey(accountId) + (role === "student" ? "" : ":" + role);
+  let owned: string | null = null;
+  return {
+    read() {
+      owned = tab.getItem(key) ?? browser.getItem(key);
+      return owned;
+    },
+    write(raw: string) {
+      tab.setItem(key, raw);
+      owned = raw;
+      browser.setItem(key, raw);
+    },
+    clear() {
+      if (!owned) return;
+      if (tab.getItem(key) === owned) tab.removeItem(key);
+      if (browser.getItem(key) === owned) browser.removeItem(key);
+      owned = null;
+    },
+  };
+}

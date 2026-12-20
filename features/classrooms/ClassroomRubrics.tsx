@@ -1,4 +1,5 @@
 "use client";
+import { useTabDraft } from "@/features/studio/useTabDraft";
 import { useState,type FormEvent } from "react";
 import { ClipboardCheck, Save, BookCheck } from "lucide-react";
 import { request as api, ApiError } from "@/lib/client/api";
@@ -25,12 +26,22 @@ export function ClassroomRubrics({room,onRefresh,onToast}:{
   const [needsRefresh,setNeedsRefresh]=useState(false);
   const teacher=room.role==="teacher";
   const submissions=room.submissions??[];
+  const local=useTabDraft<Record<string,{scores:RubricScores;comment:string;revision:string|null}>>(teacher?"rubric:"+room.id:"");
+  function store(id:string,value?:{scores:RubricScores;comment:string}){
+    const entries=local.read()??{};
+    if(!value)delete entries[id];else entries[id]={...value,revision:editingRevision};
+    local.write(Object.keys(entries).length?entries:undefined);
+  }
   function start(id:string,latest?:RoomDetail["submissions"][number]){
     const existing=(latest??submissions.find(item=>item.id===id))?.teacherRubric;
-    setScores(existing?{...existing.scores}:defaultScores());
-    setComment(existing?.comment??"");
-    setEditingRevision(existing?.revision??null);
-    setConflict(false);
+    if(latest)store(id);
+    const prior=local.read()?.[id];
+    const revision=existing?.revision??null;
+    setScores(prior?.scores??(existing?{...existing.scores}:defaultScores()));
+    setComment(prior?.comment??existing?.comment??"");
+    setEditingRevision(prior?prior.revision:revision);
+    setConflict(!!prior&&prior.revision!==revision);
+    if(prior)onToast("Rubric draft recovered. Check before saving.");
     setNeedsRefresh(false);
     setEditing(id);
   }
@@ -79,7 +90,7 @@ export function ClassroomRubrics({room,onRefresh,onToast}:{
       const confirmation=confirmedTeacherRubricSave(response,editing,scores,comment);
       if(!confirmation)
         throw Error("The server did not confirm this rubric save. Reload the classroom before retrying.");
-      setEditingRevision(confirmation.revision);
+      store(editing);setEditingRevision(confirmation.revision);
       // A failed refresh must not disguise a successful instructor write.
       try{
         await onRefresh();
@@ -146,14 +157,14 @@ export function ClassroomRubrics({room,onRefresh,onToast}:{
             {RUBRIC_CRITERIA.map(key=><label key={key} className="field">
               <span>{key[0].toUpperCase()+key.slice(1)} <small>({criterionHelp[key]})</small></span>
               <select required value={scores[key]} disabled={saving||needsRefresh}
-                onChange={event=>setScores(previous=>({...previous,[key]:Number(event.target.value)}))}>
+                onChange={event=>{const next={...scores,[key]:Number(event.target.value)};setScores(next);store(item.id,{scores:next,comment})}}>
                 {[0,1,2,3,4].map(score=><option key={score} value={score}>{score} / 4</option>)}
               </select>
             </label>)}
           </div>
           <label className="field"><span>Rubric comment (optional)</span>
             <textarea maxLength={600} rows={3} value={comment} disabled={saving||needsRefresh}
-              onChange={event=>setComment(event.target.value)}
+              onChange={event=>{setComment(event.target.value);store(item.id,{scores,comment:event.target.value})}}
               placeholder="Mention the evidence behind this assessment."/>
           </label>
           <p className="muted">Total: {RUBRIC_CRITERIA.reduce((n,key)=>n+scores[key],0)} / 16. Only this learner and their classroom instructor can view this assessment.</p>
@@ -162,7 +173,7 @@ export function ClassroomRubrics({room,onRefresh,onToast}:{
               <Save size={15}/>{saving?"Saving…":"Save rubric"}
             </button>
             <button className="btn ghost small" type="button" disabled={saving}
-              onClick={()=>closeEditor()}>
+              onClick={()=>{store(item.id);closeEditor()}}>
               Cancel
             </button>
           </div>

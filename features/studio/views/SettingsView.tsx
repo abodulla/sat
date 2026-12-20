@@ -59,6 +59,7 @@ export function SettingsView(props: SettingsProps) {
       {setup.organization&&<p>{setup.organization}</p>}
       {setup.specialty&&<p>Teaching focus · {setup.specialty}</p>}
     </section>}
+    {props.accountRole !== "student" && props.appearanceSettings}
     {google}</>;
 }
 function ProfileSettings(props: SettingsProps) {

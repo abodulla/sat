@@ -60,17 +60,22 @@ type Props = {
   theme: WorkspaceTheme;
   preference: WorkspaceThemePreference;
   onTheme: (next: WorkspaceThemePreference) => void;
-  temporary: boolean;
+
   experience: WorkspaceExperience;
 };
 
-export function AppearanceSettings({ settings, theme, experience, preference, onTheme, temporary }: Props) {
+export function AppearanceSettings({ settings, theme, experience, preference, onTheme }: Props) {
   const [draft, setDraft] = useState(settings.appearance);
+  const [base, setBase] = useState(settings.appearance);
   const [notice, setNotice] = useState("");
   const [motionPreview, replayMotion] = useState(0);
   useEffect(() => {
-    setDraft(settings.appearance);
-  }, [settings.appearance]);
+    if (JSON.stringify(draft)===JSON.stringify(base) || JSON.stringify(draft)===JSON.stringify(settings.appearance)) {
+      setDraft(settings.appearance);
+      setBase(settings.appearance);
+    }
+  }, [settings.appearance,base,draft]);
+  const newer = JSON.stringify(base)!==JSON.stringify(settings.appearance);
 
   const changed = JSON.stringify(draft) !== JSON.stringify(settings.appearance);
   const presentation = appearancePresentation(draft, theme);
@@ -83,7 +88,7 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
     >
       <h3 id="appearance-heading" tabIndex={-1}>Workspace appearance</h3>
       <fieldset className="appearance-theme">
-        <legend>Theme on this device</legend>
+        <legend>Account theme</legend>
         <div>
           {([["light", "Light", Sun], ["dark", "Dark", Moon], ["system", "System", Monitor]] as const)
             .map(([id, label, Icon]) => (
@@ -95,9 +100,8 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
             ))}
         </div>
         <small className="muted" role="status">
-          {temporary ? "Browser storage is unavailable. This choice lasts until you reload."
-            : preference === "system" ? `Following your device in ${theme} mode. Saved in this browser.`
-            : "Applies immediately in this browser. System follows your device settings."}
+          {preference === "system" ? `Following your device in ${theme} mode.`
+            : "Syncs across devices. System follows the current device."}
         </small>
       </fieldset>
       {error && (
@@ -126,7 +130,12 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
               setNotice("Appearance saved to your account.");
           }}
         >
-          <fieldset disabled={busy || conflict}>
+          {newer && <div role="alert">
+            Your saved appearance changed. Review the choices before saving.
+            <button type="button" className="btn secondary" onClick={()=>{setBase(settings.appearance);setDraft(settings.appearance)}}>Use saved appearance</button>
+            <button type="button" className="btn secondary" onClick={()=>setBase(settings.appearance)}>Keep appearance draft</button>
+          </div>}
+          <fieldset disabled={busy || conflict || newer}>
             <legend className="appearance-settings__legend">
               Account preferences for both workspaces
             </legend>

@@ -85,8 +85,25 @@ export async function testPermissions({
   await until(startsAt);
   const work = (await panel(delegate)).incoming[0].work;
   assert.ok(work.posts && work.submissions.length);
+  // Randomized SAT answers may contain words like “membership”. Check
+  // every disclosed answer against the owner's submission, including its
+  // exact field set, then screen the remaining metadata for private data.
+  const before = await teacherRoom();
+  const metadata = structuredClone(work);
+  for (const item of metadata.submissions) {
+    const source = before.submissions.find(s => s.id === item.id);
+    assert.ok(source);
+    assert.deepEqual(item.answers, source.review.map(r => ({
+      prompt: r.prompt,
+      answer: r.numericResponse ?? r.options[r.selected] ?? "Unanswered",
+    })));
+    assert.ok(!JSON.stringify(work).includes(source.studentId));
+    if (source.teacherFeedback)
+      assert.ok(!JSON.stringify(work).includes(source.teacherFeedback));
+    delete item.answers;
+  }
   assert.doesNotMatch(
-    JSON.stringify(work),
+    JSON.stringify(metadata),
     /teacherFeedback|explanation|studentId|password|email|members|code":/,
   );
   await request("/api/classrooms/" + room.id, { user: delegate, status: 403 });
@@ -96,7 +113,6 @@ export async function testPermissions({
     403,
   );
   const grade = work.submissions[0];
-  const before = await teacherRoom();
   const save = {
     ...binding,
     action: "grade",

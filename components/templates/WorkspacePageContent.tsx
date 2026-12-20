@@ -63,12 +63,14 @@ export function WorkspacePageContent({
   data,
   onSignIn,
   dynamic,
+  alerts,
   dashboardLayout,
   appearanceSettings,
 }: {
   controller: StudioController;
   onSignIn: () => void;
   dynamic: boolean;
+  alerts: import("@/lib/domain/display").Display["alerts"];
   dashboardLayout: WorkspaceAppearance["dashboard"];
   appearanceSettings?: ReactNode;
   data: NonNullable<StudioController["data"]>;
@@ -147,7 +149,7 @@ export function WorkspacePageContent({
         (accountRole === "admin" ? (
           <AdminDashboard navigate={navigate} />
         ) : accountRole === "instructor" ? (
-          <InstructorDashboard
+          <InstructorDashboard alerts={alerts}
             navigate={navigate}
             openClassroom={controller.openClassroom}
           />

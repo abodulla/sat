@@ -18,13 +18,14 @@ export type SeatLedger = {
   revision: string;
   budget: SeatBudget;
   seats: SponsoredSeat[];
-  history: { at: number; action: string; actor: string; ref: string }[];
+  history: { at: number; action: string; actor: string; ref: string; reason?: string }[];
 };
 export type SeatView = {
   revision: string;
   budget: SeatBudget;
   used: number;
   seats: { id: string; learner?: string; classroom?: string }[];
+  history: {at:number;action:string;actor:string;reason?:string}[];
   primary: boolean;
 };
 export function initialSeats(): SeatLedger {
@@ -46,6 +47,8 @@ export function changeSeats(
   if (input.expected !== ledger.revision)
     throw new ApplicationError("Seat assignments changed. Refresh first.", 409);
   const { action } = input;
+  const reason=typeof input.reason==="string"?input.reason.trim():"";
+  if(reason.length<4 || reason.length>250) throw new ApplicationError("Give a reason in 4–250 characters.");
   const active = ledger.budget.until > now ? ledger.seats : [];
   let seats = active,
     budget = ledger.budget,
@@ -105,6 +108,6 @@ export function changeSeats(
     revision,
     budget,
     seats,
-    history: [...ledger.history, { at: now, action, actor, ref }].slice(-500),
+    history: [...ledger.history, { at: now, action, actor, ref, reason }].slice(-500),
   };
 }

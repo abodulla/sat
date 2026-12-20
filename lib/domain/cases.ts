@@ -1,7 +1,7 @@
 import { ApplicationError } from "../server/errors.ts";
 type Actor = { id: string; role?: string };
 export type CaseKind = "support" | "correction" | "incident";
-type Audit = { action: string; by: string; at: string };
+type Audit = { action: string; by: string; at: string; reason?: string };
 type Ticket = {
   id: string;
   kind: CaseKind;
@@ -88,7 +88,7 @@ export function updateCases(
         owner: user.id,
         status: "open",
         revision: 1,
-        history: [{ action, at, by: user.id }],
+        history: [{ action, at, by: user.id, reason: summary.trim() }],
       },
       ...cases,
     ];
@@ -120,6 +120,9 @@ export function updateCases(
   ) {
     next.status = action === "approve" ? "closed" : "assigned";
   } else throw deny();
-  next.history = [...prior.history, { action, at, by: user.id }];
+  const reason = action==="respond" ? next.response :
+    typeof input.reason==="string" && input.reason.trim() ? input.reason.trim().slice(0,400) : undefined;
+  if(!reason || reason.length<4) throw new ApplicationError("Give a reason for this decision.");
+  next.history = [...prior.history, { action, at, by: user.id, reason }];
   return cases.map((c) => (c.id === id ? next : c));
 }

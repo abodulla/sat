@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { emptyData } from "../lib/domain/workspace.ts";
-import { recoveryKey, recoveryPayload, readRecoveryPayload } from "../lib/client/cloud-recovery.ts";
+import { recoveryStore, recoveryKey, recoveryPayload, readRecoveryPayload } from "../lib/client/cloud-recovery.ts";
 import { ApiError, request } from "../lib/client/api.ts";
 
 test("recovery draft keys are account-scoped and reject invalid identifiers", () => {
@@ -34,4 +34,30 @@ test("browser request exposes HTTP 409 as a typed conflict, not a generic failur
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("a concurrent save cannot erase a different tab's offline draft or expose it to a new role", () => {
+  function storage(): Storage {
+    const map = new Map<string,string>();
+    return {
+      get length(){return map.size;},
+      key:i=>Array.from(map.keys())[i] ?? null,
+      clear:()=>map.clear(),
+      getItem:k=>map.get(k) ?? null,
+      setItem:(k,v)=>map.set(k,v),
+      removeItem:k=>map.delete(k),
+    };
+  }
+  const browser=storage(), a=storage(), b=storage();
+  const open=(tab:Storage,role="student")=>recoveryStore("account-123456",role,tab,browser);
+  const first=open(a), second=open(b);
+  first.write("first");
+  second.write("second");
+  assert.equal(open(a).read(),"first");
+  assert.equal(open(b).read(),"second");
+  assert.equal(open(a,"parent").read(),null);
+  first.clear();
+  assert.equal(open(storage()).read(),"second");
+  second.clear();
+  assert.equal(open(a).read(),null);
 });

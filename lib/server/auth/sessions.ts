@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { cloudEnabled, kvGet, kvSet, kvDel } from "../storage";
 import { ApplicationError } from "../errors";
 import { hashToken } from "./credentials";
@@ -36,6 +36,8 @@ export async function loggedInAccount(options?:{centerReview?:boolean}): Promise
   // Never trust a persisted "admin" role. The allowlist and admin-issued
   // grant are checked against server storage on every authenticated request.
   const role = await resolvedAccountRole(persisted);
+  const expected = (await headers()).get("x-sat-owner");
+  if (expected && expected !== userId + ":" + role) return null;
   if(role==="center"&&persisted.centerReview&&persisted.centerReview.status!=="approved"&&!options?.centerReview)return null;
   if (role === "admin") {
     const policy = adminFactor(userId, persisted.adminGrantNonce);

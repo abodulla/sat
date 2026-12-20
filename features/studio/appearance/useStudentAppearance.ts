@@ -100,9 +100,11 @@ export function useStudentAppearance(accountId: string | null) {
       expiry > 0 ? Math.min(expiry + 100, 60000) : 60000,
     );
     window.addEventListener("focus", refresh);
+    window.addEventListener("online",refresh);
     return () => {
       clearTimeout(timer);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("online",refresh);
     };
   }, [accountId, access, load]);
 

@@ -338,18 +338,39 @@ async function addIndex(userId: string, id: string) {
     throw error;
   }
 }
+// Derive a stable, instructor-scoped identity for retries of the same form.
+// Clients cannot select an existing room or assignment ID.
+function operationId(scope:string,operation:unknown) {
+  if(operation===undefined) return randomUUID();
+  if(typeof operation!=="string" || !/^[0-9a-f-]{36}$/i.test(operation))
+    throw new ApplicationError("Invalid draft identifier.",400);
+  return createHash("sha256").update(scope+":"+operation).digest("hex")
+    .slice(0,32).replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12})$/, "$1-$2-4$3-8$4-$5");
+}
 export async function createClassroom(
   user: Account,
   name: string,
   description: string,
   context?: { id: string; centerManagement: CenterClassroomManagement },
   individual = false,
+  operation?: unknown,
 ) {
   if (!canCreateClassroom(user.role))
     throw Error("Only instructor accounts can create classrooms.");
   if (name.length < 3 || name.length > 85)
     throw Error("Classroom name must be 3–85 characters.");
-  const id = context?.id ?? randomUUID();
+  const id = context?.id ?? operationId("class:"+user.id,operation);
+  const replay = (existing:Classroom|null) => {
+    if(!existing || !operation || context) return false;
+    if(existing.teacherId !== user.id || existing.centerManagement || existing.name !== name ||
+      existing.description !== description.slice(0,500) || Boolean(existing.capacity)!==individual)
+      throw new ApplicationError("This draft was already submitted. Check your classrooms.",409);
+    return true;
+  };
+  if(operation && !context) {
+    const previous=await kvGet<Classroom>(roomKey(id));
+    if(previous && replay(previous)) return previous;
+  }
   if (context) {
     if (!/^[a-f\d-]{36}$/i.test(id))
       throw new ApplicationError("Invalid classroom proposal.", 400);
@@ -408,6 +429,7 @@ export async function createClassroom(
       await kvDel("academy-code:" + code);
     } catch {}
     const existing = await kvGet<Classroom>(roomKey(id));
+    if(existing && replay(existing)) return existing;
     if (
       context &&
       existing?.teacherId === user.id &&
@@ -808,6 +830,17 @@ export async function addAssignment(
   user: Account,
   input: Record<string, unknown>,
 ) {
+  const id=operationId("assignment:"+room.id+":"+user.id,input.operation);
+  const fingerprint=input.operation ? createHash("sha256").update(JSON.stringify(input)).digest("hex") : undefined;
+  const prior=(current:Classroom)=>{
+    const found = current.assignments.find(a=>a.id===id);
+    if (found && (!fingerprint || found.submissionFingerprint!==fingerprint))
+      throw new ApplicationError("This draft was already published. Review the classroom activity.",409);
+    return found;
+  };
+  requireClassroomOwner(room,user);
+  const saved=prior(room);
+  if(saved) return saved;
   // Validate and construct outside the retry loop; commit against fresh room data.
   const title = clean(input.title, 120),
     description = clean(input.description, 1200),
@@ -911,7 +944,7 @@ export async function addAssignment(
   const assignment: ClassAssignment = {
     ...(input.withholdSolutions===true?{withholdSolutions:true,
        ...(scheduled?{releaseAt:new Date(scheduled).toISOString()}:{})}:{}),
-    id: randomUUID(),
+    id, ...(fingerprint?{submissionFingerprint:fingerprint}:{}),
     title,
     description,
     kind,
@@ -926,6 +959,8 @@ export async function addAssignment(
   };
   return editClassroom(room.id, (current) => {
     requireClassroomOwner(current, user);
+    const existing=prior(current);
+    if(existing) return {result:existing,changed:false};
     if (current.assignments.length >= 150)
       throw Error("Classroom activity limit reached.");
     current.assignments.push(assignment);

@@ -27,6 +27,7 @@ type DirectoryProps = Pick<
   | "listLoading"
   | "listError"
   | "create"
+  | "individual" | "setIndividual"
   | "newName"
   | "setNewName"
   | "newDescription"
@@ -46,6 +47,7 @@ export function ClassroomList({
   listLoading,
   listError,
   create,
+  individual,setIndividual,
   newName,
   setNewName,
   newDescription,
@@ -204,7 +206,7 @@ export function ClassroomList({
                 />
               </label>
               <label className="checkline">
-                <input type="checkbox" name="individual" /> Individual tutoring (one enrolled student)
+                <input type="checkbox" name="individual" checked={individual} onChange={e=>setIndividual(e.target.checked)} /> Individual tutoring (one enrolled student)
               </label>
             </>
           ) : (

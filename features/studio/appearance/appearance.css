@@ -1,5 +1,5 @@
 /* Appearance overrides respect the separate presentation of a running exam. */
-.role-layout.role-student[data-workspace-theme][data-appearance-accent="custom"]:not(
+.role-layout.layout[data-workspace-theme][data-appearance-accent="custom"]:not(
     [data-exam-session="active"]
   ) {
   --v2-accent: var(--appearance-accent);
@@ -10,7 +10,7 @@
   --student-gradient: var(--appearance-accent);
 }
 
-.role-layout.role-student[data-workspace-theme][data-appearance-accent="custom"]:not(
+.role-layout.layout[data-workspace-theme][data-appearance-accent="custom"]:not(
     [data-exam-session="active"]
   )
   :is(.content .btn.primary, .sidebar .nav-btn.active) {
@@ -18,7 +18,7 @@
   color: var(--appearance-ink) !important;
   border-color: transparent;
 }
-.role-layout.role-student[data-appearance-accent="custom"]:not(
+.role-layout.layout[data-appearance-accent="custom"]:not(
     [data-exam-session="active"]
   )
   .sidebar
@@ -27,7 +27,7 @@
   color: var(--appearance-ink);
 }
 
-.role-layout.role-student[data-workspace-theme][data-appearance-cards="custom"]:not(
+.role-layout.layout[data-workspace-theme][data-appearance-cards="custom"]:not(
     [data-exam-session="active"]
   )
   :is(
@@ -40,13 +40,13 @@
   ) {
   border-radius: var(--appearance-card-radius) !important;
 }
-.role-layout.role-student[data-workspace-theme][data-appearance-buttons="custom"]:not(
+.role-layout.layout[data-workspace-theme][data-appearance-buttons="custom"]:not(
     [data-exam-session="active"]
   )
   :is(.content .btn:not(.icon), .sidebar .nav-btn) {
   border-radius: var(--appearance-button-radius) !important;
 }
-.role-layout.role-student[data-workspace-theme][data-appearance-shadow="custom"]:not(
+.role-layout.layout[data-workspace-theme][data-appearance-shadow="custom"]:not(
     [data-exam-session="active"]
   )
   :is(
@@ -59,13 +59,13 @@
   ) {
   box-shadow: var(--appearance-shadow) !important;
 }
-.role-layout.role-student[data-workspace-theme][data-appearance-effects="plain"]:not(
+.role-layout.layout[data-workspace-theme][data-appearance-effects="plain"]:not(
     [data-exam-session="active"]
   )
   > .main {
   background: var(--v2-background);
 }
-.role-layout.role-student[data-workspace-theme][data-appearance-effects="plain"]:not(
+.role-layout.layout[data-workspace-theme][data-appearance-effects="plain"]:not(
     [data-exam-session="active"]
   )
   .student-score-card {
@@ -73,14 +73,14 @@
 }
 
 @media (min-width: 781px) {
-  .role-layout.role-student.navigation-expanded[data-appearance-sidebar="compact"]:not(
+  .role-layout.layout.navigation-expanded[data-appearance-sidebar="compact"]:not(
       [data-exam-session="active"]
     )
     .sidebar {
     flex-basis: 242px;
     width: 242px;
   }
-  .role-layout.role-student.navigation-expanded[data-appearance-sidebar="compact"]:not(
+  .role-layout.layout.navigation-expanded[data-appearance-sidebar="compact"]:not(
       [data-exam-session="active"]
     )
     .sidebar
@@ -89,30 +89,30 @@
     min-height: 44px;
     white-space: normal;
   }
-  .role-layout.role-student.navigation-expanded[data-appearance-sidebar="compact"]:not(
+  .role-layout.layout.navigation-expanded[data-appearance-sidebar="compact"]:not(
       [data-exam-session="active"]
     )
     .dynamic-sidebar {
     flex-basis: 214px;
     width: 214px;
   }
-  .role-layout.role-student[data-appearance-sidebar="compact"]
+  .role-layout.layout[data-appearance-sidebar="compact"]
     .dynamic-sidebar__tabs {
     padding-inline: 6px;
   }
-  .role-layout.role-student[data-appearance-sidebar="compact"]
+  .role-layout.layout[data-appearance-sidebar="compact"]
     .dynamic-sidebar__panels {
     padding: 9px 6px;
   }
 }
 
-.role-layout.role-student[data-appearance-chart="points"]
+.role-layout.layout[data-appearance-chart="points"]
   :is(.sat-chart-draw, .analytics-trend__area) {
   display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .role-layout.role-student:is(
+  .role-layout.layout:is(
       [data-appearance-speed="quick"],
       [data-appearance-speed="slow"]
     ):not([data-exam-session="active"]) {
@@ -129,7 +129,7 @@
       animation-duration: calc(450ms * var(--appearance-speed-factor));
     }
   }
-  .role-layout.role-student[data-appearance-motion="subtle"]:not(
+  .role-layout.layout[data-appearance-motion="subtle"]:not(
       [data-exam-session="active"]
     )
     :is(.dash-stat, .sat-chart-draw, .sat-chart-point, .sat-chart-arc, .student-progress-ring, .hybrid-student-hero__ring, .analytics-trend__area) {
@@ -137,11 +137,11 @@
   }
 }
 
-.role-layout.role-student[data-appearance-motion="off"]:not(
+.role-layout.layout[data-appearance-motion="off"]:not(
     [data-exam-session="active"]
   )
   :is(.main, .sidebar, .dynamic-sidebar),
-.role-layout.role-student[data-appearance-motion="off"]:not(
+.role-layout.layout[data-appearance-motion="off"]:not(
     [data-exam-session="active"]
   )
   :is(.main, .sidebar, .dynamic-sidebar)
@@ -297,7 +297,7 @@
 .appearance-settings__group h4 svg {color: var(--v2-accent);}
 .appearance-settings__group label > span svg {color: var(--v2-muted);}
 
-.role-layout.role-student[data-workspace-variant="dynamic"][data-workspace-theme]:not(
+.role-layout.layout[data-workspace-variant="dynamic"][data-workspace-theme]:not(
     [data-exam-session="active"]
   )
   .dynamic-page[data-dynamic-page="dashboard"]
@@ -307,7 +307,7 @@
   ) {
   grid-template-columns: minmax(0, 1fr);
 }
-.role-layout.role-student[data-workspace-variant="dynamic"][data-workspace-theme]:not(
+.role-layout.layout[data-workspace-variant="dynamic"][data-workspace-theme]:not(
     [data-exam-session="active"]
   )
   .dynamic-page[data-dynamic-page="dashboard"]
@@ -371,3 +371,27 @@
 .appearance-preview__layout {margin-block:12px;}
 .appearance-preview__sidebar {order:-2;}
 .appearance-preview[data-preview-dashboard="study"] .appearance-preview__card:not(.appearance-preview__chart) {flex-grow:2;}
+
+.role-layout[data-text-size="large"] { --reading-size: 18px; }
+.role-layout[data-text-size="largest"] { --reading-size: 21px; }
+.role-layout[data-text-size]:not([data-text-size="standard"]):not([data-exam-session="active"])
+:is(p,li,label,td,th,summary,textarea,input,select,.btn,.nav-btn,.muted) {
+  font-size: var(--reading-size) !important;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  height: auto;
+}
+.role-layout .appearance-settings { min-width: 0; margin-block: 1rem; }
+.role-layout .appearance-settings select { max-width: 100%; }
+.role-layout :is(summary, [tabindex="0"], a, button, select, input, textarea):focus-visible {
+  outline: 3px solid var(--v2-accent, #5479e4);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .role-layout *, .role-layout *::before, .role-layout *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

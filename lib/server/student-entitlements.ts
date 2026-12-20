@@ -26,7 +26,7 @@ async function studyPolicy(account: Account) {
   const [legacy, snapshot, sponsored] = await Promise.all([
     account.role === "student"
       ? billing.studentPlanAccess(account.id)
-      : { planNames: [], features: instructorStudyEntitlements },
+      : { planNames: [], coverage: [], features: instructorStudyEntitlements },
     entitlements.snapshot(entitlementActor(account)),
     account.role==="student"?sponsoringCenters(account.id):[],
   ]);
@@ -39,16 +39,20 @@ async function studyPolicy(account: Account) {
     for (const key of ["tutor", "agent", "coach"] as const)
       limits[key] = Math.max(limits[key], instructorStudyEntitlements[key]);
   }
-  return { planNames: [...legacy.planNames,...sponsored.map(p=>p.name)], limits, tutoring, explanations, sponsored:sponsored.length>0 };
+  const coverage = [...legacy.coverage, ...sponsored.map(p=>({
+    source:"sponsorship" as const, name:p.name, endsAt:p.endsAt, allowances:p.entitlements,
+  }))];
+  return { coverage, planNames: [...legacy.planNames,...sponsored.map(p=>p.name)], limits, tutoring, explanations, sponsored:sponsored.length>0 };
 }
 
 export async function studyAccess(
   account: Account,
 ): Promise<StudentPlanAccess> {
-  const { planNames, limits, tutoring, explanations } =
+  const { coverage, planNames, limits, tutoring, explanations } =
     await studyPolicy(account);
   return {
     planNames,
+    ...(coverage.length ? {coverage} : {}),
     ...(tutoring.usage || explanations.usage
       ? {
           usage: {

@@ -508,6 +508,12 @@ export async function runCenterCompletionBrowser({
       "PASS: center browser instructor proposal approval, student disclosure cancellation/acceptance and enrollment.",
     );
 
+    // Another signed-in device may have saved dark. Establish light before
+    // exercising both real theme changes in this session.
+    if (await center.locator('.role-layout[data-workspace-theme="dark"]').isVisible()) {
+      await center.getByRole("button", {name:"Switch to light mode", exact:true}).click();
+      await center.locator('.role-layout[data-workspace-theme="light"]').waitFor();
+    }
     // Rendering checks exercise the actual theme toggle and mobile viewport.
     await center
       .getByRole("button", { name: "Switch to dark mode", exact: true })

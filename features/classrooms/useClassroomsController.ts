@@ -1,4 +1,6 @@
 "use client";
+import { useTabDraft } from "@/features/studio/useTabDraft";
+import { useLayoutEffect } from "react";
 import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 import type { AssignmentKind, Difficulty } from "@/lib/academy";
 import { confirmedClassroomAnswerSave } from "@/lib/domain/classroom-answer-drafts";
@@ -61,6 +63,7 @@ export function useClassroomsController({
     [listLoading, setListLoading] = useState(mode === "cloud"),
     [listError, setListError] = useState(""),
     [membershipBusyId, setMembershipBusyId] = useState<string | null>(null),
+    [individual,setIndividual] = useState(false),
     [newName, setNewName] = useState(""),
     [newDescription, setNewDescription] = useState(""),
     [code, setCode] = useState(""),
@@ -109,6 +112,56 @@ export function useClassroomsController({
         category: string;
       }[]
     >([]);
+  const teaching = accountRole==="instructor";
+  const createDraft = useTabDraft<{newName:string;newDescription:string;individual:boolean;operation:string}>(teaching?"new-classroom":"");
+  const createId = useRef("");
+  useLayoutEffect(()=>{
+    const prior=createDraft.read();
+    createId.current=prior?.operation??crypto.randomUUID();
+    if (prior) {
+      setNewName(prior.newName); setNewDescription(prior.newDescription);setIndividual(prior.individual);
+      onToast("Classroom draft recovered in this tab.");
+    }
+  },[createDraft]);
+  useLayoutEffect(()=>{
+    createDraft.write(newName || newDescription || individual ? {newName,newDescription,individual,operation:createId.current} : undefined);
+  },[createDraft,newName,newDescription,individual]);
+
+  const activityFields = {title,description,kind,section,difficulty,count,duration,withholdSolutions,releaseAt,dueAt,
+    customOpen,customPrompt,customOptions,customExplanation,customCorrect,customSection,customCategory,customQuestions};
+  const defaults=useRef(activityFields);
+  const activityDraft=useTabDraft<typeof activityFields & {operation:string;bankQuestionIds:string[]}>(
+    teaching && room?.role==="teacher" ? "activity:"+room.id : "");
+  const assignmentId=useRef("");
+  const opened=useRef(false);
+  const loadedDraft=useRef<typeof activityDraft|null>(null);
+  const previous=useRef("");
+  const serialized=JSON.stringify({...activityFields,bankQuestionIds});
+  useLayoutEffect(()=>{
+    if (!teaching || !room || room.role!=="teacher") { loadedDraft.current=null;return; }
+    if (loadedDraft.current!==activityDraft) {
+      loadedDraft.current=activityDraft;
+      const prior=activityDraft.read();
+      const saved=prior??defaults.current;
+      assignmentId.current=prior?.operation??crypto.randomUUID();
+      setTitle(saved.title); setDescription(saved.description); setKind(saved.kind); setSection(saved.section);
+      setDifficulty(saved.difficulty); setCount(saved.count); setDuration(saved.duration);
+      setWithholdSolutions(saved.withholdSolutions); setReleaseAt(saved.releaseAt); setDueAt(saved.dueAt);
+      setCustomOpen(saved.customOpen); setCustomPrompt(saved.customPrompt); setCustomOptions(saved.customOptions);
+      setCustomExplanation(saved.customExplanation); setCustomCorrect(saved.customCorrect);
+      setCustomSection(saved.customSection); setCustomCategory(saved.customCategory); setCustomQuestions(saved.customQuestions);
+      setRightsConfirmed(false);
+      if (prior || opened.current) setBankQuestionIds(prior?.bankQuestionIds??[]);
+      opened.current=true;
+      previous.current=serialized;
+      if(prior) onToast("Activity draft recovered. Review it before publishing.");
+      return;
+    }
+    if (serialized===previous.current) return;
+    previous.current=serialized;
+    activityDraft.write(serialized===JSON.stringify({...defaults.current,bankQuestionIds:[]})?undefined:
+      {...activityFields,bankQuestionIds,operation:assignmentId.current});
+  },[activityDraft,serialized,teaching,room?.id]);
   useEffect(() => {
     if (mode !== "cloud") return;
     let active = true;
@@ -218,11 +271,12 @@ export function useClassroomsController({
         "POST",
         {
           action: "create",
-          individual: new FormData(e.currentTarget as HTMLFormElement).has("individual"),
+          individual, operation:createId.current,
           name: newName.trim(),
           description: newDescription.trim(),
         },
       );
+      createDraft.write();createId.current=crypto.randomUUID();setIndividual(false);
       setNewName("");
       setNewDescription("");
       await syncList();
@@ -330,8 +384,14 @@ export function useClassroomsController({
         dueAt: dueAt ? new Date(dueAt).toISOString() : null,
         customQuestions,
         bankQuestionIds,
+        operation:assignmentId.current,
         materialsDeclaration: "original",
       });
+      activityDraft.write();
+      assignmentId.current=crypto.randomUUID();
+      setKind("quiz");setSection("all");setDifficulty("all");setCount(10);setDuration(25);
+      setCustomOpen(false);setCustomPrompt("");setCustomOptions(["","","",""]);setCustomExplanation("");
+      setCustomCorrect(0);setCustomSection("rw");setCustomCategory("Craft & Structure");
       setTitle("");
       setDescription("");
       setCustomQuestions([]);
@@ -564,6 +624,7 @@ export function useClassroomsController({
     setAlias,
     syncList,
     create,
+    individual,setIndividual,
     newName,
     setNewName,
     newDescription,

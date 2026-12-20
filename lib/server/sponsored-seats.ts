@@ -61,7 +61,9 @@ export async function sponsoringCenters(learner: string) {
       const sponsor = await kvGet<Account>("user:" + center);
       if (!sponsor || (await resolvedAccountRole(sponsor)) !== "center")
         return null;
+      if (ledger.budget.until <= Date.now()) return null;
       return {
+        endsAt: new Date(ledger.budget.until).toISOString(),
         name: "Sponsored · " + sponsor.name,
         entitlements: ledger.budget.limits,
       };
@@ -151,6 +153,7 @@ export async function seatOperations(
     );
   }
   const ledger = (await kvGet<SeatLedger>(key)) ?? initialSeats();
+  const viewer=actor.id;
   const active = ledger.budget.until > Date.now() ? ledger.seats : [];
   const seats = primary
     ? []
@@ -163,6 +166,10 @@ export async function seatOperations(
       );
   return {
     primary,
+    // Keep seat, classroom and learner references out of this audit view.
+    history: ledger.history.map(({actor,action,at,reason})=>({
+      actor:actor===viewer?"You":actor===center?"Center owner":"Primary administrator",action,at,reason
+    })),
     revision: ledger.revision,
     budget: ledger.budget,
     used: active.length,

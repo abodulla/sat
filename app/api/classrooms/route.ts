@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
         user,
         String(input.name ?? "").trim(),
         String(input.description ?? "").trim(),
-        undefined, input.individual === true,
+        undefined, input.individual === true, input.operation,
       );
       return json({ id: room.id, code: room.code }, 201);
     }

@@ -1,4 +1,5 @@
 "use client";
+import { useTabDraft } from "@/features/studio/useTabDraft";
 import { ReviewedDraft } from "@/features/academy/ReviewedDraft";
 import { useState } from "react";
 import type { visibleCases } from "@/lib/domain/cases";
@@ -14,7 +15,11 @@ export function CaseDesk({
   const [rows, setRows] = useState<Rows>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [id, setId] = useState("");
+  const draft = useTabDraft<{id:string;kind:string;summary:string}>("support");
+  const [initial] = useState(()=>draft.read());
+  const [id, setId] = useState(initial?.id ?? "");
+  const [reasons,setReasons] = useState<Record<string,string>>({});
+  const [submitted, setSubmitted] = useState(false);
   async function run(input?: object) {
     if (busy) return;
     setBusy(true);
@@ -51,6 +56,13 @@ export function CaseDesk({
       </p>
       <form
         className="field"
+        onChange={e=>{
+          const fields=new FormData(e.currentTarget);
+          const ref=id || crypto.randomUUID();
+          setId(ref);
+          setSubmitted(false);
+          draft.write({id:ref,kind:String(fields.get("kind")),summary:String(fields.get("summary"))});
+        }}
         onSubmit={async (e) => {
           e.preventDefault();
           const form = e.currentTarget,
@@ -65,14 +77,18 @@ export function CaseDesk({
               summary: fields.get("summary"),
             })
           ) {
+            draft.write();
             form.reset();
+            form.kind.value = "support";
+            (form.elements.namedItem("summary") as HTMLTextAreaElement).value = "";
+            setSubmitted(true);
             setId("");
           }
         }}
       >
         <label>
           Category
-          <select name="kind" disabled={busy}>
+          <select defaultValue={initial?.kind} name="kind" disabled={busy}>
             <option value="support">Support</option>
             <option value="correction">Academic correction</option>
             <option value="incident">Safety or privacy incident</option>
@@ -83,6 +99,7 @@ export function CaseDesk({
           <textarea
             disabled={busy}
             required
+            defaultValue={initial?.summary}
             name="summary"
             minLength={8}
             maxLength={800}
@@ -99,12 +116,20 @@ export function CaseDesk({
       >
         Refresh requests
       </button>
+      {submitted && <p role="status">Report received. Check its status below.</p>}
       {busy && <p role="status">Updating requests…</p>}
       {error && <p role="alert">{error}</p>}
       {rows?.length === 0 && <p>No requests yet.</p>}
       {rows?.map((c) => {
-        const action = (action: string, response?: string) =>
-          run({ action, id: c.id, revision: c.revision, response });
+        const action = (action: string, response?: string) => {
+          const reason = action === "respond" ? undefined : reasons[c.id]?.trim();
+          if (action !== "respond" && (!reason || reason.length < 4)) {
+            setError("Enter a reason of at least four characters.");
+            document.getElementById("case-reason-"+c.id)?.focus();
+            return;
+          }
+          return run({ action, id: c.id, revision: c.revision, response, reason });
+        };
         return (
           <article
             className="card"
@@ -122,11 +147,16 @@ export function CaseDesk({
                 {c.history.map((h, i) => (
                   <p key={i}>
                     {new Date(h.at).toLocaleString("en-US")} · {h.action} ·{" "}
-                    {h.by.slice(0, 8)}
+                    {h.by.slice(0, 8)} · {h.reason ?? "Earlier case update"}
                   </p>
                 ))}
               </details>
             )}
+            {admin && !c.own && (c.status === "open" || (c.status === "review" && !c.assignedToMe)) &&
+              <label className="field">Reason for decision (4–400 characters)
+                <input id={"case-reason-"+c.id} value={reasons[c.id] ?? ""} maxLength={400} disabled={busy}
+                  onChange={e=>setReasons({...reasons,[c.id]:e.target.value})} />
+              </label>}
             {admin && !c.own && c.status === "open" && (
               <button
                 className="btn secondary"

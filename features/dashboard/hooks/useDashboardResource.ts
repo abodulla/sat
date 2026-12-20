@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-import {ApiError} from "@/lib/client/api";
+import {ApiError,workspaceOwner} from "@/lib/client/api";
 export type DashboardResource<T>={
   data:T|null;error:string;loading:boolean;refresh:()=>void;
 };
@@ -23,6 +23,7 @@ export function useDashboardResource<T>(
   return {data,error,loading,refresh:()=>setVersion(n=>n+1)};
 }
 export async function dashboardJson<T>(url:string,signal:AbortSignal,accountId?:string|null):Promise<T>{
+  const owner=workspaceOwner();
   const deadline = AbortSignal.timeout(15_000);
   let response: Response;
   try {
@@ -30,7 +31,7 @@ export async function dashboardJson<T>(url:string,signal:AbortSignal,accountId?:
       cache: "no-store",
       signal: AbortSignal.any([signal, deadline]),
       credentials: "same-origin",
-      headers: accountId ? { "X-SAT-Account": accountId } : undefined,
+      headers: {...(accountId?{"X-SAT-Account":accountId}:{}),...(owner?{"X-SAT-Owner":owner}:{})},
     });
   } catch (error) {
     if (signal.aborted) throw error;
@@ -38,6 +39,8 @@ export async function dashboardJson<T>(url:string,signal:AbortSignal,accountId?:
       ? "The request took too long. Try refreshing."
       : "Check your connection and try refreshing.");
   }
+  if(owner && owner!==workspaceOwner()) throw new ApiError("Workspace changed.",409);
+  if(owner && response.status===401) window.dispatchEvent(new Event("sat-session-expired"));
   const result = await response.json().catch(() => null) as (T & { error?: string }) | null;
   if (!result) throw new Error("Dashboard data is unavailable.");
   if(!response.ok)throw new ApiError(result.error??"Dashboard data is unavailable.", response.status);

@@ -117,7 +117,7 @@ export function PracticeView({
         <h3 dir="ltr" lang="en" className="question-title" id="practice-prompt">
           {practice.questions[practice.index].prompt}
         </h3>
-        {practice.questions[practice.index].section === "math" && <PracticeCalculator />}
+        {practice.questions[practice.index].section === "math" && <PracticeCalculator key={practice.id} practiceId={practice.id} />}
         <div dir="ltr" lang="en" role="group" aria-labelledby="practice-prompt">
           {practice.questions[practice.index].options.map((option, i) => (
             <button

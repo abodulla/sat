@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {randomUUID} from "node:crypto";
 
 
-export async function testPhase1D({request,base,cookieJars,adminEmail,adminPassword,registerAccount}) {
+export async function testPhase1D({request,base,cookieJars,adminEmail,adminPassword,registerAccount,centerFixtures,waitForAccountMail,emailMessages}) {
   assert.equal(new URL(base).hostname,"127.0.0.1");
   const roles = {
     student:["managed-student","managed-student-password"],
@@ -325,6 +325,12 @@ export async function testPhase1D({request,base,cookieJars,adminEmail,adminPassw
       }
       await p.context().close();await peer.context().close();
     }
+    const checks=await import("./test-phase-1d-closure.mjs");
+    const fixture={request,base,cookieJars,registerAccount,waitForAccountMail,emailMessages,centerFixtures,button,open,switchMode,inspect,synced,bind,zoomed,browser};
+    await checks.practice(fixture);
+    await checks.languages(fixture);
+    await checks.teaching(fixture);
+    await checks.center(fixture);
     assert.deepEqual(errors,[]);
     assert.equal(count,20);
   }finally{

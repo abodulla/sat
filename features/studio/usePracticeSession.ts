@@ -28,12 +28,12 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
     setPractice(startSetup());
     setReview(null);
   }, []);
-  function clearPracticeAccount() {
+  const clearPracticeAccount = useCallback(() => {
     account.current = null;
     accountGeneration.current++;
     resetPractice();
     setPracticeBusy(false);
-  }
+  }, [resetPractice]);
   useEffect(() => {
     if (!practice.questions) return;
     const update = () =>

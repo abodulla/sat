@@ -37,7 +37,8 @@ export function POST(request: NextRequest) {
     if (actor.role === "center") {
       const classrooms = links
         .filter((item) => item.status === "approved")
-        .flatMap((item) => item.classrooms ?? []);
+        .flatMap((item) => item.classrooms ?? [])
+        .filter(room => input.classroomId === undefined || room.id === input.classroomId);
       if (!classrooms.length)
         throw new EntitlementFailure(
           "scope_forbidden",

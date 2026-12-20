@@ -18,6 +18,14 @@ export function CenterReports({
   const approved = links.filter(
     (link) => link.status === "approved" && link.classrooms,
   );
+  const [classroomId, setClassroomId] = useState("");
+  const classrooms = approved.flatMap(link => link.classrooms ?? []);
+  const rows = classroomId
+    ? approved.map(link => ({
+        ...link,
+        classrooms: link.classrooms?.filter(room => room.id === classroomId),
+      })).filter(link => link.classrooms?.length)
+    : approved;
   async function exportReport() {
     if (exporting) return;
     setExporting(true);
@@ -25,7 +33,7 @@ export function CenterReports({
       const report = await request<{ csv: string }>(
         "/api/account/report",
         "POST",
-        {},
+        classroomId ? { classroomId } : {},
         {
           accountId: accountId ?? undefined,
         },
@@ -56,11 +64,20 @@ export function CenterReports({
             Download current classroom counts, attendance totals and session counts. Enrollment seats may include the same learner in several classes.
           </p>
         </div>
+        <label className="field" style={{ minWidth: 0 }}>
+          Filter by classroom
+          <select value={classroomId} disabled={exporting}
+            onChange={event => setClassroomId(event.target.value)}>
+            <option value="">All shared classrooms</option>
+            {classrooms.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
+            {classroomId && !rows.length && <option value={classroomId}>No longer shared</option>}
+          </select>
+        </label>
         <button
           type="button"
           className="btn secondary"
           disabled={
-            exporting || !approved.some((link) => link.classrooms?.length)
+            exporting || !rows.some((link) => link.classrooms?.length)
           }
           onClick={() => void exportReport()}
         >
@@ -68,60 +85,65 @@ export function CenterReports({
           {exporting ? "Preparing report…" : "Export CSV"}
         </button>
       </div>
-      <section tabIndex={0} aria-label="Classroom activity table" className="card family-insight" style={{ overflowX: "auto" }}>
-        <table
-          style={{
-            width: "100%",
-            borderCollapse: "collapse",
-            textAlign: "left",
-          }}
-        >
-          <caption className="muted">
-            Shared teaching activity by instructor
-          </caption>
-          <thead>
-            <tr>
-              {[
-                "Instructor",
-                "Classrooms",
-                "Seats",
-                "Assignments",
-                "Submissions",
-                "Attendance marks",
-              ].map((label) => (
-                <th key={label} scope="col" style={{ padding: "10px 8px" }}>
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {approved.map((link) => {
-              const rooms = link.classrooms ?? [];
-              return (
-                <tr
-                  key={link.id}
-                  style={{ borderTop: "1px solid var(--v2-border)" }}
-                >
-                  <th scope="row" style={{ padding: "10px 8px" }}>
-                    {link.name ?? link.email}
+      <div className="card family-insight">
+        <section tabIndex={0} aria-label="Classroom activity table"
+          style={{ minWidth: 0, width: "100%", overflowX: "auto" }}>
+          <table
+            style={{
+              width: "100%",
+              minWidth: "42rem",
+              borderCollapse: "collapse",
+              textAlign: "start",
+            }}
+          >
+            <caption className="muted">
+              Shared teaching activity by instructor
+            </caption>
+            <thead>
+              <tr>
+                {[
+                  "Instructor",
+                  "Classrooms",
+                  "Seats",
+                  "Assignments",
+                  "Submissions",
+                  "Attendance marks",
+                ].map((label) => (
+                  <th key={label} scope="col" style={{ padding: "10px 8px" }}>
+                    {label}
                   </th>
-                  {[
-                    rooms.length,
-                    rooms.reduce((n, room) => n + room.students, 0),
-                    rooms.reduce((n, room) => n + room.assignments, 0),
-                    rooms.reduce((n, room) => n + room.submissions, 0),
-                    rooms.reduce((n, room) => n + room.attendance.recorded, 0),
-                  ].map((value, index) => (
-                    <td key={index} style={{ padding: "10px 8px" }}>
-                      {value}
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((link) => {
+                const rooms = link.classrooms ?? [];
+                return (
+                  <tr
+                    key={link.id}
+                    style={{ borderTop: "1px solid var(--v2-border)" }}
+                  >
+                    <th scope="row" style={{ padding: "10px 8px" }}>
+                      {link.name ?? link.email}
+                    </th>
+                    {[
+                      rooms.length,
+                      rooms.reduce((n, room) => n + room.students, 0),
+                      rooms.reduce((n, room) => n + room.assignments, 0),
+                      rooms.reduce((n, room) => n + room.submissions, 0),
+                      rooms.reduce((n, room) => n + room.attendance.recorded, 0),
+                    ].map((value, index) => (
+                      <td key={index} style={{ padding: "10px 8px" }}>
+                        {value}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+        {classroomId && !rows.length && <p role="status">This classroom is no longer shared. Choose another classroom.</p>}
         {!approved.length && (
           <p className="role-operation-status">
             An instructor must approve sharing before their activity appears here.
@@ -130,7 +152,7 @@ export function CenterReports({
         <p className="muted">
           Attendance counts include recorded marks only. Missing marks are not treated as absences. Individual students, answers and grades are excluded.
         </p>
-      </section>
+      </div>
     </>
   );
 }

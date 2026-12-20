@@ -178,7 +178,7 @@ export function InstructorDashboard({
           </span>
           <h2>Teaching overview</h2>
           {alerts!=="none" && <p role="status">{!data || alerts==="all" ? statusDescription :
-            alerts==="feedback" ? reviewCount + " awaiting feedback" : pending + " pending enrollment requests"}</p>}
+            alerts==="feedback" ? reviewCount + " awaiting feedback" : `${pending} pending enrollment request${pending===1?"":"s"}`}</p>}
           <div className="teaching-banner-actions">
             <button
               type="button"

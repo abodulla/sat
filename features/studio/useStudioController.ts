@@ -166,8 +166,11 @@ export function useStudioController(onSignedOut: () => void) {
     clearPracticeAccount,
   } = usePracticeSession({
     changeData, showToast, data,
-    studentId: accountRole === "student" ? accountId : null,
+    studentId: !sessionExpired && accountRole === "student" ? accountId : null,
   });
+  useEffect(() => {
+    if (sessionExpired) clearPracticeAccount();
+  }, [sessionExpired, clearPracticeAccount]);
 
   useEffect(() => {
     if (mode !== "cloud" || !accountRole) return;

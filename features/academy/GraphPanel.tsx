@@ -1,10 +1,11 @@
 "use client";
+import { useTabDraft } from "@/features/studio/useTabDraft";
 import { Calculator } from "lucide-react";
 import { DesmosTools } from "@/features/calculator/DesmosTools";
 import styles from "@/features/calculator/DesmosTools.module.css";
 import { graphEvaluate } from "@/lib/graph";
 import { useMemo, useState } from "react";
-export function PracticeCalculator() {
+export function PracticeCalculator({ practiceId }: { practiceId?: string }) {
   const [opened, setOpened] = useState(false);
   return (
     <details
@@ -16,14 +17,18 @@ export function PracticeCalculator() {
       <summary>
         <Calculator size={16} aria-hidden="true" /> Calculator
       </summary>
-      {opened && <GraphPanel />}
+      {opened && <GraphPanel practiceId={practiceId} />}
     </details>
   );
 }
 
-export function GraphPanel() {
-  const [expr, setExpr] = useState("x^2 - 3*x + 2"),
-    [scale, setScale] = useState(8);
+export function GraphPanel({ practiceId }: { practiceId?: string }) {
+  const draft = useTabDraft<{ expr: string; scale: number }>(
+    practiceId ? "practice-graph:" + practiceId : "",
+  );
+  const [initial] = useState(() => draft.read());
+  const [expr, setExpr] = useState(initial?.expr ?? "x^2 - 3*x + 2"),
+    [scale, setScale] = useState(initial?.scale ?? 8);
   const view = useMemo(() => {
     try {
       const n = 401,
@@ -68,7 +73,10 @@ export function GraphPanel() {
             <span>Enter y = f(x)</span>
             <input
               value={expr}
-              onChange={(e) => setExpr(e.target.value)}
+              onChange={(e) => {
+                setExpr(e.target.value);
+                draft.write({ expr: e.target.value, scale });
+              }}
               spellCheck={false}
               maxLength={120}
               aria-label="Graph equation"
@@ -78,7 +86,11 @@ export function GraphPanel() {
             <span>Zoom</span>
             <select
               value={scale}
-              onChange={(e) => setScale(Number(e.target.value))}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                setScale(next);
+                draft.write({ expr, scale: next });
+              }}
             >
               {[3, 5, 8, 12, 20].map((v) => (
                 <option key={v} value={v}>

@@ -38,6 +38,7 @@ export default function Studio() {
   const [authPageOpen, setAuthPageOpen] = useState(false);
   const [experienceDialogOpen, setExperienceDialogOpen] = useState(false);
   const restoreExperienceFocus = useRef(false);
+  const experienceScroll = useRef({top:0,left:0});
   const session = useStudioController(() => setAuthPageOpen(true));
   const prefs = useWorkspaceTheme(session.sessionExpired ? null : session.accountId, session.accountRole);
   const { theme, toggleTheme, preference, selectTheme } = prefs;
@@ -74,7 +75,12 @@ export default function Studio() {
   const dynamic = mode === "cloud" && controller.workspaceExperience === "dynamic";
   const Sidebar = dynamic ? DynamicWorkspaceSidebar : WorkspaceSidebar;
   const Topbar = dynamic ? DynamicWorkspaceTopbar : WorkspaceTopbar;
-  const openExperienceDialog = () => setExperienceDialogOpen(true);
+  const openExperienceDialog = () => {
+    // Each top bar has its own height. Restore the reading position after
+    // the browser has moved focus out of the modal and mounted the new bar.
+    experienceScroll.current = { top: window.scrollY, left: window.scrollX };
+    setExperienceDialogOpen(true);
+  };
   const appearance = canSwitchExperience ? studentAppearance.appearance : {...defaultWorkspaceAppearance,...prefs.display};
   const sidebarPreference = appearance.sidebar;
   const workspacePresentation = appearancePresentation(appearance, theme);
@@ -90,7 +96,10 @@ export default function Studio() {
   useEffect(() => {
     if (experienceDialogOpen || !restoreExperienceFocus.current) return;
     restoreExperienceFocus.current = false;
-    document.getElementById("workspace-experience-switch")?.focus({ preventScroll: true });
+    const trigger = document.getElementById("workspace-experience-switch");
+    if (!trigger) return;
+    trigger.focus({ preventScroll: true });
+    window.scrollTo({...experienceScroll.current, behavior:"instant"});
   }, [experienceDialogOpen]);
 
   function closeExperienceDialog() {

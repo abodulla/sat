@@ -123,3 +123,10 @@
   position: absolute;
   inset: 0;
 }
+
+.practice-builder .practice-builder__availability {
+  color: var(--v2-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}

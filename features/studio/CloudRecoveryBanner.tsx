@@ -21,7 +21,10 @@ export function CloudRecoveryBanner({
         <h2>Saving paused</h2>
         <p>{message}</p>
         <p className="cloud-recovery-note">
-          Changes in this tab will not overwrite the saved version until you resolve this. Export your unsaved work before loading the latest saved version. If this browser has an unfinished SAT exam, SAT Studio will first verify its session with the exam server and preserve the resume link when possible. The emergency unsaved-copy download may contain an active exam resume token: keep it private and do not upload it to GitHub, shared drives, or public chat.
+          Download your unsaved copy first. Loading the latest saved version
+          replaces edits in this tab. SAT Studio checks any unfinished exam
+          and keeps the resume link when possible. The download may contain
+          a private exam resume token. Never share or upload this file.
         </p>
         <div className="cloud-recovery-actions">
           <button type="button" className="btn primary" onClick={()=>

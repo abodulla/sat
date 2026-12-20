@@ -537,7 +537,7 @@ export function BillingWorkspace({
             <span><ShieldCheck size={21} aria-hidden /></span>
             <div>
               <h3>Payments</h3>
-              <p>One-time payments in Egyptian pounds (EGP) through Paymob</p>
+              <p>One payment in Egyptian pounds (EGP) through Paymob. No automatic renewal.</p>
             </div>
           </div>
           <button

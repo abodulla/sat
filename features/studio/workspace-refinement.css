@@ -229,3 +229,58 @@
 .role-layout .instructor-overview-v4 .teaching-banner-quiet:hover {
   background: #243f64;
 }
+
+.student-planner .planner-agenda {
+  container-type: inline-size;
+}
+.planner-agenda summary { cursor: pointer; }
+.planner-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.planner-week .planner-day {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 3px;
+  background: var(--v2-subtle);
+  border: 1px solid var(--v2-border);
+  border-radius: 10px;
+  color: var(--v2-muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.planner-week .planner-day:hover,
+.planner-week .planner-day[aria-pressed="true"] {
+  background: var(--v2-selection);
+  border-color: var(--v2-accent);
+}
+.planner-day:focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 1px;
+}
+.planner-day small { font-size: 11px; }
+.planner-day strong { color: var(--v2-foreground); font-size: 19px; }
+.planner-day[aria-current="date"] strong { text-decoration: underline; text-underline-offset: 3px; }
+.planner-day [data-overbooked="true"] { color: var(--analytics-amber); }
+.planner-day-progress {
+  display: block;
+  height: 4px;
+  margin-inline: 8%;
+  border-radius: 4px;
+  background: var(--v2-border);
+  overflow: hidden;
+}
+.planner-day-progress > span { display: block; height: 100%; background: var(--v2-accent); }
+.planner-day-summary { display: none; }
+@container (max-width: 37rem) {
+  .planner-week { gap: 3px; }
+  .planner-week .planner-day { padding: 7px 0; border-radius: 7px; }
+  .planner-day > span:not(.planner-day-progress) { display: none; }
+  .planner-day-summary { display: block; }
+}

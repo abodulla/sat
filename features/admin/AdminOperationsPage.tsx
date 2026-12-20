@@ -133,7 +133,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
             {screen === "approvals"
               ? "Review instructor requests. Only the primary administrator can also review requests for administrator access."
                 : screen === "activity"
-                  ? "Review recent indexed-account permission changes, timestamps, and audit history."
+                  ? "See when access changed for recently indexed accounts."
                   : screen === "security"
                     ? "Review live account security, storage configuration, and access controls."
                     : screen === "roles"
@@ -298,7 +298,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
               </div>
             </dl>
             <p className="muted">
-              This is live configuration status, not proof of a successful backup restore or security audit.
+              Verify backup restoration and security separately.
             </p>
           </section>
           <section className="card role-operation-security">
@@ -342,7 +342,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
           <section className="card" style={{ marginTop: 16 }}>
             <h3>Consent and data access</h3>
             <p className="muted">
-              Connecting with an instructor shares no classroom data. The instructor must approve reporting for each classroom. The administrator directory does not expose student identities, grades, answers, classroom files, or private messages.
+              Connecting with an instructor shares no classroom data. The instructor must approve reporting for each classroom. Managing enrollment, scheduling and attendance also requires approval for each class. Students see the center’s access before requesting enrollment. This directory excludes learner records.
             </p>
           </section>
         </>

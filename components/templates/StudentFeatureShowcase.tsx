@@ -24,7 +24,6 @@ import styles from "./StudentFeatureShowcase.module.css";
 type Preview = "practice" | "exam" | "planner" | "review" | "classroom" | "assignments";
 type Feature = {
   category: string;
-  description: string;
   icon: LucideIcon;
   preview: Preview;
   actions: readonly { label: string; view: Page }[];
@@ -33,28 +32,24 @@ type Feature = {
 const features: Record<string, Feature> = {
   "Practice a topic": {
     category: "Build a skill",
-    description: "Choose a topic, set your difficulty, and learn from the answer explanations.",
     icon: Target,
     preview: "practice",
     actions: [{ label: "Open practice", view: "practice" }],
   },
   "Start with a timed exam": {
     category: "Test your pacing",
-    description: "Work through timed modules and review your results before your next session.",
     icon: Clock3,
     preview: "exam",
     actions: [{ label: "Explore SAT exams", view: "exams" }],
   },
   "Study Planner": {
     category: "Make a routine",
-    description: "Build a checklist and preview suggested study tasks before scheduling them.",
     icon: CalendarDays,
     preview: "planner",
     actions: [{ label: "Open study planner", view: "plan" }],
   },
   "Lessons and mistakes": {
     category: "Learn from errors",
-    description: "Revisit missed questions, review the concept, and build your understanding.",
     icon: BookOpen,
     preview: "review",
     actions: [
@@ -64,14 +59,12 @@ const features: Record<string, Feature> = {
   },
   "Join a classroom": {
     category: "Learn together",
-    description: "Use your instructor's class code and join once your enrollment is approved.",
     icon: School,
     preview: "classroom",
     actions: [{ label: "Open classrooms", view: "classrooms" }],
   },
   "Track assigned work": {
     category: "Stay on track",
-    description: "Check deadlines, submit assignments, and view feedback separately from personal study.",
     icon: ClipboardCheck,
     preview: "assignments",
     actions: [{ label: "Open assignments", view: "student-assignments" }],
@@ -158,7 +151,7 @@ function FeaturePreview({ kind }: { kind: Preview }) {
 export function StudentFeatureShowcase() {
   return (
     <div>
-      <p className={styles.previewNote}>Explore the tools in your student workspace. Illustrations are examples, not live student records.</p>
+      <p className={styles.previewNote}>The examples below illustrate a student’s study routine.</p>
       {PUBLIC_PAGES.students.sections.map(({ id, title, cards }, index) => (
         <section
           className={styles.section + (index === 1 ? " " + styles.routine : index === 2 ? " " + styles.classrooms : "")}
@@ -185,7 +178,7 @@ export function StudentFeatureShowcase() {
                   </div>
                   <div>
                     <h3>{cardTitle}</h3>
-                    <p>{feature.description}</p>
+                    <p>{body}</p>
                   </div>
                   <div className={styles.visual} aria-hidden="true"><FeaturePreview kind={feature.preview} /></div>
                   <div className={styles.actions}>

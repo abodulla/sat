@@ -1286,6 +1286,8 @@ export async function runSatBrowserAcceptance({
     // The signed-off dedicated exam hides the normal app navigation,
     // exposes an accessible timer toggle, and opens the question map on demand.
     assert.equal(await student.locator(".sidebar").isVisible(),false);
+    await student.keyboard.press("Control+k");
+    assert.equal(await student.locator(".command-overlay").count(), 0, "Workspace shortcuts stay inactive in an exam");
     await student.getByRole("button",{name:"Hide clock"}).click();
     await student.getByRole("button",{name:"Show clock"}).waitFor();
     await student.getByRole("button",{name:"Show clock"}).click();

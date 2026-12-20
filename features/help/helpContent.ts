@@ -14,7 +14,12 @@ export const HELP_TOPICS = [
       {
         question: "Where is my verification or password reset link?",
         answer:
-          "Check your registered inbox and spam folder. On Sign in, choose Resend verification email or Forgot password? Use the newest link once. If the screen says the link was saved locally, follow its mailbox instructions on the computer running the development server.",
+          "Check your inbox and spam folder. Verification links expire after 24 hours and password reset links after 15 minutes. Each works once. On Sign in, choose Resend verification email or Forgot password? If the message was saved locally, use the mailbox instructions on the computer running SAT Studio.",
+      },
+      {
+        question: "Who reviews staff requests?",
+        answer:
+          "Students and instructors can check Request staff access in settings. Administrators review instructor requests in Staff Approvals. Only the primary administrator can review requests for administrator access.",
       },
     ],
   },
@@ -41,7 +46,7 @@ export const HELP_TOPICS = [
       {
         question: "What should I do if saving pauses?",
         answer:
-          "Check the save status in the workspace header. When another version was saved, use the recovery panel to export your current work before loading the latest saved version. Follow the confirmation to avoid replacing work you want to keep.",
+          "Keep the tab open. If you see Save failed, check your connection and choose Retry saving. For a version conflict, choose Download unsaved copy before Load latest saved version. The copy may include a private exam resume token. Loading the saved version replaces edits in this tab.",
       },
       {
         question: "How do I keep a copy of my study records?",
@@ -51,7 +56,7 @@ export const HELP_TOPICS = [
       {
         question: "How do I restore a daily snapshot?",
         answer:
-          "Finish any active exam and wait for saving to complete. In Data & recovery, choose Preview backup, compare dates and records, then type RESTORE only if you want to replace your current progress. Completed exam history stays in your account.",
+          "Finish any active exam and wait for saving to complete. In Data & recovery, choose Preview backup and compare dates and records. Download a current JSON backup first. Type RESTORE only to replace your progress. Completed exam history stays in your account.",
       },
     ],
   },
@@ -75,9 +80,19 @@ export const HELP_TOPICS = [
           "In Parent Connections, a student approves each guardian and independently controls scores, study activity, assignments, attendance and calendar access. Sharing assignment titles, deadlines, submission status and results requires separate permission. The student can turn off assignment sharing or revoke the connection. Answers and instructor comments stay private.",
       },
       {
+        question: "Why is Assignment Overview empty for my child?",
+        answer:
+          "In My Children, check that the student has approved your connection. Select that learner in Assignment Overview. If sharing is off, the student can enable it in Parent Connections. Sharing progress alone does not give you access to assignments.",
+      },
+      {
+        question: "Where do instructors review center requests?",
+        answer:
+          "Open Center Invitations to review a learning center connection. Check the classroom proposal separately before approving management access.",
+      },
+      {
         question: "When can a learning center manage a class?",
         answer:
-          "First, the instructor accepts the center invitation. The center can then propose a new classroom. The instructor must approve it separately before the center can manage enrollment, scheduling and attendance. Revocation stops management and preserves the classroom and learner records.",
+          "In Instructors, invite the instructor to connect. After they accept, propose a class in Center Classrooms. The instructor must approve it separately before the center can manage enrollment, scheduling and attendance. Revocation stops management and preserves the classroom and learner records.",
       },
     ],
   },
@@ -93,7 +108,7 @@ export const HELP_TOPICS = [
       {
         question: "What if payment is still pending?",
         answer:
-          "In Payment history, find your order reference and use Refresh payment status when available. If checkout was interrupted, retry the saved attempt before starting a new order.",
+          "Find the order reference in Payment history. Choose Refresh payment status when available. If checkout was interrupted, use the saved attempt to check the order before trying to pay again.",
       },
       {
         question: "Can I give a pass to a student?",
@@ -109,12 +124,22 @@ export const HELP_TOPICS = [
       {
         question: "Where can I find lessons and official practice?",
         answer:
-          "Open Lessons to review SAT topics, Vocabulary to study words, or SAT Resources for test strategies and links to official practice. College Board and other providers manage their own resources.",
+          "Use Lessons for SAT concepts and Vocabulary for flashcards. Open SAT Resources for the Graphing Calculator, study strategies and links to College Board practice.",
       },
       {
         question: "How do I practice a skill from Question Bank?",
         answer:
-          "Choose a section, topic, difficulty and skill, then open practice setup. The text search only filters the bank. Open Graphing Calculator in SAT Resources, or choose Calculator on a Math question. Use Desmos graphing, Desmos scientific or the offline calculator. The exam timer keeps running.",
+          "Choose a subject, topic, difficulty and skill, then choose Set up practice. Text search only filters the bank. A narrow filter can give you fewer questions than your limit. Submit before leaving Practice to save the result.",
+      },
+      {
+        question: "Where can I use a calculator?",
+        answer:
+          "Open Graphing Calculator in SAT Resources, or choose Calculator on a Math question. Use Desmos graphing, Desmos scientific or the offline calculator. The exam timer keeps running.",
+      },
+      {
+        question: "Where can I review missed or saved questions?",
+        answer:
+          "Open Mistake-to-Mastery to revisit mistakes from personal practice. Use Saved Questions for questions you bookmarked. For an exam, open SAT Exams and select the completed attempt.",
       },
       {
         question: "When are AI tools available?",

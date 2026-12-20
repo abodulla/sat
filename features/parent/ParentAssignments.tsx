@@ -73,7 +73,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
           <BookOpen size={19} /> {child.name ?? "Your learner"}'s classroom work
         </h3>
         <p>
-          These are instructor assignments and saved submission results. Personal study tasks are counted in Progress.
+          Use Child Progress for personal study tasks.
         </p>
         <div className="role-operation-section-head">
           <label className="field">

@@ -85,7 +85,7 @@
 .helpTile:hover { border-color: var(--studio-accent); background: var(--studio-selection); }
 .helpTile svg { flex: none; }
 @media (max-width: 1020px) { .quad { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .grid, .reverse, .hero, .policyLayout { grid-template-columns: minmax(0, 1fr); } .triple { grid-template-columns: repeat(2, minmax(0, 1fr)); } .policyNav { position: static; } .hero .panel { min-height: 185px; } }
+@media (max-width: 760px) { .grid, .reverse, .hero, .policyLayout { grid-template-columns: minmax(0, 1fr); } .triple { grid-template-columns: repeat(2, minmax(0, 1fr)); } .policyNav { display: none; } .hero .panel { min-height: 185px; } }
 @media (max-width: 520px) { .triple, .quad, .helpTiles { grid-template-columns: minmax(0, 1fr); } .policy { gap: 10px; } .heroActions { align-items: stretch; } .heroActions a { flex: 1 1 100%; } }
 @media (max-width: 340px) { .timerLayout { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .card, .resource, .action svg { transition: none; } .action:hover svg { transform: none; } }
@@ -101,10 +101,8 @@
 .helpPublic.helpPublic { width: min(100%, 72rem); }
 .helpHero.helpHero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; gap: clamp(18px, 4vw, 40px); padding: clamp(20px, 4vw, 44px); background: radial-gradient(ellipse at 95% 0%, var(--platinum-glow-soft), transparent 65%), linear-gradient(135deg, var(--platinum-glass), transparent); border-radius: 24px; }
 .helpHero h1 { font-size: clamp(30px, 4vw, 50px); letter-spacing: -.04em; line-height: 1.12; }
-.helpHero .panel { min-height: 215px; }
 .helpHero :global(.help-center__search) { background: var(--studio-surface); min-height: 48px; }
 .helpHero :global(.help-center__search input) { font-size: 15px; }
-.helpHero .heroCopy > a { display: inline-flex; align-items: center; min-height: 42px; }
 .helpTiles.helpTiles { display: grid; }
 .helpTile small { display: block; margin-top: 3px; color: var(--studio-muted); font-weight: 500; font-size: 11px; }
 .helpHeading { display: flex; align-items: center; gap: 8px; }
@@ -145,7 +143,7 @@
 .heroShell .heroCopy .kicker, .helpHero .heroCopy .kicker { font-size: 11px; letter-spacing: .12em; font-weight: 750; }
 .heroActions { gap: 10px; margin-top: 25px; }
 .heroActions a { white-space: normal; }
-.section { padding-block: clamp(33px,5.4vw,67px); }
+.section { padding-block: clamp(24px,3.8vw,48px); }
 .heading { gap: 13px; margin-bottom: clamp(19px,2.7vw,30px); }
 .heading h2 { font-size: clamp(27px,3.4vw,43px); letter-spacing: -.045em; line-height: 1.16; color: var(--studio-ink); }
 .number { border: 1px solid var(--studio-border); background: var(--platinum-glass); }

@@ -127,7 +127,7 @@ export function PlanView({
 
   return <div className="student-planner student-analytics">
     <header className="analytics-header">
-      <div><h2>Study Planner</h2><p>Organize your next seven days around your SAT goal, study time and classroom work.</p></div>
+      <div><h2>Study Planner</h2><p>Choose a day to review or add tasks.</p></div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn secondary" onClick={() => navigate("calendar")}><CalendarDays size={16} aria-hidden="true" /> Calendar</button>
         <button type="button" className="btn primary" onClick={() => {
@@ -137,13 +137,13 @@ export function PlanView({
       </div>
     </header>
 
-    <section className="card analytics-card" aria-label="Next seven days">
+    <section className="card analytics-card planner-agenda" aria-label="Next seven days">
       <div className="analytics-card-heading">
         <span className="analytics-icon"><CalendarDays size={21} aria-hidden="true" /></span>
-        <div><h3>Weekly agenda</h3><p>{displayDate(today)} – {displayDate(weekEnd)} · Select a day to view its tasks.</p></div>
+        <div><h3>Weekly agenda</h3><p>{displayDate(today)} – {displayDate(weekEnd)}</p></div>
         <button type="button" className="btn ghost small" onClick={() => selectDay(today)}>Today</button>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(104px, 1fr))", gap: 8 }}>
+      <div className="planner-week">
         {week.map(day => {
           const tasks = weekTasks.filter(task => task.scheduledFor === day);
           const finished = tasks.filter(task => task.done).length;
@@ -151,21 +151,26 @@ export function PlanView({
           const scheduled = minutesFor(tasks);
           const selected = filter === "day" && day === selectedDay;
           return <button key={day} type="button" aria-current={day === today ? "date" : undefined} aria-pressed={selected}
-            aria-description={displayDate(day) + ", " + finished + " of " + tasks.length + " tasks complete, " + scheduled + " minutes planned"}
-            className="analytics-focus"
-            onClick={() => selectDay(day)}
-            style={{ display: "grid", gap: 8, padding: 12, minHeight: 120, alignContent: "start", background: selected ? "var(--v2-selection)" : "var(--v2-subtle)", borderColor: selected ? "var(--v2-accent)" : "var(--v2-border)" }}>
-            <small style={{ color: "var(--v2-muted)", fontSize: 11 }}>{day === today ? "Today" : dateAt(day).toLocaleDateString("en-US", { weekday: "short" })}</small>
-            <strong style={{ fontSize: 23, lineHeight: 1.15 }}>{dateAt(day).getDate()}</strong>
-            <span style={{ color: "var(--v2-muted)", fontSize: 11 }}>{tasks.length ? finished + "/" + tasks.length + " done" : "No tasks"}</span>
-            <span style={{ color: scheduled > available ? "var(--analytics-amber)" : "var(--v2-muted)", fontSize: 11 }}>{scheduled ? scheduled + "/" + available + " min planned" : available ? available + " min free" : "Day off"}</span>
-            <span aria-hidden="true" style={{ display: "block", height: 5, borderRadius: 5, background: "var(--v2-border)", overflow: "hidden" }}>
-              <span style={{ display: "block", height: "100%", background: "var(--v2-accent)", width: (tasks.length ? 100 * finished / tasks.length : 0) + "%", borderRadius: 5 }} />
+            aria-label={displayDate(day) + ", " + finished + " of " + tasks.length + " tasks complete, " + scheduled + " minutes planned, " + available + " minutes available"}
+            className="planner-day" onClick={() => selectDay(day)}>
+            <small>{dateAt(day).toLocaleDateString("en-US", { weekday: "short" })}</small>
+            <strong>{dateAt(day).getDate()}</strong>
+            <span>{finished}/{tasks.length} done</span>
+            <span data-overbooked={scheduled > available}>{scheduled}/{available} min</span>
+            <span className="planner-day-progress" aria-hidden="true">
+              <span style={{ width: (tasks.length ? 100 * finished / tasks.length : 0) + "%" }} />
             </span>
           </button>;
         })}
       </div>
-      <p className="analytics-note">Planned minutes reflect personal tasks only. Classroom sessions and completed practice are accounted for separately when generating a study plan.{!data.studyPreferences ? " " + "Availability uses your default daily goal until you save a weekly schedule." : ""}</p>
+      {filter === "day" && <p className="analytics-note planner-day-summary">
+        {visibleTasks.filter(task => task.done).length}/{visibleTasks.length} done · {minutesFor(visibleTasks)} of {preferences.weekdayMinutes[dateAt(selectedDay).getDay()]} min planned
+      </p>}
+      <details className="analytics-note">
+        <summary>How is time counted?</summary>
+        The agenda compares personal tasks with your available minutes. The plan builder also considers class sessions and completed practice.
+        {!data.studyPreferences && " Your daily goal sets your availability until you save a weekly schedule."}
+      </details>
     </section>
 
     <div className="student-planner-grid">
@@ -277,7 +282,7 @@ export function PlanView({
       </article>)}
     </section>
 
-    <div ref={plannerRef} tabIndex={-1} role="group" aria-label="Plan setup" style={{ scrollMarginTop: 90 }}>
+    <div ref={plannerRef} tabIndex={-1} role="group" aria-label="Plan setup" style={{ scrollMarginTop: "8rem" }}>
       <AdaptiveStudyPlanPanel
         data={data} coursework={coursework} cloudConflict={cloudConflict}
         evidenceLoading={examHistoryLoading} evidenceError={examHistoryError}

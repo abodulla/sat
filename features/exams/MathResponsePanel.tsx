@@ -88,11 +88,12 @@ export function MathResponsePanel({onChange,onToast}:Props) {
 
   return <section className="card exam-history" aria-label="Math numeric entry practice">
     <div className="card-title">
-      <h3>Math: student-produced responses</h3>
-      <span className="tag lime">12 GRID-IN QUESTIONS</span>
+      <h3>Numeric-entry Math</h3>
+      <span className="tag lime">12 QUESTIONS</span>
     </div>
     <p className="muted">
-      Type your own numeric answers, including fractions like 1/4. This untimed practice is graded on the server and tracked in your practice history. It is separate from the 98-question mock.
+      Enter a number or fraction such as 1/4. Submit to see your results in
+      practice history. This untimed set is separate from SAT Exams.
     </p>
     {error && <p className="notice" role="alert">{error}</p>}
     {!questions.length && !error && <p>Loading questions…</p>}

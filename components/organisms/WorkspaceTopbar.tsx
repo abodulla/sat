@@ -107,11 +107,16 @@ export function WorkspaceTopbar({
           )}
         </button>
         <div className={accountRole === "student" ? "student-topbar-page" : undefined}>
-          <h1>{accountRole === "student" && page === "dashboard" ? "Dashboard" : title}</h1>
+          <h1>{title}</h1>
           {accountRole !== "student" && <p>{role} workspace</p>}
         </div>
       </div>
       <div className="top-right">
+        {accountRole === "student" && (
+          <span className="hybrid-topbar-sync" role="status" data-attention={Boolean(cloudConflict || cloudSaveError)}>
+            {saveStatus}
+          </span>
+        )}
         <CommandPalette
           onNavigate={navigate}
           role={accountRole}
@@ -132,9 +137,6 @@ export function WorkspaceTopbar({
           </button>
         )}
         <WorkspaceThemeToggle theme={theme} onToggle={onToggleTheme} />
-        <span className="hybrid-topbar-sync" role="status" data-attention={Boolean(cloudConflict || cloudSaveError)}>
-          {saveStatus}
-        </span>
         <button
           className="hybrid-topbar-help"
           type="button"

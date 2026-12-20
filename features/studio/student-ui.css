@@ -362,7 +362,11 @@
       text-wrap: balance;
       overflow-wrap: anywhere;
     }
-    & .topbar .top-right .hybrid-topbar-sync {display: none;}
+    & .topbar .top-right .hybrid-topbar-sync {display: block; margin-right: auto;}
+    @media (max-width: 540px) {
+      & .topbar {display: grid; grid-template-columns: minmax(0, 1fr);}
+      & .topbar .top-right {width: 100%; justify-content: flex-end;}
+    }
     & .hybrid-student-dashboard .hybrid-student-welcome {display: flex; align-items: center;gap: 12px;}
     & .hybrid-student-welcome .btn {width: auto;}
     & .content .hybrid-student-dashboard .student-quick-actions__grid {grid-template-columns: 1fr;}

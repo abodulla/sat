@@ -651,6 +651,10 @@ export const HELP_NAVIGATION: NavigationItem = {
   keywords: "support guides verification recovery privacy permissions",
 };
 
+function searchWords(value: string) {
+  return value.toLowerCase().replace(/&/g, " and ").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
 export function searchNavigation(
   query: string,
   role: AccountRole | null = null,
@@ -660,13 +664,12 @@ export function searchNavigation(
     ...navigationForRole(role, workspace).flatMap((group) => group.items),
     HELP_NAVIGATION,
   ];
-  const q = query.trim().toLocaleLowerCase("en-US");
-  if (!q) return [...entries];
-  return entries.filter((item) =>
-    [item.label, item.id, item.keywords ?? ""].some((text) =>
-      text.toLocaleLowerCase("en-US").includes(q),
-    ),
-  );
+  const words = searchWords(query);
+  if (!words.length) return query.trim() ? [] : entries;
+  return entries.filter((item) => {
+    const text = searchWords([item.label, item.id, item.keywords].join(" ")).join(" ");
+    return words.every((word) => text.includes(word));
+  });
 }
 
 /** Role menus improve discovery. The API still enforces every permission. */

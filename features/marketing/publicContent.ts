@@ -35,7 +35,7 @@ const structure = {
 const bluebook = {
   label: "Bluebook practice tests",
   description:
-    "Get official full-length practice and score reports from College Board.",
+    "Visit College Board for Bluebook practice information.",
   href: "https://satsuite.collegeboard.org/practice/practice-tests/bluebook",
 };
 
@@ -43,7 +43,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   "digital-sat": {
     navLabel: "Digital SAT",
     title: "Practice the Digital SAT format",
-    lead: "Try a timed 98-question simulation or a shorter compact exam. Review your answers by module and use the results to decide what to study next.",
+    lead: "Practice pacing with a full 98-question simulation or a compact exam. Choose fixed or adaptive difficulty, then review your answers by module.",
     sections: [
       {
         id: "test-structure",
@@ -103,7 +103,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Practice a topic",
-            body: "Choose a section, topic, difficulty and question count. Read explanations after the session and save questions you want to revisit.",
+            body: "Choose a subject, topic, skill and difficulty. Submit your set to see explanations and save questions to revisit.",
           },
           {
             title: "Start with a timed exam",
@@ -202,7 +202,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   families: {
     navLabel: "Parents & centers",
     title: "Support learners with their permission",
-    lead: "Students choose what to share with parents. Instructors decide which new classrooms a learning center can manage.",
+    lead: "Students choose what parents can see. Instructors approve each new classroom a center can manage.",
     sections: [
       {
         id: "parent-linking",
@@ -253,7 +253,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   resources: {
     navLabel: "Resources",
     title: "SAT study resources",
-    lead: "Review a skill here or follow the external links to College Board for test information and official practice.",
+    lead: "Try a skill check, find a lesson or visit College Board for test information and official practice.",
     sections: [
       {
         id: "rw-domains",
@@ -329,7 +329,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Independent SAT practice",
-            body: "SAT Studio is independent of College Board. Use official College Board materials to learn about registration, test-day policies and score reporting.",
+            body: "Use SAT Studio results to plan your next practice session. Visit College Board for registration, test-day policies and official score reports.",
           },
         ],
       },

@@ -60,7 +60,7 @@ function TeacherPreview() {
       <label>Practice topic<select value={topic} onChange={event=>setTopic(event.target.value)}>{["Algebra","Evidence","Grammar"].map(value=><option key={value} value={value}>{value}</option>)}</select></label>
       <label>Sample question count<select value={count} onChange={event=>setCount(event.target.value)}>{["5","10","15"].map(value=><option key={value}>{value}</option>)}</select></label>
     </div>
-    <div className={styles.previewInset} role="status"><div className={styles.demoTop}><strong><BookOpen size={15} aria-hidden="true"/> Assignment outline</strong><span>Draft example</span></div><h3>{topic} practice</h3><p>{count} questions · Choose your due date in the real workspace.</p><div className={styles.previewHint}>No assignment is created or sent.</div></div>
+    <div className={styles.previewInset} role="status"><div className={styles.demoTop}><strong><BookOpen size={15} aria-hidden="true"/> Assignment outline</strong><span>Draft example</span></div><h3>{topic} practice</h3><p>{count} questions · Set the deadline in Assignments &amp; Quizzes.</p><div className={styles.previewHint}>No assignment is created or sent.</div></div>
   </PlatinumPreviewFrame>;
 }
 
@@ -118,7 +118,7 @@ function PricingPreview() {
 
 function PolicyPreview({ pageKey }: { pageKey: Exclude<LaunchPage,"pricing"> }) {
   const page=LAUNCH_PAGES[pageKey];
-  return <PlatinumPreviewFrame title="Find the information you need" description="Open any section to read the full policy text." label="Document guide" footer={<><ExampleNote>Full wording below</ExampleNote><Link href="/help#contact-support">Contact support <ArrowRight size={13} aria-hidden="true"/></Link></>}>
+  return <PlatinumPreviewFrame title="Find the information you need" description="Jump to a section below." label="Document guide" footer={<><ExampleNote>Full wording below</ExampleNote><Link href="/help#contact-support">Support options <ArrowRight size={13} aria-hidden="true"/></Link></>}>
     <div className={styles.previewStack}>{page.sections.map((section,index)=><a className={styles.previewRow} key={section.title} href={"#policy-"+(index+1)}><FileText size={17} aria-hidden="true"/><strong>{section.title}</strong><ArrowRight size={14} aria-hidden="true"/></a>)}</div>
   </PlatinumPreviewFrame>;
 }

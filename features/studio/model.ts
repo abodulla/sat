@@ -75,6 +75,8 @@ export type PracticeSetup = {
   difficulty: "all" | "easy" | "medium" | "hard";
   count: number;
   freshOnly?: boolean;
+  /** Known size of the matching pool, valid only until filters change. */
+  practiceTotal?: number;
   timerMinutes: number;
   questions: PublicQuestion[] | null;
   answers: Record<string, number>;

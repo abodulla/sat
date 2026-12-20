@@ -139,7 +139,7 @@ export function ParentWorkspace({
                   calendar:
                     "See the study dates and task schedule your learner has agreed to share.",
                   assignments:
-                    "Review classroom assignments the selected learner has agreed to share separately.",
+                    "Assignment summaries require separate permission from the selected learner.",
                   notifications:
                     "Track invitations and changes to sharing permissions.",
                 } satisfies Record<ParentScreen, string>
@@ -178,7 +178,7 @@ export function ParentWorkspace({
                   <strong>{connected.length}</strong>
                 </div>
                 <div className="card">
-                  <span><BookOpen size={15} /> Saved practice sessions</span>
+                  <span><BookOpen size={15} /> Practice sessions across all learners</span>
                   <strong>{tracked}</strong>
                 </div>
               </div>
@@ -246,9 +246,7 @@ export function ParentWorkspace({
                     <h3>
                       {child?.name ?? "Connected learner"} · Learning snapshot
                     </h3>
-                    <p>
-                      Based on the learner's saved SAT activity and refreshed when this page loads.
-                    </p>
+                    <p>{child?.shareAssignments ? "Classroom assignment summaries shared." : "Assignment sharing is off."}</p>
                   </div>
                 </div>
                 <div className="family-stat-grid">
@@ -450,26 +448,21 @@ export function ParentWorkspace({
               <ShieldCheck size={19} /> Family privacy & connection notices
             </h3>
             <p>
-              Students control progress access and can separately allow assignment summaries. These notices show the current connection state, including revoked or declined access.
+              Students can change sharing in Parent Connections. See My Children for all permissions and expiry dates.
             </p>
-            <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
+            <div className="family-notices">
               {connected.map((c) => (
                 <div
                   key={c.id}
-                  style={{
-                    padding: "10px 14px",
-                    borderRadius: 8,
-                    background: "var(--v2-subtle)",
-                    border: "1px solid var(--v2-border)",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
                 >
                   <span>
                     Active connection with <strong>{c.name || c.email}</strong>
                   </span>
-                  <span className="tag lime">Approved</span>
+                  <span className="tag lime">
+                    {c.permissions?.scores || c.permissions?.activity
+                      ? c.shareAssignments ? "Progress and assignments" : "Progress only"
+                      : c.shareAssignments ? "Assignments shared" : "Assignments off"}
+                  </span>
                 </div>
               ))}
               {connected.filter(c=>c.permissions?.scores).map(c=><form key={c.id} className="field"
@@ -484,15 +477,6 @@ export function ParentWorkspace({
                 .map((l) => (
                   <div
                     key={l.id || l.email}
-                    style={{
-                      padding: "10px 14px",
-                      borderRadius: 8,
-                      background: "var(--v2-subtle)",
-                      border: "1px solid var(--v2-border)",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
                   >
                     <span>
                       Connection request for <strong>{l.email}</strong>
@@ -526,7 +510,8 @@ export function ParentWorkspace({
             <div>
               <h3>Connect a student</h3>
               <p>
-                The student receives an in-app request, with an email notification attempted when available. They must approve it; no progress data is shared automatically.
+                Ask the student to open Parent Connections. You can see their
+                study progress only after they approve your request.
               </p>
             </div>
             <form onSubmit={invite}>

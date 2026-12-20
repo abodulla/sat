@@ -16,18 +16,24 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
   const input=useRef<HTMLInputElement>(null);
   const dialog=useRef<HTMLDivElement>(null);
   const resultsList=useRef<HTMLDivElement>(null);
-  const navigated=useRef(false);
+  const navigating=useRef(false);
 
   const results=searchNavigation(query,role,workspace);
 
+  function resetSearch() {
+    setQuery("");
+    setSelected(0);
+  }
+
   useEffect(()=>{
     const handle=(event:globalThis.KeyboardEvent)=>{
-      if (trigger.current?.closest("[inert]")) return;
+      if (trigger.current?.closest('[inert], [data-exam-session="active"]')) return;
       if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){
         const button = trigger.current;
         if (event.defaultPrevented || !button?.getClientRects().length ||
             document.querySelector(":modal")) return;
         event.preventDefault();
+        resetSearch();
         setOpen(wasOpen=>!wasOpen);
       }
       if(event.key==="Escape")setOpen(false);
@@ -38,25 +44,24 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
   useEffect(()=>{
     if (!open) return;
     const returnFocus = trigger.current;
-    navigated.current = false;
-    setQuery("");
     input.current?.focus();
-    setSelected(0);
     return () => {
-      if (!navigated.current) returnFocus?.focus();
+      if (navigating.current) {
+        document.getElementById("workspace-main-content")?.focus({ preventScroll: true });
+        navigating.current = false;
+      } else {
+        returnFocus?.focus({ preventScroll: true });
+      }
     };
   },[open]);
   useEffect(() => {
     if (open) resultsList.current?.scrollTo({ top: 0 });
   }, [open, query]);
   function choose(page:Page){
-    navigated.current = true;
+    navigating.current = true;
     setOpen(false);
     setQuery("");
     onNavigate(page);
-    requestAnimationFrame(() => {
-      document.getElementById("workspace-main-content")?.focus({ preventScroll: true });
-    });
   }
   function trapFocus(event:KeyboardEvent<HTMLDivElement>){
     if(event.key!=="Tab")return;
@@ -91,7 +96,7 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
         aria-keyshortcuts="Control+K Meta+K"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={()=>setOpen(true)}>
+        onClick={()=>{resetSearch();setOpen(true);}}>
         <Search size={17} aria-hidden="true"/>
         <span>Find a page</span>{" "}
         <kbd aria-hidden="true">Ctrl K</kbd>
@@ -114,7 +119,7 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
               <button type="button" className="command-close" onClick={()=>setOpen(false)}
                 aria-label="Close search"><X size={18}/></button>
             </div>
-            <span id="command-selection" className="command-announcement" role="status">
+            <span id="command-selection" className="command-announcement" role="status" aria-atomic="true">
               {results[selected] ? results[selected].label + ", " + (selected + 1) + " of " + results.length : "No matching pages"}
             </span>
             <div className="command-results" id="command-results" ref={resultsList}>
@@ -127,16 +132,13 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
                 const Icon=item.icon;
                 return <button key={item.id} type="button"
                   className={`command-result ${selected===i?"selected":""}`}
-                  onMouseEnter={()=>setSelected(i)}
+                  onFocus={()=>setSelected(i)}
                   onClick={()=>choose(item.id)}>
                   <span className="command-result-icon"><Icon size={19}/></span>
                   <span>{item.label}</span><ArrowRight size={16} aria-hidden="true"/>
                 </button>;
               })}
             </div>
-            <span className="studio-sr" role="status" aria-atomic="true">
-              {results.length ? `${results[selected]?.label}, ${selected+1} of ${results.length}` : "No matching pages"}
-            </span>
             <div className="command-foot">
               <span><kbd>↑</kbd> <kbd>↓</kbd> move</span>
               <span><kbd>Enter</kbd> open</span>

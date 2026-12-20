@@ -3,7 +3,6 @@ import {
   ArrowRight,
   ClipboardCheck,
   CreditCard,
-  LockKeyhole,
 } from "lucide-react";
 import { PublicHeroVisual } from "@/components/molecules/PublicVisual";
 import styles from "@/components/molecules/PublicVisual.module.css";
@@ -62,10 +61,6 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
               <CreditCard size={24} aria-hidden="true" />
               <h2 id="planned-passes-title">Compare planned passes</h2>
             </div>
-            <p className={styles.notice}>
-              <LockKeyhole size={18} aria-hidden="true" />
-              Checkout is in testing. Live purchases are closed; the prices shown are planned offers.
-            </p>
             <div className={styles.grid}>
               {LAUNCH_PAGES.pricing.sections
                 .slice(0, 2)
@@ -109,10 +104,6 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
                         </div>
                       </div>
                       <p>{body}</p>
-                      <p className={styles.notice}>
-                        <LockKeyhole size={16} aria-hidden="true" />
-                        Live purchases closed
-                      </p>
                     </article>
                   );
                 })}

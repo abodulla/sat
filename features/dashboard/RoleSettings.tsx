@@ -29,7 +29,7 @@ export function RoleSettings({accountRole,accountId,accountName,onLogout,profile
             <input id="account-profile-name" value={profileName} onChange={event=>onProfileName(event.target.value)}
               minLength={2} maxLength={60} required autoComplete="name" disabled={profileBusy}/>
           </label>
-          <p className="hint">This name appears on your account and newly created classroom or connection records. Earlier records may retain the name used when they were created.</p>
+          <p className="hint">New classroom and connection records use this name. Earlier records may keep the previous name.</p>
           {profileError&&<p className="notice" role="alert">{profileError}</p>}
           {profileConflict&&<p className="muted">Load the current name, review your changes, then save again.</p>}
           <div className="academy-row" style={{gap:10,flexWrap:"wrap",marginTop:16}}>
@@ -38,8 +38,8 @@ export function RoleSettings({accountRole,accountId,accountName,onLogout,profile
           </div>
         </form>
       </DashboardPanel>
-      <DashboardPanel title="Security & session" detail="Protect this account when using shared computers">
-        <p className="muted">Sign out to end this session. Your account and saved work will stay available.</p>
+      <DashboardPanel title="Security & session">
+        <p className="muted">Sign out when you finish on a shared computer. Your saved work stays in your account.</p>
         <button type="button" className="btn secondary" disabled={profileBusy} onClick={()=>void onLogout()} style={{marginTop:20}}><LogOut size={16}/> Sign out</button>
       </DashboardPanel>
     </div>

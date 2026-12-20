@@ -631,14 +631,14 @@ export function MockExamsPanel(props: Props) {
       {!catalogSection&&<div className="exam-catalog-options student-exam-options" aria-label="Exam categories">
         <article className="card student-exam-format-card" data-tone="blue">
           <div className="student-exam-format-card__header"><span className="student-exam-format-card__icon"><FileCheck2 size={27} aria-hidden="true"/></span></div>
-          <h3>Practice Tests</h3><p>Full-length and compact timed SAT Studio exams.</p>
+          <h3>Practice Tests</h3><p>Choose a full or compact exam with fixed or adaptive difficulty.</p>
           <button type="button" className="btn primary student-exam-format-card__action" onClick={()=>setCatalogSection("practice")}>
             <span>Open practice tests</span><ChevronRight size={18} aria-hidden="true"/>
           </button>
         </article>
         <article className="card student-exam-format-card" data-tone="violet">
           <div className="student-exam-format-card__header"><span className="student-exam-format-card__icon"><CalendarDays size={27} aria-hidden="true"/></span></div>
-          <h3>Latest SAT Exams</h3><p>Browse published SAT forms by date and region.</p>
+          <h3>Latest SAT Exams</h3><p>Check available forms for full exams and individual timed modules.</p>
           <button type="button" className="btn secondary student-exam-format-card__action" onClick={()=>setCatalogSection("latest")}>
             <span>Browse latest SAT exams</span><ChevronRight size={18} aria-hidden="true"/>
           </button>

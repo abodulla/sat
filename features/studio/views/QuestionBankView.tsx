@@ -54,7 +54,7 @@ type Props = {
   onBookmark?: (review: ReviewItem) => void;
   onFocusPractice: (
     category: string, count: number, freshOnly: boolean,
-    filters: Pick<PracticeSetup, "section" | "difficulty" | "skill">,
+    filters: Pick<PracticeSetup, "section" | "difficulty" | "skill" | "practiceTotal">,
   ) => void;
   onNavigate: (page: Page) => void;
 };
@@ -85,6 +85,7 @@ export function QuestionBankView({
   const [error, setError] = useState("");
 
   const [total, setTotal] = useState(0);
+  const [practiceTotal, setPracticeTotal] = useState<number>();
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const requestSequence = useRef(0);
   const locationHeading = useRef<HTMLHeadingElement>(null);
@@ -122,7 +123,7 @@ export function QuestionBankView({
       difficulty: difficultyFilter, skill: skillFilter, q: search, offset: String(offset), count: "27",
     });
     try {
-      const page = () => request<{ questions: PublicQuestion[]; total: number; nextOffset: number | null }>(
+      const page = () => request<{ questions: PublicQuestion[]; total: number; practiceTotal: number; nextOffset: number | null }>(
         `/api/questions?${params}`, "GET", undefined, { timeoutMs: 12000, accountId:accountId??undefined },
       );
       const result = await page();
@@ -142,6 +143,7 @@ export function QuestionBankView({
       }
       setQuestions((current) => offset > 0 ? [...current, ...result.questions] : result.questions);
       setTotal(result.total);
+      setPracticeTotal(result.practiceTotal);
       setNextOffset(result.nextOffset);
       setLoadedKey(filterKey);
       return result.questions.length > 0;
@@ -216,6 +218,7 @@ export function QuestionBankView({
           {!categoryFilter && <button type="button" className="btn secondary bank-library__saved-link" onClick={() => onNavigate("bookmarks")}><Bookmark size={16} aria-hidden="true"/> Saved Questions</button>}
           {section && categoryFilter && <button type="button" className="btn primary" onClick={() => onFocusPractice(categoryFilter, 8, false, {
             section: section.id, difficulty: difficultyFilter, skill: skillFilter,
+            practiceTotal: currentResults && !error ? practiceTotal : undefined,
           })}><Play size={15} aria-hidden="true"/> Set up practice</button>}
         </div>
       </header>
@@ -303,7 +306,7 @@ export function QuestionBankView({
         </details>
         <div className="bank-library__results-header">
           <h3 aria-live="polite">{currentResults&&!error?`${total.toLocaleString("en-US")} ${total===1?"question":"questions"}`:"Questions"}</h3>
-          {searchQuery.trim() ? <span>Text search applies only to the bank. Practice uses your topic, skill and difficulty.</span> : currentResults&&!error&&total>0&&<span>One question at a time</span>}
+          {searchQuery.trim() ? <span>Practice uses your subject, topic, skill and difficulty. Text search only filters this list.</span> : currentResults&&!error&&total>0&&<span>One question at a time</span>}
         </div>
         {isLoading && visibleQuestions.length===0 && <div className="card bank-library__state" role="status">
           <RefreshCw size={24} className="bank-library__loading-icon" aria-hidden="true"/><p>Loading questions...</p>

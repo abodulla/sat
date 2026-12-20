@@ -57,7 +57,7 @@ function StudyPreview() {
         </div>
         <div className={styles.preview}>
           <h2>Try a study session</h2>
-          <p>Explore an example before creating an account.</p>
+          <p>Switch between practice, exam timing and a sample checklist.</p>
           <div className={styles.tabs} role="group" aria-label="Study preview tools">
             {tools.map(({id,label,icon:Icon}) => <button key={id} type="button" aria-pressed={active===id} onClick={()=>setActive(id)}><Icon size={15} aria-hidden="true"/>{label}</button>)}
           </div>
@@ -130,7 +130,7 @@ export function PublicLandingPage({
             <div className={styles.lead}>
               <div>
                 <span className={styles.eyebrow}>01 / Exam format</span><h2 id="public-digital-title">Practice the Digital SAT format</h2>
-                <p>Use the question map to flag answers for review, then take a scheduled break before Math.</p>
+                <p>Allow 2 hours and 24 minutes for the full simulation, including the 10-minute break.</p>
               </div>
               <a className="public-text-link" href="/digital-sat">
                 See the exam format <ArrowRight size={17} aria-hidden="true" />
@@ -158,13 +158,12 @@ export function PublicLandingPage({
             <div className={styles.lead}>
               <div>
                 <span className={styles.eyebrow}>02 / Study tools</span><h2 id="public-student-title">From practice to a plan</h2>
-                <p>Choose your study days, preview the suggested tasks, then add them to your calendar.</p>
+                <p>Use the examples below to explore exams, mistake review, planning and progress.</p>
               </div>
               <a href="/students" className="public-text-link">
                 Explore student tools <ArrowRight size={17} aria-hidden="true" />
               </a>
             </div>
-            <p className={styles.note}>The examples below show how the tools work.</p>
             <div className={styles.bento}>
               {HOME_FEATURES.map((feature) => <div key={feature.title}><VisualFeatureCard {...feature}/></div>)}
             </div>

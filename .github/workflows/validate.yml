@@ -73,7 +73,7 @@ jobs:
           SAT_BROWSER_TESTS: "1"
           SAT_TEST_ARTIFACT_DIR: ${{ runner.temp }}/sat-browser-artifacts
       - name: Record browser evidence provenance
-        if: always()
+        if: ${{ !cancelled() }}
         env:
           SAT_TEST_ARTIFACT_DIR: ${{ runner.temp }}/sat-browser-artifacts
           SAT_BROWSER_JOB_STATUS: ${{ job.status }}
@@ -86,11 +86,21 @@ jobs:
               "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
             printf -- '- Browser checks %s\n' "$SAT_BROWSER_JOB_STATUS"
           } | tee "$SAT_TEST_ARTIFACT_DIR/verification.md" >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload student workspace verification
-        if: always()
+          matrix="$SAT_TEST_ARTIFACT_DIR/student-workspace-matrix.md"
+          if [[ -s "$matrix" ]]; then
+            printf '\n' >> "$GITHUB_STEP_SUMMARY"
+            cat "$matrix" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # For a milestone, include [browser-evidence] in the tip commit of a development push.
+      # Every run performs the same checks. Routine passes keep the report in the job summary.
+      - name: Upload browser evidence for failures or requested milestones
+        if: >-
+          ${{ !cancelled() && (failure() ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/dev-compined-workspaces' &&
+          contains(github.event.head_commit.message, '[browser-evidence]'))) }}
         uses: actions/upload-artifact@v6
         with:
           name: sat-browser-artifacts
           path: ${{ runner.temp }}/sat-browser-artifacts
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 2

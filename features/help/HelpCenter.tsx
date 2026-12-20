@@ -10,6 +10,10 @@ import type { Page } from "@/features/studio/model";
 import type { AccountRole } from "@/lib/roles";
 import { HELP_ACTIONS, HELP_TOPICS } from "./helpContent";
 
+function searchText(value: string) {
+  return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
 export function HelpCenter({
   role,
   onNavigate,
@@ -22,13 +26,16 @@ export function HelpCenter({
   const [query, setQuery] = useState("");
   const searchId = useId();
   const search = useRef<HTMLInputElement>(null);
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = searchText(query).split(/\s+/).filter(Boolean);
+  const clearSearch = () => {
+    setQuery("");
+    search.current?.focus();
+  };
   const topics = HELP_TOPICS.flatMap((topic) => {
-    const guides = topic.guides.filter(({ question, answer }) =>
-      terms.every((term) =>
-        `${topic.title} ${question} ${answer}`.toLowerCase().includes(term),
-      ),
-    );
+    const guides = topic.guides.filter(({ question, answer }) => {
+      const text = searchText([topic.title, question, answer].join(" "));
+      return terms.every((term) => text.includes(term));
+    });
     return guides.length ? [{ ...topic, guides }] : [];
   });
   const resultCount = topics.reduce(
@@ -62,6 +69,11 @@ export function HelpCenter({
             placeholder="Try exam history"
             onChange={(event) => setQuery(event.target.value)}
           />
+          {query && (
+            <button type="button" className="help-center__clear" aria-label="Clear your search" onClick={clearSearch}>
+              Clear
+            </button>
+          )}
         </div>
         {terms.length > 0 && (
           <p role="status">
@@ -105,19 +117,11 @@ export function HelpCenter({
       )}
       {!resultCount && (
         <p>
-          No guides match your search. Try a different term or{" "}
-          <button
-            type="button"
-            className="help-center__clear"
-            onClick={() => {setQuery("");search.current?.focus();}}
-          >
-            clear your search
-          </button>
-          .
+          No guides match your search. Try a shorter phrase like “exam” or “payment”.
         </p>
       )}
       {topics.map(({ id, title, guides }) => (
-        <section id={id} key={id} data-platinum-surface={isWorkspace ? undefined : "card"}>
+        <section tabIndex={-1} id={id} key={id} data-platinum-surface={isWorkspace ? undefined : "card"}>
           <TopicTitle>{title}</TopicTitle>
           {guides.map(({ question, answer }) => (
             <details key={question}>

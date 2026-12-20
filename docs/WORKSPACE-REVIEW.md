@@ -54,3 +54,15 @@ The first page sweep found a mobile overflow in Score Progress. A populated resu
 The browser checks used phone widths of 320, 360 and 390 px, an 820 px tablet and a 1440 px desktop. Screenshot review covered the family permissions preview, Help, classroom lists, all five overviews and a populated results table. At 320 px two instructors with the same long name remain distinct, with entry available only for an approved classroom. Browsers now load the existing SVG tab icon directly, avoiding a failed default icon request.
 
 The browser tests also check the exact saved lesson attempt and removal of the last vocabulary card. They compare the complete learner record before promotion, after promotion and again after signing in. A stale test originally compared the final account against its state before the lesson.
+
+## Help follow-up after 855ff1d
+
+The current branch already contains the routes and workspace changes described above. Keep the existing pricing and policy pages subject to owner review. The shared Help page can answer the remaining questions without adding separate role-specific sites.
+
+- Students can distinguish saved questions, personal mistakes and completed exams.
+- Parents can check the selected learner and separate assignment permission. Instructors and centers can find the two approval steps. Staff can identify which administrator can review each request.
+- Searches such as “staff approvals?” and “sign in” now match across punctuation and hyphens. Clear remains available alongside a nonempty query and returns focus to the field. Topic links lead to focusable sections.
+
+The follow-up used Node 24 and the locked Next.js 15.5.29 dependencies. Type checking, all 477 unit tests, local authentication including Chromium, the production build, the private explanation scan and isolated API integration passed. The audit again listed 11 review candidates and the build reported 11 CSS compatibility warnings. Direct access to the College Board structure page returned HTTP 403. The external checks and launch decisions above remain open.
+
+Browser-enabled integration passed across all 12 public routes, 68 menu entries, Help shortcuts, recovery, classroom permissions, simulated payments and the full and compact exam journeys. The Help checks cover keyboard clearing, punctuation, empty results, retained search focus and disclosure controls. Screenshot review included the family page, all five workspaces, long instructor names and Help at phone, tablet and desktop widths.

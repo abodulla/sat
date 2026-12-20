@@ -91,8 +91,14 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
     assert.equal(await article.locator("..").getAttribute("open"), "");
     await article.press("Space");
     assert.equal(await article.locator("..").getAttribute("open"), null);
+    await input.fill("staff approvals?");
+    await page.locator(".help-center summary", { hasText: "Who reviews staff requests?" }).waitFor();
+    await page.getByRole("button", { name: "Clear your search" }).press("Enter");
+    assert.equal(await input.inputValue(), "");
     await input.fill("no-such-sat-guide");
-    await page.getByRole("button", { name: "clear your search" }).click();
+    await page.getByText("No guides match your search.", { exact: false }).waitFor();
+    assert.equal(await page.locator(".help-center summary").count(), 0);
+    await page.getByRole("button", { name: "Clear your search" }).click();
     assert.equal(await input.inputValue(), "");
     assert.equal(await input.evaluate(node => node === document.activeElement), true);
     await page

@@ -16,6 +16,11 @@ export const HELP_TOPICS = [
         answer:
           "Check your registered inbox and spam folder. On Sign in, choose Resend verification email or Forgot password? Use the newest link once. If the screen says the link was saved locally, follow its mailbox instructions on the computer running the development server.",
       },
+      {
+        question: "Who reviews staff requests?",
+        answer:
+          "Administrators can review instructor requests in Staff Approvals. Only the primary administrator can approve administrator access.",
+      },
     ],
   },
   {
@@ -75,9 +80,19 @@ export const HELP_TOPICS = [
           "A student approves a request in Parent Connections to share progress and study activity. Sharing assignment titles, deadlines, submission status and results requires separate permission. The student can turn off assignment sharing or revoke the connection. Answers and instructor comments stay private.",
       },
       {
+        question: "Why is Assignment Overview empty for my child?",
+        answer:
+          "In My Children, check that the student has approved your connection. Select that learner in Assignment Overview. If sharing is off, the student can enable it in Parent Connections. Sharing progress alone does not give you access to assignments.",
+      },
+      {
+        question: "Where do instructors review center requests?",
+        answer:
+          "Open Center Invitations to review a learning center connection. Check the classroom proposal separately before approving management access.",
+      },
+      {
         question: "When can a learning center manage a class?",
         answer:
-          "First, the instructor accepts the center invitation. The center can then propose a new classroom. The instructor must approve it separately before the center can manage enrollment, scheduling and attendance. Revocation stops management and preserves the classroom and learner records.",
+          "In Instructors, invite the instructor to connect. After they accept, propose a class in Center Classrooms. The instructor must approve it separately before the center can manage enrollment, scheduling and attendance. Revocation stops management and preserves the classroom and learner records.",
       },
     ],
   },
@@ -115,6 +130,11 @@ export const HELP_TOPICS = [
         question: "How do I practice a skill from Question Bank?",
         answer:
           "Choose a section, topic, difficulty and skill, then open practice setup. The text search only filters the bank. For a graph, open SAT Resources and choose Graphing Calculator.",
+      },
+      {
+        question: "Where can I review missed or saved questions?",
+        answer:
+          "Open Mistake-to-Mastery to revisit mistakes from personal practice. Use Saved Questions for questions you bookmarked. For an exam, open SAT Exams and select the completed attempt.",
       },
       {
         question: "When are AI tools available?",

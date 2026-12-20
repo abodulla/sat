@@ -60,10 +60,10 @@
 .help-center__search + p {
   margin-top: 8px;
 }
-.help-center__header > a {
+.help-center__header > div > a {
   display: inline-flex;
   align-items: center;
-  min-height: 28px;
+  min-height: 44px;
 }
 .help-center__actions,
 .help-center__topics {
@@ -103,4 +103,20 @@
 .help-center :is(a, button, summary, input):focus-visible {
   outline: 2px solid var(--help-accent);
   outline-offset: 3px;
+}
+.help-center__search .help-center__clear {
+  min-height: 44px;
+  flex: none;
+}
+.help-center__search input::-webkit-search-cancel-button {
+  display: none;
+}
+.help-center__topics a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.help-center section:focus-visible {
+  outline: 2px solid var(--help-accent);
+  outline-offset: 2px;
 }

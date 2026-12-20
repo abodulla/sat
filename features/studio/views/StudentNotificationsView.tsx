@@ -313,7 +313,7 @@ export function StudentNotificationsView({
         </div>
       </header>
 
-      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
         <button
           type="button"
           className={`btn small ${filter === "all" ? "primary" : "secondary"}`}
@@ -361,7 +361,7 @@ export function StudentNotificationsView({
       )}
 
       {!loading && visibleItems.length > 0 && (
-        <div style={{ display: "grid", gap: 12 }}>
+        <div className="student-alerts">
           {visibleItems.map((item) => {
             const isRead = readIds.has(item.id);
             return (
@@ -385,8 +385,8 @@ export function StudentNotificationsView({
                     display: "flex",
                     alignItems: "center",
                     gap: 14,
-                    minWidth: 260,
-                    flex: 1,
+                    minWidth: 0,
+                    flex: "1 1 260px",
                   }}
                 >
                   <div
@@ -418,7 +418,7 @@ export function StudentNotificationsView({
                   </div>
                 </div>
 
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div className="student-alert-actions">
                   <span style={{ fontSize: "0.8rem", color: "var(--v2-muted)" }}>
                     {Number.isFinite(Date.parse(item.date))
                       ? new Date(item.date).toLocaleDateString()

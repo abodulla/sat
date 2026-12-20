@@ -570,6 +570,14 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
               .getByRole("heading", { level: 1, name: label, exact: true })
               .waitFor();
             await main.locator("h2:visible, h3:visible").first().waitFor();
+            // Measure populated content, even if the heading renders before the API responds.
+            const studentCommunication = role === "student" && (label === "Messages" || label === "Notifications");
+            if (studentCommunication) {
+              const actions = label === "Messages"
+                ? main.getByRole("button", { name: "Open classroom", exact: true })
+                : main.getByRole("article").getByRole("button");
+              await actions.first().waitFor();
+            }
             const integrationScreen = role === "admin" && label === "Integrations";
             if (integrationScreen)
               await main.getByRole("button", { name: "Send delivery test" }).waitFor();
@@ -592,6 +600,15 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail }) {
               assert.ok(await main.getByRole("region", { name: "Adaptive study planner" })
                 .evaluate(node => document.activeElement?.contains(node) && document.activeElement !== document.body));
               await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+            }
+            if (studentCommunication && extraSize.width === 320) {
+              const controls = main.locator(".student-private-messages-thread button, .student-alert-actions button");
+              const fit = await controls.evaluateAll(items => items.length > 0 && items.every(item => {
+                const box = item.getBoundingClientRect();
+                return box.width > 0 && box.left >= 0 && box.right <= window.innerWidth;
+              }));
+              assert.ok(fit, "Message and notification actions must fit the phone viewport");
+              await capture(page, `student-${label}-320-${theme}`);
             }
             if (label === "Study Planner" || label === "Center Classrooms")
               await capture(page, `${role}-${label.replaceAll(" ", "-")}-${extraSize.width}-${theme}`);

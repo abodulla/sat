@@ -61,3 +61,9 @@ A targeted Chromium check repeated Escape, reopen and arrow-key selection four t
 The full page sweep checked desktop (1440 px), tablet (820 px) and phones (320 and 360 px). Help and practice handoffs also ran at 390 px. The suite checked cross-page anchors, empty states, keyboard actions, role isolation, unavailable email, service errors, retries and refreshed permissions. It reported no uncaught page errors or page overflow. Screenshot review covered the public pages and account wizard, all five role overviews, Help, narrow score history, a filtered practice set and two instructors with the same long name.
 
 The first visual pass at 320 px showed the weekly agenda occupying four rows before the checklist. The new layout shows a single week with details for the selected date. Browser checks exercise day selection, returning to today and keyboard focus on the plan builder. Another check caught an incorrect selection after reopening page search. The launcher resets the query and selection together, and pointer movement no longer changes the keyboard selection.
+
+## Mobile follow-up
+
+[GitHub validation for 7a9efd6](https://github.com/abodulla/sat/actions/runs/50666159738) caught horizontal overflow at 320 px. With populated records, Messages was 343 px wide and Notifications was 346 px wide on that runner. The conversation header and notification actions now wrap. The notification body can shrink below its preferred width. The page checks wait for loaded actions and verify every button in the thread and alert actions fits the phone viewport.
+
+Local Chromium checks on both populated views found no page overflow from 320 through 1440 px. A separate 320 px check used a wider font and increased letter spacing. Both pages stayed at 320 px with the actions on screen.

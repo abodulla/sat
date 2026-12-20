@@ -176,6 +176,7 @@
 }
 .student-private-messages-list > button {
   min-width: 0;
+  white-space: normal;
 }
 .student-private-messages-thread {
   min-width: 0;
@@ -191,6 +192,36 @@
   }
   .student-private-messages-list > button {
     flex: 0 0 auto;
-    max-width: min(78vw, 260px);
+    max-width: min(100%, 260px);
   }
+}
+
+.student-private-messages-thread > header,
+.student-alert-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-width: 0;
+}
+.student-private-messages-thread > header { margin-bottom: 10px; }
+.student-private-messages-thread > header .btn { margin-left: auto; }
+.student-private-messages-thread,
+.student-private-messages-list > button,
+.student-alerts {
+  overflow-wrap: anywhere;
+}
+.student-private-messages-thread > header .tag,
+.student-alert-actions .btn {
+  max-width: 100%;
+  white-space: normal;
+}
+.student-alerts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@media (max-width: 480px) {
+  .student-private-messages-thread > header .btn { margin-left: 0; }
+  .student-alert-actions { width: 100%; justify-content: space-between; }
 }

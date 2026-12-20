@@ -410,14 +410,7 @@ export function StudentMessagesView({
               className="student-private-messages-thread"
               aria-label={`Conversation with ${selected?.room.teacherName ?? "instructor"}`}
             >
-              <header
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 9,
-                  marginBottom: 10,
-                }}
-              >
+              <header>
                 <span className="tag">
                   <User size={13} />{" "}
                   {selected?.room.teacherName ?? "Instructor"}
@@ -428,7 +421,6 @@ export function StudentMessagesView({
                 <button
                   type="button"
                   className="btn ghost small"
-                  style={{ marginLeft: "auto" }}
                   onClick={() => selected && openClassroom(selected.room.id)}
                 >
                   Open classroom
@@ -535,7 +527,7 @@ export function StudentMessagesView({
                   maxLength={2000}
                   rows={2}
                   placeholder="Write a message…"
-                  style={{ flex: 1, resize: "vertical" }}
+                  style={{ flex: 1, minWidth: 0, resize: "vertical" }}
                 />
                 <button
                   className="btn primary"

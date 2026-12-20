@@ -115,12 +115,6 @@
   color:var(--v2-muted);font-size:12px;
   line-height:1.7;padding:23px;
 }
-.role-layout .role-operation-notice {
-  display:grid;justify-items:start;gap:10px;
-  border:1px solid var(--v2-accent);background:var(--v2-selection);
-}
-.role-layout .role-operation-notice strong {color:var(--v2-foreground);}
-.role-layout .role-operation-notice p {color:var(--v2-muted);font-size:12px;}
 .role-layout .role-operation-footnote {
   color:var(--v2-muted);font-size:11px;padding:0 6px;
 }

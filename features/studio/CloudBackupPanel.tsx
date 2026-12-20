@@ -21,7 +21,7 @@ type Props={
 export function CloudBackupPanel({
   data,accountId,onRestore,restoring,restoreBlocked,
 }:Props){
-  const [items,setItems]=useState<BackupSummary[]>([]);
+  const [items,setItems]=useState<BackupSummary[] | null>(null);
   const [loading,setLoading]=useState(true);
   const [downloading,setDownloading]=useState<string|null>(null);
   const [previewing,setPreviewing]=useState<string|null>(null);
@@ -41,7 +41,8 @@ export function CloudBackupPanel({
   }
 
   const refresh=async(signal?:AbortSignal)=>{
-    setLoading(true);setError("");
+    setLoading(true);setError("");setNotice("");setItems(null);
+    setPreview(null);setConfirmation("");
     try{
       const response=await fetch("/api/workspace/backups",{
         cache:"no-store",signal,headers:{"X-SAT-Request":"1","X-SAT-Account":accountId},
@@ -60,7 +61,7 @@ export function CloudBackupPanel({
     const controller=new AbortController();
     void refresh(controller.signal);
     return()=>controller.abort();
-  },[]);
+  },[accountId]);
 
   async function download(date:string){
     setDownloading(date);setError("");setNotice("");
@@ -111,7 +112,7 @@ export function CloudBackupPanel({
         <p className="muted">Preview, download, or restore your saved SAT progress.</p>
       </div>
       <button type="button" className="btn ghost small"
-        disabled={loading||Boolean(downloading)||restoring} onClick={()=>void refresh()}>
+        disabled={loading||Boolean(downloading)||Boolean(previewing)||restoring} onClick={()=>void refresh()}>
         <RefreshCw size={15}/> Refresh
       </button>
     </div>
@@ -122,7 +123,7 @@ export function CloudBackupPanel({
     {error&&<p className="notice" role="alert">{error}</p>}
     {notice&&<p className="muted" role="status">{notice}</p>}
     {loading?<p role="status" className="muted">Loading account snapshots…</p>:
-      items.length===0?<p className="muted">No account snapshots yet. You can export your progress above.</p>:
+      !items ? null : items.length===0?<p className="muted">No account snapshots yet. You can export your progress above.</p>:
       <div className="academy-stack">
         {items.map(item=><div className="settings-row cloud-backups__row" key={item.date}>
           <div>

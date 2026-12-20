@@ -121,7 +121,7 @@ export function WorkspacePageContent({
         />
       )}
       {/* DASHBOARDS */}
-      {page === "help" && <HelpCenter role={accountRole} onNavigate={navigate} />}
+      {page === "help" && <HelpCenter role={accountRole} onNavigate={controller.openDestination} />}
       {page === "dashboard" && accountRole !== "parent" &&
         (accountRole === "admin" ? (
           <AdminDashboard navigate={navigate} />

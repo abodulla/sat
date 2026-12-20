@@ -1,6 +1,6 @@
 # SAT Studio workspace review
 
-The review started from `0d922b1` on `dev-v2-dashboard`. This revision already included shared Help, role-aware navigation, separate instructor identities and four launch pages beyond the handoff inventory. No unpublished handoff files were present.
+The Phase 2 follow-up started from `6c49ebe` on `dev-v2-dashboard`. The clean checkout had no unpublished drafts. This branch already included the local verification fix, shared Help, role-aware navigation, separate instructor identities and four launch pages beyond the handoff inventory. Earlier handoff counts and test results describe older revisions.
 
 ## Where to go
 
@@ -15,6 +15,14 @@ The public routes are `/`, `/digital-sat`, `/students`, `/teachers`, `/families`
 | Administrator | 15 | Staff review reflects the current administrator’s authority. Role changes explain the requested destination, including the loss of permissions on a switch to Student. |
 
 The 68 entries are role menu positions. Help is shared outside each menu. Signed-in destinations use the existing workspace router. Further breakdown into separate pages would duplicate tools already available from a task or its detail view.
+
+## Phase 2 follow-up
+
+- Public guidance now describes the simulator’s timing and the actual steps for enrollment, staff approval and optional assignment sharing. Help adds full and compact timing, schedule setup and refund review. Enter and **Jump to first guide** focus the first match. Help actions, the top bar and the sidebar move keyboard focus to the selected workspace page.
+- Student tasks for Math previously opened mixed practice. Calendar and Study Planner now share both section choices, and Practice preserves a section even when no single domain is selected. The Study Agent puts the editable request and provider disclosure ahead of suggested requests. A failed snapshot list no longer claims that the account has no backups.
+- Instructors have a single enrollment action and can clear a failed roster search or activity filter. Staff applicants can recheck status after a failure. A stale tab cannot cancel a replacement request using an earlier review. See [staff access and cancellation](DASHBOARD-WORKSPACES.md#staff-access-in-settings).
+- Parents can distinguish learners by the email already used for each connection. Assignment guidance points to Study Calendar for personal task counts. Centers get the same distinction for instructor selection, a single set of enrollment and performance totals, and clearer instructions for managing approved classes.
+- Administrator account lookup comes first. Selecting a directory entry focuses the management form. A failed request shows a retry option, and the dashboard distinguishes an empty approval page from the end of the queue.
 
 ## Content and interaction
 
@@ -37,9 +45,9 @@ The [existing launch notes](PHASE-10-LAUNCH.md) document planned offers. The own
 
 Hosted verification, recovery and invitation delivery need a configured sender and authorized delivery test. AI coaching needs a configured provider and a live check. Hosted storage, restore drills, monitoring and operational readiness remain separate checks. Isolated fixtures use loopback services. They cannot establish production availability.
 
-The Cloud network disallowed direct requests to the College Board and Khan Academy. The simulator numbers were checked against the implemented blueprint. Recheck [College Board structure](https://satsuite.collegeboard.org/sat/whats-on-the-test/structure), [Bluebook](https://satsuite.collegeboard.org/practice/practice-tests/bluebook) and the external resource links from an allowed network before publishing.
+The Cloud network blocked the official College Board page and the environment configuration excluded both College Board and Khan Academy. The simulator numbers were checked against the implemented blueprint. Recheck [College Board structure](https://satsuite.collegeboard.org/sat/whats-on-the-test/structure), [Bluebook](https://satsuite.collegeboard.org/practice/practice-tests/bluebook) and the external resource links from an allowed network before publishing.
 
-## Local evidence
+## Local evidence for this follow-up
 
 Local checks used Node.js 24, the locked Next.js 15.5.29 dependencies and Playwright 1.56.1 with Chromium. See `.github/workflows/validate.yml` for the CI setup on Node.js 22. All accounts, payment callbacks, messages, storage, AI responses and local mailbox data in these tests are disposable. Keep screenshots and logs outside the repository.
 
@@ -47,14 +55,20 @@ Local checks used Node.js 24, the locked Next.js 15.5.29 dependencies and Playwr
 | --- | --- |
 | `npm run typecheck -- --incremental false` | Passed |
 | `npm run audit:source` | Completed with 11 advisory candidates. No source was removed based on this scan. |
-| `npm test` | 478 passed |
+| `npm test` | 480 passed with no failures or skips |
 | `npm run test:local-auth -- --require-browser` | Passed 53 policy cases, HTTP and Chromium verification, resend and reset checks |
-| `npm run build` | Passed without the previous 11 CSS compatibility warnings. |
+| `npm run build` | Passed with the locked dependencies. |
 | `npm run verify:exam-bank-client` | 100 browser assets checked against 247 private explanations |
 | `npm run test:integration` | Passed with isolated Redis, email, model and Paymob fixtures |
 | Browser-enabled integration | Passed all page and workflow checks in Chromium, including the full 98-question and compact exams, resuming the break, numeric Math, completed results and study handoffs. |
 
 For browser acceptance set `SAT_BROWSER_TESTS=1` and point `SAT_TEST_ARTIFACT_DIR` at a temporary directory before running `npm run test:integration`. The page sweep covers public links, in-page anchors, role-specific navigation, light and dark themes, search and all 12 Help shortcuts. The deeper tests cover the 98-question and compact exams, personal records, restoration, classroom workflows, permissions and simulated billing.
+
+The current browser suite exercises 1440 px desktop, 820 px tablet and 320 and 360 px phone layouts. It also uses 390 px for Help and practice handoffs. The navigation sweep reported no uncaught page exceptions or horizontal overflow. Screenshot review included public entry points, signup, Help, the weekly agenda, AI suggestions, filtered practice, profile conflicts, classroom management and account lookup. The first narrow settings capture showed duplicate cancellation confirmations. The revised page shows one role-specific message, checked in Chromium at 320 px.
+
+New browser cases cover a failed snapshot listing followed by a successful retry, a staff request from submission through cancellation, administrator directory recovery, and both section-wide practice choices. The API suite also rejected a stale cancellation after a replacement request. One repeat local-auth run timed out loading the registration page during concurrent checks. Running the same command with less contention passed without changing the timeout or assertions.
+
+## Earlier navigation and layout checks
 
 A targeted Chromium check repeated Escape, reopen and arrow-key selection four times in every role. The pointer moved over the search results between key presses. All 20 cycles preserved the keyboard selection. Role samples were checked for overflow at 320, 390, 540, 541, 640, 740, 768, 820, 1024, 1099, 1100 and 1280 pixels. The expanded center proposal stacks its fields at 320 px and uses both columns on tablet and desktop.
 

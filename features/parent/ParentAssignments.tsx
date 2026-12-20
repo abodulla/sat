@@ -75,7 +75,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
           <BookOpen size={19} /> {child.name ?? "Your learner"}'s classroom work
         </h3>
         <p>
-          Use Child Progress for personal study tasks.
+          For personal study dates and task counts, open Study Calendar.
         </p>
         <div className="role-operation-section-head">
           <label className="field">
@@ -154,7 +154,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
             </article>
           ))}
           {!filtered.length && (
-            <p className="role-operation-status">
+            <p className="role-operation-status" role="status">
               {assignments.length
                 ? <>No assignments match these filters. <button type="button" className="btn ghost small" onClick={() => { setQuery(""); setStatus("all"); }}>Clear filters</button></>
                 : "No assignments in the learner's approved classrooms yet."}

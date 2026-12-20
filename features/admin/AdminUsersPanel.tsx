@@ -26,6 +26,7 @@ export function AdminUsersPanel({onOpenApprovals}:{onOpenApprovals:()=>void}){
   const [audit,setAudit]=useState<AdminAudit[]>([]);
   const [canManageAdmins,setCanManageAdmins]=useState(false);
   const [directoryRevision,setDirectoryRevision]=useState(0);
+  const managerHeading=useRef<HTMLHeadingElement>(null);
   const lookupSequence=useRef(0);
   const [review,setReview]=useState<PendingRoleReview|null>(null);
   const [reviewConfirmation,setReviewConfirmation]=useState("");
@@ -91,10 +92,9 @@ export function AdminUsersPanel({onOpenApprovals}:{onOpenApprovals:()=>void}){
     review?.previousRole==="admin"?"REVOKE":null;
   const protectedAdmin=Boolean(user?.role==="admin"&&!canManageAdmins);
   return <div className="role-dashboard">
-    <AdminDirectoryPanel revision={directoryRevision} onSelect={loadAccount}/>
     <section className="card" aria-label="Admin account management">
     <div className="card-title">
-      <div><h3><ShieldCheck size={19}/> Manage accounts and staff roles</h3>
+      <div><h3 ref={managerHeading} tabIndex={-1}><ShieldCheck size={19}/> Manage accounts and staff roles</h3>
         <p className="muted">Find an account to edit its name or review a role change.</p>
       </div>
       <button type="button" className="btn secondary small" onClick={onOpenApprovals}>Review staff requests</button>
@@ -200,5 +200,10 @@ export function AdminUsersPanel({onOpenApprovals}:{onOpenApprovals:()=>void}){
       </div>:<p className="muted" style={{marginTop:12}}>No recorded administrative changes for this account.</p>}
     </section>}
   </section>
+  <AdminDirectoryPanel revision={directoryRevision} busy={busy} onSelect={targetEmail=>{
+    managerHeading.current?.focus();
+    setEmail(targetEmail);
+    return loadAccount(targetEmail);
+  }}/>
   </div>;
 }

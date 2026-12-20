@@ -606,11 +606,14 @@ try {
     method: "PUT", user: "pending-email", status: 428,
     body: { data: secondAccountWorkspace.data, expectedRevision: secondAccountWorkspace.revision.split(".")[1] },
   });
-  for (const path of ["/api/workspace", "/api/account/profile", "/api/workspace/backups", "/api/exams/history"])
+  for (const path of ["/api/workspace", "/api/account/profile", "/api/access-requests", "/api/workspace/backups", "/api/exams/history"])
     await request(path, otherAccount);
   await request("/api/account/profile", {
     ...otherAccount, method: "PUT", body: { name: "Wrong account", expectedName: "Pending Verification" },
   });
+  await request("/api/access-requests", { ...otherAccount, method: "POST", body: { role: "instructor" } });
+  await request("/api/access-requests", { ...otherAccount, method: "DELETE" });
+  assert.equal((await request("/api/access-requests", { user: "pending-email" })).request, null);
   await request("/api/exams/history", { ...otherAccount, method: "POST", body: { records: [] } });
   await request("/api/auth/logout", { ...otherAccount, method: "POST", body: {} });
   assert.deepEqual(await request("/api/workspace", { user: "pending-email" }), secondAccountWorkspace);
@@ -998,11 +1001,21 @@ try {
   assert.equal(reviewedInstructor?.requestedRole,"instructor");
   // Simulate the applicant cancelling that instructor request and asking for
   // admin instead before a promoted (non-primary) administrator clicks decline.
-  await request("/api/access-requests",{user:"pending-student",method:"DELETE"});
+  const cancelInstructor = {
+    user: "pending-student", method: "DELETE", expectedAccountId: reviewedInstructor.id,
+    body: { expectedRole: freshInstructor.request.role, expectedRequestedAt: freshInstructor.request.requestedAt,
+      expectedRequestId: freshInstructor.request.requestId },
+  };
+  await request("/api/access-requests", { ...cancelInstructor, body: undefined, status: 428 });
+  await request("/api/access-requests", { ...cancelInstructor, expectedAccountId: student.user.id, status: 409 });
+  assert.equal((await request("/api/access-requests", cancelInstructor)).request.status, "cancelled");
   const replacementAdmin=await request("/api/access-requests",{
     user:"pending-student",method:"POST",body:{role:"admin"},
   });
   assert.equal(replacementAdmin.request.status,"pending");
+  // A second tab still showing the old request must not cancel its replacement.
+  await request("/api/access-requests", { ...cancelInstructor, status: 409 });
+  assert.deepEqual((await request("/api/access-requests", { user: "pending-student" })).request, replacementAdmin.request);
   const nonPrimaryDecline=await request("/api/admin/access-requests",{
     user:"invite-probe",method:"POST",status:403,
     body:{id:reviewedInstructor.id,action:"decline",

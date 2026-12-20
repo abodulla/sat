@@ -4,6 +4,8 @@
 
 On login, the student receives their own **SAT** workspace. Their dashboard reads only their saved score history, target, completed practice, mistake categories and study tasks. An empty account shows empty states, never sample scores. Students can request to join classrooms but cannot create them, approve classmates, publish quizzes or manage accounts.
 
+Study Planner and Calendar use the same topic list. A whole-section task opens Practice with all topics in that section. Domain tasks keep their topic. General and mixed tasks include both sections.
+
 The question bank passes section, topic, difficulty and skill into practice setup. Search text only narrows the bank. SAT Resources includes the graphing calculator. The separate math tools used in the timed exam remain part of the exam runner.
 
 Profile & Settings includes private JSON export and import, score CSV export and daily account snapshots. JSON exports include available archived results and omit active exam credentials. Imports preserve an existing active exam. Daily restoration requires a preview, typed confirmation and a current revision, and is blocked during an active exam.
@@ -11,6 +13,12 @@ Profile & Settings includes private JSON export and import, score CSV export and
 ## Instructor
 
 The instructor home loads owner-scoped `GET /api/classrooms`, `GET /api/question-bank` and `GET /api/dashboard/instructor-review` with abortable requests. Only rooms owned by that instructor and their question bank contribute to its metrics. All classrooms, assignments, members and feedback are managed through the instructor classroom UI. The instructor does not see student SAT profile settings or the admin account directory.
+
+## Staff access in Settings
+
+Students may request instructor or administrator access. Instructors may request administrator access. The workspace sends its current account ID with status, submission and cancellation requests. The server authenticates the session and rejects an account mismatch before acting. A request does not change the applicant’s role.
+
+A cancellation must identify the pending request with `expectedRole`, `expectedRequestedAt` and, for records with a request ID, `expectedRequestId`. The server checks this identity again on each conditional write. A missing review returns 428. A decision or replacement since review returns 409. Reload older clients before cancelling. Use **Refresh status** after a failed write to see the recorded outcome.
 
 ## Administrator
 

@@ -835,7 +835,7 @@
   gap: 10px;
   flex-wrap: wrap;
 }
-.student-backups .cloud-backups { padding: 18px 0 0; border: none; border-top: 1px solid var(--v2-border); border-radius: 0; box-shadow: none; }
+.role-layout[data-page="settings"] .content .student-backups .cloud-backups { padding: 18px 0 0; border: none; border-top: 1px solid var(--v2-border); border-radius: 0; box-shadow: none; }
 .student-backups .cloud-backups__preview, .student-backups .cloud-backups__compare-item {
   background: var(--v2-subtle);
   border-color: var(--v2-border);

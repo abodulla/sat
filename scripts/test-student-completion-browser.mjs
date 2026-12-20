@@ -256,7 +256,7 @@ export async function runStudentCompletionBrowser({
       .getByRole("heading", { name: "Study calendar", exact: true })
       .waitFor();
     await student.getByRole("button", { name: "Schedule task", exact: true }).click();
-    const manualTitle = "Keep my manual algebra review";
+    const manualTitle = "Keep my manual math review";
     const completedTitle = "Completed personal reading review";
     for (const [title, minutes] of [
       [manualTitle, "10"],
@@ -265,7 +265,7 @@ export async function runStudentCompletionBrowser({
       await student.getByLabel("Study task", { exact: true }).fill(title);
       await student
         .getByRole("combobox", { name: "Topic", exact: true })
-        .selectOption("Algebra");
+        .selectOption(title === manualTitle ? "Math" : "Reading & Writing");
       await student
         .getByLabel("Minutes", { exact: true })
         .fill(minutes);
@@ -276,6 +276,17 @@ export async function runStudentCompletionBrowser({
         .getByRole("checkbox", { name: "Complete: " + title, exact: true })
         .waitFor();
     }
+    for (const [view, title, subject] of [
+      ["Calendar", completedTitle, "Reading & Writing"],
+      ["Study Planner", manualTitle, "Math"],
+    ]) {
+      if (view !== "Calendar") await navigate(student, "MY PROGRESS", view);
+      await student.locator("article").filter({ hasText: title })
+        .getByRole("button", { name: "Practice topic" }).click();
+      await student.getByRole("button", { name: subject, pressed: true, exact: true }).waitFor();
+      assert.equal(await student.getByLabel("Topic", { exact: true }).inputValue(), "all");
+    }
+    await navigate(student, "MY PROGRESS", "Calendar");
     await student
       .getByRole("checkbox", {
         name: "Complete: " + completedTitle,

@@ -1,22 +1,18 @@
 .study-agent-panel{display:grid;gap:18px;min-width:0}
-.study-agent-panel .card-title h3,
 .study-agent-output-header,
 .study-agent-approval h3{display:flex;align-items:center;gap:10px}
-.study-agent-panel .card-title h3 svg,
 .study-agent-output-header svg{color:var(--lime)}
 .study-agent-status{display:flex;align-items:flex-start;gap:14px;border:1px solid #3e5568;background:#1a2a3e;border-radius:15px;padding:18px}
 .study-agent-status>svg{color:#bded97;flex:none}
-.study-agent-status strong{color:#eff9e9;font-size:14px}
-.study-agent-status p{margin:7px 0 0;font-size:12px;line-height:1.7}
+.study-agent-status p{margin:0;font-size:13px;line-height:1.55}
 .study-agent-ready{display:flex;align-items:center;gap:9px;color:#d6f5c5;font-size:12px}
 .study-agent-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.study-agent-action{background:#17253b;border:1px solid #384d6a;border-radius:14px;padding:17px;color:inherit;text-align:left;display:grid;gap:8px;cursor:pointer;transition:border-color .15s,background .15s;min-width:0;font:inherit}
-.study-agent-action>svg{color:var(--lime)}
+.study-agent-action{background:#17253b;border:1px solid #384d6a;border-radius:14px;padding:12px 14px;color:inherit;text-align:left;display:flex;align-items:center;gap:10px;cursor:pointer;transition:border-color .15s,background .15s;min-width:0;font:inherit}
+.study-agent-action>svg{color:var(--lime);flex:none}
 .study-agent-action strong{font-size:13px}
-.study-agent-action span{font-size:11px;color:#b5c5dc;line-height:1.55}
 .study-agent-action:hover:not(:disabled){background:#1e3149;border-color:var(--lime)}
 .study-agent-action:disabled{opacity:.5;cursor:not-allowed}
-.study-agent-form{display:grid;gap:11px;padding-top:16px;border-top:1px solid #32445e}
+.study-agent-form{display:grid;gap:11px;min-width:0}
 .study-agent-form .field{font-size:13px}
 .study-agent-form textarea{min-height:100px;width:100%;resize:vertical;max-width:100%;min-width:0}
 .study-agent-form-actions,.study-agent-form-buttons{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}

@@ -70,12 +70,12 @@ export function AgentLessonFollowUp({
       <div>
         <span className="muted">Independent new questions</span>
         <strong>{practice.freshCorrect}/{practice.freshQuestions}</strong>
-        <small>{practice.sessions} saved Practice Lab sessions · {practice.freshMistakes} missed</small>
+        <small>{practice.sessions} saved practice sessions · {practice.freshMistakes} missed</small>
       </div>
     </div>
     <p>{report.nextStep}</p>
     {report.recovery && <p className="muted">
-      Practice-history recovery status: <strong>{report.recovery.status}</strong>
+      Skill recovery: <strong>{report.recovery.status}</strong>
       {" "}({report.recovery.distinctCorrect}/{report.recovery.required} distinct
       correct answers after the last recorded mistake). This status may include
       work completed before the AI lesson.
@@ -85,7 +85,7 @@ export function AgentLessonFollowUp({
         const approved=validateAgentPracticeProposal(proposal);
         onFocus(approved.category,approved.count,true);
       }}>
-      Review next five-question fresh practice setup
+      Set up your next five questions
     </button>}
     {!proposal && <p className="muted">
       There aren&apos;t five recently unseen original questions available

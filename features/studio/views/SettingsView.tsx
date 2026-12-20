@@ -34,6 +34,7 @@ export function SettingsView(props: SettingsProps) {
   if (mode === "cloud" && accountRole && accountRole !== "student") {
     return (
       <RoleSettings
+        accountId={props.accountId}
         accountRole={accountRole}
         accountName={props.accountName}
         onLogout={props.logout}
@@ -292,7 +293,7 @@ function StudentSettings(props: SettingsProps) {
       {mode === "cloud" && accountRole === "student" && (
         <>
           <StudentBackups {...props} profileBusy={profileBusy || photoBusy} />
-          <RequestAccessPanel />
+          {props.accountId && <RequestAccessPanel accountId={props.accountId} />}
         </>
       )}
       <section className="card student-settings-account">

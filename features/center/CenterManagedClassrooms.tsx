@@ -280,10 +280,9 @@ export function CenterManagedClassrooms({
               </article>
             ))}
         </div>
-        {!loading && !proposals.length && (
+        {!loading && !error && !proposals.length && (
           <p className="muted">
-            No managed classrooms proposed yet. Existing shared classrooms
-            remain unchanged.
+            No classroom proposals yet.
           </p>
         )}
         <details className="center-proposal-details">
@@ -308,7 +307,7 @@ export function CenterManagedClassrooms({
                 )}
                 {instructors.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.name ?? item.email}
+                    {item.name ? `${item.name} · ${item.email}` : item.email}
                   </option>
                 ))}
               </select>

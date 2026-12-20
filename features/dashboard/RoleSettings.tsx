@@ -4,7 +4,8 @@ import type {FormEvent} from "react";
 import {DashboardPanel} from "./components/DashboardPanel";
 import type {AccountRole} from "@/lib/roles";
 import {RequestAccessPanel} from "@/features/access/RequestAccessPanel";
-export function RoleSettings({accountRole,accountName,onLogout,profileName,onProfileName,onSaveProfile,profileBusy,profileError,profileConflict,onRefreshProfile}:{
+export function RoleSettings({accountId,accountRole,accountName,onLogout,profileName,onProfileName,onSaveProfile,profileBusy,profileError,profileConflict,onRefreshProfile}:{
+  accountId:string|null;
   accountRole:Extract<AccountRole,"admin"|"instructor"|"parent"|"center">;
   accountName:string;onLogout:()=>Promise<void>;
   profileName:string;onProfileName:(name:string)=>void;
@@ -41,6 +42,6 @@ export function RoleSettings({accountRole,accountName,onLogout,profileName,onPro
         <button type="button" className="btn secondary" disabled={profileBusy} onClick={()=>void onLogout()} style={{marginTop:20}}><LogOut size={16}/> Sign out</button>
       </DashboardPanel>
     </div>
-    {accountRole==="instructor"&&<RequestAccessPanel/>}
+    {accountRole==="instructor"&&accountId&&<RequestAccessPanel accountId={accountId}/>}
   </div>;
 }

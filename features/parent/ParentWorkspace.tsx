@@ -148,7 +148,7 @@ export function ParentWorkspace({
                   >
                     {connected.map((item) => (
                       <option key={item.id} value={item.id}>
-                        {item.name ?? "Connected learner"}
+                        {item.name ? `${item.name} · ${item.email}` : item.email}
                       </option>
                     ))}
                   </select>
@@ -349,9 +349,8 @@ export function ParentWorkspace({
                     planned study dates
                   </h3>
                   <p>
-                    Tasks are grouped by their planned date. Completion counts
-                    reflect tasks the learner marked done; they are not
-                    attendance records.
+                    Each date shows how many tasks the learner planned and
+                    how many they marked done.
                   </p>
                   {progress.calendar.length > 0 ? (
                     <div className="family-agenda">

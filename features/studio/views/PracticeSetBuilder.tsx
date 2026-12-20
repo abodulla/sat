@@ -51,7 +51,7 @@ export function PracticeSetBuilder({
 
     {practice.freshOnly&&<div className="practice-builder__fresh" role="status">
       <span className="practice-builder__fresh-icon"><Target size={21} aria-hidden="true"/></span>
-      <div><strong>New-question review</strong><p>This set excludes recently reviewed questions. It starts only if {practice.count} unseen questions are available.</p></div>
+      <div><strong>New-question review</strong><p>This set skips up to 25 recently reviewed practice questions. You need {practice.count} other matches to start.</p></div>
       <button type="button" className="btn ghost small" disabled={practiceBusy}
         onClick={()=>setPractice(p=>({...p,freshOnly:false}))}>Use all eligible questions</button>
     </div>}
@@ -152,7 +152,7 @@ export function PracticeSetBuilder({
           </div>
           <div className="practice-builder__summary-subject">
             <subject.Icon size={25} strokeWidth={1.8} aria-hidden="true"/>
-            <div><strong>{subject.title}</strong><span>{practice.freshOnly?"Unseen questions only":"SAT-style practice"}</span></div>
+            <div><strong>{subject.title}</strong><span>{practice.freshOnly?"Recent questions excluded":"SAT-style practice"}</span></div>
           </div>
           <div className="practice-builder__summary-metrics">
             <div><ListChecks size={17} aria-hidden="true"/><strong>{sessionSize}</strong><span>{available !== undefined || practice.freshOnly ? (sessionSize === 1 ? "Question" : "Questions") : "Question limit"}</span></div>

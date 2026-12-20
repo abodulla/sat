@@ -34,8 +34,7 @@ const structure = {
 };
 const bluebook = {
   label: "Bluebook practice tests",
-  description:
-    "Visit College Board for Bluebook practice information.",
+  description: "Find College Board’s guidance on taking practice tests in Bluebook.",
   href: "https://satsuite.collegeboard.org/practice/practice-tests/bluebook",
 };
 
@@ -43,7 +42,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   "digital-sat": {
     navLabel: "Digital SAT",
     title: "Practice the Digital SAT format",
-    lead: "Practice pacing with a full 98-question simulation or a compact exam. Choose fixed or adaptive difficulty, then review your answers by module.",
+    lead: "Try the full 98-question simulation or a 44-minute compact exam. Both offer fixed or adaptive difficulty and answer review by module.",
     sections: [
       {
         id: "test-structure",
@@ -51,11 +50,11 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Reading & Writing",
-            body: "Work through two timed modules with short passages, grammar and questions that ask you to evaluate evidence.",
+            body: "In the full simulation, each module gives you 32 minutes to read short passages, evaluate evidence and edit sentences.",
           },
           {
             title: "Math",
-            body: "Practice multiple-choice and numeric-entry questions in two timed modules.",
+            body: "Each full-length Math module gives you 35 minutes to solve multiple-choice questions and enter numeric answers.",
           },
         ],
       },
@@ -65,7 +64,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Manage your time",
-            body: "Use the timer, question navigator and review flags. Take the scheduled break between Reading & Writing and Math in the full simulation.",
+            body: "Flag questions and use the navigator to revisit them before the module ends. The full simulation includes a 10-minute break before Math.",
           },
           {
             title: "Resume after an interruption",
@@ -117,7 +116,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Study Planner",
-            body: "Add tasks to your checklist, review a suggested plan and preview any changes before adding them to your schedule.",
+            body: "Add a task or set your availability to preview a weekly plan. Apply the plan to see scheduled tasks in Calendar.",
           },
           {
             title: "Lessons and mistakes",
@@ -160,7 +159,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Request instructor access",
-            body: "Verify your account and sign in to submit your request. An administrator reviews it before the teaching workspace becomes available.",
+            body: "Choose Instructor and verify your email. Your first sign-in submits a request for administrator approval. You can check its status in Settings.",
           },
           {
             title: "Review enrollment",
@@ -214,7 +213,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "See what the student shares",
-            body: "An approved parent can see shared SAT progress and study activity. Classroom assignments and due dates require separate student consent.",
+            body: "An approved parent can follow SAT progress and study activity. Assignment titles, deadlines, submission status and results require separate student consent.",
           },
           {
             title: "Give a prepaid pass",

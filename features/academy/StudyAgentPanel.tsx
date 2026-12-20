@@ -13,7 +13,7 @@ import {
   type AgentTaskProposal,
   type AgentTurn,
 } from "@/lib/domain/study-agent";
-import { Head, Note } from "@/features/academy/shared";
+import { Head } from "@/features/academy/shared";
 import { InteractiveAgentLesson } from "@/features/academy/InteractiveAgentLesson";
 import { AgentLessonFollowUp } from "@/features/academy/AgentLessonFollowUp";
 import { AdaptiveLearningPathPanel } from "@/features/academy/AdaptiveLearningPathPanel";
@@ -91,6 +91,7 @@ export function StudyAgentPanel({
 }: Props) {
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [statusError, setStatusError] = useState("");
+  const [statusCheck, setStatusCheck] = useState(0);
   const [history, setHistory] = useState<AgentTurn[]>([]);
   const [goal, setGoal] = useState("");
   const [busy, setBusy] = useState(false);
@@ -111,19 +112,17 @@ export function StudyAgentPanel({
     setError("");
     setResult(null);
     setGoal(
-      "Investigate my already-graded missed question with ID " +
+      "Help me understand my mistake on completed question " +
       initialMistake.questionId +
-      ". First call inspect_reviewed_mistake for this exact question, " +
-      "then get_mastery_recovery for that skill. Explain what the correct " +
-      "approach is, use my own reflection tag only if I provided one, " +
-      "ask me one diagnostic question about my reasoning if the cause is " +
-      "unknown, and show how to verify progress using different " +
-      "practice questions. Do not reveal active exam answers.",
+      ". Explain the correct approach and use my reflection if I added one. " +
+      "If the reason is unclear, ask me about my thinking. Suggest a different question to check my understanding.",
     );
   }, [initialMistake?.questionId, initialMistake?.version]);
 
 
   useEffect(() => {
+    setStatus(null);
+    setStatusError("");
     let active = true;
     const controller = new AbortController();
     void fetch("/api/agent", {
@@ -141,7 +140,7 @@ export function StudyAgentPanel({
       .then(value => { if (active) setStatus(value); })
       .catch(e => { if (active) setStatusError(errorMessage(e)); });
     return () => { active = false; controller.abort(); };
-  }, [accountId, mode]);
+  }, [accountId, mode, statusCheck]);
 
   const connected = mode === "cloud" && status?.signedIn === true &&
     status.modelConnected === true;
@@ -245,38 +244,31 @@ export function StudyAgentPanel({
     <>
       <Head
         title="AI Study Agent"
-        description="A tool-using study assistant that reads your own progress, investigates completed mistakes, and drafts concrete study actions for your approval."
+        description="Ask about a completed question, review your progress or draft a study plan."
       />
       <section className="card study-agent-panel">
-        <div className="card-title">
-          <h3><BrainCircuit size={21} /> Your AI Study Agent</h3>
-          <span className="tag lime">YOUR DATA, YOUR APPROVAL</span>
-        </div>
         <div className="study-agent-status">
-          <ShieldCheck size={19} aria-hidden="true"/>
-          <div>
-            <strong>Based on your saved work</strong>
-            <p className="muted">
-              Reads only your signed-in workspace. Can inspect scores, finished mistakes,
-              available practice and current tasks. It cannot change grades, inspect
-              hidden answers, or schedule tasks without your approval.
-            </p>
-          </div>
+          <ShieldCheck size={19} aria-hidden="true" />
+          <p className="muted">
+            The AI provider receives relevant study details. Advice can be wrong.
+            You approve tasks before they enter your planner.
+          </p>
         </div>
 
         {mode !== "cloud" ? (
           <p className="notice" role="status">
-            Sign in to a cloud account to use the AI agent with your saved progress.
+            Sign in to use the AI agent with your saved progress.
           </p>
         ) : statusError ? (
-          <p className="notice" role="alert">{statusError}</p>
+          <div className="notice" role="alert">
+            <p>{statusError}</p>
+            <button type="button" className="btn secondary small" onClick={() => setStatusCheck(n => n + 1)}>Retry connection</button>
+          </div>
         ) : !status ? (
           <p className="muted" role="status">Checking AI model connection…</p>
         ) : !status.modelConnected ? (
           <p className="notice" role="status">
-            The AI Study Agent is not available yet. An administrator must finish
-            the secure AI service setup. This screen will not replace it with
-            scripted responses.
+            AI coaching is unavailable. You can still review completed questions in Mistake-to-Mastery.
           </p>
         ) : !status.signedIn ? (
           <p className="notice" role="status">
@@ -284,32 +276,16 @@ export function StudyAgentPanel({
           </p>
         ) : (
           <p className="study-agent-ready" role="status">
-            <Check size={15} /> The AI service is configured. Availability and usage limits
-            are checked when you run a task.
+            <Check size={15} /> AI guidance cannot predict your official SAT score.
           </p>
         )}
 
         {initialMistake && (
           <p className="study-agent-ready" role="status">
             <BrainCircuit size={15} /> Selected completed question: {initialMistake.questionId}.
-            Review the prepared goal, then run the agent to investigate it.
+            Review the question below before sending it.
           </p>
         )}
-        <div className="study-agent-actions">
-          {(latestDiagnostic(data.practices) ? [DIAGNOSTIC_SUGGESTION, ...SUGGESTIONS] : SUGGESTIONS).map(item => {
-            const Icon = item.icon;
-            return (
-              <button type="button" className="study-agent-action" key={item.label}
-                disabled={!connected || busy}
-                onClick={() => void run(item.goal)}>
-                <Icon size={21} aria-hidden="true" />
-                <strong>{item.label}</strong>
-                <span>Use my saved study data</span>
-              </button>
-            );
-          })}
-        </div>
-
         <form className="study-agent-form" onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void run();
@@ -349,22 +325,20 @@ export function StudyAgentPanel({
 
         {error && <p className="notice" role="alert">{error}</p>}
         {busy && <p className="study-agent-loading" role="status">
-          <Sparkles size={17} /> The model is choosing tools and analyzing your saved work…
+          <Sparkles size={17} /> Reviewing your saved work…
         </p>}
 
         {result && <section className="study-agent-output" aria-label="AI agent result">
           <div className="study-agent-output-header">
             <h3><Sparkles size={19} /> What the agent found</h3>
-            <span className="tag">BASED ON VERIFIED DATA</span>
           </div>
           <p className="study-agent-answer">{result.message}</p>
           <details className="study-agent-trace">
-            <summary>View the tools the agent used ({result.steps.length})</summary>
+            <summary>How the agent answered ({result.steps.length})</summary>
             <ol>
               {result.steps.map((step, index) => (
                 <li key={index}>
                   <strong>{step.summary}</strong>
-                  <span className="muted"> · {step.tool}</span>
                 </li>
               ))}
             </ol>
@@ -383,8 +357,7 @@ export function StudyAgentPanel({
             </li>
           </ul>
           <p className="muted">
-            Nothing has started or been graded. The Practice Lab will double-check
-            fresh availability when you begin. Correct answers on repeated questions
+            Nothing has started or been graded. Practice checks for available questions when you begin. Correct answers on repeated questions
             do not count as fresh mastery evidence.
           </p>
           <div className="study-agent-approval-actions">
@@ -394,7 +367,7 @@ export function StudyAgentPanel({
                 onFocus(proposal.category, proposal.count, true);
                 setPendingPractice(null);
               }}>
-              <Check size={16}/> Review five-question setup in Practice Lab
+              <Check size={16}/> Review five-question practice setup
             </button>
 
             <button className="btn secondary" type="button"
@@ -440,7 +413,7 @@ export function StudyAgentPanel({
               </li>
             ))}
           </ul>
-          {cloudConflict && <p className="notice">Resolve your cloud sync conflict first.</p>}
+          {cloudConflict && <p className="notice">Resolve the save conflict before adding tasks.</p>}
           <div className="study-agent-approval-actions">
             <button className="btn primary" type="button" onClick={approveTasks}
               disabled={Boolean(cloudConflict)}>
@@ -455,9 +428,23 @@ export function StudyAgentPanel({
         {result && !pendingPractice && result.proposedTasks.length === 0 && (
           <button className="btn secondary small" type="button"
             onClick={() => onFocus(data.practices.at(-1)?.category ?? "all")}>
-            <GraduationCap size={15}/> Open Practice Lab
+            <GraduationCap size={15}/> Open Practice
           </button>
         )}
+
+        <div className="study-agent-actions" role="group" aria-label="Suggested requests">
+          {(latestDiagnostic(data.practices) ? [DIAGNOSTIC_SUGGESTION, ...SUGGESTIONS] : SUGGESTIONS).map(item => {
+            const Icon = item.icon;
+            return (
+              <button type="button" className="study-agent-action" key={item.label}
+                disabled={!connected || busy}
+                onClick={() => void run(item.goal)}>
+                <Icon size={21} aria-hidden="true" />
+                <strong>{item.label}</strong>
+              </button>
+            );
+          })}
+        </div>
 
         {mode === "cloud" && status?.signedIn && (
           <AdaptiveLearningPathPanel data={data} onFocus={onFocus}/>
@@ -470,11 +457,6 @@ export function StudyAgentPanel({
           />
         )}
 
-        <Note>
-          AI guidance can be wrong and does not provide official SAT scores.
-          Review proposed changes before saving them. When AI is available, the provider receives
-          the study details needed to answer your request.
-        </Note>
       </section>
     </>
   );

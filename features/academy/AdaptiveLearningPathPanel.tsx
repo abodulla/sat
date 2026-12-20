@@ -57,9 +57,8 @@ export function AdaptiveLearningPathPanel({
       <div>
         <h3 id="adaptive-path-title"><Target size={20}/> Your adaptive learning path</h3>
         <p className="muted">
-          Real, saved Practice Lab work determines the sequence. No model
-          connection is needed to check progress, and AI coaching answers
-          never count as independent mastery.
+          Your saved practice sets the order. You can check progress even when
+          AI is unavailable. Coaching answers are scored separately.
         </p>
       </div>
       <button type="button" className="btn ghost small" disabled={loading}
@@ -71,8 +70,7 @@ export function AdaptiveLearningPathPanel({
     {error && !loading && <p className="notice" role="alert">{error}</p>}
     {report && !loading && !error && <>
       {report.needsBaseline && <p className="notice" role="status">
-        You do not yet have enough saved original Practice Lab work for
-        a personal weakness ranking. The topics below are just starting points.
+        Start with any of these topics. Complete more practice to get a personalized ranking.
       </p>}
       <ol className="adaptive-learning-steps">
         {report.steps.map(step=><li key={step.category} className="adaptive-learning-step">
@@ -105,10 +103,9 @@ export function AdaptiveLearningPathPanel({
               const proposal=validateAgentPracticeProposal(step.practice);
               onFocus(proposal.category,proposal.count,true);
             }}>
-            <BookOpenCheck size={16}/> Review five-question fresh setup
+            <BookOpenCheck size={16}/> Set up five fresh questions
           </button> : <small className="muted">
-            Fresh questions are limited in this topic; no repeating questions
-            just to show artificial progress.
+            Fewer than five fresh questions are available. Try another topic or review your answers.
           </small>}
         </li>)}
       </ol>
@@ -116,9 +113,7 @@ export function AdaptiveLearningPathPanel({
     </>}
     <div className="adaptive-learning-agent-note">
       <BrainCircuit size={17}/>
-      <span>You can also ask the AI Agent to explain why this order was chosen.
-        The agent may explain or suggest actions, but cannot silently start
-        practice or edit your progress.</span>
+      <span>When AI is available, choose “Explain my adaptive learning path” to see why a topic comes first.</span>
     </div>
   </section>;
 }

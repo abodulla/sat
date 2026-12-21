@@ -22,10 +22,10 @@ export function smartRevision(
       for (const row of session.review) {
         if (reviewSkill(row) !== skill.id) continue;
         const independent =
-          !seen.has(row.id) && !row.assisted && !row.guessed && row.isCorrect;
+          !seen.has(row.id) && !row.assisted && !row.guessed && !row.reviewRequested && row.isCorrect;
         seen.add(row.id);
         if (independent) streak++;
-        else if (!row.isCorrect || row.guessed) {
+        else if (!row.isCorrect || row.guessed || row.reviewRequested) {
           streak = 0;
           misses++;
         } else continue;

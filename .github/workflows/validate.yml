@@ -27,6 +27,9 @@ on:
           - pre-staging
           - pre-production
 
+env:
+  PLAYWRIGHT_VERSION: "1.56.1"
+
 permissions:
   contents: read
 
@@ -63,13 +66,17 @@ jobs:
           else
             echo "Quick validation for $GITHUB_SHA. Run full validation before promotion." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/checkout@v6
+      - &checkout
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - &setup-node
+        uses: actions/setup-node@v6
         with:
           node-version: "22"
-      - run: npm ci --no-audit --no-fund
+          cache: npm
+      - &dependencies
+        run: npm ci --no-audit --no-fund
       - run: npm run typecheck -- --incremental false
       - run: npm test
 
@@ -78,65 +85,44 @@ jobs:
     if: needs.quick.outputs.full == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "22"
-      - run: npm ci --no-audit --no-fund
+      - *checkout
+      - *setup-node
+      - *dependencies
       - name: Audit production dependencies for high or critical vulnerabilities
         run: npm audit --omit=dev --audit-level=high
 
+  # Exercise no-credentials development auth on a separate runner while the
+  # production-mode fixture builds and tests. Neither runner deploys.
   test:
-    needs: quick
-    if: needs.quick.outputs.full == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "22"
-
-      - run: npm ci --no-audit --no-fund
-      - run: npm run audit:source
-      - run: npm run build
-      - run: npm run verify:exam-bank-client
-      - run: npm run test:integration
-
-  browser-acceptance:
     needs: quick
     if: needs.quick.outputs.full == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v6
+      - *checkout
+      - *setup-node
+      - *dependencies
+      - run: npm run audit:source
+      - &browser-cache
+        name: Cache Chromium for the pinned Playwright version
+        uses: actions/cache@v5
         with:
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "22"
-      - run: npm ci --no-audit --no-fund
-      # Install browser tooling separately so npm keeps the application's locked dependencies.
-      - name: Install browser tooling
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ env.PLAYWRIGHT_VERSION }}
+      # Keep browser tooling outside the app lockfile. Always check system
+      # dependencies, including when Chromium was restored from cache.
+      - &browser-tools
+        name: Install browser tooling
         run: |
           playwright_dir="$RUNNER_TEMP/sat-playwright"
-          npm install --prefix "$playwright_dir" --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
+          npm install --prefix "$playwright_dir" --no-save --package-lock=false --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
           ln -s "$playwright_dir/node_modules/playwright" node_modules/playwright
           node node_modules/playwright/cli.js install --with-deps chromium
-      # Exercise the no-credentials local setup as well as the provider fixture.
       - run: npm run test:local-auth -- --require-browser
         env:
           SAT_TEST_ARTIFACT_DIR: ${{ runner.temp }}/sat-browser-artifacts
-      - run: npm run build
-      - run: npm run verify:exam-bank-client
-      - run: npm run test:integration
-        env:
-          SAT_BROWSER_TESTS: "1"
-          SAT_TEST_ARTIFACT_DIR: ${{ runner.temp }}/sat-browser-artifacts
-      - name: Record browser evidence provenance
+      - &record-evidence
+        name: Record browser evidence provenance
         if: ${{ !cancelled() }}
         env:
           SAT_TEST_ARTIFACT_DIR: ${{ runner.temp }}/sat-browser-artifacts
@@ -144,7 +130,7 @@ jobs:
         run: |
           mkdir -p "$SAT_TEST_ARTIFACT_DIR"
           {
-            printf '# SAT Studio browser acceptance\n\n'
+            printf '# SAT Studio browser acceptance (%s)\n\n' "$GITHUB_JOB"
             printf -- '- Revision `%s`\n' "$GITHUB_SHA"
             printf -- '- [Actions run #%s, attempt %s](%s/%s/actions/runs/%s)\n' \
               "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
@@ -156,14 +142,46 @@ jobs:
             cat "$matrix" >> "$GITHUB_STEP_SUMMARY"
           fi
       # Add [browser-evidence] alongside a checkpoint marker to retain a passing run.
-      - name: Upload browser evidence for failures or requested milestones
+      - &upload-evidence
+        name: Upload browser evidence for failures or requested milestones
         if: >-
           ${{ !cancelled() && (failure() ||
           (github.event_name == 'push' && github.ref == 'refs/heads/dev-compined-workspaces' &&
           contains(github.event.head_commit.message, '[browser-evidence]'))) }}
         uses: actions/upload-artifact@v6
         with:
-          name: sat-browser-artifacts
+          name: ${{ github.job == 'test' && 'sat-local-auth-artifacts' || 'sat-browser-artifacts' }}
           path: ${{ runner.temp }}/sat-browser-artifacts
           if-no-files-found: ignore
           retention-days: 2
+
+  browser-acceptance:
+    needs: quick
+    if: needs.quick.outputs.full == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *setup-node
+      - *dependencies
+      - run: npm run build
+      - run: npm run verify:exam-bank-client
+      - *browser-cache
+      - *browser-tools
+      # Browser mode includes the API checks. Both workers read the same
+      # build, with separate loopback servers, data stores and cookie jars.
+      - name: Run integration and Chromium suites in parallel
+        env:
+          SAT_BROWSER_TESTS: "1"
+          SAT_TEST_ARTIFACT_DIR: ${{ runner.temp }}/sat-browser-artifacts
+        run: |
+          npm run test:integration -- --core &
+          core=$!
+          npm run test:integration -- --phase-2 &
+          phase2=$!
+          status=0
+          wait "$core" || status=1
+          wait "$phase2" || status=1
+          exit "$status"
+      - *record-evidence
+      - *upload-evidence

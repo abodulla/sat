@@ -19,6 +19,23 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
   const [practiceBusy, setPracticeBusy] = useState(false);
   const [review, setReview] = useState<PracticeRecord | null>(null);
   const submitting = useRef(false);
+  const opened = useRef(0);
+  useEffect(() => {
+    opened.current = Date.now();
+  }, [practice.id, practice.index]);
+  function withTime(p: PracticeSetup, seconds: number) {
+    const id = p.questions?.[p.index]?.id;
+    if (!id) return p.reflections;
+    const old = p.reflections?.[id];
+    return {...p.reflections, [id]:{...old,seconds:(old?.seconds ?? 0)+seconds}};
+  }
+  function timeOnQuestion() {
+    return Math.max(0, Math.round((Date.now()-opened.current)/1000));
+  }
+  const goToQuestion = (index:number) => {
+    const seconds = timeOnQuestion();
+    setPractice(p=>p.index===index?p:{...p,reflections:withTime(p,seconds),index});
+  };
   const account = useRef(studentId);
   const viewRevision = useRef(0);
   const accountGeneration = useRef(0);
@@ -129,7 +146,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
       practice.questions.length - Object.keys(practice.answers).length;
     if (practice.kind === "diagnostic" && unanswered > 0) {
       const next = practice.questions.findIndex((question) => practice.answers[question.id] === undefined);
-      setPractice((current) => ({ ...current, index: next }));
+      goToQuestion(next);
       showToast(`Answer all diagnostic questions before submitting. ${unanswered} left.`, true);
       return;
     }
@@ -140,6 +157,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
       return;
     submitting.current = true;
     const submittedAt = Date.now();
+    const reflections = withTime(practice,timeOnQuestion());
     setPracticeBusy(true);
     try {
       const response = await req<{
@@ -152,7 +170,8 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
         answers: practice.questions.map((q) => ({
           id: q.id,
           answer: practice.answers[q.id] ?? -1,
-          assisted: practice.assisted?.includes(q.id) ?? false,
+          assisted: !!reflections?.[q.id]?.hint || !!practice.assisted?.includes(q.id),
+          reviewRequested: reflections?.[q.id]?.revisit === true,
           guessed: practice.guesses?.includes(q.id) ?? false,
         })),
       }, {accountId:studentId,timeoutMs:20000});
@@ -174,6 +193,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
         answers: practice.answers,
         questionIds: practice.questions.map((q) => q.id),
         review: response.review,
+        reflections,
       };
       changeData((d) => d.practices.some(p=>p.id===session.id) ? d : ({
         ...d, activePractice:d.activePractice?.id===session.id ? undefined : d.activePractice,
@@ -195,6 +215,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId }: D
   };
   return {
     resumePractice,
+    goToQuestion,
     practice,
     setPractice,
     elapsed,

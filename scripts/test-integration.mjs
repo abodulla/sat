@@ -12,6 +12,12 @@ import { testCompletionIntegration } from "./test-completion-integration.mjs";
 import { testCenterIntegration } from "./test-center-integration.mjs";
 import { testProfileIntegration } from "./test-profile-integration.mjs";
 
+// With no flags the local command still runs the entire suite in order.
+// CI starts two processes against the same build. Each process owns its own
+// ports, Redis map, accounts, cookies, provider stubs and application server.
+const suite = process.argv[2] ?? "--all";
+assert.ok(["--all", "--core", "--phase-2"].includes(suite), "Unknown integration suite: " + suite);
+
 // Isolated Redis REST fixture. No production accounts or external services are used.
 const values = new Map();
 // Preseed a trusted admin through server storage, never through public signup.
@@ -535,20 +541,35 @@ async function fileRequest(
   );
   return response;
 }
-try {
-  let ready = false;
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if (app.exitCode !== null) throw Error("Application exited before startup");
-    try {
-      const response = await fetch(base + "/api/health");
-      if (response.ok) {
-        ready = true;
-        break;
-      }
-    } catch {}
-    await delay(200);
-  }
-  assert.ok(ready, "Application startup timed out; run npm run build first.");
+async function verifyPromotion(user, email, password, workspaceBeforePromotion) {
+  await request("/api/auth/activate-instructor", {
+    method: "POST", user,status:403,
+    body: { instructorCode: "integration-instructor-invitation" },
+  });
+  await request("/api/admin/users", {
+    method:"POST",user:"admin",body:{email,role:"instructor"},
+  });
+  const upgraded = await request("/api/auth/me", { user });
+  assert.equal(upgraded.user.role, "instructor");
+  assert.deepEqual(upgraded.data, workspaceBeforePromotion);
+  await request("/api/auth/logout", {
+    method: "POST",
+    user,
+    body: {},
+  });
+  assert.equal((await request("/api/auth/me", { user })).user, null);
+  await request("/api/auth/login", {
+    method: "POST",
+    user,
+    body: { email, password },
+  });
+  assert.deepEqual(
+    (await request("/api/workspace", { user })).data,
+    workspaceBeforePromotion,
+  );
+}
+
+async function runCore() {
   // Public marketing routes must render real, accessible content, not a
   // placeholder or a dashboard-only client shell.
   const publicPages = [
@@ -4084,6 +4105,7 @@ try {
     const { verifyReviewPacket } = await import("./test-review-packet.mjs");
     await verifyReviewPacket();
     const { runPlatformPagesBrowser } = await import("./test-platform-pages-browser.mjs");
+    assert.deepEqual((await request("/api/workspace", { user: "student" })).data, workspace);
     const learningStarted = Date.now();
     await runPlatformPagesBrowser({
       base, siblingCookie:cookieJars.get("sibling"),
@@ -4326,35 +4348,49 @@ try {
   } else {
     assert.deepEqual(workspaceBeforePromotion, workspace);
   }
-  await request("/api/auth/activate-instructor", {
-    method: "POST", user: "student",status:403,
-    body: { instructorCode: "integration-instructor-invitation" },
-  });
-  await request("/api/admin/users", {
-    method:"POST",user:"admin",body:{email:"student@example.test",role:"instructor"},
-  });
-  const upgraded = await request("/api/auth/me", { user: "student" });
-  assert.equal(upgraded.user.role, "instructor");
-  assert.deepEqual(upgraded.data, workspaceBeforePromotion);
-  await request("/api/auth/logout", {
-    method: "POST",
-    user: "student",
-    body: {},
-  });
-  assert.equal((await request("/api/auth/me", { user: "student" })).user, null);
-  await request("/api/auth/login", {
-    method: "POST",
-    user: "student",
-    body: { email: "student@example.test", password: "student-test-password" },
-  });
-  assert.deepEqual(
-    (await request("/api/workspace", { user: "student" })).data,
-    workspaceBeforePromotion,
-  );
-  await (await import("./test-phase-2.mjs")).testPhase2({request,fileRequest,registerAccount,base,cookieJars,values,storagePrefix});
+  await verifyPromotion("student", "student@example.test", "student-test-password", workspaceBeforePromotion);
+  if (process.env.SAT_BROWSER_TESTS === "1") {
+    // The former API-only run also promoted a pristine workspace without
+    // browser-created vocabulary, lesson progress or geometry records.
+    const user = "api-promotion";
+    const email = "api-promotion@example.test";
+    const password = "api-promotion-test-password";
+    await registerAccount(user, { name: "Saved Student", email, password, role: "student", preferredExam: "sat" });
+    await request("/api/workspace", { user, method: "PUT", body: { data: workspace } });
+    assert.deepEqual((await request("/api/workspace", { user })).data, workspace);
+    await verifyPromotion(user, email, password, workspace);
+  }
   console.log(
     "PASS: per-instructor workspaces, owner-only classrooms, pending approval/rejection, private files and size/type limits, assignments/grading, study data round-trip, tutor contexts, resumable mock modules, duplicate rejection, sessions and admin-approved instructor access (isolated Redis fixture).",
   );
+}
+
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (app.exitCode !== null) throw Error("Application exited before startup");
+    try {
+      const response = await fetch(base + "/api/health");
+      if (response.ok) {
+        ready = true;
+        break;
+      }
+    } catch {}
+    await delay(200);
+  }
+  assert.ok(ready, "Application startup timed out; run npm run build first.");
+  if (suite === "--phase-2") {
+    // The dedicated worker needs only the primary admin. testPhase2 creates
+    // its own learners, teachers, reviewer, centers and classroom records.
+    await request("/api/auth/login", {
+      method: "POST", user: "admin", body: { email: adminEmail, password: adminPassword },
+    });
+  } else {
+    await runCore();
+  }
+  if (suite !== "--core") {
+    await (await import("./test-phase-2.mjs")).testPhase2({request,fileRequest,registerAccount,base,cookieJars,values,storagePrefix});
+  }
 } catch (error) {
   if (process.env.GITHUB_ACTIONS === "true" && error instanceof Error) {
     const location = error.stack?.match(/\/scripts\/(test-[a-z0-9-]+\.mjs):(\d+):\d+/);

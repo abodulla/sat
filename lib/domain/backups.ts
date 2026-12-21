@@ -1,4 +1,6 @@
 import { geometryState } from "./geometry.ts";
+import { studyOptions } from "./study-options.ts";
+import { readReflections } from "./practice-reflection.ts";
 import { practiceDraft } from "./practice-draft.ts";
 import { normalizeStudentProfile } from "./account-profile.ts";
 import { normalizeStudyData, normalizeTaskSchedule } from "./study.ts";
@@ -91,8 +93,9 @@ export function parseImport(input: unknown): Data {
         p.correct >= 0 &&
         p.correct <= p.total,
     )
-    .map(({ kind, ...p }) => ({
+    .map(({ kind, reflections, ...p }) => ({
       ...p,
+      ...(reflections!==undefined ? {reflections:readReflections(reflections,p.questionIds)} : {}),
       ...(kind === "diagnostic" ? { kind } : {}),
       id: String(p.id).slice(0, 100),
       category: String(p.category).slice(0, 100),
@@ -121,6 +124,7 @@ export function parseImport(input: unknown): Data {
     ...(activePractice && !practices.some(p=>p.id===activePractice.id) ? {activePractice} : {}),
     tasks,
     ...normalizeStudentProfile(x.studentProfile),
+    ...(x.studyOptions ? {studyOptions:studyOptions(x.studyOptions)} : {}),
     ...normalizeStudyData(input as Record<string, unknown>),
     ...normalizeVocabularyData(input as Record<string, unknown>),
     ...(geometryState(x.geometry) ? {geometry:geometryState(x.geometry)} : {}),

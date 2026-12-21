@@ -39,6 +39,7 @@ import { CenterWorkspace } from "@/features/center/CenterWorkspace";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import { AddTestView } from "@/features/studio/views/AddTestView";
 import { ClassroomsView } from "@/features/studio/views/ClassroomsView";
+import { FocusAudio } from "@/features/study/FocusAudio";
 import { DailyView } from "@/features/studio/views/DailyView";
 import { HistoryView } from "@/features/studio/views/HistoryView";
 import { InsightsView } from "@/features/studio/views/InsightsView";
@@ -352,6 +353,7 @@ export function WorkspacePageContent({
           key={accountId}
           accountId={accountId}
           data={data}
+          changeData={controller.changeData}
           onNavigate={navigate}
           openClassroom={controller.openClassroom}
         />
@@ -373,6 +375,9 @@ export function WorkspacePageContent({
       {page === "add-test" && <AddTestView {...viewProps} />}
       {page === "history" && <HistoryView {...viewProps} />}
       {page === "plan" && <PlanView {...viewProps} showExamTask={showExamTask} />}
+      {accountRole==="student" && accountId && !data.activeExam && !controller.practice.kind &&
+        ["practice","daily","plan","concepts","vocabulary","mistakes","question-bank"].includes(page) &&
+        <FocusAudio key={accountId} data={data} changeData={controller.changeData}/>}
       {page === "practice" && <PracticeView {...viewProps} />}
       {page === "classrooms" && <ClassroomsView key={(accountId ?? "visitor") + ":" + controller.classroomsVisit} {...viewProps} {...bankSelection} onSelectRoom={onSelectRoom} onSignIn={onSignIn} />}
       {page === "mistakes" && <MistakesView {...viewProps} />}

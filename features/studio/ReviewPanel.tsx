@@ -1,4 +1,5 @@
 "use client";
+import { SessionReplay } from "./PracticeReflection";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import {nextMissedPracticeFocus} from "@/lib/domain/practice-recovery-focus";
 import { diagnosticBreakdown } from "@/lib/domain/diagnostic";
@@ -90,6 +91,7 @@ export function ReviewPanel({
           </div>
         )}
       </section>
+      <SessionReplay key={record.id} record={record}/>
       <section className="card" style={{ marginTop: 18 }}>
         <div className="card-title">
           <h3>Answer-by-answer review</h3>

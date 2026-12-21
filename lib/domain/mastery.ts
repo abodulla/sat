@@ -4,7 +4,7 @@
  */
 import { reviewSkill } from "./review-skill.ts";
 export type MasteryReview = {
-  skill?:string; guessed?:boolean; assisted?:boolean;
+  skill?:string; guessed?:boolean; reviewRequested?:boolean; assisted?:boolean;
   id: string;
   section: "rw" | "math";
   category: string;
@@ -31,7 +31,7 @@ export function analyzeSkillMastery(reviews: readonly MasteryReview[]): SkillMas
     const key = JSON.stringify([review.section, category,skill]);
     const group = groups.get(key) ?? { section: review.section, category, ...(skill?{skill}:{}), attempted: 0, correct: 0 };
     group.attempted += 1;
-    if (review.isCorrect && !review.guessed && !review.assisted) group.correct += 1;
+    if (review.isCorrect && !review.guessed && !review.reviewRequested && !review.assisted) group.correct += 1;
     groups.set(key, group);
   }
   return [...groups.values()].map(group => {

@@ -1,4 +1,5 @@
 "use client";
+import { PracticeReflection } from "../PracticeReflection";
 import { PracticeCalculator } from "@/features/academy/GraphPanel";
 import "./practice-session.css";
 import { SectionHeading } from "@/components/ui/StudioUI";
@@ -20,6 +21,7 @@ export function PracticeView({
   practiceBusy,
   finishPractice,
   beginPractice,
+  goToQuestion,
   resumePractice,
   focusPractice,
   navigate,
@@ -38,6 +40,7 @@ export function PracticeView({
   | "practiceBusy"
   | "finishPractice"
   | "beginPractice"
+  | "goToQuestion"
   | "resumePractice"
   | "focusPractice"
   | "navigate"
@@ -98,7 +101,7 @@ export function PracticeView({
               aria-label={`Question ${i + 1}, ${practice.answers[q.id] === undefined ? "unanswered" : "answered"}`}
               aria-current={practice.index === i ? "step" : undefined}
               data-answered={practice.answers[q.id] !== undefined}
-              onClick={() => setPractice((p) => ({ ...p, index: i }))}
+              onClick={() => goToQuestion(i)}
             >
               {i + 1}
             </button>
@@ -150,7 +153,7 @@ export function PracticeView({
             }}/> I guessed · include in mistake review
         </label>
         <label className="checkline">
-          <input type="checkbox" disabled={practiceBusy}
+          <input type="checkbox" disabled={practiceBusy || !!practice.reflections?.[practice.questions[practice.index].id]?.hint}
             checked={practice.assisted?.includes(practice.questions[practice.index].id) ?? false}
             onChange={event=>{
               const checked = event.target.checked;
@@ -161,11 +164,12 @@ export function PracticeView({
               });
             }}/> I used help · exclude from independent mastery
         </label>
+        <PracticeReflection practice={practice} setPractice={setPractice} busy={practiceBusy}/>
         <div className="practice-bottom">
           <button
             className="btn ghost"
             disabled={practice.index === 0}
-            onClick={() => setPractice((p) => ({ ...p, index: p.index - 1 }))}
+            onClick={() => goToQuestion(practice.index-1)}
           >
             <ChevronLeft size={15} /> Previous
           </button>
@@ -186,7 +190,7 @@ export function PracticeView({
           ) : (
             <button
               className="btn primary"
-              onClick={() => setPractice((p) => ({ ...p, index: p.index + 1 }))}
+              onClick={() => goToQuestion(practice.index+1)}
             >
               Next <ChevronRight size={15} />
             </button>

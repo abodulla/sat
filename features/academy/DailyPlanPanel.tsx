@@ -20,7 +20,7 @@ export function DailyPlanPanel({
         : "Start with Reading & Writing and Math. Complete a practice set to get suggestions based on your results.";
   return (
     <>
-      <Head title="Today’s suggested session" description={reason} />
+      <Head title="Optional extended session" description={reason} />
       <div className="card">
         <div className="card-title">
           <h3>

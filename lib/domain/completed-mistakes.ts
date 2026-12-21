@@ -20,7 +20,7 @@ export function completedMistakes(
   const result: CompletedMistake[] = [];
   for (const session of completedLearningSessions(data)) {
     for (const review of session.review) {
-      if (!review.isCorrect || review.guessed===true)
+      if (!review.isCorrect || review.guessed===true || review.reviewRequested===true)
         result.push({
           review,
           session: {id:session.id,date:session.date,source:session.source},

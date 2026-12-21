@@ -584,7 +584,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       center: [["View instructors", "Instructors"], ["Open Center Classrooms", "Center Classrooms"]],
       admin: [["Manage accounts", "User Management"], ["Review access requests", "Staff Approvals"]],
     };
-    for (const [role, cookie] of Object.entries(cookies)) {
+    async function checkRole([role, cookie]) {
       const { context, page } = await open(sizes.desktop, cookie);
       await page.goto("/");
       const layout = page.locator(".role-layout");
@@ -1649,6 +1649,19 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       console.log("PASS: " + role + " navigation, themes and Help shortcuts.");
       await context.close();
     }
+    // Separate contexts isolate cookies and browser storage. Keep the
+    // student and instructor in order (they share a classroom and messages).
+    // The admin checks read the directory after all account changes finish.
+    const roles = Object.entries(cookies);
+    const checkGroup = async entries => {
+      for (const entry of entries) await checkRole(entry);
+    };
+    const results = await Promise.allSettled([
+      checkGroup(roles.filter(([role]) => role === "student" || role === "instructor")),
+      checkGroup(roles.filter(([role]) => !["student", "instructor", "admin"].includes(role))),
+    ]);
+    for (const result of results) if (result.status === "rejected") throw result.reason;
+    await checkGroup(roles.filter(([role]) => role === "admin"));
     assert.deepEqual(overflows, [], "Pages must fit all tested viewports");
     assert.deepEqual(issues, [], "No uncaught browser exceptions");
     console.log(

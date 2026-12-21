@@ -144,13 +144,16 @@ export function StudentDashboard({
       <div className="hybrid-student-hero__copy">
         {!dynamic && <div className="student-focus-label"><Sparkles size={16} aria-hidden="true" />Personalized study</div>}
         <h3>Your next focus</h3>
-        <p>{needsSkillBaseline
+        <p>{snapshot.hasActiveExam ? "Finish your timed exam first. Your other study options will be here when you return." : needsSkillBaseline
           ? `Start with ${DIAGNOSTIC_QUESTION_COUNT} Reading & Writing and Math questions. ${data.tests.length ? "Use your previous score as a starting point and see which skills need practice." : "Your results will help you choose what to practice first."}`
           : weakest
           ? `${weakest} has the most recorded mistakes${focusMistakes ? " (" + focusMistakes + ")" : ""}. Try a focused practice set, then review your answers.`
           : "Complete a practice set to see which skills may need more attention."}</p>
         <div className="hybrid-student-hero__actions">
-          {needsSkillBaseline ? <>
+          {snapshot.hasActiveExam ? <>
+            <button className="btn hybrid-white-btn" onClick={() => navigate("exams")}>Continue timed exam</button>
+            <button className="btn hybrid-outline-btn" onClick={() => navigate("daily")}>See other priorities</button>
+          </> : needsSkillBaseline ? <>
             <button className="btn hybrid-white-btn" type="button" disabled={practiceBusy} onClick={openDiagnostic}>
               Start SAT diagnostic <ArrowRight size={16}/>
             </button>

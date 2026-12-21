@@ -20,6 +20,7 @@ type Attempt = {
 type Progress = {attempts:Record<string,Attempt>;streak:number;best:number;checked:number;correct:number};
 const initialProgress:Progress={attempts:{},streak:0,best:0,checked:0,correct:0};
 type Props = {
+  quiet?:boolean;
   accountId:string|null;
   initialIndex:number; onPosition:(index:number,id:string,loaded:number)=>void;
   questions:PublicQuestion[];
@@ -36,7 +37,7 @@ function formatClock(seconds:number){
   return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
 }
 
-export function BankQuestionDrill({accountId,initialIndex,onPosition,questions,total,hasMore,loading,onLoadMore,savedQuestionIds,onBookmark,onFocusPractice}:Props){
+export function BankQuestionDrill({quiet,accountId,initialIndex,onPosition,questions,total,hasMore,loading,onLoadMore,savedQuestionIds,onBookmark,onFocusPractice}:Props){
   const [index,setIndex]=useState(()=>Math.min(initialIndex,questions.length-1));
   useEffect(()=>{if(questions[index])onPosition(index,questions[index].id,questions.length);},[index,onPosition,questions]);
   const [selections,setSelections]=useState<Record<string,number>>({});
@@ -212,7 +213,7 @@ export function BankQuestionDrill({accountId,initialIndex,onPosition,questions,t
     <h3 ref={summaryHeading} tabIndex={-1}>Set complete</h3>
     <div className="bank-drill-finished__stats">
       <div><strong>{progress.correct}/{progress.checked}</strong><span>Correct / checked</span></div>
-      <div><strong>{progress.best}</strong><span>Best streak</span></div>
+      {!quiet && <div><strong>{progress.best}</strong><span>Best streak</span></div>}
       <div><strong>{Object.keys(progress.attempts).length}/{total}</strong><span>Reviewed</span></div>
     </div>
     <button type="button" className="btn secondary" onClick={()=>{focusOnMove.current=true;setIndex(0);setFinished(false);}}>Review questions <ArrowRight size={16} aria-hidden="true"/></button>
@@ -227,9 +228,9 @@ export function BankQuestionDrill({accountId,initialIndex,onPosition,questions,t
         <div className="bank-drill__metric bank-drill__timer" role="timer" aria-label="Question timer" data-running={!locked&&!pending&&!moving}>
           <Clock3 size={17} aria-hidden="true"/><span>{formatClock(seconds)}</span>
         </div>
-        <div className="bank-drill__metric bank-drill__streak" role="status" aria-label="Correct answer streak" data-active={progress.streak>0} title="Consecutive correct checked answers. Incorrect answers, reveals, and skips reset the streak.">
+        {!quiet && <div className="bank-drill__metric bank-drill__streak" role="status" aria-label="Correct answer streak" data-active={progress.streak>0} title="Consecutive correct checked answers. Incorrect answers, reveals, and skips reset the streak.">
           <Flame size={18} aria-hidden="true"/><strong>{progress.streak}</strong><span>streak</span>
-        </div>
+        </div>}
         <div className="bank-drill__metric bank-drill__score" title="Correct checked answers in this session">
           <CheckCircle2 size={17} aria-hidden="true"/><span>{progress.correct}/{progress.checked}</span>
         </div>
@@ -290,7 +291,7 @@ export function BankQuestionDrill({accountId,initialIndex,onPosition,questions,t
     {attempt&&<div className="bank-drill__feedback" data-outcome={attempt.outcome} role="status">
       {attempt.outcome==="correct"?<CheckCircle2 size={20} aria-hidden="true"/>:attempt.outcome==="incorrect"?<X size={20} aria-hidden="true"/>:<Eye size={20} aria-hidden="true"/>}
       <strong>{attempt.outcome==="correct"?"Correct!":attempt.outcome==="incorrect"?"Incorrect answer":"Answer revealed"}</strong>
-      <span>{attempt.outcome==="revealed"?"No streak credit":`Answered in ${formatClock(attempt.seconds)}`}</span>
+      <span>{attempt.outcome==="revealed"?(quiet?"Answer revealed":"No streak credit"):`Answered in ${formatClock(attempt.seconds)}`}</span>
     </div>}
     {attempt&&solutionOpen&&<section id={solutionId} className="bank-question__solution" aria-label="Solution and explanation">
       <div className="bank-question__solution-header">

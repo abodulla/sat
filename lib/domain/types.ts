@@ -47,6 +47,7 @@ export interface ReviewItem {
   skill?: SatSkill;
   assisted?: boolean;
   guessed?: boolean;
+  reviewRequested?: boolean;
   id: string;
   section: Section;
   category: string;
@@ -62,6 +63,7 @@ export interface ReviewItem {
   numericAnswer?: string;
 }
 export interface PracticeRecord {
+  reflections?: import("./practice-reflection.ts").Reflections;
   review?: ReviewItem[];
   kind?: "diagnostic";
   id: string;
@@ -105,6 +107,7 @@ export interface Bookmark {
   question: ReviewItem;
 }
 export interface Data {
+  studyOptions?: import("./study-options.ts").StudyOptions;
   geometry?: import("./geometry.ts").GeometryState;
   mistakeReasons?: Record<string, import("./mistakes.ts").MistakeReason>;
   name: string;

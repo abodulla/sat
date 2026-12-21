@@ -12,6 +12,7 @@ import {
   HeartHandshake,
   MessageCircle,
 } from "lucide-react";
+import { reminderEnabled, reminderLabels, type Reminder } from "@/lib/domain/study-options";
 import type { Data } from "@/lib/core";
 import type { Page } from "@/features/studio/model";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
@@ -21,6 +22,7 @@ import { completedMistakes } from "@/lib/domain/completed-mistakes";
 type Props = {
   accountId: string;
   data: Data;
+  changeData: (update:(previous:Data)=>Data)=>void;
   onNavigate: (page: Page) => void;
   openClassroom: (id: string, assignmentId?: string) => void;
 };
@@ -42,10 +44,12 @@ type NotificationStateResponse = {
 export function StudentNotificationsView({
   accountId,
   data,
+  changeData,
   onNavigate,
   openClassroom,
 }: Props) {
-  const [items, setItems] = useState<NotificationItem[]>([]);
+  const [allItems, setItems] = useState<NotificationItem[]>([]);
+  const items=allItems.filter(item=>reminderEnabled(data.studyOptions,item.type));
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -315,6 +319,23 @@ export function StudentNotificationsView({
           )}
         </div>
       </header>
+      <details className="card" style={{marginBottom:16}}>
+        <summary style={{cursor:"pointer"}}>Reminder preferences</summary>
+        <p>Choose your in-app alerts. Class deadlines and unfinished exam reminders stay visible.</p>
+        {(Object.keys(reminderLabels) as Reminder[]).map(id=><label className="checkline" key={id}>
+          <input type="checkbox" checked={reminderEnabled(data.studyOptions,id)} onChange={e=>{
+            const enabled=e.target.checked;
+            changeData(d=>{
+              const hidden=(d.studyOptions?.hidden??[]).filter(x=>x!==id);
+              return {...d,studyOptions:{...d.studyOptions,hidden:enabled?hidden:[...hidden,id]}};
+            });
+          }}/> {reminderLabels[id]}
+        </label>)}
+        <label className="checkline"><input type="checkbox" checked={data.studyOptions?.quiet??false} onChange={e=>{
+          const quiet=e.target.checked;
+          changeData(d=>({...d,studyOptions:{...d.studyOptions,quiet}}));
+        }}/> Quiet study · hide streak prompts</label>
+      </details>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
         <button

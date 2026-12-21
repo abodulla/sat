@@ -80,7 +80,7 @@ export function masteryRecoveryCycles(
     const key=JSON.stringify([review.section,category,skill]);
     const previous=everSeen.get(key)??new Set<string>();
     const alreadyAttempted=previous.has(review.id);
-    if(!review.isCorrect || review.guessed===true){
+    if(!review.isCorrect || review.guessed===true || review.reviewRequested===true){
       cycles.set(key,{
         section:review.section,category,...(skill?{skill}:{}),
         lastMistakeAt:event.date,lastMistakeSource:event.source,

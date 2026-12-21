@@ -1,6 +1,8 @@
+import { readReflections, type Reflections } from "./practice-reflection.ts";
 import type { Section } from "./types.ts";
 
 export type PracticeDraft = {
+  reflections?: Reflections;
   id: string;
   kind?: "diagnostic";
   section: Section | "all";
@@ -71,6 +73,7 @@ export function practiceDraft(
   )
     throw new TypeError("Invalid practice draft.");
   return {
+    ...(value.reflections !== undefined ? {reflections: readReflections(value.reflections,questionIds)} : {}),
     id,
     ...(kind === "diagnostic" ? { kind } : {}),
     section,

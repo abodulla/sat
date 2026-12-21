@@ -223,7 +223,7 @@ export function QuestionBankView({
       <header className="bank-library__header">
         <div>
           <h2 ref={locationHeading} tabIndex={-1}>{categoryFilter ?? section?.title ?? "Question Bank"}</h2>
-          <p>{categoryFilter ? (searchQuery.trim() ? "Practice keeps your subject, topic, skill and difficulty selections. The search applies here." : "Check each answer to see the explanation. Skipping or revealing resets your streak.") : section ? "Choose a topic for a timed drill. See your best streak at the end." : "Choose a subject and topic to practice one question at a time."}</p>
+          <p>{data.studyOptions?.quiet ? "Choose a topic and check each answer for an explanation." : categoryFilter ? (searchQuery.trim() ? "Practice keeps your subject, topic, skill and difficulty selections. The search applies here." : "Check each answer to see the explanation. Skipping or revealing resets your streak.") : section ? "Choose a topic for a timed drill. See your best streak at the end." : "Choose a subject and topic to practice one question at a time."}</p>
         </div>
         <div className="bank-library__header-actions">
           {!categoryFilter && <button type="button" className="btn secondary bank-library__saved-link" onClick={() => onNavigate("bookmarks")}><Bookmark size={16} aria-hidden="true"/> Saved Questions</button>}
@@ -330,7 +330,7 @@ export function QuestionBankView({
           {hasFilters&&<button type="button" className="btn secondary small" onClick={resetFilters}>Reset filters</button>}
         </div>}
 
-        {visibleQuestions.length>0&&<BankQuestionDrill
+        {visibleQuestions.length>0&&<BankQuestionDrill quiet={data.studyOptions?.quiet}
           key={filterKey} accountId={accountId}
           initialIndex={position.current.key===filterKey ? position.current.index : 0} onPosition={remember}
           questions={visibleQuestions}

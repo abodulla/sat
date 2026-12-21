@@ -65,6 +65,7 @@ export type Page =
   | "methodology";
 export type SectionChoice = "rw" | "math" | "all";
 export type PracticeSetup = {
+  reflections?: import("@/lib/domain/practice-reflection").Reflections;
   id?: string;
   guesses?: string[];
   assisted?: string[];

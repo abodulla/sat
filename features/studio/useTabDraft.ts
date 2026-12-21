@@ -11,7 +11,7 @@ export function useTabDraft<T>(subject: string) {
     const unavailable = () => queueMicrotask(() => window.dispatchEvent(new Event("sat-draft-error")));
     return {
       read(): T | undefined {
-        if (!owner || !subject) return;
+        if (!owner || !subject || typeof window === "undefined") return;
         try {
           const raw = sessionStorage.getItem(key);
           if (!raw) return;
@@ -21,7 +21,7 @@ export function useTabDraft<T>(subject: string) {
         } catch { unavailable(); }
       },
       write(value?: T) {
-        if (!owner || !subject) return;
+        if (!owner || !subject || typeof window === "undefined") return;
         try {
           if (value === undefined) sessionStorage.removeItem(key);
           else sessionStorage.setItem(key, JSON.stringify({value, until:Date.now()+86400000}));

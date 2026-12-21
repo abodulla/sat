@@ -300,9 +300,27 @@ export async function testPhase1D({request,base,cookieJars,adminEmail,adminPassw
           await bind(peer.context(),peerName);
         }
         await p.goto("/?view=help");
-        const field=await report(p);
         const draft="Report draft "+role+" "+mode;
-        await field.fill(draft);
+        // Opening the desk fetches older cases. A slow response must not
+        // interrupt typing or replace the new draft with the previous one.
+        let release;
+        const held = new Promise(resolve => { release = resolve; });
+        await p.route("**/api/cases", async route => {
+          await held;
+          await route.continue();
+        }, { times: 1 });
+        const field=await report(p);
+        const updating=desk(p).getByText("Updating requests…", { exact: true });
+        try {
+          await updating.waitFor();
+          assert.ok(await field.isEditable());
+          assert.ok(await button(p,"Submit report").isDisabled());
+          await field.fill(draft);
+        } finally {
+          release();
+        }
+        await updating.waitFor({state:"hidden"});
+        assert.equal(await field.inputValue(),draft);
         if(role!=="student"){
           await p.locator("#workspace-mobile-toggle").press("Enter");
           await p.waitForFunction(()=>!!document.activeElement?.closest("#workspace-navigation"));

@@ -13,7 +13,8 @@ export function CaseDesk({
   admin: boolean;
 }) {
   const [rows, setRows] = useState<Rows>();
-  const [busy, setBusy] = useState(false);
+  const [operation, setOperation] = useState<"loading" | "saving" | null>(null);
+  const busy = operation !== null;
   const [error, setError] = useState("");
   const draft = useTabDraft<{id:string;kind:string;summary:string}>("support");
   const [initial] = useState(()=>draft.read());
@@ -22,7 +23,7 @@ export function CaseDesk({
   const [submitted, setSubmitted] = useState(false);
   async function run(input?: object) {
     if (busy) return;
-    setBusy(true);
+    setOperation(input ? "saving" : "loading");
     setError("");
     try {
       const result = await request<{ cases: Rows }>(
@@ -36,7 +37,7 @@ export function CaseDesk({
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      setOperation(null);
     }
   }
   return (
@@ -88,7 +89,7 @@ export function CaseDesk({
       >
         <label>
           Category
-          <select defaultValue={initial?.kind} name="kind" disabled={busy}>
+          <select defaultValue={initial?.kind} name="kind" disabled={operation === "saving"}>
             <option value="support">Support</option>
             <option value="correction">Academic correction</option>
             <option value="incident">Safety or privacy incident</option>
@@ -97,7 +98,7 @@ export function CaseDesk({
         <label>
           What happened?
           <textarea
-            disabled={busy}
+            disabled={operation === "saving"}
             required
             defaultValue={initial?.summary}
             name="summary"

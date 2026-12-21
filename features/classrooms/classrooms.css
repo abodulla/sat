@@ -43,8 +43,18 @@
 .classroom-file-meta {
   flex: 1;
 }
-.classroom-file-meta strong {
+.classroom-file-meta strong,
+.classroom-file-meta small {
   overflow-wrap: anywhere;
+}
+.classroom-file-actions {
+  max-width: 100%;
+}
+.classroom-file-row {
+  flex-wrap: wrap;
+}
+.classroom-file-row .classroom-file-meta {
+  flex-basis: min(150px, 70%);
 }
 .classroom-file-row > svg {
   flex-shrink: 0;

@@ -1,6 +1,8 @@
 "use client";
 import { Head, Note, secs } from "@/features/academy/shared";
 import { CheckCircle2, Timer } from "lucide-react";
+import { QuestionDrawing } from "./ClassroomQuestionPreview";
+import { parseMathResponse } from "@/lib/domain/math-number";
 import type { ClassroomsViewProps } from "./useClassroomsController";
 export function ClassroomAttempt({
   title,
@@ -40,6 +42,8 @@ export function ClassroomAttempt({
   | "submit"
   | "busy"
 > & { activity: NonNullable<ClassroomsViewProps["activity"]> }) {
+  const invalid = (answer: number | string) =>
+    typeof answer === "string" && answer.trim() !== "" && parseMathResponse(answer) === null;
   return (
     <>
       <Head
@@ -48,7 +52,8 @@ export function ClassroomAttempt({
       />
       <div className="academy-row" style={{ marginBottom: 18 }}>
         <span className="tag">
-          {Object.values(responses).filter(value=>Number.isInteger(value)&&value>=0).length}
+          {Object.values(responses).filter(value=>typeof value === "string"
+            ? parseMathResponse(value) !== null : Number.isInteger(value)&&value>=0).length}
           {" "}/ {activity.questions.length} answered
         </span>
         <span className="muted" role="status">
@@ -80,6 +85,17 @@ export function ClassroomAttempt({
           </div>
           {q.passage && <div className="passage">{q.passage}</div>}
           <h3>{q.prompt}</h3>
+          {q.diagram && <QuestionDrawing diagram={q.diagram}/>}
+          {q.answerType === "numeric" && <label className="field">
+            <span>Numeric answer for question {i + 1}</span>
+            <input maxLength={40} disabled={remaining === 0 || busy}
+              value={typeof responses[q.id] === "string" ? responses[q.id] : ""}
+              autoComplete="off" aria-invalid={invalid(responses[q.id])}
+              onChange={event => chooseAnswer(q.id, event.target.value)} />
+            <small className="muted">{invalid(responses[q.id]) ? "Check your entry. " : ""}
+              Use an integer, decimal or fraction up to ±1,000,000. Leave empty to skip.
+            </small>
+          </label>}
           <div className="academy-choices">
             {q.options.map((option, j) => (
               <button
@@ -104,7 +120,7 @@ export function ClassroomAttempt({
         <button
           className="btn primary"
           onClick={()=>void submit()}
-          disabled={busy || timedSubmitClosed}
+          disabled={busy || timedSubmitClosed || (remaining > 0 && Object.values(responses).some(invalid))}
         >
           {remaining===0 ? "Retry timed submission" : "Submit answers"} <CheckCircle2 size={16} />
         </button>

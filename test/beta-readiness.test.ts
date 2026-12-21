@@ -68,7 +68,7 @@ test("inventory excludes archive, checks actual materials and reports shortages"
   );
   const videos = new Set(workshops.map((w) => w.skill));
   for (const { skill, cards } of workshops) {
-    const clip = readFileSync("public/lessons/" + skill + ".webm");
+    const clip = readFileSync("lib/content/lessons/" + skill + ".webm");
     assert.equal(clip.readUInt32BE(0), 0x1a45dfa3);
     assert.equal(cards.length, 6);
     assert.ok(cards.every(([heading, text]) => heading && text.length > 30));

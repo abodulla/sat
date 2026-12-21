@@ -4,6 +4,7 @@ import { kvGet, kvSet, kvDel, type Account } from "../cloud";
 import type { ClassroomFile } from "../academy";
 import { editClassroom, getRoomForUser } from "../classrooms";
 import { ApplicationError } from "./errors";
+import { verifyUploadBytes } from "./classroom-upload";
 import {
   classroomFileName,
   validateClassroomFile,
@@ -26,6 +27,7 @@ export async function uploadClassroomFile(
   roomId: string,
   user: Account,
   file: File,
+  material: Pick<ClassroomFile, "lesson" | "kind" | "private">,
 ) {
   const { room } = await getRoomForUser(roomId, user);
   requireClassroomOwner(room, user);
@@ -42,7 +44,9 @@ export async function uploadClassroomFile(
   if (bytes.length !== file.size || bytes.length > MAX_CLASSROOM_FILE_BYTES) {
     throw new ApplicationError("File size is invalid.", 400);
   }
+  verifyUploadBytes(contentType, bytes);
   const metadata: ClassroomFile = {
+    ...material,
     id: randomUUID(),
     name,
     size: bytes.length,
@@ -91,11 +95,17 @@ export async function downloadClassroomFile(
   roomId: string,
   fileId: string,
   user: Account,
+  revision: string | null,
 ) {
-  const { room } = await getRoomForUser(roomId, user);
   if (!validId(fileId)) throw new ApplicationError("File not found.", 404);
-  const metadata = room.files?.find((file) => file.id === fileId);
-  if (!metadata) throw new ApplicationError("File not found.", 404);
+  async function checkAccess() {
+    const { room, role } = await getRoomForUser(roomId, user);
+    const metadata = room.files?.find(file => file.id === fileId);
+    if (!metadata || (role !== "teacher" && (metadata.private || (metadata.revision ?? null) !== revision)))
+      throw new ApplicationError("File not found.", 404);
+    return { metadata, room };
+  }
+  const { metadata, room } = await checkAccess();
   const stored = await kvGet<StoredFile>(fileKey(roomId, fileId));
   if (
     !stored ||
@@ -136,7 +146,28 @@ export async function downloadClassroomFile(
   ) {
     throw new ApplicationError("File is unavailable.", 503);
   }
+  // A teacher may have revoked sharing or removed the learner during a chunked read.
+  await checkAccess();
   return { metadata, bytes };
+}
+
+export async function changeClassroomFileAccess(
+  roomId: string, fileId: string, user: Account, input: Record<string, unknown>,
+) {
+  const hidden = input.private;
+  if (!validId(fileId) || typeof hidden !== "boolean")
+    throw new ApplicationError("Choose a valid file and sharing scope.");
+  return editClassroom(roomId, room => {
+    requireClassroomOwner(room, user);
+    const file = room.files?.find(item => item.id === fileId);
+    if (!file) throw new ApplicationError("File not found.", 404);
+    if ((file.revision ?? null) !== input.revision)
+      throw new ApplicationError("Sharing changed. Reload the lesson and try again.", 409);
+    if (!!file.private === hidden) return { result: file, changed: false };
+    file.private = hidden;
+    file.revision = randomUUID();
+    return { result: file, changed: true };
+  });
 }
 
 export async function deleteClassroomFile(
@@ -173,4 +204,4 @@ export async function deleteClassroomFile(
   await kvDel(key);
 }
 
-export { readClassroomUpload } from "./classroom-upload";
+export { readLessonUpload } from "./classroom-upload";

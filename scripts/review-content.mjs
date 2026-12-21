@@ -211,7 +211,7 @@ for (const { checks, ...lesson } of CONCEPT_LESSONS) {
 const refs = (ids) => ids.map((id) => ({ id, sha256: catalog.get(id).sha256 }));
 const workshopPath = "lib/content/workshops.ts";
 for (const w of workshops) {
-  const video = "public/lessons/" + w.skill + ".webm";
+  const video = "lib/content/lessons/" + w.skill + ".webm";
   register(
     "film-" + w.skill,
     "Video and transcript",
@@ -410,7 +410,7 @@ if (mode === "--packet") {
     workshops.map((w) => [
       w.skill,
       "data:video/webm;base64," +
-        read("public/lessons/" + w.skill + ".webm").toString("base64"),
+        read("lib/content/lessons/" + w.skill + ".webm").toString("base64"),
     ]),
   );
   const packet = { revision: digest(registerCsv), rows, films };

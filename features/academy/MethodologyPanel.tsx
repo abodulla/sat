@@ -1,4 +1,5 @@
 "use client";
+import { StudyTools } from "@/features/study/StudyTools";
 import { GraphPanel } from "./GraphPanel";
 
 import { useState } from "react";
@@ -106,11 +107,12 @@ function ExamStructure({onNavigate}:{onNavigate:(page:Page)=>void}){
   </section>;
 }
 
-export function MethodologyPanel({onAskTutor,onNavigate}:{
+export function MethodologyPanel({accountId,onAskTutor,onNavigate}:{
+  accountId:string|null;
   onAskTutor:(context:"studio"|"methodology")=>void;
   onNavigate:(page:Page)=>void;
 }){
-  const [view,setView]=useState<"guide"|"resources"|"graph">("guide");
+  const [view,setView]=useState<"guide"|"resources"|"graph"|"tools">("guide");
   return <div className="sat-guide">
     <header className="sat-guide__header">
       <h2>SAT Study Guide</h2>
@@ -120,8 +122,9 @@ export function MethodologyPanel({onAskTutor,onNavigate}:{
       <button type="button" aria-pressed={view==="guide"} onClick={()=>setView("guide")}><Compass size={19} aria-hidden="true"/> Study guide</button>
       <button type="button" aria-pressed={view==="resources"} onClick={()=>setView("resources")}><BookOpen size={19} aria-hidden="true"/> Official resources</button>
       <button type="button" aria-pressed={view==="graph"} onClick={()=>setView("graph")}><Calculator size={19} aria-hidden="true"/> Graphing Calculator</button>
+      {accountId && <button type="button" aria-pressed={view==="tools"} onClick={()=>setView("tools")}><Clock3 size={19} aria-hidden="true"/> Focus & notes</button>}
     </div>
-    {view==="graph"?<GraphPanel/>:view==="guide"?<div className="sat-guide__layout">
+    {view==="tools" && accountId ? <StudyTools key={accountId} accountId={accountId}/> : view==="graph"?<GraphPanel/>:view==="guide"?<div className="sat-guide__layout">
       <div className="sat-guide__main">
         <section className="card sat-guide__steps" aria-labelledby="sat-guide-routine">
           <div className="sat-guide__card-title"><span className="sat-guide__section-icon"><Target size={22} strokeWidth={1.8} aria-hidden="true"/></span><div><h3 id="sat-guide-routine">Learn, review, repeat</h3><p>A practical study routine</p></div></div>

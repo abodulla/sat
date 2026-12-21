@@ -19,17 +19,19 @@ export function classroomSubmissionWindowClosed(
 }
 
 export function classroomTimedAnswers(
-  questions: readonly { id: string; options: readonly string[] }[],
-  serverSaved: Record<string, number> | null,
-): { id: string; answer: number }[] {
+  questions: readonly { id: string; options: readonly string[]; answerType?: "numeric" }[],
+  serverSaved: Record<string, number | string> | null,
+): { id: string; answer: number | string }[] {
   // Never grade a late browser payload: answers submitted during the grace
   // period must come from the private on-time autosave record.
   return questions.map(question => {
     const choice = serverSaved?.[question.id];
+    if (question.answerType === "numeric")
+      return { id: question.id, answer: typeof choice === "string" && choice.length <= 40 ? choice : -1 };
     return {
       id:question.id,
-      answer:Number.isInteger(choice) && choice! >= -1 &&
-        choice! < question.options.length ? choice! : -1,
+      answer:typeof choice === "number" && Number.isInteger(choice) && choice >= -1 &&
+        choice < question.options.length ? choice : -1,
     };
   });
 }

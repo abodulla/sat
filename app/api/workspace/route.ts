@@ -50,7 +50,12 @@ export async function PUT(req: NextRequest) {
       await verifyPracticeChanges(user.id,current.practices,next.practices);
       if (JSON.stringify(next.activePractice)!==JSON.stringify(current.activePractice) && next.activePractice)
         await requireFeature(user,"practice.sets");
-      if (user.role !== "student") return;
+      if (user.role !== "student") {
+        const learningKeys = ["geometry", "vocabulary", "conceptProgress", "lessonResume", "videoResume"] as const;
+        if (learningKeys.some(key => JSON.stringify(current[key]) !== JSON.stringify(next[key])))
+          throw new ApplicationError("Student study tools require a student account.", 403);
+        return;
+      }
       // Keep unrelated saves available when a pass expires. Compare with the
       // same record protected by the conditional write, never browser claims.
       if (JSON.stringify(current.vocabulary ?? []) !== JSON.stringify(next.vocabulary ?? []))

@@ -30,6 +30,10 @@ export type CenterClassroomManagement = import("./domain/permissions.ts").Window
   revision: string;
 };
 export interface ClassroomFile {
+  lesson?: string;
+  kind?: "Lesson" | "Worked example" | "Worksheet";
+  private?: boolean;
+  revision?: string;
   id: string;
   name: string;
   size: number;
@@ -38,6 +42,10 @@ export interface ClassroomFile {
   uploadedBy: string;
 }
 export interface ClassQuestion {
+  skill?: import("./domain/sat-skills.ts").SatSkill;
+  diagram?: import("./domain/teacher-bank.ts").QuestionDiagram;
+  answerType?: "numeric";
+  numericAnswer?: string;
   id: string;
   section: "rw" | "math";
   category: string;
@@ -112,7 +120,7 @@ export interface Classroom {
   centerManagement?: CenterClassroomManagement;
 }
 export type PublicAssignment = Omit<ClassAssignment, "customQuestions"> & {
-  questions: Omit<ClassQuestion, "correct" | "explanation">[];
+  questions: Omit<ClassQuestion, "correct" | "explanation" | "numericAnswer">[];
 };
 export type StudentClassroom = Omit<
   Classroom,
@@ -124,13 +132,17 @@ export type StudentClassroom = Omit<
   leaderboard: { alias: string; points: number; completed: number }[];
 };
 
+/** Use an explicit projection for student attempts and instructor previews alike. */
+export function publicClassQuestion(q: ClassQuestion) {
+  const { id, section, category, difficulty, passage, prompt, options, skill, diagram, answerType } = q;
+  return { id, section, category, difficulty, passage, prompt, options,
+    ...(skill && {skill}), ...(diagram && {diagram}), ...(answerType && {answerType}) };
+}
 export function sanitizeAssignment(a: ClassAssignment): PublicAssignment {
   const { customQuestions, submissionFingerprint: _fingerprint, extensions: _extensions, ...safe } = a;
   return {
     ...safe,
-    questions: customQuestions.map(
-      ({ correct: _c, explanation: _e, ...q }) => q,
-    ),
+    questions: customQuestions.map(publicClassQuestion),
   };
 }
 export function determineBadges(data: Data) {

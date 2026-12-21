@@ -1,3 +1,4 @@
+import { catalogExclusions } from "./catalog-review";
 import "server-only";
 import { examChoices,examNumeric,sectionChoices,sectionNumeric } from "./exam-bank";
 import {
@@ -63,6 +64,8 @@ interface ExamSession {
   answeredAt?: Record<string,string>;
   extended?:boolean;
   questionSets: string[][];
+  /** Freeze the eligible pool when the attempt begins, including adaptive draws. */
+  withheld?:string[];
   answers: Record<string, number | string>;
   modules: MockExamModuleResult[];
   result: MockExamResult | null;
@@ -223,6 +226,11 @@ async function locked<T>(id: string, operation: () => Promise<T>): Promise<T> {
   }
 }
 export async function startMockExam(format: ExamFormat, ownerId: string, form?:CuratedSatForm, standaloneModule?:number,section?:"rw"|"math") {
+  const holds = await catalogExclusions();
+  if (form && holds.has("exam:"+form.id)) throw Error("This form is under review. Choose another form.");
+  const available=(q:{id:string})=>!holds.has("question:"+q.id);
+  const choices=examChoices.filter(available), numeric=examNumeric.filter(available);
+  const withheld=[...examChoices,...examNumeric].filter(q=>!available(q)).map(q=>q.id);
   const reserved=form?.id.startsWith("studio-sections-");
   if(reserved && !section)throw Error("Choose a complete subject section.");
   if(section && (!form || standaloneModule!==undefined)) throw Error("Invalid SAT section.");
@@ -244,11 +252,12 @@ export async function startMockExam(format: ExamFormat, ownerId: string, form?:C
     expiresAt: Date.now() + SESSION_SECONDS * 1000,
     moduleIndex: 0,
     moduleStartedAt: now,
+    ...(withheld.length?{withheld}:{}),
     questionSets: form
       ? (section?form.questionSets.slice(section==="rw"?0:2,section==="rw"?2:4):standaloneModule===undefined?form.questionSets:[form.questionSets[standaloneModule]]).map(set=>[...set])
       : format === "sat-practice" || format === "sat-adaptive"
-      ? createMixedExamQuestionSets(examChoices, examNumeric, Math.random, format)
-      : createExamQuestionSets(examChoices, Math.random, format),
+      ? createMixedExamQuestionSets(choices, numeric, Math.random, format)
+      : createExamQuestionSets(choices, Math.random, format),
     answers: {},
     modules: [],
     result: null,
@@ -420,11 +429,12 @@ export async function updateMockExam(
           delete session.guessedIds;
           if ((format === "adaptive-practice" || format === "sat-adaptive") && (session.moduleIndex === 0 || session.moduleIndex === 2)) {
             const firstModule = session.modules[session.modules.length - 1];
-            const choiceBank = session.contentEdition === "exam-v1" ? examChoices : session.contentEdition === "phase3" ? activeQuestions : legacyActiveQuestions;
+            const eligible=(q:{id:string})=>!session.withheld?.includes(q.id);
+            const choiceBank = session.contentEdition === "exam-v1" ? examChoices.filter(eligible) : session.contentEdition === "phase3" ? activeQuestions : legacyActiveQuestions;
             session.questionSets[session.moduleIndex + 1] =
               session.mathInputMode === "mixed-v1" && firstModule.section === "math"
                 ? selectAdaptiveMixedMathQuestions(
-                    choiceBank, numericQuestionsFor(session), session.questionSets.flat(),
+                    choiceBank, numericQuestionsFor(session).filter(eligible), session.questionSets.flat(),
                     firstModule.correct, firstModule.total,
                   )
                 : selectAdaptiveQuestions(

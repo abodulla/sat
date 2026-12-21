@@ -33,8 +33,9 @@ export function publicQuestion(q: Question): PublicQuestion {
   return publicData;
 }
 
-function matchingQuestions(section: string, category: string, difficulty: string, skill: string) {
+function matchingQuestions(section: string, category: string, difficulty: string, skill: string, holds?: ReadonlySet<string>) {
   return activeQuestions.filter(q =>
+    !holds?.has("question:"+q.id) &&
     (section === "all" || q.section === section) &&
     (category === "all" || q.category === category) &&
     (difficulty === "all" || q.difficulty.toLowerCase() === difficulty) &&
@@ -44,11 +45,13 @@ function matchingQuestions(section: string, category: string, difficulty: string
 
 export function listQuestions(
   section: string, category: string, difficulty: string, skill: string,
-  search: string, offset: number, count: number,
+  search: string, offset: number, count: number, holds?: ReadonlySet<string>,
 ) {
   const query = search.trim().toLowerCase();
-  const eligible = matchingQuestions(section, category, difficulty, skill);
+  const eligible = matchingQuestions(section, category, difficulty, skill, holds);
+  // A private note reopens a single item through the same eligibility filter.
   const pool = eligible.filter(q =>
+    query.startsWith("#") ? q.id === search.trim().slice(1) :
     !query || [q.prompt, q.passage, q.category, SAT_SKILLS.find(item => item.id === q.skill)?.label, ...q.options]
       .some(value => value?.toLowerCase().includes(query)),
   );
@@ -69,8 +72,9 @@ export function selectQuestions(
   excluded: ReadonlySet<string> = new Set(),
   freshOnly = false,
   skill = "all",
+  holds?: ReadonlySet<string>,
 ) {
-  const pool = matchingQuestions(section, category, difficulty, skill);
+  const pool = matchingQuestions(section, category, difficulty, skill, holds);
   // Fisher–Yates: every available question can be selected.
   const core = new Set(coreQuestions);
   const shuffled = skill==="all" && category==="all" ? pool.filter(q=>core.has(q)) : [...pool];
@@ -97,11 +101,11 @@ export function selectQuestions(
     .map(publicQuestion);
 }
 
-export function selectDiagnosticQuestions(excluded: ReadonlySet<string>) {
+export function selectDiagnosticQuestions(excluded: ReadonlySet<string>, holds?: ReadonlySet<string>) {
   return DIAGNOSTIC_SECTIONS.flatMap(({ section, categories }) =>
     categories.flatMap((category) =>
       DIAGNOSTIC_DIFFICULTIES.flatMap((difficulty) =>
-        diagnosticQuestions.filter(q=>q.section===section && q.category===category &&
+        diagnosticQuestions.filter(q=>!holds?.has("question:"+q.id) && q.section===section && q.category===category &&
           q.difficulty.toLowerCase()===difficulty).sort((a,b)=>Number(excluded.has(a.id))-Number(excluded.has(b.id))).slice(0,1).map(publicQuestion),
       ),
     ),

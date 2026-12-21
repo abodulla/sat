@@ -1,3 +1,4 @@
+import { catalogExclusions } from "@/lib/server/catalog-review";
 import { NextRequest } from "next/server";
 import { requestAddress } from "@/lib/server/request-address";
 import { body, fail, json, sameOrigin } from "@/lib/http";
@@ -9,7 +10,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return json({questions:mathResponseDrill.map(({id,category,skill,prompt})=>({id,category,skill,prompt}))});
+  try{
+    const holds=await catalogExclusions();
+    if(mathResponseDrill.some(q=>holds.has("question:"+q.id)))
+      return fail("Numeric practice is under review. Try again later.",503);
+    return json({questions:mathResponseDrill.map(({id,category,skill,prompt})=>({id,category,skill,prompt}))});
+  }catch{return fail("Numeric practice is temporarily unavailable.",503);}
 }
 
 export async function POST(req: NextRequest) {

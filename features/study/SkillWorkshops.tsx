@@ -1,5 +1,6 @@
 "use client";
 
+import type { VideoResume } from "@/lib/domain/concepts";
 import { useState } from "react";
 import { guides, workshops } from "@/lib/content/workshops";
 import { SAT_SKILLS } from "@/lib/domain/sat-skills";
@@ -7,7 +8,13 @@ import type { PracticeSetup } from "@/features/studio/model";
 
 export function SkillWorkshops({
   onFocus,
+  blocked,
+  resume,
+  onResume,
 }: {
+  blocked: ReadonlySet<string>;
+  resume?: VideoResume;
+  onResume: (state?: VideoResume) => void;
   onFocus: (
     category: string,
     count: number,
@@ -15,8 +22,22 @@ export function SkillWorkshops({
     filters: Pick<PracticeSetup, "section" | "difficulty" | "skill">,
   ) => void;
 }) {
-  const [selected, setSelected] = useState(0);
-  const item = workshops[selected];
+  const available = workshops.filter((w) => !blocked.has("video:" + w.skill));
+  const [selected, setSelected] = useState(() => resume?.skill);
+  const item = available.find((w) => w.skill === selected) ?? available[0];
+  const [failed, setFailed] = useState("");
+  if (!item) return <p role="status">No videos are currently available.</p>;
+  const seconds = resume?.skill === item.skill ? resume.seconds : 0;
+  function record(video: HTMLVideoElement, force = false) {
+    const position = Math.floor(video.currentTime);
+    if (
+      !video.ended &&
+      Number.isFinite(position) &&
+      (force || Math.abs(position - seconds) >= 10) &&
+      (position !== seconds || resume?.skill !== item.skill)
+    )
+      onResume({ skill: item.skill, seconds: position });
+  }
   const target = SAT_SKILLS.find((s) => s.id === item.skill)!;
   return (
     <details
@@ -33,19 +54,37 @@ export function SkillWorkshops({
           Choose a skill
           <select
             style={{ maxWidth: "100%" }}
-            value={selected}
-            onChange={(e) => setSelected(Number(e.target.value))}
+            value={available.indexOf(item)}
+            onChange={(e) => {
+              const next = available[Number(e.target.value)].skill;
+              setSelected(next);
+              setFailed("");
+            }}
           >
-            {workshops.map((w, i) => (
+            {available.map((w, i) => (
               <option value={i} key={w.skill}>
                 {w.title}
               </option>
             ))}
           </select>
         </label>
+        {seconds > 0 && (
+          <small>
+            Playback saved at {Math.floor(seconds / 60)}:
+            {String(seconds % 60).padStart(2, "0")}. Play to continue.
+          </small>
+        )}
         <video
           key={item.skill}
           controls
+          onLoadedMetadata={({ currentTarget: clip }) => {
+            if (seconds > 0 && seconds < clip.duration)
+              clip.currentTime = seconds;
+          }}
+          onPause={(event) => record(event.currentTarget, true)}
+          onTimeUpdate={(event) => record(event.currentTarget)}
+          onEnded={() => onResume(undefined)}
+          onError={() => setFailed(item.skill)}
           playsInline
           preload="none"
           aria-label={item.title}
@@ -58,8 +97,13 @@ export function SkillWorkshops({
           }}
           src={"/lessons/" + item.skill + ".webm"}
         />
+        {failed === item.skill && (
+          <p role="alert">
+            Video unavailable. Read the complete transcript below.
+          </p>
+        )}
         <details>
-          <summary>Read the full lesson · silent video</summary>
+          <summary>Read the full transcript · silent video</summary>
           {item.cards.map(([title, body]) => (
             <p key={title}>
               <strong>{title}</strong>
@@ -71,13 +115,14 @@ export function SkillWorkshops({
         <section aria-label="Practice challenge">
           <h3>{target.label} challenge</h3>
           <p>
-            Try five questions without hints. Aim for four correct, mark guesses, then check your reasoning in the review.
+            Try up to five fresh questions without hints. Mark guesses, then
+            check your reasoning in the review.
           </p>
           <button
             className="btn secondary"
             type="button"
             onClick={() =>
-              onFocus(target.domain, 5, false, {
+              onFocus(target.domain, 5, true, {
                 section: target.section,
                 skill: item.skill,
                 difficulty: "all",

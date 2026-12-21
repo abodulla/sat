@@ -1,3 +1,4 @@
+import { catalogExclusions } from "@/lib/server/catalog-review";
 import { learnerDeadline } from "@/lib/domain/classroom-attempt-timing";
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
@@ -18,7 +19,8 @@ import {
 } from "@/lib/http";
 import { requireClassroomOwner } from "@/lib/server/classroom-access";
 import { ApplicationError } from "@/lib/server/errors";
-import { activeQuestions, publicQuestion } from "@/lib/questions";
+import { activeQuestions } from "@/lib/questions";
+import { publicClassQuestion } from "@/lib/academy";
 
 export const runtime = "nodejs";
 type Note = { text: string; revision: string };
@@ -111,7 +113,7 @@ export async function POST(
       const source = room.assignments.find((a) => a.id === input.assignmentId);
       if (!source) return fail("Activity not found.", 404);
       if (input.action === "preview")
-        return json({ questions: assignmentBank(source).map(publicQuestion) });
+        return json({ questions: assignmentBank(source).map(publicClassQuestion) });
       const freshId = randomUUID();
       const title = ("Follow-up · " + source.title).slice(0, 120);
       const skills = new Set(
@@ -119,6 +121,7 @@ export async function POST(
       );
       if (!skills.size)
         return fail("Choose an activity with mapped SAT skills.");
+      const holds=await catalogExclusions();
       const result = await publishClassroomFollowUp(
         id,
         user,
@@ -132,7 +135,7 @@ export async function POST(
           if (current.assignments.length >= 150)
             throw new ApplicationError("Classroom activity limit reached.");
           const candidates = activeQuestions.filter(
-            (q) => q.skill && skills.has(q.skill) && !used.has(q.id),
+            (q) => q.skill && skills.has(q.skill) && !used.has(q.id) && !holds.has("question:"+q.id),
           );
           // Interleave skills before filling the remaining slots.
           const counts = new Map<string, number>();

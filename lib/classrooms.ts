@@ -6,11 +6,13 @@ import { kvGet, kvSet, kvSetNX, kvDel, type Account } from "./cloud";
 import { kvCompareAndSet } from "./server/storage";
 import { AtomicConflictError, retryAtomicUpdate } from "./domain/atomic-update";
 import { accountBucket, ACCOUNT_INDEX_BUCKETS } from "./domain/account-directory";
-import { activeQuestions, questions, publicQuestion } from "./questions";
-import { gradePractice } from "./scoring";
+import { activeQuestions, questions } from "./questions";
+import { assertQuestionSafety, catalogExclusions } from "./server/catalog-review";
+import { gradeClassroomAnswer } from "./domain/classroom-grading";
 import {
   classLeaderboard,
   sanitizeAssignment,
+  publicClassQuestion,
   type Classroom,
   type ClassAssignment,
   type ClassQuestion,
@@ -19,13 +21,13 @@ import {
   type AssignmentKind,
   type CenterClassroomManagement,
 } from "./academy";
-import type { Question } from "./core";
 import { canCreateClassroom, canJoinClassroom } from "./roles";
 import {
   classroomRole,
   classroomMembershipStatus,
   requireClassroomOwner,
 } from "./server/classroom-access";
+import { operationId } from "./server/operation-id";
 import { ApplicationError } from "./server/errors";
 import {
   managementScopes,centerJoinConsent,
@@ -337,15 +339,6 @@ async function addIndex(userId: string, id: string) {
       throw new ApplicationError(error.message, 409);
     throw error;
   }
-}
-// Derive a stable, instructor-scoped identity for retries of the same form.
-// Clients cannot select an existing room or assignment ID.
-function operationId(scope:string,operation:unknown) {
-  if(operation===undefined) return randomUUID();
-  if(typeof operation!=="string" || !/^[0-9a-f-]{36}$/i.test(operation))
-    throw new ApplicationError("Invalid draft identifier.",400);
-  return createHash("sha256").update(scope+":"+operation).digest("hex")
-    .slice(0,32).replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12})$/, "$1-$2-4$3-8$4-$5");
 }
 export async function createClassroom(
   user: Account,
@@ -685,7 +678,7 @@ export function safeRoom(
     ...(room.capacity?{capacity:room.capacity}:{}),
     members: role === "teacher" ? room.members : [],
     pendingMembers: role === "teacher" ? (room.pendingMembers ?? []) : [],
-    files: room.files ?? [],
+    files: (room.files ?? []).filter(file => role === "teacher" || !file.private),
     announcements: orderedAnnouncements(room.announcements ?? []),
     events: room.events ?? [],
     attendance:
@@ -878,8 +871,10 @@ export async function addAssignment(
     throw Error(
       "Confirm content is original or you have redistribution rights.",
     );
+  const held = await catalogExclusions();
   const pool = activeQuestions.filter(
     (q) =>
+      !held.has("question:" + q.id) &&
       (section === "all" || q.section === section) &&
       (difficulty === "all" || q.difficulty.toLowerCase() === difficulty),
   );
@@ -914,6 +909,7 @@ export async function addAssignment(
         );
       if(section!=="all"&&qSection!==section)
         throw Error("Teacher question section must match the activity section.");
+      assertQuestionSafety({ prompt, passage });
       customQuestions.push({
         id: "teacher-" + randomUUID(),
         section: qSection,
@@ -973,9 +969,9 @@ function learnerSubmission(activity:ClassAssignment|undefined,submission:Classro
     return submission;
   return {...submission,review:[]};
 }
-export function assignmentBank(a: ClassAssignment): Question[] {
+export function assignmentBank(a: ClassAssignment): ClassQuestion[] {
   const bank = questions.filter((q) => a.questionIds.includes(q.id));
-  return [...bank, ...(a.customQuestions as Question[])];
+  return [...bank, ...a.customQuestions];
 }
 export async function startAttempt(
   room: Classroom,
@@ -1018,7 +1014,7 @@ export async function startAttempt(
       dueAt,
     },
     startedAt,
-    questions: bank.map(publicQuestion),
+    questions: bank.map(publicClassQuestion),
     // Per-account draft: only this approved learner can resume these answers.
     answers: (await kvGet<ClassroomAnswerDraft>(draftKey(room.id,a.id,user.id))) ?? {},
   };
@@ -1042,7 +1038,7 @@ export async function saveAttemptResponse(
     );
   const key = draftKey(room.id,assignmentId,user.id);
   try {
-    return await retryAtomicUpdate<ClassroomAnswerDraft,{questionId:string;answer:number}>(
+    return await retryAtomicUpdate<ClassroomAnswerDraft,typeof validated>(
       () => kvGet<ClassroomAnswerDraft>(key),
       previous => {
         if (classroomAttemptTimedOut(attempt.startedAt,attempt.assignment.durationMinutes))
@@ -1066,7 +1062,7 @@ export async function submitAttempt(
   room: Classroom,
   user: Account,
   assignmentId: string,
-  answers: { id: string; answer: number }[],
+  answers: { id: string; answer: number | string }[],
   optInLeaderboard: boolean,
   alias: string,
 ) {
@@ -1110,12 +1106,9 @@ export async function submitAttempt(
   const gradedAnswers = timedOut
     ? classroomTimedAnswers(bank,serverDraft)
     : answers;
-  // Grade larger classroom activities in bounded chunks.
-  const parts = [];
-  for (let i = 0; i < gradedAnswers.length; i += 12)
-    parts.push(gradePractice(bank, gradedAnswers.slice(i, i + 12)));
-  const review = parts.flatMap((x) => x.review),
-    correct = parts.reduce((x, p) => x + p.correct, 0);
+  const review = gradedAnswers.map(({id, answer}) =>
+    gradeClassroomAnswer(bank.find(item => item.id === id)!, answer, timedOut));
+  const correct = review.filter(item => item.isCorrect).length;
   const submission: ClassroomSubmission = {
     id: randomUUID(),
     assignmentId: a.id,

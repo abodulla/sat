@@ -330,7 +330,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
       )}
 
       {/* Content Governance */}
-      {screen === "content" && <AdminContentGovernancePanel />}
+      {screen === "content" && <AdminContentGovernancePanel key={accountId} accountId={accountId}/>}
 
       {/* Database Reliability */}
       {screen === "database" && <AdminDatabaseReliabilityPanel key={accountId} accountId={accountId} />}

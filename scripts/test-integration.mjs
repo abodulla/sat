@@ -1014,6 +1014,7 @@ try {
     "/api/admin/centers",
     "/api/admin/classrooms",
     "/api/admin/content-governance",
+    "/api/admin/glossary",
     "/api/admin/database",
     "/api/admin/directory",
     "/api/admin/integrations",
@@ -4350,6 +4351,7 @@ try {
     (await request("/api/workspace", { user: "student" })).data,
     workspaceBeforePromotion,
   );
+  await (await import("./test-phase-2.mjs")).testPhase2({request,fileRequest,registerAccount,base,cookieJars,values,storagePrefix});
   console.log(
     "PASS: per-instructor workspaces, owner-only classrooms, pending approval/rejection, private files and size/type limits, assignments/grading, study data round-trip, tutor contexts, resumable mock modules, duplicate rejection, sessions and admin-approved instructor access (isolated Redis fixture).",
   );

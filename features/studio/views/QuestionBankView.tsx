@@ -33,7 +33,12 @@ const sections = [
 
 function readBankLocation(key:string) {
   try {
-    const value = JSON.parse(localStorage.getItem(key) ?? "null");
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("question");
+    const jump = id && /^[\w.:-]{1,100}$/.test(id) && params.get("view")==="question-bank";
+    const value = jump
+      ? {section:params.get("section"),category:params.get("category"),id,search:"#"+id}
+      : JSON.parse(localStorage.getItem(key) ?? "null");
     const section = sections.find(item => item.id === value?.section);
     if (!section) return null;
     const category = section.domains.find(item=>item===value.category) ?? null;
@@ -69,6 +74,12 @@ export function QuestionBankView({
 }: Props) {
   const storageKey = "sat-bank-v1:"+accountId;
   const [saved] = useState(()=>accountId ? readBankLocation(storageKey) : null);
+  useEffect(()=>{
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("view")!=="question-bank" || !url.searchParams.has("question")) return;
+    for (const key of ["question","section","category"]) url.searchParams.delete(key);
+    window.history.replaceState(window.history.state,"",url);
+  },[]);
   const [sectionFilter, setSectionFilter] = useState<Section | null>(saved?.section ?? null);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(saved?.category ?? null);
   const section = sections.find((item) => item.id === sectionFilter);
@@ -320,7 +331,7 @@ export function QuestionBankView({
         </div>}
 
         {visibleQuestions.length>0&&<BankQuestionDrill
-          key={filterKey}
+          key={filterKey} accountId={accountId}
           initialIndex={position.current.key===filterKey ? position.current.index : 0} onPosition={remember}
           questions={visibleQuestions}
           total={total}

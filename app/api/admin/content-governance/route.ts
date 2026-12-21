@@ -2,7 +2,9 @@ import { duplicateAudit } from "@/lib/domain/duplicate-audit";
 import {examChoices as originalChoices,examNumeric as originalNumeric,sectionChoices,sectionNumeric} from "@/lib/server/exam-bank";
 import {satExamMathInputQuestions} from "@/lib/domain/math-response";
 import { loggedInAccount } from "@/lib/cloud";
-import { fail, json } from "@/lib/http";
+import { handleCatalog } from "@/lib/server/catalog-review";
+import type { NextRequest } from "next/server";
+import { fail, json, sameOrigin } from "@/lib/http";
 import { publishedForms,sectionPairs } from "@/lib/server/published-sat-forms";
 import { workshops } from "@/lib/content/workshops";
 import { stat } from "node:fs/promises";
@@ -15,17 +17,18 @@ import { summarizeContentGovernance } from "@/lib/domain/content-governance";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Read-only, administrator-only aggregate report. No item-level content leaves the server. */
-export async function GET() {
+/** Default report remains aggregate-only. The review desk is account-bound. */
+export async function GET(req:NextRequest) {
   try {
     const actor = await loggedInAccount();
     if (!actor) return fail("Sign in required.", 401);
     if (actor.role !== "admin") return fail("Administrator access required.", 403);
 
+    if(req.nextUrl.searchParams.get("view")==="review")return handleCatalog(req,actor);
     const examChoices=[...originalChoices,...sectionChoices],examNumeric=[...originalNumeric,...sectionNumeric];
     const available=new Set<string>();
     await Promise.all(workshops.map(async ({skill})=>{
-      const video=await stat(process.cwd()+"/public/lessons/"+skill+".webm").catch(()=>null);
+      const video=await stat(process.cwd()+"/lib/content/lessons/"+skill+".webm").catch(()=>null);
       if(video?.isFile()&&video.size>0)available.add(skill);
     }));
     return json({
@@ -55,4 +58,12 @@ export async function GET() {
   } catch {
     return fail("Content governance report temporarily unavailable.", 503);
   }
+}
+
+export async function POST(req:NextRequest){
+ if(!sameOrigin(req))return fail("Request verification failed.",403);
+ const actor=await loggedInAccount();
+ if(!actor)return fail("Sign in required.",401);
+ if(actor.role!=="admin")return fail("Administrator access required.",403);
+ return handleCatalog(req,actor);
 }

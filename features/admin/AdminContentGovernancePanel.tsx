@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, FileCheck2, RefreshCcw, ShieldAlert } from "lucide-react";
+import { CatalogReview } from "./CatalogReview";
 import { Alert } from "@/components/atoms/Alert";
 import { request } from "@/lib/client/api";
 
@@ -37,8 +38,7 @@ type GovernanceReport = {
   limitations: string[];
 };
 
-/** Aggregate-only governance dashboard for the platform's built-in SAT bank. */
-export function AdminContentGovernancePanel() {
+export function AdminContentGovernancePanel({accountId}:{accountId?:string|null}) {
   const [report, setReport] = useState<GovernanceReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -70,6 +70,7 @@ export function AdminContentGovernancePanel() {
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
+      {accountId&&<CatalogReview accountId={accountId}/>}
       <section className="card" aria-label="SAT content governance audit">
         <div className="card-title">
           <div>

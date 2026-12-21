@@ -4,7 +4,7 @@ import { getRoomForUser } from "@/lib/classrooms";
 import { fail, json, sameOrigin } from "@/lib/http";
 import { requireClassroomOwner } from "@/lib/server/classroom-access";
 import {
-  readClassroomUpload,
+  readLessonUpload,
   uploadClassroomFile,
 } from "@/lib/server/classroom-files";
 import { ApplicationError } from "@/lib/server/errors";
@@ -22,8 +22,8 @@ export async function POST(
     const { id } = await params;
     const { room } = await getRoomForUser(id, user);
     requireClassroomOwner(room, user);
-    const file = await readClassroomUpload(request);
-    return json({ file: await uploadClassroomFile(id, user, file) }, 201);
+    const { file, material } = await readLessonUpload(request);
+    return json({ file: await uploadClassroomFile(id, user, file, material) }, 201);
   } catch (error) {
     return fail(
       error instanceof Error ? error.message : "Unable to upload file.",

@@ -33,7 +33,7 @@ export async function POST(
           room,
           user,
           assignmentId,
-          input.answers as { id: string; answer: number }[],
+          input.answers as { id: string; answer: number | string }[],
           input.optInLeaderboard === true,
           String(input.alias ?? ""),
         ),

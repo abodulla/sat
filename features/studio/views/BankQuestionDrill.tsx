@@ -1,4 +1,5 @@
 "use client";
+import { AnnotateQuestion, SaveToLibrary } from "@/features/library/SaveToLibrary";
 import { PracticeCalculator } from "@/features/academy/GraphPanel";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
@@ -19,6 +20,7 @@ type Attempt = {
 type Progress = {attempts:Record<string,Attempt>;streak:number;best:number;checked:number;correct:number};
 const initialProgress:Progress={attempts:{},streak:0,best:0,checked:0,correct:0};
 type Props = {
+  accountId:string|null;
   initialIndex:number; onPosition:(index:number,id:string,loaded:number)=>void;
   questions:PublicQuestion[];
   total:number;
@@ -34,7 +36,7 @@ function formatClock(seconds:number){
   return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
 }
 
-export function BankQuestionDrill({initialIndex,onPosition,questions,total,hasMore,loading,onLoadMore,savedQuestionIds,onBookmark,onFocusPractice}:Props){
+export function BankQuestionDrill({accountId,initialIndex,onPosition,questions,total,hasMore,loading,onLoadMore,savedQuestionIds,onBookmark,onFocusPractice}:Props){
   const [index,setIndex]=useState(()=>Math.min(initialIndex,questions.length-1));
   useEffect(()=>{if(questions[index])onPosition(index,questions[index].id,questions.length);},[index,onPosition,questions]);
   const [selections,setSelections]=useState<Record<string,number>>({});
@@ -217,6 +219,7 @@ export function BankQuestionDrill({initialIndex,onPosition,questions,total,hasMo
     <p>Results from this drill stay in the Question Bank session.</p>
   </section>;
 
+  const source = "/?view=question-bank&" + new URLSearchParams({question:id,section:q.section,category:q.category});
   return <article data-question-id={id} className="card bank-question bank-question--paper bank-drill" data-subject={q.section} aria-labelledby={promptId}>
     <div className="bank-drill__top">
       <span className="bank-drill__position"><ListChecks size={17} aria-hidden="true"/><strong>Question {Math.min(index+1,questions.length)} <span>/ {total}</span></strong></span>
@@ -279,6 +282,11 @@ export function BankQuestionDrill({initialIndex,onPosition,questions,total,hasMo
         </ol>
       </div>
     </div>
+    {accountId && <div className="bank-drill__study-tools">
+      <SaveToLibrary accountId={accountId} title={"Question "+id} source={source}
+        text={q.prompt} skill={q.skill} category={q.category} label="Save question note"/>
+      <AnnotateQuestion key={id} accountId={accountId} id={id} prompt={q.prompt} skill={q.skill} source={source}/>
+    </div>}
     {attempt&&<div className="bank-drill__feedback" data-outcome={attempt.outcome} role="status">
       {attempt.outcome==="correct"?<CheckCircle2 size={20} aria-hidden="true"/>:attempt.outcome==="incorrect"?<X size={20} aria-hidden="true"/>:<Eye size={20} aria-hidden="true"/>}
       <strong>{attempt.outcome==="correct"?"Correct!":attempt.outcome==="incorrect"?"Incorrect answer":"Answer revealed"}</strong>

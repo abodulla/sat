@@ -1,5 +1,6 @@
 import type { Category, Section } from "./types.ts";
 import type { SatSkill } from "./sat-skills.ts";
+import { workshops } from "../content/workshops.ts";
 import { phase3Lessons } from "../content/sat-lessons.ts";
 
 export type ConceptCheck = {
@@ -303,12 +304,40 @@ export function updateConceptProgress(
   return [...previous.filter(entry => entry.lessonId !== lessonId), record];
 }
 
-export function normalizeConceptData(input: Record<string, unknown>): {conceptProgress?: ConceptProgress[]} {
-  if (!Array.isArray(input.conceptProgress)) return {};
+export type LessonResume = {
+  lessonId: string;
+  index: number;
+  answers: readonly [number, number];
+};
+export type VideoResume = {
+  skill: SatSkill;
+  seconds: number;
+};
+type LessonRecords = {
+  conceptProgress?: ConceptProgress[];
+  lessonResume?: LessonResume;
+  videoResume?: VideoResume;
+};
+
+export function normalizeConceptData(input: Record<string, unknown>): LessonRecords {
+  const resume:LessonRecords = {};
+  const lesson = input.lessonResume as LessonResume | undefined;
+  const video = input.videoResume as VideoResume | undefined;
+  if (lesson && CONCEPT_LESSONS.some(item=>item.id===lesson.lessonId) &&
+      [0,1].includes(lesson.index) && Array.isArray(lesson.answers) && lesson.answers.length===2 &&
+      lesson.answers.every(n=>Number.isInteger(n) && n>=-1 && n<=3)) {
+    resume.lessonResume = {lessonId:lesson.lessonId,index:lesson.index,answers:[lesson.answers[0],lesson.answers[1]]};
+  }
+  if (video && workshops.some(item=>item.skill===video.skill) &&
+      Number.isInteger(video.seconds) && video.seconds>=0 && video.seconds<=3600) {
+    resume.videoResume = {skill:video.skill,seconds:video.seconds};
+  }
+  if (!Array.isArray(input.conceptProgress)) return resume;
   if (input.conceptProgress.length > CONCEPT_LESSONS.length + 5)
     throw new Error("Lesson progress contains too many entries.");
   const seen = new Set<string>();
   return {
+    ...resume,
     conceptProgress: input.conceptProgress.flatMap((value): ConceptProgress[] => {
       if (!value || typeof value !== "object") return [];
       const raw = value as Record<string, unknown>;

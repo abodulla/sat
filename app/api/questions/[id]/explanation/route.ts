@@ -1,3 +1,4 @@
+import { catalogExclusions } from "@/lib/server/catalog-review";
 import {
   entitlementFailure,
   requireFeature,
@@ -17,7 +18,7 @@ export async function GET(
     if (user.role !== "student") return fail("Student access required.", 403);
     const { id } = await params;
     const question = activeQuestions.find((item) => item.id === id);
-    if (!question)
+    if (!question || (await catalogExclusions()).has("question:"+id))
       return fail("This question is no longer in the active bank.", 404);
     verifyMeteredRead(request);
     await requireFeature(user, "questions.bank", true);

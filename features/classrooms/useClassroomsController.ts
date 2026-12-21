@@ -3,7 +3,7 @@ import { useTabDraft } from "@/features/studio/useTabDraft";
 import { useLayoutEffect } from "react";
 import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 import type { AssignmentKind, Difficulty } from "@/lib/academy";
-import { confirmedClassroomAnswerSave } from "@/lib/domain/classroom-answer-drafts";
+import { confirmedClassroomAnswerSave, type ClassroomAnswer, type ClassroomAnswerDraft } from "@/lib/domain/classroom-answer-drafts";
 import { request } from "@/lib/client/api";
 import { requestClassroomEnrollment } from "@/lib/client/classroom-join";
 import {
@@ -68,7 +68,7 @@ export function useClassroomsController({
     [newDescription, setNewDescription] = useState(""),
     [code, setCode] = useState(""),
     [activity, setActivity] = useState<Attempt | null>(null),
-    [responses, setResponses] = useState<Record<string, number>>({}),
+    [responses, setResponses] = useState<ClassroomAnswerDraft>({}),
     [answerSaveError, setAnswerSaveError] = useState(""),
     [answerSavesPending, setAnswerSavesPending] = useState(0),
     [timedSubmitError,setTimedSubmitError] = useState(""),
@@ -77,9 +77,9 @@ export function useClassroomsController({
     [review, setReview] = useState<StudentSubmission | null>(null),
     [leaderboardOptIn, setLeaderboardOptIn] = useState(false),
     [alias, setAlias] = useState("Learner");
-  const responseDraft = useRef<Record<string,number>>({});
+  const responseDraft = useRef<ClassroomAnswerDraft>({});
   const answerSaveQueue = useRef<Promise<unknown>>(Promise.resolve());
-  const failedQuizAnswers = useRef(new Map<string, number>());
+  const failedQuizAnswers = useRef(new Map<string, ClassroomAnswer>());
   const autoSubmitKey = useRef("");
   const submitting = useRef(false);
   const toggleBankQuestion = (id: string) => toggleBankSelection({bankQuestionIds, setBankQuestionIds}, id);
@@ -434,7 +434,7 @@ export function useClassroomsController({
       setBusy(false);
     }
   };
-  const chooseAnswer = (questionId:string, answer:number) => {
+  const chooseAnswer = (questionId:string, answer:ClassroomAnswer) => {
     if(!room || !activity || busy || remaining===0 ||
       !activity.questions.some(question=>question.id===questionId))return;
     // The local draft updates immediately, while server confirmation remains separate.

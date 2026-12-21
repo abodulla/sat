@@ -1,4 +1,9 @@
 "use client";
+import { PersonalLibrary } from "@/features/library/PersonalLibrary";
+import { CourseStudio } from "@/features/courses/CourseStudio";
+import { ReviewerGlossary } from "@/features/admin/ReviewerGlossary";
+import { QuestionQualityAlerts } from "@/features/admin/CatalogReview";
+import { ResourceDesk } from "@/features/resources/ResourceDesk";
 import { AdministrativeDuties } from "@/features/permissions/AdministrativeDuties";
 import { PermissionPanel } from "@/features/permissions/PermissionPanel";
 import { MyDuties } from "@/features/center/StaffAccess";
@@ -181,7 +186,11 @@ export function WorkspacePageContent({
         <AdminOperationsPage screen="classrooms" />
       )}
       {accountRole === "admin" && page === "admin-content" && (
-        <AdminOperationsPage screen="content" />
+        <>
+          <AdminOperationsPage screen="content" accountId={accountId} />
+          {accountId && <ResourceDesk accountId={accountId} role="admin" />}
+          {accountId && <ReviewerGlossary accountId={accountId} />}
+        </>
       )}
       {accountRole === "admin" && page === "admin-security" && (
         <AdminOperationsPage screen="security" />
@@ -420,7 +429,7 @@ export function WorkspacePageContent({
         />
       )}
       {page === "concepts" && (
-        <ConceptLibraryPanel
+        <ConceptLibraryPanel accountId={accountId}
           askGeometry={prompt=>controller.openTutor("study",undefined,prompt)}
           initialFocus={controller.conceptFocus}
           data={data}
@@ -449,10 +458,27 @@ export function WorkspacePageContent({
         />
       )}
       {page === "methodology" && (
-        <MethodologyPanel onAskTutor={controller.openTutor} onNavigate={navigate} />
+        <MethodologyPanel accountId={accountId} onAskTutor={controller.openTutor} onNavigate={navigate} />
       )}
       {accountRole === "student" && (page === "settings" || page === "plan" || page === "calendar") && (
         <StudentShortcuts page={page} navigate={navigate} />
+      )}
+      {accountId && accountRole === "instructor" && page === "instructor-question-bank" && (
+        <QuestionQualityAlerts key={accountId} accountId={accountId} />
+      )}
+      {accountId && accountRole === "center" && page === "center-classrooms" && (
+        <ResourceDesk accountId={accountId} role="center" />
+      )}
+      {accountId && ((accountRole === "student" && page === "bookmarks") ||
+        (accountRole === "instructor" && page === "instructor-lessons")) && (
+        <>
+          <PersonalLibrary accountId={accountId} role={accountRole} />
+          <ResourceDesk accountId={accountId} role={accountRole} />
+        </>
+      )}
+      {accountId && ((accountRole === "student" && page === "student-assignments") ||
+        (accountRole === "instructor" && page === "instructor-lessons")) && (
+        <CourseStudio accountId={accountId} role={accountRole} />
       )}
       </DynamicPage>
     </main>

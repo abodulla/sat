@@ -3,7 +3,8 @@ import { DateInput } from "@/components/molecules/DateInput";
 import { learnerDeadline } from "@/lib/domain/classroom-attempt-timing";
 import { useState } from "react";
 import { request } from "@/lib/client/api";
-type Item = { id: string; passage: string; prompt: string; options: string[] };
+import { ClassroomQuestionPreview, type PreviewQuestion } from "./ClassroomQuestionPreview";
+type Item = PreviewQuestion & { id: string };
 type Note = { text: string; revision: string | null };
 export function InstructorTools({
   members = [],
@@ -213,23 +214,7 @@ export function InstructorTools({
             <section aria-label="Student preview">
               <p>Practice view only. No timer, submission or grade.</p>
               {items.map((q, i) => (
-                <fieldset key={q.id} style={{ minWidth: 0, marginBlock: 12 }}>
-                  <legend>Question {i + 1}</legend>
-                  {q.passage && <p>{q.passage}</p>}
-                  <strong>{q.prompt}</strong>
-                  {q.options.map((v, j) => (
-                    <label
-                      key={j}
-                      style={{ display: "block", paddingBlock: 6 }}
-                    >
-                      <input
-                        type="radio"
-                        name={"preview-" + assignmentId + "-" + q.id}
-                      />
-                      {" " + v}
-                    </label>
-                  ))}
-                </fieldset>
+                <ClassroomQuestionPreview key={q.id} q={q} title={"Question " + (i + 1)} />
               ))}
             </section>
           )}

@@ -1,8 +1,12 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { request, ApiError } from "@/lib/client/api";
 import type { TeacherQuestion, TeacherQuestionDraft } from "@/lib/domain/teacher-bank";
 import { MATH_CATEGORIES, RW_CATEGORIES } from "@/lib/core";
+import { satSkills, SAT_SKILLS, type SatSkill } from "@/lib/domain/sat-skills";
+import { parseMathResponse } from "@/lib/domain/math-number";
+import { DiagramFields, TeacherQuestionDetails } from "./TeacherQuestionDetails";
+import { ClassroomQuestionPreview } from "./ClassroomQuestionPreview";
 
 const fresh = (): TeacherQuestionDraft => ({
   exam: "sat", section: "rw", category: "Craft & Structure",
@@ -26,6 +30,8 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
   const [draft, setDraft] = useState<TeacherQuestionDraft>(fresh);
   const [search, setSearch] = useState("");
   const [tagsInput, setTagsInput] = useState("");
+  const [collection, setCollection] = useState("");
+  const operation = useRef("");
   const patch = (p: Partial<TeacherQuestionDraft>) => setDraft(prev => ({...prev, ...p}));
   useEffect(() => {
     let live = true;
@@ -36,6 +42,7 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
     return () => {live = false;};
   }, [onToast]);
   const reset = () => {
+    operation.current = "";
     setDraft(fresh());setEditing(null);setEditingVersion(null);
     setTagsInput("");setEditConflict(false);setOpen(false);
   };
@@ -49,16 +56,25 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if(busy || editConflict || (editing && !editingVersion)) return;
+    if(draft.answerType === "numeric" && parseMathResponse(draft.numericAnswer) === null) {
+      onToast("Enter a valid number or fraction up to ±1,000,000.", true);
+      return;
+    }
     setBusy(true);
     try {
+      if(!editing && !operation.current) operation.current = crypto.randomUUID();
       const result = await request<{question: TeacherQuestion}>("/api/question-bank","POST",{
         action: editing ? "update" : "create", id:editing ?? undefined,
-        ...(editing ? {expectedVersion:editingVersion}:{}),
+        ...(editing ? {expectedVersion:editingVersion}:{operation:operation.current}),
         ...draft, tags: tagsInput.split(",").map(t=>t.trim()).filter(Boolean),
       });
-      setItems(current => editing
-        ? current.map(q => q.id === editing ? result.question : q)
+      setItems(current => current.some(q => q.id === result.question.id)
+        ? current.map(q => q.id === result.question.id ? result.question : q)
         : [...current, result.question]);
+      if(selectedIds.includes(result.question.id) && result.question.status !== "published")
+        onToggle(result.question.id);
+      setSearch("");
+      setCollection("");
       reset();
       onToast(editing ? "Saved question updated." : "Question saved to your private bank.");
     } catch (error) {
@@ -102,8 +118,15 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
       }
     } finally {setBusy(false);}
   };
-  const visible = items.filter(q => q.exam === "sat" && q.status !== "archived" &&
-    (q.prompt+" "+q.category+" "+q.tags.join(" ")).toLowerCase().includes(search.trim().toLowerCase()));
+  const active = items.filter(q => q.exam === "sat" && q.status !== "archived");
+  const collections = [...new Set(active.map(q=>q.collection).filter((v):v is string=>!!v))].sort();
+  const selectedCollection = collections.includes(collection) ? collection : "";
+  const reusable = active.filter(q => selectedCollection && q.collection === selectedCollection &&
+    q.status === "published" && !selectedIds.includes(q.id));
+  const visible = active.filter(q => (!selectedCollection || selectedCollection === q.collection) &&
+    [q.prompt, q.category, q.collection, q.source, SAT_SKILLS.find(s => s.id === q.skill)?.label, ...q.tags]
+      .join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const numeric = draft.answerType === "numeric";
   return <section className="card" aria-label="Teacher reusable question bank" style={{marginBottom:18}}>
     <div className="card-title"><h3>My Question Bank</h3><span className="tag lime">{items.filter(x=>x.exam==="sat"&&x.status!=="archived").length} SAT QUESTIONS</span></div>
     <p className="muted">Build and reuse your own original or appropriately licensed questions. Drafts stay private. Published SAT questions can be added to your next assignment; their answers are hidden from students until grading.</p>
@@ -112,16 +135,33 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
         <span>Find a saved question</span>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by skill, prompt or tag"/>
       </label>
-      <button className="btn secondary" type="button" onClick={()=>{reset();setOpen(true);}}>
+      {collections.length > 0 && <label className="field" style={{flex:"1 1 180px", minWidth:0}}>
+        <span>Filter by collection</span>
+        <select value={selectedCollection} onChange={e=>setCollection(e.target.value)}>
+          <option value="">All collections</option>
+          {collections.map(c=><option key={c}>{c}</option>)}
+        </select>
+      </label>}
+      <button className="btn secondary" type="button" disabled={busy} onClick={()=>{reset();setOpen(true);}}>
         Add question
       </button>
     </div>
+    {selectedCollection && <div className="academy-stack">
+      <p className="muted">Select all published questions in {selectedCollection} for your next classroom activity. Private drafts stay here.</p>
+      <button type="button" className="btn secondary small"
+        disabled={busy || !reusable.length || !!search.trim() || selectedIds.length + reusable.length > 40}
+        onClick={()=>reusable.forEach(q=>onToggle(q.id))}>Use collection in next quiz ({reusable.length})</button>
+      {!!search.trim() && <small>Clear search to select the full collection.</small>}
+      {selectedIds.length + reusable.length > 40 && <small>Choose individual questions to stay within the 40-question limit.</small>}
+    </div>}
     {loading ? <p className="muted">Loading your question bank…</p> :
       visible.length === 0 ? <p className="muted">No matching questions yet. Add your first original question.</p> :
       <div className="academy-stack">{visible.slice().reverse().map(q=><div className="academy-question" key={q.id}>
         <div className="academy-row"><strong>{q.category}</strong><span className="tag">{q.exam.toUpperCase()} · {q.status} · v{q.version}</span></div>
         <p>{q.prompt}</p>
-        <small className="muted">{q.difficulty} · {q.tags.join(", ") || "No tags"}</small>
+        <small className="muted">{[q.difficulty, SAT_SKILLS.find(s=>s.id===q.skill)?.label,
+          q.answerType==="numeric" ? "Numeric" : "Multiple choice", q.collection, ...q.tags].filter(Boolean).join(" · ")}</small>
+        <TeacherQuestionDetails question={q} key={q.version}/>
         <div className="academy-row" style={{gap:8,justifyContent:"flex-start",flexWrap:"wrap",marginTop:10}}>
           <button className="btn ghost small" type="button" disabled={busy} onClick={()=>edit(q)}>Edit</button>
           {q.status==="published" && q.exam==="sat" &&
@@ -137,7 +177,7 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
     {open && <form className="academy-compose academy-stack" onSubmit={save} style={{marginTop:18}}>
       <div className="academy-row"><h4>{editing?"Edit saved question":"Create saved question"}</h4>
         {editingVersion!==null&&<span className="tag">Editing version {editingVersion}</span>}
-        <button className="btn ghost small" type="button" onClick={reset}>Cancel</button></div>
+        <button className="btn ghost small" type="button" disabled={busy} onClick={reset}>Cancel</button></div>
       {editConflict&&<div className="notice" role="alert">
         This question changed in another tab or device. Your unsaved draft is still here, but it cannot overwrite the newer version.
         <button type="button" className="btn secondary small"
@@ -147,25 +187,53 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
       </div>}
       <div className="academy-form-grid">
         <div className="field"><span>SAT question bank</span><p className="muted">Create an original SAT Reading & Writing or Math question.</p></div>
-        <label className="field"><span>Section</span><select value={draft.section} onChange={e=>patch({section:e.target.value as "rw"|"math",category:e.target.value==="rw"?RW_CATEGORIES[0]:MATH_CATEGORIES[0]})}>
+        <label className="field"><span>Section</span><select value={draft.section} onChange={e=>patch({
+          section:e.target.value as "rw"|"math",category:e.target.value==="rw"?RW_CATEGORIES[0]:MATH_CATEGORIES[0],
+          skill:undefined, answerType:undefined, numericAnswer:undefined,
+          ...(numeric ? {options:["","","",""], correct:0} : {}),
+        })}>
           <option value="rw">Reading & Writing / English</option><option value="math">Math</option>
         </select></label>
-        <label className="field"><span>Topic</span><select value={draft.category} onChange={e=>patch({category:e.target.value})}>
+        <label className="field"><span>Topic</span><select value={draft.category} onChange={e=>patch({category:e.target.value,skill:undefined})}>
           {(draft.section==="rw"?RW_CATEGORIES:MATH_CATEGORIES).map(c=><option key={c}>{c}</option>)}
         </select></label>
         <label className="field"><span>Difficulty</span><select value={draft.difficulty} onChange={e=>patch({difficulty:e.target.value as TeacherQuestionDraft["difficulty"]})}>
           <option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option>
         </select></label>
+        <label className="field"><span>SAT skill</span><select required={numeric || !editing}
+          value={draft.skill ?? ""} onChange={e=>patch({skill:e.target.value as SatSkill || undefined})}>
+          <option value="">Choose a skill</option>
+          {satSkills(draft.section, draft.category).map(skill=><option key={skill.id} value={skill.id}>{skill.label}</option>)}
+        </select></label>
+        <label className="field"><span>Collection name</span>
+          <input maxLength={80} value={draft.collection ?? ""} onChange={e=>patch({collection:e.target.value})}
+            list="teacher-bank-collections" placeholder="Optional collection"/>
+          <datalist id="teacher-bank-collections">{collections.map(c=><option key={c}>{c}</option>)}</datalist>
+        </label>
+        {draft.section==="math" && <label className="field"><span>Response type</span>
+          <select value={numeric ? "numeric" : "choice"} onChange={e=>patch(
+            e.target.value==="numeric" ? {answerType:"numeric"} :
+              {answerType:undefined,numericAnswer:undefined,...(!draft.options.length ? {options:["","","",""],correct:0} : {})}
+          )}>
+            <option value="choice">Multiple choice</option>
+            <option value="numeric">Numeric response</option>
+          </select>
+        </label>}
       </div>
       <label className="field"><span>Question prompt</span><textarea required minLength={8} maxLength={1800} rows={3} value={draft.prompt} onChange={e=>patch({prompt:e.target.value})}/></label>
       <label className="field"><span>Optional passage</span><textarea maxLength={2500} rows={2} value={draft.passage} onChange={e=>patch({passage:e.target.value})}/></label>
-      {draft.options.map((value,i)=><label className="field" key={i}><span>Answer {String.fromCharCode(65+i)}</span>
+      <DiagramFields key={editing ?? "new"} value={draft.diagram} onChange={diagram=>patch({diagram})}/>
+      {numeric ? <label className="field"><span>Numeric answer key</span>
+        <input required maxLength={40} value={draft.numericAnswer ?? ""} onChange={e=>patch({numericAnswer:e.target.value})}
+          placeholder="Integer, decimal or fraction"/>
+        <small>Equivalent values are accepted within 0.00000001. Use a number up to ±1,000,000.</small>
+      </label> : draft.options.map((value,i)=><label className="field" key={i}><span>Answer {String.fromCharCode(65+i)}</span>
         <input required maxLength={500} value={value} onChange={e=>patch({options:draft.options.map((x,j)=>i===j?e.target.value:x) as TeacherQuestionDraft["options"]})}/>
       </label>)}
       <div className="academy-form-grid">
-        <label className="field"><span>Correct answer</span><select value={draft.correct} onChange={e=>patch({correct:Number(e.target.value)})}>
+        {!numeric && <label className="field"><span>Correct answer</span><select value={draft.correct} onChange={e=>patch({correct:Number(e.target.value)})}>
           {[0,1,2,3].map(x=><option value={x} key={x}>{String.fromCharCode(65+x)}</option>)}
-        </select></label>
+        </select></label>}
         <label className="field"><span>Status</span><select value={draft.status} onChange={e=>patch({status:e.target.value as "draft"|"published"})}>
           <option value="draft">Private draft</option><option value="published">Published for reuse</option>
         </select></label>
@@ -175,6 +243,15 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
       <label className="field"><span>Rights declaration</span><select value={draft.rights} onChange={e=>patch({rights:e.target.value as "original"|"authorized"})}>
         <option value="original">I wrote this original question</option><option value="authorized">I have permission to share this material</option>
       </select></label>
+      <label className="field"><span>Question source</span>
+        <input maxLength={240} required={draft.rights==="authorized"} value={draft.source ?? ""}
+          placeholder={draft.rights==="authorized"?"Source and license reference":"Original instructor work"}
+          onChange={e=>patch({source:e.target.value})}/>
+      </label>
+      <details>
+        <summary>Preview this draft as a student</summary>
+        <ClassroomQuestionPreview q={draft} title="Preview only · responses are not saved"/>
+      </details>
       <button className="btn primary" type="submit" disabled={busy||editConflict}>
         {busy?"Saving…":editing?"Save new version":"Save question"}
       </button>

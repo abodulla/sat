@@ -1,0 +1,88 @@
+.panel {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 24px);
+  color: var(--v2-foreground);
+  overflow-wrap: anywhere;
+}
+.panel summary {
+  cursor: pointer;
+  font-weight: 720;
+  padding: 8px 0;
+}
+.panel > summary {
+  font-size: 1.1rem;
+}
+.panel fieldset {
+  border: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.panel legend {
+  font-weight: 700;
+  padding: 0;
+}
+.panel small {
+  color: var(--v2-muted);
+}
+.panel p {
+  margin: 4px 0;
+  line-height: 1.55;
+}
+.panel :is(input:not([type="checkbox"]), textarea) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--v2-border);
+  color: inherit;
+  background: var(--v2-surface);
+  border-radius: 10px;
+}
+.panel textarea {
+  resize: vertical;
+  min-height: 74px;
+}
+.panel label {
+  min-width: 0;
+}
+.panel article,
+.active {
+  padding: 14px;
+  border: 1px solid var(--v2-border);
+  border-radius: 14px;
+}
+.panel article,
+.version {
+  background: var(--v2-subtle);
+}
+.active {
+  background: var(--v2-surface);
+}
+.version {
+  border-top: 1px solid var(--v2-border);
+  padding: 12px 0;
+}
+.stack,
+.pair {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.panel button {
+  justify-self: start;
+  white-space: normal;
+}
+.panel :focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 3px;
+}

@@ -12,6 +12,7 @@ import { ClassroomAnnouncements } from "./ClassroomAnnouncements";
 import { ClassroomAttendance } from "./ClassroomAttendance";
 import { ClassroomCalendar } from "./ClassroomCalendar";
 import { ClassroomFiles } from "./ClassroomFiles";
+import { QuestionDrawing } from "./ClassroomQuestionPreview";
 import { ClassroomRubrics } from "./ClassroomRubrics";
 import type { ActivitySummary, ClassroomSection, RoomDetail, StudentSubmission } from "./types";
 import styles from "./StudentClassrooms.module.css";
@@ -281,6 +282,7 @@ export function StudentClassroomDetail({
           </span>
           {item.passage && <div className={styles.reviewPassage}>{item.passage}</div>}
           <h4>{item.prompt}</h4>
+          {item.diagram && <QuestionDrawing diagram={item.diagram}/>}
           <p>Your answer: {item.answerType==="numeric" ? item.numericResponse?.trim() || "Unanswered" : item.selected===-1?"Unanswered":item.options[item.selected]??"Unanswered"}</p>
           <p>Correct answer: {item.answerType==="numeric" ? item.numericAnswer ?? "Not available" : item.options[item.correct]??"Not available"}</p>
           <p className="student-classroom-review__explanation">{item.explanation}</p>

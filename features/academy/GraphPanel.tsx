@@ -29,6 +29,17 @@ export function GraphPanel({ practiceId }: { practiceId?: string }) {
   const [initial] = useState(() => draft.read());
   const [expr, setExpr] = useState(initial?.expr ?? "x^2 - 3*x + 2"),
     [scale, setScale] = useState(initial?.scale ?? 8);
+  const [calculation, setCalculation] = useState("sqrt(49) + 3");
+  const answer = useMemo(() => {
+    if (!calculation.trim()) return "Enter an expression.";
+    if (/x|=/i.test(calculation)) return "Use the graph below for functions of x.";
+    try {
+      const value = graphEvaluate(calculation, 0);
+      return Number.isFinite(value) ? String(Number(value.toPrecision(12))) : "No finite result.";
+    } catch (error) {
+      return error instanceof Error ? error.message : "Check your expression.";
+    }
+  }, [calculation]);
   const view = useMemo(() => {
     try {
       const n = 401,
@@ -64,6 +75,14 @@ export function GraphPanel({ practiceId }: { practiceId?: string }) {
     >
       <h3 id="sat-graph-title">Graphing Calculator</h3>
       <DesmosTools>
+        <h4>Offline scientific calculator</h4>
+        <label className="field">
+          <span>Scientific expression</span>
+          <input maxLength={120} spellCheck={false} value={calculation}
+            onChange={event=>setCalculation(event.target.value)}/>
+        </label>
+        <p>Result · <output aria-label="Scientific result">{answer}</output></p>
+        <p>Use pi, e, sqrt, sin, cos, tan, abs or log (base 10). Angles use radians.</p>
         <p>
           Enter a function of x. Use * for multiplication and ^ for powers.
           Angles are in radians.

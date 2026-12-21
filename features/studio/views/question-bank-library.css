@@ -269,3 +269,5 @@
   .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper .bank-drill__primary-actions .btn.primary{min-width:100px}
 }
 @media(prefers-reduced-motion:reduce){.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .bank-library .bank-drill.bank-question--paper :is(.bank-drill__option,.bank-drill__progress>span){transition:none}}
+.bank-drill__study-tools { display:flex; align-items:flex-start; gap:0 10px; flex-wrap:wrap; min-width:0; }
+.bank-drill__study-tools > :has(fieldset) { flex:1 0 100%; }

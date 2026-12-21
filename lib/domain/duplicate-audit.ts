@@ -16,11 +16,20 @@ const normalize = (text: string) =>
 const variant = (text: string) =>
   text.replace(/\p{Nd}+(?:[.,]\p{Nd}+)*/gu, "#");
 
-// Aggregate only. Diagram markup is compared as data and is never rendered.
-export function duplicateAudit(pools: Record<Pool, readonly Item[]>) {
-  const exact = new Set<string>(),
-    numbered = new Set<string>(),
-    diagrams = new Set<string>();
+export interface DuplicateMatch {
+  type: "Identical text" | "Changed numbers" | "Reused diagram";
+  left: string;
+  right: string;
+}
+// The default remains aggregate-only. An authorized review can request references,
+// never source text or executable diagram markup, through the optional visitor.
+export function duplicateAudit(
+  pools: Record<Pool, readonly Item[]>,
+  visit?: (pair: DuplicateMatch) => void,
+) {
+  const exact = new Map<string, string>(),
+    numbered = new Map<string, string>(),
+    diagrams = new Map<string, string>();
   const protectedTokens = new Set<string>();
   const result = {
     exact: 0,
@@ -44,18 +53,54 @@ export function duplicateAudit(pools: Record<Pool, readonly Item[]>) {
       const tokens = ["id:" + q.id, "stem:" + shape];
       if (diagram) {
         tokens.push("diagram:" + diagram);
-        if (diagrams.has(diagram)) result.reusedDiagrams++;
-        diagrams.add(diagram);
+        if (diagrams.has(diagram)) {
+          result.reusedDiagrams++;
+          visit?.({
+            left: diagrams.get(diagram)!,
+            right: q.id,
+            type: "Reused diagram",
+          });
+        } else diagrams.set(diagram, q.id);
       }
-      if (exact.has(text)) result.exact++;
-      else if (numbered.has(shape)) result.numericVariants++;
+      if (exact.has(text)) {
+        result.exact++;
+        visit?.({
+          left: exact.get(text)!,
+          right: q.id,
+          type: "Identical text",
+        });
+      } else if (numbered.has(shape)) {
+        result.numericVariants++;
+        visit?.({
+          left: numbered.get(shape)!,
+          right: q.id,
+          type: "Changed numbers",
+        });
+      }
       if (pool === "protected")
         for (const token of tokens) protectedTokens.add(token);
       else if (tokens.some((token) => protectedTokens.has(token)))
         result.protectedOverlap++;
-      exact.add(text);
-      numbered.add(shape);
+      if (!exact.has(text)) exact.set(text, q.id);
+      if (!numbered.has(shape)) numbered.set(shape, q.id);
     }
   }
   return result;
+}
+
+export function reviewCandidate(
+  id: string,
+  question: {
+    prompt: string;
+    passage: string;
+    diagram?: { points: [number, number][] };
+  },
+): Item {
+  const points = question.diagram?.points;
+  // Reversing a polyline produces the same diagram. Its alt text describes it
+  // but is not part of the geometry.
+  const diagram = points
+    ? [JSON.stringify(points), JSON.stringify([...points].reverse())].sort()[0]
+    : undefined;
+  return { id, prompt: question.prompt, passage: question.passage, diagram };
 }

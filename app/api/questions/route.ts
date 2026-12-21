@@ -1,3 +1,4 @@
+import { catalogExclusions } from "@/lib/server/catalog-review";
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import {getWorkspaceVersioned,getWorkspace} from "@/lib/server/workspaces";
@@ -17,6 +18,7 @@ export async function GET(req: NextRequest) {
     const stale = accountContextConflict(req, account.id);
     if (stale) return stale;
     await requireFeature(account, view === "bank" ? "questions.bank" : "practice.sets");
+    const holds=view==="resume"?new Set<string>():await catalogExclusions();
     if(view==="resume" || req.nextUrl.searchParams.get("freshOnly")==="1") {
       if(view==="resume") {
         const {data}=await getWorkspaceVersioned(account.id);
@@ -45,7 +47,7 @@ export async function GET(req: NextRequest) {
           if(!Number.isInteger(requested)||requested<1||requested>27)return fail("Invalid question count.");
           const used=new Set([...seen,...(req.nextUrl.searchParams.get("exclude")??"").split(",")]);
           const delayed=!!cycle.checkAfter && Date.now()>=Date.parse(cycle.checkAfter);
-          const available=recoveryPool(masteryQuestions,cycle).filter(q=>!used.has(q.id));
+          const available=recoveryPool(masteryQuestions,cycle).filter(q=>!used.has(q.id)&&!holds.has("question:"+q.id));
           if(!available.length && cycle.checkAfter && !delayed)
             return fail("Independent check opens 48 hours after the first correct answer.",409);
           const draw=available.slice(0,Math.min(requested,Math.max(1,cycle.required-cycle.newCorrect)));
@@ -55,15 +57,15 @@ export async function GET(req: NextRequest) {
           return json({sessionId,questions:draw.map(publicQuestion)});
         }
       }
-      return readQuestions(req, view, seen);
+      return readQuestions(req, view, holds, seen);
     }
-    return readQuestions(req, view);
+    return readQuestions(req, view, holds);
   } catch (error) {
     return entitlementFailure(error) ?? fail("Questions are temporarily unavailable.", 503);
   }
 }
 
-function readQuestions(req: NextRequest, view: string | null, seen:string[]=[]) {
+function readQuestions(req: NextRequest, view: string | null, holds:ReadonlySet<string>, seen:string[]=[]) {
   const section = req.nextUrl.searchParams.get("section") || "rw";
   const category = req.nextUrl.searchParams.get("category") || "all";
   const count = Number(req.nextUrl.searchParams.get("count") || 8);
@@ -75,7 +77,7 @@ function readQuestions(req: NextRequest, view: string | null, seen:string[]=[]) 
     return fail("Too many excluded questions.");
   const excludedIds = new Set([...seen,...excluded.split(",").filter(Boolean)]);
   if (view === "diagnostic") {
-    const questions = selectDiagnosticQuestions(excludedIds);
+    const questions = selectDiagnosticQuestions(excludedIds,holds);
     if (questions.length !== DIAGNOSTIC_QUESTION_COUNT)
       return fail("The diagnostic is temporarily unavailable. Try again later.", 503);
     return json({ questions });
@@ -98,10 +100,10 @@ function readQuestions(req: NextRequest, view: string | null, seen:string[]=[]) 
     const offset = Number(req.nextUrl.searchParams.get("offset") ?? 0);
     if (search.length > 150 || !Number.isInteger(offset) || offset < 0)
       return fail("Invalid question-bank search or page.");
-    return json(listQuestions(section, category, difficulty, skill, search, offset, count));
+    return json(listQuestions(section, category, difficulty, skill, search, offset, count, holds));
   }
   return json({
     questions: selectQuestions(section, category, count, difficulty,
-      excludedIds, freshOnly === "1", skill),
+      excludedIds, freshOnly === "1", skill, holds),
   });
 }

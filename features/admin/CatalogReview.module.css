@@ -1,0 +1,131 @@
+.desk {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  --edge: color-mix(in srgb, currentColor 18%, transparent);
+}
+.desk :is(label, fieldset, section, details, article) {
+  min-inline-size: 0;
+}
+.desk :is(input, textarea, button, select, video) {
+  max-width: 100%;
+  min-width: 0;
+}
+.desk :is(select, textarea, input:not([type="checkbox"])) {
+  width: 100%;
+  display: block;
+  margin-top: 5px;
+}
+.desk button {
+  white-space: normal;
+  height: auto;
+}
+.desk summary {
+  font-weight: 650;
+  cursor: pointer;
+  padding-block: 8px;
+}
+.desk label {
+  font-size: 14px;
+}
+.desk small {
+  line-height: 1.6;
+}
+.desk h4 {
+  margin-block: 6px;
+}
+.desk :is(input, button, textarea, summary, select):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.grid,
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+  margin-block: 12px;
+  align-items: end;
+}
+.compare {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  align-items: start;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 10px;
+}
+.row > :first-child:is(h3, h4) {
+  margin-right: auto;
+}
+.box {
+  padding: 12px;
+  margin-block: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.box p {
+  margin-block: 6px;
+  line-height: 1.55;
+}
+.notice {
+  background: color-mix(in srgb, #5082ea 11%, transparent);
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+.scroll {
+  max-height: 330px;
+  overflow: auto;
+  margin-block: 8px;
+}
+.scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+.scroll :is(th, td) {
+  border-bottom: 1px solid var(--edge);
+  padding: 7px;
+}
+.scroll :is(th, td):first-child {
+  text-align: left;
+}
+.scroll button {
+  text-align: left;
+  text-decoration: underline;
+  color: inherit;
+  background: none;
+  padding: 6px;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+}
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  padding: 11px 9px;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.entry:hover,
+.entry[aria-pressed="true"] {
+  background: color-mix(in srgb, #5082ea 14%, transparent);
+}
+.entry:focus-visible {
+  outline-offset: -3px !important;
+}
+.desk video {
+  display: block;
+  width: min(100%, 480px);
+}

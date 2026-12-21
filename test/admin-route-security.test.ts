@@ -18,7 +18,7 @@ async function collectRoutes(directory: string): Promise<string[]> {
 
 test("every admin API handler authenticates and enforces the admin role", async () => {
   const routes = (await collectRoutes(adminApiRoot)).sort();
-  assert.equal(routes.length, 20, "Review this test when admin API routes are added or removed.");
+  assert.equal(routes.length, 21, "Review this test when admin API routes are added or removed.");
 
   for (const path of routes) {
     const source = await readFile(path, "utf8");

@@ -1,4 +1,4 @@
-import type { AssignmentKind } from "@/lib/academy";
+import type { AssignmentKind, ClassQuestion } from "@/lib/academy";
 import type { ClassroomAnnouncement } from "@/lib/domain/classroom-announcements";
 import type { ClassroomEvent } from "@/lib/domain/classroom-events";
 import type { AttendanceMark } from "@/lib/domain/classroom-attendance";
@@ -56,7 +56,7 @@ export interface StudentSubmission {
   seconds: number;
   correct: number;
   total: number;
-  review: ReviewItem[];
+  review: (ReviewItem & Pick<ClassQuestion, "diagram">)[];
   optInLeaderboard: boolean;
   alias: string;
   teacherFeedback?: string;
@@ -69,14 +69,8 @@ export interface ClassroomMember {
   name: string;
   joinedAt: string;
 }
-export interface ClassroomFile {
-  id: string;
-  name: string;
-  size: number;
-  contentType: string;
-  createdAt: string;
-  uploadedBy: string;
-}
+export type { ClassroomFile } from "@/lib/academy";
+import type { ClassroomFile } from "@/lib/academy";
 export interface RoomDetail {
   capacity?:number;
   id: string;
@@ -96,7 +90,7 @@ export interface RoomDetail {
   submissions: StudentSubmission[];
   leaderboard: { alias: string; points: number; completed: number }[];
 }
-export interface PublicQuestion {
+export interface PublicQuestion extends Pick<ClassQuestion, "diagram" | "answerType"> {
   id: string;
   section: "rw" | "math";
   category: string;
@@ -115,6 +109,6 @@ export interface Attempt {
   };
   startedAt: string;
   questions: PublicQuestion[];
-  /** Private server-confirmed choices from an unfinished attempt. */
-  answers?: Record<string, number>;
+  /** Private server-confirmed answers from an unfinished attempt. */
+  answers?: Record<string, number | string>;
 }

@@ -118,6 +118,8 @@ export interface Data {
   bookmarks?: Bookmark[];
   vocabulary?: VocabularyCard[];
   conceptProgress?: ConceptProgress[];
+  lessonResume?: import("./concepts.ts").LessonResume;
+  videoResume?: import("./concepts.ts").VideoResume;
   mockExams?: MockExamResult[];
   activeExam?: ActiveMockExam;
   activePractice?: import("./practice-draft.ts").PracticeDraft;

@@ -1,18 +1,23 @@
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
-import { getTeacherBank, changeTeacherBank } from "@/lib/server/teacher-bank";
+import { getTeacherBank, getTeacherVersion, changeTeacherBank } from "@/lib/server/teacher-bank";
 import { ApplicationError } from "@/lib/server/errors";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to continue.", 401);
     if (user.role !== "instructor") return fail("Instructor access required.", 403);
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
     await requireFeature(user, "questions.bank");
+    const params = req.nextUrl.searchParams;
+    if (params.has("id"))
+      return json({question: await getTeacherVersion(user, params.get("id")!, Number(params.get("version")))});
     return json({ questions: await getTeacherBank(user) });
   } catch (error) {
     return entitlementFailure(error) ?? fail(error instanceof ApplicationError ? error.message : "Question bank unavailable.",
@@ -25,7 +30,9 @@ export async function POST(req: NextRequest) {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to continue.", 401);
     if (user.role !== "instructor") return fail("Instructor access required.", 403);
-    const input = await body(req, 18000);
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
+    const input = await body(req, 42000);
     const action = input.action;
     if (action !== "create" && action !== "update" && action !== "archive")
       return fail("Choose a valid question bank action.", 400);

@@ -1,0 +1,98 @@
+.panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin-block: 16px;
+  display: grid;
+  gap: 12px;
+}
+.panel :is(h3, h4, p) {
+  margin-block: 0;
+}
+.panel fieldset,
+.block,
+.preview {
+  min-inline-size: 0;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 14px;
+  padding: clamp(10px, 2vw, 16px);
+}
+.panel fieldset,
+.stack,
+.block {
+  display: grid;
+  gap: 12px;
+}
+.panel legend,
+.panel summary {
+  font-weight: 650;
+}
+.panel summary {
+  cursor: pointer;
+  padding-block: 6px;
+}
+.panel label:not(.check) {
+  display: grid;
+  gap: 6px;
+}
+.panel :is(label, input, textarea, select, button, form, details) {
+  max-width: 100%;
+  min-width: 0;
+}
+.panel :is(input:not([type="radio"], [type="checkbox"]), select, textarea) {
+  width: 100%;
+}
+.panel button {
+  white-space: normal;
+  height: auto;
+  min-height: 36px;
+}
+.panel small,
+.preview small {
+  display: block;
+  font-size: 0.85rem;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.row,
+.check {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.row {
+  flex-wrap: wrap;
+}
+.row > strong {
+  margin-inline-end: auto;
+}
+.panel .check {
+  cursor: pointer;
+  min-height: 32px;
+}
+.panel .check input {
+  min-width: 17px;
+  margin: 0;
+  height: 17px;
+  width: 17px;
+}
+.preview {
+  background: color-mix(in srgb, #538aff 8%, transparent);
+}
+.preview ol {
+  margin: 10px 0 0;
+  padding-inline-start: 20px;
+}
+.preview li + li {
+  margin-top: 7px;
+}
+.panel .block .block {
+  border: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 0;
+}

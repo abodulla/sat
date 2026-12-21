@@ -3,6 +3,7 @@ import { Download, FileText, LockKeyhole, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { ClassroomFile } from "./types";
+import { request, workspaceOwner } from "@/lib/client/api";
 
 const MAX_UPLOAD_BYTES = 1024 * 1024;
 const ACCEPTED_FILES = ".pdf,.txt,.csv,.png,.jpg,.jpeg,.webp,.docx,.pptx,.xlsx";
@@ -30,10 +31,34 @@ export function ClassroomFiles({
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [sharingAllowed, setSharingAllowed] = useState(false);
+  const [lesson, setLesson] = useState("");
+  const [kind, setKind] = useState("Lesson");
+  const [visibility, setVisibility] = useState("classroom");
+  const [lessonFilter, setLessonFilter] = useState("");
+  const [changingId, setChangingId] = useState("");
   const [uploading, setUploading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const busy = uploading || deletingId !== null;
+  const busy = uploading || deletingId !== null || !!changingId;
+  const lessons = [...new Set(files.map(f => f.lesson).filter((l): l is string => !!l))].sort();
+  const filter = lessons.includes(lessonFilter) ? lessonFilter : "";
+  const visible = files.filter(f => !filter || f.lesson === filter);
+  async function toggleSharing(item: ClassroomFile) {
+    if (!isOwner || busy) return;
+    setChangingId(item.id);
+    setError("");
+    try {
+      await request(`/api/classrooms/${roomId}/files/${item.id}`, "PATCH", {
+        revision: item.revision ?? null, private: !item.private,
+      });
+      await onRefresh();
+      onToast(item.private ? "Shared with approved students." : "Student access revoked.");
+    } catch (caught) {
+      setError((caught as Error).message);
+    } finally {
+      setChangingId("");
+    }
+  }
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!file || !sharingAllowed || !isOwner) return;
@@ -46,20 +71,24 @@ export function ClassroomFiles({
     try {
       const payload = new FormData();
       payload.append("file", file);
+      payload.append("lesson", lesson);
+      payload.append("kind", kind);
+      payload.append("visibility", visibility);
       const response = await fetch(`/api/classrooms/${roomId}/files`, {
         method: "POST",
         credentials: "same-origin",
-        headers: { "X-SAT-Request": "1" },
+        headers: { "X-SAT-Request": "1", "X-SAT-Owner": workspaceOwner() ?? "" },
         body: payload,
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok)
         throw new Error(result.error ?? "The file could not be uploaded.");
       setFile(null);
+      setLessonFilter(lesson.trim());
       setSharingAllowed(false);
       if (inputRef.current) inputRef.current.value = "";
       await onRefresh();
-      onToast("File shared privately with your approved students.");
+      onToast(visibility === "private" ? "File saved for your use only." : "File shared privately with your approved students.");
     } catch (caught) {
       setError((caught as Error).message);
     } finally {
@@ -80,7 +109,7 @@ export function ClassroomFiles({
         {
           method: "DELETE",
           credentials: "same-origin",
-          headers: { "X-SAT-Request": "1" },
+          headers: { "X-SAT-Request": "1", "X-SAT-Owner": workspaceOwner() ?? "" },
         },
       );
       const result = await response.json().catch(() => ({}));
@@ -115,13 +144,22 @@ export function ClassroomFiles({
           {error}
         </p>
       )}
-      {files.length ? (
+      {!!lessons.length && <label className="field">
+        <span>Filter by lesson</span>
+        <select value={filter} onChange={e => setLessonFilter(e.target.value)}>
+          <option value="">All lessons</option>
+          {lessons.map(item => <option key={item}>{item}</option>)}
+        </select>
+      </label>}
+      {visible.length ? (
         <ul className="classroom-file-list">
-          {files.map((sharedFile) => (
+          {visible.map((sharedFile) => (
             <li key={sharedFile.id} className="classroom-file-row">
               <FileText size={22} aria-hidden="true" />
               <div className="classroom-file-meta">
                 <strong>{sharedFile.name}</strong>
+                <small>{[sharedFile.kind, sharedFile.lesson,
+                  isOwner ? sharedFile.private ? "Only me" : "Classroom" : ""].filter(Boolean).join(" · ")}</small>
                 <small className="muted">
                   {formatSize(sharedFile.size)} ·{" "}
                   {new Date(sharedFile.createdAt).toLocaleDateString("en-US")}
@@ -130,13 +168,18 @@ export function ClassroomFiles({
               <div className="classroom-file-actions">
                 <a
                   className="btn ghost small"
-                  href={`/api/classrooms/${roomId}/files/${sharedFile.id}`}
+                  href={`/api/classrooms/${roomId}/files/${sharedFile.id}` +
+                    (sharedFile.revision ? "?revision=" + sharedFile.revision : "")}
                   download={sharedFile.name}
                   aria-label={`Download ${sharedFile.name}`}
                 >
                   <Download size={15} />
                   <span>Download</span>
                 </a>
+                {isOwner && <button className="btn secondary small" type="button"
+                  disabled={busy} onClick={() => void toggleSharing(sharedFile)}>
+                  {changingId === sharedFile.id ? "Saving…" : sharedFile.private ? "Share with class" : "Revoke access"}
+                </button>}
                 {isOwner && (
                   <button
                     className="btn ghost small"
@@ -165,6 +208,25 @@ export function ClassroomFiles({
           onSubmit={(event) => void upload(event)}
           className="classroom-upload-form"
         >
+          <label className="field">
+            <span>Lesson name</span>
+            <input maxLength={100} value={lesson} disabled={busy} list={"lessons-" + roomId}
+              onChange={e => setLesson(e.target.value)} placeholder="Use the same name to group related files"/>
+            <datalist id={"lessons-" + roomId}>{lessons.map(item => <option key={item}>{item}</option>)}</datalist>
+          </label>
+          <label className="field">
+            <span>Material type</span>
+            <select value={kind} onChange={e => setKind(e.target.value)} disabled={busy}>
+              <option>Lesson</option><option>Worked example</option><option>Worksheet</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>File access</span>
+            <select value={visibility} onChange={e => setVisibility(e.target.value)} disabled={busy}>
+              <option value="classroom">Approved students in this classroom</option>
+              <option value="private">Only me</option>
+            </select>
+          </label>
           <label className="field">
             <span>Choose a classroom file (up to 1 MB)</span>
             <input
@@ -198,7 +260,7 @@ export function ClassroomFiles({
             disabled={!file || !sharingAllowed || busy || files.length >= 30}
           >
             <Upload size={16} />
-            {uploading ? "Uploading…" : "Share file"}
+            {uploading ? "Uploading…" : visibility === "private" ? "Save privately" : "Share file"}
           </button>
           {files.length >= 30 && (
             <p className="muted">

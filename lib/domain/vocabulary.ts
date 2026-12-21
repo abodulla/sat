@@ -8,6 +8,7 @@ export type VocabularyCard = {
   term: string;
   definition: string;
   example: string;
+  deck?: string;
   source: "starter" | "custom";
   createdAt: string;
   dueOn: string;
@@ -94,6 +95,7 @@ export function createVocabularyCard(
   id: string,
   day = todayVocabularyKey(),
   source: VocabularyCard["source"] = "custom",
+  deck?: string,
 ): VocabularyCard {
   if (!isDateKey(day)) throw new Error("Invalid review date.");
   const cleanId = requireText(id, 100, "Card ID");
@@ -102,6 +104,7 @@ export function createVocabularyCard(
     term: requireText(term, 70, "Word"),
     definition: requireText(definition, 350, "Definition"),
     example: example.trim().slice(0, 300),
+    ...(deck?.trim()?{deck:requireText(deck,50,"Deck")}:{}),
     source,
     createdAt: day,
     dueOn: day,
@@ -111,14 +114,28 @@ export function createVocabularyCard(
   };
 }
 
+function wordKey(term:string){
+  return term.normalize("NFKC").trim().replace(/\s+/g," ").toLocaleLowerCase("en-US");
+}
+
+export function addVocabularyCard(existing:readonly VocabularyCard[],card:VocabularyCard) {
+  if(existing.some(old=>old.id===card.id||wordKey(old.term)===wordKey(card.term)))
+    throw new Error("This word is already in your collection.");
+  const next=[...existing,card];
+  validateVocabularySize(next);
+  return next;
+}
+
 export function addStarterVocabulary(
   existing: readonly VocabularyCard[],
   day = todayVocabularyKey(),
+  blocked?: ReadonlySet<string>,
 ): VocabularyCard[] {
+  const words = new Set(existing.map(card=>wordKey(card.term)));
   const ids = new Set(existing.map((card) => card.id));
   if (existing.length > MAX_VOCABULARY_CARDS)
     throw new Error("Your vocabulary collection has reached its limit.");
-  const additions = STARTER_WORDS.filter(([term]) => !ids.has(`starter-${term}`))
+  const additions = STARTER_WORDS.filter(([term]) => !ids.has(`starter-${term}`) && !words.has(wordKey(term)) && !blocked?.has("vocabulary:"+term.toLowerCase()))
     .slice(0, MAX_VOCABULARY_CARDS - existing.length)
     .map(([term, definition, example]) =>
       createVocabularyCard(term, definition, example, `starter-${term}`, day, "starter"),
@@ -172,10 +189,18 @@ function normalizeCard(value: unknown): VocabularyCard | null {
   return {
     id: raw.id.trim(), term: raw.term.trim(), definition: raw.definition.trim(),
     example: raw.example.trim(), source: raw.source, createdAt: raw.createdAt,
+    ...(typeof raw.deck==="string" && raw.deck.trim() && raw.deck.length<=50 ? {deck:raw.deck.trim()} : {}),
     dueOn: raw.dueOn, level: Number(raw.level), reviews: Number(raw.reviews),
     successfulReviews: Number(raw.successfulReviews),
     ...(raw.lastReviewedAt ? { lastReviewedAt: raw.lastReviewedAt } : {}),
   };
+}
+
+export function validateVocabularySize(vocabulary:readonly VocabularyCard[]) {
+  if (vocabulary.length > MAX_VOCABULARY_CARDS)
+    throw new Error("Your collection has reached its 500-card limit.");
+  if (new TextEncoder().encode(JSON.stringify(vocabulary)).byteLength > MAX_VOCABULARY_BYTES)
+    throw new Error("Vocabulary backup exceeds the 320 KiB limit.");
 }
 
 export function normalizeVocabularyData(input: Record<string, unknown>): { vocabulary?: VocabularyCard[] } {
@@ -189,7 +214,6 @@ export function normalizeVocabularyData(input: Record<string, unknown>): { vocab
     seen.add(card.id);
     return [card];
   });
-  if (new TextEncoder().encode(JSON.stringify(vocabulary)).byteLength > MAX_VOCABULARY_BYTES)
-    throw new Error("Vocabulary backup exceeds the 128 KiB limit.");
+  validateVocabularySize(vocabulary);
   return { vocabulary };
 }

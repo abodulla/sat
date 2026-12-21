@@ -5,10 +5,11 @@ import {
   ArrowRight, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3,
   GraduationCap, Layers, Plus, RotateCcw, Search, Sparkles, Trash2, X,
 } from "lucide-react";
+import { useContentExclusions } from "@/features/admin/useContentExclusions";
 import { useLearningFeature } from "../studio/useLearningFeature";
 import type { Data } from "@/lib/domain/types";
 import {
-  MAX_VOCABULARY_CARDS, addStarterVocabulary, createVocabularyCard,
+  MAX_VOCABULARY_CARDS, addStarterVocabulary, createVocabularyCard, addVocabularyCard, validateVocabularySize,
   dueVocabularyCards, reviewVocabularyCard, todayVocabularyKey,
   type ReviewRating, type VocabularyCard,
 } from "@/lib/domain/vocabulary";
@@ -37,16 +38,62 @@ function dateLabel(day:string){
   return new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}).format(new Date(day+"T00:00:00Z"));
 }
 
+function DeckInput({cards,current}:{cards:VocabularyCard[];current?:string}){
+  return <label>Deck name (optional)
+    <input name="deck" defaultValue={current} list="vocabulary-decks" maxLength={50} placeholder="e.g. Evidence and claims"/>
+    <datalist id="vocabulary-decks">{[...new Set(cards.map(card=>card.deck).filter(Boolean))].map(name=><option key={name}>{name}</option>)}</datalist>
+  </label>;
+}
+
+export function ContextCard({accountId,example,data,onToast,onChange}:Props & {accountId:string|null;example:string}){
+  const [open,setOpen]=useState(false);
+  const [error,setError]=useState("");
+  const [saved,setSaved]=useState("");
+  const access=useLearningFeature(open?accountId:null, "study.vocabulary");
+  const words=[...new Set(example.match(/[A-Za-z][A-Za-z’-]*/g))];
+  function save(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    const fields=new FormData(event.currentTarget);
+    try{
+      const card=createVocabularyCard(String(fields.get("word")),String(fields.get("meaning")),String(fields.get("context")),
+        crypto.randomUUID(),todayVocabularyKey(),"custom",String(fields.get("deck")));
+      const vocabulary=addVocabularyCard(data.vocabulary??[],card);
+      onChange(previous=>({...previous,vocabulary}));
+      setError("");setSaved(card.term);setOpen(false);
+      onToast("Vocabulary card added. Account save pending.");
+    }catch(e){setError((e as Error).message);}
+  }
+  return <section className="student-vocabulary">
+    <button type="button" className="btn secondary small" aria-expanded={open} onClick={()=>setOpen(!open)}>Save a word in context</button>
+    {saved&&!open&&<p role="status">Added “{saved}” to Vocabulary.</p>}
+    {open&&(accountId&&!access.result?access.status:
+      <form onSubmit={save} className="student-vocab__form">
+        <label>Word from this example
+          <input required name="word" list="example-words" maxLength={70} placeholder="Choose or type a word"/>
+          <datalist id="example-words">{words.map(word=><option key={word}>{word}</option>)}</datalist>
+        </label>
+        <label>Meaning in this context<textarea required name="meaning" maxLength={350} rows={2}/></label>
+        <label>Example sentence<textarea required name="context" defaultValue={example.slice(0,300)} maxLength={300} rows={3}/></label>
+        <DeckInput cards={data.vocabulary??[]}/>
+        {error&&<p role="alert">{error}</p>}
+        <button className="btn primary" type="submit">Save vocabulary card</button>
+      </form>)}
+  </section>;
+}
+
 export function VocabularyPanel({accountId,...props}:Props & {accountId:string|null}){
   const access=useLearningFeature(accountId, "study.vocabulary");
+  const {blocked,error,loading,reload}=useContentExclusions();
   if(accountId && !access.result) return access.status;
+  if(error)return <section className="card"><h2>SAT Vocabulary</h2><p role="alert">{error}</p><button className="btn secondary" onClick={reload}>Retry</button></section>;
+  if(loading)return <section className="card" aria-busy="true"><h2>SAT Vocabulary</h2><p role="status">Loading available cards…</p></section>;
   // Preserve unsynced local edits while the workspace write queue drains.
   const cards = props.data.vocabulary ?? [];
   const matches = access.result && JSON.stringify(access.result.cards) === JSON.stringify(cards);
-  return <VocabularyCollection {...props} serverDue={matches ? access.result?.due : undefined} />;
+  return <VocabularyCollection {...props} blocked={blocked} serverDue={matches ? access.result?.due : undefined} />;
 }
 
-function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverDue?:VocabularyCard[]}){
+function VocabularyCollection({data,onChange,onToast,serverDue,blocked}:Props & {serverDue?:VocabularyCard[];blocked:ReadonlySet<string>}){
   const [mode,setMode]=useState<"review"|"collection">("review");
   const [view,setView]=useState<ReviewFilter>("due");
   const [query,setQuery]=useState("");
@@ -63,15 +110,21 @@ function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverD
   const flashcard=useRef<HTMLButtonElement>(null);
   const roundHeading=useRef<HTMLHeadingElement>(null);
   const focusReview=useRef(false);
-  const cards=data.vocabulary??[];
+  const allCards=data.vocabulary??[];
+  const allowed=(card:VocabularyCard)=>card.source!=="starter"||!blocked.has("vocabulary:"+card.term.toLowerCase());
+  const cards=allCards.filter(allowed);
+  const decks=[...new Set(cards.map(card=>card.deck).filter((deck):deck is string=>Boolean(deck)))].sort();
+  const [deck,setDeck]=useState("");
+  const currentDeck=decks.includes(deck)?deck:"";
   const today=todayVocabularyKey();
-  const due=serverDue ?? dueVocabularyCards(cards,today);
+  const due=serverDue && today===new Date().toISOString().slice(0,10) ? serverDue.filter(allowed) : dueVocabularyCards(cards,today);
   const reviewed=cards.filter(card=>card.reviews>0).length;
   const reviewedToday=cards.filter(card=>card.lastReviewedAt===today).length;
-  const starterRemaining=addStarterVocabulary(cards,today).length-cards.length;
+  const starterRemaining=addStarterVocabulary(allCards,today,blocked).length-allCards.length;
   const search=query.trim().toLocaleLowerCase("en-US");
   const visible=(view==="due"?due:[...cards].sort((a,b)=>a.term.localeCompare(b.term, "en-US")))
-    .filter(card=>!search||[card.term,card.definition,card.example].some(part=>part.toLocaleLowerCase("en-US").includes(search)));
+    .filter(card=>!currentDeck||card.deck===currentDeck)
+    .filter(card=>!search||[card.term,card.definition,card.example,card.deck??""].some(part=>part.toLocaleLowerCase("en-US").includes(search)));
   const ratedIds=new Set(rated.map(item=>item.id));
   const pending=visible.filter(card=>!ratedIds.has(card.id));
   const active=pending.find(card=>card.id===activeId)??pending[0];
@@ -105,9 +158,12 @@ function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverD
   }
   function createDeck(){
     try{
-      const added=addStarterVocabulary(cards,today).length-cards.length;
+      const added=addStarterVocabulary(allCards,today,blocked).length-allCards.length;
       if(!added){onToast("All available starter words are already in your collection.");return;}
-      onChange(previous=>({...previous,vocabulary:addStarterVocabulary(previous.vocabulary??[],today)}));
+      const vocabulary=addStarterVocabulary(allCards,today,blocked);
+      validateVocabularySize(vocabulary);
+      onChange(previous=>({...previous,vocabulary}));
+      setDeck("");
       setMode("review");setView("due");setQuery("");resetRound();
       onToast(`Added ${added} SAT vocabulary cards. Account save pending.`);
     }catch(error){onToast((error as Error).message,true);}
@@ -115,9 +171,12 @@ function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverD
   function submitCard(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     try{
-      if(cards.length>=MAX_VOCABULARY_CARDS)throw Error(`The collection is full (${MAX_VOCABULARY_CARDS} cards).`);
-      const card=createVocabularyCard(term,definition,example,crypto.randomUUID(),today);
-      onChange(previous=>({...previous,vocabulary:[...(previous.vocabulary??[]),card]}));
+      if(allCards.length>=MAX_VOCABULARY_CARDS)throw Error(`The collection is full (${MAX_VOCABULARY_CARDS} cards).`);
+      const name=String(new FormData(event.currentTarget).get("deck")??"");
+      const card=createVocabularyCard(term,definition,example,crypto.randomUUID(),today,"custom",name);
+      const vocabulary=addVocabularyCard(allCards,card);
+      onChange(previous=>({...previous,vocabulary}));
+      setDeck(card.deck??"");
       setTerm("");setDefinition("");setExample("");setFormError("");setFormOpen(false);
       setQuery("");setView("due");setMode("review");resetRound(card.id);
       onToast("Vocabulary card added. Account save pending.");
@@ -154,7 +213,7 @@ function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverD
   return <div className="student-vocabulary">
     <header className="student-vocab__header">
       <div><h2>SAT Vocabulary</h2><p>Learn words, test your recall, and review them over time.</p></div>
-      <button type="button" ref={openFormButton} className="btn primary" disabled={cards.length>=MAX_VOCABULARY_CARDS} onClick={()=>{setFormError("");setFormOpen(true);}}><Plus size={18} aria-hidden="true"/> Make a card</button>
+      <button type="button" ref={openFormButton} className="btn primary" disabled={allCards.length>=MAX_VOCABULARY_CARDS} onClick={()=>{setFormError("");setFormOpen(true);}}><Plus size={18} aria-hidden="true"/> Make a card</button>
     </header>
 
     <section className="student-vocab__metrics" aria-label="Vocabulary statistics">
@@ -183,6 +242,12 @@ function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverD
         <button type="button" aria-pressed={view==="due"} onClick={()=>chooseView("due")}>Due now <span>{due.length}</span></button>
         <button type="button" aria-pressed={view==="all"} onClick={()=>chooseView("all")}>All cards <span>{cards.length}</span></button>
       </div>
+      {decks.length>0&&<label className="field" style={{minWidth:0,maxWidth:"100%"}}>Deck
+        <select value={currentDeck} onChange={event=>{setDeck(event.target.value);resetRound();}} style={{maxWidth:"100%"}}>
+          <option value="">All decks</option>
+          {decks.map(name=><option key={name}>{name}</option>)}
+        </select>
+      </label>}
       <div className="student-vocab__search">
         <label className="student-vocab__sr-only" htmlFor="vocab-search">Search your vocabulary</label>
         <Search size={18} aria-hidden="true"/>
@@ -198,7 +263,7 @@ function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverD
       </div>
       <progress aria-label="Review round progress" max={Math.max(1,roundTotal)} value={rated.length}/>
       <div className="student-vocab__card-toolbar">
-        <span>{active.source==="starter"?"SAT starter word":"Your word"}</span>
+        <span>{active.deck??(active.source==="starter"?"SAT starter word":"Your word")}</span>
         <div><span><Clock3 size={14} aria-hidden="true"/>{active.dueOn<=today?"Due now":`Due ${dateLabel(active.dueOn)}`}</span>
           <button type="button" className="student-vocab__remove" aria-label={`Remove ${active.term}`} onClick={()=>removeCard(active)}><Trash2 size={17} aria-hidden="true"/></button></div>
       </div>
@@ -241,7 +306,7 @@ function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverD
       <header><h3>Word collection</h3><span>{visible.length} {visible.length===1?"word":"words"}</span></header>
       <ul>{visible.map(card=><li key={card.id} className="student-vocab__collection-row">
         <span className="student-vocab__collection-icon" data-reviewed={card.reviews>0}>{card.reviews>0?<Check size={18} aria-hidden="true"/>:<BookOpen size={18} aria-hidden="true"/>}</span>
-        <div className="student-vocab__collection-copy"><strong>{card.term}</strong><p>{card.definition}</p><small>{card.source==="starter"?"SAT starter":"Personal card"} · {card.reviews===0?"New":`${card.reviews} review${card.reviews===1?"":"s"}`}</small></div>
+        <div className="student-vocab__collection-copy"><strong>{card.term}</strong><p>{card.definition}</p><small>{card.deck??(card.source==="starter"?"SAT starter":"Personal card")} · {card.reviews===0?"New":`${card.reviews} review${card.reviews===1?"":"s"}`}</small></div>
         <span className="student-vocab__due-label" data-due={card.dueOn<=today}>{card.dueOn<=today?"Due now":dateLabel(card.dueOn)}</span>
         <div className="student-vocab__collection-actions"><button type="button" className="btn secondary small" aria-label={`Study ${card.term}`} onClick={()=>studyCard(card)}>Study <ChevronRight size={15} aria-hidden="true"/></button>
           <button type="button" className="student-vocab__remove" aria-label={`Remove ${card.term}`} onClick={()=>removeCard(card)}><Trash2 size={16} aria-hidden="true"/></button></div>
@@ -252,7 +317,7 @@ function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverD
       <p>{cards.length===0?"Add the SAT starter deck or create your own word card.":due.length===0&&view==="due"&&!search?"Your next review dates are saved. Practice all cards whenever you want.":"Try another search or select all cards."}</p>
       <div className="student-vocab__empty-actions">
         {cards.length===0?<button type="button" className="btn primary" onClick={createDeck}><Sparkles size={17} aria-hidden="true"/> Add starter words</button>:
-          <button type="button" className="btn primary" onClick={()=>{setQuery("");setView("all");resetRound();}}>Show all cards <ArrowRight size={16} aria-hidden="true"/></button>}
+          <button type="button" className="btn primary" onClick={()=>{setQuery("");setDeck("");setView("all");resetRound();}}>Show all cards <ArrowRight size={16} aria-hidden="true"/></button>}
       </div>
     </section>}
 
@@ -265,6 +330,7 @@ function VocabularyCollection({data,onChange,onToast,serverDue}:Props & {serverD
         <label>Word or phrase<input required maxLength={70} value={term} onChange={event=>setTerm(event.target.value)} placeholder="e.g. substantiate"/></label>
         <label>Definition (write it in your own words)<textarea required maxLength={350} rows={3} value={definition} onChange={event=>setDefinition(event.target.value)} placeholder="What does the word mean?"/></label>
         <label>Example sentence (optional)<textarea maxLength={300} rows={3} value={example} onChange={event=>setExample(event.target.value)} placeholder="Use the word in context"/></label>
+        <DeckInput key={String(formOpen)} cards={cards} current={currentDeck}/>
         {formError&&<p className="student-vocab__form-error" role="alert">{formError}</p>}
         <footer><button type="button" className="btn ghost" onClick={()=>setFormOpen(false)}>Cancel</button><button type="submit" className="btn primary">Save vocabulary card <Plus size={17} aria-hidden="true"/></button></footer>
       </form>

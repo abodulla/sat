@@ -97,3 +97,45 @@
     transform: translateY(6px);
   }
 }
+.solid {
+  touch-action: none;
+  cursor: grab;
+}
+.solid:active {
+  cursor: grabbing;
+}
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr));
+  font-size: 0.86rem;
+  gap: 10px;
+}
+.controls label {
+  min-width: 0;
+}
+.solid .edge,
+.solid .selected {
+  cursor: pointer;
+}
+.grid input:focus-visible {
+  outline: 3px solid #ca820a;
+  outline-offset: 2px;
+}
+.grid > div {
+  min-width: 0;
+}
+.quiz {
+  margin-top: 16px;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  padding-top: 12px;
+}
+.quiz input {
+  max-width: 190px;
+  min-height: 42px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}

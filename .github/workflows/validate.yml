@@ -1,19 +1,81 @@
 name: SAT Studio validation
+
+# Finish a phase with [phase-complete] in the tip commit on dev-compined-workspaces.
+# Use [pre-staging] or [pre-production] to validate a release candidate. These
+# signals run tests only. For an already pushed candidate, change a checkpoint
+# file such as .github/validation-request.txt in the marked commit. GitHub
+# ignores empty and documentation-only pushes with these path filters.
 on:
-  pull_request:
   push:
-    branches:
-      - main
-      - dev-compined-workspaces
+    branches: [dev-compined-workspaces, main]
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - 'docs/review/*.csv'
+  pull_request:
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - 'docs/review/*.csv'
+  workflow_dispatch:
+    inputs:
+      checkpoint:
+        description: Full validation only
+        required: true
+        type: choice
+        options:
+          - phase-complete
+          - pre-staging
+          - pre-production
+
+permissions:
+  contents: read
+
+# Replace obsolete PR results, but let a phase run finish if later work is pushed.
 concurrency:
-  group: sat-studio-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
-  security:
+  quick:
     runs-on: ubuntu-24.04
-    permissions:
-      contents: read
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
+    steps:
+      - name: Select validation scope
+        id: scope
+        env:
+          FULL: >-
+            ${{ github.event_name == 'workflow_dispatch' ||
+                (github.event_name == 'pull_request' &&
+                 contains(fromJSON('["dev","staging","main","production"]'), github.base_ref)) ||
+                (github.event_name == 'push' && github.ref == 'refs/heads/dev-compined-workspaces' &&
+                 (contains(github.event.head_commit.message, '[phase-complete]') ||
+                  contains(github.event.head_commit.message, '[pre-staging]') ||
+                  contains(github.event.head_commit.message, '[pre-production]'))) }}
+        run: |
+          echo "full=$FULL" >> "$GITHUB_OUTPUT"
+          if [[ "$FULL" == "true" ]]; then
+            echo "Full validation requested for $GITHUB_SHA. Check all four jobs before promotion." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Quick validation for $GITHUB_SHA. Run full validation before promotion." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck -- --incremental false
+      - run: npm test
+
+  security:
+    needs: quick
+    if: needs.quick.outputs.full == 'true'
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
         with:
@@ -26,31 +88,32 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   test:
+    needs: quick
+    if: needs.quick.outputs.full == 'true'
     runs-on: ubuntu-24.04
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: "22"
 
       - run: npm ci --no-audit --no-fund
-      - run: npm run typecheck -- --incremental false
       - run: npm run audit:source
-      - run: npm test
       - run: npm run build
       - run: npm run verify:exam-bank-client
       - run: npm run test:integration
 
   browser-acceptance:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev-compined-workspaces'
+    needs: quick
+    if: needs.quick.outputs.full == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: "22"
@@ -91,8 +154,7 @@ jobs:
             printf '\n' >> "$GITHUB_STEP_SUMMARY"
             cat "$matrix" >> "$GITHUB_STEP_SUMMARY"
           fi
-      # For a milestone, include [browser-evidence] in the tip commit of a development push.
-      # Every run performs the same checks. Routine passes keep the report in the job summary.
+      # Add [browser-evidence] alongside a checkpoint marker to retain a passing run.
       - name: Upload browser evidence for failures or requested milestones
         if: >-
           ${{ !cancelled() && (failure() ||

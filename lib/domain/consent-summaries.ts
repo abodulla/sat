@@ -1,0 +1,293 @@
+import type { Classroom } from "../academy.ts";
+import {
+  classroomSubmissionKey,
+  latestClassroomSubmissions,
+} from "./classroom-submission-index.ts";
+import { csvField } from "./gradebook.ts";
+
+export type ParentAssignmentSummary = {
+  roomId: string;
+  roomName: string;
+  assignmentId: string;
+  title: string;
+  kind: "assignment" | "quiz" | "exam";
+  dueAt: string | null;
+  status: "pending" | "overdue" | "submitted";
+  submittedAt: string | null;
+  correct: number | null;
+  total: number | null;
+  accuracy: number | null;
+};
+
+/** Whitelist shared fields; never spread classroom, question or submission data. */
+export function parentAssignmentSummaries(
+  rooms: readonly Classroom[],
+  studentId: string,
+  now = Date.now(),
+): ParentAssignmentSummary[] {
+  return rooms
+    .filter((room) => room.members.some((member) => member.id === studentId))
+    .flatMap((room) => {
+      const mine = latestClassroomSubmissions({
+        members: [{ id: studentId }],
+        assignments: room.assignments,
+        submissions: room.submissions,
+      });
+      return room.assignments.map((assignment) => {
+        const submission = mine.get(
+          classroomSubmissionKey(studentId, assignment.id),
+        );
+        const deadline = assignment.dueAt ? Date.parse(assignment.dueAt) : NaN;
+        return {
+          roomId: room.id,
+          roomName: room.name,
+          assignmentId: assignment.id,
+          title: assignment.title,
+          kind: assignment.kind,
+          dueAt: Number.isFinite(deadline)
+            ? new Date(deadline).toISOString()
+            : null,
+          status: submission
+            ? "submitted"
+            : Number.isFinite(deadline) && deadline < now
+              ? "overdue"
+              : "pending",
+          submittedAt: submission?.submittedAt ?? null,
+          correct: submission?.correct ?? null,
+          total: submission?.total ?? null,
+          accuracy: submission
+            ? Math.round((submission.correct / submission.total) * 100)
+            : null,
+        } satisfies ParentAssignmentSummary;
+      });
+    })
+    .sort((a, b) => {
+      const order = { overdue: 0, pending: 1, submitted: 2 };
+      return (
+        order[a.status] - order[b.status] ||
+        (a.dueAt ?? "9999").localeCompare(b.dueAt ?? "9999") ||
+        a.roomName.localeCompare(b.roomName) ||
+        a.title.localeCompare(b.title)
+      );
+    });
+}
+
+export type CenterRoomSummary = {
+  id: string;
+  name: string;
+  instructorName: string;
+  students: number;
+  assignments: number;
+  submissions: number;
+  attendance: {
+    recorded: number;
+    present: number;
+    late: number;
+    absent: number;
+    excused: number;
+  };
+  events: {
+    id: string;
+    title: string;
+    startsAt: string;
+    endsAt: string | null;
+    kind: string;
+  }[];
+};
+
+/** Counts only. Enrollment is seats per classroom, not unique people across a center. */
+export function centerRoomSummary(
+  room: Classroom,
+  instructorName: string,
+): CenterRoomSummary {
+  const members = new Set(room.members.map((member) => member.id));
+  const attendance = new Map<
+    string,
+    NonNullable<Classroom["attendance"]>[number]
+  >();
+  for (const mark of room.attendance ?? []) {
+    if (
+      !members.has(mark.studentId) ||
+      !["present", "late", "absent", "excused"].includes(mark.status)
+    )
+      continue;
+    const id = JSON.stringify([mark.studentId, mark.date]);
+    const prior = attendance.get(id);
+    if (!prior || Date.parse(mark.updatedAt) >= Date.parse(prior.updatedAt))
+      attendance.set(id, mark);
+  }
+  const marks = [...attendance.values()];
+  return {
+    id: room.id,
+    name: room.name,
+    instructorName,
+    students: members.size,
+    assignments: room.assignments.length,
+    submissions: latestClassroomSubmissions(room).size,
+    attendance: {
+      recorded: marks.length,
+      present: marks.filter((mark) => mark.status === "present").length,
+      late: marks.filter((mark) => mark.status === "late").length,
+      absent: marks.filter((mark) => mark.status === "absent").length,
+      excused: marks.filter((mark) => mark.status === "excused").length,
+    },
+    events: (room.events ?? [])
+      .filter((event) => Number.isFinite(Date.parse(event.startsAt)))
+      .map((event) => ({
+        id: event.id,
+        title: event.title,
+        startsAt: event.startsAt,
+        endsAt: event.endsAt ?? null,
+        kind: event.kind,
+      }))
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)),
+  };
+}
+
+export function centerReportCsv(rooms: readonly CenterRoomSummary[]): string {
+  const rows: (string | number | null)[][] = [
+    [
+      "Instructor",
+      "Classroom",
+      "Enrollment seats",
+      "Assignments",
+      "Current submissions",
+      "Recorded sessions",
+      "Attendance marks",
+      "Present",
+      "Late",
+      "Absent",
+      "Excused",
+    ],
+    ...rooms.map((room) => [
+      room.instructorName,
+      room.name,
+      room.students,
+      room.assignments,
+      room.submissions,
+      room.events.length,
+      room.attendance.recorded,
+      room.attendance.present,
+      room.attendance.late,
+      room.attendance.absent,
+      room.attendance.excused,
+    ]),
+  ];
+  return (
+    "\uFEFF" +
+    rows.map((row) => row.map(csvField).join(",")).join("\r\n") +
+    "\r\n"
+  );
+}
+
+export type CenterScheduleEntry = CenterRoomSummary["events"][number] & {
+  roomId: string;
+  roomName: string;
+  instructorName: string;
+};
+export type CenterScheduleFilter = {
+  roomId?: string;
+  period?: "upcoming" | "past" | "all";
+  from?: string;
+  to?: string;
+  sessionsOnly?: boolean;
+};
+export function centerScheduleEntries(
+  rooms: readonly CenterRoomSummary[],
+  filter: CenterScheduleFilter = {},
+  now = Date.now(),
+): CenterScheduleEntry[] {
+  return rooms
+    .filter((room) => !filter.roomId || room.id === filter.roomId)
+    .flatMap((room) =>
+      room.events.map((event) => ({
+        ...event,
+        roomId: room.id,
+        roomName: room.name,
+        instructorName: room.instructorName,
+      })),
+    )
+    .filter((event) => {
+      const start = Date.parse(event.startsAt);
+      const end = event.endsAt ? Date.parse(event.endsAt) : start;
+      if (
+        !Number.isFinite(start) ||
+        (filter.sessionsOnly && !["lesson", "exam"].includes(event.kind))
+      )
+        return false;
+      if (filter.period === "upcoming" && end < now) return false;
+      if (filter.period === "past" && end >= now) return false;
+      // Date inputs use the viewer's local day, matching the displayed schedule.
+      if (filter.from && start < new Date(filter.from + "T00:00:00").getTime())
+        return false;
+      if (filter.to && start > new Date(filter.to + "T23:59:59.999").getTime())
+        return false;
+      return true;
+    })
+    .sort(
+      (a, b) =>
+        Date.parse(a.startsAt) - Date.parse(b.startsAt) ||
+        a.roomId.localeCompare(b.roomId),
+    );
+}
+
+/** A calendar download contains only the same consent-approved event fields as the page. */
+export function centerScheduleIcs(
+  entries: readonly CenterScheduleEntry[],
+  generatedAt = new Date(),
+): string {
+  const timestamp = (value: string) =>
+    new Date(value)
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}Z$/, "Z");
+  const escape = (value: string) =>
+    value
+      .replace(/\\/g, "\\\\")
+      .replace(/\r?\n/g, "\\n")
+      .replace(/[,;]/g, (match) => "\\" + match);
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//SAT Studio//Shared teaching schedule//EN",
+    "CALSCALE:GREGORIAN",
+  ];
+  for (const event of entries) {
+    lines.push(
+      "BEGIN:VEVENT",
+      "UID:" + escape(event.roomId + "-" + event.id + "@sat-studio"),
+      "DTSTAMP:" + timestamp(generatedAt.toISOString()),
+      "DTSTART:" + timestamp(event.startsAt),
+    );
+    if (event.endsAt && Number.isFinite(Date.parse(event.endsAt)))
+      lines.push("DTEND:" + timestamp(event.endsAt));
+    lines.push(
+      "SUMMARY:" + escape(event.title),
+      "DESCRIPTION:" + escape(event.roomName + " · " + event.instructorName),
+      "END:VEVENT",
+    );
+  }
+  lines.push("END:VCALENDAR");
+  // Fold long Unicode lines by UTF-8 byte length without splitting code points.
+  return (
+    lines
+      .map((line) => {
+        let part = "",
+          bytes = 0;
+        const folded: string[] = [];
+        for (const character of line) {
+          const size = new TextEncoder().encode(character).length;
+          if (bytes + size > 73) {
+            folded.push(part);
+            part = " ";
+            bytes = 1;
+          }
+          part += character;
+          bytes += size;
+        }
+        folded.push(part);
+        return folded.join("\r\n");
+      })
+      .join("\r\n") + "\r\n"
+  );
+}

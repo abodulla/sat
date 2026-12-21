@@ -1,13 +1,14 @@
 # SAT Studio architecture
 
-The current application is SAT-only with private student, instructor and administrator experiences. This document describes the code on `dev-dashboard`; do not use older multi-exam design notes as the current scope.
+The `dev-v2-dashboard` branch serves student, instructor, parent, learning center and administrator workspaces.
 
 ## UI
 
 - `components/Studio.tsx`: client app entry point and authenticated workspace layout.
 - `components/organisms/WorkspaceSidebar.tsx`, `WorkspaceTopbar.tsx`: shell and navigation.
 - `components/templates/WorkspacePageContent.tsx`: renders role-specific home, settings and SAT views.
-- `features/dashboard/`: three separate home dashboards; shared presentation components and typed resource hook.
+- `features/dashboard/`: student, instructor and administrator home dashboards, shared presentation components and a typed resource hook.
+- `features/parent/` and `features/center/`: consent-scoped family and learning center workspaces.
 - `features/studio/views/`: SAT score management, practice, history, analytics, tutor, planner and settings.
 - `features/exams/`: SAT original-question mock exams, timer, Math input, reviews and blueprint.
 - `features/classrooms/`: instructor-owned classroom, assessments, student membership, grades, files and feedback.
@@ -29,15 +30,15 @@ See [dashboard contracts](DASHBOARD-WORKSPACES.md) for role boundaries and data 
 
 ## Roles and protection
 
-Public sign-up creates a student; it cannot request a staff/admin role. An admin may grant instructor access. New admin authorization is restricted to the provisioned primary admin. The primary UUID is configured with `SAT_ADMIN_ACCOUNT_IDS`; when more than one bootstrap UUID is present, set `SAT_PRIMARY_ADMIN_ACCOUNT_ID` as well. Server checks are mandatory; sidebar menus are cosmetic only.
+Public registration supports student, parent and learning center accounts with email verification. Instructors request access through a verified student account and receive it after administrative approval. New administrator authorization requires the provisioned primary administrator. Configure bootstrap UUIDs with `SAT_ADMIN_ACCOUNT_IDS` and use `SAT_PRIMARY_ADMIN_ACCOUNT_ID` to identify the primary administrator when more than one UUID is listed.
 
-Instructors see only their own classrooms, student-submitted work within authorized classes, and their own question bank. Students have personal SAT data and approved class activity. Admin directories never return password hashes. Audit entries record role/profile changes.
+Students can access their personal SAT data and approved class activity. Instructors can access their own classes, enrolled student work and question bank. Parents receive learner progress under approved consent, with assignment summaries controlled by a separate grant. Learning centers receive approved instructor summaries and need separate per-classroom approval to manage enrollment, schedule and attendance. Server-side route handlers enforce these boundaries against the current session. Admin directories omit password hashes, and the account audit records role and profile changes.
 
-## Data compatibility
+## Storage and data compatibility
 
-Retain current user/workspace storage keys, sessions, private exam results, saved classroom data and recovery snapshots. Source deletion of retired EST/ACT features does **not** erase older stored values. Any actual deletion or migration needs explicit consent, backups, a data retention policy and separate tests.
+Production uses Redis or private Blob records keyed by account and entity identifiers. Classroom rosters, consent links, center management permissions, exam history and billing keep separate records tied to those identifiers. Workspaces use conditional writes and live revisions scoped to the signed-in account. Historical backup checksums retain their original format. A tab holding an older live revision can export its unsaved work and reload to receive the current format.
 
-Cloud storage is required for real sign-in. No guest/demo mode is offered in the current UI.
+Browser recovery, backup previews, exam history, profile changes and sign-out identify the account loaded by the tab. The server still authenticates the session cookie and rejects actions that name a different account. Existing data keys, records and snapshots remain valid. Local development can verify sign-in using the file-backed store and local mailbox.
 
 ## Tests and release
 

@@ -4,9 +4,21 @@
 
 On login, the student receives their own **SAT** workspace. Their dashboard reads only their saved score history, target, completed practice, mistake categories and study tasks. An empty account shows empty states, never sample scores. Students can request to join classrooms but cannot create them, approve classmates, publish quizzes or manage accounts.
 
+Study Planner and Calendar use the same topic list. A whole-section task opens Practice with all topics in that section. Domain tasks keep their topic. General and mixed tasks include both sections.
+
+The question bank passes section, topic, difficulty and skill into practice setup. Search text only narrows the bank. SAT Resources includes the graphing calculator. The separate math tools used in the timed exam remain part of the exam runner.
+
+Profile & Settings includes private JSON export and import, score CSV export and daily account snapshots. JSON exports include available archived results and omit active exam credentials. Imports preserve an existing active exam. Daily restoration requires a preview, typed confirmation and a current revision, and is blocked during an active exam.
+
 ## Instructor
 
-The instructor home loads owner-scoped `GET /api/classrooms` and `GET /api/question-bank`, with abortable requests. Only rooms owned by that instructor and their question bank contribute to its metrics. All classrooms, assignments, members and feedback are managed through the instructor classroom UI. The instructor does not see student SAT profile settings or the admin account directory.
+The instructor home loads owner-scoped `GET /api/classrooms`, `GET /api/question-bank` and `GET /api/dashboard/instructor-review` with abortable requests. Only rooms owned by that instructor and their question bank contribute to its metrics. All classrooms, assignments, members and feedback are managed through the instructor classroom UI. The instructor does not see student SAT profile settings or the admin account directory.
+
+## Staff access in Settings
+
+Students may request instructor or administrator access. Instructors may request administrator access. The workspace sends its current account ID with status, submission and cancellation requests. The server authenticates the session and rejects an account mismatch before acting. A request does not change the applicant’s role.
+
+A cancellation must identify the pending request with `expectedRole`, `expectedRequestedAt` and, for records with a request ID, `expectedRequestId`. The server checks this identity again on each conditional write. A missing review returns 428. A decision or replacement since review returns 409. Reload older clients before cancelling. Use **Refresh status** after a failed write to see the recorded outcome.
 
 ## Administrator
 
@@ -14,14 +26,20 @@ The admin home loads `GET /api/admin/overview` and `GET /api/admin/directory?pag
 
 Admin management is handled by `GET/POST /api/admin/users`. The authorized admin may grant or remove instructor roles and update student/staff profiles. Only the **primary admin** may grant, modify or revoke administrator roles; permission checks are enforced on the server.
 
+## Parent and learning center
+
+An approved parent connection can view the learner's shared SAT progress and study activity. The student separately chooses whether to share classroom assignment summaries. They can revoke either form of access.
+
+A center can review classroom summaries once an instructor accepts the connection. The center can propose a new classroom to that instructor. Management requires separate classroom approval and students see a disclosure when joining. A connection alone cannot transfer an existing classroom. Approved management includes enrollment, scheduling and attendance. Revocation preserves teaching and learner records.
+
 ## Authorization and migration
 
-- Public registration → `student` only, SAT by default.
-- Administrative authorization → server-only primary UUID from `SAT_ADMIN_ACCOUNT_IDS`, or `SAT_PRIMARY_ADMIN_ACCOUNT_ID` when multiple UUIDs are provisioned.
-- Promoted admins cannot approve other admins.
+- Public registration offers Student, Parent and Learning center accounts. An Instructor request starts with student access and requires staff approval after email verification. Administrator access requires separate authorization.
+- The server recognizes both provisioned administrator IDs and valid stored administrator grants. A saved role label alone grants no authority.
+- Only the primary administrator can authorize other administrators. When `SAT_ADMIN_ACCOUNT_IDS` contains multiple IDs, `SAT_PRIMARY_ADMIN_ACCOUNT_ID` must identify one of them for this permission to apply.
 - Instructor approval and admin edits produce audit records.
 - Historic EST/ACT storage is untouched; the now-retired exam APIs and UI are removed. A later retention policy may address old data in a separate, reviewed migration.
-- No guest/demo entry point. Authenticated cloud storage required.
+- Private workspaces require an authenticated account. Local development can use the file backend described in [Local development](LOCAL-DEVELOPMENT.md).
 - Pages share design components, but not elevated permissions or access to another account's records.
 
 ## Current limitations
@@ -82,12 +100,29 @@ changing older backups or changing the private storage retention period.
 
 ## Staff request review identity and concurrency
 
-Each new instructor/admin access request now has a unique request ID. Declining
-a request requires the role, timestamp and request ID from the admin's current
-review queue. The server verifies these against the live record and again
-within the atomic compare-and-set retry loop. An old approval queue row cannot
-decline a newer request after the applicant cancels or changes the request;
-a non-primary administrator cannot decline a newly requested admin role.
-Older pending records without request IDs are still reviewable using their
-role and timestamp. Account role changes remain separately authorized.
+Each new instructor/admin access request has a unique request ID. Both queue
+decisions require the role, timestamp and request ID from the reviewed row.
+The decision and any associated role change share a conditional account write,
+so competing reviews or applicant cancellation cannot produce conflicting
+outcomes. Older pending requests are read from their existing records and are
+reviewable using their role and timestamp. Direct role management remains
+available under the existing administrator permissions.
 
+## Content, navigation and acceptance
+
+The [workspace review](WORKSPACE-REVIEW.md) lists the 12 public routes and 68 role menu entries. The shared Help page is available from the public site, account screens, sidebar, top bar and page search. Search results and shortcuts use the current role’s destinations. The API authorizes every protected action independently.
+
+The planner puts the checklist before supporting analysis. My Teachers groups classrooms by a student-specific identifier, so instructors with matching names remain separate. Only approved enrollments offer entry.
+
+Question Bank passes the subject, topic, skill and difficulty into practice setup. Its GET response includes `total` for text search and `practiceTotal` for all items matching the other filters. The latter is a count for the setup screen only. Changing any of those filters clears the estimate. The server still selects questions and enforces the existing fresh-question rules.
+
+Use the locked dependencies and the Chromium setup from `.github/workflows/validate.yml`. Test against the production build and write screenshots outside the repository.
+
+```sh
+npm run build
+npm run verify:exam-bank-client
+npm run test:integration
+SAT_BROWSER_TESTS=1 SAT_TEST_ARTIFACT_DIR="$(mktemp -d)" npm run test:integration
+```
+
+Browser acceptance uses disposable accounts and loopback services. Hosted storage, email delivery, AI responses and payment settlement require separate checks. Keep live checkout closed pending owner approval and merchant verification.

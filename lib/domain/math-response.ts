@@ -1,8 +1,12 @@
 import type { Category } from "./types.ts";
+import type { SatSkill } from "./sat-skills.ts";
 
 export interface MathInputQuestion {
   id: string;
   category: Category;
+  skill?: SatSkill;
+  rights?: "original" | "authorized";
+  source?: string;
   prompt: string;
   answer: number;
   explanation: string;
@@ -73,7 +77,7 @@ export const satExamMathInputQuestions: readonly MathInputQuestion[] = [
   },
   {
     id: "grid-19", category: "Problem Solving & Data Analysis", difficulty: "hard",
-    prompt: "A bag contains 4 red and 6 blue marbles. Two are drawn without replacement. What is the probability both are red? Enter a fraction or decimal.",
+    prompt: "A bag contains 4 red and 6 blue marbles. Two are drawn without replacement. What is the probability both are red? Enter an exact fraction.",
     answer: 2 / 15,
     explanation: "Multiply 4/10 by 3/9. The result is 12/90 = 2/15.",
   },

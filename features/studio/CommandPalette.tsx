@@ -15,12 +15,22 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
   const trigger=useRef<HTMLButtonElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const dialog=useRef<HTMLDivElement>(null);
+  const navigating=useRef(false);
   const results=searchNavigation(query,role,workspace);
+
+  function resetSearch() {
+    setQuery("");
+    setSelected(0);
+  }
 
   useEffect(()=>{
     const handle=(event:globalThis.KeyboardEvent)=>{
+      if (trigger.current?.closest('[inert], [data-exam-session="active"]')) return;
+      if (event.isComposing || event.defaultPrevented) return;
       if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){
         event.preventDefault();
+        if (event.repeat) return;
+        resetSearch();
         setOpen(wasOpen=>!wasOpen);
       }
       if(event.key==="Escape")setOpen(false);
@@ -29,15 +39,23 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
     return()=>window.removeEventListener("keydown",handle);
   },[]);
   useEffect(()=>{
-    if(open) {
-      setQuery("");
-      input.current?.focus();
-      setSelected(0);
-    } else if(document.activeElement===input.current) {
-      trigger.current?.focus();
-    }
+    if (!open) return;
+    const returnFocus = trigger.current;
+    input.current?.focus();
+    return () => {
+      if (navigating.current) {
+        document.getElementById("workspace-main-content")?.focus({ preventScroll: true });
+        navigating.current = false;
+      } else {
+        returnFocus?.focus({ preventScroll: true });
+      }
+    };
   },[open]);
+  useEffect(() => {
+    if (open) dialog.current?.querySelector(".command-result.selected")?.scrollIntoView({ block: "nearest" });
+  }, [open, selected, query]);
   function choose(page:Page){
+    navigating.current = true;
     setOpen(false);
     setQuery("");
     onNavigate(page);
@@ -55,6 +73,7 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
     }
   }
   function keyDown(event:KeyboardEvent<HTMLInputElement>){
+    if (event.nativeEvent.isComposing) return;
     if(event.key==="ArrowDown"){
       event.preventDefault();
       setSelected(index=>results.length?Math.min(index+1,results.length-1):0);
@@ -75,9 +94,9 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
         aria-keyshortcuts="Control+K Meta+K"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={()=>setOpen(true)}>
+        onClick={()=>{resetSearch();setOpen(true);}}>
         <Search size={17} aria-hidden="true"/>
-        <span>Quick search</span>
+        <span>Find a page</span>
         <kbd>Ctrl K</kbd>
       </button>
       {open&&(
@@ -92,22 +111,26 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
                 placeholder="Find a page or tool..."
                 aria-label="Search SAT Studio pages"
                 aria-controls="command-results"
+                aria-describedby="command-selection"
                 onChange={event=>{setQuery(event.target.value);setSelected(0);}}
                 onKeyDown={keyDown}/>
               <button type="button" className="command-close" onClick={()=>setOpen(false)}
                 aria-label="Close search"><X size={18}/></button>
             </div>
+            <span id="command-selection" className="command-announcement" role="status">
+              {results[selected] ? results[selected].label + ", " + (selected + 1) + " of " + results.length : "No matching pages"}
+            </span>
             <div className="command-results" id="command-results">
               {results.length===0 ? (
                 <div className="command-empty">
                   <strong>No matching pages</strong>
-                  <span>Try a topic like Math, history, or vocabulary.</span>
+                  <span>Try Settings or Help &amp; guides.</span>
                 </div>
               ) : results.map((item,i)=>{
                 const Icon=item.icon;
                 return <button key={item.id} type="button"
                   className={`command-result ${selected===i?"selected":""}`}
-                  onMouseEnter={()=>setSelected(i)}
+                  onFocus={()=>setSelected(i)}
                   onClick={()=>choose(item.id)}>
                   <span className="command-result-icon"><Icon size={19}/></span>
                   <span>{item.label}</span><ArrowRight size={16} aria-hidden="true"/>

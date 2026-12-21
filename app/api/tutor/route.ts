@@ -1,8 +1,10 @@
 import { NextRequest } from "next/server";
+import { requestAddress } from "@/lib/server/request-address";
 import { createTutorReply } from "@/lib/server/tutor";
 import {
   normalizeTutorInput,
   findSavedTutorReview,
+  guidedTutorReply,
   TutorMemoryLimiter,
   type TutorInput,
   type TutorQuestion,
@@ -17,6 +19,7 @@ import {
   getWorkspace,
 } from "@/lib/cloud";
 import type { ReviewItem } from "@/lib/core";
+import { canUseStudyAgent } from "@/lib/roles";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const localLimiter = new TutorMemoryLimiter();
@@ -33,10 +36,8 @@ export async function POST(req: NextRequest) {
   }
   try {
     const user = await loggedInAccount();
-    const ip =
-      req.headers.get("x-real-ip") ||
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      "anonymous";
+    const learner = user && canUseStudyAgent(user.role) ? user : null;
+    const ip = requestAddress(req);
     const key = hashToken(user?.id ?? ip);
     const limited = cloudEnabled
       ? await rateLimited(`tutor:${key}`, 30, 3600)
@@ -45,9 +46,9 @@ export async function POST(req: NextRequest) {
       return fail("Tutor limit reached for now. Please try again later.", 429);
 
     let savedReview: ReviewItem | undefined;
-    if (input.questionId && user) {
+    if (input.questionId && learner) {
       // A saved review is the user's own already-visible snapshot, never an answer-key lookup.
-      const workspace = await getWorkspace(user.id);
+      const workspace = await getWorkspace(learner.id);
       savedReview = findSavedTutorReview(workspace, input.questionId);
     }
     let question: TutorQuestion | undefined;
@@ -70,6 +71,12 @@ export async function POST(req: NextRequest) {
           "Choose a valid practice question or start a general chat.",
         );
     }
+    if (!learner)
+      return json({
+        mode: "guided",
+        reason: "learner-account-required",
+        message: guidedTutorReply(input, question),
+      });
     return json(await createTutorReply(input, question, savedReview));
   } catch {
     return fail(

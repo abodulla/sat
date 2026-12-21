@@ -16,8 +16,10 @@ async function scripts(dir){
   }));
   return nested.flat();
 }
-// Check independently authored SAT explanations, not retired exam signatures.
-const questions=JSON.parse(await readFile(resolve("lib/questions.json"),"utf8"));
+// Review keys for both active banks and the legacy multiple-choice bank.
+const questions=(await Promise.all([
+  "lib/questions.json", "lib/content/sat-questions.json", "lib/content/sat-numeric.json",
+].map(async file => JSON.parse(await readFile(resolve(file), "utf8"))))).flat();
 const fingerprints=[...new Set(questions.map(question=>question.explanation)
   .filter(value=>typeof value==="string"&&value.length>=45))];
 assert.ok(fingerprints.length>=40,"SAT source bank has too few private explanations to audit.");

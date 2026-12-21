@@ -41,6 +41,19 @@ export type StaffRequestReview={
   requestedAt:string;
   requestId?:string;
 };
+export function parseStaffRequestReview(value: unknown): StaffRequestReview | null {
+  if (!value || typeof value !== "object") return null;
+  const { expectedRole, expectedRequestedAt, expectedRequestId } = value as Record<string, unknown>;
+  if (
+    (expectedRole !== "admin" && expectedRole !== "instructor") ||
+    typeof expectedRequestedAt !== "string" ||
+    !Number.isFinite(Date.parse(expectedRequestedAt)) ||
+    (expectedRequestId !== undefined &&
+      (typeof expectedRequestId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(expectedRequestId)))
+  ) return null;
+  return { role: expectedRole, requestedAt: expectedRequestedAt, requestId: expectedRequestId };
+}
 export function matchesReviewedStaffRequest(
   current:StaffAccessRequest|null,
   expected:StaffRequestReview,

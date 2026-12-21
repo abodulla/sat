@@ -1,0 +1,24 @@
+import { loggedInAccount } from "@/lib/cloud";
+import { fail, json } from "@/lib/http";
+import { activeQuestions } from "@/lib/questions";
+
+export async function GET(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const user = await loggedInAccount();
+    if (!user) return fail("Sign in to review an explanation.", 401);
+    if (user.role !== "student") return fail("Student access required.", 403);
+    const { id } = await params;
+    const question = activeQuestions.find((item) => item.id === id);
+    if (!question)
+      return fail("This question is no longer in the active bank.", 404);
+    return json({
+      correct: question.correct,
+      explanation: question.explanation,
+    });
+  } catch {
+    return fail("The explanation is temporarily unavailable.", 503);
+  }
+}

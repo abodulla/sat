@@ -19,10 +19,10 @@ const first = createVocabularyCard(
 
 test("starter deck adds distinct cards and can be added repeatedly without duplication", () => {
   const added = addStarterVocabulary([], day);
-  assert.equal(added.length, 20);
-  assert.equal(addStarterVocabulary(added, day).length, 20);
+  assert.equal(added.length, 40);
+  assert.equal(addStarterVocabulary(added, day).length, 40);
   assert.ok(added.every(card => card.dueOn === day && card.source === "starter"));
-  assert.equal(dueVocabularyCards(added, day).length, 20);
+  assert.equal(dueVocabularyCards(added, day).length, 40);
 });
 
 test("review scheduling remembers difficulty and returns missed cards to today's due queue", () => {

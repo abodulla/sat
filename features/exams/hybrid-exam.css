@@ -1,0 +1,290 @@
+/*
+ * Hybrid V2 focused SAT exam shell.
+ *
+ * The existing tested exam controller remains responsible for timing,
+ * answer persistence, grading and ownership. These rules only alter layout
+ * during an active attempt and never change exam data.
+ */
+.role-layout[data-exam-session="active"] {
+  --v2-exam-paper: #ffffff;
+  --v2-exam-text: #14233e;
+  --v2-exam-border: #dfe5f0;
+}
+
+.role-layout[data-exam-session="active"] .sidebar,
+.role-layout[data-exam-session="active"] .topbar,
+.role-layout[data-exam-session="active"] .footer-small {
+  display: none;
+}
+
+.role-layout[data-exam-session="active"] .main {
+  width: 100%;
+  min-width: 0;
+}
+
+.role-layout[data-exam-session="active"] .content {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding: 26px clamp(15px, 4vw, 48px) 80px;
+}
+
+.exam-focused-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  border: 1px solid var(--v2-border, #2a3954);
+  border-radius: 16px;
+  background: var(--v2-surface, #172239);
+  padding: 14px 18px;
+  margin-bottom: 22px;
+}
+
+.exam-focused-toolbar > div {
+  display: grid;
+  gap: 3px;
+}
+
+.exam-focused-toolbar strong {
+  color: var(--v2-foreground, #edf3ff);
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+
+.exam-focused-toolbar span {
+  color: var(--v2-muted, #9eadc7);
+  font-size: 12px;
+}
+
+.role-layout[data-exam-session="active"] .exam-active-header {
+  position: sticky;
+  top: 10px;
+  z-index: 2;
+  padding: 17px 24px;
+  background: #263b65;
+  color: #ffffff;
+  border: 1px solid #3f5680;
+  border-radius: 14px;
+  box-shadow: 0 14px 28px rgba(11, 24, 47, 0.13);
+}
+
+.role-layout[data-exam-session="active"] .exam-active-header .exam-time {
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+}
+
+.role-layout[data-exam-session="active"] .exam-active-header .exam-time.danger {
+  color: #ffc5ca;
+}
+
+.role-layout[data-exam-session="active"] .exam-navigation-panel {
+  border-color: #3c527c;
+  background: linear-gradient(115deg, #263b65, #1a2e52);
+  border-radius: 16px;
+}
+
+.role-layout[data-exam-session="active"] .exam-question {
+  border-radius: 17px;
+  padding: clamp(19px, 3vw, 32px);
+}
+
+.role-layout[data-exam-session="active"] .exam-question h3 {
+  font-size: clamp(19px, 2vw, 24px);
+  line-height: 1.65;
+}
+
+.role-layout[data-exam-session="active"] .exam-question .option {
+  text-align: left;
+  min-height: 54px;
+}
+
+.role-layout[data-exam-session="active"] .exam-focused-toolbar .btn:focus-visible,
+.role-layout[data-exam-session="active"] .exam-nav-question:focus-visible {
+  outline: 3px solid var(--v2-accent, #536ef7);
+  outline-offset: 3px;
+}
+
+@media (max-width: 620px) {
+  .role-layout[data-exam-session="active"] .content {
+    padding: 12px 12px 46px;
+  }
+
+  .role-layout[data-exam-session="active"] .exam-active-header {
+    position: static;
+    gap: 10px;
+  }
+
+  .exam-focused-toolbar {
+    padding: 14px;
+  }
+
+  .exam-focused-toolbar > button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-layout[data-exam-session="active"] .exam-question .option {
+    transition: none;
+  }
+}
+
+/* Actual SAT exam UI: the approved prototype's reading/answer split.
+ * The autosave, response handling and timer remain in MockExamsPanel logic. */
+.role-layout[data-exam-session="active"] .exam-question {
+  padding:clamp(18px,2.5vw,30px);
+  background:#fff;
+  color:#18233a;
+  border:1px solid #dfe5ee;
+  border-radius:15px;
+  box-shadow:0 6px 22px #1425440a;
+}
+.role-layout[data-exam-session="active"] .exam-hybrid-question-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:28px;
+  min-height:300px;
+  padding:18px 0 12px;
+}
+.role-layout[data-exam-session="active"] .exam-hybrid-question-layout.has-passage {
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  min-height:400px;
+}
+.role-layout[data-exam-session="active"] .exam-hybrid-passage {
+  border:1px solid #dce3ee;
+  border-radius:11px;
+  background:#fafbfe;
+  color:#1b2a45;
+  padding:20px;
+  overflow-y:auto;
+  max-height:480px;
+  min-height:250px;
+}
+.role-layout[data-exam-session="active"] .exam-hybrid-passage>span {
+  display:block;
+  color:#7085aa;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:1.5px;
+  margin-bottom:18px;
+}
+.role-layout[data-exam-session="active"] .exam-hybrid-passage .passage {
+  background:transparent;
+  border:0;
+  padding:0;
+  margin:0;
+  color:#1b2a45;
+  font-size:15px;
+  line-height:1.95;
+  white-space:pre-wrap;
+}
+.role-layout[data-exam-session="active"] .exam-hybrid-answer-area {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+}
+.role-layout[data-exam-session="active"] .exam-hybrid-question-number {
+  align-self:flex-start;
+  display:grid;
+  place-items:center;
+  width:34px;
+  height:34px;
+  border-radius:8px;
+  background:#172c54;
+  color:#fff;
+  font-weight:800;
+  font-size:14px;
+}
+.role-layout[data-exam-session="active"] .exam-hybrid-answer-area h3 {
+  margin:15px 0 18px;
+  font-size:16px;
+  font-weight:760;
+  letter-spacing:0;
+  color:#18233a;
+  line-height:1.8;
+}
+.role-layout[data-exam-session="active"] .exam-hybrid-answer-area .academy-choices {
+  display:grid;
+  gap:10px;
+}
+.role-layout[data-exam-session="active"] .exam-hybrid-answer-area .option {
+  min-height:52px;
+  width:100%;
+  text-align:left;
+  border:1px solid #dce2ef;
+  border-radius:11px;
+  background:#fff;
+  color:#1b2944;
+  padding:11px 14px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.role-layout[data-exam-session="active"] .exam-hybrid-answer-area .option.selected {
+  border-color:#637cf5;
+  background:#eaf1ff;
+  box-shadow:inset 0 0 0 1px #637cf5;
+}
+.role-layout[data-exam-session="active"] .exam-hybrid-answer-area .option-letter {
+  display:grid;
+  place-items:center;
+  width:28px;
+  height:28px;
+  border:1px solid #dce3ee;
+  border-radius:7px;
+  color:#1b2a45;
+  font-size:12px;
+  font-weight:800;
+  background:#fafbff;
+}
+.role-layout[data-exam-session="active"] .exam-question>.exam-question-actions:first-child {
+  margin:0;
+}
+.role-layout[data-exam-session="active"] .exam-question>.exam-question-actions:last-child {
+  border-top:1px solid #e1e7f2;
+  padding-top:18px;
+}
+.role-layout[data-exam-session="active"] .exam-question .tag {
+  background:#eaf0ff;
+  color:#445ed2;
+  border:0;
+}
+.role-layout[data-exam-session="active"] .exam-question .btn.ghost {
+  color:#253c60;
+  background:#f8faff;
+  border-color:#dfe5f0;
+}
+.role-layout[data-exam-session="active"] .exam-save-status {
+  background:#ecf8f3;
+  border-color:#d0e9da;
+}
+.role-layout[data-exam-session="active"] .exam-save-status__copy strong {
+  color:#214b39;
+}
+.role-layout[data-exam-session="active"] .exam-save-status__copy p {
+  color:#487362;
+}
+.role-layout[data-exam-session="active"] .exam-save-status__icon {
+  color:#0b9065;
+}
+.role-layout[data-exam-session="active"] .exam-save-status--failed {
+  background:#fff4e9;
+  border-color:#f0d1ac;
+}
+.role-layout[data-exam-session="active"] .exam-save-status--failed .exam-save-status__copy strong,
+.role-layout[data-exam-session="active"] .exam-save-status--failed .exam-save-status__copy p {
+  color:#704a20;
+}
+@media(max-width:760px) {
+  .role-layout[data-exam-session="active"] .exam-hybrid-question-layout.has-passage {
+    grid-template-columns:1fr;
+  }
+  .role-layout[data-exam-session="active"] .exam-hybrid-passage {
+    min-height:0;
+    max-height:225px;
+  }
+}

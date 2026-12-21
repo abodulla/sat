@@ -1,7 +1,10 @@
 import { NextRequest } from "next/server";
+import { requestAddress } from "@/lib/server/request-address";
 import { loggedInAccount } from "@/lib/cloud";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 import { startMockExam, isMockExamStartLimited } from "@/lib/server/mock-exams";
+import { findPublishedSatForm } from "@/lib/server/published-sat-forms";
+import { isSatFormModuleIndex } from "@/lib/domain/published-sat-forms";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
@@ -14,13 +17,17 @@ export async function POST(req: NextRequest) {
     if (input.action !== "start") return fail("Unknown exam action.");
     if (input.format !== undefined && input.format !== "compact" && input.format !== "sat-practice" && input.format !== "adaptive-practice" && input.format !== "sat-adaptive")
       return fail("Unknown exam format.", 400);
-    const address =
-      req.headers.get("x-real-ip") ||
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      "unknown";
-    if (await isMockExamStartLimited(address))
+    if(input.formId!==undefined&&(typeof input.formId!=="string"||input.format!=="sat-practice"))
+      return fail("Invalid SAT form selection.",400);
+    if(input.formModuleIndex!==undefined&&(input.formId===undefined||!isSatFormModuleIndex(input.formModuleIndex)))
+      return fail("Invalid SAT module selection.",400);
+    const form=typeof input.formId==="string"?findPublishedSatForm(input.formId):undefined;
+    if(input.formId!==undefined&&!form)return fail("This SAT form is not published.",404);
+    const formModuleIndex=isSatFormModuleIndex(input.formModuleIndex)?input.formModuleIndex:undefined;
+    const address = requestAddress(req);
+    if (await isMockExamStartLimited(address, user.id))
       return fail("Mock exam start limit reached. Try again in an hour.", 429);
-    return json(await startMockExam(input.format === "sat-practice" || input.format === "adaptive-practice" || input.format === "sat-adaptive" ? input.format : "compact", user.id), 201);
+    return json(await startMockExam(input.format === "sat-practice" || input.format === "adaptive-practice" || input.format === "sat-adaptive" ? input.format : "compact", user.id,form,formModuleIndex), 201);
   } catch (error) {
     return fail(
       error instanceof Error ? error.message : "Mock exam is unavailable.",

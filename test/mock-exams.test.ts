@@ -1,3 +1,5 @@
+import {DEMO_SAT_FORM} from "../lib/domain/demo-sat-form.ts";
+import {validCuratedSatForm,normalizePublishedSatAttempt} from "../lib/domain/published-sat-forms.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -21,7 +23,7 @@ import {
   selectAdaptiveQuestions,
 } from "../lib/domain/mock-exams.ts";
 import type { Question } from "../lib/domain/types.ts";
-import { mathInputQuestions } from "../lib/domain/math-response.ts";
+import { mathInputQuestions, satExamMathInputQuestions } from "../lib/domain/math-response.ts";
 import { normalizeStudyData } from "../lib/domain/study.ts";
 const bank: Question[] = Array.from({ length: 40 }, (_, index) => ({
   id: `question-${index}`,
@@ -332,37 +334,82 @@ test("adaptive routing selects new easy or hard section questions after first-mo
 });
 
 
-test("full-length adaptive routes select different unseen R&W and Math questions", () => {
+test("full-length adaptive routes preserve domain quotas while selecting different unseen questions", () => {
  const bank=JSON.parse(readFileSync(new URL("../lib/questions.json",import.meta.url),"utf8")) as Question[];
  assert.equal(bank.length,120);
- const first=createExamQuestionSets(bank,()=>0.5,"sat-adaptive");
+ const first=createMixedExamQuestionSets(bank,satExamMathInputQuestions,()=>0.5,"sat-adaptive");
  assert.deepEqual(first.map(x=>x.length),[27,0,22,0]);
  const easy=selectAdaptiveQuestions(bank,"rw",first.flat(),3,27,27);
  const hard=selectAdaptiveQuestions(bank,"rw",first.flat(),25,27,27);
  assert.notDeepEqual(easy,hard);
- const easyM=selectAdaptiveQuestions(bank,"math",[...first[0],...easy,...first[2]],3,22,22);
- const hardM=selectAdaptiveQuestions(bank,"math",[...first[0],...hard,...first[2]],20,22,22);
+ const easyM=selectAdaptiveMixedMathQuestions(
+   bank,satExamMathInputQuestions,[...first[0],...hard,...first[2]],3,22,
+ );
+ const hardM=selectAdaptiveMixedMathQuestions(
+   bank,satExamMathInputQuestions,[...first[0],...easy,...first[2]],20,22,
+ );
  assert.notDeepEqual(easyM,hardM);
- const modules=[first[0],hard,first[2],easyM].map((ids,i)=>gradeExamModule(bank,ids,{},i,10,false,"sat-adaptive"));
+ const modules=[
+   gradeExamModule(bank,first[0],{},0,10,false,"sat-adaptive"),
+   gradeExamModule(bank,hard,{},1,10,false,"sat-adaptive"),
+   gradeExamModule(bank,first[2],{},2,10,false,"sat-adaptive",satExamMathInputQuestions),
+   gradeExamModule(bank,hardM,{},3,10,false,"sat-adaptive",satExamMathInputQuestions),
+ ];
  const result=completeExam("adaptive-98","2026-10-27","2026-10-27",modules,"sat-adaptive");
  assert.equal(result.total,98);
  assert.equal(new Set(modules.flatMap(m=>m.review.map(r=>r.id))).size,98);
  assert.equal(normalizeExamData({mockExams:[result]}).mockExams?.[0].format,"sat-adaptive");
 });
 
+test("SAT-length modules follow rounded College Board content-domain proportions", () => {
+  const original = JSON.parse(readFileSync(new URL("../lib/questions.json", import.meta.url), "utf8")) as Question[];
+  const sets = createMixedExamQuestionSets(original, satExamMathInputQuestions, () => 0.5, "sat-practice");
+  const categoryCounts = (ids: string[]) => {
+    const counts: Record<string, number> = {};
+    for (const id of ids) {
+      const item = original.find((question) => question.id === id) ??
+        satExamMathInputQuestions.find((question) => question.id === id);
+      assert.ok(item, "Every selected question must exist in its server-side bank.");
+      counts[item.category] = (counts[item.category] ?? 0) + 1;
+    }
+    return counts;
+  };
+  assert.deepEqual(categoryCounts(sets[0]), {
+    "Craft & Structure": 8, "Information & Ideas": 7,
+    "Expression of Ideas": 5, "Standard English Conventions": 7,
+  });
+  assert.deepEqual(categoryCounts(sets[1]), {
+    "Craft & Structure": 7, "Information & Ideas": 7,
+    "Expression of Ideas": 6, "Standard English Conventions": 7,
+  });
+  assert.deepEqual(categoryCounts(sets[2]), {
+    "Algebra": 8, "Advanced Math": 8,
+    "Problem Solving & Data Analysis": 3, "Geometry & Trigonometry": 3,
+  });
+  assert.deepEqual(categoryCounts(sets[3]), {
+    "Algebra": 8, "Advanced Math": 7,
+    "Problem Solving & Data Analysis": 4, "Geometry & Trigonometry": 3,
+  });
+  const mathTotals = categoryCounts([...sets[2], ...sets[3]]);
+  assert.deepEqual(mathTotals, {
+    "Algebra": 16, "Advanced Math": 15,
+    "Problem Solving & Data Analysis": 7, "Geometry & Trigonometry": 6,
+  });
+});
+
 test("new SAT-length exams mix 16 choice and 6 original numeric Math items in each module", () => {
   const original = JSON.parse(readFileSync(new URL("../lib/questions.json", import.meta.url), "utf8")) as Question[];
-  const sets = createMixedExamQuestionSets(original, mathInputQuestions, () => 0.5, "sat-practice");
+  const sets = createMixedExamQuestionSets(original, satExamMathInputQuestions, () => 0.5, "sat-practice");
   assert.deepEqual(sets.map(ids => ids.length), [27, 27, 22, 22]);
   assert.equal(NUMERIC_MATH_PER_MODULE, 6);
   assert.equal(new Set(sets.flat()).size, 98);
-  assert.equal(sets[2].filter(id => mathInputQuestions.some(q => q.id === id)).length, 6);
-  assert.equal(sets[3].filter(id => mathInputQuestions.some(q => q.id === id)).length, 6);
-  const adaptive = createMixedExamQuestionSets(original, mathInputQuestions, () => 0.5, "sat-adaptive");
+  assert.equal(sets[2].filter(id => satExamMathInputQuestions.some(q => q.id === id)).length, 6);
+  assert.equal(sets[3].filter(id => satExamMathInputQuestions.some(q => q.id === id)).length, 6);
+  const adaptive = createMixedExamQuestionSets(original, satExamMathInputQuestions, () => 0.5, "sat-adaptive");
   assert.deepEqual(adaptive.map(ids => ids.length), [27, 0, 22, 0]);
-  const other = selectAdaptiveMixedMathQuestions(original, mathInputQuestions, adaptive.flat(), 15, 22);
+  const other = selectAdaptiveMixedMathQuestions(original, satExamMathInputQuestions, adaptive.flat(), 15, 22);
   assert.equal(other.length, 22);
-  assert.equal(other.filter(id => mathInputQuestions.some(q => q.id === id)).length, 6);
+  assert.equal(other.filter(id => satExamMathInputQuestions.some(q => q.id === id)).length, 6);
   assert.equal(new Set([...adaptive.flat(),...other]).size, 71);
 });
 
@@ -379,13 +426,13 @@ test("numeric Math answers are type-checked, safely graded, and preserved in exa
   }
   assert.throws(() => validateExamAnswers([assigned[0]], [{id:assigned[0].id,answer:"2"}]),
     /Invalid multiple-choice/);
-  const sets = createMixedExamQuestionSets(original, mathInputQuestions, () => 0.5, "sat-practice");
+  const sets = createMixedExamQuestionSets(original, satExamMathInputQuestions, () => 0.5, "sat-practice");
   const answers: Record<string,number|string> = {};
-  for (const id of sets[2]) if (mathInputQuestions.some(q => q.id === id)) {
-    const q = mathInputQuestions.find(q => q.id === id)!;
+  for (const id of sets[2]) if (satExamMathInputQuestions.some(q => q.id === id)) {
+    const q = satExamMathInputQuestions.find(q => q.id === id)!;
     answers[id] = q.id === "grid-10" ? "1/4" : String(q.answer);
   }
-  const reviewed = gradeExamModule(original,sets[2],answers,2,100,false,"sat-practice",mathInputQuestions);
+  const reviewed = gradeExamModule(original,sets[2],answers,2,100,false,"sat-practice",satExamMathInputQuestions);
   assert.equal(reviewed.total,22);
   const numeric = reviewed.review.filter(q => q.answerType === "numeric");
   assert.equal(numeric.length,6);
@@ -395,7 +442,7 @@ test("numeric Math answers are type-checked, safely graded, and preserved in exa
     gradeExamModule(original,sets[0],{},0,10,false,"sat-practice"),
     gradeExamModule(original,sets[1],{},1,10,false,"sat-practice"),
     reviewed,
-    gradeExamModule(original,sets[3],{},3,10,false,"sat-practice",mathInputQuestions),
+    gradeExamModule(original,sets[3],{},3,10,false,"sat-practice",satExamMathInputQuestions),
   ],"sat-practice");
   const restored = normalizeExamData({mockExams:[result]});
   assert.equal(restored.mockExams?.[0].total,98);
@@ -410,4 +457,45 @@ test("numeric Math answers are type-checked, safely graded, and preserved in exa
   }});
   assert.equal(workspace.activeExam?.answers[mathInputQuestions[0].id],"1/4");
   assert.equal(workspace.activeExam?.answers.x,2);
+});
+
+
+test("published forms require complete rights-reviewed unique ordered SAT modules and preserve standalone results",()=>{
+  const fixtureBank:Question[]=Array.from({length:98},(_,i)=>({...bank[0],id:"fixture-"+i,section:i<54?"rw":"math"}));
+  const sets=[fixtureBank.slice(0,27),fixtureBank.slice(27,54),fixtureBank.slice(54,76),fixtureBank.slice(76)].map(items=>items.map(q=>q.id));
+  const form={id:"fixture",title:"Fixture form",examDate:"2026-01-01",region:"International" as const,formCode:"A",rightsReview:"test-only",questionSets:sets};
+  assert.equal(validCuratedSatForm(form,fixtureBank,[],"2026-02-01"),true);
+  assert.equal(validCuratedSatForm({...form,rightsReview:""},fixtureBank,[],"2026-02-01"),false);
+  assert.equal(validCuratedSatForm({...form,questionSets:[sets[0],sets[0],sets[2],sets[3]]},fixtureBank,[],"2026-02-01"),false);
+  assert.equal(validCuratedSatForm({...form,examDate:"2026-03-01"},fixtureBank,[],"2026-02-01"),false);
+  const selection=normalizePublishedSatAttempt({form,moduleIndex:3})!;
+  assert.equal(selection.moduleIndex,3);
+  const module=gradeExamModule(fixtureBank,sets[3],{},0,60,false,"sat-practice",[],3);
+  assert.equal(module.title,"Math · Module 2");
+  const result=completeExam("fixture-attempt","2026-01-01T00:00:00Z","2026-01-01T00:01:00Z",[module],"sat-practice",selection);
+  const restored=normalizeExamData({mockExams:[result]}).mockExams?.[0];
+  assert.equal(restored?.total,22);
+  assert.equal(restored?.modules.length,1);
+  assert.equal(restored?.publishedForm?.moduleIndex,3);
+  assert.equal(restored?.publishedForm?.form.id,"fixture");
+  assert.equal(normalizePublishedSatAttempt({form,moduleIndex:4}),null);
+});
+
+
+test("demo uses 98 unique original questions, six numeric items per Math module and preserves its label",()=>{
+  const choices=JSON.parse(readFileSync(new URL("../lib/content/sat-questions.json",import.meta.url),"utf8"));
+  const numeric=JSON.parse(readFileSync(new URL("../lib/content/sat-numeric.json",import.meta.url),"utf8"));
+  assert.equal(validCuratedSatForm(DEMO_SAT_FORM,choices,numeric),true);
+  assert.deepEqual(DEMO_SAT_FORM.questionSets.map(set=>set.length),[27,27,22,22]);
+  assert.equal(new Set(DEMO_SAT_FORM.questionSets.flat()).size,98);
+  const originals=new Set([...choices,...numeric].filter(q=>q.rights==="original").map(q=>q.id));
+  assert.ok(DEMO_SAT_FORM.questionSets.flat().every(id=>originals.has(id)));
+  const numbers=new Set(numeric.map((q: { id: string })=>q.id));
+  assert.deepEqual(DEMO_SAT_FORM.questionSets.map(set=>set.filter(id=>numbers.has(id)).length),[0,0,6,6]);
+  const attempt=normalizePublishedSatAttempt({form:DEMO_SAT_FORM,moduleIndex:3});
+  assert.equal(attempt?.form.demo,true);
+  assert.equal(attempt?.moduleIndex,3);
+  const module=gradeExamModule(choices,[...DEMO_SAT_FORM.questionSets[3]],{},0,60,false,"sat-practice",numeric,3);
+  const result=completeExam("demo-test","2026-12-08T00:00:00Z","2026-12-08T00:01:00Z",[module],"sat-practice",attempt!);
+  assert.equal(normalizeExamData({mockExams:[result]}).mockExams?.[0].publishedForm?.form.demo,true);
 });

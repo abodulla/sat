@@ -1,0 +1,193 @@
+.help-center {
+  --help-surface: var(--v2-surface, #fff);
+  --help-text: var(--v2-foreground, #16294b);
+  --help-muted: var(--v2-muted, #455773);
+  --help-border: var(--v2-border, #dbe3f3);
+  --help-accent: var(--v2-accent, #344ba6);
+  width: min(100%, 54rem);
+  margin-inline: auto;
+  color: var(--help-text);
+  display: grid;
+  gap: clamp(14px, 3vw, 24px);
+}
+.public-main > .help-center {
+  padding-block: clamp(24px, 6vw, 64px);
+}
+.help-center__header,
+.help-center section {
+  padding: clamp(16px, 4vw, 30px);
+  background: var(--help-surface);
+  border: 1px solid var(--help-border);
+  border-radius: 16px;
+}
+.help-center__header h1,
+.help-center__header h2,
+.help-center section h2,
+.help-center section h3 {
+  margin: 0 0 10px;
+}
+.help-center__header p,
+.help-center details p {
+  color: var(--help-muted);
+  margin: 0 0 14px;
+  line-height: 1.65;
+}
+.help-center__header label {
+  display: block;
+  margin-block: 10px 6px;
+  font-weight: 650;
+}
+.help-center__search {
+  max-width: 32rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--help-border);
+  border-radius: 9px;
+}
+.help-center__search svg {
+  flex-shrink: 0;
+}
+.help-center .help-center__search input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.help-center__header > div > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.help-center__actions,
+.help-center__topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.help-center a,
+.help-center__jump,
+.help-center__clear {
+  color: var(--help-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.help-center__clear,
+.help-center__jump {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  padding: 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+.help-center__jump {
+  display: inline-block;
+  margin-inline-end: 16px;
+}
+.help-center__contact p {
+  margin-block: 0 8px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.help-center details {
+  border-top: 1px solid var(--help-border);
+}
+.help-center summary {
+  padding-block: 12px;
+  cursor: pointer;
+  font-weight: 650;
+}
+.help-center :is(a, button, summary, input):focus-visible {
+  outline: 2px solid var(--help-accent);
+  outline-offset: 3px;
+}
+.help-center__search .help-center__clear {
+  flex: none;
+}
+.help-center__search input::-webkit-search-cancel-button {
+  display: none;
+}
+.help-center__topics a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.help-center section:focus-visible {
+  outline: 2px solid var(--help-accent);
+  outline-offset: 2px;
+}
+
+.help-center .help-center__quick {
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.help-center__quick > div,
+.help-center__quick > a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.help-center__quick > a {
+  width: fit-content;
+  min-height: 40px;
+  margin-top: 6px;
+}
+.help-center__quick button {
+  background: var(--help-surface);
+  color: var(--help-text);
+  border: 1px solid var(--help-border);
+  border-radius: 10px;
+  font: inherit;
+  padding: 8px 12px;
+  min-height: 42px;
+  cursor: pointer;
+}
+.help-center__quick button:hover { border-color: var(--help-accent); }
+.help-center__feedback:not(:empty) {
+  display: inline-block;
+  margin: 8px 12px 4px 0;
+  color: var(--help-muted);
+  line-height: 1.5;
+}
+.help-center summary,
+.help-center section {
+  scroll-margin-top: 8rem;
+}
+.help-center summary:focus-visible { border-radius: 5px; }
+.role-layout .help-center__header { padding-block: 18px 10px; }
+.role-layout .help-center__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.role-layout .help-center__actions button { white-space: normal; min-height: 44px; height: auto; padding: 8px; line-height: 1.4; }
+@media (max-width: 540px) {
+  .help-center__topics { gap: 2px 14px; }
+  .help-center .help-center__search input { font-size: 16px; }
+}
+
+.role-layout .help-center__topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 6px 12px;
+}
+.role-layout .help-center__topics a {
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.role-layout .help-center__topics svg {
+  flex: none;
+}
+@media (max-width: 540px) {
+  .role-layout .help-center__topics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .role-layout .help-center__topics svg { display: none; }
+}

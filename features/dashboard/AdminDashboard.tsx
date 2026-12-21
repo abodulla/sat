@@ -1,4 +1,5 @@
 "use client";
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import {ArrowRight,Activity,Database,KeyRound,RefreshCcw,ShieldCheck,UserRoundCog,Users} from "lucide-react";
 import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardStat} from "./components/DashboardStat";
@@ -48,51 +49,64 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
   return <div className="dash-page dash-page--admin">
     <DashboardHeader tone="admin" eyebrow="ADMIN / SAT STUDIO"
       title="Platform control center"
-      description="Your secure operations workspace. Approve instructor accounts, manage access and monitor the services powering every learner's private SAT dashboard."
+      description="Review access requests, manage accounts and check service status."
       actions={<>
         <button type="button" className="btn primary" onClick={()=>navigate("admin-users")}><Users size={17}/> Manage accounts <ArrowRight size={16}/></button>
         <button type="button" className="btn ghost" disabled={loading} onClick={refresh}><RefreshCcw size={16}/> Refresh</button>
       </>}
       aside={<div className="dash-feature-kpi"><span>ADMIN ACCESS</span>
         <strong><ShieldCheck size={32}/></strong>
-        <p>{data?(adminAccess?"Primary administrator":"Authorized administrator"):"Verifying permissions…"}</p>
-        <small>{adminAccess?"You can authorize other administrators":"New administrator approvals are restricted"}</small>
+        <p>{data?(adminAccess?"Primary administrator":"Authorized administrator"):loading?"Verifying permissions…":"Permissions could not be loaded"}</p>
+        {data && <small>{adminAccess?"You can authorize other administrators":"Only the primary administrator can grant admin access"}</small>}
       </div>}/>
-    {error&&<div role="alert" className="dash-warning">{error}</div>}
+    {loading && <StudioLoading>{data ? "Refreshing administration overview…" : "Loading administration overview…"}</StudioLoading>}
+    {error && <StudioError
+      title={data ? "Administration overview couldn’t refresh" : "Administration overview unavailable"}
+      message={data ? `${error} Showing the last loaded information.` : error}
+      onRetry={refresh}
+      busy={loading}
+    />}
+    {data && <>
     <div className="dash-stats">
-      <DashboardStat tone="violet" icon={<Users size={20}/>} label="Indexed accounts" value={directory?directory.totalIndexed:"—"} detail="Registered or signed-in users indexed"/>
-      <DashboardStat tone="lime" icon={<Database size={20}/>} label="Cloud storage" value={storageStatus(services?.storageConnected)} detail={services?.storageProvider??"Checking connection"}/>
+      <DashboardStat tone="violet" icon={<Users size={20}/>} label="Indexed accounts" value={directory?directory.totalIndexed:"—"} detail="Accounts in the directory"/>
+      <DashboardStat tone="lime" icon={<Database size={20}/>} label="Account storage" value={storageStatus(services?.storageConnected)} detail={services?.storageProvider === "local-file-dev" ? "Local development" : services?.storageProvider ?? "Checking connection"}/>
       <DashboardStat tone="blue" icon={<KeyRound size={20}/>} label="Sign-in service" value={configStatus(services?.accountsConfigured)} detail="Account configuration"/>
       <DashboardStat tone="amber" icon={<Activity size={20}/>} label="Staff approvals" value={approvals?approvals.requests.length:"—"}
-        detail={approvals?.hasMore?"More requests available in account manager":"Requests you may review"}/>
+        detail={approvals?.hasMore?"First page of Staff Approvals":"Requests you may review"}/>
     </div>
     <div className="dash-grid dash-grid--wide">
-      <DashboardPanel title="Registered accounts" detail="Recent indexed accounts, never a public directory"
+      <DashboardPanel title="Registered accounts" detail="Recently indexed accounts"
         action={<button className="btn ghost small" type="button" onClick={()=>navigate("admin-users")}>Open manager <ArrowRight size={15}/></button>}>
-        {loading?<p className="dash-empty" role="status">Checking registered accounts…</p>:
-          !directory?<p className="dash-empty">{data?.directoryError??"Directory currently unavailable."}</p>:
+        {!directory?<StudioError title="Account directory unavailable"
+          message={data.directoryError || "Try refreshing the overview."} onRetry={refresh} busy={loading} />:
           directory.users.length===0?<p className="dash-empty">No accounts indexed yet. Existing accounts can be found by exact email.</p>:
           <div className="dash-list">{directory.users.slice(0,6).map(user=><div className="dash-list__row" key={user.id}>
             <div className="dash-list__avatar">{user.name.slice(0,1).toUpperCase()}</div>
             <div className="dash-list__main"><strong>{user.name}</strong><p>{user.email}</p></div>
             <span className="dash-tag">{user.role}</span>
           </div>)}</div>}
-        <p className="dash-subtext">The indexed count is not guaranteed to include older accounts. Exact-email lookup is available in account management.</p>
+        <p className="dash-subtext">Older accounts may be missing from this list. Search by exact email in User Management.</p>
       </DashboardPanel>
       <DashboardPanel title="Administration workflow" detail="Review access, manage users and verify permission changes">
         <DashboardWorkflow steps={[
           {
             id:"requests",title:"Review staff access requests",
-            description:"Check instructor or administrator requests before granting any new privileges.",
-            context:approvals?`${approvals.requests.length} visible request${approvals.requests.length===1?"":"s"}`:"Checking approvals…",
+            description:adminAccess?"Review instructor and administrator requests.":"Review instructor requests.",
+            context:approvals?`${approvals.requests.length} request${approvals.requests.length===1?"":"s"} on this page`:"Approvals unavailable",
             attention:Boolean(approvals?.requests.length),
-            actionLabel:"Review requests",onAction:()=>navigate("admin-users"),
+            actionLabel:"Review requests",onAction:()=>navigate("admin-approvals"),
           },
           {
             id:"accounts",title:"Manage account permissions",
-            description:"Find a user by exact email and make audited, server-authorized changes.",
+            description:"Find an account by email and review its role.",
             context:adminAccess?"Primary admin privileges available":"Administrator grants require primary approval",
             actionLabel:"Manage accounts",onAction:()=>navigate("admin-users"),
+          },
+          {
+            id:"services",title:"Check integrations",
+            description:"Review account storage, email and AI configuration.",
+            context:`AI service · ${configStatus(services?.aiAgentConfigured)}`,
+            actionLabel:"Open integrations",onAction:()=>navigate("admin-integrations"),
           },
           {
             id:"audit",title:"Inspect permission activity",
@@ -103,31 +117,30 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
         ]}/>
       </DashboardPanel>
     </div>
-    <DashboardPanel title="Staff access requests" detail="Review real user requests before granting a teaching or administrator role"
+    <DashboardPanel title="Staff access requests" detail={adminAccess?"Instructor and administrator requests":"Instructor requests"}
       action={<button type="button" className="btn ghost small"
-        onClick={()=>navigate("admin-users")}>Open approvals <ArrowRight size={15}/></button>}>
-      {loading?<p role="status" className="dash-empty">Checking staff requests…</p>:
-        !approvals?<p className="dash-warning" role="alert">{data?.approvalsError??"Staff requests unavailable."}</p>:
+        onClick={()=>navigate("admin-approvals")}>Open approvals <ArrowRight size={15}/></button>}>
+      {!approvals?<StudioError title="Staff requests unavailable"
+        message={data.approvalsError || "Try refreshing the overview."} onRetry={refresh} busy={loading} />:
         approvals.requests.length?<div className="dash-list">
           {approvals.requests.slice(0,5).map(item=><div className="dash-list__row" key={item.id}>
             <div className="dash-list__avatar"><ShieldCheck size={19}/></div>
             <div className="dash-list__main"><strong>{item.name}</strong>
               <p>{item.email} · Requests {item.requestedRole}</p></div>
             <span className="dash-tag">{item.currentRole}</span>
-            <button type="button" className="btn secondary small"
-              onClick={()=>navigate("admin-users")}>Review</button>
           </div>)}
-        </div>:<p className="dash-empty">No staff requests are waiting for your approval.</p>}
-      <p className="dash-subtext">Approval is never automatic. Only the primary administrator can approve new admins.
-        AI service: {configStatus(services?.aiAgentConfigured)}.</p>
+        </div>:<p className="dash-empty">{approvals.hasMore
+          ? "No requests on this page. Open Staff Approvals to check the rest of the queue."
+          : "No staff requests are waiting for your approval."}</p>}
+      <p className="dash-subtext">Approval is never automatic. Only the primary administrator can approve new admins.</p>
     </DashboardPanel>
     <div id="admin-permission-activity" className="dash-scroll-anchor">
     <DashboardPanel title="Recent permission changes"
-      detail="Verified administrative updates on recently indexed accounts only"
+      detail="Changes to recently indexed accounts"
       action={<button type="button" className="btn ghost small" onClick={refresh} disabled={loading}>
         <RefreshCcw size={15}/> Refresh</button>}>
-      {loading?<p className="dash-empty" role="status">Loading account activity…</p>:
-       !activity?<p className="dash-warning" role="alert">{data?.activityError||"Activity unavailable."}</p>:
+      {!activity?<StudioError title="Account activity unavailable"
+        message={data.activityError || "Try refreshing the overview."} onRetry={refresh} busy={loading} />:
        activity.events.length?<div className="dash-list">
         {activity.events.map(event=><div key={event.id} className="dash-list__row">
           <div className="dash-list__avatar"><ShieldCheck size={19}/></div>
@@ -143,5 +156,6 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
         {activity?.hasMore?" Older indexed accounts may contain additional changes.":""}</p>
     </DashboardPanel>
     </div>
+    </>}
   </div>;
 }

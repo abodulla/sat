@@ -1,0 +1,253 @@
+
+/* SAT Studio — approved Hybrid full-workflow screens.
+ * Override old dark-only component styling inside the real account workspace.
+ * Shared content styles inherit the active light/dark design tokens. */
+.role-layout[data-workspace-theme] .content .section-head {
+  display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+  flex-wrap:wrap;margin-bottom:21px;
+}
+.role-layout[data-workspace-theme] .content .section-head h2,
+.role-layout[data-workspace-theme] .content .card-title h3 {
+  color:var(--v2-foreground);font-weight:800;letter-spacing:-.4px;
+}
+.role-layout[data-workspace-theme] .content .section-head h2 {font-size:clamp(21px,2.4vw,27px);}
+.role-layout[data-workspace-theme] .content .section-head p {
+  color:var(--v2-muted);line-height:1.7;font-size:12px;
+}
+.role-layout[data-workspace-theme] .content .academy-two,
+.role-layout[data-workspace-theme] .content .study-overview,
+.role-layout[data-workspace-theme] .content .dash-grid {gap:18px;}
+.role-layout[data-workspace-theme] .content .academy-two>*,
+.role-layout[data-workspace-theme] .content .study-overview>* {min-width:0;}
+.role-layout[data-workspace-theme] .content .academy-metrics,
+.role-layout[data-workspace-theme] .content .vocab-metrics,
+.role-layout[data-workspace-theme] .content .concept-summary-grid {gap:16px;margin-bottom:18px;}
+.role-layout[data-workspace-theme] .content .academy-metrics .card,
+.role-layout[data-workspace-theme] .content .vocab-metrics .card,
+.role-layout[data-workspace-theme] .content .concept-summary-grid .card {
+  min-height:108px;display:flex;flex-direction:column;justify-content:space-between;
+  padding:18px;
+}
+.role-layout[data-workspace-theme] .content .academy-metrics .card strong,
+.role-layout[data-workspace-theme] .content .vocab-metrics .card strong,
+.role-layout[data-workspace-theme] .content .concept-summary-grid .card strong {
+  color:var(--v2-foreground);font-size:27px;letter-spacing:-.6px;
+}
+.role-layout[data-workspace-theme] .content .academy-metrics .card>span,
+.role-layout[data-workspace-theme] .content .vocab-metrics .card>span,
+.role-layout[data-workspace-theme] .content .concept-summary-grid .card>span {
+  color:var(--v2-muted);font-size:11px;
+}
+.role-layout[data-workspace-theme] .content .academy-note,
+.role-layout[data-workspace-theme] .content .concept-footnote {
+  background:var(--v2-subtle);border:1px solid var(--v2-border);
+  color:var(--v2-muted);border-radius:12px;padding:15px;
+  font-size:12px;line-height:1.75;
+}
+.role-layout[data-workspace-theme] .content .academy-question,
+.role-layout[data-workspace-theme] .content .academy-compose,
+.role-layout[data-workspace-theme] .content .academy-tutor-reply,
+.role-layout[data-workspace-theme] .content .academy-room-card {
+  border:1px solid var(--v2-border);border-radius:13px;
+  background:var(--v2-surface);color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .academy-question {
+  margin-bottom:14px;padding:20px;
+}
+.role-layout[data-workspace-theme] .content .academy-question h3,
+.role-layout[data-workspace-theme] .content .academy-activity h3 {
+  color:var(--v2-foreground);font-weight:740;line-height:1.6;
+}
+.role-layout[data-workspace-theme] .content .academy-question .passage,
+.role-layout[data-workspace-theme] .content .academy-activity p {
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content .academy-explanation {
+  background:var(--v2-selection);border:1px solid var(--v2-border);
+  border-left:3px solid var(--v2-accent);border-radius:0 10px 10px 0;
+  color:var(--v2-foreground);line-height:1.7;
+}
+.role-layout[data-workspace-theme] .content .academy-answer.good {
+  color:#176d4a;background:#e3f8ed;
+}
+.role-layout[data-workspace-theme] .content .academy-answer.wrong {
+  color:#96374d;background:#fff0f3;
+}
+.role-layout[data-workspace-theme="dark"] .content .academy-answer.good {
+  background:#174735;color:#abf1cf;
+}
+.role-layout[data-workspace-theme="dark"] .content .academy-answer.wrong {
+  background:#472b39;color:#ffc4cd;
+}
+.role-layout[data-workspace-theme] .content .academy-tutor-reply {
+  background:var(--v2-subtle);padding:20px;
+}
+.role-layout[data-workspace-theme] .content .academy-tutor-reply p {
+  color:var(--v2-foreground);line-height:1.8;
+}
+.role-layout[data-workspace-theme] .content .academy-compose {
+  padding:20px;
+}
+.role-layout[data-workspace-theme] .content .academy-activity,
+.role-layout[data-workspace-theme] .content .academy-planner-item,
+.role-layout[data-workspace-theme] .content .academy-row,
+.role-layout[data-workspace-theme] .content .classroom-resource-group {
+  border-color:var(--v2-border);
+}
+.role-layout[data-workspace-theme] .content .academy-class-code strong,
+.role-layout[data-workspace-theme] .content .academy-prediction,
+.role-layout[data-workspace-theme] .content .academy-plan-number,
+.role-layout[data-workspace-theme] .content .academy-link {
+  color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .academy-progress {background:var(--v2-subtle);}
+.role-layout[data-workspace-theme] .content .academy-progress span {
+  background:linear-gradient(90deg,#546ffa,#4bc6b2);
+}
+.role-layout[data-workspace-theme] .content .academy-room-grid {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;
+}
+.role-layout[data-workspace-theme] .content .academy-room-card {
+  display:flex;flex-direction:column;align-items:flex-start;
+  min-height:168px;padding:20px;
+}
+.role-layout[data-workspace-theme] .content .academy-room-card h3 {
+  color:var(--v2-foreground);font-weight:760;
+}
+.role-layout[data-workspace-theme] .content .academy-room-card p {
+  color:var(--v2-muted);line-height:1.65;
+}
+.role-layout[data-workspace-theme] .content .academy-room-card>span {
+  color:var(--v2-accent);margin-top:auto;padding-top:14px;
+}
+.role-layout[data-workspace-theme] .content .academy-room-card:hover:not(:disabled) {
+  border-color:var(--v2-accent);background:var(--v2-subtle);
+}
+.role-layout[data-workspace-theme] .content .academy-room-card.classroom-pending-card {
+  background:var(--v2-subtle);opacity:.85;border-style:dashed;
+}
+.role-layout[data-workspace-theme] .content .academy-check {color:var(--v2-foreground);}
+.role-layout[data-workspace-theme] .content .academy-check input {
+  accent-color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .study-goal-number {
+  color:var(--v2-foreground);font-weight:840;letter-spacing:-1px;
+}
+.role-layout[data-workspace-theme] .content .vocab-flashcard {
+  background:linear-gradient(120deg,var(--v2-subtle),var(--v2-selection));
+  border:1px solid var(--v2-border);color:var(--v2-foreground);
+  border-radius:17px;min-height:260px;
+}
+.role-layout[data-workspace-theme] .content .vocab-flashcard strong {color:var(--v2-foreground);}
+.role-layout[data-workspace-theme] .content .vocab-flashcard p {color:var(--v2-muted);}
+.role-layout[data-workspace-theme] .content .vocab-side-label,
+.role-layout[data-workspace-theme] .content .vocab-flip-hint {color:var(--v2-accent);}
+.role-layout[data-workspace-theme] .content .concept-list,
+.role-layout[data-workspace-theme] .content .concept-detail,
+.role-layout[data-workspace-theme] .content .concept-question,
+.role-layout[data-workspace-theme] .content .concept-rule,
+.role-layout[data-workspace-theme] .content .concept-example,
+.role-layout[data-workspace-theme] .content .concept-tips,
+.role-layout[data-workspace-theme] .content .concept-history {
+  border-color:var(--v2-border);color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .concept-letter,
+.role-layout[data-workspace-theme] .content .concept-list-icon {
+  background:var(--v2-selection);color:var(--v2-accent);
+  border-color:var(--v2-border);
+}
+.role-layout[data-workspace-theme] .content .concept-deeper-practice,
+.role-layout[data-workspace-theme] .content .concept-history {
+  background:var(--v2-subtle);border-color:var(--v2-border);
+}
+.role-layout[data-workspace-theme] .content .classroom-onboarding-guide {
+  background:var(--v2-surface);border-color:var(--v2-border);
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .classroom-onboarding-guide__intro>span,
+.role-layout[data-workspace-theme] .content .classroom-resource-heading>span {
+  color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .classroom-onboarding-guide__intro h3,
+.role-layout[data-workspace-theme] .content .classroom-resource-heading h3 {
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .classroom-onboarding-guide__intro p,
+.role-layout[data-workspace-theme] .content .classroom-resource-heading p {
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content .classroom-onboarding-guide__steps li,
+.role-layout[data-workspace-theme] .content .classroom-resource-group {
+  border-color:var(--v2-border);
+}
+.role-layout[data-workspace-theme] .content .classroom-onboarding-guide__steps li>span {
+  background:var(--v2-selection);border-color:var(--v2-border);color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .classroom-onboarding-guide__steps strong {
+  color:var(--v2-foreground);
+}
+.role-layout[data-workspace-theme] .content .classroom-onboarding-guide__steps p {
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content .classroom-quick-nav {
+  position:sticky;top:79px;z-index:4;display:flex;
+  gap:8px;align-items:center;flex-wrap:wrap;padding:12px 14px;
+  background:var(--v2-surface);color:var(--v2-foreground);
+  border:1px solid var(--v2-border);border-radius:13px;box-shadow:var(--v2-shadow);
+}
+.role-layout[data-workspace-theme] .content .classroom-quick-nav__label {
+  color:var(--v2-muted);font-size:11px;
+}
+.role-layout[data-workspace-theme] .content .classroom-quick-nav a {
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:8px 11px;border-radius:8px;border:1px solid var(--v2-border);
+  background:var(--v2-subtle);color:var(--v2-foreground);font-size:11px;
+}
+.role-layout[data-workspace-theme] .content .classroom-quick-nav a:hover {
+  background:var(--v2-selection);color:var(--v2-accent);border-color:var(--v2-accent);
+}
+.role-layout[data-workspace-theme] .content .classroom-flow-section,
+.role-layout[data-workspace-theme] .content #classroom-gradebook {
+  color:var(--v2-foreground);scroll-margin-top:185px;
+}
+.role-layout[data-workspace-theme] .content .classroom-rubric-form,
+.role-layout[data-workspace-theme] .content .classroom-rubric-item,
+.role-layout[data-workspace-theme] .content .classroom-file-row,
+.role-layout[data-workspace-theme] .content .classroom-request-row {
+  color:var(--v2-foreground);border-color:var(--v2-border);
+  background:var(--v2-surface);
+}
+.role-layout[data-workspace-theme] .content .classroom-rubric-form {
+  border-radius:12px;padding:16px;
+}
+.role-layout[data-workspace-theme] .content .classroom-rubric-item p,
+.role-layout[data-workspace-theme] .content .classroom-rubric-item span {
+  color:var(--v2-muted);
+}
+.role-layout[data-workspace-theme] .content .classroom-error {
+  background:#fff1f4;color:#a2364e;border-color:#ecc9cf;
+}
+.role-layout[data-workspace-theme="dark"] .content .classroom-error {
+  background:#4c2b38;color:#ffc8d1;border-color:#7a4054;
+}
+.role-layout[data-workspace-theme] .content .academy-graph {
+  background:var(--v2-subtle);border-color:var(--v2-border);
+}
+.role-layout[data-workspace-theme] .content .academy-clock {color:var(--v2-accent);}
+.role-layout[data-workspace-theme] .content .academy-error {color:#b63753;}
+@media(max-width:980px) {
+ .role-layout[data-workspace-theme] .content .academy-two,
+ .role-layout[data-workspace-theme] .content .study-overview {grid-template-columns:1fr;}
+}
+@media(max-width:620px) {
+ .role-layout[data-workspace-theme] .content .academy-metrics,
+ .role-layout[data-workspace-theme] .content .vocab-metrics,
+ .role-layout[data-workspace-theme] .content .concept-summary-grid {
+   grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+ }
+ .role-layout[data-workspace-theme] .content .academy-room-grid {grid-template-columns:1fr;}
+ .role-layout[data-workspace-theme] .content .classroom-quick-nav {
+   top:73px;overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;padding:10px;
+ }
+ .role-layout[data-workspace-theme] .content .academy-question {padding:16px;}
+}

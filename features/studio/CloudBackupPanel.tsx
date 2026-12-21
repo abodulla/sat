@@ -9,6 +9,7 @@ type BackupSummary={date:string;savedAt:string;revision:string};
 type BackupDetail=BackupSummary & {data:Data};
 type Props={
   data:Data;
+  accountId:string;
   onRestore:(date:string,expectedBackupRevision:string)=>Promise<void>;
   restoring:boolean;
   restoreBlocked:boolean;
@@ -18,9 +19,9 @@ type Props={
  * Account ownership and revision concurrency are enforced again by the API.
  */
 export function CloudBackupPanel({
-  data,onRestore,restoring,restoreBlocked,
+  data,accountId,onRestore,restoring,restoreBlocked,
 }:Props){
-  const [items,setItems]=useState<BackupSummary[]>([]);
+  const [items,setItems]=useState<BackupSummary[] | null>(null);
   const [loading,setLoading]=useState(true);
   const [downloading,setDownloading]=useState<string|null>(null);
   const [previewing,setPreviewing]=useState<string|null>(null);
@@ -31,7 +32,7 @@ export function CloudBackupPanel({
 
   async function readSnapshot(date:string):Promise<BackupDetail>{
     const response=await fetch("/api/workspace/backups?date="+encodeURIComponent(date),{
-      cache:"no-store",headers:{"X-SAT-Request":"1"},
+      cache:"no-store",headers:{"X-SAT-Request":"1","X-SAT-Account":accountId},
     });
     const payload=await response.json() as {backup?:BackupDetail;error?:string};
     if(!response.ok||!payload.backup?.data||payload.backup.date!==date)
@@ -40,13 +41,14 @@ export function CloudBackupPanel({
   }
 
   const refresh=async(signal?:AbortSignal)=>{
-    setLoading(true);setError("");
+    setLoading(true);setError("");setNotice("");setItems(null);
+    setPreview(null);setConfirmation("");
     try{
       const response=await fetch("/api/workspace/backups",{
-        cache:"no-store",signal,headers:{"X-SAT-Request":"1"},
+        cache:"no-store",signal,headers:{"X-SAT-Request":"1","X-SAT-Account":accountId},
       });
       const result=await response.json() as {backups?:BackupSummary[];error?:string};
-      if(!response.ok)throw Error(result.error??"Cloud backups are unavailable.");
+      if(!response.ok)throw Error(result.error??"Account snapshots are unavailable.");
       if(!signal?.aborted)setItems(result.backups??[]);
     }catch(e){
       if(!signal?.aborted)setError(e instanceof Error?e.message:"Could not load backups.");
@@ -59,20 +61,20 @@ export function CloudBackupPanel({
     const controller=new AbortController();
     void refresh(controller.signal);
     return()=>controller.abort();
-  },[]);
+  },[accountId]);
 
   async function download(date:string){
     setDownloading(date);setError("");setNotice("");
     try{
       const snapshot=await readSnapshot(date);
-      fileDownload("sat-studio-cloud-"+date+".json",JSON.stringify(snapshot.data,null,2));
+      fileDownload("sat-studio-snapshot-"+date+".json",JSON.stringify(snapshot.data,null,2));
       setNotice("Backup downloaded. Keep the file private. You can also preview and restore this snapshot here.");
     }catch(e){setError(e instanceof Error?e.message:"Could not download backup.");}
     finally{setDownloading(null);}
   }
 
   async function openPreview(date:string){
-    setPreviewing(date);setError("");setNotice("");setConfirmation("");
+    setPreviewing(date);setPreview(null);setError("");setNotice("");setConfirmation("");
     try{
       setPreview(await readSnapshot(date));
     }catch(e){
@@ -85,7 +87,7 @@ export function CloudBackupPanel({
     setError("");setNotice("");
     try{
       await onRestore(preview.date,preview.revision);
-      setNotice("Historical SAT progress restored and confirmed by the server.");
+      setNotice("SAT progress restored.");
       setPreview(null);
       setConfirmation("");
     }catch(e){
@@ -105,25 +107,23 @@ export function CloudBackupPanel({
     <div className="card-title">
       <div>
         <h3 id="daily-cloud-backups-title">
-          <ShieldCheck size={18}/> Private cloud recovery snapshots
+          <ShieldCheck size={18}/> Account recovery snapshots
         </h3>
         <p className="muted">Preview, download, or restore your saved SAT progress.</p>
       </div>
       <button type="button" className="btn ghost small"
-        disabled={loading||Boolean(downloading)||restoring} onClick={()=>void refresh()}>
+        disabled={loading||Boolean(downloading)||Boolean(previewing)||restoring} onClick={()=>void refresh()}>
         <RefreshCw size={15}/> Refresh
       </button>
     </div>
     <p className="muted cloud-backups__intro">
-      SAT Studio retains the first successfully saved workspace version each UTC day
-      for up to 14 recent days. No snapshot is created on days without saved changes.
-      Snapshots exclude unfinished exam access tokens and are not a replacement
-      for independent database backups.
+      The last 14 days can include one snapshot per day, taken at the first successful save
+      in UTC. Days without a save have no snapshot. Snapshots exclude unfinished exam access tokens.
     </p>
     {error&&<p className="notice" role="alert">{error}</p>}
     {notice&&<p className="muted" role="status">{notice}</p>}
-    {loading?<p role="status" className="muted">Checking available cloud backups…</p>:
-      items.length===0?<p className="muted">No historical cloud snapshots available yet. You can export your progress above.</p>:
+    {loading?<p role="status" className="muted">Loading account snapshots…</p>:
+      !items ? null : items.length===0?<p className="muted">No account snapshots yet. You can export your progress above.</p>:
       <div className="academy-stack">
         {items.map(item=><div className="settings-row cloud-backups__row" key={item.date}>
           <div>
@@ -175,11 +175,11 @@ export function CloudBackupPanel({
         Restoring replaces your current SAT scores, practice, study tasks and
         other saved progress with the historical snapshot. Download your current
         JSON backup first if you want to keep anything newer.
-        This action cannot merge the two versions automatically.
+        These versions cannot be merged. Completed exams remain in your account history.
       </p>
       {blocked&&<p className="notice" role="status">
         {data.activeExam?"Finish your active SAT exam before restoring progress."
-          : "Wait for cloud syncing to finish and resolve any cloud recovery errors first."}
+          : "Wait for saving to finish and resolve any recovery messages first."}
       </p>}
       <div className="cloud-backups__confirm">
         <label htmlFor="confirm-daily-restore">

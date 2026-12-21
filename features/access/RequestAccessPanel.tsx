@@ -1,61 +1,105 @@
 "use client";
-import {useEffect,useState} from "react";
-import {request} from "@/lib/client/api";
-import type {AccountRole} from "@/lib/roles";
-import type {RequestedStaffRole,StaffAccessRequest} from "@/lib/domain/staff-requests";
-import {ShieldCheck,GraduationCap,X} from "lucide-react";
-type Status={role:AccountRole;request:StaffAccessRequest|null};
+import { useEffect, useState } from "react";
+import { request } from "@/lib/client/api";
+import type { AccountRole } from "@/lib/roles";
+import type { RequestedStaffRole, StaffAccessRequest } from "@/lib/domain/staff-requests";
+import { ShieldCheck, GraduationCap, X } from "lucide-react";
 
-export function RequestAccessPanel(){
-  const [value,setValue]=useState<Status|null>(null);
-  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
-  const [error,setError]=useState(""),[notice,setNotice]=useState("");
-  useEffect(()=>{
-    let live=true;
-    void request<Status>("/api/access-requests")
-      .then(result=>{if(live)setValue(result);})
-      .catch(err=>{if(live)setError((err as Error).message);})
-      .finally(()=>{if(live)setLoading(false);});
-    return()=>{live=false;};
-  },[]);
-  async function submit(role:RequestedStaffRole){
-    setBusy(true);setError("");setNotice("");
-    try{
-      const result=await request<{request:StaffAccessRequest}>("/api/access-requests","POST",{role});
-      setValue(v=>v?{...v,request:result.request}:v);
-      setNotice("Request submitted. Your role will not change until it is approved.");
-    }catch(err){setError((err as Error).message);}
-    finally{setBusy(false);}
+type Status = { role: AccountRole; request: StaffAccessRequest | null };
+const roleName = { instructor: "Instructor", admin: "Administrator" };
+
+export function RequestAccessPanel({ accountId }: { accountId: string }) {
+  const [value, setValue] = useState<Status | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [refresh, setRefresh] = useState(0);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    setValue(null);
+    setError("");
+    void request<Status>("/api/access-requests", "GET", undefined, { accountId, timeoutMs: 15000 })
+      .then(result => { if (live) setValue(result); })
+      .catch(err => { if (live) setError((err as Error).message); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [accountId, refresh]);
+
+  async function changeRequest(role?: RequestedStaffRole) {
+    const current = value?.request;
+    if (!value || busy || (!role && current?.status !== "pending")) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await request<Pick<Status, "request">>(
+        "/api/access-requests",
+        role ? "POST" : "DELETE",
+        role ? { role } : {
+          expectedRole: current?.role,
+          expectedRequestedAt: current?.requestedAt,
+          expectedRequestId: current?.requestId,
+        },
+        { accountId, timeoutMs: 15000 },
+      );
+      setValue({ ...value, request: result.request });
+    } catch (err) {
+      // After an interrupted write, check its outcome before another action.
+      setValue(null);
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
-  async function cancel(){
-    setBusy(true);setError("");setNotice("");
-    try{
-      const result=await request<{request:StaffAccessRequest|null}>("/api/access-requests","DELETE");
-      setValue(v=>v?{...v,request:result.request}:v);
-      setNotice("Request cancelled.");
-    }catch(err){setError((err as Error).message);}
-    finally{setBusy(false);}
-  }
-  return <section className="card dash-staff-request" aria-label="Request staff access">
-    <div className="card-title"><h3><ShieldCheck size={19}/> Request staff access</h3><span className="tag">APPROVAL REQUIRED</span></div>
-    <p className="muted">New accounts start as SAT students. You can request Instructor access or ask the primary administrator for Admin access. Requesting a role never grants it automatically.</p>
-    {error&&<p role="alert" className="dash-warning">{error}</p>}
-    {notice&&<p role="status" className="notice">{notice}</p>}
-    {loading?<p className="muted" role="status">Checking your access…</p>:
-      value?.request?.status==="pending"?<div className="dash-staff-pending">
-        <div><strong>{value.request.role==="admin"?"Admin":"Instructor"} request pending</strong>
-          <p className="muted">Waiting for {value.request.role==="admin"?"primary Admin":"an authorized Admin"} approval.</p>
-        </div><button type="button" className="btn secondary small" disabled={busy} onClick={()=>void cancel()}><X size={15}/> Cancel request</button>
-      </div>:
-      <div className="role-actions">
-        {value?.role==="student"&&<button className="btn secondary" type="button" disabled={busy} onClick={()=>void submit("instructor")}><GraduationCap size={16}/> Request Instructor</button>}
-        {(value?.role==="student"||value?.role==="instructor")&&
-          <button type="button" className="btn ghost" disabled={busy} onClick={()=>void submit("admin")}><ShieldCheck size={16}/> Request Admin</button>}
-      </div>}
-    {value?.request&&value.request.status!=="pending"&&<p className="muted" role="status">
-      Last request: {value.request.role} — {value.request.status}.
-      {value.request.status==="approved"?" Refresh or sign in again to see your dashboard.":""}
-    </p>}
-    <p className="muted" style={{fontSize:12}}>Your existing SAT results and progress remain private and saved if your role changes.</p>
-  </section>;
+
+  const last = value?.request;
+  return (
+    <section className="card dash-staff-request" aria-label="Request staff access">
+      <div className="card-title">
+        <h3><ShieldCheck size={19} aria-hidden="true" /> Request staff access</h3>
+        {!loading && (error || last?.status === "pending") && (
+          <button type="button" className="btn secondary small" disabled={busy}
+            onClick={() => setRefresh(n => n + 1)}>Refresh status</button>
+        )}
+      </div>
+      {error && <p role="alert" className="dash-warning">{error}</p>}
+      {loading && <p className="muted" role="status">Checking your access…</p>}
+      {last?.status === "pending" ? (
+        <div className="dash-staff-pending">
+          <div role="status">
+            <strong>{roleName[last.role]} request pending</strong>
+            <p className="muted">
+              {last.role === "admin" ? "Only the primary administrator can approve this request." : "An administrator must approve this request."}
+              {" "}You can keep using your current workspace.
+            </p>
+          </div>
+          <button type="button" className="btn secondary small" disabled={busy}
+            onClick={() => void changeRequest()}><X size={15} aria-hidden="true" /> Cancel request</button>
+        </div>
+      ) : value && (
+        <>
+          {last && <p className="muted" role="status">
+            {roleName[last.role]} request {last.status}.
+            {last.status === "approved" && value.role !== last.role && " Reload the workspace to see your current access."}
+          </p>}
+          {(value.role === "student" || value.role === "instructor") && (
+            <>
+              <p className="muted">
+                {value.role === "student" && "An administrator can approve instructor access. "}
+                Only the primary administrator can grant administrator access.
+                Your role changes only after approval. Your SAT history stays saved.
+              </p>
+              <div className="role-actions">
+                {value.role === "student" && <button className="btn secondary" type="button" disabled={busy}
+                  onClick={() => void changeRequest("instructor")}><GraduationCap size={16} aria-hidden="true" /> Request instructor access</button>}
+                <button type="button" className="btn ghost" disabled={busy}
+                  onClick={() => void changeRequest("admin")}><ShieldCheck size={16} aria-hidden="true" /> Request administrator access</button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
 }

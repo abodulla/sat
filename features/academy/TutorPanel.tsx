@@ -201,7 +201,9 @@ export function TutorPanel({
                 <span className="tutor-mode-note">
                   {message.reason === "provider-unavailable"
                     ? "AI is temporarily unavailable; this reply uses built-in guidance."
-                    : "Built-in guidance · AI is not connected."}
+                    : message.reason === "learner-account-required"
+                      ? "AI tutoring is available in student and instructor workspaces."
+                      : "Built-in guidance · AI is not connected."}
                 </span>
               )}
               <p>{message.content}</p>

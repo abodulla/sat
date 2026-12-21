@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   RedisStore,
   REDIS_COMPARE_AND_SET_SCRIPT,
+  REDIS_RATE_LIMIT_SCRIPT,
 } from "../lib/server/storage/redis.ts";
 import { BlobStore, type BlobOperations } from "../lib/server/storage/blob.ts";
 import { UnconfiguredStore } from "../lib/server/storage/unconfigured.ts";
@@ -68,17 +69,85 @@ test("Redis preserves existing key prefixes, JSON data, expiry and NX reservatio
   ]);
 });
 
-test("Redis rate limit expires the first counter and blocks only above the limit", async () => {
-  const { store, commands } = redisFixture([1, 1, 30, 31]);
+test("Redis rate limit increments with expiry atomically and blocks only above the limit", async () => {
+  const { store, commands } = redisFixture([1, 30, 31]);
   assert.equal(await store.isRateLimited("tutor:user", 30, 3600), false);
   assert.equal(await store.isRateLimited("tutor:user", 30, 3600), false);
   assert.equal(await store.isRateLimited("tutor:user", 30, 3600), true);
   assert.deepEqual(commands, [
-    ["INCR", "sat-studio:next:v2:throttle:tutor:user"],
-    ["EXPIRE", "sat-studio:next:v2:throttle:tutor:user", 3600],
-    ["INCR", "sat-studio:next:v2:throttle:tutor:user"],
-    ["INCR", "sat-studio:next:v2:throttle:tutor:user"],
+    [
+      "EVAL",
+      REDIS_RATE_LIMIT_SCRIPT,
+      1,
+      "sat-studio:next:v2:throttle:tutor:user",
+      3600,
+    ],
+    [
+      "EVAL",
+      REDIS_RATE_LIMIT_SCRIPT,
+      1,
+      "sat-studio:next:v2:throttle:tutor:user",
+      3600,
+    ],
+    [
+      "EVAL",
+      REDIS_RATE_LIMIT_SCRIPT,
+      1,
+      "sat-studio:next:v2:throttle:tutor:user",
+      3600,
+    ],
   ]);
+});
+
+test("Redis rate-limit transport failure does not fall back to non-atomic commands", async () => {
+  const commands: unknown[][] = [];
+  const store = new RedisStore(
+    "https://storage.example.test",
+    "test-token",
+    async (_url, init) => {
+      commands.push(JSON.parse(String(init?.body)));
+      throw new Error("Injected lost atomic response.");
+    },
+  );
+  await assert.rejects(
+    () => store.isRateLimited("login:user", 20, 900),
+    /lost atomic response/,
+  );
+  assert.deepEqual(commands, [
+    [
+      "EVAL",
+      REDIS_RATE_LIMIT_SCRIPT,
+      1,
+      "sat-studio:next:v2:throttle:login:user",
+      900,
+    ],
+  ]);
+});
+
+test("Redis rate limits reject invalid windows before issuing a storage command", async () => {
+  const { store, commands } = redisFixture([]);
+  for (const [max, seconds] of [
+    [0, 60],
+    [1, 0],
+    [1, 1.5],
+    [1, 366 * 86400],
+    [NaN, 60],
+  ])
+    await assert.rejects(
+      () => store.isRateLimited("login", max, seconds),
+      /Invalid rate limit/,
+    );
+  assert.deepEqual(commands, []);
+});
+
+test("Redis rate limits fail closed on invalid provider counters", async () => {
+  for (const count of [null, 0, -1, "1", 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    const { store } = redisFixture([count]);
+    await assert.rejects(
+      () => store.isRateLimited("login", 20, 900),
+      /response is invalid/,
+    );
+  }
 });
 
 test("Redis surfaces transport and provider errors instead of reporting successful reads", async () => {

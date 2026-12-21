@@ -123,17 +123,23 @@ export function ClassroomAttendance({
         Unmarked students are not counted absent. Only approved students appear in this register.
       </p>
     </>:<>
-      <div className="classroom-attendance-personal">
-        {(["present","late","absent","excused"] as const).map(status=>
-          <div key={status}><strong>{ownSummary[status]}</strong><span>{LABELS[status]}</span></div>)}
-      </div>
+      {ownSummary.recorded > 0 && <div className="classroom-attendance-personal" aria-label="Your attendance summary">
+        {ATTENDANCE_STATUSES.map(status=>{
+          const Icon=STATUS_ICONS[status];
+          return <div key={status} data-status={status}>
+            <Icon size={18} aria-hidden="true"/>
+            <strong>{ownSummary[status]}</strong>
+            <span>{LABELS[status]}</span>
+          </div>;
+        })}
+      </div>}
       {latest.length?<div className="classroom-attendance-history">
         {latest.map(entry=><div key={entry.date} className="classroom-attendance-row">
           <time dateTime={entry.date}>{entry.date}</time>
           <span className={`classroom-attendance-status ${entry.status}`}><Check size={13}/>{LABELS[entry.status]}</span>
         </div>)}
       </div>:<p className="classroom-attendance-empty">
-        Your instructor has not recorded attendance for you yet.
+        No attendance recorded yet. Your attendance will appear here after your instructor records it.
       </p>}
       <p className="muted classroom-attendance-note">You can see your own attendance only. Ask your instructor about any correction.</p>
     </>}

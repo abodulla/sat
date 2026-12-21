@@ -10,7 +10,7 @@ import { parseImport } from "../lib/domain/backups.ts";
 import { emptyData } from "../lib/domain/workspace.ts";
 
 test("original concept library has consistent IDs, categories, and two valid formative checks", () => {
-  assert.equal(CONCEPT_LESSONS.length, 19);
+  assert.equal(CONCEPT_LESSONS.length, 37);
   assert.equal(new Set(CONCEPT_LESSONS.map(lesson=>lesson.id)).size, CONCEPT_LESSONS.length);
   for (const lesson of CONCEPT_LESSONS) {
     assert.ok(lesson.rule.length >= 40 && lesson.example.length > 10);
@@ -72,5 +72,5 @@ test("invalid, duplicate or fabricated lesson progress is safely discarded", () 
     {...record,lessonId:CONCEPT_LESSONS[2].id,bestScore:1}
   ]});
   assert.deepEqual(data.conceptProgress,[record]);
-  assert.throws(()=>normalizeConceptData({conceptProgress:Array.from({length:30},()=>record)}),/too many/);
+  assert.throws(()=>normalizeConceptData({conceptProgress:Array.from({length:CONCEPT_LESSONS.length + 6},()=>record)}),/too many/);
 });

@@ -64,10 +64,17 @@ test("full-length adaptive exams use distinct, difficulty-responsive numeric Mat
   const hardNumeric = challenge.filter(id => numericIds.has(id));
   assert.equal(coreNumeric.length, 6);
   assert.equal(hardNumeric.length, 6);
-  assert.ok(coreNumeric.every(id =>
-    satExamMathInputQuestions.find(item => item.id === id)?.difficulty !== "hard"));
-  assert.ok(hardNumeric.every(id =>
-    satExamMathInputQuestions.find(item => item.id === id)?.difficulty === "hard"));
+  const numericDifficulty = (id: string) =>
+    satExamMathInputQuestions.find(item => item.id === id)?.difficulty;
+  const difficultyRank = (id: string) => {
+    const difficulty = numericDifficulty(id);
+    return difficulty === "hard" ? 3 : difficulty === "easy" ? 1 : 2;
+  };
+  const coreAverage = coreNumeric.reduce((sum,id)=>sum+difficultyRank(id),0)/coreNumeric.length;
+  const challengeAverage = hardNumeric.reduce((sum,id)=>sum+difficultyRank(id),0)/hardNumeric.length;
+  assert.equal(coreAverage, 2, "Foundation routing should prefer the easiest available item in each domain.");
+  assert.ok(challengeAverage > coreAverage,
+    "Challenge routing should raise the average difficulty within the same domain quotas.");
   assert.notDeepEqual(coreNumeric, hardNumeric);
   assert.deepEqual(
     [new Set([...assigned, ...core]).size, new Set([...assigned, ...challenge]).size],
@@ -75,6 +82,30 @@ test("full-length adaptive exams use distinct, difficulty-responsive numeric Mat
   );
   assert.ok(challenge.filter(id => !numericIds.has(id))
     .every(id => original.some(item => item.id === id && item.section === "math")));
+});
+
+test("adaptive first Math module preserves both foundation and challenge numeric routes", () => {
+  const initial = createMixedExamQuestionSets(
+    original, satExamMathInputQuestions, () => 0.5, "sat-adaptive",
+  );
+  const assigned = initial.flat();
+  const foundation = selectAdaptiveNumericMathQuestions(
+    satExamMathInputQuestions, assigned, 4, 22,
+  );
+  const challenge = selectAdaptiveNumericMathQuestions(
+    satExamMathInputQuestions, assigned, 20, 22,
+  );
+  assert.equal(foundation.length, 6);
+  assert.equal(challenge.length, 6);
+  assert.ok(foundation.every(id => /^grid-(?:0[1-9]|1[0-2])$/.test(id)));
+  const rank = (id: string) => {
+    const difficulty = satExamMathInputQuestions.find(item => item.id === id)?.difficulty;
+    return difficulty === "hard" ? 3 : difficulty === "easy" ? 1 : 2;
+  };
+  const average = (ids: string[]) => ids.reduce((sum, id) => sum + rank(id), 0) / ids.length;
+  assert.ok(average(challenge) > average(foundation));
+  assert.equal(new Set([...assigned, ...foundation]).size, assigned.length + 6);
+  assert.equal(new Set([...assigned, ...challenge]).size, assigned.length + 6);
 });
 
 test("adaptive routing tolerates hard questions in Math Module 1, avoids duplicates, and rejects undersized banks", () => {
@@ -85,12 +116,21 @@ test("adaptive routing tolerates hard questions in Math Module 1, avoids duplica
   );
   assert.equal(hard.length, 6);
   assert.ok(hard.every(id => !alreadyAssigned.includes(id)));
-  assert.ok(hard.every(id =>
-    satExamMathInputQuestions.find(item => item.id === id)?.difficulty === "hard"));
+  const categoryCounts: Record<string, number> = {};
+  for (const id of hard) {
+    const category = satExamMathInputQuestions.find(item => item.id === id)!.category;
+    categoryCounts[category] = (categoryCounts[category] ?? 0) + 1;
+  }
+  assert.deepEqual(categoryCounts, {
+    "Algebra": 2,
+    "Advanced Math": 2,
+    "Problem Solving & Data Analysis": 1,
+    "Geometry & Trigonometry": 1,
+  });
   assert.throws(() =>
     selectAdaptiveNumericMathQuestions(satExamMathInputQuestions, [
       ...satExamMathInputQuestions.slice(0, 23).map(q => q.id),
-    ], 20, 22), /Not enough distinct/);
+    ], 20, 22), /Not enough/);
   assert.throws(() =>
     selectAdaptiveNumericMathQuestions([
       satExamMathInputQuestions[0], satExamMathInputQuestions[0],

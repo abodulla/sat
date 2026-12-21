@@ -1,7 +1,6 @@
 "use client";
 import { useRef,useState, type FormEvent } from "react";
 import { AdminDirectoryPanel } from "./AdminDirectoryPanel";
-import {AdminStaffRequestsPanel} from "./AdminStaffRequestsPanel";
 import { Alert } from "@/components/atoms/Alert";
 import { request } from "@/lib/client/api";
 import type { AccountRole } from "@/lib/roles";
@@ -16,7 +15,7 @@ type PendingRoleReview={
   id:string;email:string;name:string;
   previousRole:AccountRole;nextRole:AccountRole;
 };
-export function AdminUsersPanel(){
+export function AdminUsersPanel({onOpenApprovals}:{onOpenApprovals:()=>void}){
   const [email,setEmail]=useState("");
   const [user,setUser]=useState<AdminUser|null>(null);
   const [name,setName]=useState("");
@@ -27,6 +26,7 @@ export function AdminUsersPanel(){
   const [audit,setAudit]=useState<AdminAudit[]>([]);
   const [canManageAdmins,setCanManageAdmins]=useState(false);
   const [directoryRevision,setDirectoryRevision]=useState(0);
+  const managerHeading=useRef<HTMLHeadingElement>(null);
   const lookupSequence=useRef(0);
   const [review,setReview]=useState<PendingRoleReview|null>(null);
   const [reviewConfirmation,setReviewConfirmation]=useState("");
@@ -92,13 +92,12 @@ export function AdminUsersPanel(){
     review?.previousRole==="admin"?"REVOKE":null;
   const protectedAdmin=Boolean(user?.role==="admin"&&!canManageAdmins);
   return <div className="role-dashboard">
-    <AdminStaffRequestsPanel revision={directoryRevision} onChanged={()=>setDirectoryRevision(r=>r+1)}/>
-    <AdminDirectoryPanel revision={directoryRevision} onSelect={loadAccount}/>
     <section className="card" aria-label="Admin account management">
     <div className="card-title">
-      <div><h3><ShieldCheck size={19}/> Manage accounts and staff roles</h3>
-        <p className="muted">Administrators manage students and instructors; only the primary administrator can approve new admins.</p>
+      <div><h3 ref={managerHeading} tabIndex={-1}><ShieldCheck size={19}/> Manage accounts and staff roles</h3>
+        <p className="muted">Find an account to edit its name or review a role change.</p>
       </div>
+      <button type="button" className="btn secondary small" onClick={onOpenApprovals}>Review staff requests</button>
     </div>
     <form onSubmit={find} className="field" style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}}>
       <div style={{flex:"1 1 240px"}}>
@@ -130,6 +129,8 @@ export function AdminUsersPanel(){
           <label htmlFor="admin-user-role">Account role</label>
           <select id="admin-user-role" value={role} disabled={protectedAdmin||busy||Boolean(review)}
             onChange={event=>setRole(event.target.value as AccountRole)}>
+            {user.role==="parent" && <option value="parent">Parent</option>}
+            {user.role==="center" && <option value="center">Learning center</option>}
             <option value="student">Student</option>
             <option value="instructor">Instructor — approved staff</option>
             {(canManageAdmins||user.role==="admin") && <option value="admin">Administrator — primary approval only</option>}
@@ -137,8 +138,8 @@ export function AdminUsersPanel(){
         </div>
       </div>
       <p className="muted" style={{fontSize:12}}>
-        Account lookup does not reveal passwords or private study records.
-        This edits profile and staff permissions—not exam attempts or saved grades.
+        Changes to a name or role preserve exam attempts and grades.
+        Passwords and personal study records stay private.
       </p>
       <button type="submit" className="btn primary"
         disabled={busy||protectedAdmin||Boolean(review)||(name===user.name&&role===user.role)}>
@@ -149,18 +150,19 @@ export function AdminUsersPanel(){
     {user&&review&&<section className="card admin-role-review"
       role="region" aria-label="Review account role change">
       <h3>Review permission change</h3>
-      <p className="muted">Confirm this account's new permissions before updating the server.</p>
+      <p className="muted">Check the account and its new permissions before confirming.</p>
       <dl className="admin-role-review__details">
         <div><dt>Account</dt><dd>{review.email}</dd></div>
         <div><dt>Current role</dt><dd>{review.previousRole}</dd></div>
         <div><dt>New role</dt><dd>{review.nextRole}</dd></div>
       </dl>
       <p className="notice" role="note">
-        {review.nextRole==="admin"
-          ?"Administrator access is powerful. Only the primary administrator can approve it."
-          :review.previousRole==="admin"
-          ?"Removing administrator access takes effect for the account's existing sessions."
-          :"Instructor access permits creating classrooms, publishing assignments and grading enrolled students."}
+        {review.previousRole === "admin" && "Removing administrator access affects existing sessions. "}
+        {review.nextRole === "admin"
+          ? "Only the primary administrator can grant access to account management and staff review."
+          : review.nextRole === "instructor"
+            ? "Instructors can create classrooms, publish assignments and grade enrolled students."
+            : "The account will switch to the student workspace and lose its current role permissions."}
       </p>
       {requiredReviewWord&&<div className="field">
         <label htmlFor="admin-review-confirm">
@@ -198,5 +200,10 @@ export function AdminUsersPanel(){
       </div>:<p className="muted" style={{marginTop:12}}>No recorded administrative changes for this account.</p>}
     </section>}
   </section>
+  <AdminDirectoryPanel revision={directoryRevision} busy={busy} onSelect={targetEmail=>{
+    managerHeading.current?.focus();
+    setEmail(targetEmail);
+    return loadAccount(targetEmail);
+  }}/>
   </div>;
 }

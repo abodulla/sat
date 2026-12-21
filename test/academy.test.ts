@@ -1,6 +1,7 @@
+import { sampleWorkspace } from "./workspace-fixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { demoData, emptyData } from "../lib/core.ts";
+import { emptyData } from "../lib/core.ts";
 import {
   determineBadges,
   studyStreak,
@@ -30,7 +31,7 @@ test("new progress starts with empty notebook and unearned badges", () => {
   assert.equal(personalizedPlan(data).length, 4);
 });
 test("demo data gets a non-official planning score range and category table", () => {
-  const data = demoData(new Date("2026-10-20T12:00:00Z"));
+  const data = sampleWorkspace(new Date("2026-10-20T12:00:00Z"));
   assert.equal(topicAccuracy(data).length, 8);
   const trend = roughScoreTrend(data);
   assert.ok(trend && trend.mid >= 400 && trend.mid <= 1600);

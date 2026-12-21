@@ -11,28 +11,31 @@ type DirectoryResponse={
   totalIndexed:number;note:string;
 };
 /** Admin-only server backed listing; intentionally avoids exposing public user search. */
-export function AdminDirectoryPanel({onSelect,revision=0}:{
-  onSelect:(email:string)=>void|Promise<void>;revision?:number;
+export function AdminDirectoryPanel({onSelect,revision=0,busy}:{
+  onSelect:(email:string)=>void|Promise<void>;revision?:number;busy:boolean;
 }) {
   const [page,setPage]=useState(0);
   const [data,setData]=useState<DirectoryResponse|null>(null);
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(true);
+  const [retry,setRetry]=useState(0);
   useEffect(()=>{
-    let live=true;setLoading(true);setError("");
+    let live=true;setLoading(true);setError("");setData(null);
     void request<DirectoryResponse>("/api/admin/directory?page="+page)
       .then(result=>{if(live)setData(result);})
       .catch(err=>{if(live)setError((err as Error).message);})
       .finally(()=>{if(live)setLoading(false);});
     return()=>{live=false;};
-  },[page,revision]);
+  },[page,revision,retry]);
   return <section className="card" aria-label="Admin account directory">
     <div className="card-title">
       <div><h3><UsersRound size={19}/> Registered accounts</h3>
-        <p className="muted">Browse accounts registered or signed in since indexing was enabled.</p></div>
+        <p className="muted">If an account is missing, search by its registered email above.</p></div>
       {data&&<span className="tag">{data.totalIndexed} indexed</span>}
     </div>
-    {error&&<Alert>{error}</Alert>}
+    {error&&<><Alert>{error}</Alert>
+      <button type="button" className="btn secondary small" onClick={()=>setRetry(value=>value+1)}>Retry directory</button>
+    </>}
     {loading?<p className="muted" role="status">Loading registered accounts…</p>:
       data?.users.length?<div className="role-list">
         {data.users.map(user=><div className="role-list-item" key={user.id}>
@@ -40,10 +43,10 @@ export function AdminDirectoryPanel({onSelect,revision=0}:{
             <strong>{user.name}</strong>
             <p style={{overflowWrap:"anywhere"}}>{user.email} · {user.role}</p>
           </div>
-          <button className="btn secondary small" type="button"
+          <button className="btn secondary small" type="button" disabled={busy}
             onClick={()=>void onSelect(user.email)}>Manage</button>
         </div>)}
-      </div>:<p className="muted">No accounts indexed on this page. Use exact-email lookup for older accounts.</p>}
+      </div>:data&&<p className="muted">No accounts on this page.</p>}
     <div className="role-actions" style={{alignItems:"center",justifyContent:"space-between"}}>
       <button type="button" className="btn secondary small" disabled={loading||page===0}
         onClick={()=>setPage(p=>Math.max(0,p-1))}>

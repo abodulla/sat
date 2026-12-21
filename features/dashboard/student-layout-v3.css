@@ -1,0 +1,160 @@
+/*
+ * SAT Studio Student Workspace V3
+ * Applies the signed-off Hybrid Navy visual language to student subpages.
+ * This file contains presentation only; all actions and data remain in their
+ * existing feature controllers and role-protected APIs.
+ */
+.role-layout .sidebar .nav-group-toggle{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  background:transparent;border:0;border-radius:8px;
+  text-align:left;cursor:pointer;
+}
+.role-layout .sidebar .nav-group-toggle:hover{
+  background:var(--v2-subtle);color:var(--v2-foreground);
+}
+.role-layout .sidebar .nav-group-toggle svg{
+  flex:none;transition:transform .15s ease;
+}
+.role-layout .sidebar .nav-group-toggle svg.is-closed{transform:rotate(-90deg);}
+.role-layout .sidebar .nav-group-items{
+  display:grid;gap:3px;min-width:0;
+}
+.role-layout .sidebar .nav-group-items[hidden]{display:none!important;}
+.role-layout .sidebar .nav-btn{position:relative;}
+.role-layout .sidebar .nav-btn>span:nth-child(2){
+  flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;
+}
+.role-layout .sidebar .nav-btn.active{
+  box-shadow:inset 3px 0 0 var(--v2-accent);
+}
+.role-layout .sidebar .nav-group-toggle:focus-visible,
+.role-layout .sidebar .nav-btn:focus-visible,
+.role-layout .sidebar .student-sidebar-exam-shortcut:focus-visible{
+  outline:3px solid var(--v2-accent);outline-offset:2px;
+}
+.sidebar-resume-dot{
+  width:7px;height:7px;flex:none;border-radius:50%;
+  background:#17ac80;box-shadow:0 0 0 3px #19a77b22;
+}
+.role-layout.role-student .hybrid-sidebar-primary-action{
+  flex:none;padding:0 13px 10px;
+}
+.role-layout.role-student .hybrid-sidebar-primary-action .student-sidebar-exam-shortcut{
+  margin:0;min-height:45px;
+}
+.role-layout .student-sidebar-exam-shortcut{
+  display:flex;align-items:center;gap:8px;width:100%;
+  padding:11px 12px;margin:0 0 11px;
+  color:#fff;text-align:left;font-size:11px;font-weight:770;
+  border:1px solid #4564c9;border-radius:11px;
+  background:linear-gradient(115deg,#304fa4,#526ded);
+  box-shadow:0 8px 22px #3a5bbc26;
+}
+.role-layout .student-sidebar-exam-shortcut>span{flex:1;}
+.role-layout .student-sidebar-exam-shortcut:hover{
+  background:linear-gradient(115deg,#3759b9,#617af3);
+}
+.role-layout.role-student .hybrid-sidebar-support{
+  padding:13px 14px;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content{
+  display:block;
+}
+/* Rich educational surfaces should read as one coherent product. */
+.role-layout.role-student:not([data-exam-session="active"]) .content>.section-head{
+  margin-bottom:22px;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .section-head h2{
+  font-size:clamp(20px,2.15vw,28px);
+  color:var(--v2-foreground);font-weight:850;letter-spacing:-.55px;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .section-head p{
+  max-width:780px;color:var(--v2-muted);line-height:1.6;
+  font-size:12px;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .card{
+  border:1px solid var(--v2-border);
+  box-shadow:var(--v2-shadow);
+  border-radius:14px;
+  min-width:0;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .card-title{
+  gap:12px;flex-wrap:wrap;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .card-title h3{
+  font-weight:820;font-size:clamp(15px,1.45vw,18px);
+  letter-spacing:-.25px;line-height:1.45;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .muted{
+  line-height:1.65;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .empty,
+.role-layout.role-student:not([data-exam-session="active"]) .content .empty-state{
+  color:var(--v2-muted);
+  border:1px dashed var(--v2-border);border-radius:12px;
+  background:var(--v2-subtle);padding:22px;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .exam-module-description,
+.role-layout.role-student:not([data-exam-session="active"]) .content .academy-lesson{
+  background:var(--v2-surface);border-color:var(--v2-border);
+  border-radius:12px;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .exam-module-description strong,
+.role-layout.role-student:not([data-exam-session="active"]) .content .exam-module-description h4{
+  color:var(--v2-foreground);
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .exam-module-description p{
+  color:var(--v2-muted);line-height:1.55;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content input:not([type="checkbox"]):not([type="radio"]),
+.role-layout.role-student:not([data-exam-session="active"]) .content select,
+.role-layout.role-student:not([data-exam-session="active"]) .content textarea{
+  min-height:41px;border-radius:9px;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .academy-choices .option{
+  display:flex;align-items:center;gap:11px;
+  min-height:52px;padding:12px 14px;
+  border:1px solid var(--v2-border);border-radius:11px;
+  background:var(--v2-surface);color:var(--v2-foreground);
+  text-align:left;line-height:1.5;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .academy-choices .option:hover:not(:disabled){
+  border-color:var(--v2-accent);background:var(--v2-selection);
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .academy-choices .option.selected{
+  border-color:var(--v2-accent);background:var(--v2-selection);
+  box-shadow:inset 0 0 0 1px var(--v2-accent);
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .data-table,
+.role-layout.role-student:not([data-exam-session="active"]) .content .exam-history{
+  overflow-wrap:anywhere;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .data-table td{
+  padding:12px 14px;border-color:var(--v2-border);
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .btn:focus-visible{
+  outline:3px solid var(--v2-accent);outline-offset:2px;
+}
+.role-layout.role-student:not([data-exam-session="active"]) .content .grid,
+.role-layout.role-student:not([data-exam-session="active"]) .content .dash-grid{
+  gap:16px;
+}
+@media(max-width:860px){
+  .role-layout.role-student:not([data-exam-session="active"]) .student-page-context{
+    align-items:flex-start;
+  }
+  .student-page-context__links{justify-content:flex-start;width:100%;}
+}
+@media(max-width:460px){
+  .role-layout.role-student:not([data-exam-session="active"]) .student-page-context{
+    padding:15px;gap:11px;
+  }
+  .student-page-context__links{display:grid;grid-template-columns:1fr 1fr;}
+  .student-page-context__links button{white-space:normal;line-height:1.3;}
+  .role-layout.role-student:not([data-exam-session="active"]) .content .card-title h3{
+    font-size:16px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .role-layout .sidebar .nav-group-toggle svg{transition:none;}
+}

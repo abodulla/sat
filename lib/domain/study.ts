@@ -1,4 +1,4 @@
-import type { Bookmark, Data, ReviewItem, StudyTask } from "./types.ts";
+import type { Bookmark, Data, ReviewItem, StudyTask, StudyPreferences } from "./types.ts";
 import { parseMathResponse } from "./math-response.ts";
 
 export const DEFAULT_STUDY_GOAL = 30;
@@ -35,6 +35,23 @@ export function studyGoal(data: Pick<Data, "studyGoalMinutes">): number {
   return validStudyGoal(data.studyGoalMinutes)
     ? data.studyGoalMinutes
     : DEFAULT_STUDY_GOAL;
+}
+
+export function normalizeStudyPreferences(value: unknown): StudyPreferences | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  if (!Array.isArray(raw.weekdayMinutes) || raw.weekdayMinutes.length !== 7 ||
+      raw.weekdayMinutes.some(minutes => typeof minutes !== "number" ||
+        !Number.isInteger(minutes) || minutes < 0 || minutes > 240)) return undefined;
+  if (raw.targetDate !== undefined && raw.targetDate !== "" && !isDateKey(raw.targetDate)) return undefined;
+  return { weekdayMinutes: [...raw.weekdayMinutes] as number[],
+    ...(isDateKey(raw.targetDate) ? { targetDate: raw.targetDate } : {}) };
+}
+
+export function studyPreferences(data: Pick<Data, "studyPreferences" | "studyGoalMinutes">): StudyPreferences {
+  return normalizeStudyPreferences(data.studyPreferences) ?? {
+    weekdayMinutes: Array.from({ length: 7 }, () => studyGoal(data)),
+  };
 }
 
 /** Build a Sunday-first calendar with stable date-only keys, independent of DST. */
@@ -102,10 +119,10 @@ export function setTaskCompletion(
 
 export function normalizeTaskSchedule(
   raw: Record<string, unknown>,
-): Pick<StudyTask, "scheduledFor" | "estimatedMinutes" | "completedAt"> {
+): Pick<StudyTask, "scheduledFor" | "estimatedMinutes" | "completedAt" | "generatedPlan"> {
   const result: Pick<
     StudyTask,
-    "scheduledFor" | "estimatedMinutes" | "completedAt"
+    "scheduledFor" | "estimatedMinutes" | "completedAt" | "generatedPlan"
   > = {};
   if (isDateKey(raw.scheduledFor)) result.scheduledFor = raw.scheduledFor;
   if (
@@ -119,6 +136,22 @@ export function normalizeTaskSchedule(
     const date = new Date(raw.completedAt);
     if (Number.isFinite(date.getTime()))
       result.completedAt = date.toISOString();
+  }
+  const generated = raw.generatedPlan;
+  if (generated && typeof generated === "object" && !Array.isArray(generated)) {
+    const plan = generated as Record<string, unknown>;
+    if (typeof plan.key === "string" && /^[a-zA-Z0-9:_-]{1,160}$/.test(plan.key) &&
+        typeof plan.sourceRevision === "string" && /^plan-v1-[a-f0-9]{16}$/.test(plan.sourceRevision) &&
+        (plan.kind === "practice" || plan.kind === "assignment")) {
+      const validRoom = typeof plan.roomId === "string" && /^[a-f0-9-]{36}$/i.test(plan.roomId);
+      const validAssignment = typeof plan.assignmentId === "string" && /^[a-f0-9-]{36}$/i.test(plan.assignmentId);
+      if (plan.kind === "practice" || (validRoom && validAssignment))
+        result.generatedPlan = {
+          key: plan.key, sourceRevision: plan.sourceRevision, kind: plan.kind,
+          ...(plan.userScheduled === true ? { userScheduled: true as const } : {}),
+          ...(plan.kind === "assignment" ? { roomId: plan.roomId as string, assignmentId: plan.assignmentId as string } : {}),
+        };
+    }
   }
   return result;
 }
@@ -186,10 +219,12 @@ function normalizeReviewedQuestion(value: unknown): ReviewItem | null {
 
 export function normalizeStudyData(
   input: Record<string, unknown>,
-): Pick<Data, "studyGoalMinutes" | "bookmarks"> {
-  const result: Pick<Data, "studyGoalMinutes" | "bookmarks"> = {};
+): Pick<Data, "studyGoalMinutes" | "bookmarks" | "studyPreferences"> {
+  const result: Pick<Data, "studyGoalMinutes" | "bookmarks" | "studyPreferences"> = {};
   if (validStudyGoal(input.studyGoalMinutes))
     result.studyGoalMinutes = input.studyGoalMinutes;
+  const preferences = normalizeStudyPreferences(input.studyPreferences);
+  if (preferences) result.studyPreferences = preferences;
   if (Array.isArray(input.bookmarks)) {
     const seen = new Set<string>();
     let totalBytes = 2;

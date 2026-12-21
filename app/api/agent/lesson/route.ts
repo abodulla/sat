@@ -18,6 +18,8 @@ import { recentPracticeExclusions } from "@/lib/domain/agent-practice";
 import { studyAgentProvider } from "@/lib/server/study-agent";
 import { coachNarration } from "@/lib/server/agent-lesson";
 import { saveUserCoachFollowup } from "@/lib/server/agent-followup";
+import { canUseStudyAgent } from "@/lib/roles";
+import { logServiceWarning } from "@/lib/server/service-monitoring";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -31,6 +33,7 @@ export async function POST(req:NextRequest) {
   if(!sameOrigin(req))return fail("Request verification failed.",403);
   const user=await loggedInAccount();
   if(!user)return fail("Sign in to start a private AI teaching session.",401);
+  if(!canUseStudyAgent(user.role))return fail("Student or instructor workspace required.",403);
   if(!cloudEnabled||!studyAgentProvider())
     return fail("Interactive AI teaching requires cloud storage and a connected AI model.",503);
 
@@ -118,6 +121,7 @@ export async function POST(req:NextRequest) {
     if(e instanceof Error &&
       /^(Choose an available|Invalid coaching|Invalid teaching|Not enough fresh|No original coaching|This coaching session|This question|Choose one of|No new original|Request too large)/.test(e.message))
       return fail(e.message,400);
+    logServiceWarning("study-agent-request-failed");
     return fail(
       "The real AI lesson could not complete this request. Your grades and study history were not changed.",
       503,

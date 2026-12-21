@@ -2,7 +2,7 @@ import type { ClassroomAnnouncement } from "./domain/classroom-announcements.ts"
 import type { ClassroomEvent } from "./domain/classroom-events.ts";
 import type { AttendanceMark } from "./domain/classroom-attendance.ts";
 import type { RubricAssessment } from "./domain/teacher-rubric.ts";
-import {masteryRecoveryCycles} from "./domain/mastery-cycle.ts";
+import { masteryRecoveryCycles } from "./domain/mastery-cycle.ts";
 import {
   RW_CATEGORIES,
   MATH_CATEGORIES,
@@ -17,7 +17,17 @@ export interface ClassroomMember {
   id: string;
   name: string;
   joinedAt: string;
+  /** Explicit acknowledgment when joining a newly created center-managed class. */
+  centerConsent?: { centerId: string; version: 1; acknowledgedAt: string };
 }
+export type CenterClassroomManagement = {
+  centerId: string;
+  centerName: string;
+  proposalId: string;
+  status: "active" | "revoked";
+  instructorApprovedAt: string;
+  revision: string;
+};
 export interface ClassroomFile {
   id: string;
   name: string;
@@ -86,6 +96,8 @@ export interface Classroom {
   attendance?: AttendanceMark[];
   assignments: ClassAssignment[];
   submissions: ClassroomSubmission[];
+  /** Absent on standalone and legacy classes; never inferred from aggregate consent. */
+  centerManagement?: CenterClassroomManagement;
 }
 export type PublicAssignment = Omit<ClassAssignment, "customQuestions"> & {
   questions: Omit<ClassQuestion, "correct" | "explanation">[];
@@ -219,10 +231,15 @@ export function personalizedPlan(data: Data) {
     .sort((a, b) => (a.percent ?? 100) - (b.percent ?? 100));
   // Outstanding completed-exam mistakes take priority over generic accuracy
   // rankings. Verified recovery cycles no longer crowd out fresh gaps.
-  const pending=masteryRecoveryCycles(data).filter(c=>c.status!=="verified");
-  const weakest=pending[0]?.category ?? topics[0]?.category ?? RW_CATEGORIES[0];
-  const other=pending.find(c=>c.category!==weakest)?.category ??
-    topics.find(t=>t.category!==weakest)?.category ?? MATH_CATEGORIES[0];
+  const pending = masteryRecoveryCycles(data).filter(
+    (c) => c.status !== "verified",
+  );
+  const weakest =
+    pending[0]?.category ?? topics[0]?.category ?? RW_CATEGORIES[0];
+  const other =
+    pending.find((c) => c.category !== weakest)?.category ??
+    topics.find((t) => t.category !== weakest)?.category ??
+    MATH_CATEGORIES[0];
   return [
     {
       title: `15 min: review ${weakest}`,

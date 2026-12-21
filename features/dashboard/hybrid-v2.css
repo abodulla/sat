@@ -1,0 +1,257 @@
+/*
+ * SAT Studio Hybrid V2 — first implementation slice.
+ *
+ * Scoped to the authenticated workspace. Legacy lesson, exam and authentication
+ * components retain their own behavior while we migrate their UI incrementally.
+ * Palette is taken from the approved Hybrid prototype (Midnight Navy).
+ */
+
+.role-layout[data-workspace-theme] {
+  --v2-background: var(--studio-canvas);
+  --v2-surface: var(--studio-surface);
+  --v2-subtle: var(--studio-subtle);
+  --v2-foreground: var(--studio-ink);
+  --v2-muted: var(--studio-muted);
+  --v2-border: var(--studio-border);
+  --v2-navy: #263b65;
+  --v2-accent: var(--studio-accent);
+  --v2-selection: var(--studio-selection);
+  --v2-shadow: var(--studio-shadow);
+
+  --bg: var(--v2-background);
+  --text: var(--v2-foreground);
+  --muted: var(--v2-muted);
+  --line: var(--v2-border);
+  --lime: var(--v2-accent);
+
+  background: var(--v2-background);
+  color: var(--v2-foreground);
+  color-scheme: light;
+}
+
+.role-layout[data-workspace-theme="dark"] {
+  --v2-navy: #344c7d;
+
+  color-scheme: dark;
+}
+
+.role-layout[data-workspace-theme] .main {
+  background: var(--v2-background);
+}
+
+.role-layout[data-workspace-theme] .sidebar {
+  background: var(--v2-surface);
+  color: var(--v2-foreground);
+  border-color: var(--v2-border);
+}
+
+.role-layout[data-workspace-theme] .sidebar .brand {
+  color: var(--v2-foreground);
+}
+
+.role-layout[data-workspace-theme] .sidebar .brand-mark {
+  background: var(--v2-navy);
+  color: #ffffff;
+}
+
+.role-layout[data-workspace-theme] .sidebar .brand-dot {
+  color: var(--v2-accent);
+}
+
+.role-layout[data-workspace-theme] .sidebar .nav-group-label,
+.role-layout[data-workspace-theme] .role-sidebar-label {
+  color: var(--v2-muted);
+}
+
+.role-layout[data-workspace-theme] .sidebar .nav-btn {
+  color: var(--v2-muted);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.role-layout[data-workspace-theme] .sidebar .nav-btn:hover {
+  background: var(--v2-subtle);
+  color: var(--v2-foreground);
+}
+
+.role-layout[data-workspace-theme] .sidebar .nav-btn.active {
+  background: var(--v2-selection);
+  color: var(--v2-navy);
+  border-color: var(--v2-border);
+  box-shadow: inset 3px 0 0 var(--v2-accent);
+}
+
+.role-layout[data-workspace-theme="dark"] .sidebar .nav-btn.active {
+  color: var(--v2-foreground);
+}
+
+.role-layout[data-workspace-theme] .sidebar .nav-btn.active .icon {
+  color: var(--v2-accent);
+}
+
+.role-layout[data-workspace-theme] .sidebar .sidebar-bottom {
+  border-color: var(--v2-border);
+}
+
+.role-layout[data-workspace-theme] .sidebar .mini-goal {
+  background: var(--v2-subtle);
+  border-color: var(--v2-border);
+  color: var(--v2-foreground);
+}
+
+.role-layout[data-workspace-theme] .sidebar .mini-goal .small,
+.role-layout[data-workspace-theme] .sidebar .user-mini small {
+  color: var(--v2-muted);
+}
+
+.role-layout[data-workspace-theme] .sidebar .goalbar {
+  background: var(--v2-border);
+}
+
+.role-layout[data-workspace-theme] .sidebar .goalbar > span {
+  background: var(--v2-accent);
+}
+
+.role-layout[data-workspace-theme] .sidebar .user-mini strong {
+  color: var(--v2-foreground);
+}
+
+.role-layout[data-workspace-theme] .topbar {
+  background: var(--v2-surface);
+  border-bottom-color: var(--v2-border);
+  color: var(--v2-foreground);
+  box-shadow: 0 1px 0 var(--v2-border);
+}
+
+.role-layout[data-workspace-theme] .topbar h1 {
+  color: var(--v2-foreground);
+}
+
+.role-layout[data-workspace-theme] .topbar .eyebrow,
+.role-layout[data-workspace-theme] .topbar .saved-indicator,
+.role-layout[data-workspace-theme] .topbar .date-chip {
+  color: var(--v2-muted);
+}
+
+.role-layout[data-workspace-theme] .sidebar-desktop-close,
+.role-layout[data-workspace-theme] .desktop-navigation-toggle,
+.role-layout[data-workspace-theme] .mobile-menu,
+.role-layout[data-workspace-theme] .sidebar-close {
+  background: var(--v2-subtle);
+  border-color: var(--v2-border);
+  color: var(--v2-foreground);
+}
+
+.role-layout[data-workspace-theme] .dash-page {
+  --dash-accent: var(--v2-accent);
+}
+
+.role-layout[data-workspace-theme] .dash-header {
+  border-color: #40577d;
+  background: linear-gradient(115deg, #263b65, #142648 76%);
+  box-shadow: var(--v2-shadow);
+}
+
+.role-layout[data-workspace-theme] .dash-stat,
+.role-layout[data-workspace-theme] .dash-panel {
+  background: var(--v2-surface);
+  border-color: var(--v2-border);
+  color: var(--v2-foreground);
+  box-shadow: var(--v2-shadow);
+}
+
+.role-layout[data-workspace-theme] .dash-stat:hover {
+  border-color: var(--v2-accent);
+}
+
+.role-layout[data-workspace-theme] .dash-stat__label,
+.role-layout[data-workspace-theme] .dash-stat p,
+.role-layout[data-workspace-theme] .dash-panel__head p,
+.role-layout[data-workspace-theme] .dash-subtext {
+  color: var(--v2-muted);
+}
+
+.role-layout[data-workspace-theme] .dash-panel__head h3,
+.role-layout[data-workspace-theme] .dash-stat__number {
+  color: var(--v2-foreground);
+}
+
+.role-layout[data-workspace-theme] .dash-list__row {
+  border-color: var(--v2-border);
+}
+
+.role-layout[data-workspace-theme] .dash-list__main,
+.role-layout[data-workspace-theme] .dash-list__main strong {
+  color: var(--v2-foreground);
+}
+
+.role-layout[data-workspace-theme] .dash-list__main p {
+  color: var(--v2-muted);
+}
+
+.role-layout[data-workspace-theme] .dash-page .btn.primary {
+  background: var(--v2-accent);
+  border-color: var(--v2-accent);
+  color: #ffffff;
+}
+
+.role-layout[data-workspace-theme] .footer-small {
+  color: var(--v2-muted);
+}
+
+.workspace-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 11px;
+  border: 1px solid var(--v2-border);
+  border-radius: 10px;
+  background: var(--v2-subtle);
+  color: var(--v2-foreground);
+  font-weight: 650;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.workspace-theme-toggle:hover {
+  background: var(--v2-selection);
+}
+
+.workspace-theme-toggle:focus-visible,
+.role-layout[data-workspace-theme] button:focus-visible,
+.role-layout[data-workspace-theme] a:focus-visible {
+  outline: 3px solid var(--v2-accent);
+  outline-offset: 3px;
+}
+
+.workspace-skip-link {
+  position: fixed;
+  top: -80px;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 15px;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #142648;
+  font-weight: 700;
+}
+
+.workspace-skip-link:focus {
+  top: 12px;
+}
+
+@media (max-width: 960px) {
+  .workspace-theme-toggle__label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-layout[data-workspace-theme] .dash-page,
+  .role-layout[data-workspace-theme] .dash-stat {
+    animation: none;
+    transition: none;
+  }
+}

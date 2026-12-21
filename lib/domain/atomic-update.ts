@@ -13,7 +13,7 @@ export class AtomicConflictError extends Error {
 
 export async function retryAtomicUpdate<T, R>(
   read: () => Promise<T | null>,
-  change: (snapshot: T | null) => { result: R; next?: T },
+  change: (snapshot: T | null) => { result: R; next?: T } | Promise<{ result: R; next?: T }>,
   write: (previous: T | null, next: T) => Promise<boolean>,
   attempts = 8,
 ): Promise<R> {
@@ -22,7 +22,7 @@ export async function retryAtomicUpdate<T, R>(
   for (let index = 0; index < attempts; index++) {
     const previous = await read();
     // The caller may freely edit the clone; the old snapshot remains the CAS precondition.
-    const edit = change(previous === null ? null : structuredClone(previous));
+    const edit = await change(previous === null ? null : structuredClone(previous));
     if (edit.next === undefined) return edit.result;
     if (await write(previous, edit.next)) return edit.result;
   }

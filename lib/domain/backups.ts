@@ -1,3 +1,4 @@
+import { normalizeStudentProfile } from "./account-profile.ts";
 import { normalizeStudyData, normalizeTaskSchedule } from "./study.ts";
 import { normalizeMistakeReasons } from "./mistakes.ts";
 import { normalizeVocabularyData } from "./vocabulary.ts";
@@ -80,7 +81,7 @@ export function parseImport(input: unknown): Data {
     .filter(
       (p) =>
         p &&
-        ["rw", "math"].includes(p.section) &&
+        ["rw", "math", "all"].includes(p.section) &&
         Number.isInteger(p.correct) &&
         Number.isInteger(p.total) &&
         p.total > 0 &&
@@ -88,8 +89,9 @@ export function parseImport(input: unknown): Data {
         p.correct >= 0 &&
         p.correct <= p.total,
     )
-    .map((p) => ({
+    .map(({ kind, ...p }) => ({
       ...p,
+      ...(kind === "diagnostic" ? { kind } : {}),
       id: String(p.id).slice(0, 100),
       category: String(p.category).slice(0, 100),
       date: String(p.date).slice(0, 30),
@@ -114,6 +116,7 @@ export function parseImport(input: unknown): Data {
     tests,
     practices,
     tasks,
+    ...normalizeStudentProfile(x.studentProfile),
     ...normalizeStudyData(input as Record<string, unknown>),
     ...normalizeVocabularyData(input as Record<string, unknown>),
     ...normalizeConceptData(input as Record<string, unknown>),

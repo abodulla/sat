@@ -1,0 +1,337 @@
+.role-layout .sidebar-bottom .workspace-help-link {
+  width: 100%;
+  margin-block: 5px;
+}
+.role-layout .hybrid-topbar-title,
+.role-layout .hybrid-topbar-title > div,
+.role-layout .top-right {
+  min-width: 0;
+}
+.role-layout .hybrid-topbar-title h1 {
+  overflow-wrap: anywhere;
+}
+.role-layout .topbar .hybrid-topbar-avatar {
+  border: 0;
+  cursor: pointer;
+}
+.role-layout .topbar .hybrid-topbar-help {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px;
+}
+.role-layout :is(.sidebar, .topbar) :is(button, a):focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .role-layout .topbar .top-right {
+    width: auto;
+    gap: 4px;
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .role-layout .topbar .mobile-menu {
+    flex-shrink: 0;
+  }
+  .role-layout .topbar .command-trigger {
+    min-width: 32px;
+    padding-inline: 6px;
+  }
+  .role-layout .topbar .hybrid-topbar-avatar {
+    display: grid;
+  }
+}
+
+.role-layout .center-classroom-proposal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+  margin-block: 12px 20px;
+}
+.role-layout .center-classroom-proposal > .field:has(textarea) {
+  grid-column: 1 / -1;
+}
+.role-layout .center-classroom-proposal > .btn {
+  justify-self: start;
+}
+@media (max-width: 580px) {
+  .role-layout .center-classroom-proposal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.role-layout .planner-checklist {
+  margin-block: 0 20px;
+}
+.role-layout .workspace-disclosure {
+  margin-block: 14px;
+}
+.role-layout .workspace-disclosure > summary {
+  cursor: pointer;
+  color: var(--v2-foreground);
+  font-weight: 700;
+}
+.role-layout .workspace-disclosure[open] > summary {
+  margin-bottom: 14px;
+}
+
+.role-layout .question-bank-page {
+  grid-template-columns: minmax(0, 1fr);
+}
+.role-layout .question-bank-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.role-layout .question-bank-filters {
+  min-width: 0;
+  margin-bottom: 20px;
+  padding: 18px;
+}
+.role-layout .question-bank-filters label,
+.role-layout .question-bank-filters select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.role-layout .family-overview-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 780px) {
+  .role-layout[data-workspace-theme] .sidebar:not(.open) {
+    visibility: hidden;
+  }
+}
+
+.role-layout[data-workspace-theme] .topbar {
+  flex-wrap: nowrap;
+  backdrop-filter: none;
+}
+.role-layout .topbar .hybrid-topbar-title {
+  flex: 1;
+}
+@media (max-width: 640px) {
+  .role-layout[data-workspace-theme] .topbar {
+    min-height: 64px;
+    height: auto;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .role-layout .topbar .hybrid-topbar-title {
+    gap: 7px;
+  }
+}
+
+@media (max-width: 780px) {
+  .role-layout .sidebar .nav-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .role-layout .sidebar .nav-btn > span:nth-child(2) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.command-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.role-layout:not([data-exam-session="active"]) .content :is(.role-operation-header, .family-insight, .dash-panel, .consent-link-card, .role-operation-select, .teacher-directory-entry) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.role-layout :is(.teacher-directory-row, .center-classroom-proposal, .role-operation-select) > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.role-layout .center-proposal-details {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--v2-border);
+}
+.role-layout .center-proposal-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 8px 0;
+}
+.role-layout .center-classroom-proposal > .btn {
+  grid-column: 1 / -1;
+}
+.role-layout .student-teachers {
+  max-width: 1000px;
+  width: 100%;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.role-layout .student-teachers .card {
+  padding: clamp(14px, 2vw, 22px);
+}
+.role-layout .teacher-directory-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.role-layout .teacher-directory-row > :first-child {
+  flex: 1 1 260px;
+  margin: 0;
+}
+.role-layout .teacher-directory-entry .teacher-directory-row {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--v2-border);
+}
+.role-layout .teacher-directory-row small {
+  display: block;
+  color: var(--v2-muted);
+  margin-top: 4px;
+}
+.role-layout :is(.center-proposal-details, .student-teachers) :focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 3px;
+}
+.role-layout .instructor-overview-v4 .teaching-banner {
+  min-height: auto;
+  padding: clamp(16px, 2vw, 24px);
+}
+@media (min-width: 1100px) {
+  .role-layout .instructor-overview-v4 .teaching-banner-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
+    max-width: none;
+  }
+  .role-layout .instructor-overview-v4 .teaching-banner-actions {
+    grid-area: 1 / 2 / 4 / 3;
+    align-self: center;
+    margin: 0;
+  }
+}
+.role-layout .instructor-overview-v4 .teaching-banner h2 {
+  font-size: clamp(1.8rem, 3.2vw, 2.8rem);
+}
+.role-layout .instructor-overview-v4 .teaching-banner-quiet {
+  background: #142741;
+  border: 1px solid #a8b9cf;
+  color: #fff;
+}
+.role-layout .instructor-overview-v4 .teaching-banner-quiet:hover {
+  background: #243f64;
+}
+
+.student-planner .planner-agenda {
+  container-type: inline-size;
+}
+.planner-agenda summary { cursor: pointer; }
+.planner-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.planner-week .planner-day {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 3px;
+  background: var(--v2-subtle);
+  border: 1px solid var(--v2-border);
+  border-radius: 10px;
+  color: var(--v2-muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.planner-week .planner-day:hover,
+.planner-week .planner-day[aria-pressed="true"] {
+  background: var(--v2-selection);
+  border-color: var(--v2-accent);
+}
+.planner-day:focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 1px;
+}
+.planner-day small { font-size: 11px; }
+.planner-day strong { color: var(--v2-foreground); font-size: 19px; }
+.planner-day[aria-current="date"] strong { text-decoration: underline; text-underline-offset: 3px; }
+.planner-day [data-overbooked="true"] { color: var(--analytics-amber); }
+.planner-day-progress {
+  display: block;
+  height: 4px;
+  margin-inline: 8%;
+  border-radius: 4px;
+  background: var(--v2-border);
+  overflow: hidden;
+}
+.planner-day-progress > span { display: block; height: 100%; background: var(--v2-accent); }
+.planner-day-summary { display: none; }
+@container (max-width: 37rem) {
+  .planner-week { gap: 3px; }
+  .planner-week .planner-day { padding: 7px 0; border-radius: 7px; }
+  .planner-day > span:not(.planner-day-progress) { display: none; }
+  .planner-day-summary { display: block; }
+}
+
+.role-layout[data-page="settings"] .dash-staff-request .card-title {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.role-layout[data-page="settings"] .dash-staff-request :is(.role-actions, .card-title, .dash-staff-pending) > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.role-layout[data-page="settings"] .dash-staff-request .btn {
+  height: auto;
+  min-height: 40px;
+}
+
+.role-layout .role-operation-security .permission-list > div {
+  display: grid;
+  grid-template-columns: minmax(9rem, 22%) 1fr;
+  align-items: start;
+  gap: 6px 18px;
+}
+.role-layout .permission-list :is(dt, dd) {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.role-layout .permission-list dt {
+  color: var(--v2-foreground);
+  font-weight: 700;
+}
+.role-layout .permission-list dd {
+  color: var(--v2-muted);
+  font-weight: 400;
+}
+@media (max-width: 640px) {
+  .role-layout .role-operation-security .permission-list > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-height: 540px), (max-width: 640px) {
+  .role-layout:not([data-exam-session="active"]) .command-overlay {
+    padding: 12px;
+  }
+  .role-layout .command-dialog {
+    max-height: calc(100dvh - 24px);
+  }
+  .role-layout .command-search input {
+    font-size: 16px;
+  }
+}

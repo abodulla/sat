@@ -1,5 +1,5 @@
 "use client";
-import { Head, Note } from "@/features/academy/shared";
+import { Head } from "@/features/academy/shared";
 import { personalizedPlan } from "@/lib/academy";
 import type { Data } from "@/lib/core";
 export function DailyPlanPanel({
@@ -15,17 +15,16 @@ export function DailyPlanPanel({
   return (
     <>
       <Head
-        title="Today's Smart Plan"
+        title="Today’s suggested session"
         description="A balanced set of short sessions based on your recorded mistakes and accuracy."
       />
       <div className="card">
         <div className="card-title">
           <h3>Your personalized 60-minute plan</h3>
-          <span className="tag lime">ADAPTS TO YOUR RESULTS</span>
         </div>
         <div className="academy-stack">
           {plan.map((x, i) => (
-            <div className="academy-planner-item" key={i}>
+            <div className="academy-planner-item" key={x.title}>
               <span className="academy-plan-number">0{i + 1}</span>
               <div>
                 <strong>{x.title}</strong>
@@ -52,10 +51,6 @@ export function DailyPlanPanel({
             </div>
           ))}
         </div>
-        <Note>
-          Recommendations use transparent accuracy-based rules. Complete
-          sessions regularly to improve the plan.
-        </Note>
       </div>
     </>
   );

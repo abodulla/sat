@@ -55,7 +55,7 @@ export function InteractiveAgentLesson({
     const result:unknown=await response.json();
     if(!response.ok)
       throw Error((result as {error?:string}).error ||
-        "The live AI teaching model is unavailable.");
+        "AI lessons are unavailable right now.");
     return result;
   }
   async function start() {
@@ -105,8 +105,7 @@ export function InteractiveAgentLesson({
       <div className="interactive-agent-heading">
         <div>
           <h3 id="coach-title"><BrainCircuit size={20}/> Interactive AI teaching</h3>
-          <p className="muted">{category} · Three original questions · Your answers
-            are graded by SAT Studio, not guessed by the model.</p>
+          <p className="muted">{category} · Three original questions graded by SAT Studio</p>
         </div>
         <button className="btn ghost small" type="button" disabled={busy}
           onClick={onClose}>Close lesson</button>
@@ -114,10 +113,8 @@ export function InteractiveAgentLesson({
       {error && <p className="notice" role="alert">{error}</p>}
       {!sessionId ? (
         <>
-          <p>When you start, a real AI model will explain the skill briefly.
-            You'll then answer one question at a time and receive feedback
-            based on the server-verified answer. This coaching activity does
-            not change your official practice history or mastery status.</p>
+          <p>When AI coaching is available, you’ll get a short explanation and feedback after each question.
+            This lesson leaves your practice history and mastery levels unchanged.</p>
           <button className="btn primary" type="button" disabled={busy}
             onClick={()=>void start()}>
             <BookOpen size={16}/>{busy?"Opening AI lesson…":"Start my interactive lesson"}
@@ -172,10 +169,9 @@ export function InteractiveAgentLesson({
               {graded.completed ? (
                 <>
                   <p className="muted">
-                    Lesson complete: {correctCount}/{total} answers correct.
+                    You answered {correctCount} of {total} questions correctly.
                     {graded.followupRecorded===false && " A follow-up checkpoint could not be saved. Your grades remain unchanged."}
-                    This is formative coaching only; your recorded SAT
-                    practice and verified mastery progress are unchanged.
+                    {" "}Coaching results stay separate from your practice scores and skill progress.
                   </p>
                   <button className="btn primary" type="button" onClick={onClose}>
                     <CheckCircle2 size={16}/> Finish lesson

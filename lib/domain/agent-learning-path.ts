@@ -75,7 +75,7 @@ export function buildAdaptiveLearningPath(
     if (CATEGORIES.includes(q.category) && !originals.has(q.id))
       originals.set(q.id,q);
   const availableCategories: ReadonlySet<string> = new Set(
-    [...originals.values()].map(q=>q.category),
+    [...originals.values()].filter(q=>!q.retired).map(q=>q.category),
   );
 
   const stats = new Map<string,Stat>();
@@ -132,7 +132,7 @@ export function buildAdaptiveLearningPath(
     const stage=stageFor(stat);
     const excluded=new Set(recentPracticeExclusions(data,category));
     const available=[...originals.values()].filter(q=>
-      q.section===section && q.category===category &&
+      !q.retired && q.section===section && q.category===category &&
       !excluded.has(q.id)).length;
     const freshAvailable=available;
     const rationale=stage==="review-mistake"

@@ -1,5 +1,6 @@
 "use client";
 import { ClassroomsPanel } from "@/features/classrooms/ClassroomsPanel";
+import type { BankSelection } from "@/features/classrooms/useClassroomsController";
 import type { PracticeRecord } from "@/lib/core";
 
 import type { StudioViewProps } from "../useStudioController";
@@ -10,12 +11,29 @@ export function ClassroomsView({
   showToast,
   changeData,
   classroomFocus,
+  bankQuestionIds,
+  setBankQuestionIds,
+  onSelectRoom,
+  onSignIn,
 }: Pick<
   StudioViewProps,
-  "mode" | "accountRole" | "data" | "showToast" | "changeData" | "classroomFocus"
->) {
+  | "mode"
+  | "accountRole"
+  | "data"
+  | "showToast"
+  | "changeData"
+  | "classroomFocus"
+> &
+  BankSelection & {
+    onSelectRoom: (id: string) => void;
+    onSignIn: () => void;
+  }) {
   return (
     <ClassroomsPanel
+      bankQuestionIds={bankQuestionIds}
+      setBankQuestionIds={setBankQuestionIds}
+      onSelectRoom={onSelectRoom}
+      onSignIn={onSignIn}
       mode={mode}
       classroomFocus={classroomFocus}
       accountRole={accountRole}

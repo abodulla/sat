@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { studentOnboardingWorkspace } from "../lib/domain/registration-onboarding.ts";
+import { persistRegistration } from "../lib/server/auth/registration.ts";
+import type { Account } from "../lib/server/auth/accounts.ts";
+
+const input = { target: 1350, targetDate: "2090-03-10", weekdayMinutes: [0,45,45,45,45,45,45] };
+test("valid onboarding creates genuine preferences without fabricated performance", () => {
+  const workspace = studentOnboardingWorkspace(input, "Learner");
+  assert.ok(workspace);
+  assert.equal(workspace.name, "Learner");
+  assert.equal(workspace.target, 1350);
+  assert.deepEqual(workspace.studyPreferences, { weekdayMinutes: input.weekdayMinutes, targetDate: input.targetDate });
+  assert.deepEqual(workspace.tests, []);
+  assert.deepEqual(workspace.practices, []);
+  assert.deepEqual(workspace.tasks, []);
+  assert.notEqual(workspace.studyPreferences?.weekdayMinutes, input.weekdayMinutes);
+  assert.ok(studentOnboardingWorkspace({ target: 1500, weekdayMinutes: [15,0,0,0,0,0,0] }, "Learner"));
+});
+test("onboarding rejects arbitrary workspace data and malformed preferences", () => {
+  for (const value of [null, [], {}, {...input, target: "1350"}, {...input, target: 1355}, {...input, target: 1610}, {...input, target: 390}, {...input, weekdayMinutes: [0,30]}, {...input, weekdayMinutes: [0,0,0,0,0,0,0]}, {...input, weekdayMinutes: [181,0,0,0,0,0,0]}, {...input, weekdayMinutes: [30.5,0,0,0,0,0,0]}, {...input, targetDate: "2090-02-30"}, {...input, targetDate: "invalid"}, {...input, tests: [{ score: 1600 }]}, {...input, role: "admin"}]) {
+    assert.equal(studentOnboardingWorkspace(value, "Learner"), null);
+  }
+});
+test("initial workspace is persisted before email claim and never replaces an existing workspace", async () => {
+  const values = new Map<string, unknown>();
+  const writes: string[] = [];
+  const store = {
+    async get<T>(key: string) { return (values.get(key) as T | undefined) ?? null; },
+    async setIfAbsent(key: string, value: unknown) {
+      if (values.has(key)) return false;
+      writes.push(key);
+      values.set(key, value);
+      return true;
+    },
+  };
+  const account: Account = { id: "new-account", name: "Learner", email: "learner@example.test", passwordHash: "test-hash", createdAt: "2026-01-01T00:00:00Z", role: "student", emailVerificationRequired: true };
+  const workspace = studentOnboardingWorkspace(input, account.name)!;
+  assert.equal(await persistRegistration(store, "email:test", account, workspace), true);
+  assert.deepEqual(writes, ["user:new-account","workspace:new-account","email:test"]);
+  assert.deepEqual(values.get("workspace:new-account"), workspace);
+  assert.equal(await persistRegistration(store, "email:test", {...account, id: "other"}, {...workspace, target: 1600}), false);
+  assert.equal(values.has("workspace:other"), false);
+  assert.equal((values.get("workspace:new-account") as typeof workspace).target, 1350);
+});

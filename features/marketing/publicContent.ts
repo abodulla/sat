@@ -1,0 +1,338 @@
+export const PUBLIC_PAGE_KEYS = [
+  "digital-sat",
+  "students",
+  "teachers",
+  "families",
+  "resources",
+  "about",
+] as const;
+export type PublicPageKey = (typeof PUBLIC_PAGE_KEYS)[number];
+
+type PublicContentPage = {
+  navLabel: string;
+  title: string;
+  lead: string;
+  sections: readonly {
+    id: string;
+    title: string;
+    cards: readonly { title: string; body: string }[];
+  }[];
+  questions?: readonly { question: string; answer: string }[];
+  links?: readonly { label: string; description: string; href: string }[];
+  note?: string;
+  related: readonly PublicPageKey[];
+};
+
+export function isPublicPageKey(value: string): value is PublicPageKey {
+  return (PUBLIC_PAGE_KEYS as readonly string[]).includes(value);
+}
+
+const structure = {
+  label: "College Board SAT structure",
+  description: "Check the official format, timing and question counts.",
+  href: "https://satsuite.collegeboard.org/sat/whats-on-the-test/structure",
+};
+const bluebook = {
+  label: "Bluebook practice tests",
+  description: "Find College Board’s guidance on taking practice tests in Bluebook.",
+  href: "https://satsuite.collegeboard.org/practice/practice-tests/bluebook",
+};
+
+export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
+  "digital-sat": {
+    navLabel: "Digital SAT",
+    title: "Practice the Digital SAT format",
+    lead: "Choose a 98-question simulation or a 44-minute compact exam. Practice with fixed or adaptive difficulty, then review each module.",
+    sections: [
+      {
+        id: "test-structure",
+        title: "What you’ll practice",
+        cards: [
+          {
+            title: "Reading & Writing",
+            body: "In the full simulation, each module gives you 32 minutes to read short passages, evaluate evidence and edit sentences.",
+          },
+          {
+            title: "Math",
+            body: "Each full-length Math module gives you 35 minutes to solve multiple-choice questions and enter numeric answers.",
+          },
+        ],
+      },
+      {
+        id: "exam-workspace",
+        title: "During an attempt",
+        cards: [
+          {
+            title: "Manage your time",
+            body: "Flag questions and use the navigator to revisit them before the module ends. The full simulation includes a 10-minute break before Math.",
+          },
+          {
+            title: "Resume after an interruption",
+            body: "Reopen SAT Exams within 24 hours of starting. The module clock keeps running while you’re away.",
+          },
+        ],
+      },
+      {
+        id: "after-exam",
+        title: "After you finish",
+        cards: [
+          {
+            title: "Review answers",
+            body: "Check explanations for each module and identify topics to revisit.",
+          },
+          {
+            title: "Revisit your results",
+            body: "Find completed attempts under Previous mock exams in SAT Exams. They stay in your history after the recovery window ends.",
+          },
+        ],
+      },
+    ],
+    links: [structure, bluebook],
+    note: "SAT Studio reports practice accuracy. This is not an official SAT test or a predicted SAT score.",
+    related: ["students", "resources"],
+  },
+  students: {
+    navLabel: "Students",
+    title: "Build an SAT study routine",
+    lead: "Start with a short diagnostic or pick a skill. Review missed questions and put your next practice session on the calendar.",
+    sections: [
+      {
+        id: "student-start",
+        title: "Choose a starting point",
+        cards: [
+          {
+            title: "Practice a topic",
+            body: "Choose a subject, topic, skill and difficulty. Submit your set to see explanations and save questions to revisit.",
+          },
+          {
+            title: "Start with a timed exam",
+            body: "Use SAT Exams when you want to practice pacing. Review the result by module before choosing your next set of questions.",
+          },
+        ],
+      },
+      {
+        id: "student-routine",
+        title: "Plan your study time",
+        cards: [
+          {
+            title: "Study Planner",
+            body: "Add a task or set your availability to preview a weekly plan. Apply the plan to see scheduled tasks in Calendar.",
+          },
+          {
+            title: "Lessons and mistakes",
+            body: "Use Lessons to review a concept and your mistake notebook to revisit questions you missed.",
+          },
+        ],
+      },
+      {
+        id: "student-classrooms",
+        title: "Work with an instructor",
+        cards: [
+          {
+            title: "Join a classroom",
+            body: "Enter your instructor’s class code and wait for approval. Once enrolled, you can open classroom activities and materials.",
+          },
+          {
+            title: "Track assigned work",
+            body: "Open Assignments to see deadlines across your classes. Choose an activity to submit work or read feedback. Personal practice stays separate.",
+          },
+        ],
+      },
+    ],
+    questions: [
+      {
+        question: "Do I need a score to get started?",
+        answer:
+          "No. Start with the 16-question diagnostic or choose a practice topic. You can add a score from a test report later in Score Progress.",
+      },
+    ],
+    related: ["digital-sat", "resources"],
+  },
+  teachers: {
+    navLabel: "Teachers",
+    title: "Teach SAT preparation in your own classroom",
+    lead: "Organize rosters, assignments and feedback in one workspace. Request instructor access when you sign up.",
+    sections: [
+      {
+        id: "teacher-onboarding",
+        title: "Set up a class",
+        cards: [
+          {
+            title: "Request instructor access",
+            body: "Choose Instructor and verify your email. Your first sign-in submits a request for administrator approval. You can check its status in Settings.",
+          },
+          {
+            title: "Review enrollment",
+            body: "Create a classroom, share its join code and approve enrollment requests from your students.",
+          },
+        ],
+      },
+      {
+        id: "teacher-authoring",
+        title: "Prepare classroom work",
+        cards: [
+          {
+            title: "Build assignments and quizzes",
+            body: "Reuse questions from your bank, set a deadline and choose a time limit for a quiz.",
+          },
+          {
+            title: "Organize resources",
+            body: "Use the classroom to share materials, announcements and session details.",
+          },
+        ],
+      },
+      {
+        id: "teacher-grading",
+        title: "Review and follow up",
+        cards: [
+          {
+            title: "Grade submissions",
+            body: "Review completed work and provide feedback to your enrolled students.",
+          },
+          {
+            title: "Use classroom analytics",
+            body: "Check submission counts and accuracy by topic to decide what to review with your class.",
+          },
+        ],
+      },
+    ],
+    related: ["students", "families"],
+  },
+  families: {
+    navLabel: "Parents & centers",
+    title: "Support learners with their permission",
+    lead: "Students choose what parents can see. Instructors approve each new classroom a center can manage.",
+    sections: [
+      {
+        id: "parent-linking",
+        title: "Parent connections",
+        cards: [
+          {
+            title: "Request a connection",
+            body: "Enter the student’s SAT Studio email. They can approve, decline or revoke access in Parent Connections.",
+          },
+          {
+            title: "See what the student shares",
+            body: "Parents can see the latest score, practice and exam summaries, and study dates. Classroom names, assignment titles, deadlines, submission details and results require separate student consent.",
+          },
+          {
+            title: "Give a prepaid pass",
+            body: "When gift checkout is available, choose a connected student in Plans & Gifts. A gift requires an approved connection.",
+          },
+        ],
+      },
+      {
+        id: "center-operations",
+        title: "Learning center classrooms",
+        cards: [
+          {
+            title: "Connect with an instructor",
+            body: "Invite an instructor and wait for their approval. Classroom management requires additional approval for each classroom.",
+          },
+          {
+            title: "Create and manage approved classes",
+            body: "Propose a new classroom to a connected instructor. Once they approve it, manage enrollment, scheduling and attendance. Their existing classes stay under their control.",
+          },
+          {
+            title: "Review enrollment disclosure",
+            body: "Before joining, students review the center’s access to names, enrollment and attendance. Removing management access preserves the underlying classroom and learner records.",
+          },
+        ],
+      },
+    ],
+    questions: [
+      {
+        question: "Can a parent see private answers or notes?",
+        answer:
+          "Shared progress and approved assignment summaries exclude private answers, saved questions and personal study notes.",
+      },
+    ],
+    related: ["students", "teachers"],
+  },
+  resources: {
+    navLabel: "Resources",
+    title: "SAT study resources",
+    lead: "Try a skill check, find a lesson or visit College Board for test information and official practice.",
+    sections: [
+      {
+        id: "rw-domains",
+        title: "Reading & Writing",
+        cards: [
+          {
+            title: "Read for evidence",
+            body: "Practice identifying the main idea, using details to support an inference and interpreting words in context.",
+          },
+          {
+            title: "Edit for clarity",
+            body: "Review sentence boundaries, agreement, transitions and the role a sentence plays in a passage.",
+          },
+        ],
+      },
+      {
+        id: "math-domains",
+        title: "Math",
+        cards: [
+          {
+            title: "Solve and check",
+            body: "Review equations, functions, data, geometry and trigonometry. Check units and whether your result makes sense.",
+          },
+          {
+            title: "Practice with a graphing calculator",
+            body: "Open Graphing Calculator in SAT Resources. Plot a function and check where its graph crosses the x-axis.",
+          },
+        ],
+      },
+    ],
+    links: [
+      structure,
+      bluebook,
+      {
+        label: "College Board Student Question Bank",
+        description: "Browse official questions by section and skill.",
+        href: "https://satsuite.collegeboard.org/practice/student-question-bank",
+      },
+      {
+        label: "Khan Academy Digital SAT",
+        description: "Find lessons and practice by topic.",
+        href: "https://www.khanacademy.org/test-prep/digital-sat",
+      },
+    ],
+    related: ["digital-sat", "students"],
+  },
+  about: {
+    navLabel: "About",
+    title: "About SAT Studio",
+    lead: "SAT Studio brings personal practice and classroom work together. Students control what they share with parents, and instructors choose which classes a center can manage.",
+    sections: [
+      {
+        id: "mission",
+        title: "How SAT Studio supports preparation",
+        cards: [
+          {
+            title: "Learn from completed work",
+            body: "Students can go from a missed question to an explanation, a related lesson and another practice set.",
+          },
+          {
+            title: "Keep classroom work organized",
+            body: "Instructors can set assignments, review submissions and give feedback to the students in their classes.",
+          },
+        ],
+      },
+      {
+        id: "principles",
+        title: "Privacy and score reporting",
+        cards: [
+          {
+            title: "Access follows permission",
+            body: "Classroom grades and instructor feedback stay separate from personal practice, saved questions and study notes.",
+          },
+          {
+            title: "Independent SAT practice",
+            body: "Use SAT Studio results to plan your next practice session. Visit College Board for registration, test-day policies and official score reports.",
+          },
+        ],
+      },
+    ],
+    related: ["students", "resources"],
+  },
+};

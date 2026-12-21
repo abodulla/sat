@@ -1,3 +1,4 @@
+import { sampleWorkspace } from "./workspace-fixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -5,7 +6,6 @@ import {
   validTarget,
   weakestArea,
   emptyData,
-  demoData,
   latestTest,
   accuracy,
   parseImport,
@@ -25,11 +25,11 @@ test("target accepts up to 1600", () => {
   assert.equal(validTarget(1650), false);
 });
 test("weakest area comes from mistakes", () => {
-  const d = demoData();
+  const d = sampleWorkspace();
   assert.equal(weakestArea(d), "Craft & Structure");
 });
 test("test order and total scores", () => {
-  const d = demoData();
+  const d = sampleWorkspace();
   assert.equal(d.tests.length, 4);
   assert.equal(latestTest(d.tests)?.rw, 580);
   assert.equal(progressTests(d.tests)[0].rw, 470);
@@ -52,7 +52,7 @@ test("practice accuracy handles empty sessions", () => {
   assert.equal(accuracy(d), 75);
 });
 test("backup round-trip and CSV escaping", () => {
-  const d = demoData();
+  const d = sampleWorkspace();
   d.tests[0].notes = "=SUM(1,2)";
   const restored = parseImport(JSON.parse(JSON.stringify(d)));
   assert.equal(restored.tests.length, 4);
@@ -60,7 +60,7 @@ test("backup round-trip and CSV escaping", () => {
 });
 test("backup rejects invalid or impossible scores", () => {
   assert.throws(() => parseImport({}), /missing/i);
-  const d = demoData();
+  const d = sampleWorkspace();
   d.tests[0].rw = 900;
   assert.throws(() => parseImport(d), /Invalid test/);
 });

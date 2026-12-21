@@ -1,46 +1,54 @@
 "use client";
 import {useEffect,useState} from "react";
 import {request} from "@/lib/client/api";
+import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 import {ShieldCheck,GraduationCap,RefreshCcw} from "lucide-react";
 type Pending={id:string;email:string;name:string;currentRole:string;requestedRole:"admin"|"instructor";requestedAt:string;requestId?:string};
-type Inbox={requests:Pending[];hasMore:boolean;note:string};
+type Inbox={requests:Pending[];nextOffset:number|null;note:string};
 
-export function AdminStaffRequestsPanel({revision=0,onChanged}:{revision?:number;onChanged?:()=>void}){
+export function AdminStaffRequestsPanel(){
   const [inbox,setInbox]=useState<Inbox|null>(null);
   const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
   const [error,setError]=useState(""),[notice,setNotice]=useState("");
   const [reload,setReload]=useState(0);
+  const [offsets, setOffsets] = useState([0]);
+  const offset = offsets.at(-1) ?? 0;
   useEffect(()=>{
-    let live=true;setLoading(true);setError("");
-    void request<Inbox>("/api/admin/access-requests")
+    let live=true;setLoading(true);setError("");setInbox(null);
+    const abort = new AbortController();
+    void dashboardJson<Inbox>(`/api/admin/access-requests?offset=${offset}`, abort.signal)
       .then(data=>{if(live)setInbox(data);})
       .catch(err=>{if(live)setError((err as Error).message);})
       .finally(()=>{if(live)setLoading(false);});
-    return()=>{live=false;};
-  },[revision,reload]);
+    return()=>{live=false;abort.abort();};
+  },[offset,reload]);
   async function review(item:Pending,decision:"approve"|"decline"){
     const verb=decision==="approve"?"approve":"decline";
     if(!confirm(`Do you want to ${verb} ${item.requestedRole} access for ${item.email}?`))return;
     setBusy(true);setError("");setNotice("");
     try{
+      const staffReview={
+        expectedRole:item.requestedRole,
+        expectedRequestedAt:item.requestedAt,
+        expectedRequestId:item.requestId,
+      };
       if(decision==="approve")
-        await request("/api/admin/users","POST",{email:item.email,role:item.requestedRole});
+        await request("/api/admin/users","POST",{
+          email:item.email,role:item.requestedRole,targetAccountId:item.id,staffReview,
+        });
       else
         await request("/api/admin/access-requests","POST",{
-          action:"decline",id:item.id,
-          expectedRole:item.requestedRole,
-          expectedRequestedAt:item.requestedAt,
-          expectedRequestId:item.requestId,
+          action:"decline",id:item.id,...staffReview,
         });
       setNotice(decision==="approve"?"Account approved. They can refresh or sign in again.":"Request declined.");
-      setReload(r=>r+1);onChanged?.();
+      setReload(r=>r+1);
     }catch(err){setError((err as Error).message);}
     finally{setBusy(false);}
   }
   return <section className="card" aria-label="Pending staff approvals">
     <div className="card-title">
       <div><h3><ShieldCheck size={19}/> Pending staff approvals</h3>
-        <p className="muted">Approve trusted instructors, or approve administrators only when you are the primary Admin.</p></div>
+        <p className="muted">Review the requested role before approving or declining access.</p></div>
       <button type="button" className="btn ghost small" disabled={loading||busy} onClick={()=>setReload(r=>r+1)}><RefreshCcw size={16}/> Refresh</button>
     </div>
     {error&&<p className="dash-warning" role="alert">{error}</p>}
@@ -56,7 +64,28 @@ export function AdminStaffRequestsPanel({revision=0,onChanged}:{revision?:number
             <button className="btn secondary small" type="button" disabled={busy} onClick={()=>void review(item,"decline")}>Decline</button>
           </div>
         </div>)}
-      </div>:<p className="muted">No staff requests pending your approval.</p>}
-    {inbox&&<p className="dash-subtext">{inbox.note}{inbox.hasMore?" Additional requests may need review.":""}</p>}
+      </div>:inbox&&<p className="muted">
+        {inbox.nextOffset !== null || offset > 0
+          ? "No pending requests in this part of the queue."
+          : "No staff requests pending your approval."}
+      </p>}
+    {inbox && <p className="dash-subtext">{inbox.note}</p>}
+    {(offset > 0 || inbox?.nextOffset != null) && (
+      <div className="role-actions">
+        <button type="button" className="btn secondary small"
+          disabled={loading || busy || offset === 0}
+          onClick={() => setOffsets(previous => previous.slice(0, -1))}>
+          Previous requests
+        </button>
+        <button type="button" className="btn secondary small"
+          disabled={loading || busy || inbox?.nextOffset == null}
+          onClick={() => {
+            const next = inbox?.nextOffset;
+            if (next != null) setOffsets(previous => [...previous, next]);
+          }}>
+          More requests
+        </button>
+      </div>
+    )}
   </section>;
 }

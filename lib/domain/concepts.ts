@@ -1,4 +1,6 @@
 import type { Category, Section } from "./types.ts";
+import type { SatSkill } from "./sat-skills.ts";
+import { phase3Lessons } from "../content/sat-lessons.ts";
 
 export type ConceptCheck = {
   prompt: string;
@@ -11,6 +13,7 @@ export type ConceptLesson = {
   id: string;
   section: Section;
   category: Category;
+  skill?: SatSkill;
   title: string;
   summary: string;
   rule: string;
@@ -229,8 +232,35 @@ export const CONCEPT_LESSONS: readonly ConceptLesson[] = [
       {prompt:"A right triangle has legs 6 and 8. What is its hypotenuse?",options:["10","12","14","16"],correct:0,explanation:"c² = 36 + 64 = 100, so c = 10."},
       {prompt:"A right triangle's hypotenuse is 13 and one leg is 5. Find the other leg.",options:["6","8","10","12"],correct:3,explanation:"The unknown leg squared is 13² - 5² = 144, so the leg is 12."}
     ]
-  }
+  },
+  ...phase3Lessons,
 ];
+
+const existingLessonSkills: Record<string, SatSkill> = {
+  "grammar-subject-verb": "form-structure-sense",
+  "grammar-boundaries": "boundaries",
+  "grammar-modifiers": "form-structure-sense",
+  "grammar-punctuation": "boundaries",
+  "grammar-apostrophes": "form-structure-sense",
+  "grammar-parallel": "form-structure-sense",
+  "grammar-transitions": "transitions",
+  "grammar-concision": "rhetorical-synthesis",
+  "reading-evidence": "textual-evidence",
+  "reading-words-context": "words-context",
+  "math-linear": "linear-one",
+  "math-slope": "linear-two",
+  "math-systems": "linear-systems",
+  "math-quadratic": "nonlinear-equations",
+  "math-exponents": "equivalent-expressions",
+  "math-functions": "nonlinear-functions",
+  "math-percent": "percentages",
+  "math-circles": "circles",
+  "math-pythagorean": "right-triangles-trig",
+};
+
+export function conceptLessonSkill(lesson: ConceptLesson): SatSkill | undefined {
+  return lesson.skill ?? existingLessonSkills[lesson.id];
+}
 
 export type ConceptProgress = {
   lessonId: string;

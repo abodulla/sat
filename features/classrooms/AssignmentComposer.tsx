@@ -265,7 +265,7 @@ export function AssignmentComposer({
             </button>
           </div>
         )}
-        {bankQuestionIds.length > 0 && <p className="academy-answer good" role="status">{bankQuestionIds.length} saved questions selected from your Question Bank. They will be published as independent snapshots in this activity.</p>}
+        {bankQuestionIds.length > 0 && <p className="academy-answer good" role="status">{bankQuestionIds.length} saved {bankQuestionIds.length === 1 ? "question" : "questions"} selected from your question bank. Publishing saves a copy in this activity.</p>}
         {customQuestions.length > 0 && (
           <small className="muted">
             {customQuestions.length} teacher-written questions added. Remaining

@@ -28,6 +28,7 @@ export function HelpCenter({
   const searchId = useId();
   const firstGuide = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const feedbackId = useId();
   const terms = searchText(query).split(/\s+/).filter(Boolean);
   const clearSearch = () => {
     setQuery("");
@@ -69,6 +70,8 @@ export function HelpCenter({
               ref={search}
               type="search"
               id={searchId}
+              aria-describedby={feedbackId}
+              enterKeyHint="go"
               value={query}
               placeholder="Try exam history"
               onChange={(event) => setQuery(event.target.value)}
@@ -90,12 +93,21 @@ export function HelpCenter({
               </button>
             )}
           </div>
-          <div role="status" className="help-center__feedback">
+          <div id={feedbackId} role="status" className="help-center__feedback">
             {terms.length > 0 &&
               (resultCount
-                ? `${resultCount} ${resultCount === 1 ? "guide" : "guides"} found. Press Enter to jump to the first guide.`
+                ? `${resultCount} ${resultCount === 1 ? "guide" : "guides"} found.`
                 : "No guides match your search. Try a shorter phrase like “exam” or “payment”.")}
           </div>
+          {terms.length > 0 && resultCount > 0 && (
+            <button
+              type="button"
+              className="help-center__jump"
+              onClick={() => firstGuide.current?.focus()}
+            >
+              Jump to first guide
+            </button>
+          )}
           {isWorkspace && (
             <a
               href="/help#contact-support"

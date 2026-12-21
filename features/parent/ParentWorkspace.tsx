@@ -118,7 +118,8 @@ export function ParentWorkspace({
       return;
     void mutate("withdraw", { targetId: link.id,expected:link.updatedAt });
   }
-  const tracked = connected.reduce(
+  const sharingActivity = connected.filter(item => item.progress?.practiceSessions !== undefined);
+  const tracked = sharingActivity.reduce(
     (count, item) => count + (item.progress?.practiceSessions ?? 0),
     0,
   );
@@ -178,8 +179,9 @@ export function ParentWorkspace({
                   <strong>{connected.length}</strong>
                 </div>
                 <div className="card">
-                  <span><BookOpen size={15} /> Practice sessions across all learners</span>
-                  <strong>{tracked}</strong>
+                  <span><BookOpen size={15} /> Shared practice sessions</span>
+                  <strong>{sharingActivity.length ? tracked : "—"}</strong>
+                  <small>{sharingActivity.length} of {connected.length} sharing activity</small>
                 </div>
               </div>
             )}
@@ -194,7 +196,7 @@ export function ParentWorkspace({
                   >
                     {connected.map((item) => (
                       <option key={item.id} value={item.id}>
-                        {item.name ?? "Connected learner"}
+                        {item.name ? `${item.name} · ${item.email}` : item.email}
                       </option>
                     ))}
                   </select>
@@ -408,7 +410,8 @@ export function ParentWorkspace({
                     <CalendarDays size={19} /> {child?.name ?? "Learner"}'s planned study dates
                   </h3>
                   <p>
-                    Tasks are grouped by their planned date. Completion counts reflect tasks the learner marked done; they are not attendance records.
+                    Each date shows how many tasks the learner planned and
+                    how many they marked done.
                   </p>
                   {progress.calendar.length > 0 ? (
                     <div className="family-agenda">

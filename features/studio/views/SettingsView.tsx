@@ -88,6 +88,7 @@ function ProfileSettings(props: SettingsProps) {
 }
 
 function StudentSettings({
+  accountId,
   storageProvider,
   updateProfile,
   profileName,
@@ -346,7 +347,7 @@ function StudentSettings({
           </section>
           {appearanceSettings}
           {recoverySettings}
-          <RequestAccessPanel />
+          {accountId && <RequestAccessPanel key={accountId} accountId={accountId} />}
         </>
       )}
       <section className="card student-settings-account">

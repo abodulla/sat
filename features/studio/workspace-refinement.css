@@ -284,3 +284,18 @@
   .planner-day > span:not(.planner-day-progress) { display: none; }
   .planner-day-summary { display: block; }
 }
+
+.role-layout[data-page="settings"] .dash-staff-request .card-title {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.role-layout[data-page="settings"] .dash-staff-request :is(.role-actions, .card-title, .dash-staff-pending) > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.role-layout[data-page="settings"] .dash-staff-request .btn {
+  height: auto;
+  min-height: 40px;
+}

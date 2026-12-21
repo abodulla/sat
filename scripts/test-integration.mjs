@@ -822,9 +822,12 @@ try {
     method: "PUT", user: "pending-email", status: 428,
     body: { data: secondAccountWorkspace.data, expectedRevision: secondAccountWorkspace.revision.split(".")[1] },
   });
-  for (const path of ["/api/workspace", "/api/account/profile", "/api/workspace/backups",
+  for (const path of ["/api/workspace", "/api/account/profile", "/api/access-requests", "/api/workspace/backups",
     "/api/exams/history", "/api/classrooms", "/api/student/notifications", "/api/consent-links?kind=parent"])
     await request(path, otherAccount);
+  await request("/api/access-requests", { ...otherAccount, method: "POST", body: { role: "instructor" } });
+  await request("/api/access-requests", { ...otherAccount, method: "DELETE" });
+  assert.equal((await request("/api/access-requests", { user: "pending-email" })).request, null);
   await request("/api/workspace/backups", { ...otherAccount, method: "POST", body: {} });
   await request("/api/classrooms", {
     ...otherAccount, method: "POST", body: { action: "join-preview", code: "TESTCODE12" },

@@ -43,7 +43,7 @@ export function RoleSettings({accountRole,accountId,accountName,onLogout,profile
         <button type="button" className="btn secondary" disabled={profileBusy} onClick={()=>void onLogout()} style={{marginTop:20}}><LogOut size={16}/> Sign out</button>
       </DashboardPanel>
     </div>
-    {accountRole==="instructor"&&<RequestAccessPanel/>}
+    {accountRole==="instructor"&&accountId&&<RequestAccessPanel key={accountId} accountId={accountId}/>}
     {(accountRole === "instructor" || accountRole === "center") && accountId && <MyPlanPanel key={accountId} accountId={accountId} />}
   </div>;
 }

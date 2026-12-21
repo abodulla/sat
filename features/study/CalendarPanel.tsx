@@ -3,17 +3,16 @@
 import { DateInput } from "@/components/molecules/DateInput";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ArrowRight, CalendarDays, CalendarClock, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListChecks, Plus, Target, Trash2 } from "lucide-react";
-import { MATH_CATEGORIES, RW_CATEGORIES, type StudyTask } from "@/lib/core";
+import type { StudyTask } from "@/lib/core";
 import { calendarDays, isDateKey, localDateKey, practiceMinutesByDate, shiftMonth, studyGoal, studyPreferences } from "@/lib/domain/study";
 import { useStudyCalendar, type StudyPanelProps } from "./useStudyCalendar";
-import type { Mode } from "@/features/studio/model";
+import { STUDY_TOPICS, type Mode } from "@/features/studio/model";
 import { useStudyCommitments } from "./useStudyCommitments";
 import { CourseworkList, type OpenStudyClassroom } from "./CourseworkList";
 import { commitmentOccursOnDate } from "@/lib/domain/study-commitments";
 import styles from "./CalendarPanel.module.css";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const categories = [...new Set(["General", ...RW_CATEGORIES, ...MATH_CATEGORIES, "Math", "Mixed practice"])];
 const dateAt = (date: string) => new Date(date + "T12:00:00");
 const formatDay = (date: string) => dateAt(date).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" });
 const shortDay = (date: string) => dateAt(date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -243,7 +242,7 @@ export function CalendarPanel(props: CalendarProps) {
           <strong>Schedule for {shortDay(selectedDate)}</strong>
           <label className="field"><span>Study task</span><input ref={taskTitle} required minLength={3} maxLength={120} disabled={locked} placeholder="e.g. Review linear equations" value={calendar.title} onChange={event => calendar.setTitle(event.target.value)} /></label>
           <div className={styles.formPair}>
-            <label className="field"><span>Topic</span><select disabled={locked} value={calendar.category} onChange={event => calendar.setCategory(event.target.value)}>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
+            <label className="field"><span>Topic</span><select disabled={locked} value={calendar.category} onChange={event => calendar.setCategory(event.target.value)}>{STUDY_TOPICS.map(category => <option key={category}>{category}</option>)}</select></label>
             <label className="field"><span>Minutes</span><input required type="number" min={1} max={240} step={1} disabled={locked} value={calendar.minutes} onChange={event => calendar.setMinutes(event.target.value)} /></label>
           </div>
           <div className={styles.taskActions}>

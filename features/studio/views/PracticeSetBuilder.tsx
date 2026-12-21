@@ -51,7 +51,7 @@ export function PracticeSetBuilder({
 
     {practice.freshOnly&&<div className="practice-builder__fresh" role="status">
       <span className="practice-builder__fresh-icon"><Target size={21} aria-hidden="true"/></span>
-      <div><strong>New-question review</strong><p>This set excludes recently reviewed questions. It starts only if {practice.count} unseen questions are available.</p></div>
+      <div><strong>New-question review</strong><p>Practice up to {practice.count} questions outside your saved practice and exam history. Your set may be shorter if fewer questions match.</p></div>
       <button type="button" className="btn ghost small" disabled={practiceBusy}
         onClick={()=>setPractice(p=>({...p,freshOnly:false}))}>Use all eligible questions</button>
     </div>}
@@ -64,7 +64,7 @@ export function PracticeSetBuilder({
       </span>
       <button type="button" className="btn primary" onClick={beginPractice} disabled={practiceBusy || available === 0}>
         <Play size={15} aria-hidden />
-        {practiceBusy ? "Preparing…" : "Start " + sessionSize + (sessionSize === 1 ? " question" : " questions")}
+        {practiceBusy ? "Preparing…" : (practice.freshOnly ? "Start up to " : "Start ") + sessionSize + (sessionSize === 1 ? " question" : " questions")}
       </button>
     </div>
     <div className="practice-builder__layout">
@@ -165,10 +165,10 @@ export function PracticeSetBuilder({
           </div>
           <div className="practice-builder__summary-subject">
             <subject.Icon size={25} strokeWidth={1.8} aria-hidden="true"/>
-            <div><strong>{subject.title}</strong><span>{practice.freshOnly?"Unseen questions only":"SAT-style practice"}</span></div>
+            <div><strong>{subject.title}</strong><span>{practice.freshOnly?"Past attempts excluded":"SAT-style practice"}</span></div>
           </div>
           <div className="practice-builder__summary-metrics">
-            <div><ListChecks size={17} aria-hidden="true"/><strong>{sessionSize}</strong><span>{available !== undefined || practice.freshOnly ? (sessionSize === 1 ? "Question" : "Questions") : "Question limit"}</span></div>
+            <div><ListChecks size={17} aria-hidden="true"/><strong>{sessionSize}</strong><span>{available !== undefined ? (sessionSize === 1 ? "Question" : "Questions") : "Question limit"}</span></div>
             <div><Clock3 size={17} aria-hidden="true"/><strong>{timerLabel}</strong><span>Session timer</span></div>
           </div>
           <dl className="practice-builder__summary-facts">

@@ -18,9 +18,10 @@ const STAGES:Record<LearningPathStep["stage"],string>={
 };
 
 export function AdaptiveLearningPathPanel({
-  data,onFocus,
+  data,onFocus,canExplain,
 }:{
   data:Data;
+  canExplain:boolean;
   onFocus:(category:string,count?:number,freshOnly?:boolean,filters?:{section:"math"|"rw"; difficulty:"all";skill?:string})=>void;
 }) {
   const [report,setReport]=useState<AdaptiveLearningPath|null>(null);
@@ -58,7 +59,8 @@ export function AdaptiveLearningPathPanel({
       <div>
         <h3 id="adaptive-path-title"><Target size={20}/> Your adaptive learning path</h3>
         <p className="muted">
-          Real, saved Practice Lab work determines the sequence. No model connection is needed to check progress, and AI coaching answers never count as independent mastery.
+          Your saved practice sets the order. You can check progress even when
+          AI is unavailable. Coaching answers are scored separately.
         </p>
       </div>
       <button type="button" className="btn ghost small" disabled={loading}
@@ -69,8 +71,8 @@ export function AdaptiveLearningPathPanel({
     {loading && <p className="muted" role="status">Checking your completed practice history…</p>}
     {error && !loading && <p className="notice" role="alert">{error}</p>}
     {report && !loading && !error && <>
-      {report.needsBaseline && <p className="notice" role="status">
-        You do not yet have enough saved original Practice Lab work for a personal weakness ranking. The topics below are just starting points.
+      {report.needsBaseline && report.steps.length > 0 && <p className="notice" role="status">
+        Start with any of these topics. Complete more practice to get a personalized ranking.
       </p>}
       <ol className="adaptive-learning-steps">
         {report.steps.map(step=><li key={step.skill ?? step.category} className="adaptive-learning-step">
@@ -98,22 +100,24 @@ export function AdaptiveLearningPathPanel({
               </>}
           </div>
           <p className="muted">{step.action}</p>
-          {step.practice ? <button type="button" className="btn secondary small"
+          {step.practice && <button type="button" className="btn secondary small"
             onClick={()=>{
               const proposal=validateAgentPracticeProposal(step.practice);
               onFocus(proposal.category, proposal.count, true, {section:proposal.section,difficulty:"all",skill:proposal.skill});
             }}>
-            <BookOpenCheck size={16}/> Review five-question fresh setup
-          </button> : <small className="muted">
-            Fresh questions are limited in this topic; no repeating questions just to show artificial progress.
-          </small>}
+            <BookOpenCheck size={16}/> Set up five fresh questions
+          </button>}
         </li>)}
       </ol>
-      <p className="muted adaptive-learning-disclaimer">{report.explanation}</p>
+      {(!report.needsBaseline || !report.steps.length) && (
+        <p className="muted adaptive-learning-disclaimer">{report.explanation}</p>
+      )}
+      {canExplain && report.steps.length > 0 && (
+        <div className="adaptive-learning-agent-note">
+          <BrainCircuit size={17} aria-hidden="true"/>
+          <span>Choose “Explain my adaptive learning path” to see why a topic comes first.</span>
+        </div>
+      )}
     </>}
-    <div className="adaptive-learning-agent-note">
-      <BrainCircuit size={17}/>
-      <span>You can also ask the AI Agent to explain why this order was chosen. The agent may explain or suggest actions, but cannot silently start practice or edit your progress.</span>
-    </div>
   </section>;
 }

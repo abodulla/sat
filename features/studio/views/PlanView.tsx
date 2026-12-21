@@ -3,7 +3,8 @@
 import { DateInput } from "@/components/molecules/DateInput";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, ArrowRight, CalendarClock, CalendarDays, ChevronDown, Clock3, ListChecks, Plus, Trash2 } from "lucide-react";
-import { MATH_CATEGORIES, RW_CATEGORIES, type StudyTask } from "@/lib/core";
+import { RW_CATEGORIES, type StudyTask } from "@/lib/core";
+import { STUDY_TOPICS } from "../model";
 import { spacedReviewSchedule } from "@/lib/domain/revision";
 import { ScorePlannerPanel } from "@/features/study/ScorePlannerPanel";
 import { ReadinessMapPanel } from "@/features/study/ReadinessMapPanel";
@@ -27,7 +28,6 @@ const minutesFor = (tasks: readonly StudyTask[]) => tasks.reduce((sum, task) => 
 const duration = (minutes: number) => minutes >= 60
   ? Math.floor(minutes / 60) + "h" + (minutes % 60 ? " " + minutes % 60 + "m" : "")
   : minutes + "m";
-const categories = [...new Set(["General", ...RW_CATEGORIES, ...MATH_CATEGORIES, "Math", "Mixed practice"])];
 const filters: { id: TaskFilter; label: string }[] = [
   { id: "day", label: "Selected day" },
   { id: "upcoming", label: "Upcoming" },
@@ -190,7 +190,7 @@ export function PlanView({
           </label>
           <label className="field" style={{ margin: 0 }}><span>Topic</span>
             <select aria-label="Task category" disabled={locked} value={taskCategory} onChange={event => setTaskCategory(event.target.value)}>
-              {categories.map(category => <option key={category}>{category}</option>)}
+              {STUDY_TOPICS.map(category => <option key={category}>{category}</option>)}
             </select>
           </label>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(128px, 1fr))", gap: 10 }}>

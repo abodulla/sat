@@ -31,7 +31,7 @@ export function WorkspaceSidebar({
     mobileOpen,
     setMobileOpen,
     page,
-    navigate,
+    openDestination,
     activeTrack,
     accountRole,
     accountName,
@@ -53,10 +53,6 @@ export function WorkspaceSidebar({
     requestAnimationFrame(() => document.getElementById("workspace-mobile-toggle")?.focus());
   }
 
-  function openDestination(destination: Parameters<typeof navigate>[0]) {
-    navigate(destination);
-    requestAnimationFrame(() => document.getElementById("workspace-main-content")?.focus({ preventScroll: true }));
-  }
   // A deep link never strands its active destination in a collapsed group.
   useEffect(() => {
     setClosedGroups((previous) =>

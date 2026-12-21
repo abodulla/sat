@@ -686,6 +686,7 @@ async function run() {
     } else {
       // Check access before signup and keep development route compilation out of browser timeouts.
       await http("/api/account/entitlements", { status: 401 });
+      await http("/api/account/learning-feature?feature=mastery.recovery", { status: 401 });
       await http("/api/consent-links?kind=parent", {status:401});
       await http("/api/auth/setup", { method: "PUT", body: {}, status: 401 });
       browser = await chromium.launch({ headless: true });

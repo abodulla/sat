@@ -217,7 +217,14 @@ export function ClassroomDetail(props: Props) {
             <label className="field">Search enrolled students
               <input type="search" value={rosterSearch} onChange={e => setRosterSearch(e.target.value)} />
             </label>
-            {!matches.length && <p role="status">No matching students.</p>}
+            {!matches.length && (
+              <p role="status">
+                No matching students.{" "}
+                <button type="button" className="btn ghost small" onClick={() => setRosterSearch("")}>
+                  Clear search
+                </button>
+              </p>
+            )}
             <ul className="room-roster">
               {matches.map((member) => (
                 <li key={member.id}>

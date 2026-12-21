@@ -4,7 +4,7 @@
 
 On login, the student receives their own **SAT** workspace. Their dashboard reads only their saved score history, target, completed practice, mistake categories and study tasks. An empty account shows empty states, never sample scores. Students can request to join classrooms but cannot create them, approve classmates, publish quizzes or manage accounts.
 
-The question bank passes section, topic, difficulty and skill into practice setup. Search text only narrows the bank. SAT Resources includes the graphing calculator. The separate math tools used in the timed exam remain part of the exam runner.
+The question bank passes section, topic, difficulty, skill and the selected question limit into practice setup. Search text only narrows the bank. Study Planner and Study Calendar use the same setup rules. Math and Reading & Writing tasks select the whole section. A domain selects its section and topic. General and custom tasks use mixed practice. Fresh sets still check the learner's history. SAT Resources includes the graphing calculator. The separate math tools used in the timed exam remain part of the exam runner.
 
 Profile & Settings includes private JSON export and import, score CSV export and daily account snapshots. JSON exports include available archived results and omit active exam credentials. Imports preserve an existing active exam. Daily restoration requires a preview, typed confirmation and a current revision, and is blocked during an active exam.
 
@@ -29,7 +29,7 @@ Connecting with an instructor does not share records. The instructor must approv
 - Invitation-only registration offers Student, Parent and Learning center accounts. An Instructor request starts with student access and requires staff approval after email verification. Administrator access requires separate authorization.
 - The server recognizes both provisioned administrator IDs and valid stored administrator grants. A saved role label alone grants no authority.
 - Only the primary administrator can authorize other administrators. When `SAT_ADMIN_ACCOUNT_IDS` contains multiple IDs, `SAT_PRIMARY_ADMIN_ACCOUNT_ID` must identify one of them for this permission to apply.
-- Instructor approval and admin edits produce audit records.
+- Instructor approval and admin edits produce audit records. Settings sends the signed-in account ID with staff status, submission and cancellation requests. A different active account causes a conflict. Cancellation also checks the role, time and ID of the request the user reviewed.
 - Historic EST/ACT storage is untouched; the now-retired exam APIs and UI are removed. A later retention policy may address old data in a separate, reviewed migration.
 - Private workspaces require an authenticated account. Local development can use the file backend described in [Local development](LOCAL-DEVELOPMENT.md).
 - Pages share design components, but not elevated permissions or access to another account's records.

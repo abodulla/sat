@@ -1,13 +1,12 @@
 "use client";
 import { useExamHistory } from "@/features/exams/useExamHistory";
-import { isRW, startSetup, type Page, type PracticeSetup } from "@/features/studio/model";
+import { practiceSetupFor, type Page } from "@/features/studio/model";
 import { dateToday } from "@/lib/client/format";
 import { toggleBookmark, setTaskCompletion } from "@/lib/domain/study";
 import type { MistakeReason } from "@/lib/domain/mistakes";
 import { CONCEPT_LESSONS } from "@/lib/domain/concepts";
 import type { Data, PracticeRecord, TestRecord, ReviewItem } from "@/lib/core";
 import {
-  MATH_CATEGORIES,
   RW_CATEGORIES,
   nextRecommendation,
   progressTests,
@@ -241,6 +240,18 @@ export function useStudioController(onSignedOut: () => void) {
     window.scrollTo({ top: 0 });
   };
 
+  const openDestination = (destination: Page) => {
+    const trigger = document.activeElement;
+    navigate(destination);
+    // Wait for the drawer to release its inert background. Respect any focus
+    // the user has already moved into the destination in the meantime.
+    requestAnimationFrame(() => {
+      if (document.activeElement === trigger || document.activeElement === document.body) {
+        document.getElementById("workspace-main-content")?.focus({ preventScroll: true });
+      }
+    });
+  };
+
   /** Only account-authorized classrooms can be opened; API checks membership. */
   const openClassroom=(roomId:string,assignmentId?:string,section?:ClassroomSection)=>{
     if(accountRole!=="student"&&accountRole!=="instructor")return;
@@ -342,23 +353,8 @@ export function useStudioController(onSignedOut: () => void) {
         true,
       );
   };
-  const focusPractice = (
-    cat: string,
-    count = 8,
-    freshOnly = false,
-    filters?: Pick<PracticeSetup, "section" | "difficulty" | "skill" | "practiceTotal">,
-  ) => {
-    const section = isRW(cat) ? "rw" : MATH_CATEGORIES.some((c) => c === cat) ? "math" : "all";
-    setPractice({
-      ...startSetup(),
-      section: filters?.section ?? section,
-      difficulty: filters?.difficulty ?? "all",
-      skill: filters?.skill,
-      practiceTotal: filters?.practiceTotal,
-      category: [...RW_CATEGORIES,...MATH_CATEGORIES].includes(cat as never) ? cat : "all",
-      count: count === 5 ? 5 : 8,
-      freshOnly,
-    });
+  const focusPractice = (...args: Parameters<typeof practiceSetupFor>) => {
+    setPractice(practiceSetupFor(...args));
     setReview(null);
     navigate("practice");
   };
@@ -461,6 +457,7 @@ export function useStudioController(onSignedOut: () => void) {
     setMobileOpen,
     page: visiblePage,
     navigate,
+    openDestination,
     classroomsVisit,
     classroomFocus,
     openClassroom,

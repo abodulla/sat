@@ -419,25 +419,10 @@ export function ClassroomWorkspacePage({
                     openClassroom(room.id, undefined, "enrollment")
                   }
                 >
-                  <Users size={16} /> Review enrollment
+                  <Users size={16} />{" "}
+                  {room.pendingMembers?.length ? "Review pending requests" : "Review enrollment"}
                 </button>
               </div>
-              {(room.pendingMembers ?? []).length > 0 && (
-                <div className="card role-operation-notice">
-                  <strong>Membership requests need your decision</strong>
-                  <p>
-                    Students cannot see private class materials until you approve them.
-                  </p>
-                  <button
-                    className="btn secondary"
-                    onClick={() =>
-                      openClassroom(room.id, undefined, "enrollment")
-                    }
-                  >
-                    Review pending requests
-                  </button>
-                </div>
-              )}
               <label className="role-operation-search">
                 <Search size={16} />
                 <input
@@ -506,9 +491,9 @@ export function ClassroomWorkspacePage({
                   })}
                 </div>
               ) : (
-                <p className="card role-operation-status">
-                  {query
-                    ? "No matching students."
+                <p className="card role-operation-status" role="status">
+                  {query.trim()
+                    ? <>No matching students. <button type="button" className="btn ghost small" onClick={() => setQuery("")}>Clear search</button></>
                     : "No approved students yet."}
                 </p>
               )}
@@ -629,11 +614,14 @@ export function ClassroomWorkspacePage({
                   );
                 })}
                 {!matchedAssignments.length && (
-                  <p className="card role-operation-status">
-                    {query || assignmentFilter !== "all"
-                      ? "No activities match these filters."
+                  <p className="card role-operation-status" role="status">
+                    {query.trim() || assignmentFilter !== "all"
+                      ? <>No activities match these filters. <button type="button" className="btn ghost small" onClick={() => {
+                          setQuery("");
+                          setAssignmentFilter("all");
+                        }}>Clear filters</button></>
                       : owner
-                        ? "No published assignments yet. Open this classroom to create one."
+                        ? "No published activities yet. Select Create assignment to add one."
                         : "No assignments published by this teacher yet."}
                   </p>
                 )}

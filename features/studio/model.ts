@@ -1,4 +1,4 @@
-import { RW_CATEGORIES } from "@/lib/core";
+import { MATH_CATEGORIES, RW_CATEGORIES } from "../../lib/domain/types.ts";
 import type { PublicQuestion } from "@/lib/questions";
 export type Mode = "loading" | "unavailable" | "auth" | "cloud";
 export type Page =
@@ -95,4 +95,34 @@ export const startSetup = (): PracticeSetup => ({
   index: 0,
   start: 0,
 });
-export const isRW = (s: string) => RW_CATEGORIES.some((c) => c === s);
+export const STUDY_TOPICS = [
+  "General",
+  "Mixed practice",
+  "Reading & Writing",
+  ...RW_CATEGORIES,
+  "Math",
+  ...MATH_CATEGORIES,
+] as const;
+
+export function practiceSetupFor(
+  topic: string,
+  count = 8,
+  freshOnly = false,
+  filters?: Pick<PracticeSetup, "section" | "difficulty" | "skill" | "practiceTotal">,
+): PracticeSetup {
+  // A whole-section task has no domain filter. General and custom tasks stay mixed.
+  const reading = RW_CATEGORIES.find((category) => category === topic);
+  const math = MATH_CATEGORIES.find((category) => category === topic);
+  const section = reading || topic === "Reading & Writing" ? "rw"
+    : math || topic === "Math" ? "math" : "all";
+  return {
+    ...startSetup(),
+    section: filters?.section ?? section,
+    category: reading ?? math ?? "all",
+    difficulty: filters?.difficulty ?? "all",
+    skill: filters?.skill,
+    practiceTotal: filters?.practiceTotal,
+    count: count === 5 ? 5 : 8,
+    freshOnly,
+  };
+}

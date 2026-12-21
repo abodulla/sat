@@ -42,6 +42,7 @@ export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|nul
     let active = true;
     setLoading(true);
     setError("");
+    setData(null);
     void request<DirectoryResponse>("/api/admin/classrooms?page=" + page)
       .then((result) => {
         if (active) setData(result);
@@ -132,8 +133,8 @@ export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|nul
             </article>
           ))}
         </div>
-      ) : (
-        <p className="muted">No indexed classrooms on this page.</p>
+      ) : data && (
+        <p className="muted">No classrooms on this page.</p>
       )}
 
       <div className="role-actions" style={{ alignItems: "center", justifyContent: "space-between" }}>

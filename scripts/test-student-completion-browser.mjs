@@ -267,7 +267,7 @@ export async function runStudentCompletionBrowser({
     await taskForm.waitFor({ state: "hidden" });
     assert.ok(await scheduleTask.evaluate(element => element === document.activeElement));
     await scheduleTask.click();
-    const manualTitle = "Keep my manual algebra review";
+    const manualTitle = "Keep my manual math review";
     const completedTitle = "Completed personal reading review";
     await titleInput.fill(manualTitle);
     await switchStudentWorkspace(student, "dynamic");
@@ -283,7 +283,7 @@ export async function runStudentCompletionBrowser({
       await titleInput.fill(title);
       await taskForm
         .getByRole("combobox", { name: "Topic", exact: true })
-        .selectOption("Algebra");
+        .selectOption(title === manualTitle ? "Math" : "Reading & Writing");
       await taskForm
         .getByLabel("Minutes", { exact: true })
         .fill(minutes);
@@ -294,6 +294,18 @@ export async function runStudentCompletionBrowser({
         .getByRole("checkbox", { name: "Complete: " + title, exact: true })
         .waitFor();
     }
+    for (const [view, title, subject] of [
+      ["Calendar", completedTitle, "Reading & Writing"],
+      ["Study Planner", manualTitle, "Math"],
+    ]) {
+      if (view !== "Calendar") await navigate(student, "MY PROGRESS", view);
+      await student.getByRole("article").filter({ hasText: title })
+        .getByRole("button", { name: "Practice topic" }).click();
+      const setup = student.locator(".practice-builder");
+      await setup.getByRole("button", { name: subject, pressed: true, exact: true }).waitFor();
+      assert.equal(await setup.getByLabel("Topic", { exact: true }).inputValue(), "all");
+    }
+    await navigate(student, "MY PROGRESS", "Calendar");
     await student
       .getByRole("checkbox", {
         name: "Complete: " + completedTitle,

@@ -188,12 +188,13 @@ export function CenterSchedule({
         ))}
       </div>
       {!entries.length && !invalidRange && (
-        <p className="role-operation-status">
-          No shared events match these filters.
+        <p className="role-operation-status" role="status">
+          {rooms.length ? "No shared events match these filters." : "No shared classrooms yet."}
         </p>
       )}
       <p className="muted">
-        Manage approved institutional schedules from Classrooms. A downloaded calendar is a snapshot; export again after schedule changes.
+        Edit schedules in Center Classrooms for classes with scheduling access.
+        Export again after changes to update your downloaded calendar.
       </p>
     </section>
   );

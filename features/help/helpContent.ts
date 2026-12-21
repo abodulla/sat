@@ -9,7 +9,7 @@ export const HELP_TOPICS = [
       {
         question: "Which account should I choose?",
         answer:
-          "Open your private invitation link and use the invited email and role. Choose Student for SAT practice and classroom work, Parent to request access to a learner, or Learning center to coordinate instructors and classrooms. Instructors can request access when signing up. Verify your email and sign in to submit the request. An administrator must approve it before you can teach.",
+          "Open your private invitation link and use the invited email and role. Students practice and join classes, parents request access to a learner, and learning centers coordinate classes. If you have an instructor invitation, verify your email and sign in to submit your request. Teaching tools unlock after administrator approval.",
       },
       {
         question: "Where is my verification or password reset link?",
@@ -30,7 +30,12 @@ export const HELP_TOPICS = [
       {
         question: "Should I start with Practice or SAT Exams?",
         answer:
-          "Choose a topic in Practice or take the untimed 16-question diagnostic to find a starting point. Choose SAT Exams to try the full 98-question simulation or a shorter compact exam. SAT Studio reports practice accuracy. Use College Board’s Bluebook for official practice scores.",
+          "Choose a topic in Practice or take the untimed 16-question diagnostic. For timed work, open SAT Exams and choose Open practice tests. SAT Studio reports practice accuracy. Visit College Board for official practice materials.",
+      },
+      {
+        question: "How long are full and compact exams?",
+        answer:
+          "The full simulation has 98 questions and 134 minutes of testing, plus a 10-minute break before Math. The compact exam has 32 questions in 44 minutes with no scheduled break. In adaptive mode, your first module in each section determines the difficulty of the second.",
       },
       {
         question: "Where do I resume an exam or review a result?",
@@ -51,7 +56,7 @@ export const HELP_TOPICS = [
       {
         question: "How do I keep a copy of my study records?",
         answer:
-          "In Profile & Settings, open Data & recovery. Export a private JSON copy of your progress or a CSV of recorded scores. Download your current backup before importing another file. An import can replace newer study records.",
+          "In Profile & Settings, open Data & recovery. Choose Export JSON backup for study records and completed exam history, or Export score history for a CSV of recorded scores. Keep both files private. Download a current backup before importing another file, which can replace newer progress.",
       },
       {
         question: "How do I restore a daily snapshot?",
@@ -103,12 +108,17 @@ export const HELP_TOPICS = [
       {
         question: "How do prepaid passes work?",
         answer:
-          "Check Plans & Billing for availability. Prepaid passes use a single payment in Egyptian pounds (EGP) and never renew automatically. Access requires confirmed live payment. Test orders do not activate a pass.",
+          "Live checkout is closed. Students can check Plans & Billing and parents can check Plans & Gifts. A prepaid pass requires one confirmed payment in Egyptian pounds (EGP) and never renews automatically. Test orders do not activate a pass.",
       },
       {
         question: "What if payment is still pending?",
         answer:
           "Find the order reference in Payment history. Choose Refresh payment status when available. If checkout was interrupted, use the saved attempt to check the order before trying to pay again.",
+      },
+      {
+        question: "Where can I check a refund or billing review?",
+        answer:
+          "Open Payment history in the account that placed the order. A verified refund shows the amount returned. If the order needs review, open Report a problem or check a request in Help & guides. Include the order reference. Never send card details, passwords or verification links.",
       },
       {
         question: "Can I give a pass to a student?",
@@ -135,6 +145,11 @@ export const HELP_TOPICS = [
         question: "Where can I use a calculator?",
         answer:
           "Open Graphing Calculator in SAT Resources, or choose Calculator on a Math question. Use Desmos graphing, Desmos scientific or the offline calculator. The exam timer keeps running.",
+      },
+      {
+        question: "How do I add a study plan to my calendar?",
+        answer:
+          "In Study Planner, choose Build study plan and set your availability. Select Generate my plan to save your available times and preview the tasks. Choose Apply study plan to schedule them. Marking a study task complete does not submit a classroom assignment.",
       },
       {
         question: "Where can I review missed or saved questions?",

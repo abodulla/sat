@@ -58,7 +58,7 @@ export function InteractiveAgentLesson({
     window.dispatchEvent(new Event("sat:study-usage"));
     if(!response.ok)
       throw Error((result as {error?:string}).error ||
-        "The live AI teaching model is unavailable.");
+        "AI lessons are unavailable right now.");
     return result;
   }
   async function start() {
@@ -108,7 +108,7 @@ export function InteractiveAgentLesson({
       <div className="interactive-agent-heading">
         <div>
           <h3 id="coach-title"><BrainCircuit size={20}/> Interactive AI teaching</h3>
-          <p className="muted">{category} · Three original questions · Your answers are graded by SAT Studio, not guessed by the model.</p>
+          <p className="muted">{category} · Three original questions graded by SAT Studio</p>
         </div>
         <button className="btn ghost small" type="button" disabled={busy}
           onClick={onClose}>Close lesson</button>
@@ -171,9 +171,9 @@ export function InteractiveAgentLesson({
               {graded.completed ? (
                 <>
                   <p className="muted">
-                    Lesson complete: {correctCount}/{total} answers correct.
+                    You answered {correctCount} of {total} questions correctly.
                     {graded.followupRecorded===false && " A follow-up checkpoint could not be saved. Your grades remain unchanged."}
-                    This is formative coaching only; your recorded SAT practice and verified mastery progress are unchanged.
+                    {" "}Coaching results stay separate from your practice scores and skill progress.
                   </p>
                   <button className="btn primary" type="button" onClick={onClose}>
                     <CheckCircle2 size={16}/> Finish lesson

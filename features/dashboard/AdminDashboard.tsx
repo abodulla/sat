@@ -73,7 +73,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
       <DashboardStat tone="lime" icon={<Database size={20}/>} label="Account storage" value={storageStatus(services?.storageConnected)} detail={services?.storageProvider === "local-file-dev" ? "Local development" : services?.storageProvider ?? "Checking connection"}/>
       <DashboardStat tone="blue" icon={<KeyRound size={20}/>} label="Sign-in service" value={configStatus(services?.accountsConfigured)} detail="Account configuration"/>
       <DashboardStat tone="amber" icon={<Activity size={20}/>} label="Staff approvals" value={approvals?approvals.requests.length:"—"}
-        detail={approvals?.hasMore?"More requests available in Staff Approvals":"Requests you may review"}/>
+        detail={approvals?.hasMore?"First page of Staff Approvals":"Requests you may review"}/>
     </div>
     <div className="dash-grid dash-grid--wide">
       <DashboardPanel title="Registered accounts" detail="Recently indexed accounts"
@@ -130,7 +130,9 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
               <p>{item.email} · Requests {item.requestedRole}</p></div>
             <span className="dash-tag">{item.currentRole}</span>
           </div>)}
-        </div>:<p className="dash-empty">No staff requests are waiting for your approval.</p>}
+        </div>:<p className="dash-empty">{approvals.hasMore
+          ? "No requests on this page. Open Staff Approvals to check the rest of the queue."
+          : "No staff requests are waiting for your approval."}</p>}
       <p className="dash-subtext">Approval is never automatic. Only the primary administrator can approve new admins.</p>
     </DashboardPanel>
     <div id="admin-permission-activity" className="dash-scroll-anchor">

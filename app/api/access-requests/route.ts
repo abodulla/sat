@@ -13,15 +13,17 @@ import {
   submitStaffRequest,
   markStaffRequest,
 } from "@/lib/server/staff-requests";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import { ApplicationError } from "@/lib/server/errors";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const account = await loggedInAccount();
     if (!account) return fail("Sign in required.", 401);
+    const conflict = accountContextConflict(req, account.id);
+    if (conflict) return conflict;
     return json({
       role: account.role,
       accountId: account.id,
@@ -88,6 +90,8 @@ export async function DELETE(req: NextRequest) {
       ),
     });
   } catch (error) {
+    if (error instanceof ApplicationError && error.status === 409)
+      return fail("Your staff request changed. Refresh its status before cancelling.", 409);
     return error instanceof ApplicationError
       ? fail(error.message, error.status)
       : fail("Could not cancel staff request.", 503);

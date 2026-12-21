@@ -52,6 +52,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
   const [audit,setAudit]=useState<AdminAudit[]>([]);
   const [canManageAdmins,setCanManageAdmins]=useState(false);
   const [directoryRevision,setDirectoryRevision]=useState(0);
+  const managerHeading=useRef<HTMLHeadingElement>(null);
   const lookupSequence=useRef(0);
   const [review,setReview]=useState<PendingRoleReview|null>(null);
   const [sensitive,selectAction]=useState<Sensitive>();
@@ -184,10 +185,9 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
         {invite && <label>Private invitation link<input readOnly value={invite} onFocus={e=>e.target.select()}/></label>}
       </form>
     </details>
-    <AdminDirectoryPanel revision={directoryRevision} onSelect={loadAccount}/>
     <section className="card" aria-label="Admin account management">
     <div className="card-title">
-      <div><h3><ShieldCheck size={19}/> Manage accounts and staff roles</h3>
+      <div><h3 ref={managerHeading} tabIndex={-1}><ShieldCheck size={19}/> Manage accounts and staff roles</h3>
         <p className="muted">Find an account to edit its name or review a role change.</p>
       </div>
       <button type="button" className="btn secondary small" onClick={onOpenApprovals}>Review staff requests</button>
@@ -322,5 +322,10 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
       </div>:<p className="muted" style={{marginTop:12}}>No recorded administrative changes for this account.</p>}
     </section>}
   </section>
+  <AdminDirectoryPanel revision={directoryRevision} busy={busy} onSelect={targetEmail=>{
+    managerHeading.current?.focus();
+    setEmail(targetEmail);
+    return loadAccount(targetEmail);
+  }}/>
   </div>;
 }

@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { BookOpenCheck, RefreshCcw } from "lucide-react";
 import type { CoachFollowupReport } from "@/lib/domain/agent-followup";
-import { validateAgentPracticeProposal } from "@/lib/domain/agent-practice";
+import { validateAgentPracticeProposal, type AgentPracticeProposal } from "@/lib/domain/agent-practice";
 
 export function AgentLessonFollowUp({
   refreshToken,onFocus,
 }:{
   refreshToken:number;
-  onFocus:(category:string,count?:number,freshOnly?:boolean)=>void;
+  onFocus:(category:string,count?:number,freshOnly?:boolean,filters?:Pick<AgentPracticeProposal,"section"|"difficulty"|"skill">)=>void;
 }) {
   const [report,setReport]=useState<CoachFollowupReport|null>(null);
   const [loading,setLoading]=useState(true);
@@ -39,7 +39,7 @@ export function AgentLessonFollowUp({
   },[refreshToken,requestId]);
 
   if(loading)return <p className="muted" role="status">
-    Checking your last lesson against saved Practice Lab work…
+    Comparing your last lesson with saved practice…
   </p>;
   if(error)return <div className="notice" role="alert">{error}
     <button type="button" className="btn ghost small" onClick={()=>refresh(x=>x+1)}>
@@ -70,23 +70,25 @@ export function AgentLessonFollowUp({
       <div>
         <span className="muted">Independent new questions</span>
         <strong>{practice.freshCorrect}/{practice.freshQuestions}</strong>
-        <small>{practice.sessions} saved Practice Lab sessions · {practice.freshMistakes} missed</small>
+        <small>{practice.sessions} saved practice {practice.sessions === 1 ? "session" : "sessions"} · {practice.freshMistakes} missed</small>
       </div>
     </div>
     <p>{report.nextStep}</p>
     {report.recovery && <p className="muted">
-      Practice-history recovery status: <strong>{report.recovery.status}</strong>
+      Skill recovery: <strong>{report.recovery.status}</strong>
       {" "}({report.recovery.distinctCorrect}/{report.recovery.required} distinct correct answers after the last recorded mistake). This status may include work completed before the AI lesson.
     </p>}
     {proposal && <button className="btn primary" type="button"
       onClick={()=>{
         const approved=validateAgentPracticeProposal(proposal);
-        onFocus(approved.category,approved.count,true);
+        onFocus(approved.category,approved.count,true,{
+          section:approved.section,difficulty:approved.difficulty,skill:approved.skill,
+        });
       }}>
-      Review next five-question fresh practice setup
+      Set up your next five questions
     </button>}
     {!proposal && <p className="muted">
-      There aren't five recently unseen original questions available for this topic right now. Choose another topic or review explanations.
+      Fewer than five fresh questions are available. Try another topic or review your answers.
     </p>}
     <p className="muted interactive-agent-followup-note">{report.evidenceNote}</p>
   </section>;

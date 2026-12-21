@@ -151,7 +151,7 @@ export function CenterWorkspace({
       {loading && <StudioLoading>Loading your center records…</StudioLoading>}
       {!loading && !loadFailed && (
         <>
-          {["overview", "students", "performance"].includes(screen) && <div className="role-operation-metrics">
+          {(screen === "overview" || screen === "students") && <div className="role-operation-metrics">
             <div className="card">
               <span>
                 <Users size={15} /> Approved instructors
@@ -404,7 +404,9 @@ export function CenterWorkspace({
                 <div>
                   <h3>Shared SAT classrooms</h3>
                   <p>
-                    These shared summaries exclude student rosters, individual grades and question contents. Managed classroom enrollment is available above after separate instructor approval.
+                    Summaries include only classes approved for reporting.
+                    Instructors manage coursework and decide which enrollment,
+                    scheduling and attendance tools your center may use.
                   </p>
                 </div>
                 <input
@@ -441,15 +443,12 @@ export function CenterWorkspace({
                         <dd>{room.attendance.recorded}</dd>
                       </div>
                     </dl>
-                    <p className="muted">
-                      Manage course content from the owning instructor's private workspace.
-                    </p>
                   </article>
                 ))}
                 {!visible.length && (
-                  <p className="card role-operation-status">
-                    {filter
-                      ? "No shared classrooms match this search."
+                  <p className="card role-operation-status" role="status">
+                    {filter.trim()
+                      ? <>No shared classrooms match this search. <button type="button" className="btn ghost small" onClick={() => setFilter("")}>Clear search</button></>
                       : "No classrooms have been shared by your approved instructors yet."}
                   </p>
                 )}
@@ -467,10 +466,10 @@ export function CenterWorkspace({
                 <div className="card">
                   <small>Recorded submissions</small>
                   <strong>{submissions}</strong>
-                  <span>Count, not student scores</span>
+                  <span>Across shared classes</span>
                 </div>
                 <div className="card">
-                  <small>Classroom count</small>
+                  <small>Shared classrooms</small>
                   <strong>{classrooms.length}</strong>
                   <span>Approved instructors only</span>
                 </div>
@@ -483,7 +482,8 @@ export function CenterWorkspace({
               <section className="card role-operation-security">
                 <h3>Activity by instructor</h3>
                 <p className="muted">
-                  Activity totals reflect recorded submissions, not official SAT performance.
+                  Compare the number of classes, assignments and submissions
+                  for each connected instructor.
                 </p>
                 {linked.map((item) => {
                   const items = item.classrooms ?? [];
@@ -549,10 +549,9 @@ export function CenterWorkspace({
                 <div>
                   <h3>Classroom enrollment</h3>
                   <p>
-                    Class enrollments across shared classrooms. A learner in more
-                    than one class is counted once in each class. Manage
-                    enrollment requests for separately approved institutional
-                    classrooms from the Classrooms page.
+                    Each learner counts once per class. Review enrollment
+                    requests in Center Classrooms if the instructor has granted
+                    enrollment access for that class.
                   </p>
                 </div>
                 <button
@@ -560,27 +559,10 @@ export function CenterWorkspace({
                   className="btn secondary"
                   onClick={() => navigate("center-classrooms")}
                 >
-                  Manage institutional enrollment
+                  Manage enrollment
                 </button>
               </div>
-              <div className="family-stat-grid">
-                <div className="card">
-                  <small>Total enrollment seats</small>
-                  <strong>{students}</strong>
-                  <span>Across approved classrooms</span>
-                </div>
-                <div className="card">
-                  <small>Approved classrooms</small>
-                  <strong>{classrooms.length}</strong>
-                  <span>Owned by approved instructors</span>
-                </div>
-                <div className="card">
-                  <small>Teaching team</small>
-                  <strong>{linked.length}</strong>
-                  <span>Approved instructors</span>
-                </div>
-              </div>
-              <div className="role-operation-cards" style={{ marginTop: 16 }}>
+              <div className="role-operation-cards">
                 {classrooms.map((room) => (
                   <article
                     key={room.id}
@@ -603,7 +585,7 @@ export function CenterWorkspace({
                       </small>
                     </div>
                     <div
-                      style={{ display: "flex", gap: 12, alignItems: "center" }}
+                      style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}
                     >
                       <span className="tag blue">
                         {room.students} enrolled students
@@ -614,7 +596,7 @@ export function CenterWorkspace({
                 ))}
                 {!classrooms.length && (
                   <p className="role-operation-status">
-                    No enrolled student seats in shared classrooms yet.
+                    No shared classrooms yet.
                   </p>
                 )}
               </div>

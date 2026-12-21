@@ -17,7 +17,7 @@ export function AdminCentersDirectoryPanel({accountId}:{accountId?:string|null})
   const [revision,setRevision]=useState(0);
   useEffect(()=>{
     let active=true;
-    setLoading(true);setError("");
+    setLoading(true);setError("");setData(null);
     void request<DirectoryResponse>("/api/admin/centers?page="+page)
       .then(result=>{if(active)setData(result);})
       .catch(err=>{if(active)setError(err instanceof Error?err.message:"Could not load learning centers.");})
@@ -44,7 +44,7 @@ export function AdminCentersDirectoryPanel({accountId}:{accountId?:string|null})
           {accountId&&<SponsoredSeats center={center.id} accountId={accountId}/>}
           <span className="tag">Learning center</span>
         </article>)}
-      </div>:<p className="muted">No indexed learning center accounts on this page.</p>}
+      </div>:data&&<p className="muted">No learning center accounts on this page.</p>}
     <div className="role-actions" style={{alignItems:"center",justifyContent:"space-between"}}>
       <button type="button" className="btn secondary small" disabled={loading||page===0}
         onClick={()=>setPage(value=>Math.max(0,value-1))}><ChevronLeft size={16}/> Previous</button>

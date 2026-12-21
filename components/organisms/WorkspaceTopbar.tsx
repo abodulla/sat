@@ -35,6 +35,7 @@ export function WorkspaceTopbar({
     setMobileOpen,
     page,
     navigate,
+    openDestination,
     activeTrack,
     accountRole,
     accountName,
@@ -140,7 +141,7 @@ export function WorkspaceTopbar({
         <button
           className="hybrid-topbar-help"
           type="button"
-          onClick={() => navigate("help")}
+          onClick={() => openDestination("help")}
           aria-label={HELP_NAVIGATION.label}
         >
           <HelpIcon size={18} aria-hidden="true" />
@@ -148,7 +149,7 @@ export function WorkspaceTopbar({
         <button
           className="hybrid-topbar-avatar"
           type="button"
-          onClick={() => navigate("settings")}
+          onClick={() => openDestination("settings")}
           aria-label={`Open settings for ${displayName}${data?.studentProfile?.photo ? "" : ", " + initials}`}
         >
           {data?.studentProfile?.photo ? (

@@ -8,6 +8,7 @@ import {
 import { parseImport } from "../lib/domain/backups.ts";
 import assert from "node:assert/strict";
 import { emptyData } from "../lib/core.ts";
+import { practiceSetupFor } from "../features/studio/model.ts";
 import type {
   Data,
   Question,
@@ -26,6 +27,35 @@ import {
   studyGoal,
   toggleBookmark,
 } from "../lib/domain/study.ts";
+
+test("study tasks open their section or domain and retain mixed practice for general tasks", () => {
+  for (const [topic, section, category] of [
+    ["Math", "math", "all"],
+    ["Reading & Writing", "rw", "all"],
+    ["Algebra", "math", "Algebra"],
+    ["Expression of Ideas", "rw", "Expression of Ideas"],
+    ["General", "all", "all"],
+    ["Mixed practice", "all", "all"],
+    ["Custom task", "all", "all"],
+  ]) {
+    const setup = practiceSetupFor(topic);
+    assert.equal(setup.section, section, topic);
+    assert.equal(setup.category, category, topic);
+  }
+});
+
+test("question bank practice preserves filters and matching pool size", () => {
+  const topic = "Problem Solving & Data Analysis";
+  const setup = practiceSetupFor(topic, 8, false, {
+    section: "math", difficulty: "hard", skill: "probability", practiceTotal: 1,
+  });
+  assert.equal(setup.section, "math");
+  assert.equal(setup.category, topic);
+  assert.equal(setup.difficulty, "hard");
+  assert.equal(setup.skill, "probability");
+  assert.equal(setup.practiceTotal, 1);
+  assert.equal(setup.count, 8);
+});
 
 const reviewed: ReviewItem = {
   id: "teacher-original-question",

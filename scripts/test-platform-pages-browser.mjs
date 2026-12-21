@@ -183,6 +183,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
     await page.getByRole("button", { name: "Clear your search" }).press("Enter");
     assert.equal(await input.inputValue(), "");
     await input.fill("stop sharing");
+    assert.equal(await page.locator(".help-center__topics, .help-center__actions").count(), 0);
     await page.locator(".help-center summary", { hasText: "stop sharing with a parent" }).waitFor();
     await input.press("Escape");
     assert.equal(await input.inputValue(), "");
@@ -905,6 +906,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       for (const width of [320, 410, 411, 540, 541]) {
         await page.setViewportSize({ width, height: 720 });
         await checkWidth(page, role + " Help at " + width);
+        assert.ok(await topbar.locator("button:visible").evaluateAll(buttons => buttons.every(button => {
+          const box = button.getBoundingClientRect();
+          return box.width > 0 && box.left >= 0 && box.right <= innerWidth;
+        })));
       }
       await page.setViewportSize({ width: 390, height: 844 });
       const helpButton = topbar.getByRole("button", {
@@ -1448,9 +1453,15 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           if (student) {
             const share = request.getByRole("checkbox", { name: /Assignment titles/ });
             assert.equal(await share.isChecked(), false);
-            assert.match(await cancelApproval(), /Shared categories: none/);
+            const privateApproval = await cancelApproval();
+            assert.match(privateApproval, /Shared categories: none/);
+            assert.match(privateApproval, /Classroom assignments stay private/);
             await share.check();
-            assert.match(await cancelApproval(), /Shared categories: assignments/);
+            const assignmentsOnly = await cancelApproval();
+            assert.match(assignmentsOnly, /Shared categories: assignments/);
+            assert.match(assignmentsOnly, /exclude numeric results/);
+            await request.getByRole("checkbox", { name: "Scores and accuracy" }).check();
+            assert.match(await cancelApproval(), /include numeric results/);
           } else {
             assert.match(await cancelApproval(), /separate approval/);
           }
@@ -1542,6 +1553,21 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await change(0,"assignments",true);
         await main.getByText("Progress and assignments", {exact:true}).waitFor();
         assert.equal(await main.getByText("Progress only", {exact:true}).count(), 1);
+        await openFromSearch("My Children");
+        const firstCard = main.locator(".consent-link-card").filter({hasText:"First learner"});
+        const secondCard = main.locator(".consent-link-card").filter({hasText:"Second learner"});
+        await secondCard.waitFor();
+        assert.equal(await secondCard.getByRole("button", { name: "View assignments" }).count(), 0);
+        await firstCard.getByRole("button", { name: "View assignments" }).click();
+        await heading("Assignment Overview").waitFor();
+        await main.getByLabel("Find an assignment").waitFor();
+        assert.equal(await selector.inputValue(), ids[0]);
+        await openFromSearch("My Children");
+        await secondCard.getByRole("button", { name: "View progress" }).click();
+        await score.waitFor();
+        assert.equal(await selector.inputValue(), ids[1]);
+        await openFromSearch("Notifications");
+        await main.getByText("Progress and assignments", {exact:true}).waitFor();
         await change(0,"assignments",false);
         await main.getByText("Progress only", {exact:true}).nth(1).waitFor();
         await openFromSearch("Assignment Overview");

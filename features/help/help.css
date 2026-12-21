@@ -189,5 +189,5 @@
   .role-layout .help-center__topics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .role-layout .help-center__topics svg { display: none; }
+  .role-layout .help-center__topics a > svg { display: none; }
 }

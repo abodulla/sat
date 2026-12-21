@@ -605,12 +605,28 @@ export function ParentWorkspace({
                   </div>
                 )}
                 {item.status === "approved" && (
-                  <p className="muted">
-                    Shared · {guardianScopes.filter(scope=>item.permissions?.[scope]).map(scope=>scope+(item.expires?.[scope]?" until "+displayDateTime(item.expires[scope]!):"")).join(", ")||"No learning records"}.{" "}
-                    {item.shareAssignments
-                      ? "Assignment summaries shared by the learner."
-                      : "Assignment sharing is off."}
-                  </p>
+                  <div className="connection-summary">
+                    <p className="muted">
+                      Shared · {guardianScopes.filter(scope=>item.permissions?.[scope]).map(scope=>scope+(item.expires?.[scope]?" until "+displayDateTime(item.expires[scope]!):"")).join(", ")||"No learning records"}.{" "}
+                      {item.shareAssignments
+                        ? "Assignment summaries shared by the learner."
+                        : "Assignment sharing is off."}
+                    </p>
+                    {item.progress && (
+                      <div className="consent-link-actions">
+                        <button type="button" className="btn secondary small" onClick={() => {
+                          setSelectedId(item.id);
+                          navigate("parent-progress");
+                        }}>View progress</button>
+                        {item.shareAssignments && (
+                          <button type="button" className="btn secondary small" onClick={() => {
+                            setSelectedId(item.id);
+                            navigate("parent-assignments");
+                          }}>View assignments</button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
                 {item.id &&
                   ["declined", "revoked", "withdrawn"].includes(

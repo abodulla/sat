@@ -26,7 +26,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
           {child.name ?? "Your learner"} can share assignment summaries separately under Parent Connections in their student workspace.
         </p>
         <p className="muted">
-          Assignment sharing covers titles, due dates and submission status. Numeric results also require score sharing. Answers and teacher notes stay with the learner.
+          Assignment sharing covers class names, titles, due dates and submission status. Numeric results also require score sharing. Answers and teacher notes stay with the learner.
         </p>
       </section>
     );

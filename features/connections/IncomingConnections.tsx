@@ -3,7 +3,7 @@ import {DateInput} from "@/components/molecules/DateInput";
 import { displayDateTime } from "@/lib/client/format";
 import type { ConsentLink } from "./types";
 import { useState } from "react";
-import { RefreshCcw, ShieldCheck, UserRoundCheck, UserRoundX } from "lucide-react";
+import { RefreshCcw, UserRoundCheck, UserRoundX } from "lucide-react";
 import { useConsentLinks } from "./useConsentLinks";
 import {
   type ConsentKind,
@@ -52,7 +52,12 @@ export function IncomingConnections({
         ? " Shared categories: " +
           (guardianScopes.filter((scope) => selected[scope]).join(", ") ||
             "none") +
-          "."
+          ". " +
+          (selected.assignments
+            ? selected.scores
+              ? "Assignment summaries include numeric results."
+              : "Assignment summaries exclude numeric results."
+            : "Classroom assignments stay private.")
         : action === "approve" && !parent
           ? " The center can propose classes. Sharing reports or managing a classroom requires separate approval."
         : action === "revoke" && !parent
@@ -78,14 +83,11 @@ export function IncomingConnections({
     <div className="role-operation-page">
       <header className="role-operation-header">
         <div>
-          <span className="role-operation-eyebrow">
-            {(parent ? "STUDENT ACCOUNT" : "INSTRUCTOR ACCOUNT") + " / PRIVACY"}
-          </span>
           <h2>{parent ? "Parent Connections" : "Center Invitations"}</h2>
           <p>
             {parent
-              ? "Choose what each parent may see. You can stop sharing at any time."
-              : "Connecting lets a center propose classes. You decide what it can do in each classroom separately."}
+              ? "Only approve a parent you recognize. Choose what to share and when access ends. Answers, notes and saved questions stay private."
+              : "A connection lets a center propose classes without seeing classroom data. Approve each responsibility separately. Aggregate reports share class totals, attendance counts and session dates. Individual grades and answers stay private."}
           </p>
         </div>
         <button
@@ -97,17 +99,6 @@ export function IncomingConnections({
           <RefreshCcw size={16} /> Refresh
         </button>
       </header>
-      <section className="card consent-safety-intro">
-        <ShieldCheck size={19} />
-        <div>
-          <strong>Approval is always your decision.</strong>
-          <p>
-            {parent
-              ? "Only connect with a parent or guardian you recognize. No answers, personal notes or saved questions are shared."
-              : "A connection shares no classroom data. Select Aggregate reports for a classroom to share its activity totals, attendance counts and session dates. Individual grades and answers stay private."}
-          </p>
-        </div>
-      </section>
       {error && (
         <p role="alert" className="dash-warning">
           {error}
@@ -147,11 +138,11 @@ export function IncomingConnections({
               </div>
               {parent &&
                 (item.status === "pending" || item.status === "approved") && (
-                  <fieldset>
+                  <fieldset className="guardian-sharing">
                     <legend>Share with this guardian</legend>
                     {guardianScopes.map((scope) => (
                       <div key={scope}>
-                      <label className="checkline">
+                      <label className="assignment-sharing-choice">
                         <input
                           type="checkbox"
                           disabled={busy || loading}

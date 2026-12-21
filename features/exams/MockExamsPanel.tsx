@@ -179,7 +179,8 @@ export function MockExamsPanel(props: Props) {
                   <strong>{skill.category}</strong>
                   <p className="muted">{skill.section === "rw" ? "Reading & Writing" : "Math"}</p>
                   <p>{skill.correct}/{skill.total} correct ({Math.round(100 * skill.accuracy)}%)</p>
-                  <p className="muted">Next step: revisit these answer explanations, then practice similar questions in Practice Lab.</p>
+                  <p className="muted">Next step: revisit these answer explanations, then
+                    open Practice for similar questions.</p>
                   <div className="exam-focus-actions">
                     {props.onFocusPractice&&(
                       <button type="button" className="btn secondary small"

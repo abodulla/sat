@@ -112,6 +112,12 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
           assert.ok(!image.includes("/workspace-art/student-"), "Dynamic keeps its own background");
         }
       }
+      if (id === "help" && viewport.width <= 360) {
+        const icons = main.locator(".help-center__topic-icon svg");
+        assert.ok(await icons.count() > 0);
+        assert.equal(await icons.count(), await main.locator(".help-center__topic-icon svg:visible").count(),
+          "Every Help tile should display its icon on " + variant + " " + theme);
+      }
       if (id === "practice" && viewport.width <= 360) {
         const quickStart = main.getByRole("button", { name: /^Start [0-9]+ questions$/ });
         await quickStart.waitFor();

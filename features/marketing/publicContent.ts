@@ -42,7 +42,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   "digital-sat": {
     navLabel: "Digital SAT",
     title: "Practice the Digital SAT format",
-    lead: "Try the full 98-question simulation or a 44-minute compact exam. Both offer fixed or adaptive difficulty and answer review by module.",
+    lead: "Choose a 98-question simulation or a 44-minute compact exam. Practice with fixed or adaptive difficulty, then review each module.",
     sections: [
       {
         id: "test-structure",
@@ -213,7 +213,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "See what the student shares",
-            body: "Students decide separately whether to share scores, study activity, attendance and calendar access. Assignment titles, deadlines, submission status and numeric results require separate student consent.",
+            body: "Scores, study activity, attendance, calendar access and assignments each require separate student consent. Numeric assignment results require both assignment and score sharing.",
           },
           {
             title: "Give a prepaid pass",
@@ -231,7 +231,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Create and manage approved classes",
-            body: "Propose a new classroom to a connected instructor. Once they approve it, manage enrollment, scheduling and attendance. Their existing classes stay under their control.",
+            body: "Propose a new classroom to a connected instructor. They decide which permissions to grant for enrollment, scheduling, attendance and reports.",
           },
           {
             title: "Review enrollment disclosure",

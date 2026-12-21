@@ -2,6 +2,16 @@
 
 This phase builds on [038cacb](https://github.com/abodulla/sat/commit/038cacbebc074e797705b72d6a55042910325c49) on `dev-compined-workspaces`. That revision already included Help, the public policy pages, the dashboard changes through `6c49ebe`, both student workspace designs and invitation-only signup. This review covers the combined product and the follow-up changes below.
 
+## Navigation and consent follow-up
+
+Commit `b89ab83` integrated `2aba5c6` into the combined branch. This follow-up completes the learner shortcuts, permission guidance and mobile Help layout. Invitation-only signup, the existing Help focus guard, permission expiry, live revocation and staff delegation remain in place.
+
+- Public navigation scrolls on short screens and closes when keyboard focus leaves. Help brings matching guides forward and restores topics on Escape. Page search matches word prefixes and keeps keyboard selection distinct from hover.
+- Student and instructor invitations identify the requester in confirmations. A failed check shows an error and retry without claiming the inbox is empty. Numeric assignment results require both assignment and score access.
+- My Children links directly to the selected learner’s progress and, when shared, assignments. The destination checks the current permissions.
+- A center connection permits proposals only. Losing the selected instructor leaves a draft intact and blocks submission until another instructor is chosen. Management controls require an active grant and the selected classroom.
+- Security Center and Role Permissions share a five-role reference. Live service and administrator grant checks remain visible.
+
 ## Where to go
 
 The public routes are `/`, `/digital-sat`, `/students`, `/teachers`, `/families`, `/resources`, `/about`, `/help`, `/pricing`, `/privacy`, `/terms` and `/refunds`. Help groups account recovery, personal study, consent and billing questions in one searchable place. It is linked from the public site and sign-in, and available from the sidebar, top bar and keyboard search in all five workspaces. Support links use the configured contact when available. A separate contact shell would duplicate that path.
@@ -40,7 +50,13 @@ Hosted verification, recovery and invitation delivery need a configured sender a
 
 The Cloud network disallowed direct requests to the College Board and Khan Academy. The simulator numbers were checked against the implemented blueprint. Recheck [College Board structure](https://satsuite.collegeboard.org/sat/whats-on-the-test/structure), [Bluebook](https://satsuite.collegeboard.org/practice/practice-tests/bluebook) and the external resource links from an allowed network before publishing.
 
-## Local evidence
+## Local checks for the combined follow-up
+
+The initial transfer passed the full Chromium suite, including 1,024 student viewport checks and both exam lengths. Local authentication passed on retry after Chromium could not read one session response. The credential checks were unchanged.
+
+After integrating the concurrent branch update, 706 unit tests, typechecking, the production build and isolated API integration passed. The source audit reported 11 advisory candidates. The exam scan checked 131 browser assets for 1,539 private explanations. Focused Chromium checks covered all five roles, including the two learner shortcuts, revocation during a pending report, consent cancellation with and without scores, instructor reselection and both mobile Help designs. Use the four GitHub validation jobs for the full check of the published revision.
+
+## Earlier local evidence
 
 Use the locked dependencies and Playwright setup in `.github/workflows/validate.yml`. All accounts, payment callbacks, messages, storage, AI responses and local mailbox data in these tests are disposable. Keep screenshots and logs outside the repository.
 

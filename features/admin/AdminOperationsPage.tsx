@@ -296,8 +296,8 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
           <dl className="permission-list">
             <div><dt>Student</dt><dd>Practice, track scores, join classrooms and choose what to share with a parent.</dd></div>
             <div><dt>Instructor</dt><dd>Manage owned classrooms, publish coursework and grade submissions after staff approval.</dd></div>
-            <div><dt>Parent</dt><dd>View a connected learner’s shared progress. Assignment summaries require separate consent.</dd></div>
-            <div><dt>Learning center</dt><dd>Connect with instructors and request specific permissions for each classroom.</dd></div>
+            <div><dt>Parent</dt><dd>View progress after student approval. Assignment summaries require separate consent.</dd></div>
+            <div><dt>Learning center</dt><dd>Request enrollment, schedule, attendance and reporting permissions separately for each classroom.</dd></div>
             <div><dt>Administrator</dt><dd>Manage accounts and instructor requests. Only the primary administrator can grant or revoke administrator access.</dd></div>
           </dl>
         </section>

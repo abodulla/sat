@@ -112,7 +112,9 @@ export function ParentWorkspace({
     if (!link.id) return;
     if (
       !window.confirm(
-        "Remove this connection? Access to the learner's progress will stop immediately.",
+        link.status === "pending"
+          ? `Withdraw the invitation to ${link.email}? The learner has not granted access.`
+          : `Remove the connection to ${link.email}? You will lose access to progress and any shared assignments.`,
       )
     )
       return;
@@ -513,8 +515,8 @@ export function ParentWorkspace({
             <div>
               <h3>Connect a student</h3>
               <p>
-                Ask the student to open Parent Connections. You can see their
-                study progress only after they approve your request.
+                The student reviews your request in Parent Connections. They choose
+                which scores, activities, assignments, attendance and calendar details to share.
               </p>
             </div>
             <form onSubmit={invite}>
@@ -559,8 +561,8 @@ export function ParentWorkspace({
                     {(item.name ?? item.email).slice(0, 2).toUpperCase()}
                   </span>
                   <div>
-                    <strong>{item.name ?? item.email}</strong>
-                    <small>{item.email}</small>
+                    <strong>{item.name || item.email}</strong>
+                    {item.name && <small>{item.email}</small>}
                     <small>
                       Requested{" "}
                       {new Date(item.requestedAt).toLocaleDateString("en-US")}

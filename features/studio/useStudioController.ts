@@ -16,7 +16,7 @@ import {
   weakestArea,
 } from "@/lib/core";
 import type { FormEvent } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
 import { mayOpenPage, workspacePageFromUrl } from "./navigation";
@@ -240,16 +240,19 @@ export function useStudioController(onSignedOut: () => void) {
     window.scrollTo({ top: 0 });
   };
 
+  // Focus after the drawer releases its inert background, before the next
+  // interaction. A deferred animation frame can steal focus from a search field.
+  const focusOrigin = useRef<Element | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
+  useLayoutEffect(() => {
+    if (focusRequest && (document.activeElement === focusOrigin.current || document.activeElement === document.body)) {
+      document.getElementById("workspace-main-content")?.focus({ preventScroll: true });
+    }
+  }, [focusRequest]);
   const openDestination = (destination: Page) => {
-    const trigger = document.activeElement;
+    focusOrigin.current = document.activeElement;
     navigate(destination);
-    // Wait for the drawer to release its inert background. Respect any focus
-    // the user has already moved into the destination in the meantime.
-    requestAnimationFrame(() => {
-      if (document.activeElement === trigger || document.activeElement === document.body) {
-        document.getElementById("workspace-main-content")?.focus({ preventScroll: true });
-      }
-    });
+    setFocusRequest((request) => request + 1);
   };
 
   /** Only account-authorized classrooms can be opened; API checks membership. */

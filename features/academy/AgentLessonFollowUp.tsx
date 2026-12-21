@@ -39,7 +39,7 @@ export function AgentLessonFollowUp({
   },[refreshToken,requestId]);
 
   if(loading)return <p className="muted" role="status">
-    Comparing your last lesson with saved practice…
+    Checking practice results since your last lesson…
   </p>;
   if(error)return <div className="notice" role="alert">{error}
     <button type="button" className="btn ghost small" onClick={()=>refresh(x=>x+1)}>

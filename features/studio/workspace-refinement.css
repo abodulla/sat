@@ -299,3 +299,39 @@
   height: auto;
   min-height: 40px;
 }
+
+.role-layout .role-operation-security .permission-list > div {
+  display: grid;
+  grid-template-columns: minmax(9rem, 22%) 1fr;
+  align-items: start;
+  gap: 6px 18px;
+}
+.role-layout .permission-list :is(dt, dd) {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.role-layout .permission-list dt {
+  color: var(--v2-foreground);
+  font-weight: 700;
+}
+.role-layout .permission-list dd {
+  color: var(--v2-muted);
+  font-weight: 400;
+}
+@media (max-width: 640px) {
+  .role-layout .role-operation-security .permission-list > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-height: 540px), (max-width: 640px) {
+  .role-layout:not([data-exam-session="active"]) .command-overlay {
+    padding: 12px;
+  }
+  .role-layout .command-dialog {
+    max-height: calc(100dvh - 24px);
+  }
+  .role-layout .command-search input {
+    font-size: 16px;
+  }
+}

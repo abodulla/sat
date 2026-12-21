@@ -167,7 +167,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       .filter({ hasText: "password reset link" });
     await input.press("Enter");
     assert.equal(await article.evaluate(node => node === document.activeElement), true);
-    await article.press("Enter");
+    // A pending shell focus change must not steal the next keystroke.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+    assert.ok(await article.evaluate(node => node === document.activeElement));
+    await page.keyboard.press("Enter");
     assert.equal(await article.locator("..").getAttribute("open"), "");
     await article.press("Space");
     assert.equal(await article.locator("..").getAttribute("open"), null);
@@ -179,6 +182,12 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
     await page.locator(".help-center summary", { hasText: "Who reviews staff requests?" }).waitFor();
     await page.getByRole("button", { name: "Clear your search" }).press("Enter");
     assert.equal(await input.inputValue(), "");
+    await input.fill("stop sharing");
+    await page.locator(".help-center summary", { hasText: "stop sharing with a parent" }).waitFor();
+    await input.press("Escape");
+    assert.equal(await input.inputValue(), "");
+    await input.fill("???");
+    await page.getByText("No guides match your search.", { exact: false }).waitFor();
     await input.fill("no-such-sat-guide");
     await page.getByText("No guides match your search.", { exact: false }).waitFor();
     assert.equal(await page.locator(".help-center summary").count(), 0);
@@ -527,6 +536,17 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
     const mobileWebsite = page.getByRole("navigation", { name: "Mobile website" });
     await mobileWebsite.waitFor();
     await checkWidth(page, "public mobile menu open at 320px");
+    await page.setViewportSize({ width: 640, height: 320 });
+    const lastAction = mobileWebsite.getByRole("button", { name: "Create account" });
+    await lastAction.focus();
+    assert.ok(await lastAction.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= innerHeight;
+    }), "The final menu action must fit in landscape");
+    await page.keyboard.press("Tab");
+    await mobileWebsite.waitFor({ state: "hidden" });
+    await page.setViewportSize({ width: 320, height: 720 });
+    await menuTrigger.press("Enter");
     await mobileWebsite.getByRole("link", { name: "Students" }).focus();
     await page.keyboard.press("Escape");
     await mobileWebsite.waitFor({ state: "hidden" });
@@ -882,6 +902,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       await page.setViewportSize(sizes.tablet);
       await checkWidth(page, `${role} Help tablet`);
       if (role === "student") await capture(page, "student-help-tablet-dark");
+      for (const width of [320, 410, 411, 540, 541]) {
+        await page.setViewportSize({ width, height: 720 });
+        await checkWidth(page, role + " Help at " + width);
+      }
       await page.setViewportSize({ width: 390, height: 844 });
       const helpButton = topbar.getByRole("button", {
         name: "Help & guides",
@@ -919,6 +943,11 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       assert.equal(await search.inputValue(), "");
       await search.press("ArrowDown");
       await selected.getByText(entries[1].trim(), {exact:true}).waitFor();
+      const firstResult = page.locator(".command-result").first();
+      await firstResult.hover();
+      assert.notEqual(await firstResult.evaluate(node => getComputedStyle(node).borderColor),
+        await selected.evaluate(node => getComputedStyle(node).borderColor),
+        "Hover must leave the keyboard selection distinct");
       await search.press("ArrowUp");
       await selected.getByText("Overview", {exact:true}).waitFor();
       if (role === "student") await capture(page, "student-page-search-dark");
@@ -1383,6 +1412,84 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         assert.equal(sentReply.request().headers()["x-sat-account"], session.user.id);
         await main.getByText(reply, { exact: true }).waitFor();
       }
+      if (role === "student" || role === "instructor") {
+        const student = role === "student";
+        const pattern = "**/api/consent-links?kind=" + (student ? "parent" : "center");
+        let unavailable = true;
+        const contact = {
+          id: "requester", name: "A".repeat(64), email: "a".repeat(59) + "@example.test",
+          status: "pending", requestedAt: "2026-01-01T00:00:00Z",
+        };
+        await page.route(pattern, route => route.fulfill(unavailable
+          ? { status: 503, json: { error: "Unable to check invitations" } }
+          : { json: { view: "incoming", serverTime: Date.now(), links: [contact] } }));
+        try {
+          await openFromSearch(student ? "Parent Connections" : "Center Invitations");
+          await main.getByRole("alert").filter({ hasText: "Unable to check invitations" }).waitFor();
+          assert.equal(await main.getByText(/No parents have requested|No centers have invited/).count(), 0);
+          unavailable = false;
+          await main.getByRole("button", { name: "Refresh", exact: true }).click();
+          const request = main.locator(".consent-link-card").filter({ hasText: contact.email });
+          await request.waitFor();
+          await page.setViewportSize({ width: 320, height: 740 });
+          await checkWidth(page, role + " pending consent");
+          await capture(page, role + "-incoming-320");
+          const approve = request.getByRole("button", { name: "Approve", exact: true });
+          const cancelApproval = async () => {
+            const dialog = page.waitForEvent("dialog");
+            const click = approve.click();
+            const prompt = await dialog;
+            const message = prompt.message();
+            await prompt.dismiss();
+            await click;
+            assert.ok(message.includes(contact.email));
+            return message;
+          };
+          if (student) {
+            const share = request.getByRole("checkbox", { name: /Assignment titles/ });
+            assert.equal(await share.isChecked(), false);
+            assert.match(await cancelApproval(), /Shared categories: none/);
+            await share.check();
+            assert.match(await cancelApproval(), /Shared categories: assignments/);
+          } else {
+            assert.match(await cancelApproval(), /separate approval/);
+          }
+          await request.getByText("pending", { exact: true }).waitFor();
+        } finally {
+          await page.unroute(pattern);
+        }
+      }
+      if (role === "center") {
+        const pattern = "**/api/consent-links?kind=center";
+        const teachers = [1, 2].map(id => ({
+          id: "teacher-" + id, email: "teacher-" + id + "@example.test", name: "Teacher",
+          status: "approved", classrooms: [],
+        }));
+        await page.route(pattern, route => route.fulfill({ json: { view: "outgoing", serverTime: Date.now(), links: teachers } }));
+        try {
+          await openFromSearch("Center Classrooms");
+          await main.locator("summary", { hasText: "Propose a classroom" }).click();
+          const teacher = main.getByLabel("Responsible instructor");
+          const send = main.getByRole("button", { name: "Propose managed classroom" });
+          assert.equal(await teacher.inputValue(), "");
+          await teacher.selectOption("teacher-2");
+          const name = main.getByLabel("New classroom name");
+          await name.fill("Draft reading class");
+          assert.ok(await send.isEnabled());
+          teachers.pop();
+          await main.getByRole("button", { name: "Refresh", exact: true }).click();
+          await main.getByRole("alert").filter({ hasText: "no longer connected" }).waitFor();
+          assert.equal(await teacher.inputValue(), "");
+          assert.equal(await name.inputValue(), "Draft reading class");
+          assert.ok(await send.isDisabled());
+          await checkWidth(page, "center proposal after permission change");
+          await capture(page, "center-proposal-reselect");
+          await teacher.selectOption("teacher-1");
+          assert.ok(await send.isEnabled());
+        } finally {
+          await page.unroute(pattern);
+        }
+      }
       if (role === "parent") {
         // The selection should survive navigation, but revoked access must not.
         const {ids, revoke, change} = await connectFamily();
@@ -1460,6 +1567,16 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await main.getByLabel("Student's SAT Studio email").waitFor();
       }
       if (role === "admin") {
+        for (const screen of ["Role Permissions", "Security Center"]) {
+          await openFromSearch(screen);
+          await heading(screen).waitFor();
+          const permissions = main.locator(".permission-list");
+          await permissions.waitFor();
+          assert.deepEqual(await permissions.locator("dt").allTextContents(),
+            ["Student", "Instructor", "Parent", "Learning center", "Administrator"]);
+          await checkWidth(page, screen + " permissions");
+          if (screen === "Security Center") await capture(page, "admin-security-roles");
+        }
         await page.route("**/api/admin/directory?*", route => route.fulfill({
           status: 503, json: { error: "Directory unavailable" },
         }), { times: 1 });

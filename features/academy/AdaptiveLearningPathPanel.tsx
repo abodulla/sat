@@ -100,13 +100,13 @@ export function AdaptiveLearningPathPanel({
               </>}
           </div>
           <p className="muted">{step.action}</p>
-          {step.practice && <button type="button" className="btn secondary small"
+          {step.practice ? <button type="button" className="btn secondary small"
             onClick={()=>{
               const proposal=validateAgentPracticeProposal(step.practice);
               onFocus(proposal.category, proposal.count, true, {section:proposal.section,difficulty:"all",skill:proposal.skill});
             }}>
             <BookOpenCheck size={16}/> Set up five fresh questions
-          </button>}
+          </button> : <small className="muted">Fewer than five fresh questions are available. Try another topic or review your answers.</small>}
         </li>)}
       </ol>
       {(!report.needsBaseline || !report.steps.length) && (

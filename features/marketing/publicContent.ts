@@ -191,7 +191,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Use classroom analytics",
-            body: "Use submission counts and accuracy by topic to decide what to review with your class.",
+            body: "Check submission counts and accuracy by topic to decide what to review with your class.",
           },
         ],
       },
@@ -235,7 +235,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Review enrollment disclosure",
-            body: "Students see the center’s access before requesting enrollment. Removing management access preserves the underlying classroom and learner records.",
+            body: "Before joining, students review the center’s access to names, enrollment and attendance. Removing management access preserves the underlying classroom and learner records.",
           },
         ],
       },
@@ -302,7 +302,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   about: {
     navLabel: "About",
     title: "About SAT Studio",
-    lead: "SAT Studio is an independent Digital SAT preparation platform for students, instructors, families and learning centers.",
+    lead: "SAT Studio is an independent Digital SAT platform that brings personal practice and classroom work together. Students control what they share with parents, and instructors choose which classes a center can manage.",
     sections: [
       {
         id: "mission",
@@ -324,7 +324,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Access follows permission",
-            body: "Parent connections and classroom management depend on explicit approvals. Students keep a separate personal study workspace.",
+            body: "Classroom grades and instructor feedback stay separate from personal practice, saved questions and study notes.",
           },
           {
             title: "Independent SAT practice",

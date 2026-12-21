@@ -28,11 +28,13 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
   useEffect(()=>{
     const handle=(event:globalThis.KeyboardEvent)=>{
       if (trigger.current?.closest('[inert], [data-exam-session="active"]')) return;
+      if (event.isComposing || event.defaultPrevented) return;
       if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){
         const button = trigger.current;
         if (event.defaultPrevented || !button?.getClientRects().length ||
             document.querySelector(":modal")) return;
         event.preventDefault();
+        if (event.repeat) return;
         resetSearch();
         setOpen(wasOpen=>!wasOpen);
       }
@@ -76,6 +78,7 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
     }
   }
   function keyDown(event:KeyboardEvent<HTMLInputElement>){
+    if (event.nativeEvent.isComposing) return;
     if ((event.key === "ArrowDown" || event.key === "ArrowUp") && results.length) {
       event.preventDefault();
       const next = event.key === "ArrowDown"

@@ -426,7 +426,11 @@ export async function setParentSharing(
   }, requesterId);
   await appendDecision(permissionEvent(actor.id,"parent link "+actor.id.slice(0,12)+"/"+requesterId.slice(0,12),"Guardian sharing",share?"Modified":"Revoked","Student changed "+String(scope)+" sharing"));
   return {
-    message: "Sharing preference updated.",
+    message: scope === "assignments"
+      ? share
+        ? "Assignment summaries are now shared with this parent. Numeric results also require score sharing."
+        : "Assignment sharing is off. Other sharing permissions are unchanged."
+      : "Sharing preference updated.",
   };
 }
 

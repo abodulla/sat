@@ -60,6 +60,10 @@ export function PublicWebsiteHeader({
         </div>
         <details
           className="public-mobile-navigation"
+          onBlur={(event) => {
+            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+              event.currentTarget.open = false;
+          }}
           onKeyDown={(event) => {
             if (event.key === "Escape" && event.currentTarget.open) {
               event.currentTarget.open = false;

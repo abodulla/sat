@@ -61,12 +61,6 @@ type SecurityResponse = {
     storageProvider: string;
     aiAgentConfigured: boolean;
   };
-  permissions: {
-    administrator: string;
-    instructor: string;
-    student: string;
-  };
-  note: string;
 };
 
 const TITLES: Record<AdminScreen, string> = {
@@ -135,7 +129,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
                 : screen === "activity"
                   ? "See when access changed for recently indexed accounts."
                   : screen === "security"
-                    ? "Review live account security, storage configuration, and access controls."
+                    ? "Check storage connectivity and who can grant administrator access."
                     : screen === "roles"
                       ? "See what each account role can access."
                       : screen === "centers"
@@ -202,7 +196,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
             <p className="muted">{activity.note}</p>
             {activity.hasMore && (
               <p className="notice">
-                Additional indexed accounts are outside this bounded sample.
+                More accounts exist beyond the ones reviewed here.
               </p>
             )}
             {activity.events.length ? (
@@ -288,44 +282,18 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
                     : "Not configured"}
                 </dd>
               </div>
-              <div>
-                <dt>Account service</dt>
-                <dd>
-                  {security.services.accountsConfigured
-                    ? "Configured"
-                    : "Not configured"}
-                </dd>
-              </div>
             </dl>
             <p className="muted">
-              Verify backup restoration and security separately.
+              Configured services still need delivery and recovery tests.
             </p>
-          </section>
-          <section className="card role-operation-security">
-            <h3>Role permissions</h3>
-            <dl>
-              <div>
-                <dt>Administrator</dt>
-                <dd>{security.permissions.administrator}</dd>
-              </div>
-              <div>
-                <dt>Instructor</dt>
-                <dd>{security.permissions.instructor}</dd>
-              </div>
-              <div>
-                <dt>Student</dt>
-                <dd>{security.permissions.student}</dd>
-              </div>
-            </dl>
-            <p className="muted">{security.note}</p>
           </section>
         </>
       )}
 
-      {screen === "roles" && (
+      {(screen === "roles" || (screen === "security" && !loading && !error && security)) && (
         <section className="card role-operation-security">
           <h3>Access by role</h3>
-          <dl>
+          <dl className="permission-list">
             <div><dt>Student</dt><dd>Practice, track scores, join classrooms and choose what to share with a parent.</dd></div>
             <div><dt>Instructor</dt><dd>Manage owned classrooms, publish coursework and grade submissions after staff approval.</dd></div>
             <div><dt>Parent</dt><dd>View a connected learner’s shared progress. Assignment summaries require separate consent.</dd></div>

@@ -331,3 +331,18 @@ test("English search preserves all five role menus and access boundaries", () =>
     assert.equal(searchNavigation("desmos",role).some(item=>item.id==="methodology"),role==="student");
   }
 });
+
+test("page search finds account help and only authorized study shortcuts", () => {
+  for (const role of ["student", "instructor", "parent", "center", "admin"] as const) {
+    for (const query of ["password reset", "sign-in", "email verification"]) {
+      assert.deepEqual(searchNavigation(query, role).map(item => item.id), ["help"]);
+    }
+    for (const [query, page] of [
+      ["diagnostic", "practice"],
+      ["export JSON", "settings"],
+      ["assignment sharing", "student-parent-access"],
+    ]) {
+      assert.deepEqual(searchNavigation(query, role).map(item => item.id), role === "student" ? [page] : []);
+    }
+  }
+});

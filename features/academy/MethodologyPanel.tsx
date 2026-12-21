@@ -41,14 +41,14 @@ const learningSteps = [
 const officialResources = [
   {
     title:"Bluebook", provider:"College Board", Icon:FileCheck2, tone:"blue",
-    description:"Take official digital SAT practice tests in the official testing application.",
+    description:"Learn how to take a timed practice test in Bluebook.",
     type:"Digital practice tests",
     href:"https://satsuite.collegeboard.org/practice/practice-tests/bluebook",
     action:"Open Bluebook practice",
   },
   {
     title:"Official practice tests", provider:"College Board", Icon:BookOpen, tone:"violet",
-    description:"Explore College Board's official practice test materials, including paper practice resources.",
+    description:"Explore practice test options from College Board.",
     type:"Practice materials",
     href:"https://satsuite.collegeboard.org/practice/practice-tests",
     action:"Browse practice tests",
@@ -62,7 +62,7 @@ const officialResources = [
   },
   {
     title:"Official SAT Prep", provider:"Khan Academy", Icon:GraduationCap, tone:"amber",
-    description:"Study digital SAT concepts and practice skills with Khan Academy's SAT preparation materials.",
+    description:"Choose a topic for a lesson or practice set.",
     type:"Lessons and practice",
     href:"https://www.khanacademy.org/test-prep/digital-sat",
     action:"Open Khan Academy",

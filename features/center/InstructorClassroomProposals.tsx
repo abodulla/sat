@@ -143,7 +143,7 @@ export function InstructorClassroomProposals({
       )}
       {loading && <p role="status">Loading classroom proposals…</p>}
       {!loading && !items.length && !error && (
-        <p className="muted">No institutional classroom proposals yet.</p>
+        <p className="muted">No classroom proposals yet.</p>
       )}
       <div className="role-operation-cards">
         {!loading &&

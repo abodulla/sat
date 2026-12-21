@@ -3,12 +3,7 @@ import {DateInput} from "@/components/molecules/DateInput";
 import { displayDateTime } from "@/lib/client/format";
 import type { ConsentLink } from "./types";
 import { useState } from "react";
-import {
-  RefreshCcw,
-  ShieldCheck,
-  UserRoundCheck,
-  UserRoundX,
-} from "lucide-react";
+import { RefreshCcw, ShieldCheck, UserRoundCheck, UserRoundX } from "lucide-react";
 import { useConsentLinks } from "./useConsentLinks";
 import {
   type ConsentKind,
@@ -27,7 +22,7 @@ export function IncomingConnections({
   kind: ConsentKind;
   onToast: (message: string, error?: boolean) => void;
 }) {
-  const { links, loading, error, busy, refresh, mutate } = useConsentLinks(
+  const { links, loading, loadFailed, error, busy, refresh, mutate } = useConsentLinks(
     kind,
     onToast,
     accountId,
@@ -59,7 +54,7 @@ export function IncomingConnections({
             "none") +
           "."
         : action === "approve" && !parent
-          ? " The center can propose classes. No classroom data will be shared."
+          ? " The center can propose classes. Sharing reports or managing a classroom requires separate approval."
         : action === "revoke" && !parent
           ? " This stops classroom summary sharing and all center management for classrooms assigned to you. Student enrollment and teaching records are preserved."
           : "";
@@ -69,7 +64,7 @@ export function IncomingConnections({
           action +
           " for this " +
           (parent ? "parent" : "learning center") +
-          "?" +
+          " (" + item.email + ")?" +
           detail,
       )
     )
@@ -123,14 +118,14 @@ export function IncomingConnections({
           Loading connection requests…
         </p>
       )}
-      {!loading && links.length === 0 && (
+      {!loading && !loadFailed && links.length === 0 && (
         <p className="card role-operation-status">
           {parent
             ? "No parents have requested access yet. A parent can request a connection using your SAT Studio email."
             : "No centers have invited you. A center can send an invitation to your registered instructor email."}
         </p>
       )}
-      {!loading && (
+      {!loading && !loadFailed && links.length > 0 && (
         <div className="role-operation-cards">
           {links.map((item) => (
             <article className="card consent-link-card" key={item.id}>
@@ -139,8 +134,8 @@ export function IncomingConnections({
                   {(item.name ?? item.email).slice(0, 2).toUpperCase()}
                 </span>
                 <div>
-                  <strong dir="auto">{item.name ?? item.email}</strong>
-                  <small dir="ltr">{item.email}</small>
+                  <strong dir="auto">{item.name || item.email}</strong>
+                  {item.name && <small dir="ltr">{item.email}</small>}
                   <small>
                     Requested{" "}
                     {new Date(item.requestedAt).toLocaleDateString("en-US")}

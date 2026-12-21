@@ -164,10 +164,30 @@
 .role-layout .help-center__header { padding-block: 18px 10px; }
 .role-layout .help-center__actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.role-layout .help-center__actions button { white-space: normal; }
+.role-layout .help-center__actions button { white-space: normal; min-height: 44px; height: auto; padding: 8px; line-height: 1.4; }
 @media (max-width: 540px) {
   .help-center__topics { gap: 2px 14px; }
   .help-center .help-center__search input { font-size: 16px; }
+}
+
+.role-layout .help-center__topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 6px 12px;
+}
+.role-layout .help-center__topics a {
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.role-layout .help-center__topics svg {
+  flex: none;
+}
+@media (max-width: 540px) {
+  .role-layout .help-center__topics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .role-layout .help-center__topics svg { display: none; }
 }

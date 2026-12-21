@@ -259,6 +259,33 @@
   body:has(.role-layout .sidebar.open) { overflow: hidden; }
 }
 
+/* Student save status needs its own row even on wider phones. */
+@media (min-width: 411px) and (max-width: 540px) {
+  .role-layout[data-workspace-theme]:not(.role-student) .topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 410px) {
+  .role-layout[data-workspace-theme]:not(.role-student) .topbar .hybrid-topbar-title > div,
+  .role-layout:not(.role-student) .hybrid-topbar-title {
+    display: contents;
+  }
+  .role-layout[data-workspace-theme]:not(.role-student) .topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .role-layout:not(.role-student) .hybrid-topbar-title h1 {
+    grid-column: 2 / -1;
+  }
+  .role-layout[data-workspace-theme]:not(.role-student) .topbar .hybrid-topbar-title p {
+    display: block;
+    order: 0;
+    grid-column: 1 / 3;
+    font-size: 12px;
+  }
+  .role-layout.role-instructor .topbar .hybrid-topbar-title p::after {
+    content: none;
+  }
+}
 @media (max-width: 540px) {
   .role-layout:not([data-exam-session="active"]) .topbar .hybrid-topbar-sync {
     margin-right: auto;
@@ -266,8 +293,11 @@
 
   .role-layout[data-workspace-theme]:not([data-exam-session="active"]) .topbar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
     gap: 5px;
+  }
+
+  .role-layout.role-student:not([data-exam-session="active"]) .topbar {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .role-layout[data-workspace-theme]:not([data-exam-session="active"]) .topbar .top-right {

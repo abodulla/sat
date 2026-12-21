@@ -1,5 +1,11 @@
 # SAT Studio development
 
+## Branch safety
+
+- Start every SAT Studio task on `dev-compined-workspaces`. Check the repository and branch before editing, before committing and again before pushing. If a checkout is on a different branch or a detached HEAD, switch safely to the authorized branch first. Preserve pending edits.
+- Treat `dev-v2-dashboard` as read-only history, even if an older README names it as active. Never use the default upstream as a substitute for checking the destination.
+- For an authorized Git push, verify `origin` is `abodulla/sat`, fetch the latest target and use `git push origin HEAD:refs/heads/dev-compined-workspaces`. For GitHub API updates, specify the same branch and the expected current SHA. Never redirect a rejected update to another branch.
+
 ## Batch work
 
 - Work only on `dev-compined-workspaces` unless the owner explicitly changes the target. Do not merge or deploy without separate approval.

@@ -30,11 +30,13 @@ export function HelpCenter({
   const search = useRef<HTMLInputElement>(null);
   const feedbackId = useId();
   const terms = searchText(query).split(/\s+/).filter(Boolean);
+  const searching = Boolean(query.trim());
   const clearSearch = () => {
     setQuery("");
     search.current?.focus();
   };
   const topics = HELP_TOPICS.flatMap((topic) => {
+    if (searching && !terms.length) return [];
     const guides = topic.guides.filter(({ question, answer }) => {
       const text = searchText([topic.title, question, answer].join(" "));
       return terms.every((term) => text.includes(term));
@@ -76,6 +78,10 @@ export function HelpCenter({
               placeholder="Try exam history"
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
+                if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  clearSearch();
+                }
                 if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                   event.preventDefault();
                   firstGuide.current?.focus();
@@ -94,12 +100,12 @@ export function HelpCenter({
             )}
           </div>
           <div id={feedbackId} role="status" className="help-center__feedback">
-            {terms.length > 0 &&
+            {searching &&
               (resultCount
                 ? `${resultCount} ${resultCount === 1 ? "guide" : "guides"} found.`
                 : "No guides match your search. Try a shorter phrase like “exam” or “payment”.")}
           </div>
-          {terms.length > 0 && resultCount > 0 && (
+          {searching && resultCount > 0 && (
             <button
               type="button"
               className="help-center__jump"
@@ -138,7 +144,7 @@ export function HelpCenter({
                 ),
               )}
             </div>
-            {terms.length > 0 && topics[0] && (
+            {searching && topics[0] && (
               <a href={`#${topics[0].id}`}>{topics[0].title}</a>
             )}
             <a href="#contact-support">
@@ -148,7 +154,7 @@ export function HelpCenter({
           </section>
         )}
       </header>
-      {role && onNavigate && (
+      {!searching && role && onNavigate && (
         <nav className="help-center__actions" aria-label="Workspace shortcuts">
           {HELP_ACTIONS[role].map(({ label, page }) => (
             <button
@@ -162,7 +168,7 @@ export function HelpCenter({
           ))}
         </nav>
       )}
-      {resultCount > 0 && (
+      {resultCount > 0 && !searching && (
         <nav
           className={
             "help-center__topics" + (isWorkspace ? "" : " " + styles.helpTiles)
@@ -177,7 +183,9 @@ export function HelpCenter({
                 key={id}
                 className={isWorkspace ? undefined : styles.helpTile}
               >
-                {showTopicDetails && (
+                {isWorkspace && !showTopicDetails ? (
+                  <Icon size={17} aria-hidden="true" />
+                ) : (
                   <span className={isWorkspace ? "help-center__topic-icon" : styles.icon}>
                     <Icon size={20} aria-hidden="true" />
                   </span>

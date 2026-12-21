@@ -80,7 +80,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "practice",
         label: "Practice",
         icon: BookOpen,
-        keywords: "reading writing math drills practice",
+        keywords: "reading writing math drills practice diagnostic",
       },
       {
         id: "question-bank",
@@ -203,7 +203,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "student-parent-access",
         label: "Parent Connections",
         icon: HeartHandshake,
-        keywords: "privacy student consent approval revoke parents",
+        keywords: "privacy student consent approval revoke parents assignment sharing",
       },
       {
         id: "billing",
@@ -215,7 +215,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "settings",
         label: "Profile & Settings",
         icon: Settings,
-        keywords: "profile backups account settings",
+        keywords: "profile backups account settings restore export import json csv",
       },
     ],
   },
@@ -648,7 +648,7 @@ export const HELP_NAVIGATION: NavigationItem = {
   id: "help",
   label: PAGE_LABELS.help,
   icon: CircleHelp,
-  keywords: "support guides verification recovery privacy permissions",
+  keywords: "support guides verification recovery privacy permissions password reset sign in login email",
 };
 
 function searchWords(value: string) {
@@ -667,8 +667,8 @@ export function searchNavigation(
   const words = searchWords(query);
   if (!words.length) return query.trim() ? [] : entries;
   return entries.filter((item) => {
-    const text = searchWords([item.label, item.id, item.keywords].join(" ")).join(" ");
-    return words.every((word) => text.includes(word));
+    const tokens = searchWords([item.label, item.id, item.keywords].join(" "));
+    return words.every((word) => tokens.some((token) => token.startsWith(word)));
   });
 }
 

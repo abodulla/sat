@@ -208,7 +208,7 @@ export function WorkspacePageContent({
           screen={familyScreen}
           selectedId={learnerId}
           setSelectedId={setLearnerId}
-          navigate={navigate}
+          navigate={controller.openDestination}
           onToast={controller.showToast}
         />
       )}

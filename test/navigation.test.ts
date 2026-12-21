@@ -322,3 +322,18 @@ test("workspace URLs respect account roles and explicit views override payment r
   assert.equal(read(order, "instructor"), "dashboard");
   assert.equal(read(order + "&view=dashboard", "student"), "dashboard");
 });
+
+test("page search finds account help and only authorized study shortcuts", () => {
+  for (const role of ["student", "instructor", "parent", "center", "admin"] as const) {
+    for (const query of ["password reset", "sign-in", "email verification"]) {
+      assert.deepEqual(searchNavigation(query, role).map(item => item.id), ["help"]);
+    }
+    for (const [query, page] of [
+      ["diagnostic", "practice"],
+      ["export JSON", "settings"],
+      ["assignment sharing", "student-parent-access"],
+    ]) {
+      assert.deepEqual(searchNavigation(query, role).map(item => item.id), role === "student" ? [page] : []);
+    }
+  }
+});

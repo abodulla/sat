@@ -369,7 +369,7 @@ export async function setParentAssignmentSharing(
   return {
     message: share
       ? "Assignment summaries are now shared with this parent."
-      : "Assignment sharing is off. Your aggregate progress is still shared.",
+      : "Assignment sharing is off. Your progress summary is still shared.",
   };
 }
 

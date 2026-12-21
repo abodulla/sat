@@ -97,7 +97,9 @@ export function CenterWorkspace({
     if (
       !link.id ||
       !window.confirm(
-        "End this instructor connection? Classroom summary access and center management will stop. Existing teaching records and student enrollments will be preserved.",
+        link.status === "pending"
+          ? `Withdraw the invitation to ${link.email}? The instructor has not granted access.`
+          : `End the connection to ${link.email}? Classroom summary access and center management will stop. Teaching records and student enrollments will be preserved.`,
       )
     )
       return;
@@ -117,7 +119,7 @@ export function CenterWorkspace({
                   instructors:
                     "Invite instructors and manage permission to view their classroom summaries.",
                   students:
-                    "Compare enrollment totals across shared classrooms.",
+                    "Each enrollment counts once per classroom. A student in two classes counts twice.",
                   classrooms:
                     "Propose a class or manage enrollment, schedules and attendance in approved center classes.",
                   performance:
@@ -284,8 +286,8 @@ export function CenterWorkspace({
                         {(item.name ?? item.email).slice(0, 2).toUpperCase()}
                       </span>
                       <div>
-                        <strong>{item.name ?? item.email}</strong>
-                        <small>{item.email}</small>
+                        <strong>{item.name || item.email}</strong>
+                        {item.name && <small>{item.email}</small>}
                         <small>Requested {day(item.requestedAt)}</small>
                       </div>
                       <span className={"consent-status " + item.status}>

@@ -69,7 +69,9 @@ export function ParentWorkspace({
     if (!link.id) return;
     if (
       !window.confirm(
-        "Remove this connection? Access to the learner's progress will stop immediately.",
+        link.status === "pending"
+          ? `Withdraw the invitation to ${link.email}? The learner has not granted access.`
+          : `Remove the connection to ${link.email}? You will lose access to progress and any shared assignments.`,
       )
     )
       return;
@@ -442,8 +444,8 @@ export function ParentWorkspace({
             <div>
               <h3>Connect a student</h3>
               <p>
-                Ask the student to open Parent Connections. You can see their
-                study progress only after they approve your request.
+                The student reviews your request in Parent Connections. Approval
+                shares their latest score, practice and exam summaries, and study calendar.
               </p>
             </div>
             <form onSubmit={invite}>
@@ -468,7 +470,7 @@ export function ParentWorkspace({
             <div>
               <h3>Connection requests</h3>
               <p>
-                Students approve progress sharing. They decide separately whether to share classroom assignments.
+                Each student decides separately whether to share assignment summaries.
               </p>
             </div>
           </div>
@@ -488,8 +490,8 @@ export function ParentWorkspace({
                     {(item.name ?? item.email).slice(0, 2).toUpperCase()}
                   </span>
                   <div>
-                    <strong>{item.name ?? item.email}</strong>
-                    <small>{item.email}</small>
+                    <strong>{item.name || item.email}</strong>
+                    {item.name && <small>{item.email}</small>}
                     <small>
                       Requested{" "}
                       {new Date(item.requestedAt).toLocaleDateString()}
@@ -532,11 +534,27 @@ export function ParentWorkspace({
                   </div>
                 )}
                 {item.status === "approved" && (
-                  <p className="muted">
-                    {item.shareAssignments
-                      ? "Progress and assignment summaries shared by the learner."
-                      : "Progress shared. Assignment summaries need the learner's separate permission."}
-                  </p>
+                  <div className="connection-summary">
+                    <p className="muted">
+                      {item.shareAssignments
+                        ? "Progress and assignment summaries shared by the learner."
+                        : "Progress shared. Assignment summaries need the learner's separate permission."}
+                    </p>
+                    {item.progress && (
+                      <div className="consent-link-actions">
+                        <button type="button" className="btn secondary small" onClick={() => {
+                          setSelectedId(item.id);
+                          navigate("parent-progress");
+                        }}>View progress</button>
+                        {item.shareAssignments && (
+                          <button type="button" className="btn secondary small" onClick={() => {
+                            setSelectedId(item.id);
+                            navigate("parent-assignments");
+                          }}>View assignments</button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
                 {item.id &&
                   ["declined", "revoked", "withdrawn"].includes(

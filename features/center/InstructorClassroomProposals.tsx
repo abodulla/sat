@@ -56,7 +56,7 @@ export function InstructorClassroomProposals({
   ) {
     const message =
       action === "approve"
-        ? `Approve ${item.name} for ${item.centerName}? This creates a new classroom assigned to you and permits the center to manage acknowledged enrollments, the schedule and attendance. Your other classrooms, student answers, grades and private messages remain private.`
+        ? `Approve ${item.name} for ${item.centerName}? This creates a new classroom assigned to you and permits the center to manage acknowledged enrollments, the schedule and attendance. The center keeps summary access to your other classes. Student answers, grades and private messages stay private.`
         : action === "decline"
           ? "Decline this classroom proposal? No classroom or enrollment will be created."
           : enabled
@@ -125,7 +125,7 @@ export function InstructorClassroomProposals({
       )}
       {loading && <p role="status">Loading classroom proposals…</p>}
       {!loading && !items.length && !error && (
-        <p className="muted">No institutional classroom proposals yet.</p>
+        <p className="muted">No classroom proposals yet.</p>
       )}
       <div className="role-operation-cards">
         {!loading &&

@@ -172,7 +172,10 @@
 }
 .role-layout[data-workspace-theme] .command-search input {color:var(--v2-foreground);}
 .role-layout[data-workspace-theme] .command-result {color:var(--v2-foreground);}
-.role-layout[data-workspace-theme] .command-result:hover,
+.role-layout[data-workspace-theme] .command-result:hover {
+  background: var(--v2-subtle);
+  border-color: var(--v2-border);
+}
 .role-layout[data-workspace-theme] .command-result.selected {
   background:var(--v2-selection);
   border-color:var(--v2-accent);

@@ -16,7 +16,7 @@ import {
   weakestArea,
 } from "@/lib/core";
 import type { FormEvent } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
 import { mayOpenPage, workspacePageFromUrl } from "./navigation";
@@ -216,13 +216,17 @@ export function useStudioController(onSignedOut: () => void) {
     window.scrollTo({ top: 0 });
   };
 
-  // Shell shortcuts leave focus at the start of the new page, including
-  // after the mobile drawer releases its inert background.
+  // Focus after the drawer releases its inert background, before the next
+  // interaction. A deferred animation frame can steal focus from a search field.
+  const [focusRequest, setFocusRequest] = useState(0);
+  useLayoutEffect(() => {
+    if (focusRequest) {
+      document.getElementById("workspace-main-content")?.focus({ preventScroll: true });
+    }
+  }, [focusRequest]);
   const openDestination = (destination: Page) => {
     navigate(destination);
-    requestAnimationFrame(() =>
-      document.getElementById("workspace-main-content")?.focus({ preventScroll: true }),
-    );
+    setFocusRequest((request) => request + 1);
   };
 
   /** Only account-authorized classrooms can be opened; API checks membership. */

@@ -63,6 +63,9 @@
   gap: 3px;
   position: absolute;
   top: calc(100% + 6px);
+  max-height: calc(100dvh - 100% - 18px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   left: 18px;
   right: 18px;
   padding: 13px;

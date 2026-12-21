@@ -14,7 +14,12 @@ export const HELP_TOPICS = [
       {
         question: "Where is my verification or password reset link?",
         answer:
-          "Check your inbox and spam folder. Verification links expire after 24 hours and password reset links after 15 minutes. Each works once. On Sign in, choose Resend verification email or Forgot password? If the message was saved locally, use the mailbox instructions on the computer running SAT Studio.",
+          "Check the inbox and spam folder for your registered email. Verification links expire after 24 hours and password reset links after 15 minutes. Each works once. On Sign in, choose Resend verification email or Forgot password? If the message was saved locally, use the mailbox instructions on the computer running SAT Studio.",
+      },
+      {
+        question: "Why can’t I sign in after registering?",
+        answer:
+          "Verify your email before signing in. If delivery is unavailable, a verification link cannot be sent. Check the sign-in screen again when delivery is restored, then choose Resend verification email. Keep your password and verification link private.",
       },
       {
         question: "Who reviews staff requests?",
@@ -51,7 +56,7 @@ export const HELP_TOPICS = [
       {
         question: "What should I do if saving pauses?",
         answer:
-          "Keep the tab open. If you see Save failed, check your connection and choose Retry saving. For a version conflict, choose Download unsaved copy before Load latest saved version. The copy may include a private exam resume token. Loading the saved version replaces edits in this tab.",
+          "Check the save status at the top of the student workspace and keep the tab open. If you see Save failed, check your connection and choose Retry saving. For a version conflict, choose Download unsaved copy before Load latest saved version. The copy may include a private exam resume token. Loading the saved version replaces edits in this tab.",
       },
       {
         question: "How do I keep a copy of my study records?",
@@ -82,7 +87,12 @@ export const HELP_TOPICS = [
       {
         question: "What can a parent see?",
         answer:
-          "A student approves a request in Parent Connections to share progress and study activity. Sharing assignment titles, deadlines, submission status and results requires separate permission. The student can turn off assignment sharing or revoke the connection. Answers and instructor comments stay private.",
+          "Approval in Parent Connections shares the SAT target, latest score and exam result, practice statistics, study dates and task counts. Sharing class names, assignment titles, deadlines, submission times, status and numeric results requires separate permission. Answers and instructor comments stay private.",
+      },
+      {
+        question: "How do I stop sharing with a parent?",
+        answer:
+          "Open Parent Connections and find the parent by email. Choose Stop sharing assignments to keep sharing progress, or Revoke access to end both types of sharing. Confirm the change for the correct parent.",
       },
       {
         question: "Why is Assignment Overview empty for my child?",
@@ -92,12 +102,12 @@ export const HELP_TOPICS = [
       {
         question: "Where do instructors review center requests?",
         answer:
-          "Open Center Invitations to review a learning center connection. Check the classroom proposal separately before approving management access.",
+          "Open Center Invitations to review requests for class totals, attendance counts and scheduled events. A separate approval lets a center manage a new classroom. Choose Revoke classroom management to end access to that class’s controls, or Revoke access to end the connection and all management access.",
       },
       {
         question: "When can a learning center manage a class?",
         answer:
-          "In Instructors, invite the instructor to connect. After they accept, propose a class in Center Classrooms. The instructor must approve it separately before the center can manage enrollment, scheduling and attendance. Revocation stops management and preserves the classroom and learner records.",
+          "In Instructors, invite the instructor to connect. After they accept, propose a class in Center Classrooms. The instructor must approve it separately before the center can manage enrollment, scheduling and attendance. Students review the center’s access to names, enrollment and attendance before joining. Revocation stops management and preserves classroom and learner records.",
       },
     ],
   },

@@ -26,8 +26,8 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
           {child.name ?? "Your learner"} can share assignment summaries separately under Parent Connections in their student workspace.
         </p>
         <p className="muted">
-          This separate permission covers titles, due dates, submission status
-          and numeric results. Private answers and teacher notes remain with the
+          This permission covers class names, assignment titles, due dates,
+          submission times, status and numeric results. Private answers and teacher notes remain with the
           learner.
         </p>
       </section>

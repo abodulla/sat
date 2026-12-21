@@ -1,6 +1,22 @@
 # SAT Studio workspace review
 
-The Phase 2 follow-up started from `6c49ebe` on `dev-v2-dashboard`. The clean checkout had no unpublished drafts. This branch already included the local verification fix, shared Help, role-aware navigation, separate instructor identities and four launch pages beyond the handoff inventory. Earlier handoff counts and test results describe older revisions.
+The latest review started from `296d032` on `dev-v2-dashboard`. The clean checkout at `1513872` fast-forwarded to that revision before edits. Help, the local email outbox, role-aware navigation, the Question Bank handoff, opaque teacher grouping and the four launch pages were already on the branch.
+
+## Navigation and consent follow-up
+
+[The preceding validation run](https://github.com/abodulla/sat/actions/runs/50677416662) failed when pressing Enter in Help did not leave focus on the password guide. Shell navigation used to schedule a focus change for the next animation frame. It now focuses the destination during the render commit, after the mobile drawer releases the page. The browser check verifies focus immediately and again after a frame, then opens the guide with the keyboard without refocusing it.
+
+The public menu scrolls in landscape and closes when keyboard focus leaves it. Page search matches word prefixes, so “sign in” no longer finds “assignment”. Keyboard selection and hover have distinct styles. Help moves matches directly below search, treats punctuation-only queries as empty results and restores shortcuts and topics on Escape.
+
+| Workspace | Change |
+| --- | --- |
+| Student | Parent Connections shows what a parent receives. The confirmation names the account and distinguishes sharing progress alone from also sharing assignments. Page search finds the diagnostic, assignment sharing and JSON export. |
+| Instructor | Center Invitations separates shared class summaries from approval to manage a particular classroom. A failed invitation check no longer shows an empty inbox for instructors or students. |
+| Parent | My Children opens the selected learner’s progress directly. The assignment shortcut appears only with separate sharing permission. The destination fetches the current permissions again. |
+| Learning center | A proposal requires an explicit instructor choice. If the connection disappears, the form keeps the draft and blocks submission until another selection. Management controls require both a connected instructor and an active approved classroom. Server checks remain in force. |
+| Administrator | Security Center and Role Permissions share the same five-role reference. Storage and administrator grant status still come from the signed-in account’s live checks. |
+
+The public families page and Help now cover study dates, latest results, the separate assignment fields and the student enrollment disclosure. The permissions shown in the UI follow the [progress summary](../lib/domain/consent-links.ts), [classroom summaries](../lib/domain/consent-summaries.ts) and [managed classroom fields](../lib/domain/center-management.ts). No permissions, scoring rules, providers, prices or checkout flags changed.
 
 ## Where to go
 
@@ -16,7 +32,7 @@ The public routes are `/`, `/digital-sat`, `/students`, `/teachers`, `/families`
 
 The 68 entries are role menu positions. Help is shared outside each menu. Signed-in destinations use the existing workspace router. Further breakdown into separate pages would duplicate tools already available from a task or its detail view.
 
-## Phase 2 follow-up
+## Earlier Phase 2 follow-up
 
 - Public guidance now describes the simulator’s timing and the actual steps for enrollment, staff approval and optional assignment sharing. Help adds full and compact timing, schedule setup and refund review. Enter and **Jump to first guide** focus the first match. Help actions, the top bar and the sidebar move keyboard focus to the selected workspace page.
 - Student tasks for Math previously opened mixed practice. Calendar and Study Planner now share both section choices, and Practice preserves a section even when no single domain is selected. The Study Agent puts the editable request and provider disclosure ahead of suggested requests. A failed snapshot list no longer claims that the account has no backups.
@@ -37,7 +53,7 @@ The 68 entries are role menu positions. Help is shared outside each menu. Signed
 - Choosing a different family screen retains only the selected link ID in the account-keyed workspace. A failed consent fetch displays no learner details. The selector is reconciled to currently approved links.
 - Profile & Settings restores access to JSON and score exports, confirmed JSON imports and daily snapshot recovery. The two restore paths have different active-exam behavior. See [dashboard contracts](DASHBOARD-WORKSPACES.md).
 - The [simulation blueprint](../lib/domain/exam-blueprints.ts) specifies two 27-question Reading & Writing modules of 32 minutes each and two 22-question Math modules of 35 minutes each. The 10-minute break brings elapsed time to 144 minutes. Session behavior, question content, answer keys and scoring are unchanged. The timed math tools and study calculator are separate.
-- No changes to provider credentials, local mailbox policy, approval or consent endpoints, checkout gates, billing records or callback verification.
+- The consent response for turning off assignment sharing now says which progress summary remains shared. The change only affects the message.
 
 ## Remaining launch checks
 
@@ -47,7 +63,7 @@ Hosted verification, recovery and invitation delivery need a configured sender a
 
 The Cloud network blocked the official College Board page and the environment configuration excluded both College Board and Khan Academy. The simulator numbers were checked against the implemented blueprint. Recheck [College Board structure](https://satsuite.collegeboard.org/sat/whats-on-the-test/structure), [Bluebook](https://satsuite.collegeboard.org/practice/practice-tests/bluebook) and the external resource links from an allowed network before publishing.
 
-## Local evidence for this follow-up
+## Local evidence for the navigation and consent review
 
 Local checks used Node.js 24, the locked Next.js 15.5.29 dependencies and Playwright 1.56.1 with Chromium. See `.github/workflows/validate.yml` for the CI setup on Node.js 22. All accounts, payment callbacks, messages, storage, AI responses and local mailbox data in these tests are disposable. Keep screenshots and logs outside the repository.
 
@@ -55,7 +71,7 @@ Local checks used Node.js 24, the locked Next.js 15.5.29 dependencies and Playwr
 | --- | --- |
 | `npm run typecheck -- --incremental false` | Passed |
 | `npm run audit:source` | Completed with 11 advisory candidates. No source was removed based on this scan. |
-| `npm test` | 480 passed with no failures or skips |
+| `npm test` | 481 passed with no failures or skips |
 | `npm run test:local-auth -- --require-browser` | Passed 53 policy cases, HTTP and Chromium verification, resend and reset checks |
 | `npm run build` | Passed with the locked dependencies. |
 | `npm run verify:exam-bank-client` | 100 browser assets checked against 247 private explanations |
@@ -64,7 +80,13 @@ Local checks used Node.js 24, the locked Next.js 15.5.29 dependencies and Playwr
 
 For browser acceptance set `SAT_BROWSER_TESTS=1` and point `SAT_TEST_ARTIFACT_DIR` at a temporary directory before running `npm run test:integration`. The page sweep covers public links, in-page anchors, role-specific navigation, light and dark themes, search and all 12 Help shortcuts. The deeper tests cover the 98-question and compact exams, personal records, restoration, classroom workflows, permissions and simulated billing.
 
-The current browser suite exercises 1440 px desktop, 820 px tablet and 320 and 360 px phone layouts. It also uses 390 px for Help and practice handoffs. The navigation sweep reported no uncaught page exceptions or horizontal overflow. Screenshot review included public entry points, signup, Help, the weekly agenda, AI suggestions, filtered practice, profile conflicts, classroom management and account lookup. The first narrow settings capture showed duplicate cancellation confirmations. The revised page shows one role-specific message, checked in Chromium at 320 px.
+The current sweep passed all 12 public routes, all five role menus and shared Help without reported page exceptions or horizontal overflow. Keyboard checks included the last public menu action at 640 × 320 and the Help disclosure in every workspace. The top bar was checked at 320, 410, 411, 540 and 541 px. Screenshot review covered 320–390 px phones, 820 px tablets and desktop, including the public pages, Help, Study Planner, settings, long pending invitations, a disconnected proposal instructor and administrator permissions.
+
+The browser fixtures returned a failed invitation check followed by a successful retry. Cancelling approval left the request pending with or without optional assignment sharing. With two learners, only the learner who shared assignments had that shortcut. Removing the selected instructor left the class name intact and disabled submission until a new selection.
+
+## Earlier browser findings
+
+The earlier browser suite exercised 1440 px desktop, 820 px tablet and 320 and 360 px phone layouts. It also used 390 px for Help and practice handoffs. The navigation sweep reported no uncaught page exceptions or horizontal overflow. Screenshot review included public entry points, signup, Help, the weekly agenda, AI suggestions, filtered practice, profile conflicts, classroom management and account lookup. The first narrow settings capture showed duplicate cancellation confirmations. The revised page shows one role-specific message, checked in Chromium at 320 px.
 
 New browser cases cover a failed snapshot listing followed by a successful retry, a staff request from submission through cancellation, administrator directory recovery, and both section-wide practice choices. The API suite also rejected a stale cancellation after a replacement request. One repeat local-auth run timed out loading the registration page during concurrent checks. Running the same command with less contention passed without changing the timeout or assertions.
 

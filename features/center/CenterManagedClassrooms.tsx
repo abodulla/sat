@@ -33,7 +33,16 @@ export function CenterManagedClassrooms({
     (item) => item.id === instructorId,
   )
     ? instructorId
-    : (instructors[0]?.id ?? "");
+    : "";
+  // A refreshed permission list must never redirect a draft to another teacher.
+  const instructorUnavailable = Boolean(instructorId && !availableInstructorId);
+  const canManage = (item: CenterProposalView) =>
+    item.status === "approved" &&
+    item.management?.status === "active" &&
+    item.connectionApproved &&
+    instructors.some((instructor) => instructor.id === item.instructorId);
+  const selected = proposals.find((item) => item.id === selectedId);
+  const managementActive = selected && canManage(selected);
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (!stale && document.visibilityState === "visible")
@@ -104,7 +113,7 @@ export function CenterManagedClassrooms({
   };
   async function propose(event: FormEvent) {
     event.preventDefault();
-    if (actionInFlight.current) return;
+    if (actionInFlight.current || !availableInstructorId) return;
     actionInFlight.current = true;
     setBusy(true);
     try {
@@ -166,7 +175,14 @@ export function CenterManagedClassrooms({
     payload: Record<string, unknown>,
     expectedRevision?: string,
   ) {
-    if (actionInFlight.current || stale || !room) return false;
+    if (
+      actionInFlight.current ||
+      stale ||
+      !room ||
+      !managementActive ||
+      room.id !== selectedId
+    )
+      return false;
     actionInFlight.current = true;
     setBusy(true);
     try {
@@ -243,22 +259,20 @@ export function CenterManagedClassrooms({
                     Withdraw classroom proposal
                   </button>
                 )}
-                {item.status === "approved" &&
-                  item.management?.status === "active" &&
-                  item.connectionApproved && (
-                    <button
-                      type="button"
-                      className="btn primary small"
-                      disabled={busy}
-                      onClick={() => {
-                        setSelectedId(item.id);
-                        setStale(false);
-                        setVersion((value) => value + 1);
-                      }}
-                    >
-                      Manage classroom
-                    </button>
-                  )}
+                {canManage(item) && (
+                  <button
+                    type="button"
+                    className="btn primary small"
+                    disabled={busy}
+                    onClick={() => {
+                      setSelectedId(item.id);
+                      setStale(false);
+                      setVersion((value) => value + 1);
+                    }}
+                  >
+                    Manage classroom
+                  </button>
+                )}
                 {!item.connectionApproved && (
                   <p className="muted">
                     The instructor connection is inactive. Classroom management
@@ -281,14 +295,18 @@ export function CenterManagedClassrooms({
             ))}
         </div>
         {!loading && !error && !proposals.length && (
-          <p className="muted">
-            No classroom proposals yet.
-          </p>
+          <p className="muted">No classroom proposals yet.</p>
         )}
         <details className="center-proposal-details">
           <summary>Propose a classroom</summary>
           {!instructors.length && (
             <p>Connect an instructor before proposing a classroom.</p>
+          )}
+          {instructorUnavailable && (
+            <p role="alert">
+              The selected instructor is no longer connected. Choose a connected
+              instructor before sending this proposal.
+            </p>
           )}
           <form onSubmit={propose} className="center-classroom-proposal">
             <label className="field">
@@ -302,9 +320,11 @@ export function CenterManagedClassrooms({
                   requestId.current = null;
                 }}
               >
-                {!instructors.length && (
-                  <option value="">Connect an instructor first</option>
-                )}
+                <option value="">
+                  {instructors.length
+                    ? "Choose an instructor"
+                    : "Connect an instructor first"}
+                </option>
                 {instructors.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name ? `${item.name} · ${item.email}` : item.email}
@@ -341,7 +361,7 @@ export function CenterManagedClassrooms({
             <button
               type="submit"
               className="btn primary"
-              disabled={busy || !instructors.length}
+              disabled={busy || !availableInstructorId}
             >
               Propose managed classroom
             </button>
@@ -353,7 +373,7 @@ export function CenterManagedClassrooms({
           {roomError}
         </p>
       )}
-      {room && (
+      {room && room.id === selectedId && managementActive && (
         <ManagedClassroomDetails
           key={room.id}
           room={room}

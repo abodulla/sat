@@ -1,12 +1,8 @@
 "use client";
 import { useState } from "react";
-import {
-  RefreshCcw,
-  ShieldCheck,
-  UserRoundCheck,
-  UserRoundX,
-} from "lucide-react";
+import { RefreshCcw, UserRoundCheck, UserRoundX } from "lucide-react";
 import { useConsentLinks } from "./useConsentLinks";
+import type { ConsentLink } from "./types";
 import type { ConsentKind } from "@/lib/domain/consent-links";
 import { InstructorClassroomProposals } from "@/features/center/InstructorClassroomProposals";
 
@@ -17,47 +13,45 @@ export function IncomingConnections({
   kind: ConsentKind;
   onToast: (message: string, error?: boolean) => void;
 }) {
-  const { links, loading, error, busy, refresh, mutate } = useConsentLinks(
-    kind,
-    onToast,
-  );
+  const { links, loading, loadFailed, error, busy, refresh, mutate } =
+    useConsentLinks(kind, onToast);
   const parent = kind === "parent";
   const [assignmentChoices, setAssignmentChoices] = useState<
     Record<string, boolean>
   >({});
-  const decide = (action: "approve" | "decline" | "revoke", id: string) => {
+  const decide = (
+    action: "approve" | "decline" | "revoke",
+    link: ConsentLink,
+  ) => {
+    const { id, email } = link;
     const sharing =
       parent && action === "approve" && assignmentChoices[id] === true;
-    const detail =
-      action === "approve" && parent
-        ? sharing
-          ? " This parent will see aggregate progress and classroom assignment titles, due dates, submission status and numeric results."
-          : " This parent will see aggregate progress only. Assignment summaries remain private."
-        : action === "revoke" && !parent
-          ? " This stops classroom summary sharing and all center management for classrooms assigned to you. Student enrollment and teaching records are preserved."
-          : "";
-    if (
-      !window.confirm(
-        "Confirm " +
-          action +
-          " for this " +
-          (parent ? "parent" : "learning center") +
-          "?" +
-          detail,
-      )
-    )
-      return;
+    const scope = parent
+      ? "This shares your SAT target, latest score, practice and exam summaries, study dates and task counts. " +
+        (sharing
+          ? "It also shares class names, assignment titles, deadlines, submission times, status and numeric results."
+          : "Classroom assignments stay private.")
+      : "This shares class totals, attendance counts and session details. Managing a new class requires your separate approval.";
+    const confirmation =
+      action === "approve"
+        ? `Approve access for ${email}? ${scope}`
+        : action === "decline"
+          ? `Decline the request from ${email}? No access will be granted.`
+          : parent
+            ? `Revoke access for ${email}? Progress and assignment sharing will stop.`
+            : `Revoke access for ${email}? This stops summary sharing and management of all your classes by this center. Enrollments and teaching records are preserved.`;
+    if (!window.confirm(confirmation)) return;
     void mutate(action, {
       requesterId: id,
       ...(parent && action === "approve" ? { shareAssignments: sharing } : {}),
     });
   };
-  const changeSharing = (id: string, share: boolean) => {
+  const changeSharing = ({ id, email }: ConsentLink, share: boolean) => {
     if (
       !window.confirm(
         share
-          ? "Share classroom assignment titles, due dates, submission status and numeric results with this parent? Your answers and teacher notes remain private."
-          : "Stop sharing assignment summaries with this parent? Aggregate progress sharing will remain active.",
+          ? `Share class names, assignment titles, deadlines, submission times, status and numeric results with ${email}? Answers and teacher notes stay private.`
+          : `Stop sharing assignment summaries with ${email}? Your progress summary will still be shared.`,
       )
     )
       return;
@@ -70,14 +64,11 @@ export function IncomingConnections({
     <div className="role-operation-page">
       <header className="role-operation-header">
         <div>
-          <span className="role-operation-eyebrow">
-            {parent ? "STUDENT ACCOUNT" : "INSTRUCTOR ACCOUNT"} / PRIVACY
-          </span>
           <h2>{parent ? "Parent Connections" : "Center Invitations"}</h2>
           <p>
             {parent
-              ? "Choose which parents can view your aggregate study progress. Assignment summaries need your separate permission. You can stop sharing at any time."
-              : "An approved connection shares class-level activity, attendance counts and session dates. Management of a new center classroom needs your separate approval below."}
+              ? "Approve only a parent you recognize. They’ll see your target, latest score and exam result, practice statistics, study dates and task counts. Assignments need separate permission. Answers, notes and saved questions stay private."
+              : "Approval shares class totals, attendance counts and scheduled events. Centers need separate permission to manage a new class. Grades, answers and private messages stay private."}
           </p>
         </div>
         <button
@@ -89,17 +80,6 @@ export function IncomingConnections({
           <RefreshCcw size={16} /> Refresh
         </button>
       </header>
-      <section className="card consent-safety-intro">
-        <ShieldCheck size={19} />
-        <div>
-          <strong>Approval is always your decision.</strong>
-          <p>
-            {parent
-              ? "Only connect with a parent or guardian you recognize. No answers, personal notes or saved questions are shared."
-              : "Only accept an organization you trust. Summary sharing excludes student rosters, individual grades and question answers. Center-managed classes additionally require your approval and students' enrollment acknowledgement."}
-          </p>
-        </div>
-      </section>
       {error && (
         <p role="alert" className="dash-warning">
           {error}
@@ -110,14 +90,14 @@ export function IncomingConnections({
           Loading connection requests…
         </p>
       )}
-      {!loading && links.length === 0 && (
+      {!loading && !loadFailed && links.length === 0 && (
         <p className="card role-operation-status">
           {parent
             ? "No parents have requested access yet. A parent can request a connection using your SAT Studio email."
             : "No centers have invited you. A center can send an invitation to your registered instructor email."}
         </p>
       )}
-      {!loading && (
+      {!loading && !loadFailed && links.length > 0 && (
         <div className="role-operation-cards">
           {links.map((item) => (
             <article className="card consent-link-card" key={item.id}>
@@ -137,7 +117,7 @@ export function IncomingConnections({
                 </span>
               </div>
               {parent && item.status === "pending" && (
-                <label className="checkline">
+                <label className="assignment-sharing-choice">
                   <input
                     type="checkbox"
                     checked={assignmentChoices[item.id] === true}
@@ -149,16 +129,18 @@ export function IncomingConnections({
                       }))
                     }
                   />
-                  Also share classroom assignment titles, due dates, submission
-                  status and numeric results. Answers and teacher notes stay
-                  private.
+                  <span>
+                    Also share class names, assignment titles, deadlines,
+                    submission times, status and numeric results. Answers and
+                    teacher notes stay private.
+                  </span>
                 </label>
               )}
               {parent && item.status === "approved" && (
                 <p className="muted">
                   {item.shareAssignments
-                    ? "Sharing aggregate progress and assignment summaries."
-                    : "Sharing aggregate progress only. Assignment summaries are private."}
+                    ? "Sharing progress and assignment summaries."
+                    : "Sharing progress only. Assignment summaries are private."}
                 </p>
               )}
               <div className="consent-link-actions">
@@ -168,7 +150,7 @@ export function IncomingConnections({
                       type="button"
                       className="btn primary small"
                       disabled={busy}
-                      onClick={() => decide("approve", item.id)}
+                      onClick={() => decide("approve", item)}
                     >
                       <UserRoundCheck size={15} /> Approve
                     </button>
@@ -176,7 +158,7 @@ export function IncomingConnections({
                       type="button"
                       className="btn secondary small"
                       disabled={busy}
-                      onClick={() => decide("decline", item.id)}
+                      onClick={() => decide("decline", item)}
                     >
                       <UserRoundX size={15} /> Decline
                     </button>
@@ -187,7 +169,7 @@ export function IncomingConnections({
                     type="button"
                     className="btn secondary small"
                     disabled={busy}
-                    onClick={() => decide("revoke", item.id)}
+                    onClick={() => decide("revoke", item)}
                   >
                     Revoke access
                   </button>
@@ -197,9 +179,7 @@ export function IncomingConnections({
                     type="button"
                     className="btn secondary small"
                     disabled={busy || loading}
-                    onClick={() =>
-                      changeSharing(item.id, !item.shareAssignments)
-                    }
+                    onClick={() => changeSharing(item, !item.shareAssignments)}
                   >
                     {item.shareAssignments
                       ? "Stop sharing assignments"

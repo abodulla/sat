@@ -42,7 +42,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   "digital-sat": {
     navLabel: "Digital SAT",
     title: "Practice the Digital SAT format",
-    lead: "Try the full 98-question simulation or a 44-minute compact exam. Both offer fixed or adaptive difficulty and answer review by module.",
+    lead: "Choose a 98-question simulation or a 44-minute compact exam. Practice with fixed or adaptive difficulty, then review each module.",
     sections: [
       {
         id: "test-structure",
@@ -191,7 +191,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Use classroom analytics",
-            body: "Use submission counts and accuracy by topic to decide what to review with your class.",
+            body: "Check submission counts and accuracy by topic to decide what to review with your class.",
           },
         ],
       },
@@ -213,7 +213,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "See what the student shares",
-            body: "An approved parent can follow SAT progress and study activity. Assignment titles, deadlines, submission status and results require separate student consent.",
+            body: "Parents can see the latest score, practice and exam summaries, and study dates. Classroom names, assignment titles, deadlines, submission details and results require separate student consent.",
           },
           {
             title: "Give a prepaid pass",
@@ -235,7 +235,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Review enrollment disclosure",
-            body: "Students see the center’s access before requesting enrollment. Removing management access preserves the underlying classroom and learner records.",
+            body: "Before joining, students review the center’s access to names, enrollment and attendance. Removing management access preserves the underlying classroom and learner records.",
           },
         ],
       },
@@ -302,7 +302,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   about: {
     navLabel: "About",
     title: "About SAT Studio",
-    lead: "SAT Studio is an independent Digital SAT preparation platform for students, instructors, families and learning centers.",
+    lead: "SAT Studio brings personal practice and classroom work together. Students control what they share with parents, and instructors choose which classes a center can manage.",
     sections: [
       {
         id: "mission",
@@ -324,7 +324,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Access follows permission",
-            body: "Parent connections and classroom management depend on explicit approvals. Students keep a separate personal study workspace.",
+            body: "Classroom grades and instructor feedback stay separate from personal practice, saved questions and study notes.",
           },
           {
             title: "Independent SAT practice",

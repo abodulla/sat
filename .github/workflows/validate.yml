@@ -1,10 +1,7 @@
 name: SAT Studio validation
 
-# Finish a phase with [phase-complete] in the tip commit on dev-compined-workspaces.
-# Use [pre-staging] or [pre-production] to validate a release candidate. These
-# signals run tests only. For an already pushed candidate, change a checkpoint
-# file such as .github/validation-request.txt in the marked commit. GitHub
-# ignores empty and documentation-only pushes with these path filters.
+# Ordinary dev pushes allocate no runner. Only the tip commit can request a
+# checkpoint. See AGENTS.md for batching, path filters and manual validation.
 on:
   push:
     branches: [dev-compined-workspaces, main]
@@ -40,6 +37,13 @@ concurrency:
 
 jobs:
   quick:
+    # Keep pull requests, manual runs and main unchanged. All other jobs need quick.
+    if: >-
+      github.event_name != 'push' ||
+      github.ref != 'refs/heads/dev-compined-workspaces' ||
+      contains(github.event.head_commit.message, '[phase-complete]') ||
+      contains(github.event.head_commit.message, '[pre-staging]') ||
+      contains(github.event.head_commit.message, '[pre-production]')
     runs-on: ubuntu-24.04
     outputs:
       full: ${{ steps.scope.outputs.full }}
@@ -51,10 +55,7 @@ jobs:
             ${{ github.event_name == 'workflow_dispatch' ||
                 (github.event_name == 'pull_request' &&
                  contains(fromJSON('["dev","staging","main","production"]'), github.base_ref)) ||
-                (github.event_name == 'push' && github.ref == 'refs/heads/dev-compined-workspaces' &&
-                 (contains(github.event.head_commit.message, '[phase-complete]') ||
-                  contains(github.event.head_commit.message, '[pre-staging]') ||
-                  contains(github.event.head_commit.message, '[pre-production]'))) }}
+                (github.event_name == 'push' && github.ref == 'refs/heads/dev-compined-workspaces') }}
         run: |
           echo "full=$FULL" >> "$GITHUB_OUTPUT"
           if [[ "$FULL" == "true" ]]; then

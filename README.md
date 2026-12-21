@@ -316,7 +316,7 @@ A workflow is complete only when its UI, navigation, data, business rules, permi
 
 ## Development workflow and release controls
 
-The active V2 development branch is **dev-v2-dashboard**. Keep all implementation work isolated there unless the project owner explicitly authorizes a different target.
+Use **dev-compined-workspaces** for this work. Follow [the development instructions](AGENTS.md) to batch related changes into one push per substantial milestone, run focused checks locally and reserve full validation for phase completion and release candidates.
 
 Recommended implementation sequence:
 1. Audit the actual repository, branches, routes, services, database, auth and tests.

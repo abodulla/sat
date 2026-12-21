@@ -1,0 +1,19 @@
+# SAT Studio development
+
+## Batch work
+
+- Work only on `dev-compined-workspaces` unless the owner explicitly changes the target. Do not merge or deploy without separate approval.
+- Keep small fixes, polish, test repairs and progress notes local. Group related changes into one complete, tested feature or phase. Push once for the batch, only when authorized. Do not push just to save progress, trigger CI or report status.
+- Review the combined diff before pushing. Never force-push. Report small pending edits as local if there is no substantial batch yet.
+
+## Use less context
+
+- Start with the last verified revision and the changed paths. Read only relevant sections and failure excerpts. Reuse results for unchanged code when dependencies and configuration still match.
+- Run focused local checks for affected behavior. Expand coverage for shared changes. Avoid repeated platform audits, full logs and duplicate test runs. Summarize changes, checks and remaining blockers briefly.
+
+## Validation
+
+- Ordinary development pushes skip all jobs in `validate.yml`. GitHub may still list a skipped run. Pull requests have separate checks.
+- Reserve `[phase-complete]` for the final commit of a completed phase, after reviewing all requirements. Use `[pre-staging]` or `[pre-production]` for the corresponding release candidate. Keep these markers out of routine commit subjects and bodies. Add `[browser-evidence]` only when successful browser artifacts are needed.
+- Put the marker on the tip of the same substantial push. Empty, Markdown-only and docs-only pushes are filtered out except for review CSVs. For an existing revision, use manual validation on the target branch when available and verify the run SHA. Avoid dummy commits.
+- Require all four jobs (quick, security, test, browser-acceptance) to pass on the candidate before signing off a phase or promoting it. A skipped run is not evidence. Validation never authorizes deployment.

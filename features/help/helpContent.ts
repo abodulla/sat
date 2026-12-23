@@ -27,13 +27,32 @@ export const HELP_TOPICS: readonly {
         question: "Where is my verification or password reset link?",
         keywords: "recovery",
         answer:
-          "Check the inbox and spam folder for your registered email. Verification links expire after 24 hours and password reset links after 15 minutes. Each works once. On Sign in, choose Resend verification email or Forgot password? If the message was saved locally, use the mailbox instructions on the computer running SAT Studio.",
+          "Check your inbox and spam folder. Verification links expire after 24 hours and password reset links after 15 minutes. Each works once. On the sign-in screen, choose Resend verification email or Forgot password? If the link was saved locally, follow the mailbox instructions on the computer running SAT Studio.",
       },
       {
         question: "Why can’t I sign in after registering?",
         keywords: "login log in signup",
         answer:
           "Verify your email before signing in. If delivery is unavailable, a verification link cannot be sent. Check the sign-in screen again when delivery is restored, then choose Resend verification email. Keep your password and verification link private.",
+      },
+      {
+        destination: "settings",
+        question: "How do I change my password or email address?",
+        keywords: "update credentials security new email change code",
+        answer:
+          "Save your work first. In Settings, open Manage sign-in details and enter your current password. Choose a different password with 8–128 characters or verify your new email with the latest code within 15 minutes. Disconnect Google before changing a linked address. A successful change signs you out on every device.",
+      },
+      {
+        question: "How do I switch workspace layouts?",
+        keywords: "design appearance theme dynamic grouped menu section tabs",
+        answer:
+          "Students can open Profile & Settings, choose a design under Student workspace and select Apply workspace design. Other roles can use Workspace layout in the navigation menu. Switching layouts keeps the same account, permissions and saved work.",
+      },
+      {
+        question: "How do I report a problem or check a request?",
+        keywords: "contact support case ticket academic correction safety privacy incident",
+        answer:
+          "In your workspace, open Help & guides and select Support requests. Choose a category and describe what happened. Include the page or item ID. Leave out passwords, payment details, personal information and test content. Return to Support requests to check the status and any reply.",
       },
       {
         destination: "admin-approvals",
@@ -213,7 +232,7 @@ export const HELP_TOPICS: readonly {
         destination: "billing",
         question: "Where can I check a refund or billing review?",
         answer:
-          "Open Payment history in the account that placed the order. A verified refund shows the amount returned. If the order needs review, open Report a problem or check a request in Help & guides. Include the order reference. Never send card details, passwords or verification links.",
+          "Open Payment history in the account that placed the order. A verified refund shows the amount returned. If the order needs review, choose Support requests in Help & guides. Include the order reference. Never send card details, passwords or verification links.",
       },
       {
         destination: "billing",
@@ -267,15 +286,26 @@ export const HELP_TOPICS: readonly {
   },
 ] as const;
 
+export function guideDestination(
+  guide: Guide,
+  role: AccountRole | null | undefined,
+  pages: ReadonlyMap<Page, string>,
+) {
+  if (!role || !guide.destination || (guide.role && guide.role !== role)) return;
+  const label = pages.get(guide.destination);
+  if (label) return { id: guide.destination, label };
+}
+
 function guideWords(value: string) {
   return value.normalize("NFKC").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
 
-export function searchHelpTopics(query: string) {
+export function searchHelpTopics(query: string, include?: (guide: Guide) => boolean) {
   const terms = guideWords(query);
   if (!terms.length && query.trim()) return [];
   return HELP_TOPICS.flatMap((topic) => {
     const guides = topic.guides.filter((guide) => {
+      if (include && !include(guide)) return false;
       if (!terms.length) return true;
       const words = guideWords(
         [topic.title, guide.question, guide.answer, guide.keywords]

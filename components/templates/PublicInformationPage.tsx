@@ -10,6 +10,15 @@ import { PlatinumPublicPreview } from "@/components/molecules/PlatinumPublicPrev
 import { PUBLIC_PAGES, type PublicPageKey } from "@/features/marketing/publicContent";
 import { PUBLIC_FEATURES, PUBLIC_HEROES, RESOURCE_ICONS } from "@/features/marketing/publicVisualContent";
 
+const relatedGuide: Record<PublicPageKey, [string, string]> = {
+  "digital-sat": ["practice", "Exam help"],
+  students: ["saved-work", "Saving and recovery"],
+  teachers: ["classrooms", "Classroom help"],
+  families: ["classrooms", "Sharing and permissions"],
+  resources: ["tools", "Study tool guides"],
+  about: ["accounts", "Account help"],
+};
+
 const secondary: Record<PublicPageKey, { label: string; href: string }> = {
   "digital-sat": { label: "Open SAT exams", href: workspaceLink("exams") },
   students: { label: "Open student workspace", href: workspaceLink("dashboard") },
@@ -23,6 +32,7 @@ export function PublicInformationPage({ pageKey }: { pageKey: PublicPageKey }) {
   const page = PUBLIC_PAGES[pageKey];
   const hero = PUBLIC_HEROES[pageKey];
   const next = secondary[pageKey];
+  const [topic, guideLabel] = relatedGuide[pageKey];
   return (
     <div className="public-landing public-information-page">
       <a className="public-skip" href="#public-main">Skip to main content</a>
@@ -77,7 +87,7 @@ export function PublicInformationPage({ pageKey }: { pageKey: PublicPageKey }) {
               {PUBLIC_PAGES[key].navLabel} <ArrowRight size={15} aria-hidden="true" />
             </a>
           ))}
-          <a className="public-button public-button--outline" href="/help">Help & guides</a>
+          <a className="public-button public-button--outline" href={`/help#${topic}`}>{guideLabel}</a>
         </nav>
       </main>
       <PublicWebsiteFooter />

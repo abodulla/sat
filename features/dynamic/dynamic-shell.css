@@ -519,7 +519,19 @@
 @media (max-width: 420px) {
   .dynamic-topbar {
     padding-inline: 7px;
-    gap: 4px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .dynamic-topbar__sync {
+    order: -1;
+    margin-inline: 6px auto;
+  }
+  .dynamic-topbar__sync > span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
   }
   .dynamic-topbar__sync::before {
     display: none;

@@ -2,6 +2,28 @@
 
 > **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
 
+## Help and support across the five workspaces
+
+This update starts at `5ec9c6a`. The current branch already has 12 public routes, 68 role menu entries, shared Help, the Question Bank handoff and private instructor grouping. It also includes the closed beta and two workspace layouts. No additional pages are needed. The public information pages now link directly to their relevant topic in [Help](../features/help/HelpCenter.tsx). The privacy and refund pages describe the existing request channel.
+
+- Both top bars use the current role’s menu label and open Help directly. The Dynamic layout uses the shared navigation focus guard, so a delayed callback cannot pull focus back from the guide search field. On narrow phones the title sits above the tools and readable save status. Active exams keep their dedicated header.
+- In Help, select **Only guides with links to my pages** to limit results to actions in your menu. The same role and destination checks control both the filter and the buttons. Clear the filter to read general guidance without losing the search text.
+- Page search opens Settings for **change password** or **change email**. **Password reset** still opens Help for recovery. New guides cover sign-in details, switching workspace layouts and filing a request.
+- **Support requests** opens the existing form and moves keyboard focus to it, including when no guide matches. Requests load on opening. The public page has no access to this form or its data. The existing case permissions, draft storage and independent review process still apply.
+- The Question Bank explains text search alongside the filtered results once. Practice still takes the subject, topic, skill, difficulty and question limit. No changes were made to scoring, exam assets, access checks, email delivery or billing.
+
+The [Phase 5 acceptance record](PHASE-5-ACCEPTANCE.md) separately tracks the missing official Beta checklist and conditional Trial checks. Product walkthroughs here cannot sign off those rows. Checkout, public registration and community access stay closed.
+
+### Local verification for this update
+
+- TypeScript and all 792 unit tests passed. The production dependency audit returned zero vulnerabilities. The source audit listed 11 advisory candidates. The review packet check found 144 legacy records without rights declarations. These still need human review.
+- The local authentication suite ran with Chromium and a private outbox. The production build passed. Its client scan checked 147 JavaScript assets against 1,539 private explanations. The isolated API suite passed, including consent withdrawal, account isolation, exam history, checkout retries and refunds.
+- Both browser integration workers passed on the final build. Chromium checked all 12 public routes, 68 menu entries, 36 contextual guide actions across five roles, search and support access, 1,024 student viewport combinations, the full and compact exams and account, classroom, consent and payment workflows. Screenshot review covered 320–390 px phones, tablet and desktop, including both workspace designs and both themes.
+- The preview test initially missed a radio control. Both preview checks now click the visible label and assert the selected radio and corresponding heading. The sandbox, absence of side effects and revoked-state checks remain in place.
+- The network proxy blocked the live College Board format lookup. The existing format text was checked against the simulator. Recheck the external links before release. No hosted services or real orders were used.
+
+## Previous reviews
+
 This phase builds on [038cacb](https://github.com/abodulla/sat/commit/038cacbebc074e797705b72d6a55042910325c49) on `dev-compined-workspaces`. That revision already included Help, the public policy pages, the dashboard changes through `6c49ebe`, both student workspace designs and invitation-only signup. This review covers the combined product and the follow-up changes below.
 
 ## Classroom and Help follow-up on the combined branch

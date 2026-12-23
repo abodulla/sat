@@ -479,6 +479,15 @@ export async function testPermissions({
     await browserChecks({ base, cookieJars });
 }
 
+export async function selectPreviewRole(frame, role) {
+  // Use the visible label target in the sandboxed frame, then verify both
+  // the native selection and the associated workspace panel.
+  const radio = frame.getByLabel(role, { exact: true });
+  await frame.locator("label").filter({ hasText: role }).click();
+  assert.ok(await radio.isChecked(), role + " preview must be selected");
+  await frame.getByRole("heading", { name: role, exact: true }).waitFor();
+}
+
 async function browserChecks({ base, cookieJars }) {
   assert.equal(new URL(base).hostname, "127.0.0.1");
   const { chromium } = await import("playwright");
@@ -535,8 +544,7 @@ async function browserChecks({ base, cookieJars }) {
       "Temporary · Attendance",
       "Temporary · Grading",
     ]) {
-      await frame.getByLabel(role, { exact: true }).check();
-      await frame.getByRole("heading", { name: role, exact: true }).waitFor();
+      await selectPreviewRole(frame, role);
     }
     await frame
       .locator("section:visible")

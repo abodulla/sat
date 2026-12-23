@@ -1,14 +1,16 @@
 "use client";
 import { useTabDraft } from "@/features/studio/useTabDraft";
 import { ReviewedDraft } from "@/features/academy/ReviewedDraft";
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import type { visibleCases } from "@/lib/domain/cases";
 import { request } from "@/lib/client/api";
 type Rows = ReturnType<typeof visibleCases>;
 export function CaseDesk({
   accountId,
   admin,
+  deskRef,
 }: {
+  deskRef?: Ref<HTMLDetailsElement>;
   accountId: string;
   admin: boolean;
 }) {
@@ -42,7 +44,8 @@ export function CaseDesk({
   }
   return (
     <details
-      className="card"
+      ref={deskRef}
+      className="card support-desk"
       onToggle={(e) => {
         if (e.currentTarget.open && !rows && !busy) void run();
       }}
@@ -52,8 +55,10 @@ export function CaseDesk({
           ? "Support, corrections and incidents"
           : "Report a problem or check a request"}
       </summary>
-      <p>
-        Include a page or item ID and what went wrong. Leave out passwords, personal details, assessment text and answer keys. This inbox is not an emergency service.
+      <p id="support-guidance">
+        Describe what went wrong and include the page or item ID. Omit passwords,
+        payment details, personal information, exam questions and answer keys.
+        This inbox is not an emergency service.
       </p>
       <form
         className="field"
@@ -102,6 +107,8 @@ export function CaseDesk({
             required
             defaultValue={initial?.summary}
             name="summary"
+            aria-describedby="support-guidance"
+            rows={4}
             minLength={8}
             maxLength={800}
           />
@@ -120,7 +127,7 @@ export function CaseDesk({
       {submitted && <p role="status">Report received. Check its status below.</p>}
       {busy && <p role="status">Updating requests…</p>}
       {error && <p role="alert">{error}</p>}
-      {rows?.length === 0 && <p>No requests yet.</p>}
+      {!busy && !error && rows?.length === 0 && <p>No requests yet.</p>}
       {rows?.map((c) => {
         const action = (action: string, response?: string) => {
           const reason = action === "respond" ? undefined : reasons[c.id]?.trim();

@@ -12,7 +12,7 @@ import { MyDuties } from "@/features/center/StaffAccess";
 import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
 import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
 import {StudentChat} from "@/features/connections/StudentChat";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { WorkspaceAppearance } from "@/lib/domain/workspace-appearance";
 import type { Page } from "@/features/studio/model";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
@@ -98,6 +98,14 @@ export function WorkspacePageContent({
     cloudRecoveryBusy,
     recoverLatestCloud,
   } = controller;
+  const supportDesk = useRef<HTMLDetailsElement>(null);
+  function openSupport() {
+    const desk = supportDesk.current;
+    if (!desk) return;
+    desk.open = true;
+    desk.querySelector("summary")?.focus({ preventScroll: true });
+    desk.scrollIntoView({ block: "start" });
+  }
   const [selectedId, onSelectRoom] = useState("");
   const [bankQuestionIds, setBankQuestionIds] = useState<string[]>([]);
   const bankSelection = {bankQuestionIds, setBankQuestionIds};
@@ -165,8 +173,14 @@ export function WorkspacePageContent({
       {/* DASHBOARDS */}
       {accountId&&accountRole==="instructor"&&page==="instructor-lessons"&&<ReviewedDraft key={"teaching-drafts:"+accountId} accountId={accountId} kind="lesson"/>}
       {accountId&&accountRole==="admin"&&page==="admin-analytics"&&<ReviewedDraft key={"quality-drafts:"+accountId} accountId={accountId} kind="quality"/>}
-      {page === "help" && <HelpCenter role={accountRole} onNavigate={controller.openDestination} />}
-      {accountId && (page==="help" || (accountRole==="admin" && page==="admin-security")) && <CaseDesk key={"cases:"+accountId} accountId={accountId} admin={accountRole==="admin"}/>}
+      {page === "help" && (
+        <HelpCenter role={accountRole} onNavigate={controller.openDestination}
+          onOpenSupport={accountId ? openSupport : undefined} />
+      )}
+      {accountId && (page === "help" || (accountRole === "admin" && page === "admin-security")) && (
+        <CaseDesk key={"cases:" + accountId} accountId={accountId}
+          deskRef={supportDesk} admin={accountRole === "admin"} />
+      )}
       {page === "dashboard" && accountRole !== "parent" &&
         (accountRole === "admin" ? (
           <AdminDashboard navigate={navigate} />

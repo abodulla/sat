@@ -25,7 +25,7 @@ import type { Page } from "@/features/studio/model";
 import {
   HELP_NAVIGATION,
   navigationForRole,
-  PAGE_LABELS,
+  workspaceTitle,
 } from "@/features/studio/navigation";
 import type { useStudioController } from "@/features/studio/useStudioController";
 import "./dynamic-shell.css";
@@ -185,7 +185,7 @@ export function DynamicWorkspaceSidebar({
     activeTrack,
     mobileOpen,
     setMobileOpen,
-    navigate,
+    openDestination,
     page,
     logout,
   } = controller;
@@ -225,12 +225,7 @@ export function DynamicWorkspaceSidebar({
 
   function open(destination: Page) {
     setExploring(null);
-    navigate(destination);
-    requestAnimationFrame(() =>
-      document
-        .getElementById("workspace-main-content")
-        ?.focus({ preventScroll: true }),
-    );
+    openDestination(destination);
   }
 
   function closeDrawer() {
@@ -444,7 +439,7 @@ export function DynamicWorkspaceTopbar({
     accountRole,
     mobileOpen,
     setMobileOpen,
-    navigate,
+    openDestination,
     saving,
     cloudConflict,
     cloudSaveError,
@@ -452,7 +447,8 @@ export function DynamicWorkspaceTopbar({
   } = controller;
   if (page === "exams" && data?.activeExam) return null;
   const destinations = areas(accountRole);
-  const title = PAGE_LABELS[page];
+  const title = workspaceTitle(accountRole, activeTrack, page);
+  const HelpIcon = HELP_NAVIGATION.icon;
   const name = accountName || data?.name || "Student";
   const initials = name.slice(0, 2).toUpperCase();
   const saveStatus = cloudConflict
@@ -461,9 +457,11 @@ export function DynamicWorkspaceTopbar({
       ? "Save failed"
       : saving
         ? "Saving…"
-        : storageProvider === "local-file-dev"
-          ? "Saved locally"
-          : "Cloud synced";
+        : controller.mode !== "cloud"
+          ? "Saved in this browser"
+          : storageProvider === "local-file-dev"
+            ? "Saved locally"
+            : "Cloud synced";
   const SidebarIcon = sidebarExpanded ? PanelLeftClose : PanelLeftOpen;
 
   return (
@@ -506,7 +504,7 @@ export function DynamicWorkspaceTopbar({
       <div className="dynamic-topbar__tools">
         {!mobileOpen && (
           <CommandPalette
-            onNavigate={navigate}
+            onNavigate={openDestination}
             role={accountRole}
             workspace={activeTrack}
           />
@@ -536,9 +534,18 @@ export function DynamicWorkspaceTopbar({
         )}
         <WorkspaceThemeToggle theme={theme} onToggle={onToggleTheme} />
         <button
+          className="dynamic-icon-button"
+          type="button"
+          aria-label={HELP_NAVIGATION.label}
+          title={HELP_NAVIGATION.label}
+          onClick={() => openDestination(HELP_NAVIGATION.id)}
+        >
+          <HelpIcon size={18} aria-hidden="true" />
+        </button>
+        <button
           className="dynamic-icon-button dynamic-topbar__avatar"
           type="button"
-          onClick={() => navigate("settings")}
+          onClick={() => openDestination("settings")}
           aria-label={`Open settings for ${name}${data?.studentProfile?.photo ? "" : ", " + initials}`}
         >
           {data?.studentProfile?.photo ? (

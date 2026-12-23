@@ -230,7 +230,7 @@ export function QuestionBankView({
       <header className="bank-library__header">
         <div>
           <h2 ref={locationHeading} tabIndex={-1}>{topicLabel ?? section?.title ?? "Question Bank"}</h2>
-          <p>{!showStreaks(data.studyOptions) ? "Choose a topic and check each answer for an explanation." : categoryFilter ? (searchQuery.trim() ? "Practice keeps your subject, topic, skill and difficulty selections. The search applies here." : "Check each answer to see the explanation. Skipping or revealing resets your streak.") : section ? "Choose a topic to check answers here or set up timed practice." : "Search across both sections or choose a subject and topic."}</p>
+          <p>{!showStreaks(data.studyOptions) ? "Choose a topic and check each answer for an explanation." : categoryFilter ? "Check each answer to see the explanation. Skipping or revealing resets your streak." : section ? "Choose a topic to check answers here or set up timed practice." : "Search across both sections or choose a subject and topic."}</p>
         </div>
         <div className="bank-library__header-actions">
           {!categoryFilter && <button type="button" className="btn primary" onClick={()=>{

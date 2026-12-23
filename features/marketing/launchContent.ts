@@ -40,7 +40,7 @@ export const LAUNCH_PAGES = {
       },
       {
         title: "Your choices and requests",
-        body: "Edit your profile in Settings. Students can manage family access in Parent Connections. For privacy, access, correction or deletion requests, check Help for the available support contact. Please keep passwords, verification links and card numbers out of support messages.",
+        body: "Edit your profile in Settings. Students can manage family access in Parent Connections. For privacy, access, correction or deletion requests, choose Support requests in Help & guides or check the public Help page for contact options. Please keep passwords, verification links and card numbers out of support messages.",
       },
     ],
   },
@@ -76,7 +76,7 @@ export const LAUNCH_PAGES = {
     sections: [
       {
         title: "Questions about an order",
-        body: "Check Help for the available support contact. Include your SAT Studio order reference and a brief description of the issue. Leave passwords, verification links and card numbers out of your message.",
+        body: "Open Support requests in Help & guides or check the public Help page for contact options. Include your SAT Studio order reference and a brief description of the issue. Leave passwords, verification links and card numbers out of your message.",
       },
       {
         title: "Live purchases and refunds",

@@ -57,10 +57,75 @@
   background: transparent;
   color: inherit;
 }
-.help-center__header > div > a {
+.help-center__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+  margin-top: 6px;
+  font-size: .9rem;
+}
+.help-center .help-center__controls :is(label, button, a) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  gap: 8px;
+  margin: 0;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.help-center__controls button {
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 650;
+  color: var(--help-accent);
+  border: 0;
+}
+.help-center__controls button:hover { text-decoration: underline; }
+.help-center .help-center__controls input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--help-accent);
+}
+.role-layout .support-desk {
+  width: min(100%, 54rem);
+  margin: 16px auto;
+  scroll-margin-top: 8rem;
+  overflow-wrap: anywhere;
+}
+.role-layout .support-desk > summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding-block: 12px;
+}
+.role-layout .support-desk > summary:focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 3px;
+}
+.role-layout .support-desk > form {
+  display: grid;
+  gap: 14px;
+  margin-block: 14px;
+}
+.role-layout .support-desk :is(select, textarea, label) {
+  min-width: 0;
+  width: 100%;
+}
+.role-layout .support-desk .btn {
+  white-space: normal;
+  min-height: 44px;
+  height: auto;
+}
+@media (min-width: 760px) {
+  .role-layout .support-desk > form {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+  .role-layout .support-desk > form > button { justify-self: start; }
+  .role-layout .support-desk > form > label:nth-child(2) { grid-area: 1 / 2 / 3; }
 }
 .help-center__actions,
 .help-center__topics {

@@ -644,11 +644,21 @@ export function navigationForRole(
   return NAVIGATION_GROUPS;
 }
 
+export function workspaceTitle(
+  role: AccountRole | null,
+  workspace: ExamWorkspace | null,
+  page: Page,
+) {
+  return navigationForRole(role, workspace)
+    .flatMap((group) => group.items)
+    .find((item) => item.id === page)?.label ?? PAGE_LABELS[page];
+}
+
 export const HELP_NAVIGATION: NavigationItem = {
   id: "help",
   label: PAGE_LABELS.help,
   icon: CircleHelp,
-  keywords: "support guides verification recovery privacy permissions password reset sign in login email contact",
+  keywords: "support guides verification recovery privacy permissions password reset sign in login email contact report a problem requests incident academic correction",
 };
 
 function searchWords(value: string) {
@@ -675,8 +685,11 @@ export function searchNavigation(
   for (const item of entries) {
     const label = searchWords(item.label);
     if (matches(label)) titles.push(item);
-    else if (matches([...label, ...searchWords([item.id, item.keywords].join(" "))]))
-      aliases.push(item);
+    else {
+      const account = item.id === "settings" ? "change password email address credentials" : "";
+      if (matches([...label, ...searchWords([item.id, item.keywords, account].join(" "))]))
+        aliases.push(item);
+    }
   }
   return [...titles, ...aliases];
 }

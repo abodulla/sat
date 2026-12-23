@@ -989,7 +989,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       }), "Navigating to Help stole focus from guide search");
       const guideLinks = main.locator(".help-center details button");
       const links = await guideLinks.allTextContents();
-      const expectedLinks = { student: 18, instructor: 2, parent: 7, center: 2, admin: 2 };
+      const expectedLinks = { student: 19, instructor: 3, parent: 8, center: 3, admin: 3 };
       assert.equal(links.length, expectedLinks[role], role + " contextual guide actions");
       for (const link of links)
         assert.ok(entries.some(label => link.trim() === "Go to " + label.trim()), role + " " + link);
@@ -1001,6 +1001,27 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         admin: ["directory", "Learning Centers"],
       }[role];
       const guideSearch = main.getByRole("searchbox", { name: "Search guides" });
+      const filter = main.getByRole("checkbox", { name: "Only guides with links to my pages" });
+      await filter.press("Space");
+      assert.equal(await main.locator(".help-center summary").count(), links.length);
+      await guideSearch.fill("email change code");
+      assert.equal(await main.locator(".help-center summary").count(), 1);
+      await guideSearch.fill("academic correction");
+      await main.getByText(/Turn off the page filter/).waitFor();
+      await filter.uncheck();
+      assert.equal(await guideSearch.inputValue(), "academic correction");
+      await main.locator(".help-center summary", { hasText: "report a problem" }).waitFor();
+      await guideSearch.fill("unmatched-guide-123");
+      const support = main.getByRole("button", { name: "Support requests", exact: true });
+      const loaded = page.waitForResponse(response => response.url().endsWith("/api/cases"));
+      await support.press("Enter");
+      assert.equal((await loaded).status(), 200);
+      const desk = main.locator("details.support-desk");
+      assert.ok(await desk.evaluate(node => node.open && node.querySelector("summary") === document.activeElement));
+      await desk.getByRole("button", { name: "Submit report" }).waitFor();
+      await checkWidth(page, role + " support requests");
+      await capture(page, role + "-support-requests");
+      await desk.locator(":scope > summary").press("Space");
       await guideSearch.fill(query);
       const guideAction = main.getByRole("button", { name: "Go to " + target, exact: true });
       await guideSearch.press("Enter");

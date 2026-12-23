@@ -6,8 +6,7 @@ import { WorkspaceThemeToggle } from "@/components/molecules/WorkspaceThemeToggl
 import type { WorkspaceTheme } from "@/features/dashboard/workspaceTheme";
 import {
   HELP_NAVIGATION,
-  navigationForRole,
-  PAGE_LABELS,
+  workspaceTitle,
 } from "@/features/studio/navigation";
 import type { useStudioController } from "@/features/studio/useStudioController";
 
@@ -57,10 +56,7 @@ export function WorkspaceTopbar({
   const displayName = accountName || data?.name || role;
   const initials = displayName.slice(0, 2).toUpperCase();
 
-  const title =
-    navigationForRole(accountRole, activeTrack)
-      .flatMap((group) => group.items)
-      .find((item) => item.id === page)?.label ?? PAGE_LABELS[page];
+  const title = workspaceTitle(accountRole, activeTrack, page);
   const saveStatus = cloudConflict
     ? "Sync paused"
     : saving

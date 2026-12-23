@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { selectPreviewRole } from "./test-phase-1c.mjs";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
@@ -877,8 +878,7 @@ async function browserMatrix({
       "Temporary · Case triage",
       "Temporary · Case reports",
     ]) {
-      await frame.getByLabel(role, { exact: true }).check();
-      await frame.getByRole("heading", { name: role, exact: true }).waitFor();
+      await selectPreviewRole(frame, role);
     }
     assert.equal(await frame.locator("form,script,button,a").count(), 0);
     await frame

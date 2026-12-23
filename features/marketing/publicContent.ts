@@ -106,7 +106,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Start with a timed exam",
-            body: "Use SAT Exams when you want to practice pacing. Review the result by module before choosing your next set of questions.",
+            body: "Use SAT Exams to practice pacing. Review the result by module before choosing your next set of questions.",
           },
         ],
       },
@@ -201,7 +201,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   families: {
     navLabel: "Parents & centers",
     title: "Support learners with their permission",
-    lead: "Students choose what parents can see. Instructors approve each new classroom a center can manage.",
+    lead: "Students choose what parents can see. Each center classroom needs its instructor’s approval.",
     sections: [
       {
         id: "parent-linking",
@@ -302,7 +302,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   about: {
     navLabel: "About",
     title: "About SAT Studio",
-    lead: "SAT Studio is an independent Digital SAT study workspace. Students choose what to share with parents. Instructors review each new classroom a learning center proposes to manage.",
+    lead: "SAT Studio brings independent Digital SAT practice and classroom assignments into one workspace. Your personal study records stay separate from your classwork.",
     sections: [
       {
         id: "mission",
@@ -324,7 +324,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Access follows permission",
-            body: "Classroom grades and instructor feedback stay separate from personal practice, saved questions and study notes.",
+            body: "Students choose what to share with each parent. Instructors decide which classroom tasks a learning center can manage.",
           },
           {
             title: "Independent SAT practice",

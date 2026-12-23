@@ -1,24 +1,27 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { ArrowRight, CircleHelp, Mail, Search } from "lucide-react";
+import { ArrowRight, CircleHelp, LifeBuoy, Mail, Search } from "lucide-react";
 import styles from "@/components/molecules/PublicVisual.module.css";
 import { HELP_ICONS } from "@/features/marketing/publicVisualContent";
 import { navigationForRole } from "@/features/studio/navigation";
 import type { Page } from "@/features/studio/model";
 import type { AccountRole } from "@/lib/roles";
-import { HELP_ACTIONS, searchHelpTopics } from "./helpContent";
+import { guideDestination, HELP_ACTIONS, searchHelpTopics } from "./helpContent";
 
 export function HelpCenter({
   role,
   onNavigate,
   supportEmail,
+  onOpenSupport,
 }: {
   role?: AccountRole | null;
   onNavigate?: (page: Page) => void;
   supportEmail?: string | null;
+  onOpenSupport?: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const [linkedOnly, setLinkedOnly] = useState(false);
   const searchId = useId();
   const firstGuide = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -28,11 +31,16 @@ export function HelpCenter({
     setQuery("");
     search.current?.focus();
   };
-  const destinations =
-    role && onNavigate
-      ? navigationForRole(role).flatMap((group) => group.items)
-      : [];
-  const topics = searchHelpTopics(query);
+  const pages = new Map<Page, string>();
+  if (role && onNavigate) {
+    for (const group of navigationForRole(role)) {
+      for (const item of group.items) pages.set(item.id, item.label);
+    }
+  }
+  const topics = searchHelpTopics(
+    query,
+    linkedOnly ? (guide) => Boolean(guideDestination(guide, role, pages)) : undefined,
+  );
   const resultCount = topics.reduce(
     (sum, topic) => sum + topic.guides.length,
     0,
@@ -90,10 +98,12 @@ export function HelpCenter({
             )}
           </div>
           <div id={feedbackId} role="status" className="help-center__feedback">
-            {searching &&
+            {(searching || linkedOnly) &&
               (resultCount
                 ? `${resultCount} ${resultCount === 1 ? "guide" : "guides"} found.`
-                : "No guides match your search. Try a shorter phrase like “exam” or “payment”.")}
+                : linkedOnly
+                  ? "No guides match your search. Turn off the page filter to search all guides."
+                  : "No guides match your search. Try a shorter phrase like “exam” or “payment”.")}
           </div>
           {searching && resultCount > 0 && (
             <button
@@ -105,13 +115,25 @@ export function HelpCenter({
             </button>
           )}
           {isWorkspace && (
-            <a
-              href="/help#contact-support"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Support options (new tab)
-            </a>
+            <div className="help-center__controls">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={linkedOnly}
+                  onChange={(event) => setLinkedOnly(event.target.checked)}
+                />
+                Only guides with links to my pages
+              </label>
+              {onOpenSupport && (
+                <button type="button" onClick={onOpenSupport}>
+                  <LifeBuoy size={17} aria-hidden="true" />
+                  Support requests
+                </button>
+              )}
+              <a href="/help#contact-support" target="_blank" rel="noopener noreferrer">
+                Support options (new tab)
+              </a>
+            </div>
           )}
         </div>
         {!isWorkspace && (
@@ -204,13 +226,11 @@ export function HelpCenter({
           <TopicTitle>{title}</TopicTitle>
           {guides.map(
             (
-              { question, answer, destination, role: guideRole },
+              guide,
               guideIndex,
             ) => {
-              const action =
-                !guideRole || guideRole === role
-                  ? destinations.find((item) => item.id === destination)
-                  : undefined;
+              const { question, answer } = guide;
+              const action = guideDestination(guide, role, pages);
               return (
                 <details key={question}>
                   <summary
@@ -250,6 +270,10 @@ export function HelpCenter({
             <Mail size={21} aria-hidden="true" />{" "}
             {supportEmail ? "Contact support" : "Support options"}
           </h2>
+          <p>
+            Signed in? Open Help &amp; guides in your workspace and choose Support
+            requests to report a problem or check a reply.
+          </p>
           {supportEmail ? (
             <>
               <p>

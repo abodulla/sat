@@ -1,4 +1,4 @@
-import { HELP_ACTIONS } from "../features/help/helpContent.ts";
+import { guideDestination, HELP_ACTIONS, searchHelpTopics } from "../features/help/helpContent.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -9,6 +9,7 @@ import {
   searchNavigation,
   mayOpenPage,
   workspacePageFromUrl,
+  workspaceTitle,
 } from "../features/studio/navigation.ts";
 
 test("navigation has unique routes, grouped labels and destination titles", () => {
@@ -326,6 +327,7 @@ test("workspace URLs respect account roles and explicit views override payment r
 test("English search preserves all five role menus and access boundaries", () => {
   for (const role of ["student","parent","instructor","center","admin"] as const) {
     for (const item of searchNavigation("",role)) {
+      assert.equal(workspaceTitle(role, "sat", item.id), item.label);
       assert.ok(searchNavigation(item.label,role).some(found=>found.id===item.id));
     }
     assert.equal(searchNavigation("desmos",role).some(item=>item.id==="methodology"),role==="student");
@@ -359,5 +361,29 @@ test("page search puts titles before aliases and routes staff requests by role",
     assert.equal(searchNavigation("display name", role)[0]?.id, "settings");
     assert.equal(searchNavigation("payment history", role)[0]?.id,
       role === "parent" || role === "student" ? "billing" : undefined);
+  }
+});
+
+test("linked guides follow the current menu, including role restrictions on shared pages", () => {
+  for (const role of ["student", "instructor", "parent", "center", "admin"] as const) {
+    const pages = new Map(navigationForRole(role).flatMap(group =>
+      group.items.map(item => [item.id, item.label] as const)));
+    const linked = (query: string) =>
+      searchHelpTopics(query, guide => Boolean(guideDestination(guide, role, pages)))
+        .flatMap(topic => topic.guides);
+    assert.equal(linked("email change code").length, 1);
+    assert.equal(linked("daily snapshot").length > 0, role === "student");
+    assert.equal(linked("gift recipient").length > 0, role === "parent");
+    assert.equal(linked("join a classroom").some(guide => guide.destination === "classrooms"), role === "student");
+    for (const guide of linked("")) {
+      assert.ok(guide.destination && mayOpenPage(role, guide.destination));
+      assert.equal(guideDestination(guide, null, pages), undefined);
+    }
+    for (const word of ["change email", "change password"]) {
+      assert.deepEqual(searchNavigation(word, role).map(item => item.id), ["settings"]);
+    }
+    for (const word of ["support requests", "report a problem", "academic correction"]) {
+      assert.equal(searchNavigation(word, role)[0]?.id, "help");
+    }
   }
 });

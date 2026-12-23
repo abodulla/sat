@@ -253,6 +253,16 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.activeElement?.id === "workspace-main-content");
 
+    await page.setViewportSize(viewports.narrow);
+    const bar = root.locator(variant === "dynamic" ? ".dynamic-topbar" : ".topbar");
+    const help = bar.getByRole("button", { name: "Help & guides", exact: true });
+    await help.press("Enter");
+    await main.getByRole("searchbox", { name: "Search guides" }).waitFor();
+    await page.waitForFunction(() => document.activeElement?.id === "workspace-main-content");
+    await bar.getByRole("heading", { name: "Help & guides", exact: true }).waitFor();
+    assert.ok(await bar.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+    await page.setViewportSize(viewports.desktop);
+
     await page.keyboard.press("Control+k");
     const palette = page.getByRole("dialog", { name: "Quick navigation", exact: true });
     const search = palette.getByRole("searchbox", { name: "Search SAT Studio pages", exact: true });

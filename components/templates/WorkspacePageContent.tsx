@@ -1,5 +1,7 @@
 "use client";
 import { PersonalLibrary } from "@/features/library/PersonalLibrary";
+import {AcademicCalendar} from "@/features/center/AcademicCalendar";
+import {LessonDesk} from "@/features/classrooms/LessonDesk";
 import { CourseStudio } from "@/features/courses/CourseStudio";
 import { ReviewerGlossary } from "@/features/admin/ReviewerGlossary";
 import { QuestionQualityAlerts } from "@/features/admin/CatalogReview";
@@ -228,6 +230,10 @@ export function WorkspacePageContent({
         /> : <section className="card"><h2>Plans & billing</h2><p className="muted">Sign in to your SAT Studio account to view available plans and payment history.</p></section>
       )}
 
+      {accountId&&accountRole&&["instructor","student","center"].includes(accountRole)&&
+        (["classrooms","student-assignments","instructor-assignments","instructor-feedback","instructor-gradebook","instructor-lessons","center-classrooms","center-calendar"].includes(page)||(page==="dashboard"&&accountRole!=="student"))&&
+        <LessonDesk key={"lesson-"+accountId+page} account={accountId} role={accountRole} ai={controller.workspaceExperience==="ai"} open={controller.openClassroom}/>}
+      {accountId&&((accountRole==="instructor"&&["instructor-centers","instructor-calendar","instructor-lessons"].includes(page))||(accountRole==="center"&&["center-classrooms","center-calendar","center-instructors"].includes(page)))&&<AcademicCalendar key={accountId+page} account={accountId} admin={accountRole==="center"}/>}
       {/* INSTRUCTOR WORKSPACE */}
       {accountRole==="instructor" && accountId && page==="instructor-calendar" &&
         <FamilyMeetings key={"meetings:"+accountId} accountId={accountId}/>}

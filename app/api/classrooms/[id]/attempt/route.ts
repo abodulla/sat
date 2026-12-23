@@ -25,7 +25,7 @@ export async function POST(
       return json(await startAttempt(room, user, assignmentId));
     if (input.action === "save")
       return json({ saved: await saveAttemptResponse(
-        room,user,assignmentId,input.questionId,input.answer,
+        room,user,assignmentId,input.questionId,input.answer,input.round,
       ) });
     if (input.action === "submit")
       return json({
@@ -35,7 +35,7 @@ export async function POST(
           assignmentId,
           input.answers as { id: string; answer: number | string }[],
           input.optInLeaderboard === true,
-          String(input.alias ?? ""),
+          String(input.alias ?? ""),input.round,
         ),
       });
     return fail("Unknown attempt action.");

@@ -47,6 +47,7 @@ export async function POST(
           (item) => item.id === input.assignmentId,
         );
         if (!activity) throw new ApplicationError("Activity not found.", 404);
+        if(activity.rules?.examId)throw new ApplicationError("Common exam timing and release are controlled by the approved plan.",403);
         if (input.action === "release") {
           if (!activity.withholdSolutions)
             return { changed: false, result: true };

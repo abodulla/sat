@@ -1,4 +1,6 @@
 import "server-only";
+import {selection,delivery} from "./server/activity-delivery";
+import {eligible,forLearner,logMark,offerCount,checkOpen} from "./domain/teaching";
 import {recordChange,reconcilePermissions,endStaffDuties} from "./domain/permissions";
 import {hasApprovedCenterConsent} from "./server/consent-links";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -304,7 +306,7 @@ export async function userClassrooms(user: Account) {
         role: owner ? "teacher" : "student",
         status,
         students: status === "approved" ? room.members.length : 0,
-        assignments: status === "approved" ? room.assignments.length : 0,
+        assignments: status === "approved" ? room.assignments.filter(a=>owner||eligible(a,user.id)).length : 0,
         pendingRequests: owner ? (room.pendingMembers?.length ?? 0) : 0,
         completed:
           status === "approved"
@@ -635,7 +637,7 @@ export async function reviewMembership(
     if (action === "approve") {
       if (room.centerManagement && !hasCenterEnrollmentConsent(room, applicant))
         throw new ApplicationError("The student must confirm center enrollment first.", 428);
-      if (room.members.length >= (room.capacity??200))
+      if (room.members.length+offerCount(room,studentId) >= (room.capacity??200))
         throw new ApplicationError("Classroom is full. The request remains on the waiting list.", 400);
       if (!room.members.some((member) => member.id === applicant.id))
         room.members.push(applicant);
@@ -654,6 +656,10 @@ export async function getRoomForUser(id: string, user: Account) {
       "Instructor approval is required to access this classroom.",
       403,
     );
+  if(role==="student"){
+    room.assignments=room.assignments.filter(a=>eligible(a,user.id)).map(a=>forLearner(a,user.id));
+    room.submissions=room.submissions.filter(s=>s.studentId===user.id&&room.assignments.some(a=>a.id===s.assignmentId)).map(s=>learnerSubmission(room.assignments.find(a=>a.id===s.assignmentId),s));
+  }
   return { room, role };
 }
 export function safeRoom(
@@ -684,8 +690,10 @@ export function safeRoom(
     attendance:
       role === "teacher"
         ? (room.attendance ?? [])
-        : (room.attendance ?? []).filter((mark) => mark.studentId === uid),
-    assignments: room.assignments.map((a) => ({
+        : (room.attendance ?? []).filter((mark) => mark.studentId === uid).map(mark=>({...mark,note:""})),
+    ...(role==="teacher"?{groups:room.book?.groups??[]} : {}),
+    assignments: room.assignments.filter(a=>role==="teacher"||eligible(a,uid)).map((a) => ({
+      ...(role==="teacher"?{rules:a.rules}:{}),
       ...sanitizeAssignment(a),
       ...(role === "teacher" ? (a.extensions ? { extensions: a.extensions } : {})
         : { dueAt: learnerDeadline(a, uid) }),
@@ -804,6 +812,7 @@ export async function markClassroomAttendance(
     if(!room.members.some(member=>member.id===draft.studentId))
       throw new ApplicationError("Only approved students can have attendance recorded.",403);
     const previous=room.attendance??[];
+    logMark(room,user.id,draft.studentId,draft.date,draft.status,input.reason,input.expected);
     if(draft.status==="clear") {
       if(!previous.some(mark=>mark.studentId===draft.studentId&&mark.date===draft.date))
         return {changed:false,result:{studentId:draft.studentId,date:draft.date,status:"clear"}};
@@ -878,7 +887,7 @@ export async function addAssignment(
       (section === "all" || q.section === section) &&
       (difficulty === "all" || q.difficulty.toLowerCase() === difficulty),
   );
-  const seed = [...pool].sort(() => Math.random() - 0.5);
+  const parallel=(input.delivery as {parallel?:boolean}|undefined)?.parallel===true;
   const customQuestions: ClassQuestion[] = [];
   if (Array.isArray(input.customQuestions))
     for (const raw of input.customQuestions.slice(0, 40)) {
@@ -931,7 +940,7 @@ export async function addAssignment(
   if (allCustomQuestions.length > count)
     throw Error("Selected teacher questions exceed the assessment question count.");
   const needed = Math.max(0, count - allCustomQuestions.length),
-    questionIds = seed.slice(0, needed).map((q) => q.id);
+    {ids:questionIds,alternate}=selection(pool,id,needed,parallel);
   assertCompleteClassroomQuestionSet(questionIds.length + allCustomQuestions.length, count);
   const scheduled=input.withholdSolutions===true?clean(input.releaseAt,36):"";
   if(scheduled&&(!Number.isFinite(Date.parse(scheduled))||Date.parse(scheduled)<=Date.now()||
@@ -953,12 +962,19 @@ export async function addAssignment(
     createdAt: new Date().toISOString(),
     materialsDeclaration: rights,
   };
+  delivery(room,input,assignment,alternate);
+  if(input.preview===true)return assignment;
+  if(input.delivery){
+   const expected=createHash("sha256").update(JSON.stringify([id,questionIds,alternate,assignment.rules,title,description,kind,durationMinutes,dueAt,assignment.withholdSolutions??false,assignment.releaseAt??"",allCustomQuestions.map(({id,...q})=>q)])).digest("hex");
+   if(input.confirmation!==expected)throw new ApplicationError("Review the updated learner preview before publishing.",409);
+  }
   return editClassroom(room.id, (current) => {
     requireClassroomOwner(current, user);
     const existing=prior(current);
     if(existing) return {result:existing,changed:false};
     if (current.assignments.length >= 150)
       throw Error("Classroom activity limit reached.");
+    delivery(current,input,assignment,alternate);
     current.assignments.push(assignment);
     return { result: assignment, changed: true };
   });
@@ -967,11 +983,12 @@ export async function addAssignment(
 function learnerSubmission(activity:ClassAssignment|undefined,submission:ClassroomSubmission){
   if(activity && (!activity.withholdSolutions || (activity.releaseAt&&Date.parse(activity.releaseAt)<=Date.now())))
     return submission;
-  return {...submission,review:[]};
+  const {teacherFeedback,feedbackUpdatedAt,feedbackRevision,teacherRubric,...published}=submission;
+  return {...published,review:[]};
 }
 export function assignmentBank(a: ClassAssignment): ClassQuestion[] {
   const bank = questions.filter((q) => a.questionIds.includes(q.id));
-  return [...bank, ...a.customQuestions];
+  return [...bank, ...a.customQuestions].map(q=>a.rules?.revisedKeys?.[q.id]!==undefined?{...q,correct:a.rules.revisedKeys[q.id]}:q);
 }
 export async function startAttempt(
   room: Classroom,
@@ -983,6 +1000,7 @@ export async function startAttempt(
     throw Error("Only enrolled students can take assignments.");
   const a = room.assignments.find((a) => a.id === assignmentId);
   if (!a) throw Error("Activity not found.");
+  checkOpen(a,user.id);
   const dueAt = learnerDeadline(a, user.id);
   if (dueAt && Date.now() > Date.parse(dueAt))
     throw Error("This activity is past its deadline.");
@@ -992,7 +1010,18 @@ export async function startAttempt(
     )
   )
     throw Error("You already submitted this activity.");
-  const key = attemptKey(room.id, a.id, user.id);
+  if(!a.rules?.active?.[user.id]){
+    await editClassroom(room.id,current=>{
+      const task=current.assignments.find(t=>t.id===a.id);
+      if(!task||allowedRole(current,user)!=="student") throw new ApplicationError("Classroom access changed.",403);
+      checkOpen(task,user.id);
+      ((task.rules??={}).active??={})[user.id]=true;
+      return {changed:true,result:true};
+    });
+  }
+  const round=a.rules?.retry?.[user.id]??0;
+  const attemptId=round?a.id+"."+round:a.id;
+  const key = attemptKey(room.id, attemptId, user.id);
   let startedAt = await kvGet<string>(key);
   if (!startedAt) {
     startedAt = new Date().toISOString();
@@ -1016,7 +1045,7 @@ export async function startAttempt(
     startedAt,
     questions: bank.map(publicClassQuestion),
     // Per-account draft: only this approved learner can resume these answers.
-    answers: (await kvGet<ClassroomAnswerDraft>(draftKey(room.id,a.id,user.id))) ?? {},
+    round,answers: (await kvGet<ClassroomAnswerDraft>(draftKey(room.id,attemptId,user.id))) ?? {},
   };
 }
 
@@ -1026,9 +1055,10 @@ export async function startAttempt(
  */
 export async function saveAttemptResponse(
   room: Classroom, user: Account, assignmentId: string,
-  questionId: unknown, answer: unknown,
+  questionId: unknown, answer: unknown, round:unknown=0,
 ) {
   const attempt = await startAttempt(room,user,assignmentId);
+  if(round!==attempt.round)throw new ApplicationError("Attempt changed. Reopen the assignment.",409);
   const validated = validateClassroomDraftAnswer(
     attempt.questions,questionId,answer,
   );
@@ -1036,7 +1066,7 @@ export async function saveAttemptResponse(
     throw new ApplicationError(
       "Quiz time expired. Only answers saved before the deadline count.",409,
     );
-  const key = draftKey(room.id,assignmentId,user.id);
+  const key = draftKey(room.id,round?assignmentId+"."+round:assignmentId,user.id);
   try {
     return await retryAtomicUpdate<ClassroomAnswerDraft,typeof validated>(
       () => kvGet<ClassroomAnswerDraft>(key),
@@ -1064,7 +1094,7 @@ export async function submitAttempt(
   assignmentId: string,
   answers: { id: string; answer: number | string }[],
   optInLeaderboard: boolean,
-  alias: string,
+  alias: string,round:unknown=0,
 ) {
   room = (await getRoomForUser(room.id, user)).room;
   const a = room.assignments.find((a) => a.id === assignmentId);
@@ -1077,6 +1107,8 @@ export async function submitAttempt(
     throw Error("Only enrolled students can submit.");
   // A successful grading response can be lost over the network. A retry must
   // return the committed private grade even after the due date or timer closes.
+  if((a.rules?.retry?.[user.id]??0)!==round)throw new ApplicationError("Attempt changed.",409);
+  const attemptId=round?a.id+"."+round:a.id;
   const existing = room.submissions.find(
     (s) => s.assignmentId === a.id && s.studentId === user.id,
   );
@@ -1084,7 +1116,7 @@ export async function submitAttempt(
   const dueAt = learnerDeadline(a, user.id);
   if (dueAt && Date.now() > Date.parse(dueAt))
     throw Error("This activity has closed.");
-  const startedAt = await kvGet<string>(attemptKey(room.id, a.id, user.id));
+  const startedAt = await kvGet<string>(attemptKey(room.id, attemptId, user.id));
   if (!startedAt) throw Error("Start the activity before submitting.");
   const seconds = Math.floor((Date.now() - Date.parse(startedAt)) / 1000);
   if (classroomSubmissionWindowClosed(startedAt,a.durationMinutes))
@@ -1101,7 +1133,7 @@ export async function submitAttempt(
   // After the deadline, grade only the student's private autosaved choices.
   const timedOut = classroomAttemptTimedOut(startedAt,a.durationMinutes);
   const serverDraft = timedOut
-    ? await kvGet<ClassroomAnswerDraft>(draftKey(room.id,a.id,user.id))
+    ? await kvGet<ClassroomAnswerDraft>(draftKey(room.id,attemptId,user.id))
     : null;
   const gradedAnswers = timedOut
     ? classroomTimedAnswers(bank,serverDraft)
@@ -1133,6 +1165,7 @@ export async function submitAttempt(
     if (!liveAssignment) throw Error("Activity not found.");
     // Concurrent submissions may commit while the current request retries
     // CAS. Resolve the winner before re-evaluating a now-expired deadline.
+    if((liveAssignment.rules?.retry?.[user.id]??0)!==round)throw new ApplicationError("Attempt changed.",409);
     const priorSubmission = current.submissions.find(
       item => item.assignmentId === a.id && item.studentId === user.id,
     );
@@ -1141,13 +1174,14 @@ export async function submitAttempt(
     const liveDueAt = learnerDeadline(liveAssignment, user.id);
     if (liveDueAt && Date.now() > Date.parse(liveDueAt))
       throw Error("This activity has closed.");
-    if (classroomSubmissionWindowClosed(startedAt,liveAssignment.durationMinutes))
+    checkOpen(liveAssignment,user.id);
+    if (classroomSubmissionWindowClosed(startedAt,liveAssignment.durationMinutes+(liveAssignment.rules?.extra?.[user.id]??0)))
       throw Error("Time limit exceeded.");
     current.submissions.push(submission);
     return { result: submission, changed: true };
   });
   // Cleanup is best-effort; a completed grade must never be rolled back
   // if removing the short-lived draft encounters a storage interruption.
-  try { await kvDel(draftKey(room.id,a.id,user.id)); } catch {}
+  try { await kvDel(draftKey(room.id,attemptId,user.id)); } catch {}
   return learnerSubmission(a,saved);
 }

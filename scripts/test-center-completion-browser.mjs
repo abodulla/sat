@@ -304,6 +304,7 @@ export async function runCenterCompletionBrowser({
     await dateField.fill(attendanceInput);
     assert.equal(await mark.inputValue(), "present");
     await mark.selectOption("late");
+    await details.getByLabel("Correction reason").fill("Arrived after registration");
     const recorded = await mutation(center, path, "attendance", () =>
       details
         .getByRole("button", { name: "Save attendance", exact: true })
@@ -329,6 +330,7 @@ export async function runCenterCompletionBrowser({
     await details
       .getByRole("combobox", { name: "Attendance status", exact: true })
       .selectOption("present");
+    await details.getByLabel("Correction reason").fill("Registration list checked");
     await mutation(center, path, "attendance", () =>
       details
         .getByRole("button", { name: "Save attendance", exact: true })

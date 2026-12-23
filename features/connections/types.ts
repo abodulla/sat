@@ -21,6 +21,8 @@ export type ConsentLink = {
   history?:SharingEvent[];
   reminderDue?:boolean;
   scoreReminder?:number;
+  classDates?:{room:string;title:string;startsAt:string}[];
+  updates?:{id:string;title:string;body:string;at:string}[];
   attendance?: {roomName:string;date:string;status:string}[];
   progress?: ReturnType<typeof sharedProgress>;
   classrooms?: CenterRoomSummary[];

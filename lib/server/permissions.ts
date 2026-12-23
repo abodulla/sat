@@ -1,3 +1,4 @@
+import {logMark} from "../domain/teaching";
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import type { Classroom } from "../academy";
@@ -112,7 +113,7 @@ function teachingView(room: Classroom, g: TeachingGrant): TeachingView {
       const enrolled = new Set(room.members.map((m) => m.id));
       work.members = room.members.map(({ id, name }) => ({ id, name }));
       work.marks = (room.attendance ?? [])
-        .filter((m) => enrolled.has(m.studentId))
+        .filter((m) => enrolled.has(m.studentId) && (g.expiresAt===undefined||m.date===new Date().toISOString().slice(0,10)))
         .map(({ studentId, date, status }) => ({ studentId, date, status }));
     }
     if (g.scopes.includes("grading"))
@@ -222,6 +223,7 @@ async function teachingAction(roomId: string, actor: Account, input: Input) {
     if (grant.expiresAt !== undefined && grant.expiresAt <= Date.now())
       throw denied();
     if (scope) {
+      if(scope==="attendance" && grant.expiresAt!==undefined && input.date!==new Date().toISOString().slice(0,10))throw denied();
       if (!grant.accepted || !activeAt(grant) || !grant.scopes.includes(scope))
         throw denied();
       if (input.expectedRevision !== workRevision(room, grant))
@@ -289,6 +291,7 @@ async function teachingAction(roomId: string, actor: Account, input: Input) {
             const prior = room.attendance?.find(
               (m) => m.studentId === mark.studentId && m.date === mark.date,
             );
+            logMark(room,actor.id,mark.studentId,mark.date,mark.status,input.reason,input.expected);
             room.attendance = upsertAttendance(room.attendance ?? [], {
               ...mark,
               status: mark.status,

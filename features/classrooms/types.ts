@@ -32,6 +32,7 @@ export interface RoomSummary {
   status?: "pending" | "approved";
 }
 export interface ActivitySummary {
+  rules?: import("@/lib/domain/teaching").WorkRules;
   extensions?: Record<string, string>;
   withholdSolutions?:boolean;
   releaseAt?:string;
@@ -72,6 +73,7 @@ export interface ClassroomMember {
 export type { ClassroomFile } from "@/lib/academy";
 import type { ClassroomFile } from "@/lib/academy";
 export interface RoomDetail {
+  groups?:import("@/lib/domain/teaching").Group[];
   capacity?:number;
   id: string;
   name: string;
@@ -100,6 +102,7 @@ export interface PublicQuestion extends Pick<ClassQuestion, "diagram" | "answerT
   options: string[];
 }
 export interface Attempt {
+  round?:number;
   assignment: {
     id: string;
     title: string;

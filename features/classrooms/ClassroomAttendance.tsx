@@ -26,6 +26,7 @@ export function ClassroomAttendance({
   onRefresh:()=>Promise<unknown>;
   onToast:(message:string,error?:boolean)=>void;
 }) {
+  const [reason,setReason]=useState("");
   const [invalidDate,setInvalidDate]=useState(false);
   const [date,setDate]=useState(localDay);
   const [busyId,setBusyId]=useState<string|null>(null);
@@ -50,9 +51,9 @@ export function ClassroomAttendance({
     setBusyId(studentId);
     try {
       await api(`/api/classrooms/${room.id}/attendance`,"POST",{
-        studentId,date,status,note:"",
+        studentId,date,status,note:"",reason,expected:selected.get(studentId)?.status??"clear",
       });
-      await onRefresh();
+      setReason('');await onRefresh();
       onToast(status==="clear"?"Attendance mark cleared.":"Attendance saved.");
     }catch(error){
       onToast(error instanceof Error?error.message:"Could not save attendance.",true);
@@ -92,6 +93,7 @@ export function ClassroomAttendance({
         {ATTENDANCE_STATUSES.map(status=>
           <div key={status}><strong>{dayCounts[status]}</strong><span>{LABELS[status]}</span></div>)}
       </div>
+      {selected.size>0&&<label className="field">Correction reason (required for changes)<input maxLength={300} value={reason} onChange={e=>setReason(e.target.value)} /></label>}
       {!enrolled.length?<p className="classroom-attendance-empty">Approve students before recording attendance.</p>:
         !visible.length?<p className="classroom-attendance-empty">No students match the selected filter.</p>:
         <div className="classroom-attendance-list">

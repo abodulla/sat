@@ -1,3 +1,4 @@
+import {eligible,held,workState} from "./teaching.ts";
 import { learnerDeadline } from "./classroom-attempt-timing.ts";
 import type { Classroom } from "../academy.ts";
 import {
@@ -13,7 +14,8 @@ export type ParentAssignmentSummary = {
   title: string;
   kind: "assignment" | "quiz" | "exam";
   dueAt: string | null;
-  status: "pending" | "overdue" | "submitted";
+  status:ReturnType<typeof workState>;
+  summary?:string;extended?:boolean;
   submittedAt: string | null;
   correct: number | null;
   total: number | null;
@@ -34,11 +36,14 @@ export function parentAssignmentSummaries(
         assignments: room.assignments,
         submissions: room.submissions,
       });
-      return room.assignments.map((assignment) => {
-        const submission = mine.get(
+      return room.assignments.filter(a=>eligible(a,studentId)).map((assignment) => {
+        const result = mine.get(
           classroomSubmissionKey(studentId, assignment.id),
         );
         const dueAt = learnerDeadline(assignment, studentId);
+        const status=workState(assignment,studentId,result,now);
+        const submission=status==="submitted"||status==="late"?result:undefined;
+        const summary=submission&&!held(assignment,now)?room.book?.summaries[submission.id]:undefined;
         const deadline = dueAt ? Date.parse(dueAt) : NaN;
         return {
           roomId: room.id,
@@ -49,11 +54,7 @@ export function parentAssignmentSummaries(
           dueAt: Number.isFinite(deadline)
             ? new Date(deadline).toISOString()
             : null,
-          status: submission
-            ? "submitted"
-            : Number.isFinite(deadline) && deadline < now
-              ? "overdue"
-              : "pending",
+          status,...(summary?{summary}:{}),...(assignment.extensions?.[studentId]?{extended:true}:{}),
           submittedAt: submission?.submittedAt ?? null,
           correct: submission?.correct ?? null,
           total: submission?.total ?? null,
@@ -64,7 +65,7 @@ export function parentAssignmentSummaries(
       });
     })
     .sort((a, b) => {
-      const order = { overdue: 0, pending: 1, submitted: 2 };
+      const order = { overdue: 0, pending: 1, submitted: 2,late:2,missing:0,incomplete:1,ungraded:1,saved:1,excused:3 };
       return (
         order[a.status] - order[b.status] ||
         (a.dueAt ?? "9999").localeCompare(b.dueAt ?? "9999") ||

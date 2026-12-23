@@ -122,7 +122,7 @@ export function CenterSchedule({
           {exporting ? "Preparing calendar…" : "Export calendar"}
         </button>
       </div>
-      <div className="family-filters">
+      <div className="family-filters calendar-filters">
         <label className="field">
           <span>Event type</span>
           <select

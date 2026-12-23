@@ -155,10 +155,11 @@ export function TeacherFeedbackPanel({room,onRefresh,onToast,target}:{
           <textarea required minLength={3} maxLength={1000} value={draft} rows={3}
             disabled={saving||needsRefresh} onChange={e=>{setDraft(e.target.value);store(s.id,e.target.value)}}/>
         </label>
-        <p>Save feedback releases this text to the learner immediately. Check that it contains no private notes.</p>
+        <p>Your private draft is saved in this tab. Preview below before publishing. An active solution hold also holds feedback.</p>
+        <details><summary>Preview feedback as learner</summary><p dir="auto">{draft}</p></details>
         <div className="academy-row" style={{marginTop:8}}>
           <button className="btn primary small" type="submit"
-            disabled={saving || conflict || needsRefresh || draft.trim().length<3}>{saving?"Saving…":"Save feedback"}</button>
+            disabled={saving || conflict || needsRefresh || draft.trim().length<3}>{saving?"Saving…":"Save feedback and publish"}</button>
           <button className="btn ghost small" type="button" onClick={()=>{
             store(s.id);closeEditor();
           }} disabled={saving}>Cancel</button>

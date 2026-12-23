@@ -16,8 +16,9 @@ export async function GET(request: Request, { params }: RouteContext) {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to continue.", 401);
     const { id, fileId } = await params;
+    const paramsUrl=new URL(request.url).searchParams;
     const { metadata, bytes } = await downloadClassroomFile(id, fileId, user,
-      new URL(request.url).searchParams.get("revision"));
+      paramsUrl.get("revision"),paramsUrl.has("cover")?{id:paramsUrl.get("cover")!,center:paramsUrl.get("center")??""}:undefined);
     return new Response(new Uint8Array(bytes), {
       headers: {
         "Content-Type": metadata.contentType,

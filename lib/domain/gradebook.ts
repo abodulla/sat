@@ -1,9 +1,10 @@
+import {eligible,workState,type WorkRules} from "./teaching.ts";
 import { learnerDeadline } from "./classroom-attempt-timing.ts";
 /** Private classroom gradebook. Work from instructor-authorized room snapshots only. */
 import { classroomSubmissionKey, latestClassroomSubmissions } from "./classroom-submission-index.ts";
 export interface GradebookRoom {
   members: readonly {id: string; name: string}[];
-  assignments: readonly {id: string; title: string; dueAt: string | null; extensions?: Record<string, string>}[];
+  assignments: readonly {id: string; title: string; rules?:WorkRules; dueAt: string | null; extensions?: Record<string, string>}[];
   submissions: readonly {
     id: string; studentId: string; assignmentId: string;
     submittedAt: string; correct: number; total: number;
@@ -11,7 +12,7 @@ export interface GradebookRoom {
     teacherRubric?: unknown;
   }[];
 }
-export type GradebookStatus = "submitted" | "overdue" | "pending";
+export type GradebookStatus = ReturnType<typeof workState>;
 export type GradebookFeedbackFilter = "missing" | "provided";
 export type GradebookRow = {
   studentId: string; studentName: string;
@@ -43,11 +44,11 @@ export function buildGradebook(
   const submissions = latestClassroomSubmissions(room);
   const output: GradebookRow[] = [];
   for (const student of members) for (const assignment of assignments) {
-    const recorded = submissions.get(classroomSubmissionKey(student.id,assignment.id));
+    if(!eligible(assignment,student.id))continue;
+    const result = submissions.get(classroomSubmissionKey(student.id,assignment.id));
     const dueAt = learnerDeadline(assignment, student.id);
-    const deadline = dueAt === null ? null : validDate(dueAt);
-    const status: GradebookStatus = recorded ? "submitted" :
-      deadline !== null && deadline < now ? "overdue" : "pending";
+    const status=workState(assignment,student.id,result,now);
+    const recorded=status==="submitted"||status==="late"?result:undefined;
     if (filter.status && filter.status !== status) continue;
     const hasFeedback=Boolean(recorded?.teacherFeedback?.trim() || recorded?.teacherRubric);
     // Only submitted work is eligible for instructor feedback review.
@@ -86,7 +87,7 @@ export function gradebookCsv(rows: readonly GradebookRow[]): string {
       row.total === null ? "" : String(row.total),
       row.accuracy === null ? "" : String(row.accuracy),
       row.dueAt ?? "",row.submittedAt ?? "",
-      row.status !== "submitted" ? "Not applicable" : row.feedback ? "Provided" : "Needs feedback",
+      row.status !== "submitted" && row.status!=="late" ? "Not applicable" : row.feedback ? "Provided" : "Needs feedback",
     ]),
   ];
   return "\uFEFF" + records.map(row=>row.map(csvField).join(",")).join("\r\n")+"\r\n";
@@ -94,6 +95,7 @@ export function gradebookCsv(rows: readonly GradebookRow[]): string {
 
 export function gradebookCounts(rows: readonly GradebookRow[]) {
   return {
+    ...Object.fromEntries(["late","missing","excused","incomplete","ungraded","saved"].flatMap(s=>{const count=rows.filter(r=>r.status===s).length;return count?[[s,count]]:[]})),
     total: rows.length,
     submitted:rows.filter(row=>row.status==="submitted").length,
     overdue:rows.filter(row=>row.status==="overdue").length,

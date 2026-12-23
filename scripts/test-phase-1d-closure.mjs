@@ -539,7 +539,7 @@ export async function teaching(f){
       await route.continue();
     },{times:1});
     const denied=response(p,endpoint);
-    await button(p,"Save feedback").click();
+    await button(p,"Save feedback and publish").click();
     assert.ok([401,403].includes((await denied).status()));
     await p.getByRole("heading",{name:"Your session expired"}).waitFor();
     assert.equal(await p.locator("textarea").count(),0);

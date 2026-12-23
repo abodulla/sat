@@ -58,6 +58,7 @@ export interface ClassQuestion {
 }
 export interface ClassAssignment {
   submissionFingerprint?: string;
+  rules?: import('./domain/teaching.ts').WorkRules;
   extensions?: Record<string, string>;
   followUpOf?: string;
   withholdSolutions?: boolean;
@@ -96,6 +97,7 @@ export interface ClassroomSubmission {
 }
 export type RelationshipDecision = {at:string;action:"remove"|"deduplicate"|"revoke"|"uphold";by:string;reason:string;reference?:string};
 export interface Classroom {
+  book?: import('./domain/teaching.ts').LessonBook;
   permissionHistory?: import("./domain/permissions.ts").PermissionEvent[];
   teachingGrants?: import("./domain/permissions.ts").TeachingGrant[];
   resolutions?: RelationshipDecision[];
@@ -139,7 +141,7 @@ export function publicClassQuestion(q: ClassQuestion) {
     ...(skill && {skill}), ...(diagram && {diagram}), ...(answerType && {answerType}) };
 }
 export function sanitizeAssignment(a: ClassAssignment): PublicAssignment {
-  const { customQuestions, submissionFingerprint: _fingerprint, extensions: _extensions, ...safe } = a;
+  const { rules: _rules, customQuestions, submissionFingerprint: _fingerprint, extensions: _extensions, ...safe } = a;
   return {
     ...safe,
     questions: customQuestions.map(publicClassQuestion),

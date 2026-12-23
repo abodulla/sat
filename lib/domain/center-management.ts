@@ -166,14 +166,14 @@ export type DelegatedView = Window & {
 
 /** Narrow an already-authorized center view. Never pass codes, instructor
  * notes, submissions or another staff member's permissions to a delegate. */
-export function projectDuties(view:ManagedClassroomView,permissions:readonly Duty[]):ManagedClassroomView{
+export function projectDuties(view:ManagedClassroomView,permissions:readonly Duty[],registerDate?:string):ManagedClassroomView{
   const enrollment=permissions.includes("enrollment");
   const attendance=permissions.includes("attendance");
   return {...view,scopes:permissions,ownerId:"",code:"",description:"",
     members:attendance||enrollment?view.members:[],
     pendingMembers:enrollment?view.pendingMembers:[],
     events:permissions.includes("schedule")?view.events:[],
-    attendance:attendance?view.attendance:[],
+    attendance:attendance?view.attendance.filter(m=>!registerDate||m.date===registerDate):[],
     capacity:enrollment?view.capacity:0,full:enrollment&&view.full,
     staff:[],
   };

@@ -1,3 +1,4 @@
+import { eligible,type WorkRules } from "./teaching.ts";
 import { learnerDeadline } from "./classroom-attempt-timing.ts";
 import { latestClassroomSubmissions } from "./classroom-submission-index.ts";
 
@@ -7,7 +8,7 @@ import { latestClassroomSubmissions } from "./classroom-submission-index.ts";
  */
 export interface InsightRoom {
   members: readonly { id: string; name: string }[];
-  assignments: readonly { id: string; title: string; dueAt: string | null; extensions?: Record<string, string> }[];
+  assignments: readonly { id: string; title: string; rules?:WorkRules; dueAt: string | null; extensions?: Record<string, string> }[];
   submissions: readonly {
     studentId: string; assignmentId: string; submittedAt: string;
     correct: number; total: number;
@@ -27,7 +28,8 @@ export function teacherIntelligence(room: InsightRoom, asOf = new Date()) {
   const now = Number.isFinite(asOf.getTime()) ? asOf.getTime() : Date.now();
   // Match the private gradebook: only current approved learners, published
   // activities, and each pair's latest valid, objectively graded submission.
-  const validSubmissions = [...latestClassroomSubmissions(room).values()];
+  const assigned=(a:InsightRoom["assignments"][number],id:string)=>eligible(a,id)&&a.rules?.decisions?.[id]!=="excused";
+  const validSubmissions = [...latestClassroomSubmissions(room).values()].filter(s=>room.assignments.some(a=>a.id===s.assignmentId&&assigned(a,s.studentId)&&!a.rules?.decisions?.[s.studentId]));
   const skillStats = new Map<string, TopicInsight>();
   for (const submission of validSubmissions) {
     for (const answer of submission.review ?? []) {
@@ -46,7 +48,8 @@ export function teacherIntelligence(room: InsightRoom, asOf = new Date()) {
   const students: StudentInsight[] = room.members.map(member => {
     const mine = validSubmissions.filter(s => s.studentId === member.id);
     const completedIds = new Set(mine.map(s => s.assignmentId));
-    const overdue = room.assignments.filter(a => {
+    const mineAssigned=room.assignments.filter(a=>assigned(a,member.id));
+    const overdue = mineAssigned.filter(a => {
       const dueAt = learnerDeadline(a, member.id);
       return dueAt && Date.parse(dueAt) < now && !completedIds.has(a.id);
     }).length;
@@ -68,20 +71,21 @@ export function teacherIntelligence(room: InsightRoom, asOf = new Date()) {
     const dates = mine.map(s=>s.submittedAt).filter(s=>Number.isFinite(Date.parse(s)));
     return {
       id: member.id, name: member.name, submitted: completedIds.size,
-      assigned: room.assignments.length, accuracy, overdue,
+      assigned: mineAssigned.length, accuracy, overdue,
       lastActivity: dates.sort((a,b)=>Date.parse(b)-Date.parse(a))[0] ?? null,
       weakestSkill: weakest,
       needsAttention: overdue > 0 || (total >= 5 && accuracy !== null && accuracy < 65)
     };
   });
   const assignments = room.assignments.map(a => {
+    const enrolled=room.members.filter(m=>assigned(a,m.id)).length;
     const submitted = validSubmissions.filter(s=>s.assignmentId===a.id);
     const studentCount = new Set(submitted.map(s=>s.studentId)).size;
     const total = submitted.reduce((n,s)=>n+s.total,0);
     return {
       id:a.id, title:a.title, submitted:studentCount,
-      enrolled:room.members.length,
-      completionPercent:room.members.length?Math.round(studentCount/room.members.length*100):0,
+      enrolled,
+      completionPercent:enrolled?Math.round(studentCount/enrolled*100):0,
       averageAccuracy:total ? Math.round(submitted.reduce((n,s)=>n+s.correct,0)/total*100):null
     };
   });

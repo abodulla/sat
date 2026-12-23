@@ -290,7 +290,10 @@ export async function testCompletionIntegration({
     "correct",
     "total",
     "accuracy",
+    "extended",
+    "summary",
   ]);
+  assert.ok(link().assignments.every(item=>(item.extended===undefined||item.extended===true)&&item.summary===undefined),"A deadline extension never publishes instructor feedback.");
   assert.ok(
     link().assignments.every((item) =>
       Object.keys(item).every((key) => allowed.has(key)),

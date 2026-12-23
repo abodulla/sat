@@ -48,6 +48,7 @@ export function ManagedClassroomDetails({
   const [endsAt, setEndsAt] = useState("");
   const [studentId, setStudentId] = useState("");
   const [date, setDate] = useState(localToday);
+  const [reason,setReason]=useState("");
   const [invalidDate, setInvalidDate] = useState(false);
   const [attendanceDraft, setAttendanceDraft] = useState<{
     status: string;
@@ -135,8 +136,7 @@ export function ManagedClassroomDetails({
     event.preventDefault();
     if (disabled || !canSaveAttendance) return;
     setError("");
-    if (await onSave({ action: "attendance", studentId, date, status }))
-      setAttendanceDraft(null);
+    if (await onSave({ action: "attendance", studentId, date, status,reason,expected:currentMark??"clear" })){setReason("");setAttendanceDraft(null);}
   }
   return (
     <section
@@ -453,6 +453,7 @@ export function ManagedClassroomDetails({
                 {currentMark && <option value="clear">Clear mark</option>}
               </select>
             </label>
+            {currentMark&&<label className="field">Correction reason<input required minLength={4} maxLength={300} value={reason} onChange={e=>setReason(e.target.value)}/></label>}
             <button
               type="submit"
               className="btn primary"

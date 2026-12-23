@@ -1,4 +1,5 @@
 "use client";
+import {DateInput} from "@/components/molecules/DateInput";
 import { useState } from "react";
 import { BookOpen, ShieldCheck } from "lucide-react";
 import type { ConsentLink } from "@/features/connections/types";
@@ -16,6 +17,7 @@ function timestamp(value: string | null) {
 
 export function ParentAssignments({ child }: { child: ConsentLink }) {
   const [status, setStatus] = useState("all");
+  const [until,setUntil]=useState("");
   const [query, setQuery] = useState("");
   if (!child.shareAssignments)
     return (
@@ -34,7 +36,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
   const assignments = child.assignments ?? [];
   const filtered = assignments.filter(
     (item) =>
-      (status === "all" || item.status === status) &&
+      (!until||Boolean(item.dueAt&&Date.parse(item.dueAt)<=new Date(until+"T23:59:59.999").getTime()))&& (status === "all" || item.status === status) &&
       (item.title + " " + item.roomName)
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -94,11 +96,12 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
             >
               <option value="all">All assignments</option>
               <option value="pending">Pending</option>
-              <option value="overdue">Overdue</option>
+              {["late","missing","excused","incomplete","ungraded","saved"].map(value=><option key={value} value={value}>{value[0].toUpperCase()+value.slice(1)}</option>)}<option value="overdue">Overdue</option>
               <option value="submitted">Submitted</option>
             </select>
           </label>
         </div>
+          <label className="field">Due by<DateInput value={until} onChange={setUntil}/></label>
         {filtered.length > 0 && (
           <p role="status">
             Showing {filtered.length} of {assignments.length} · Overdue work appears first.
@@ -131,7 +134,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
                     ? "Submitted"
                     : item.status === "overdue"
                       ? "Overdue"
-                      : "Pending"}
+                      : item.status[0].toUpperCase()+item.status.slice(1)}
                 </span>
               </div>
               <p>
@@ -140,7 +143,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
                   {timestamp(item.dueAt)}
                 </time>
               </p>
-              {item.submittedAt && (
+              {item.extended&&<p>Individual extension applied</p>}{item.summary&&<p>Released feedback · {item.summary}</p>}{item.submittedAt && (
                 <p>
                   Submitted:{" "}
                   <time dateTime={item.submittedAt}>

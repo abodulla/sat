@@ -26,6 +26,7 @@ export const sameSite = (a: string, b: string) =>
   a.trim().normalize("NFKC").toLowerCase() ===
   b.trim().normalize("NFKC").toLowerCase();
 export type SiteCalendar = {
+  program?:import("./academic-calendar.ts").Program;
   placements?:Record<string,string>;
   branches?: Branch[];
   archivedReviews?:Branch[];
@@ -142,6 +143,7 @@ export function changeRooms(
       branches: branches.filter((b) => b.id !== id),
     };
   }
+  if(input.action==="place"&&state.program?.exams.some(e=>e.release>now&&e.seats.some(s=>s.classId===id)))throw new ApplicationError("Release exam seating before moving this class.",409);
   if (input.action === "place") {
     if (
       input.branchId !== null &&
@@ -196,6 +198,8 @@ export function changeRooms(
       );
     return { ...state, rooms: [...rooms, room], bookings };
   }
+  if(input.action==="cancel"&&state.program?.exams.some(e=>e.release>now&&e.seats.some(s=>s.booking===id)))throw new ApplicationError("Release exam seating before cancelling this booking.",409);
+
   if (input.action === "cancel")
     return { ...state, rooms, bookings: bookings.filter((b) => b.id !== id) };
   if (input.action === "remove") {

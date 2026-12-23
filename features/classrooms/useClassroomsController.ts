@@ -132,6 +132,7 @@ export function useClassroomsController({
   const defaults=useRef(activityFields);
   const activityDraft=useTabDraft<typeof activityFields & {operation:string;bankQuestionIds:string[]}>(
     teaching && room?.role==="teacher" ? "activity:"+room.id : "");
+  const [preview,setPreview]=useState<import("./DeliveryFields").Preview>();
   const assignmentId=useRef("");
   const opened=useRef(false);
   const loadedDraft=useRef<typeof activityDraft|null>(null);
@@ -371,7 +372,11 @@ export function useClassroomsController({
     }
     setBusy(true);
     try {
-      await api(`/api/classrooms/${room.id}/assignments`, "POST", {
+      const form=new FormData(e.currentTarget as HTMLFormElement);
+      const delivery=form.get("delivery"),confirmation=form.get("confirmation");
+      const checking=!!delivery&&!confirmation;
+      const response=await api<import("./DeliveryFields").Preview>(`/api/classrooms/${room.id}/assignments`, "POST", {
+        ...(delivery?{delivery:JSON.parse(String(delivery)),preview:checking,confirmation}:{}),
         title,
         description,
         kind,
@@ -387,6 +392,8 @@ export function useClassroomsController({
         operation:assignmentId.current,
         materialsDeclaration: "original",
       });
+      if(checking){setPreview(response);onToast("Review the learner preview before publishing.");return false}
+      setPreview(undefined);
       activityDraft.write();
       assignmentId.current=crypto.randomUUID();
       setKind("quiz");setSection("all");setDifficulty("all");setCount(10);setDuration(25);
@@ -450,7 +457,7 @@ export function useClassroomsController({
       if(responseDraft.current[questionId]!==answer)return;
       const result=await api<unknown>(
         `/api/classrooms/${roomId}/attempt`,"POST",{
-          action:"save",assignmentId,questionId,answer,
+          action:"save",round:activity.round,assignmentId,questionId,answer,
         },{timeoutMs:10_000},
       );
       if(!confirmedClassroomAnswerSave(result,questionId,answer))
@@ -492,7 +499,7 @@ export function useClassroomsController({
         `/api/classrooms/${room.id}/attempt`,
         "POST",
         {
-          action: "submit",
+          action: "submit",round:activity.round,
           assignmentId: activity.assignment.id,
           answers: activity.questions.map((q) => ({
             id: q.id,
@@ -590,7 +597,7 @@ export function useClassroomsController({
     dueAt,
     now,
     start,
-    assign,
+    assign,preview,setPreview,
     setTitle,
     setDescription,
     setKind,

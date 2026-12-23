@@ -408,6 +408,10 @@ export function ParentWorkspace({
             )}
             {accountId && screen === "calendar" && child?.permissions?.calendar && child.permissions.assignments &&
               <FamilyMeetings key={accountId+child.id+child.updatedAt} accountId={accountId} learner={child.id}/>}
+            {screen==="calendar"&&child?.permissions?.calendar&&<section className="card family-insight"><h3>Shared class dates</h3>
+            {child.classDates?.map((e,i)=><p key={i}>{e.room} · {e.title} · {displayDateTime(e.startsAt)}</p>)}
+            {child.assignments?.filter(a=>a.dueAt).map(a=><p key={a.roomId+a.assignmentId}>{a.title} due {displayDateTime(a.dueAt!)}</p>)}
+            <p>Only recorded marks appear in attendance. Other dates are unmarked.</p></section>}
             {progress?.calendar && screen === "calendar" && (
               <>
                 <section className="card family-insight">
@@ -447,6 +451,7 @@ export function ParentWorkspace({
             )}
           </>
         )}
+      {screen==="notifications"&&!loading&&!loadFailed&&connected.map(c=>c.updates?.length?<section key={c.id} className="card family-insight"><h3>Classroom updates · {c.name}</h3>{c.updates.map(u=><p key={u.id}>{u.title} · {u.body} · {displayDateTime(u.at)}</p>)}</section>:null)}
       {screen === "notifications" && !loading && !loadFailed && (
         <>
           {connected.length>0&&<WeeklyReminder/>}

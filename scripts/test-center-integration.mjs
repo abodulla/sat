@@ -331,7 +331,7 @@ export async function testCenterIntegration({
         action: "attendance",
         studentId: learner.user.id,
         date,
-        status: "present",
+        status: "present", reason:"Confirmed attendance in register",
         expectedRevision: classroom.revision,
       },
     })

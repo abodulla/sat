@@ -95,11 +95,11 @@ export async function downloadClassroomFile(
   roomId: string,
   fileId: string,
   user: Account,
-  revision: string | null,
+  revision: string | null,cover?:{id:string;center:string},
 ) {
   if (!validId(fileId)) throw new ApplicationError("File not found.", 404);
   async function checkAccess() {
-    const { room, role } = await getRoomForUser(roomId, user);
+    const { room, role } = cover?{room:await (await import("./program")).coverFile(user,cover.center,cover.id,roomId,fileId),role:"cover"}:await getRoomForUser(roomId, user);
     const metadata = room.files?.find(file => file.id === fileId);
     if (!metadata || (role !== "teacher" && (metadata.private || (metadata.revision ?? null) !== revision)))
       throw new ApplicationError("File not found.", 404);

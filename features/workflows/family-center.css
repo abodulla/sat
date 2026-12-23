@@ -314,7 +314,7 @@
   }
 }
 @container (min-width: 48rem) {
-  .family-insight .family-filters:has(input[type="date"]) {
+  .family-insight .family-filters.calendar-filters {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

@@ -221,6 +221,7 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
               <p role="status">
                 {matches.length} matching rooms · Smallest available fit first
               </p>
+              {!matches.length&&<p role="status">{!state.rooms.length?"Add a room to start searching.":!state.rooms.some(r=>r.capacity>=Number(seats))?"The requested group is larger than every room. Reduce the seat count.":!state.rooms.some(r=>r.capacity>=Number(seats)&&(!accessible||r.accessible))?"No step-free room has enough seats. Try another site.":freeOnly&&roomMatches(state,{location,equipment,seats:Number(seats),accessible,freeOnly:false,start:from,end:to}).length?"Matching rooms are booked. Try a different time.":"No room matches this combination of location, equipment and capacity. Broaden the location or remove an equipment filter."}</p>}
               {matches.map((r) => (
                 <article key={r.id} style={{ marginBlock: 14 }}>
                   <strong>

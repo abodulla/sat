@@ -1,4 +1,5 @@
 import "server-only";
+import {logMark,offerCount} from "../domain/teaching";
 import {activeAt, grantDates, windowFor, recordChange, endStaffDuties, reconcilePermissions, permissionEvent} from "../domain/permissions";
 import {appendDecision} from "./permission-history";
 import type {SiteCalendar} from "../domain/room-reservations";
@@ -566,7 +567,7 @@ export async function mutateManagedClassroom(
           409,
         );
       if (input.decision === "approve") {
-        if (room.members.length >= (room.capacity??200))
+        if (room.members.length+offerCount(room,member.id) >= (room.capacity??200))
           throw new ApplicationError("Classroom enrollment is full. The request remains on the waiting list.", 400);
         if (!room.members.some((item) => item.id === member.id))
           room.members.push(member);
@@ -601,6 +602,7 @@ export async function mutateManagedClassroom(
       const prior = previous.find(
         (mark) => mark.studentId === member.id && mark.date === attendance.date,
       );
+      if(attendance.status!=="clear"||!prior?.note) logMark(room,(delegate??actor).id,attendance.studentId,attendance.date,attendance.status,input.reason,input.expected);
       if (attendance.status === "clear") {
         // Instructor notes cannot be deleted by a center that cannot inspect them.
         if (prior?.note)
@@ -631,12 +633,13 @@ export async function mutateManagedClassroom(
   if(delegate){
     const latest=await authorizedManagedRoom(actor,authorized.id);
     const duty=await checkedDuty(latest,delegate,input);
-    return {classroom:projectDuties(managedClassroomProjection(latest,actor,managementRevision(latest)),duty.scopes)};
+    return {classroom:projectDuties(managedClassroomProjection(latest,actor,managementRevision(latest)),duty.scopes,registerDay(duty))};
   }
   return getManagedClassroom(actor, authorized.id);
 }
 
 const dutyKey=(id:string)=>"classroom-duties:v1:"+id;
+const registerDay=(grant:{expiresAt?:number})=>grant.expiresAt===undefined?undefined:new Date().toISOString().slice(0,10);
 const noDuty=()=>new ApplicationError("No active staff permission for this task.",403);
 export async function checkedDuty(room:Classroom,staff:Account,input?:Record<string,unknown>){
   const mgmt=room.centerManagement;
@@ -646,6 +649,7 @@ export async function checkedDuty(room:Classroom,staff:Account,input?:Record<str
   if(grant.expiresAt!==undefined && !(grant.expiresAt>Date.now()))throw noDuty();
   if(input){
     const scope=dutyNames.find(d=>(d==="schedule"?"event":d)===input.action);
+    if(scope==="attendance"&&registerDay(grant)&&input.date!==registerDay(grant))throw noDuty();
     if(!activeAt(grant)||!scope||!grant.accepted||grant.id!==input.grantId||!grant.scopes.includes(scope))throw noDuty();
   }
   const [consent,ownerConsent,site]=await Promise.all([delegationConsent(mgmt.centerId,staff.id),delegationConsent(mgmt.centerId,room.teacherId),placementFor(mgmt.centerId,room.id)]);
@@ -688,7 +692,7 @@ export async function staffClassrooms(staff:Account, input?:Record<string,unknow
       const center=room.centerManagement!;
       const actor={id:center.centerId,role:"center" as const};
       return {...grantDates(grant),accepted:grant.accepted,branch:site.branch?.name,id,name:room.name,center:center.centerName,grantId:grant.id,scopes:grant.scopes,expiresAt:grant.expiresAt,
-        ...(grant.accepted&&activeAt(grant)?{classroom:projectDuties(managedClassroomProjection(room,actor,managementRevision(room)),grant.scopes)}:{})
+        ...(grant.accepted&&activeAt(grant)?{classroom:projectDuties(managedClassroomProjection(room,actor,managementRevision(room)),grant.scopes,registerDay(grant))}:{})
       } satisfies DelegatedView;
     }catch(error){if(error instanceof ApplicationError&&error.status===403)return null;throw error;}
   }));

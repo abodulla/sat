@@ -16,7 +16,7 @@ import { testProfileIntegration } from "./test-profile-integration.mjs";
 // CI starts two processes against the same build. Each process owns its own
 // ports, Redis map, accounts, cookies, provider stubs and application server.
 const suite = process.argv[2] ?? "--all";
-assert.ok(["--all", "--core", "--phase-2", "--phase-3"].includes(suite), "Unknown integration suite: " + suite);
+assert.ok(["--all", "--core", "--phase-2", "--phase-3", "--phase-4"].includes(suite), "Unknown integration suite: " + suite);
 
 // Isolated Redis REST fixture. No production accounts or external services are used.
 const values = new Map();
@@ -2422,11 +2422,11 @@ async function runCore() {
   assert.equal(attendanceForTeacher.attendance.length,2);
   await request(`/api/classrooms/${room.id}`,{user:"pending-student",status:403});
   await request(attendanceUrl,{method:"POST",user:"teacher",
-    body:{...attendanceBody,date:"2026-10-28",status:"late"}});
+    body:{...attendanceBody,date:"2026-10-28",reason:"Arrived after check-in",status:"late"}});
   assert.equal((await request(`/api/classrooms/${room.id}`,{user:"student"})).room.attendance
     .find(mark=>mark.date==="2026-10-28").status,"late");
   await request(attendanceUrl,{method:"POST",user:"teacher",
-    body:{...attendanceBody,date:"2026-10-28",status:"clear"}});
+    body:{...attendanceBody,date:"2026-10-28",reason:"Wrong date selected",status:"clear"}});
   const clearedAttendance=(await request(`/api/classrooms/${room.id}`,{user:"student"})).room.attendance;
   assert.equal(clearedAttendance.length,1);
   assert.equal(clearedAttendance[0].date,"2026-10-27");
@@ -4386,7 +4386,7 @@ try {
     await delay(200);
   }
   assert.ok(ready, "Application startup timed out; run npm run build first.");
-  if (suite === "--phase-2" || suite === "--phase-3") {
+  if (suite === "--phase-2" || suite === "--phase-3" || suite === "--phase-4") {
     // The dedicated worker needs only the primary admin. testPhase2 creates
     // its own learners, teachers, reviewer, centers and classroom records.
     await request("/api/auth/login", {
@@ -4398,8 +4398,11 @@ try {
   if (suite === "--all" || suite === "--phase-2") {
     await (await import("./test-phase-2.mjs")).testPhase2({request,fileRequest,registerAccount,base,cookieJars,values,storagePrefix});
   }
-  if (suite !== "--core") {
+  if (suite !== "--core"&&suite!=="--phase-4") {
     await (await import("./test-phase-3.mjs")).testPhase3({request,registerAccount,base,cookieJars});
+  }
+  if (["--phase-4","--phase-2","--all"].includes(suite)) {
+    await (await import("./test-phase-4.mjs")).testPhase4({request,fileRequest,registerAccount,base,cookieJars,values,storagePrefix});
   }
 } catch (error) {
   if (process.env.GITHUB_ACTIONS === "true" && error instanceof Error) {

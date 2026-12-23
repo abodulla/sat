@@ -26,7 +26,7 @@ export async function GET(
     const status = url.searchParams.get("status") ?? "";
     const feedbackStatus = url.searchParams.get("feedbackStatus") ?? "";
     if (studentId.length > 128 || assignmentId.length > 128 ||
-        (status && !["submitted","overdue","pending"].includes(status)) ||
+        (status && !["submitted","overdue","pending","late","missing","excused","incomplete","ungraded","saved"].includes(status)) ||
         (feedbackStatus && !["missing","provided"].includes(feedbackStatus)) ||
         (studentId && !room.members.some(member=>member.id===studentId)) ||
         (assignmentId && !room.assignments.some(item=>item.id===assignmentId)))

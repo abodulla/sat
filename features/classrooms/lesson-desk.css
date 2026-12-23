@@ -1,0 +1,94 @@
+.lesson-desk,
+.lesson-options {
+  min-width: 0;
+  max-width: 100%;
+  margin-block: 14px;
+  padding: clamp(12px, 2vw, 22px);
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.lesson-desk fieldset {
+  border: none;
+  padding: 0;
+  min-inline-size: 0;
+  margin: 0;
+}
+.lesson-desk summary {
+  font-weight: 650;
+  cursor: pointer;
+  min-height: 32px;
+  line-height: 1.6;
+}
+.lesson-desk article,
+.lesson-desk details,
+.lesson-desk form,
+.lesson-options article {
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  padding-block: 14px;
+  margin-top: 10px;
+}
+.lesson-desk form,
+.lesson-grid {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+}
+.lesson-desk :is(label, select, input, textarea, button),
+.lesson-options :is(label, input) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lesson-desk label,
+.lesson-options label {
+  display: block;
+  font-size: 0.92rem;
+  margin-block: 8px;
+}
+.lesson-desk :is(input:not([type="checkbox"]), select, textarea),
+.lesson-options input:not([type="checkbox"]) {
+  width: 100%;
+  display: block;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 10px;
+  padding: 10px;
+  color: inherit;
+  background: transparent;
+  margin-top: 5px;
+}
+.lesson-desk select option {
+  color: CanvasText;
+  background: Canvas;
+}
+.lesson-desk textarea {
+  min-height: 95px;
+}
+.lesson-desk input[type="checkbox"],
+.lesson-options input[type="checkbox"] {
+  width: auto;
+}
+.lesson-desk :is(button, a) {
+  margin: 5px 4px 5px 0;
+}
+.lesson-desk a {
+  display: block;
+  text-decoration: underline;
+}
+.lesson-desk :focus-visible,
+.lesson-options :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+.lesson-desk p {
+  margin-block: 9px;
+  line-height: 1.55;
+}
+.lesson-stage:fullscreen {
+  overflow: auto;
+  background: Canvas;
+  color: CanvasText;
+  padding: 20px;
+}

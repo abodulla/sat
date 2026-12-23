@@ -330,7 +330,7 @@ function Duty({
                 void act("mark", {
                   studentId: f.get("member"),
                   date: f.get("day"),
-                  status: f.get("status"),
+                  status: f.get("status"),reason:f.get("reason"),
                 });
               }}
             >
@@ -346,9 +346,10 @@ function Duty({
                     ))}
                   </select>
                 </label>
+                <label className="field">Correction reason<input name="reason" maxLength={300}/></label>
                 <label className="field">
                   Class date
-                  <DateField />
+                  {d.expiresAt===undefined?<DateField />:<input readOnly name="day" value={new Date().toISOString().slice(0,10)}/>}
                 </label>
                 <label className="field">
                   Mark

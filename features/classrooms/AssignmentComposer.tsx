@@ -1,4 +1,6 @@
 "use client";
+import {useState} from "react";
+import {DeliveryFields} from "./DeliveryFields";
 import { DateInput } from "@/components/molecules/DateInput";
 import { Note } from "@/features/academy/shared";
 import type { AssignmentKind, Difficulty } from "@/lib/academy";
@@ -6,7 +8,7 @@ import { MATH_CATEGORIES, RW_CATEGORIES } from "@/lib/core";
 import { Plus } from "lucide-react";
 import type { ClassroomsViewProps } from "./useClassroomsController";
 
-export function AssignmentComposer({
+export function AssignmentComposer({room,preview,setPreview,
   bankQuestionIds,
   section,
   assign,
@@ -47,7 +49,7 @@ export function AssignmentComposer({
   busy,
 }: Pick<
   ClassroomsViewProps,
-  | "bankQuestionIds"
+  | "room" | "preview" | "setPreview" | "bankQuestionIds"
   | "section"
   | "assign"
   | "title"
@@ -86,13 +88,14 @@ export function AssignmentComposer({
   | "setRightsConfirmed"
   | "busy"
 >) {
+  const [advanced,setAdvanced]=useState(false);
   return (
     <section className="card">
       <div className="card-title">
         <h3>Publish an activity</h3>
         <span className="tag lime">TEACHER</span>
       </div>
-      <form onSubmit={assign} className="academy-stack">
+      <form onChange={e=>{if(e.target.name!=="confirmation")setPreview(undefined)}} onSubmit={assign} className="academy-stack">
         <label className="field">
           <span>Title</span>
           <input
@@ -290,12 +293,14 @@ export function AssignmentComposer({
         <Note>
           Only publish your own questions or material you are authorized to redistribute. Official SAT exam questions are not automatically included.
         </Note>
+        {room&&<DeliveryFields onToggle={setAdvanced} key={room.id} room={room} preview={preview} duration={Number(duration)} reset={()=>setPreview(undefined)} />}
+        {preview&&<p>Answer review · {withholdSolutions?releaseAt||"Held until manual release":"After submission"} · Deadline {dueAt||"None"}</p>}
         <button
           disabled={busy || !rightsConfirmed}
           type="submit"
           className="btn primary"
         >
-          <Plus size={15} /> {busy ? "Publishing…" : "Publish to class"}
+          <Plus size={15} /> {busy ? "Working…" : advanced ? preview ? "Publish to recipients" : "Review delivery" : "Publish to class"}
         </button>
       </form>
     </section>

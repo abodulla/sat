@@ -586,6 +586,8 @@ export type ConsentView = {
   history?: SharingEvent[];
   reminderDue?:boolean;
   scoreReminder?: number;
+  classDates?:{room:string;title:string;startsAt:string}[];
+  updates?:{id:string;title:string;body:string;at:string}[];
   attendance?: {roomName:string;date:string;status:string}[];
   progress?: ParentSummary;
   classrooms?: CenterRoomSummary[];
@@ -718,7 +720,7 @@ export async function listConsent(kind: ConsentKind, user: Account) {
         const allowed = guardianPermissions(current);
         const [data, rooms] = await Promise.all([
           allowed.activity || allowed.calendar || allowed.scores ? getWorkspace(target.id) : undefined,
-          allowed.assignments || allowed.attendance ? visibleParentRooms(target) : [],
+          allowed.assignments || allowed.attendance || allowed.calendar ? visibleParentRooms(target) : [],
         ]);
         // Delay projection until all sibling reads and grant checks have settled.
         // A deadline during another learner's read removes just that category.
@@ -727,6 +729,12 @@ export async function listConsent(kind: ConsentKind, user: Account) {
           project(fresh: ConsentRecord, now: number): ConsentView {
             const permissions = guardianPermissions(fresh, now);
             for (const scope of guardianScopes) permissions[scope] &&= allowed[scope];
+            const classDates=permissions.calendar?rooms.flatMap(r=>(r.events??[]).map(e=>({room:r.name,title:e.title,startsAt:e.startsAt}))):undefined;
+            const updates=rooms.flatMap(r=>[
+              ...(permissions.attendance?r.book?.updates.filter(m=>m.studentId===target.id).map(m=>({id:m.id,title:r.name+" attendance",body:m.date+" · "+m.status,at:m.at}))??[]:[]),
+              ...(r.book?.posts.filter(p=>Date.parse(p.when)<=now&&
+               (p.student?permissions.assignments&&p.student===target.id:permissions.calendar&&["Session cancelled","Session time changed","New session"].includes(p.title))).map(p=>({id:p.id,title:r.name+" · "+p.title,body:p.body,at:p.when}))??[])
+            ]).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,40);
             const assignments = permissions.assignments
               ? parentAssignmentSummaries(rooms, target.id).map(item => permissions.scores
                 ? item : {...item, correct:null, total:null, accuracy:null})
@@ -742,7 +750,7 @@ export async function listConsent(kind: ConsentKind, user: Account) {
               permissions, expires:fresh.expires, history:sharingHistory(fresh, now),
               reminderDue:permissions.scores && !!fresh.scoreReminder && fresh.scoreReminder <= now,
               scoreReminder:permissions.scores ? fresh.scoreReminder : undefined,
-              shareAssignments:permissions.assignments, assignments, attendance,
+              shareAssignments:permissions.assignments, assignments, attendance,classDates,...(updates.length?{updates}:{}),
             };
           },
         };

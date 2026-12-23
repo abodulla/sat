@@ -66,7 +66,7 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
           <select value={status} onChange={event=>{setStatus(event.target.value as GradebookStatus | "");setVisible(60);}}>
             <option value="">All statuses</option>
             <option value="submitted">Submitted</option>
-            <option value="overdue">Overdue</option>
+            {["late","missing","excused","incomplete","ungraded","saved"].map(value=><option key={value} value={value}>{value[0].toUpperCase()+value.slice(1)}</option>)}<option value="overdue">Overdue</option>
             <option value="pending">Not due / unscheduled</option>
           </select>
         </label>
@@ -85,6 +85,7 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
         <div><strong>{counts.total}</strong><span>Student–activity records</span></div>
         <div><strong>{counts.submitted}</strong><span>Submitted</span></div>
         <div><strong>{counts.overdue}</strong><span>Overdue</span></div>
+        {Object.entries(counts).filter(([key])=>!["total","submitted","overdue","pending"].includes(key)).map(([key,n])=><div key={key}><strong>{n}</strong><span>{key}</span></div>)}
         <div><strong>{counts.pending}</strong><span>Not yet due</span></div>
       </div>
       {room.members.length===0 || room.assignments.length===0 ? (
@@ -112,7 +113,7 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
                   <td><strong>{row.studentName}</strong></td>
                   <td>{row.assignmentTitle}</td>
                   <td><span className={`gradebook-status ${row.status}`}>{
-                    row.status==="submitted"?"Submitted":row.status==="overdue"?"Overdue":"Pending"
+                    row.status==="submitted"?"Submitted":row.status.charAt(0).toUpperCase()+row.status.slice(1)
                   }</span></td>
                   <td>{row.correct===null?"—":`${row.correct}/${row.total}`}</td>
                   <td>{row.accuracy===null?"—":`${row.accuracy}%`}</td>

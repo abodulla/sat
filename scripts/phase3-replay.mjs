@@ -26,13 +26,19 @@ export async function checkReplay({ page, go, mode, theme }) {
     );
     await popup.accept();
   };
-  page.on("dialog", dialog);
+  // A successful PUT can arrive before the client has cleared its recovery
+  // copy. Wait for the acknowledgement before leaving a saved session.
+  const synced = () => page.waitForFunction(() =>
+    !Object.keys(sessionStorage).some(key => key.startsWith("sat-studio-cloud-recovery-v1:")),
+  );
   const note = "I checked both candidates against the condition in " + mode;
   try {
     const draw = page.waitForResponse(
       (r) => new URL(r.url()).pathname === "/api/questions" && r.ok(),
     );
+    page.once("dialog", dialog);
     await button(builder, "Start practice session").click();
+    page.off("dialog", dialog);
     const { questions } = await (await draw).json();
     assert.equal(questions.length, 5);
     assert.ok(
@@ -63,6 +69,7 @@ export async function checkReplay({ page, go, mode, theme }) {
     await button(session, "Question 5, unanswered").click();
     const draft = (await checkpoint).request().postDataJSON().data.activePractice;
     assert.equal(draft.timerMinutes, timed ? 15 : 0);
+    await synced();
     await go("practice");
     const resumed = page.waitForResponse((response) => {
       const url = new URL(response.url());
@@ -89,8 +96,10 @@ export async function checkReplay({ page, go, mode, theme }) {
         response.request().postDataJSON().data.practices.length ===
           before.length + 1,
     );
+    page.once("dialog", dialog);
     await button(session, "Submit answers").click();
     await saved;
+    await synced();
     const receipt = await grading;
     assert.equal(receipt.request().postDataJSON().sessionId, draft.id);
     const retry = await page.request.fetch(receipt.request());

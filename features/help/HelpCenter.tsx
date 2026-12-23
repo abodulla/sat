@@ -6,14 +6,7 @@ import styles from "@/components/molecules/PublicVisual.module.css";
 import { HELP_ICONS } from "@/features/marketing/publicVisualContent";
 import type { Page } from "@/features/studio/model";
 import type { AccountRole } from "@/lib/roles";
-import { HELP_ACTIONS, HELP_TOPICS } from "./helpContent";
-
-function searchText(value: string) {
-  return value
-    .normalize("NFKC").toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-}
+import { HELP_ACTIONS, searchHelpTopics } from "./helpContent";
 
 export function HelpCenter({
   role,
@@ -29,20 +22,12 @@ export function HelpCenter({
   const firstGuide = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const feedbackId = useId();
-  const terms = searchText(query).split(/\s+/).filter(Boolean);
   const searching = Boolean(query.trim());
   const clearSearch = () => {
     setQuery("");
     search.current?.focus();
   };
-  const topics = HELP_TOPICS.flatMap((topic) => {
-    if (searching && !terms.length) return [];
-    const guides = topic.guides.filter(({ question, answer }) => {
-      const text = searchText([topic.title, question, answer].join(" "));
-      return terms.every((term) => text.includes(term));
-    });
-    return guides.length ? [{ ...topic, guides }] : [];
-  });
+  const topics = searchHelpTopics(query);
   const resultCount = topics.reduce(
     (sum, topic) => sum + topic.guides.length,
     0,

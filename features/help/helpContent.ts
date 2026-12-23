@@ -13,11 +13,13 @@ export const HELP_TOPICS = [
       },
       {
         question: "Where is my verification or password reset link?",
+        keywords: "recovery",
         answer:
           "Check the inbox and spam folder for your registered email. Verification links expire after 24 hours and password reset links after 15 minutes. Each works once. On Sign in, choose Resend verification email or Forgot password? If the message was saved locally, use the mailbox instructions on the computer running SAT Studio.",
       },
       {
         question: "Why can’t I sign in after registering?",
+        keywords: "login log in signup",
         answer:
           "Verify your email before signing in. If delivery is unavailable, a verification link cannot be sent. Check the sign-in screen again when delivery is restored, then choose Resend verification email. Keep your password and verification link private.",
       },
@@ -39,13 +41,25 @@ export const HELP_TOPICS = [
       },
       {
         question: "How long are full and compact exams?",
+        keywords: "timing duration",
         answer:
           "The full simulation has 98 questions and 134 minutes of testing, plus a 10-minute break before Math. The compact exam has 32 questions in 44 minutes with no scheduled break. In adaptive mode, your first module in each section determines the difficulty of the second.",
       },
       {
         question: "Where do I resume an exam or review a result?",
+        keywords: "timer session interrupted",
         answer:
           "Reopen SAT Exams within 24 hours of starting. Module timers keep running while you’re away. For exam history, find Previous mock exams and choose a completed attempt to review. Completed results remain available after the recovery window ends.",
+      },
+      {
+        question: "What if an exam answer fails to save?",
+        answer:
+          "Keep the exam open, check your connection and choose Retry unsaved answers if available. If you see a recovery prompt, Restore browser answers can replace or clear saved responses. Choose Keep server answers to discard the unsaved edits. Only answers confirmed before the module deadline count.",
+      },
+      {
+        question: "How do I add a test score to Score Progress?",
+        answer:
+          "Choose Log a score in Score Progress. Enter the date, source and both section scores from your score report. SAT Studio shows practice accuracy separately and does not convert it into a predicted SAT score.",
       },
     ],
   },
@@ -55,13 +69,19 @@ export const HELP_TOPICS = [
     guides: [
       {
         question: "What should I do if saving pauses?",
+        keywords: "cloud sync conflict",
         answer:
           "Check the save status at the top of the student workspace and keep the tab open. If you see Save failed, check your connection and choose Retry saving. For a version conflict, choose Download unsaved copy before Load latest saved version. The copy may include a private exam resume token. Loading the saved version replaces edits in this tab.",
       },
       {
         question: "How do I keep a copy of my study records?",
         answer:
-          "In Profile & Settings, open Data & recovery. Choose Export JSON backup for study records and completed exam history, or Export score history for a CSV of recorded scores. Keep both files private. Download a current backup before importing another file, which can replace newer progress.",
+          "In Profile & Settings, open Data & recovery. Choose Export JSON backup for study records and completed exam history, or Export score history for a CSV of recorded scores. Keep both files private. A JSON export excludes access to unfinished exams.",
+      },
+      {
+        question: "What happens to an unfinished exam if I import a JSON backup?",
+        answer:
+          "Restore from JSON keeps the unfinished exam already in your account. It can replace newer scores and study tasks. Export your current JSON backup before choosing a file and confirming replacement. For a daily snapshot, finish the exam first.",
       },
       {
         question: "How do I restore a daily snapshot?",
@@ -77,7 +97,7 @@ export const HELP_TOPICS = [
       {
         question: "How do I join a classroom?",
         answer:
-          "Open My Classrooms and enter the code from your instructor. Review any center enrollment disclosure before sending the request. Wait for approval before accessing classwork. Your personal SAT workspace is separate from classroom activity.",
+          "In My Classrooms, choose Join classroom. Enter your teacher’s join code and select Request to join. Review any center enrollment disclosure before confirming. Check My Teachers for approval. Your personal practice stays separate from classroom activity.",
       },
       {
         question: "Where are my assignments and feedback?",
@@ -85,7 +105,13 @@ export const HELP_TOPICS = [
           "Open Assignments to check deadlines across approved classes. Choose an activity to open it in its classroom. Submitted work and instructor feedback stay separate from your personal practice.",
       },
       {
+        question: "How do I connect with my child?",
+        answer:
+          "In the parent workspace, open My Children. Enter the student’s SAT Studio email and choose Request connection. The student reviews the request in Parent Connections. Wait for their approval before opening Child Progress.",
+      },
+      {
         question: "What can a parent see?",
+        keywords: "privacy consent",
         answer:
           "In Parent Connections, a student approves each guardian and independently controls scores, study activity, assignments, attendance and calendar access. Assignment titles, deadlines and status require assignment sharing. Numeric results also require score sharing. The student can turn off assignment sharing or revoke the connection. Answers and instructor comments stay private.",
       },
@@ -117,6 +143,7 @@ export const HELP_TOPICS = [
     guides: [
       {
         question: "How do prepaid passes work?",
+        keywords: "prices pricing cost",
         answer:
           "Live checkout is closed. Students can check Plans & Billing and parents can check Plans & Gifts. A prepaid pass requires one confirmed payment in Egyptian pounds (EGP) and never renews automatically. Test orders do not activate a pass.",
       },
@@ -169,11 +196,33 @@ export const HELP_TOPICS = [
       {
         question: "When are AI tools available?",
         answer:
-          "Use the AI Study Tutor for explanations or the AI Study Agent for study suggestions if the relevant service is configured. Review any proposed changes to your study plan before applying them.",
+          "When available, AI Study Tutor explains questions and AI Study Agent suggests what to study. Check the advice before applying changes to your plan. If coaching is unavailable, open Mistake-to-Mastery to review missed practice questions.",
       },
     ],
   },
 ] as const;
+
+function guideWords(value: string) {
+  return value.normalize("NFKC").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+export function searchHelpTopics(query: string) {
+  const terms = guideWords(query);
+  if (!terms.length && query.trim()) return [];
+  return HELP_TOPICS.flatMap((topic) => {
+    const guides = topic.guides.filter((guide) => {
+      if (!terms.length) return true;
+      const keywords = "keywords" in guide ? guide.keywords : "";
+      const words = guideWords(
+        [topic.title, guide.question, guide.answer, keywords]
+          .join(" ")
+          .replace(/&/g, " and "),
+      );
+      return terms.every((term) => words.some((word) => word.startsWith(term)));
+    });
+    return guides.length ? [{ ...topic, guides }] : [];
+  });
+}
 
 export const HELP_ACTIONS: Record<
   AccountRole,

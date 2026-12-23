@@ -77,14 +77,14 @@ export function TutorPanel({
   return (
     <>
       <Head
-        title="SAT Tutor"
-        description="Ask follow-up questions about SAT skills, your Studio workspace, or the way you study."
+        title="Ask the AI Study Tutor"
+        description="Ask about SAT skills, study habits or your account. AI replies depend on service availability."
       />
       {accessNotice}
       <section className="card tutor-chat">
         <div className="card-title">
           <h3>
-            <MessageCircle size={19} aria-hidden="true" /> Let's work through it
+            <MessageCircle size={19} aria-hidden="true" /> Choose a topic
           </h3>
           <button
             type="button"
@@ -147,7 +147,7 @@ export function TutorPanel({
         {chat.context === "study" && <details key={chat.questionId} open={Boolean(chat.questionId)}
           className="tutor-selected-question" aria-label="Guided learning actions">
           <summary>{chat.questionId ? "Learn from this question" : "Choose a tutoring prompt"}</summary>
-          <p className="muted">Choose a step to fill in a draft, then add the question or describe what you tried.</p>
+          <p className="muted">Choose a step to start a draft. Explain how you chose your answer so the tutor can check your reasoning.</p>
           <div className="tutor-suggestions">
             {[
               {label:"Find my misconception", prompt:"Help me diagnose my mistake. Ask why I chose my answer, identify a possible misconception, and then teach the missing rule."},
@@ -267,7 +267,8 @@ export function TutorPanel({
           </div>
         )}
         <Note>
-          AI-generated chat is available when connected by the site administrator. Guided help works without a connection. The tutor cannot view private classroom files or perform account actions.
+          If AI is unavailable, the tutor can offer built-in guidance. It cannot
+          view private classroom files or perform account actions.
         </Note>
       </section>
     </>

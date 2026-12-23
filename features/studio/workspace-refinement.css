@@ -126,14 +126,13 @@
   }
 }
 
-@media (max-width: 780px) {
-  .role-layout .sidebar .nav-group {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .role-layout .sidebar .nav-btn > span:nth-child(2) {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+/* A long title must fit the narrow tablet sidebar as well as the drawer. */
+.role-layout:not([data-exam-session="active"]) .sidebar :is(.nav-group, .nav-group-items) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.role-layout:not([data-exam-session="active"]) .sidebar .nav-btn > span:nth-child(2) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .command-announcement {
@@ -334,4 +333,50 @@
   .role-layout .command-search input {
     font-size: 16px;
   }
+}
+
+/* On short landscape screens the fixed header and account controls can
+   consume the full height. Scroll the drawer as a single list instead. */
+@media (max-height: 540px) {
+  .role-layout[data-workspace-theme]:not([data-exam-session="active"]) .sidebar {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .role-layout[data-workspace-theme]:not([data-exam-session="active"]) .sidebar .nav {
+    flex: none;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+.role-layout[data-page="settings"] .cloud-backups :is(button, input, h4):focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 3px;
+}
+.role-layout[data-page="settings"] .cloud-backups :is(h4, button) {
+  scroll-margin-block: 110px 18px;
+}
+
+.role-layout[data-page="billing"] .billing-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  font-size: 14px;
+}
+.role-layout[data-page="billing"] .billing-tools p {
+  flex: 1 1 22rem;
+  line-height: 1.5;
+}
+.role-layout[data-page="billing"] .billing-tools a {
+  color: var(--v2-foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.role-layout[data-page="billing"] .billing-workspace :is(article, .card) {
+  overflow-wrap: anywhere;
+}
+.role-layout[data-page="billing"] .billing-workspace :is(a, button):focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 3px;
 }

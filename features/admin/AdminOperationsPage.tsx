@@ -135,9 +135,9 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
                       : screen === "centers"
                         ? "Review learning center accounts and their current roles."
                         : screen === "classrooms"
-                          ? "Audit platform classrooms, enrollment volumes, and course activity."
+                          ? "Review enrollment and activity by classroom."
                           : screen === "content"
-                            ? "Inspect question-bank counts, validation results and source metadata."
+                            ? "Check question counts, validation results and sources."
                             : screen === "database"
                               ? "Check storage availability and response times."
                               : screen === "backups"
@@ -316,18 +316,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
         </>
       )}
 
-      {/* Classroom Directory */}
-      {screen === "classrooms" && (
-        <>
-          <AdminClassroomsDirectoryPanel accountId={accountId}/>
-          <section className="card" style={{ marginTop: 16 }}>
-            <h3>Classroom access rules</h3>
-            <p className="muted">
-              Instructors retain ownership and control of their classrooms. This directory uses classroom-specific references and aggregate counts. It does not expose student identities, individual grades, answers, classroom files, or private messages.
-            </p>
-          </section>
-        </>
-      )}
+      {screen === "classrooms" && <AdminClassroomsDirectoryPanel accountId={accountId} />}
 
       {/* Content Governance */}
       {screen === "content" && <AdminContentGovernancePanel key={accountId} accountId={accountId}/>}

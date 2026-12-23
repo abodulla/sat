@@ -289,7 +289,9 @@ export function AuthView({
     setNewPassword("");setConfirmPassword("");setResetToken("");setSuccessDetail("");
     setMessageDelivery(null);
   }
-  async function resendVerification(){
+  async function resendVerification(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(busy||!cloudEnabled||mailUnavailable)return;
     if(!emailForReset.trim()){
       setError("Enter the email address you used to create your account.");
       return;
@@ -474,21 +476,26 @@ export function AuthView({
             <div className="hybrid-auth-icon"><Mail size={21}/></div>
             <h1>{localDelivery?"Verify your local account":"Verify your email"}</h1>
             <p role="status">{successDetail||"A one-time verification link is required before you can sign in."}</p>
-            <div className="field">
-              <label htmlFor="verification-email">Email address</label>
-              <input id="verification-email" type="email" autoComplete="email" required
-                maxLength={180} placeholder="you@example.com" value={emailForReset}
-                onChange={e=>setEmailForReset(e.target.value)}/>
-            </div>
-            <div className="hybrid-auth-info">
-              Verification links expire after 24 hours and can be used only once. If you did not create this account, you can ignore the message.
-            </div>
-            {localDelivery&&<LocalMailInstructions/>}
-            {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
-            <button type="button" className="btn primary wide" onClick={()=>void resendVerification()}
-              disabled={busy||!cloudEnabled||mailUnavailable}>
-              {busy?(localDelivery?"Saving…":"Sending…"):"Resend verification link"} <ArrowRight size={16}/>
-            </button>
+            <form onSubmit={resendVerification}>
+              <div className="field">
+                <label htmlFor="verification-email">Email address</label>
+                <input id="verification-email" type="email" autoComplete="email" required
+                  maxLength={180} placeholder="you@example.com" value={emailForReset}
+                  disabled={busy} onChange={e=>{
+                    setEmailForReset(e.target.value);setError("");setSuccessDetail("");
+                  }}/>
+              </div>
+              <div className="hybrid-auth-info">
+                Verification links expire after 24 hours and can be used only once.
+                If you did not create this account, you can ignore the message.
+              </div>
+              {localDelivery&&<LocalMailInstructions/>}
+              {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
+              <button type="submit" className="btn primary wide"
+                disabled={busy||!cloudEnabled||mailUnavailable}>
+                {busy?(localDelivery?"Saving…":"Sending…"):"Resend verification link"} <ArrowRight size={16}/>
+              </button>
+            </form>
             <button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={backToLogin}>
               <ArrowLeft size={15}/> Back to sign in
             </button>

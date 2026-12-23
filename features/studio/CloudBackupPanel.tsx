@@ -1,6 +1,6 @@
 "use client";
 import { displayDate } from "@/lib/client/format";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, RefreshCw, ShieldCheck, RotateCcw, Eye, X } from "lucide-react";
 import { fileDownload } from "@/lib/client/download";
 import { ApiError } from "@/lib/client/api";
@@ -32,6 +32,19 @@ export function CloudBackupPanel({
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
 
+  const previewHeading = useRef<HTMLHeadingElement>(null);
+  const previewTrigger = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (preview) previewHeading.current?.focus();
+  }, [preview]);
+
+  function closePreview() {
+    setPreview(null);
+    setConfirmation("");
+    previewTrigger.current?.focus();
+  }
+
   async function readSnapshot(date:string):Promise<BackupDetail>{
     const response=await fetch("/api/workspace/backups?date="+encodeURIComponent(date),{
       cache:"no-store",headers:{"X-SAT-Request":"1","X-SAT-Account":accountId},
@@ -51,7 +64,8 @@ export function CloudBackupPanel({
       });
       const result=await response.json() as {rollback?:string;backups?:BackupSummary[];error?:string};
       if(!response.ok)throw Error(result.error??"Account snapshots are unavailable.");
-      if(!signal?.aborted){setItems(result.backups??[]);setRollback(result.rollback);}
+      if(!Array.isArray(result.backups)) throw Error("Could not read your snapshots. Refresh to try again.");
+      if(!signal?.aborted){setItems(result.backups);setRollback(result.rollback);}
     }catch(e){
       if(!signal?.aborted)setError(e instanceof Error?e.message:"Could not load backups.");
     }finally{
@@ -75,7 +89,8 @@ export function CloudBackupPanel({
     finally{setDownloading(null);}
   }
 
-  async function openPreview(date:string){
+  async function openPreview(date:string, trigger: HTMLButtonElement){
+    previewTrigger.current = trigger;
     setPreviewing(date);setPreview(null);setError("");setNotice("");setConfirmation("");
     try{
       setPreview(await readSnapshot(date));
@@ -112,7 +127,6 @@ export function CloudBackupPanel({
         <h3 id="daily-cloud-backups-title">
           <ShieldCheck size={18}/> Account recovery snapshots
         </h3>
-        <p className="muted">Preview, download, or restore your saved SAT progress.</p>
         {rollback&&<button type="button" className="btn secondary small" disabled={blocked||loading}
           onClick={async()=>{
             if(!confirm("Undo the last restore and return to your previous saved workspace?"))return;
@@ -126,7 +140,8 @@ export function CloudBackupPanel({
       </button>
     </div>
     <p className="muted cloud-backups__intro">
-      The last 14 days can include one snapshot per day, taken at the first successful save in UTC. Days without a save have no snapshot. Snapshots exclude unfinished exam access tokens.
+      Choose a date to compare with your current progress. Each snapshot records the
+      first save of that day (UTC) in the last 14 days. Days without a save have no snapshot. Snapshots exclude unfinished exam access tokens.
     </p>
     {error&&<p className="notice" role="alert">{error}</p>}
     {notice&&<p className="muted" role="status">{notice}</p>}
@@ -140,10 +155,13 @@ export function CloudBackupPanel({
           </div>
           <div className="cloud-backups__row-actions">
             <button type="button" className="btn ghost small"
-              disabled={restoring||Boolean(previewing)} onClick={()=>void openPreview(item.date)}>
+              aria-label={`Preview backup for ${displayDate(item.date)} UTC`}
+              aria-expanded={preview?.date === item.date}
+              disabled={restoring||Boolean(previewing)} onClick={event=>void openPreview(item.date,event.currentTarget)}>
               <Eye size={15}/>{previewing===item.date?"Opening…":"Preview backup"}
             </button>
             <button type="button" className="btn secondary small"
+              aria-label={`Download snapshot for ${displayDate(item.date)} UTC`}
               disabled={restoring||Boolean(downloading)}
               onClick={()=>void download(item.date)}>
               <Download size={15}/>
@@ -156,12 +174,10 @@ export function CloudBackupPanel({
       aria-label="Backup restore preview">
       <div className="cloud-backups__preview-head">
         <div>
-          <span className="tag lime">RECOVERY PREVIEW</span>
-          <h4>Snapshot from {displayDate(preview.date)} (UTC)</h4>
-          <p className="muted">Compare what will be restored with your current saved progress.</p>
+          <h4 ref={previewHeading} tabIndex={-1}>Snapshot from {displayDate(preview.date)} (UTC)</h4>
         </div>
         <button type="button" className="btn ghost small"
-          disabled={restoring} onClick={()=>{setPreview(null);setConfirmation("");}}>
+          disabled={restoring} onClick={closePreview}>
           <X size={15}/> Close preview
         </button>
       </div>

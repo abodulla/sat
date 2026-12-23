@@ -170,9 +170,8 @@ export async function runCenterCompletionBrowser({
       .getByRole("button", { name: "Manage classroom", exact: true })
       .click();
     let details = classroomDetails(center);
-    await details
-      .getByRole("heading", { name: roomName, exact: true })
-      .waitFor();
+    await details.getByRole("heading", { name: roomName, exact: true }).waitFor();
+    await details.locator("h3:focus").waitFor();
     assert.equal(
       (
         await details
@@ -285,15 +284,26 @@ export async function runCenterCompletionBrowser({
       attendanceDate,
       "The HTTP fixture must provide attendance for the existing learner.",
     );
-    await details
-      .getByRole("combobox", { name: "Student", exact: true })
-      .selectOption(learnerProfile.id);
-    await details
-      .getByLabel("Attendance date", { exact: true })
-      .fill(attendanceDate);
-    await details
-      .getByRole("combobox", { name: "Attendance status", exact: true })
-      .selectOption("late");
+    const learner = details.getByRole("combobox", { name: "Student", exact: true });
+    const mark = details.getByRole("combobox", { name: "Attendance status", exact: true });
+    const saveMark = details.getByRole("button", { name: "Save attendance", exact: true });
+    const dateField = details.getByLabel("Attendance date", { exact: true });
+    const [year, month, day] = attendanceDate.split("-");
+    const attendanceInput = [month, day, year].join("/");
+    assert.equal(await learner.inputValue(), "", "Never mark the first learner by default");
+    assert.ok(await mark.isDisabled());
+    assert.ok(await saveMark.isDisabled());
+    await learner.selectOption(learnerProfile.id);
+    await dateField.fill(attendanceInput);
+    assert.equal(await mark.inputValue(), "present");
+    assert.ok(await saveMark.isDisabled(), "The saved status is unchanged");
+    await mark.selectOption("absent");
+    await dateField.fill("01/01/2020");
+    assert.equal(await mark.inputValue(), "", "A draft cannot follow the date selection");
+    assert.ok(await saveMark.isDisabled());
+    await dateField.fill(attendanceInput);
+    assert.equal(await mark.inputValue(), "present");
+    await mark.selectOption("late");
     const recorded = await mutation(center, path, "attendance", () =>
       details
         .getByRole("button", { name: "Save attendance", exact: true })
@@ -306,6 +316,8 @@ export async function runCenterCompletionBrowser({
       )?.status,
       "late",
     );
+    await details.getByRole("status").filter({ hasText: "· late" }).waitFor();
+    assert.ok(await saveMark.isDisabled(), "The saved mark should not be submitted twice");
     assert.doesNotMatch(
       JSON.stringify(recorded),
       /Private instructor attendance note/,
@@ -322,7 +334,12 @@ export async function runCenterCompletionBrowser({
         .getByRole("button", { name: "Save attendance", exact: true })
         .click(),
     );
+    await details.getByRole("status").filter({ hasText: "· present" }).waitFor();
     await capture(center, "center-management-desktop-light");
+    await center.setViewportSize({ width: 320, height: 740 });
+    await noOverflow(center, "Center attendance narrow");
+    await capture(center, "center-attendance-narrow");
+    await center.setViewportSize({ width: 1440, height: 1000 });
     await noOverflow(center, "Center management desktop");
 
     // The exported files must contain real scoped records from this classroom.
@@ -362,6 +379,26 @@ export async function runCenterCompletionBrowser({
     );
     assert.match(sessions, /Managed SAT workshop/);
     assert.doesNotMatch(sessions, /Shared practice deadline/);
+    // Simulate an access refresh without changing the underlying classroom.
+    const consentPath = "**/api/consent-links?kind=center";
+    await center.route(consentPath, route => route.fulfill({
+      json: { kind: "center", view: "outgoing", links: [] },
+    }));
+    try {
+      await center.getByRole("button", { name: "Refresh", exact: true }).click();
+      await center.getByRole("alert").filter({ hasText: "no longer shared" }).waitFor();
+      const roomFilter = center.getByRole("combobox", { name: "Classroom", exact: true });
+      assert.equal(await roomFilter.locator("option:checked").innerText(), "Classroom unavailable");
+      assert.equal(await center.getByText("Managed SAT workshop", { exact: true }).count(), 0);
+      assert.ok(await center.getByRole("button", { name: "Export calendar", exact: true }).isDisabled());
+      await center.getByRole("button", { name: "Reset filters" }).click();
+      assert.equal(await roomFilter.inputValue(), "");
+      await center.getByText("No shared classrooms yet.", { exact: true }).waitFor();
+    } finally {
+      await center.unroute(consentPath);
+    }
+    await center.getByRole("button", { name: "Refresh", exact: true }).click();
+    await center.getByText("Managed SAT workshop", { exact: true }).waitFor();
     await navigate(center, "Reports");
     await center
       .getByRole("heading", { name: "Classroom activity report", exact: true })

@@ -346,3 +346,18 @@ test("page search finds account help and only authorized study shortcuts", () =>
     }
   }
 });
+
+test("page search puts titles before aliases and routes staff requests by role", () => {
+  assert.equal(searchNavigation("plans", "student")[0].id, "billing");
+  assert.equal(searchNavigation("questions", "student")[0].id, "bookmarks");
+  assert.equal(searchNavigation("resume exam", "student")[0].id, "exams");
+  assert.equal(searchNavigation("snapshots", "student")[0].id, "settings");
+  for (const role of ["student", "instructor", "parent", "center", "admin"] as const) {
+    const requests = searchNavigation("staff access", role).map(item => item.id);
+    assert.deepEqual(requests, role === "admin" ? ["admin-approvals"]
+      : role === "student" || role === "instructor" ? ["settings"] : []);
+    assert.equal(searchNavigation("display name", role)[0]?.id, "settings");
+    assert.equal(searchNavigation("payment history", role)[0]?.id,
+      role === "parent" || role === "student" ? "billing" : undefined);
+  }
+});

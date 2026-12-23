@@ -115,7 +115,7 @@ export function StudentDashboard({
       </div>
     </section>,
     progress: <section className="dash-panel student-overall-progress" aria-label="Overall progress">
-      <div className="dash-panel__head"><div><h3>Overall Progress</h3><p>Study plan completion and recorded practice accuracy</p></div></div>
+      <div className="dash-panel__head"><div><h3>Overall Progress</h3><p>Study tasks and accuracy by section</p></div></div>
       <div className="student-overall-progress__body">
         <div className="student-progress-ring" style={{"--student-task-progress": `${taskProgress}%`} as CSSProperties} role="img" aria-label={`${taskProgress}% of study tasks completed`}>
           <div><strong>{taskProgress}%</strong><small>Study plan<br />complete</small></div>
@@ -164,7 +164,7 @@ export function StudentDashboard({
             <button className="btn hybrid-white-btn" type="button" onClick={() => weakest ? focusPractice(weakest) : navigate("practice")}>
               {weakest ? "Set up focused practice" : "Open practice"} <ArrowRight size={16}/>
             </button>
-            <button className="btn hybrid-outline-btn" type="button" onClick={() => openTutor("studio")}>
+            <button className="btn hybrid-outline-btn" type="button" onClick={() => openTutor("study")}>
               Open AI Study Tutor <MessageCircle size={15}/>
             </button>
           </>}
@@ -173,7 +173,7 @@ export function StudentDashboard({
       <div className="student-weekly-progress">
         <div className="hybrid-student-hero__ring" role="img"
           style={{"--hybrid-week-progress": `${weeklyProgress}%`} as CSSProperties}
-          aria-label={`${weeklyProgress} percent of weekly practice goal completed`}>
+          aria-label={`${weeklyProgress} percent of your practice goal for the last 7 days`}>
           <span><strong>{weeklyProgress}%</strong><small>Weekly goal</small></span>
         </div>
         <span>{snapshot.weekMinutes} of {weeklyTarget} min</span>
@@ -235,7 +235,7 @@ export function StudentDashboard({
     activity: needsBaseline && !activeDays && !pendingTasks ? null : <div className="dash-stats hybrid-metric-row">
       <DashboardStat tone="blue" icon={<TrendingUp size={20}/>}
         label="Active days" value={activeDays}
-        detail="Days with recorded study activity"/>
+        detail="Days with practice in the last 7 days"/>
       <DashboardStat tone="lime" icon={<BookOpen size={20}/>}
         label="Correct answers" value={correctAnswers}
         detail="Across saved practice sessions"/>
@@ -247,13 +247,13 @@ export function StudentDashboard({
         detail="Tasks not yet completed"/>
     </div>,
     performance: needsBaseline && !activeDays ? null : <div className="dash-grid dash-grid--wide student-performance-grid">
-      <DashboardPanel title="Your Performance" detail="Results from saved practice tests"
+      <DashboardPanel title="Score trend" detail="SAT scores you recorded"
         action={<button type="button" className="btn ghost small" onClick={() => navigate("history")}>
           View history <ArrowRight size={14}/>
         </button>}>
         <ScoreChart tests={tests} onAdd={() => navigate("add-test")}/>
       </DashboardPanel>
-      <DashboardPanel title="Study activity this week" detail="Minutes logged during completed study activities">
+      <DashboardPanel title="Last 7 days" detail="Minutes from completed practice sets and exams">
         <div className="dash-week" role="img" aria-label={snapshot.week.map(day=>`${displayDate(day.day)}: ${day.minutes} minutes`).join("; ")}>
           {snapshot.week.map(day => <div className="dash-week__day" key={day.day}>
             <div className="dash-week__column">

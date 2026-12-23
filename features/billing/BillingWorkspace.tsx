@@ -100,7 +100,7 @@ export function BillingWorkspace({
     null,
   );
   const [storageIssue, setStorageIssue] = useState("");
-  const [returnUnavailable, setReturnUnavailable] = useState(false);
+  const [returnIssue, setReturnIssue] = useState<"unavailable" | "retry" | null>(null);
   const [returnOrderId] = useState(() => {
     const value =
       typeof window === "undefined"
@@ -148,7 +148,7 @@ export function BillingWorkspace({
           accountId, timeoutMs: 20_000,
         }),
       ]);
-      let missingReturn = false;
+      let issue: "unavailable" | "retry" | null = null;
       const detailErrors: string[] = [];
       const detailIds = [
         ...new Set(
@@ -171,8 +171,11 @@ export function BillingWorkspace({
               nextAccount.orders.unshift(reply.order);
             } catch (err) {
               if (err instanceof ApiError && err.status === 404) {
-                if (id === returnOrderId) missingReturn = true;
-              } else detailErrors.push(errorLabel(err));
+                if (id === returnOrderId) issue = "unavailable";
+              } else {
+                if (id === returnOrderId) issue = "retry";
+                detailErrors.push(errorLabel(err));
+              }
               // A stale/foreign return reference never hides the buyer's own catalog or history.
             }
           }),
@@ -191,7 +194,7 @@ export function BillingWorkspace({
       attempt.current = persisted;
       setSavedAttempt(persisted);
       setStorageIssue(persistenceError);
-      setReturnUnavailable(missingReturn);
+      setReturnIssue(issue);
       if (detailErrors.length) setError(detailErrors[0]);
       setPlanId(
         (previous) =>
@@ -208,8 +211,10 @@ export function BillingWorkspace({
             : ""),
       );
     } catch (err) {
-      if (mounted.current && sequence === loadSequence.current)
+      if (mounted.current && sequence === loadSequence.current) {
+        if (returnOrderId) setReturnIssue("retry");
         setError(errorLabel(err));
+      }
     } finally {
       if (mounted.current && sequence === loadSequence.current)
         setLoading(false);
@@ -520,14 +525,14 @@ export function BillingWorkspace({
     catalog?.checkoutAvailable && account?.checkoutAvailable,
   );
   return (
-    <div className={`cards-spaced ${styles.billing}`}>
+    <div className={`cards-spaced billing-workspace ${styles.billing}`}>
       <SectionHeading
         action={<a className={styles.support} href="/help#contact-support"><CircleHelp size={16} aria-hidden />Billing support</a>}
         title={role === "parent" ? "Plans & gifts" : "Plans & billing"}
         description={
           role === "parent"
-            ? "View prepaid passes and gift orders for connected students."
-            : "Check your benefits, usage limits and payments."
+            ? "Review gift orders for students who approved your connection."
+            : "Check your prepaid passes and payment history."
         }
       />
       <MyPlanPanel key={accountId} accountId={accountId} />
@@ -540,6 +545,7 @@ export function BillingWorkspace({
               <p>One payment in Egyptian pounds (EGP) through Paymob. No automatic renewal.</p>
             </div>
           </div>
+          <a className={styles.support} href="/help#billing">Payment and refund help</a>
           <button
             type="button"
             className="btn ghost small"
@@ -580,20 +586,33 @@ export function BillingWorkspace({
           aria-label="Returned payment status"
           aria-live="polite"
         >
-          <h3>
-            {returnUnavailable
-              ? "Payment order unavailable"
-              : returnedOrder
-                ? billingStatusLabel[returnedOrder.status]
-                : "Checking your payment"}
-          </h3>
-          <p className="muted" style={{ marginTop: 8 }}>
-            {returnUnavailable
-              ? "This payment reference is not available to the signed-in account. Your own plans and payment history are shown below."
-              : returnedOrder?.status === "paid"
-                ? `${returnedOrder.planName} · ${formatEgp(returnedOrder.amountCents)}${returnedOrder.mode === "test" ? " · Test order" : ""}`
-                : "Your order is updated after the payment provider confirms its status. You can refresh the order below if confirmation is delayed."}
-          </p>
+          {loading ? (
+            <h3>Checking your payment</h3>
+          ) : returnIssue === "unavailable" ? (
+            <>
+              <h3>Payment order unavailable</h3>
+              <p className="muted">This reference is unavailable to this account. Check your payment history below.</p>
+            </>
+          ) : returnIssue || !returnedOrder ? (
+            <>
+              <h3>Couldn’t check this payment</h3>
+              <p className="muted">Use Refresh billing to check the status before trying to pay again.</p>
+            </>
+          ) : (
+            <>
+              <h3>{billingStatusLabel[returnedOrder.status]}</h3>
+              <p className="muted">
+                {returnedOrder.planName} · {formatEgp(returnedOrder.amountCents)}
+                {returnedOrder.mode === "test" ? " · Test order" : ""}
+              </p>
+              {returnedOrder.status === "pending" && (
+                <p className="muted">Waiting for confirmation from Paymob. Refresh the order below to check again.</p>
+              )}
+              {returnedOrder.needsReview && (
+                <p className="muted">Keep your order reference while this payment is under review.</p>
+              )}
+            </>
+          )}
         </section>
       )}
       {savedAttempt && (
@@ -775,7 +794,9 @@ export function BillingWorkspace({
                       : "Your billing details"}
                   </h3>
                   <p className="muted" style={{ margin: "8px 0 20px" }}>
-                    Card and wallet details are entered on Paymob’s checkout page. Your pass does not renew automatically. Each pass starts when payment is confirmed. Another purchase starts its own term and does not extend an existing pass.
+                    Enter payment details on Paymob. Each prepaid pass has its own term
+                    starting at payment confirmation. Buying another pass does not
+                    extend an existing one.
                   </p>
                   {role === "parent" &&
                   !recipients.length &&

@@ -8,27 +8,23 @@ export function TeacherIntelligencePanel({room}: {room: RoomDetail}) {
   const insights = useMemo(()=>teacherIntelligence(room),[room]);
   const suggestions = useMemo(()=>classroomSupportSuggestions(insights.students),[insights.students]);
   if (room.role !== "teacher") return null;
-  return <section className="card" aria-label="Teacher intelligence dashboard" style={{marginBottom:18}}>
-    <div className="card-title">
-      <h3>Teacher intelligence</h3>
-      <span className="tag">CLASSROOM RESULTS ONLY</span>
-    </div>
-    <p className="muted">Highlights are based only on submitted activities in this classroom. Missing attempts are not treated as incorrect answers.</p>
+  return <section className="card teaching-insights" aria-label="Teacher intelligence dashboard">
+    <h3>Classroom results</h3>
+    <p className="muted">Accuracy uses each learner’s latest graded submission per activity. Missing work is tracked separately.</p>
     <div className="academy-metrics">
       <div><span className="muted">Enrolled learners</span><strong style={{display:"block",fontSize:24}}>{insights.enrolled}</strong></div>
       <div><span className="muted">Submissions</span><strong style={{display:"block",fontSize:24}}>{insights.totalSubmissions}</strong></div>
-      <div><span className="muted">Check in with</span><strong style={{display:"block",fontSize:24}}>{insights.studentsNeedingSupport}</strong></div>
+      <div><span className="muted">May need support</span><strong style={{display:"block",fontSize:24}}>{insights.studentsNeedingSupport}</strong></div>
     </div>
-    <h4>Skills to reteach</h4>
+    <h4>Skill accuracy</h4>
     {insights.topics.length ? <div className="academy-stack">
       {insights.topics.slice(0,6).map(t=><div key={t.section+t.category} className="academy-row">
         <span>{t.category} <small className="muted">({t.section === "rw" ? "Reading & Writing":"Math"})</small></span>
         <strong>{t.accuracy}% · {t.attempted} answers</strong>
       </div>)}
-    </div> : <p className="muted">Topic patterns appear after at least three reviewed answers.</p>}
+    </div> : <p className="muted">A skill appears after three graded answers in that skill.</p>}
     <div className="hr"/>
-    <h4>Suggested student support actions</h4>
-    <p className="muted">Rule-based prompts from recorded classroom results only. They are not diagnoses or predictions. Review context before taking action.</p>
+    <h4>Suggested follow-ups</h4>
     {suggestions.length ? <div className="academy-stack" style={{marginTop:12}}>
       {suggestions.slice(0,12).map(item=><div key={item.studentId+":"+item.reason} className="academy-question">
         <div className="academy-row" style={{gap:10,flexWrap:"wrap"}}>
@@ -38,11 +34,11 @@ export function TeacherIntelligencePanel({room}: {room: RoomDetail}) {
         <p style={{margin:"6px 0",fontSize:12}}>{item.reason}</p>
         <p className="muted" style={{fontSize:12,lineHeight:1.65}}>Next step: {item.nextStep}</p>
       </div>)}
-    </div> : <p className="muted">No specific support prompts from the currently recorded results.</p>}
+    </div> : <p className="muted">No follow-ups suggested yet.</p>}
     <div className="hr"/>
     <h4>Student support overview</h4>
     {!insights.students.length ? <p className="muted">Approve students to begin tracking classroom learning.</p> :
-      <div style={{overflowX:"auto"}}>
+      <div className="teaching-results-table" tabIndex={0} role="region" aria-label="Student support overview">
         <table style={{width:"100%",textAlign:"left",borderSpacing:"0 12px"}}>
           <thead><tr><th scope="col">Student</th><th scope="col">Submitted</th><th scope="col">Accuracy</th><th scope="col">Due work</th><th scope="col">Review focus</th></tr></thead>
           <tbody>{insights.students.map(s=><tr key={s.id}>

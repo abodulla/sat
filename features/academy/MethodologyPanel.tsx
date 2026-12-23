@@ -115,8 +115,8 @@ export function MethodologyPanel({accountId,onAskTutor,onNavigate}:{
   const [view,setView]=useState<"guide"|"resources"|"graph"|"tools">("guide");
   return <div className="sat-guide">
     <header className="sat-guide__header">
-      <h2>SAT Study Guide</h2>
-      <p>Plan a study session, graph a function or visit external practice sites.</p>
+      <h2>Study guide and tools</h2>
+      <p>Choose a study routine, visit official practice sites or graph a function.</p>
     </header>
     <div className="sat-guide__tabs" role="group" aria-label="SAT study resources view">
       <button type="button" aria-pressed={view==="guide"} onClick={()=>setView("guide")}><Compass size={19} aria-hidden="true"/> Study guide</button>
@@ -144,7 +144,7 @@ export function MethodologyPanel({accountId,onAskTutor,onNavigate}:{
         </section>
         <section className="card sat-guide__results" aria-labelledby="sat-guide-results">
           <div className="sat-guide__card-title"><span className="sat-guide__section-icon"><ChartNoAxesCombined size={21} strokeWidth={1.8} aria-hidden="true"/></span><h3 id="sat-guide-results">Understand your results</h3></div>
-          <p>SAT Studio practice and mock-exam results report accuracy, not official SAT scores. Log scaled scores only from official test reports.</p>
+          <p>SAT Studio reports practice accuracy. Use an official score report to log a scaled SAT score.</p>
           <button type="button" className="btn secondary" onClick={()=>onNavigate("insights")}>View practice analytics <ArrowRight size={16} aria-hidden="true"/></button>
         </section>
       </div>

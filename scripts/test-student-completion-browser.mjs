@@ -761,6 +761,47 @@ export async function runStudentCompletionBrowser({
     );
     await screenshot(student, "student-conversation-isolation");
 
+    await navigate(student, "MY CLASSROOM", "My Teachers");
+    await student.getByRole("heading", { name: "My Teachers", level: 2 }).waitFor();
+    const followUp = "Which room needs my reply?";
+    for (const room of [managed, second]) {
+      await api(instructorCookie, `/api/classrooms/${room.id}/messages`, {
+        method: "POST",
+        status: 201,
+        body: { studentId, body: followUp + " " + room.id },
+      });
+    }
+    // A missing classroom response must not produce an empty success state.
+    // Retrying should restore its alerts without losing the other previews.
+    const unavailableRoom = (url) => url.pathname === `/api/classrooms/${managed.id}`;
+    await student.route(unavailableRoom, route => route.fulfill({
+      status: 503, json: { error: "Temporary classroom failure" },
+    }));
+    await navigate(student, "PERSONAL", "Notifications");
+    const retryUpdates = student.getByRole("button", { name: "Retry updates", exact: true });
+    await retryUpdates.waitFor();
+    await student.getByRole("button", { name: /^Unread \(/ }).click();
+    assert.equal(await student.getByRole("heading", { name: /caught up/i }).count(), 0);
+    assert.equal(await student.getByRole("button", { name: "Mark all read" }).count(), 0);
+    await student.unroute(unavailableRoom);
+    await retryUpdates.click();
+    await student.getByText("Assignment: " + assignmentTitle, { exact: true }).waitFor();
+    await retryUpdates.waitFor({ state: "hidden" });
+
+    // Opening an alert must select that classroom instead of reading the
+    // first conversation in the directory, even with the same instructor.
+    const approved = (await api(studentCookie, "/api/classrooms")).classrooms
+      .filter(room => room.role === "student" && room.status === "approved");
+    const target = approved[0].id === managed.id ? second : managed;
+    const targetMessage = followUp + " " + target.id;
+    const unreadRoom = target.id === managed.id ? second : managed;
+    await student.locator(".student-alerts article")
+      .filter({ hasText: target.id === managed.id ? managed.name : secondRoomName })
+      .getByRole("button", { name: "Open messages", exact: true }).click();
+    await thread.getByRole("article").getByText(targetMessage, { exact: true }).waitFor();
+    assert.equal(await (target.id === managed.id ? firstRoom : secondRoom).getAttribute("aria-pressed"), "true");
+    assert.ok((await api(studentCookie, `/api/classrooms/${unreadRoom.id}/messages?preview=1`)).unreadCount > 0);
+
     const history = await open(historyCookie, "history-student");
     await navigate(history, "LEARNING", "Practice");
     const builder=history.locator(".practice-builder");
@@ -782,9 +823,19 @@ export async function runStudentCompletionBrowser({
       "Practice setup must fit a narrow viewport");
     if(originalViewport)await history.setViewportSize(originalViewport);
     await history.getByText("Numeric-entry Math practice", { exact: true }).waitFor();
+    const archiveRequest = url => url.pathname === "/api/exams/history";
+    await history.route(archiveRequest, route => route.fulfill({
+      status: 503, json: { error: "Temporary archive failure" },
+    }));
+    await history.reload({ waitUntil: "domcontentloaded" });
+    const retryHistory = history.getByRole("button", { name: "Retry exam history", exact: true });
+    await retryHistory.waitFor();
     await navigate(history, "LEARNING", "SAT Exams");
     const catalog = history.locator(".student-exam-catalog");
     await catalog.getByRole("heading", { name: "SAT Exam Simulator", exact: true }).waitFor();
+    assert.equal(await catalog.getByText("No completed exams yet.").count(), 0);
+    await history.unroute(archiveRequest);
+    await retryHistory.click();
     assert.equal(await catalog.locator(".student-exam-format-card").count(), 2);
     await catalog.getByRole("button", {name:"Browse latest SAT exams",exact:true}).click();
     const demoCard=catalog.locator(".latest-sat-form-card").filter({hasText:"SAT Studio Practice · Form A"});

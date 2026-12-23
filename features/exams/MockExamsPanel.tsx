@@ -44,6 +44,7 @@ import { isAnsweredExamQuestion,unansweredExamQuestionIndexes,nextExamReviewInde
 type Props = {
   accountId:string|null;
   data: Data;
+  historyIncomplete: boolean;
   onChange: (update: (previous: Data) => Data) => void;
   onToast: (message: string, error?: boolean) => void;
   onBookmark?: (review: ReviewItem) => void;
@@ -693,7 +694,7 @@ export function MockExamsPanel(props: Props) {
     <div className="student-exam-catalog">
       <header className="student-exam-catalog__header">
         <h2>SAT Exam Simulator</h2>
-        <p>Resume within 24 hours of starting. Module timers keep running. Completed results stay in Previous mock exams.</p>
+        <p>You can resume an unfinished exam for up to 24 hours. Module timers keep running while you’re away. Completed results stay in your history.</p>
       </header>
       {error && <div className="notice" role="alert">{error}</div>}
       {!catalogSection&&<div className="exam-catalog-options student-exam-options" aria-label="Exam categories">
@@ -765,7 +766,7 @@ export function MockExamsPanel(props: Props) {
         <div className="student-exam-history__header">
           <History size={21} aria-hidden="true" />
           <h3 id="student-exam-history-title">Previous mock exams</h3>
-          <span>{(data.mockExams ?? []).length}</span>
+          {!props.historyIncomplete && <span>{data.mockExams?.length ?? 0}</span>}
         </div>
         {(data.mockExams ?? []).length ? (
           <div className="student-exam-history__list">
@@ -784,10 +785,10 @@ export function MockExamsPanel(props: Props) {
               </button>
             ))}
           </div>
-        ) : <p className="muted student-exam-history__empty">No completed exams yet.</p>}
+        ) : !props.historyIncomplete && <p className="muted student-exam-history__empty">No completed exams yet.</p>}
       </section>
       <p className="student-exam-catalog__footnote">
-        Independent SAT-style practice, not official SAT scoring.
+        These independent exams report practice accuracy. SAT Studio does not issue official scores.
       </p>
     </div>
   );

@@ -219,3 +219,28 @@
   .student-private-messages-thread > header .btn { margin-left: 0; }
   .student-alert-actions { width: 100%; justify-content: space-between; }
 }
+
+.role-layout .admin-classroom-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.role-layout .admin-classroom-metrics > div {
+  display: grid;
+  align-content: space-between;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--v2-surface);
+}
+.role-layout .admin-classroom-metrics span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--v2-muted);
+}
+.role-layout .admin-classroom-metrics strong {
+  font-size: 18px;
+}

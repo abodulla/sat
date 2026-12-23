@@ -37,9 +37,22 @@ export function CenterSchedule({
   const [invalidFrom, setInvalidFrom] = useState(false);
   const [invalidTo, setInvalidTo] = useState(false);
   const invalidRange = invalidFrom || invalidTo || Boolean(from && to && from > to);
-  const entries = invalidRange ? [] : centerScheduleEntries(rooms, filter);
+  const [dateReset, setDateReset] = useState(0);
+  // A permission refresh can remove a room while this calendar stays open.
+  const roomUnavailable = Boolean(roomId && !rooms.some((room) => room.id === roomId));
+  const entries = invalidRange || roomUnavailable ? [] : centerScheduleEntries(rooms, filter);
+  function resetFilters() {
+    setRoomId("");
+    setPeriod("upcoming");
+    setSessionsOnly(false);
+    setDateReset(value => value + 1);
+    setInvalidFrom(false);
+    setInvalidTo(false);
+    setFrom("");
+    setTo("");
+  }
   async function exportCalendar() {
-    if (exporting || invalidRange) return;
+    if (exporting || !entries.length) return;
     setExporting(true);
     try {
       const current = await request<ConsentResponse>(
@@ -109,7 +122,7 @@ export function CenterSchedule({
           {exporting ? "Preparing calendar…" : "Export calendar"}
         </button>
       </div>
-      <div className="role-operation-section-head">
+      <div className="family-filters">
         <label className="field">
           <span>Event type</span>
           <select
@@ -129,6 +142,7 @@ export function CenterSchedule({
             onChange={(event) => setRoomId(event.target.value)}
           >
             <option value="">All shared classrooms</option>
+            {roomUnavailable && <option value={roomId} disabled>Classroom unavailable</option>}
             {rooms.map((room) => (
               <option key={room.id} value={room.id}>
                 {room.name} · {room.instructorName}
@@ -142,7 +156,7 @@ export function CenterSchedule({
             value={period}
             onChange={(event) => setPeriod(event.target.value as typeof period)}
           >
-            <option value="upcoming">Upcoming and in progress</option>
+            <option value="upcoming">Now and upcoming</option>
             <option value="past">Past</option>
             <option value="all">All dates</option>
           </select>
@@ -150,24 +164,33 @@ export function CenterSchedule({
         <label className="field">
           <span>From date</span>
           <DateInput
-            value={from} onInvalidChange={setInvalidFrom}
+            key={"from-"+dateReset} value={from} onInvalidChange={setInvalidFrom}
             onChange={setFrom}
           />
         </label>
         <label className="field">
           <span>To date</span>
           <DateInput
-            value={to} onInvalidChange={setInvalidTo}
+            key={"to-"+dateReset} value={to} onInvalidChange={setInvalidTo}
             onChange={setTo}
           />
         </label>
+        <button type="button" className="btn ghost small" onClick={resetFilters}
+          disabled={!invalidFrom && !invalidTo && !sessionsOnly && !roomId && period === "upcoming" && !from && !to}>
+          Reset filters
+        </button>
       </div>
+      {roomUnavailable && (
+        <p role="alert" className="dash-warning">
+          The selected classroom is no longer shared. Choose another classroom or reset the filters.
+        </p>
+      )}
       {invalidRange && !invalidFrom && !invalidTo && (
         <p role="alert" className="dash-warning">
           Choose an end date on or after the start date.
         </p>
       )}
-      <div className="family-agenda">
+      <div className="family-agenda" aria-live="polite">
         {entries.map((event) => (
           <article
             className="center-calendar-row"
@@ -187,7 +210,7 @@ export function CenterSchedule({
           </article>
         ))}
       </div>
-      {!entries.length && !invalidRange && (
+      {!entries.length && !invalidRange && !roomUnavailable && (
         <p className="role-operation-status" role="status">
           {rooms.length ? "No shared events match these filters." : "No shared classrooms yet."}
         </p>

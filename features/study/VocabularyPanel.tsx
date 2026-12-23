@@ -212,7 +212,7 @@ function VocabularyCollection({data,onChange,onToast,serverDue,blocked}:Props & 
 
   return <div className="student-vocabulary">
     <header className="student-vocab__header">
-      <div><h2>SAT Vocabulary</h2><p>Learn words, test your recall, and review them over time.</p></div>
+      <div><h2>Vocabulary flashcards</h2><p>Review a word, then rate your recall to schedule its next review.</p></div>
       <button type="button" ref={openFormButton} className="btn primary" disabled={allCards.length>=MAX_VOCABULARY_CARDS} onClick={()=>{setFormError("");setFormOpen(true);}}><Plus size={18} aria-hidden="true"/> Make a card</button>
     </header>
 

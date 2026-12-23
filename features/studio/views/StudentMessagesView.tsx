@@ -9,6 +9,7 @@ import type { Page } from "@/features/studio/model";
 
 type Props = {
   accountId: string;
+  initialRoomId: string;
   openClassroom: (id: string, assignmentId?: string) => void;
   onNavigate: (page: Page) => void;
   onToast: (msg: string, error?: boolean) => void;
@@ -35,6 +36,7 @@ const emptyThread = (): ThreadView => ({
 
 export function StudentMessagesView({
   accountId,
+  initialRoomId,
   openClassroom,
   onNavigate,
   onToast,
@@ -95,12 +97,14 @@ export function StudentMessagesView({
       );
       if (!mounted.current || controller.signal.aborted) return;
       setConversations(previews);
-      setSelectedRoomId((current) =>
-        previews.some((item) => item.room.id === current)
-          ? current
-          : previews[0]?.room.id || "",
-      );
       const availableRooms = new Set(rooms.map((room) => room.id));
+      // Opening a thread marks it read. Never substitute another conversation
+      // when the classroom from an alert is no longer approved.
+      setSelectedRoomId((current) => {
+        const requested = current || initialRoomId;
+        if (!requested) return previews[0]?.room.id ?? "";
+        return availableRooms.has(requested) ? requested : "";
+      });
       setThreads((current) =>
         Object.fromEntries(
           Object.entries(current).filter(([id]) => availableRooms.has(id)),
@@ -120,7 +124,7 @@ export function StudentMessagesView({
     } finally {
       if (mounted.current && !controller.signal.aborted) setLoading(false);
     }
-  }, [accountId]);
+  }, [accountId, initialRoomId]);
 
   useEffect(() => {
     mounted.current = true;
@@ -315,13 +319,8 @@ export function StudentMessagesView({
     >
       <header className="role-operation-header">
         <div>
-          <span className="role-operation-eyebrow">
-            MY CLASSROOM / COMMUNICATIONS
-          </span>
           <h2>Instructor messages</h2>
-          <p>
-            Send private messages to instructors of classrooms you have been approved to join.
-          </p>
+          <p>Message your instructor privately in each approved classroom.</p>
         </div>
         <button
           type="button"
@@ -380,6 +379,7 @@ export function StudentMessagesView({
                 <button
                   key={room.id}
                   type="button"
+                  aria-pressed={selectedRoomId === room.id}
                   className={
                     selectedRoomId === room.id ? "btn secondary" : "btn ghost"
                   }
@@ -408,7 +408,9 @@ export function StudentMessagesView({
                 </button>
               ))}
             </nav>
-            <section
+            {!selected ? (
+              <p role="status">That conversation is unavailable. Choose another classroom.</p>
+            ) : <section
               className="student-private-messages-thread"
               aria-label={`Conversation with ${selected?.room.teacherName ?? "instructor"}`}
             >
@@ -539,7 +541,7 @@ export function StudentMessagesView({
                   <Send size={15} /> {sending ? "Sending…" : "Send"}
                 </button>
               </form>
-            </section>
+            </section>}
           </div>
         </section>
       )}

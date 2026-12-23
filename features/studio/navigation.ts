@@ -74,7 +74,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         label: "SAT Exams",
         icon: FileCheck2,
         keywords:
-          "digital sat 98 questions full length mock test exam simulator",
+          "digital sat 98 questions full length compact mock test exam simulator history resume results",
       },
       {
         id: "practice",
@@ -209,13 +209,13 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "billing",
         label: "Plans & Billing",
         icon: CreditCard,
-        keywords: "payment plans prepaid pass egypt egp paymob",
+        keywords: "payment history plans prepaid pass egypt egp paymob refund orders",
       },
       {
         id: "settings",
         label: "Profile & Settings",
         icon: Settings,
-        keywords: "profile backups account settings restore export import json csv",
+        keywords: "profile backups snapshots account settings restore export import json csv staff access requests instructor administrator display name photo target",
       },
     ],
   },
@@ -402,7 +402,7 @@ export function navigationForRole(
             id: "settings",
             label: "Settings",
             icon: Settings,
-            keywords: "profile",
+            keywords: "profile display name",
           },
         ],
       },
@@ -508,7 +508,7 @@ export function navigationForRole(
             id: "settings",
             label: "Settings",
             icon: Settings,
-            keywords: "profile",
+            keywords: "profile display name staff access requests administrator",
           },
         ],
       },
@@ -558,7 +558,7 @@ export function navigationForRole(
             id: "billing",
             label: "Plans & Gifts",
             icon: Gift,
-            keywords: "parent gifts payment plans children paymob egp",
+            keywords: "parent gifts payment history plans prepaid pass children paymob egp refund orders",
           },
         ],
       },
@@ -569,7 +569,7 @@ export function navigationForRole(
             id: "settings",
             label: "Settings",
             icon: Settings,
-            keywords: "profile settings",
+            keywords: "profile settings display name",
           },
         ],
       },
@@ -636,7 +636,7 @@ export function navigationForRole(
             id: "settings",
             label: "Settings",
             icon: Settings,
-            keywords: "profile center settings",
+            keywords: "profile center settings display name",
           },
         ],
       },
@@ -648,7 +648,7 @@ export const HELP_NAVIGATION: NavigationItem = {
   id: "help",
   label: PAGE_LABELS.help,
   icon: CircleHelp,
-  keywords: "support guides verification recovery privacy permissions password reset sign in login email",
+  keywords: "support guides verification recovery privacy permissions password reset sign in login email contact",
 };
 
 function searchWords(value: string) {
@@ -666,10 +666,19 @@ export function searchNavigation(
   ];
   const words = searchWords(query);
   if (!words.length) return query.trim() ? [] : entries;
-  return entries.filter((item) => {
-    const tokens = searchWords([item.label, item.id, item.keywords].join(" "));
-    return words.every((word) => tokens.some((token) => token.startsWith(word)));
-  });
+  // Enter opens the first result. Prefer page titles over aliases, keeping
+  // the familiar menu order within each group of matches.
+  const matches = (tokens: string[]) =>
+    words.every((word) => tokens.some((token) => token.startsWith(word)));
+  const titles: NavigationItem[] = [];
+  const aliases: NavigationItem[] = [];
+  for (const item of entries) {
+    const label = searchWords(item.label);
+    if (matches(label)) titles.push(item);
+    else if (matches([...label, ...searchWords([item.id, item.keywords].join(" "))]))
+      aliases.push(item);
+  }
+  return [...titles, ...aliases];
 }
 
 /** Role menus improve discovery. The API still enforces every permission. */

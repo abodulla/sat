@@ -23,10 +23,11 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
         <ShieldCheck size={26} />
         <h3>Assignment sharing is off</h3>
         <p>
-          {child.name ?? "Your learner"} can share assignment summaries separately under Parent Connections in their student workspace.
+          {child.name ?? "Your learner"} can share assignment summaries
+          separately under Parent Connections in their student workspace.
         </p>
         <p className="muted">
-          Assignment sharing covers class names, titles, due dates and submission status. Numeric results also require score sharing. Answers and teacher notes stay with the learner.
+          Assignment sharing covers class names, titles, due dates, submission times and status. Numeric results also require score sharing. Answers and teacher notes stay with the learner.
         </p>
       </section>
     );
@@ -58,7 +59,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
           <strong>
             {assignments.filter((item) => item.status === "pending").length}
           </strong>
-          <span>Not yet submitted</span>
+          <span>Still open or without a deadline</span>
         </div>
         <div className="card">
           <small>Overdue</small>
@@ -75,7 +76,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
         <p>
           For personal study dates and task counts, open Study Calendar.
         </p>
-        <div className="role-operation-section-head">
+        <div className="family-filters">
           <label className="field">
             <span>Find an assignment</span>
             <input
@@ -98,6 +99,11 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
             </select>
           </label>
         </div>
+        {filtered.length > 0 && (
+          <p role="status">
+            Showing {filtered.length} of {assignments.length} · Overdue work appears first.
+          </p>
+        )}
         <div className="role-operation-cards">
           {filtered.map((item) => (
             <article

@@ -560,6 +560,16 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
     await page.goto("/?entry=login");
     await page.getByRole("heading", { level: 1, name: "Welcome back" }).waitFor();
     await checkBrand(page.locator(".platinum-auth-header"), "light");
+    await page.getByRole("button", { name: "Resend verification email" }).click();
+    const address = page.locator("#verification-email");
+    await address.fill("invalid-email");
+    await address.press("Enter");
+    assert.ok(await address.evaluate(input => input.validity.typeMismatch && input === document.activeElement));
+    await address.fill("pending@example.test");
+    const resend = page.waitForResponse("**/api/auth/resend-verification");
+    await address.press("Enter");
+    assert.deepEqual((await resend).request().postDataJSON(), { email: "pending@example.test" });
+    await page.getByRole("button", { name: "Back to sign in" }).click();
     await page.getByRole("link", { name: "Account help" }).click();
     await page.locator("#accounts").waitFor();
     await page.route("**/api/auth/me", route => route.fulfill({
@@ -642,6 +652,20 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await page.setViewportSize({ width: 320, height: 740 });
         await checkWidth(page, "student recovery and staff requests");
         await capture(page, "student-settings-expanded-320");
+        const previewButton = backups.getByRole("button", { name: /Preview backup for .* UTC/ }).first();
+        await previewButton.press("Enter");
+        const preview = backups.getByRole("region", { name: "Backup restore preview" });
+        await preview.locator("h4:focus").waitFor();
+        assert.equal(await previewButton.getAttribute("aria-expanded"), "true");
+        await checkWidth(page, "student snapshot preview 320px");
+        await preview.getByRole("textbox").fill("RESTOR");
+        assert.equal(await preview.getByRole("button", { name: "Restore this backup" }).isDisabled(), true);
+        await preview.getByRole("button", { name: "Close preview" }).press("Enter");
+        assert.ok(await previewButton.evaluate(button => button === document.activeElement));
+        await previewButton.press("Enter");
+        await preview.locator("h4:focus").waitFor();
+        assert.equal(await preview.getByRole("textbox").inputValue(), "");
+        await preview.getByRole("button", { name: "Close preview" }).click();
         await page.setViewportSize(sizes.desktop);
       }
       await page.reload();
@@ -740,6 +764,33 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       await sidebar.waitFor({ state: "hidden" });
       await topbar.getByRole("button", { name: "Open navigation" }).click();
       await sidebar.waitFor({ state: "visible" });
+
+      // A short landscape screen must leave every menu item reachable,
+      // including when the account card and sign-out row occupy most of it.
+      await page.setViewportSize({ width: 640, height: 320 });
+      await openDrawer(page);
+      const lastEntry = nav.locator(".nav-btn").last();
+      await lastEntry.focus();
+      await page.waitForFunction(() => {
+        const button = document.activeElement;
+        const rect = button.getBoundingClientRect();
+        return button.classList.contains("nav-btn") && rect.top >= 0 && rect.bottom <= innerHeight &&
+          button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+      });
+      if (role === "student") await capture(page, "student-navigation-landscape");
+      await lastEntry.press("Enter");
+      await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
+      await sidebar.waitFor({ state: "hidden" });
+
+      await page.setViewportSize(sizes.tablet);
+      await sidebar.waitFor({ state: "visible" });
+      const clippedLabels = await nav.locator(".nav-btn > span:nth-child(2)").evaluateAll(labels =>
+        labels.filter(label => {
+          const menu = label.closest(".nav").getBoundingClientRect();
+          const box = label.getBoundingClientRect();
+          return !box.width || box.right > menu.right || label.scrollWidth > label.clientWidth + 1;
+        }).map(label => label.textContent));
+      assert.deepEqual(clippedLabels, [], role + " tablet menu must show full page names");
 
       for (const device of ["desktop", "mobile"]) {
         await page.setViewportSize(sizes[device]);
@@ -1232,7 +1283,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await lab.getByRole("button",{name:"Reset figure",exact:true}).click();
         await labSummary.click();
         const library=main.locator(".lesson-library");
-        await library.getByRole("heading",{name:"SAT Concept Library",exact:true}).waitFor();
+        await library.getByRole("heading",{name:"Browse SAT lessons",exact:true}).waitFor();
         await library.getByRole("progressbar",{name:"Lessons completed",exact:true}).waitFor();
         await library.getByRole("button",{name:"Math",exact:true}).click();
         assert.equal(await library.getByRole("button",{name:"Math",exact:true}).getAttribute("aria-pressed"),"true");
@@ -1263,7 +1314,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");
         await openFromSearch("Vocabulary");
         const vocabulary=main.locator(".student-vocabulary");
-        await vocabulary.getByRole("heading",{name:"SAT Vocabulary",exact:true}).waitFor();
+        await vocabulary.getByRole("heading",{name:"Vocabulary flashcards",exact:true}).waitFor();
         const term = "Vocab browser fixture";
         const readVocabulary = async () => {
           const response = await page.request.get("/api/workspace");
@@ -1338,7 +1389,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await vocabulary.getByRole("region",{name:"Vocabulary empty state",exact:true}).waitFor();
         await openFromSearch("SAT Resources");
         const guide=main.locator(".sat-guide");
-        await guide.getByRole("heading",{name:"SAT Study Guide",exact:true}).waitFor();
+        await guide.getByRole("heading",{name:"Study guide and tools",exact:true}).waitFor();
         assert.equal(await guide.locator(".sat-guide__step").count(),5);
         assert.equal(await guide.locator(".sat-guide__module").count(),4);
         await guide.getByRole("region",{name:"Digital SAT format",exact:true}).getByText("10 min",{exact:true}).waitFor();
@@ -1363,7 +1414,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await guide.getByRole("alert").waitFor();
         await guide.getByRole("button",{name:"Study guide",exact:true}).click();
         await guide.getByRole("button",{name:"Lessons",exact:true}).click();
-        await main.getByRole("heading",{name:"SAT Concept Library",exact:true}).waitFor();
+        await main.getByRole("heading",{name:"Browse SAT lessons",exact:true}).waitFor();
         await openFromSearch("SAT Resources");
         await guide.getByRole("button",{name:"Official resources",exact:true}).click();
         await guide.getByRole("button",{name:"Open practice",exact:true}).click();

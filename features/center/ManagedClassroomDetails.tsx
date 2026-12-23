@@ -1,7 +1,7 @@
 "use client";
 import { displayDate } from "@/lib/client/format";
 import { DateInput } from "@/components/molecules/DateInput";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type Ref } from "react";
 import type { ManagedClassroomView } from "@/lib/domain/center-management";
 
 type EventView = ManagedClassroomView["events"][number];
@@ -17,6 +17,7 @@ const localToday = () => localInput(new Date().toISOString()).slice(0, 10);
 export function ManagedClassroomDetails({
   room,
   scopes,
+  headingRef,
   busy,
   stale,
   onSave,
@@ -24,6 +25,7 @@ export function ManagedClassroomDetails({
 }: {
   scopes?: import("@/lib/domain/center-management").Duty[];
   room: ManagedClassroomView;
+  headingRef?: Ref<HTMLHeadingElement>;
   busy: boolean;
   stale: boolean;
   onSave: (
@@ -46,7 +48,22 @@ export function ManagedClassroomDetails({
   const [endsAt, setEndsAt] = useState("");
   const [studentId, setStudentId] = useState("");
   const [date, setDate] = useState(localToday);
-  const [status, setStatus] = useState("present");
+  const [invalidDate, setInvalidDate] = useState(false);
+  const [attendanceDraft, setAttendanceDraft] = useState<{
+    status: string;
+    revision: string;
+  } | null>(null);
+  const selectedStudent = room.members.find((member) => member.id === studentId);
+  const currentMark = room.attendance.find(
+    (mark) => mark.studentId === studentId && mark.date === date,
+  )?.status;
+  // A background refresh can change the roster or replace another teacher's mark.
+  const status = attendanceDraft?.revision === room.revision
+    ? attendanceDraft.status
+    : (currentMark ?? "");
+  const canSaveAttendance = Boolean(
+    selectedStudent && date && !invalidDate && status && status !== currentMark,
+  );
   const [error, setError] = useState("");
   const disabled = busy || stale;
   const editedEventChanged = Boolean(
@@ -116,15 +133,10 @@ export function ManagedClassroomDetails({
   }
   async function saveAttendance(event: FormEvent) {
     event.preventDefault();
-    const selectedStudent = studentId || room.members[0]?.id;
-    if (disabled || !selectedStudent) return;
+    if (disabled || !canSaveAttendance) return;
     setError("");
-    await onSave({
-      action: "attendance",
-      studentId: selectedStudent,
-      date,
-      status,
-    });
+    if (await onSave({ action: "attendance", studentId, date, status }))
+      setAttendanceDraft(null);
   }
   return (
     <section
@@ -134,13 +146,14 @@ export function ManagedClassroomDetails({
       <div className="role-operation-section-head">
         <div style={{ display: "grid", gap: 6 }}>
           <span className="role-operation-eyebrow">
-            INSTITUTIONAL CLASSROOM
+            CENTER CLASSROOM
           </span>
-          <h3>{room.name}</h3>
+          <h3 ref={headingRef} tabIndex={-1}>{room.name}</h3>
           <p>Responsible instructor: {room.teacherName}</p>
           {!scopes && room.code && <p>Enrollment code: <strong>{room.code}</strong></p>}
           <p className="muted">
-            Students review center enrollment and attendance access before requesting to join. Their answers, grades and private instructor conversations remain private.
+            Students review center access before requesting enrollment.
+            Answers, grades and private messages stay with the instructor and student.
           </p>
         </div>
         <button
@@ -162,7 +175,7 @@ export function ManagedClassroomDetails({
           {error}
         </p>
       )}
-      <div className="consent-link-actions" aria-label="Management sections">
+      <div className="consent-link-actions" role="group" aria-label="Management sections">
         {!available.length && <p>Reporting only. Open Center Reports to view shared totals.</p>}
         {available.map((value) => (
           <button
@@ -256,7 +269,7 @@ export function ManagedClassroomDetails({
               Classroom records changed while you were editing. Choose Edit again to load the current event, or cancel this edit.
             </p>
           )}
-          <form className="role-operation-cards" onSubmit={saveEvent}>
+          <form className="center-record-form" onSubmit={saveEvent}>
             <label className="field">
               <span>Event title</span>
               <input
@@ -266,15 +279,6 @@ export function ManagedClassroomDetails({
                 value={title}
                 disabled={disabled}
                 onChange={(event) => setTitle(event.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>Event description</span>
-              <textarea
-                maxLength={600}
-                value={description}
-                disabled={disabled}
-                onChange={(event) => setDescription(event.target.value)}
               />
             </label>
             <label className="field">
@@ -309,6 +313,15 @@ export function ManagedClassroomDetails({
                 value={endsAt}
                 disabled={disabled}
                 onChange={setEndsAt}
+              />
+            </label>
+            <label className="field">
+              <span>Event description</span>
+              <textarea
+                maxLength={600}
+                value={description}
+                disabled={disabled}
+                onChange={(event) => setDescription(event.target.value)}
               />
             </label>
             <div className="consent-link-actions">
@@ -385,20 +398,24 @@ export function ManagedClassroomDetails({
         <>
           <h4>Record attendance</h4>
           <p className="muted">
-            Record only observed attendance. An unmarked day has no attendance status. Private instructor notes are preserved.
+            Choose a student and date to see the saved mark. Only mark an
+            absence you observed. Instructor notes stay private.
           </p>
-          <form className="role-operation-cards" onSubmit={saveAttendance}>
+          <form className="center-record-form" onSubmit={saveAttendance}>
             <label className="field">
               <span>Student</span>
               <select
                 required
                 disabled={disabled || !room.members.length}
-                value={studentId || room.members[0]?.id || ""}
-                onChange={(event) => setStudentId(event.target.value)}
+                value={selectedStudent?.id ?? ""}
+                onChange={(event) => {
+                  setStudentId(event.target.value);
+                  setAttendanceDraft(null);
+                }}
               >
-                {!room.members.length && (
-                  <option value="">Approve enrollment first</option>
-                )}
+                <option value="">
+                  {room.members.length ? "Choose a student" : "Approve enrollment first"}
+                </option>
                 {room.members.map((member) => (
                   <option key={member.id} value={member.id}>
                     {member.name}
@@ -410,33 +427,45 @@ export function ManagedClassroomDetails({
               <span>Attendance date</span>
               <DateInput
                 required
-                value={date}
+                value={date} onInvalidChange={setInvalidDate}
                 disabled={disabled}
-                onChange={setDate}
+                onChange={(value) => {
+                  setDate(value);
+                  setAttendanceDraft(null);
+                }}
               />
             </label>
             <label className="field">
               <span>Attendance status</span>
               <select
                 value={status}
-                disabled={disabled}
-                onChange={(event) => setStatus(event.target.value)}
+                required
+                disabled={disabled || !selectedStudent || !date || invalidDate}
+                onChange={(event) =>
+                  setAttendanceDraft({ status: event.target.value, revision: room.revision })
+                }
               >
+                <option value="" disabled>Choose a mark</option>
                 <option value="present">Present</option>
                 <option value="late">Late</option>
                 <option value="absent">Absent</option>
                 <option value="excused">Excused</option>
-                <option value="clear">Clear mark</option>
+                {currentMark && <option value="clear">Clear mark</option>}
               </select>
             </label>
             <button
               type="submit"
               className="btn primary"
-              disabled={disabled || !room.members.length}
+              disabled={disabled || !canSaveAttendance}
             >
               Save attendance
             </button>
           </form>
+          {selectedStudent && date && !invalidDate && (
+            <p role="status">
+              Saved attendance for {selectedStudent.name} on {displayDate(date)} · {currentMark ?? "Not recorded"}
+            </p>
+          )}
           <h4>Attendance for {date ? displayDate(date) : "selected day"}</h4>
           <div className="role-operation-cards">
             {room.members.map((member) => (

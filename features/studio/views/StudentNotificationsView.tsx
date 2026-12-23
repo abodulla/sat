@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Bell,
   BookMarked,
@@ -29,6 +29,7 @@ type Props = {
   onNavigate: (page: Page) => void;
   openStudyTask: (id: string) => void;
   openClassroom: (id: string, assignmentId?: string) => void;
+  openMessages: (id: string) => void;
 };
 
 type NotificationItem = {
@@ -52,6 +53,7 @@ export function StudentNotificationsView({
   onNavigate,
   openStudyTask,
   openClassroom,
+  openMessages,
 }: Props) {
   const [allItems, setItems] = useState<NotificationItem[]>([]);
   const [retry, setRetry] = useState(0);
@@ -66,15 +68,21 @@ export function StudentNotificationsView({
   const [loading, setLoading] = useState(true);
   const [savingReadState, setSavingReadState] = useState(false);
   const [stateError, setStateError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const mounted = useRef(false);
 
   useEffect(() => {
+    mounted.current = true;
     const abort = new AbortController();
     let live = true;
 
     async function load() {
       setLoading(true);
+      setItems([]);
+      setLoadError("");
       setStateError("");
       const list: NotificationItem[] = [];
+      let incomplete = false;
 
       if (data.activeExam) {
         list.push({
@@ -137,7 +145,7 @@ export function StudentNotificationsView({
           dashboardJson<ConsentResponse>("/api/consent-links?kind=parent", abort.signal, accountId).catch(() => null),
         ]);
         if (!live) return;
-        if (!notificationState || !family) setStateError("Some family or read updates could not be loaded.");
+        if (!notificationState || !family) setLoadError("Some family or read updates could not be loaded.");
         if (notificationState) setReadIds(new Set(notificationState.readIds ?? []));
         for (const link of family?.links ?? []) {
           if (link.status !== "pending") continue;
@@ -161,14 +169,16 @@ export function StudentNotificationsView({
         const messagePreviews = await Promise.all(
           studentRooms.map(async (room) => {
             try {
-              const response = await fetch(
+              const result = await dashboardJson<{
+                unreadCount: number;
+                thread: { messages: { id: string; createdAt: string }[] };
+              }>(
                 `/api/classrooms/${encodeURIComponent(room.id)}/messages?preview=1`,
-                { cache: "no-store", signal: abort.signal, headers: { "X-SAT-Account": accountId } },
+                abort.signal, accountId,
               );
-              const result = await response.json();
-              if (!response.ok) return null;
               return { room, unreadCount: Number(result.unreadCount ?? 0), lastMessage: result.thread.messages.at(-1) ?? null };
             } catch {
+              if (room.status === "approved") incomplete = true;
               return null;
             }
           }),
@@ -182,17 +192,15 @@ export function StudentNotificationsView({
             description: `${preview.room.teacherName} · ${preview.room.name}`,
             date: preview.lastMessage?.createdAt ?? "New message",
             actionLabel: "Open messages",
-            onAction: () => onNavigate("student-messages"),
+            onAction: () => openMessages(preview.room.id),
           });
         }
 
         // Message alerts are actionable on their own. Render them as soon as
         // their lightweight previews arrive instead of waiting for every
         // classroom detail request (announcements and assignment summaries).
-        if (live) {
-          setItems([...list]);
-          setLoading(false);
-        }
+        if (!live) return;
+        setItems([...list]);
 
         const roomDetails = await Promise.all(
           studentRooms.map(async (room) => {
@@ -204,14 +212,13 @@ export function StudentNotificationsView({
               );
               return { room, detail: response.room };
             } catch {
+              if (room.status === "approved") incomplete = true;
               return null;
             }
           }),
         );
 
         if (!live) return;
-        if (roomDetails.some((result, index) => !result && studentRooms[index].status === "approved"))
-          setStateError("Some class deadlines and announcements could not be loaded.");
         for (const result of roomDetails) {
           if (!result?.detail) continue;
           const { room, detail } = result;
@@ -245,13 +252,14 @@ export function StudentNotificationsView({
         }
       } catch (error) {
         if (!live || abort.signal.aborted) return;
-        setStateError(
+        setLoadError(
           error instanceof Error
             ? error.message
             : "Some classroom or notification updates could not be loaded.",
         );
       } finally {
         if (live) {
+          if (incomplete) setLoadError("Some classroom updates could not be loaded.");
           setItems(list);
           setLoading(false);
         }
@@ -260,6 +268,7 @@ export function StudentNotificationsView({
 
     void load();
     return () => {
+      mounted.current = false;
       live = false;
       abort.abort();
     };
@@ -339,17 +348,12 @@ export function StudentNotificationsView({
     >
       <header className="role-operation-header">
         <div>
-          <span className="role-operation-eyebrow">
-            PERSONAL / ACTIVITY ALERTS
-          </span>
-          <h2>Notifications Center</h2>
-          <p>
-            Updates from your SAT activity, study plan, classroom assignments, and instructor announcements.
-          </p>
+          <h2>Study and classroom updates</h2>
+          <p>Check your study tasks, assignments and instructor messages.</p>
         </div>
 
         <div style={{ display: "flex", gap: 8 }}>
-          {items.some((item) => !readIds.has(item.id)) && (
+          {!loading && !loadError && items.some((item) => !readIds.has(item.id)) && (
             <button
               type="button"
               className="btn secondary"
@@ -389,6 +393,7 @@ export function StudentNotificationsView({
         <button
           type="button"
           className={`btn small ${filter === "all" ? "primary" : "secondary"}`}
+          aria-pressed={filter === "all"}
           onClick={() => setFilter("all")}
         >
           All alerts ({items.length})
@@ -396,11 +401,22 @@ export function StudentNotificationsView({
         <button
           type="button"
           className={`btn small ${filter === "unread" ? "primary" : "secondary"}`}
+          aria-pressed={filter === "unread"}
           onClick={() => setFilter("unread")}
         >
           Unread ({items.filter((item) => !readIds.has(item.id)).length})
         </button>
       </div>
+
+      {loadError && (
+        <div className="card role-operation-status" role="alert">
+          <p>{loadError}</p>
+          <button type="button" className="btn secondary small"
+            onClick={() => setRetry(value => value + 1)}>
+            Retry updates
+          </button>
+        </div>
+      )}
 
       {stateError && (
         <p className="card role-operation-status" role="alert">
@@ -414,7 +430,7 @@ export function StudentNotificationsView({
         </p>
       )}
 
-      {!loading && visibleItems.length === 0 && (
+      {!loading && !loadError && !stateError && visibleItems.length === 0 && (
         <div
           className="card role-operation-empty"
           style={{ textAlign: "center", padding: 44 }}
@@ -432,7 +448,7 @@ export function StudentNotificationsView({
         </div>
       )}
 
-      {!loading && visibleItems.length > 0 && (
+      {visibleItems.length > 0 && (
         <div className="student-alerts">
           {visibleItems.map((item) => {
             const isRead = readIds.has(item.id);
@@ -499,8 +515,11 @@ export function StudentNotificationsView({
                   <button
                     type="button"
                     className="btn primary small"
+                    disabled={savingReadState}
                     onClick={() => {
-                      void persistRead([item.id], "mark-read").finally(item.onAction);
+                      void persistRead([item.id], "mark-read").finally(() => {
+                        if (mounted.current) item.onAction();
+                      });
                     }}
                   >
                     {item.actionLabel} <ChevronRight size={14} />

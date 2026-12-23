@@ -7,7 +7,7 @@ import {
 } from "../features/marketing/publicContent.ts";
 import { PUBLIC_NAVIGATION } from "../features/marketing/navigation.ts";
 import { publicSeoOrigin } from "../features/marketing/seo.ts";
-import { HELP_TOPICS } from "../features/help/helpContent.ts";
+import { HELP_TOPICS, searchHelpTopics } from "../features/help/helpContent.ts";
 
 test("the public navigation includes every information route and Help", () => {
   const paths = PUBLIC_NAVIGATION.map(({ href }) => href);
@@ -67,6 +67,26 @@ test("Help has stable topic anchors and covers account recovery and approvals", 
   assert.ok(HELP_TOPICS.some(({ id }) => id === "accounts"));
   assert.ok(HELP_TOPICS.some(({ id }) => id === "classrooms"));
   assert.ok(HELP_TOPICS.every(({ guides }) => guides.length > 0));
+});
+
+test("Help matches word prefixes without mixing AI with email or sign-in with assignments", () => {
+  const questions = (query: string) =>
+    searchHelpTopics(query).flatMap(({ guides }) =>
+      guides.map(({ question }) => question),
+    );
+  assert.deepEqual(questions("AI"), ["When are AI tools available?"]);
+  assert.deepEqual(searchHelpTopics("sign in").map(({ id }) => id), ["accounts"]);
+  assert.deepEqual(questions("login"), ["Why can’t I sign in after registering?"]);
+  assert.deepEqual(questions("RECOV passw"), questions("password reset"));
+  assert.match(questions("history exam")[0], /resume an exam/);
+  assert.match(questions("unsaved answers")[0], /exam answer/);
+  assert.match(questions("cloud save")[0], /saving pauses/);
+  assert.match(questions("score report")[0], /Score Progress/);
+  assert.match(questions("child connection")[0], /connect with my child/);
+  assert.deepEqual(questions("plans and gifts"), questions("plans & gifts"));
+  assert.deepEqual(searchHelpTopics("  "), HELP_TOPICS);
+  assert.deepEqual(searchHelpTopics("???"), []);
+  assert.deepEqual(searchHelpTopics("no such guide"), []);
 });
 
 test("search indexing requires a production HTTPS origin", () => {

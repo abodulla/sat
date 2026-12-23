@@ -217,8 +217,8 @@ export function ConceptLibraryPanel({cloudConflict,accountId,data,onChange,onToa
     onToast(score===2?"Lesson completed. Account save pending.":"Result recorded. Account save pending. Review the explanations and retry.");
   }
 
-  if(error)return <section className="card"><h2>SAT Concept Library</h2><p role="alert">{error}</p><button type="button" className="btn secondary" onClick={reload}>Retry</button></section>;
-  if(loading)return <section className="card" aria-busy="true"><h2>SAT Concept Library</h2><p role="status">Loading available lessons…</p></section>;
+  if(error)return <section className="card"><h2>Browse SAT lessons</h2><p role="alert">{error}</p><button type="button" className="btn secondary" onClick={reload}>Retry</button></section>;
+  if(loading)return <section className="card" aria-busy="true"><h2>Browse SAT lessons</h2><p role="status">Loading available lessons…</p></section>;
   if(active)return <div className="concept-library student-lesson lesson-reader">
     <nav className="lesson-reader__breadcrumb" aria-label="Lesson location">
       <button type="button" className="btn ghost small student-back" onClick={backToLibrary}><ArrowLeft size={16} aria-hidden="true"/> Concept Library</button>
@@ -283,8 +283,8 @@ export function ConceptLibraryPanel({cloudConflict,accountId,data,onChange,onToa
 
   return <div className="concept-library student-concepts lesson-library">
     <header className="lesson-library__header">
-      <h2 ref={libraryHeading} tabIndex={-1}>SAT Concept Library</h2>
-      <p>Study a concept, work through an example, and check your understanding.</p>
+      <h2 ref={libraryHeading} tabIndex={-1}>Browse SAT lessons</h2>
+      <p>Choose a skill to see a worked example and test your understanding.</p>
     </header>
     <GeometryLab value={data.geometry} save={geometry=>onChange(prev=>({...prev,geometry}))}
       practice={skill=>onFocus("Geometry & Trigonometry",5,true,{section:"math",difficulty:"all",skill})}
@@ -299,9 +299,9 @@ export function ConceptLibraryPanel({cloudConflict,accountId,data,onChange,onToa
         </div>
         <div className="lesson-library__progress-copy">
           <h3>Your learning progress</h3>
-          <p><strong>{completedCount}</strong> of {lessonCount} lessons completed</p>
+          <p><strong>{completedCount}</strong> of {lessonCount} lessons complete</p>
           <progress max={Math.max(1,lessonCount)} value={completedCount} aria-label="Lessons completed"/>
-          <div className="lesson-library__progress-meta"><span><CheckCircle2 size={15} aria-hidden="true"/>{completedCount} completed</span><span><BookOpen size={15} aria-hidden="true"/>{inProgressCount} in progress</span></div>
+          <div className="lesson-library__progress-meta"><span><BookOpen size={15} aria-hidden="true"/>{inProgressCount} in progress</span></div>
         </div>
       </div>
       {suggested&&<div className="lesson-library__suggested">

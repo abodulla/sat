@@ -61,7 +61,8 @@ export function CenterReports({
         <div>
           <h3>Classroom activity report</h3>
           <p>
-            Download current classroom counts, attendance totals and session counts. Enrollment seats may include the same learner in several classes.
+            Export one row per class, including attendance and scheduled events.
+            Each learner counts once in each class they join.
           </p>
         </div>
         <label className="field" style={{ minWidth: 0 }}>
@@ -86,7 +87,7 @@ export function CenterReports({
         </button>
       </div>
       <div className="card family-insight">
-        <section tabIndex={0} aria-label="Classroom activity table"
+        <section className="center-report-table" tabIndex={0} aria-label="Classroom activity table"
           style={{ minWidth: 0, width: "100%", overflowX: "auto" }}>
           <table
             style={{

@@ -254,3 +254,78 @@
 .role-layout .guardian-sharing > div {
   min-width: 0;
 }
+
+/* Shared filters and classroom records size to the available card width. */
+.role-layout .family-insight {
+  container-type: inline-size;
+}
+.role-layout .family-filters,
+.role-layout .center-record-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: end;
+}
+.role-layout :is(.family-filters, .center-record-form, .center-classroom-proposal) .field {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 14px;
+  font-weight: 600;
+}
+.role-layout :is(.family-filters, .center-record-form, .center-classroom-proposal) :is(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 400;
+}
+.role-layout .center-record-form > :is(.field:has(textarea), .consent-link-actions) {
+  grid-column: 1 / -1;
+}
+.role-layout .center-record-form > .btn,
+.role-layout .family-filters > .btn {
+  justify-self: start;
+  min-height: 44px;
+}
+.role-layout .center-calendar-row time small {
+  display: block;
+}
+.role-layout .center-calendar-row :is(strong, small),
+.role-layout .family-stat-grid :is(small, span) {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.role-layout .center-workspace h3[tabindex] {
+  scroll-margin-top: 100px;
+}
+.role-layout .center-report-table {
+  overflow-x: auto;
+}
+.role-layout .center-report-table:focus-visible,
+.role-layout .center-workspace h3[tabindex]:focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 3px;
+}
+@container (min-width: 34rem) {
+  .family-insight :is(.family-filters, .center-record-form) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .family-insight > .role-operation-cards {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  }
+}
+@container (min-width: 48rem) {
+  .family-insight .family-filters:has(input[type="date"]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width: 34rem) {
+  .role-layout .center-calendar-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 6px;
+  }
+  .role-layout .family-insight :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}

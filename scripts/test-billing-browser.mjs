@@ -182,6 +182,9 @@ export async function runBillingBrowser({
     );
     const declined = paymob.transaction(createdOrder.id, { success: false });
     await paymob.callback(base, declined);
+    await student.route("**/api/billing", route => route.fulfill({
+      status: 503, json: { error: "Billing temporarily unavailable" },
+    }), { times: 1 });
     await student.goto(
       `${base}/?billingOrder=${createdOrder.id}&success=true`,
       {
@@ -191,6 +194,9 @@ export async function runBillingBrowser({
     const returnedStatus = student.getByRole("region", {
       name: "Returned payment status",
     });
+    await returnedStatus.getByRole("heading", { name: "Couldn’t check this payment" }).waitFor();
+    assert.doesNotMatch(await returnedStatus.innerText(), /Payment confirmed|Checking your payment/);
+    await student.getByRole("button", { name: "Refresh billing", exact: true }).click();
     await returnedStatus
       .getByRole("heading", { name: "Payment unsuccessful", exact: true })
       .waitFor();
@@ -268,6 +274,9 @@ export async function runBillingBrowser({
         .innerText(),
       /Browser Review Pass/,
     );
+
+    await returnedStatus.getByRole("heading", { name: "Payment order unavailable" }).waitFor();
+    assert.doesNotMatch(await returnedStatus.innerText(), /Browser Review Pass/);
 
     const parent = await open(parentCookie, "My Children");
     await navigate(parent, "Plans & Gifts");

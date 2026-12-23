@@ -42,7 +42,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   "digital-sat": {
     navLabel: "Digital SAT",
     title: "Practice the Digital SAT format",
-    lead: "Choose a 98-question simulation or a 44-minute compact exam. Practice with fixed or adaptive difficulty, then review each module.",
+    lead: "Choose the 98-question simulation (2 hours and 24 minutes with the break) or the 32-question compact exam (44 minutes). Both offer fixed and adaptive difficulty.",
     sections: [
       {
         id: "test-structure",
@@ -78,7 +78,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Review answers",
-            body: "Check explanations for each module and identify topics to revisit.",
+            body: "Compare your responses with the explanations in each module. Use missed questions to choose a topic for your next practice set.",
           },
           {
             title: "Revisit your results",
@@ -130,7 +130,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Join a classroom",
-            body: "Enter your instructor’s class code and wait for approval. Once enrolled, you can open classroom activities and materials.",
+            body: "In My Classrooms, choose Join classroom and enter your instructor’s code. Review any center disclosure before requesting enrollment. Open classwork once approved.",
           },
           {
             title: "Track assigned work",
@@ -209,7 +209,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Request a connection",
-            body: "Enter the student’s SAT Studio email. They can approve, decline or revoke access in Parent Connections.",
+            body: "In My Children, enter the student’s SAT Studio email and choose Request connection. They can approve, decline or revoke access in Parent Connections.",
           },
           {
             title: "See what the student shares",
@@ -288,12 +288,12 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       bluebook,
       {
         label: "College Board Student Question Bank",
-        description: "Browse official questions by section and skill.",
+        description: "Visit College Board for information about its SAT practice questions.",
         href: "https://satsuite.collegeboard.org/practice/student-question-bank",
       },
       {
         label: "Khan Academy Digital SAT",
-        description: "Find lessons and practice by topic.",
+        description: "Explore SAT preparation from Khan Academy.",
         href: "https://www.khanacademy.org/test-prep/digital-sat",
       },
     ],
@@ -302,7 +302,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   about: {
     navLabel: "About",
     title: "About SAT Studio",
-    lead: "SAT Studio is an independent Digital SAT platform that brings personal practice and classroom work together. Students control what they share with parents, and instructors choose which classes a center can manage.",
+    lead: "SAT Studio is an independent Digital SAT study workspace. Students choose what to share with parents. Instructors review each new classroom a learning center proposes to manage.",
     sections: [
       {
         id: "mission",

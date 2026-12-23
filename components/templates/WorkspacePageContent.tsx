@@ -99,6 +99,7 @@ export function WorkspacePageContent({
   const bankSelection = {bankQuestionIds, setBankQuestionIds};
   // This template is keyed by account. Keep only the selection between pages.
   const [learnerId, setLearnerId] = useState("");
+  const [messageRoomId, setMessageRoomId] = useState("");
   const [showExamTask, setShowExamTask] = useState(false);
   const [alertTaskId, setAlertTaskId] = useState<string>();
   useEffect(() => {
@@ -106,6 +107,7 @@ export function WorkspacePageContent({
       setShowExamTask(false);
       setAlertTaskId(undefined);
     }
+    if (page !== "student-messages") setMessageRoomId("");
   }, [page]);
   const familyPages: Partial<Record<Page, ParentScreen>> = {
     dashboard: "overview",
@@ -347,6 +349,7 @@ export function WorkspacePageContent({
         <StudentMessagesView
           key={accountId}
           accountId={accountId}
+          initialRoomId={messageRoomId}
           openClassroom={controller.openClassroom}
           onNavigate={navigate}
           onToast={controller.showToast}
@@ -356,6 +359,10 @@ export function WorkspacePageContent({
         <StudentNotificationsView
           key={accountId}
           accountId={accountId}
+          openMessages={(roomId) => {
+            setMessageRoomId(roomId);
+            controller.openDestination("student-messages");
+          }}
           data={data}
           changeData={controller.changeData}
           onNavigate={navigate}
@@ -456,6 +463,7 @@ export function WorkspacePageContent({
       {page === "exams" && (
         <MockExamsPanel accountId={accountId}
           onDiagnostic={data.activePractice?.kind === "diagnostic" ? () => navigate("practice") : controller.openDiagnostic}
+          historyIncomplete={controller.examHistoryLoading || Boolean(controller.examHistoryError)}
           onBookmark={controller.saveBookmark}
           savedQuestionIds={data.bookmarks?.map(
             (bookmark) => bookmark.question.id,

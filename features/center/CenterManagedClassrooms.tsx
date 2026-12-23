@@ -42,6 +42,8 @@ export function CenterManagedClassrooms({
   const [stale, setStale] = useState(false);
   const requestId = useRef<string | null>(null);
   const actionInFlight = useRef(false);
+  const roomHeading = useRef<HTMLHeadingElement>(null);
+  const focusRequested = useRef(false);
   const availableInstructorId = instructors.some(
     (item) => item.id === instructorId,
   )
@@ -62,6 +64,12 @@ export function CenterManagedClassrooms({
     window.addEventListener("sat-review-saved",reload);
     return ()=>window.removeEventListener("sat-review-saved",reload);
   },[]);
+  useEffect(() => {
+    if (focusRequested.current && roomHeading.current) {
+      roomHeading.current.focus();
+      focusRequested.current = false;
+    }
+  }, [room, managementActive]);
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (!stale && document.visibilityState === "visible")
@@ -115,6 +123,7 @@ export function CenterManagedClassrooms({
         })
         .catch((reason) => {
           if (active) {
+            focusRequested.current = false;
             setRoom(null);
             setRoomError(
               reason instanceof Error
@@ -286,6 +295,9 @@ export function CenterManagedClassrooms({
                     className="btn primary small"
                     disabled={busy}
                     onClick={() => {
+                      if (selectedId === item.id && roomHeading.current)
+                        roomHeading.current.focus();
+                      else focusRequested.current = true;
                       setSelectedId(item.id);
                       setStale(false);
                       setVersion((value) => value + 1);
@@ -388,6 +400,9 @@ export function CenterManagedClassrooms({
           </form>
         </details>
       </section>
+      {managementActive && !roomError && room?.id !== selectedId && (
+        <p role="status">Loading classroom records…</p>
+      )}
       {roomError && (
         <p className="dash-warning" role="alert">
           {roomError}
@@ -399,6 +414,7 @@ export function CenterManagedClassrooms({
         <ManagedClassroomDetails
           key={room.id}
           room={room}
+          headingRef={roomHeading}
           busy={busy}
           stale={stale}
           onSave={save}

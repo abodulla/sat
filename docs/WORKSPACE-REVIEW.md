@@ -2,6 +2,21 @@
 
 This phase builds on [038cacb](https://github.com/abodulla/sat/commit/038cacbebc074e797705b72d6a55042910325c49) on `dev-compined-workspaces`. That revision already included Help, the public policy pages, the dashboard changes through `6c49ebe`, both student workspace designs and invitation-only signup. This review covers the combined product and the follow-up changes below.
 
+## Recovered workspace refinements
+
+These changes adapt [e7a526a](https://github.com/abodulla/sat/commit/e7a526a4aa37e643f339868f5b47717abc0a4629) to the combined workspace. The original dashboard test results cover a different revision. Phase 4 acceptance remains separate.
+
+| Area | Changes and boundaries |
+| --- | --- |
+| Shared navigation | Page titles take priority over matching keywords. Search includes display name, student snapshots, payment history and role-specific staff requests. A short landscape viewport scrolls the whole sidebar so the account controls cannot crowd out the menu. |
+| Public pages and Help | Guidance walks through joining a classroom, requesting a family connection, reviewing answers, logging scores and choosing a recovery method. Word prefixes distinguish AI from email. Pressing Enter in the resend form uses the same address validation and verification endpoint as the button. |
+| Student | Notifications open the requested classroom thread after checking the current list of approved rooms. A missing room does not cause another conversation to be marked read. Partial updates offer a retry. The exam catalog withholds empty history claims during loading or failure. The dashboard distinguishes logged scores from practice activity. |
+| Instructor | Classroom results explain which responses count toward accuracy and separate missing work. The support table is keyboard scrollable on phones. |
+| Parent | Progress separates recorded scores from practice accuracy. Filters show the matching assignment count only after the learner has shared assignment summaries. |
+| Learning center | Opening management focuses the classroom name. Attendance requires a chosen learner, date and changed mark. Changing the learner or date clears the draft. A new classroom revision supersedes an older draft. A calendar filter for a classroom that is no longer shared blocks export until the selection changes. |
+| Administrator | The center directory distinguishes accounts from verified organizations. Classroom counts adapt to the available width. The existing aggregate directory notice explains exclusions. |
+| Recovery and billing | Snapshot buttons identify their dates. Closing a preview returns focus and clears typed confirmation. The payment return screen distinguishes a failed check, an unavailable reference and the order status reported by the provider integration. A failed lookup offers a refresh before another payment. |
+
 ## Navigation and consent follow-up
 
 Commit `b89ab83` integrated `2aba5c6` into the combined branch. This follow-up completes the learner shortcuts, permission guidance and mobile Help layout. Invitation-only signup, the existing Help focus guard, permission expiry, live revocation and staff delegation remain in place.

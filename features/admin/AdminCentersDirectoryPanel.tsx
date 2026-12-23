@@ -27,7 +27,7 @@ export function AdminCentersDirectoryPanel({accountId}:{accountId?:string|null})
   return <section className="card" aria-label="Registered learning centers">
     <div className="card-title">
       <div><h3><Building2 size={19}/> Registered learning centers</h3>
-        <p className="muted">Verified center accounts indexed by SAT Studio. This directory does not grant access to private classrooms or student records.</p></div>
+        <p className="muted">The directory lists accounts with the learning center role. It does not verify an organization’s identity.</p></div>
       <button className="btn secondary small" type="button" disabled={loading}
         onClick={()=>setRevision(value=>value+1)}><RefreshCcw size={15}/> Refresh</button>
     </div>

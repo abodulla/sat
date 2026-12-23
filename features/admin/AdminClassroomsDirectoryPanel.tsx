@@ -94,7 +94,7 @@ export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|nul
                 <small className="muted">
                   Created {new Date(room.createdAt).toLocaleDateString("en-US")}
                 </small>
-                <div className="role-operation-metrics" style={{ marginTop: 10 }}>
+                <div className="admin-classroom-metrics">
                   <div><span><Users size={13} /> Approved students</span><strong>{room.approvedStudents}</strong></div>
                   <div><span>Pending enrollments</span><strong>{room.pendingEnrollments}</strong></div>
                   <div><span>Assignments & quizzes</span><strong>{room.activities}</strong></div>
@@ -129,7 +129,6 @@ export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|nul
                   {room.resolutions.map((r,i)=><p key={i}>{new Date(r.at).toLocaleString("en-US")} · {r.action} · {r.reference??"Center"} · {r.reason} · {r.by.slice(0,8)}</p>)}
                 </details>
               </div>
-              <span className="tag">Classroom</span>
             </article>
           ))}
         </div>

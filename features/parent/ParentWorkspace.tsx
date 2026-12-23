@@ -320,7 +320,7 @@ export function ParentWorkspace({
                     </span>
                   </div>}
                   {scores && <div className="card">
-                    <small>Observed practice accuracy</small>
+                    <small>Practice accuracy</small>
                     <strong>
                       {progress.practiceAccuracy === null
                         ? "—"
@@ -344,7 +344,7 @@ export function ParentWorkspace({
                   </div>}
                 </div>
                 {scores && <section className="card family-insight">
-                  <h3>Completed examination practice</h3>
+                  <h3>Practice exam results</h3>
                   {progress.latestExam ? (
                     <p>
                       {activity && <>{progress.completedExams} completed exams · {progress.examQuestionsAttempted} graded questions · </>}
@@ -357,11 +357,14 @@ export function ParentWorkspace({
                       .
                     </p>
                   ) : (
-                    <p>No completed examination results have been saved yet.</p>
+                    <p>No completed practice exams yet.</p>
                   )}
-                  <p className="muted">
-                    These percentages summarize practice answers. They are separate from recorded SAT scores and do not expose examination questions.
-                  </p>
+                  {progress.latestExam && (
+                    <p className="muted">
+                      Practice accuracy measures the share of correct answers.
+                      Recorded SAT scores appear separately.
+                    </p>
+                  )}
                 </section>}
                 {scores && <section className="card family-insight">
                   <h3>
@@ -379,12 +382,12 @@ export function ParentWorkspace({
                     </p>
                   ) : (
                     <p>
-                      There is not enough category-level practice evidence to identify a weak topic yet.
+                      A suggested topic will appear after more practice.
                     </p>
                   )}
-                  <p className="muted">
-                    This is a learning summary, not an official SAT score forecast or a comparison with other students.
-                  </p>
+                  {progress.weakestTopic && (
+                    <p className="muted">Topic accuracy cannot predict an official SAT score.</p>
+                  )}
                 </section>}
                 {activity && <section className="card family-insight">
                   <h3>

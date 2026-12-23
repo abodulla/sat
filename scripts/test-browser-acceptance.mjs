@@ -822,7 +822,7 @@ export async function runSatBrowserAcceptance({
     if (await personalGroup.getAttribute("aria-expanded") === "false")
       await personalGroup.click();
     await student.getByRole("button", { name: "Notifications", exact: true }).click();
-    await student.getByRole("heading", { name: "Notifications Center", exact: true }).waitFor();
+    await student.getByRole("heading", { name: "Study and classroom updates", exact: true }).waitFor();
     await student.getByText(/\d+ unread private message/).waitFor({ timeout: 20000 });
     await student.getByRole("button",{name:"Open messages"}).click();
     await student.getByRole("heading",{name:"Instructor messages",exact:true}).waitFor();
@@ -845,7 +845,7 @@ export async function runSatBrowserAcceptance({
     if (await personalGroup.getAttribute("aria-expanded") === "false")
       await personalGroup.click();
     await student.getByRole("button", { name: "Notifications", exact: true }).click();
-    await student.getByRole("heading", { name: "Notifications Center", exact: true }).waitFor();
+    await student.getByRole("heading", { name: "Study and classroom updates", exact: true }).waitFor();
     await student.getByText("Math check-in", { exact: true }).waitFor();
     await student.getByRole("button", { name: "Mark all read" }).click();
     await student.getByRole("button", { name: /Unread \(0\)/ }).waitFor();
@@ -854,7 +854,7 @@ export async function runSatBrowserAcceptance({
     if (await reopenedPersonalGroup.getAttribute("aria-expanded") === "false")
       await reopenedPersonalGroup.click();
     await student.getByRole("button", { name: "Notifications", exact: true }).click();
-    await student.getByRole("heading", { name: "Notifications Center", exact: true }).waitFor();
+    await student.getByRole("heading", { name: "Study and classroom updates", exact: true }).waitFor();
     await student.getByRole("button", { name: /Unread \(0\)/ }).waitFor();
     await student.getByRole("button", { name: /Unread \(0\)/ }).click();
     await student.getByRole("heading", { name: "You're all caught up!", exact: true }).waitFor();
@@ -1665,7 +1665,7 @@ export async function runSatBrowserAcceptance({
     const recoveryMain = restorePage.locator("#workspace-main-content");
     await recoveryMain.getByText("Data & recovery", { exact: true }).click();
     const snapshots = recoveryMain.getByRole("region", { name: "Account recovery snapshots", exact: true });
-    await snapshots.getByRole("button", { name: "Preview backup", exact: true }).first().click();
+    await snapshots.getByRole("button", { name: /^Preview backup for .+ UTC$/ }).first().click();
     const restorePreview = snapshots.getByRole("region", { name: "Backup restore preview", exact: true });
     assert.equal(await restorePreview.getByRole("button", { name: "Restore this backup", exact: true }).isEnabled(), false);
     await restorePreview.getByLabel("Type RESTORE to confirm replacement").fill("RESTORE");
@@ -2112,7 +2112,7 @@ export async function runSatBrowserAcceptance({
 
     await openLatestResult();
     await student.getByRole("button",{name:"Ask SAT Study Tutor",exact:true}).click();
-    await student.getByRole("heading",{name:"SAT Tutor",exact:true}).waitFor();
+    await student.getByRole("heading",{name:"Ask the AI Study Tutor",exact:true}).waitFor();
 
     // Route-level acceptance for every remaining student destination. These
     // checks exercise the actual sidebar navigation and require each route to

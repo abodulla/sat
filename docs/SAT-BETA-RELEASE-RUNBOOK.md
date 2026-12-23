@@ -2,7 +2,7 @@
 
 ## Phase 9 internal review
 
-Phase 9 is an internal review of SAT Studio on `dev-v2-dashboard`. Use isolated test accounts for rehearsal. Keep the feedback prompts below internal unless the owner changes the no-outreach instruction.
+Phase 9 is an internal review of SAT Studio on `dev-compined-workspaces`, the only authorized development and push branch. Follow [AGENTS.md](../AGENTS.md). Use isolated test accounts for rehearsal. Keep the feedback prompts below internal unless the owner changes the no-outreach instruction.
 
 ### Usability and educational accuracy
 
@@ -34,6 +34,6 @@ No student or instructor responses were available for this review. Automated tas
 7. Back up a controlled test account and restore safely without touching real student records.
 8. Verify AI provider availability, API error behavior and approval-only use of the agent.
 9. Run a hosted threat/privacy review and plan retention, parent/student consent, staff identity verification, off-site backup restoration and monitoring.
-10. When approved, merge into `dev`, then merge to `main` and make one deliberate production deployment. Recheck all authentication and persistence workflows after release.
+10. Keep all development and pushes on `dev-compined-workspaces`; do not merge into or push to another branch. Only with separate release approval, deploy the exact reviewed and validated commit from the authorized branch using the approved hosting release mechanism. Recheck all authentication and persistence workflows after release. This runbook does not authorize deployment.
 
 Any historical non-SAT storage stays untouched until a separately approved migration.

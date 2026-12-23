@@ -1,5 +1,7 @@
 # SAT Studio private beta
 
+**Branch policy:** All development and pushes must stay on `dev-compined-workspaces`. Earlier deployment and branch references below are historical evidence only, not authorization to use those branches. See [AGENTS.md](AGENTS.md).
+
 **Closed.** Working branch `dev-compined-workspaces`, baseline `8c10fcc7d99ba29dfdd7ead0f9abae2b6e1408c1`. Preserve the invitation gate and keep checkout and community access closed. No real invitations, payments or production writes.
 
 ## 0 · Preparation

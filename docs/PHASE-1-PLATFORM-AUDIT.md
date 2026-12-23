@@ -1,5 +1,7 @@
 # SAT Studio platform audit
 
+> **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
+
 ## Phase 1 completion review on `dev-compined-workspaces`
 
 The review starts at `021ded68895078b0bfda747990e1e17da30b4d8a` and reuses the [97-entry feature inventory](./PHASE-1-FEATURE-INVENTORY.csv). The inventory and historical counts below describe the original cleanup. The current branch also includes four launch routes and subsequent role navigation changes.

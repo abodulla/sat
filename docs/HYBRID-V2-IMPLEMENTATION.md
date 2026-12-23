@@ -1,5 +1,7 @@
 # SAT Studio Hybrid V2 — implementation plan
 
+> **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
+
 This document tracks the **approved frontend prototype** against the actual
 `dev-v2-dashboard` code. It is a plan and implementation log, **not** a claim
 that a prototype's local-only interactions are production-ready.

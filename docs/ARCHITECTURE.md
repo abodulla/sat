@@ -1,6 +1,6 @@
 # SAT Studio architecture
 
-The `dev-v2-dashboard` branch serves student, instructor, parent, learning center and administrator workspaces.
+The `dev-compined-workspaces` branch serves student, instructor, parent, learning center and administrator workspaces. It is the only authorized development and push branch; older branches are read-only history. Follow [the branch policy](../AGENTS.md).
 
 ## UI
 

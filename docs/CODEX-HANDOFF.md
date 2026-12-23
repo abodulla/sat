@@ -1,5 +1,7 @@
 # SAT Studio Codex handoff
 
+> **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
+
 6 December 2026 · Branch `dev-v2-dashboard`
 
 This is a historical handoff. See the [workspace review](WORKSPACE-REVIEW.md) for the current navigation, validation evidence and open launch decisions.

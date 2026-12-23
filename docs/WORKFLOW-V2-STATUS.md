@@ -1,5 +1,7 @@
 # SAT Studio Hybrid V2 — Full workflow review status
 
+> **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
+
 Branch: \`dev-v2-dashboard\` · PR #40 (DRAFT) · SAT only.
 
 ## Visual design

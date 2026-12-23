@@ -1,5 +1,7 @@
 # SAT Studio workspace review
 
+> **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
+
 This phase builds on [038cacb](https://github.com/abodulla/sat/commit/038cacbebc074e797705b72d6a55042910325c49) on `dev-compined-workspaces`. That revision already included Help, the public policy pages, the dashboard changes through `6c49ebe`, both student workspace designs and invitation-only signup. This review covers the combined product and the follow-up changes below.
 
 ## Classroom and Help follow-up on the combined branch

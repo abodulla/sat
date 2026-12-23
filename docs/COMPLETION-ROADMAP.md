@@ -1,5 +1,7 @@
 # SAT Studio implementation and release report
 
+> **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
+
 > This is an earlier branch report. See the [current workspace review](WORKSPACE-REVIEW.md) for the later page inventory, test coverage and remaining launch checks.
 
 **Report date:** 2026-12-05

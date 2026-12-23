@@ -1,5 +1,7 @@
 # Phase 3 educational content
 
+> **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
+
 6 December 2026 · `dev-v2-dashboard`
 
 ## Active question and lesson inventory

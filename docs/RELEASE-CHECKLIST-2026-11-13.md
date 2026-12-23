@@ -1,6 +1,6 @@
 # SAT Studio dashboard release checklist — dev-dashboard
 
-**Status:** Draft PR #39, not merged or deployed. Work is SAT-only.
+**Historical status (November 13, 2026):** Draft PR #39, not merged or deployed. Work is SAT-only. This checklist is historical; current development and pushes are authorized only on `dev-compined-workspaces`. Follow [AGENTS.md](../AGENTS.md).
 
 ## Implemented for review
 
@@ -26,7 +26,7 @@
 - [ ] AI agent with a live authenticated model provider and approval before any mutation.
 - [ ] Backup restoration, concurrent writes, rate limiting, cookies, CSP, and full audit-log review.
 - [ ] Staff identity verification, privacy and consent review, retention/disaster recovery and payment review.
-- [ ] Explicit decision to merge once into `dev`, then later to `main` and deploy in one controlled release.
+- [ ] Separate approval for a controlled deployment of the exact validated commit from `dev-compined-workspaces`. Do not push or merge into another branch.
 
 **Do not claim that green isolated tests alone make this production ready.**
 

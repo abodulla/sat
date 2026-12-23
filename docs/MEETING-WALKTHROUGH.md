@@ -7,9 +7,11 @@ Hybrid prototype: Midnight Navy gradient, white grouped sidebar, clear topbar,
 white cards and a dedicated exam runner. Do not confuse the HTML reference with
 the application or claim sample data is a real user result.
 
-## Wednesday meeting (November 25, 2026)
+## Wednesday meeting (November 25, 2026) — walkthrough for reuse
 
-1. Open the actual `dev-v2-dashboard` Next.js application in a local, isolated
+For any repeat of this historical walkthrough, use `dev-compined-workspaces`, the only authorized development and push branch. See [AGENTS.md](../AGENTS.md).
+
+1. Open the actual `dev-compined-workspaces` Next.js application in a local, isolated
    development environment: `npm ci` followed by `npm run dev`.
 2. Show the public homepage and its detailed Digital SAT, Students, Teachers,
    Parents & Centers, Resources, and About pages.

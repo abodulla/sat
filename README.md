@@ -316,7 +316,7 @@ A workflow is complete only when its UI, navigation, data, business rules, permi
 
 ## Development workflow and release controls
 
-Use **dev-compined-workspaces** for this work. Follow [the development instructions](AGENTS.md) to batch related changes into one push per substantial milestone, run focused checks locally and reserve full validation for phase completion and release candidates.
+Use **`dev-compined-workspaces` as the only authorized development and push branch**. All other branches are read-only history for this work. Follow [the development instructions](AGENTS.md) to batch related changes into one authorized push per substantial milestone, run focused checks locally and reserve full validation for phase completion and release candidates. Verify `origin` is `abodulla/sat` and the current branch is `dev-compined-workspaces`, then use `git push origin HEAD:refs/heads/dev-compined-workspaces`. Never push or merge into another branch. Deployment requires separate approval.
 
 Recommended implementation sequence:
 1. Audit the actual repository, branches, routes, services, database, auth and tests.

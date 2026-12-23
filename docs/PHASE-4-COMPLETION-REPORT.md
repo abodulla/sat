@@ -1,5 +1,7 @@
 # SAT Studio Phase 4 completion report
 
+> **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
+
 The [shared contract in #43](https://github.com/abodulla/sat/pull/43) and [student workspaces in #45](https://github.com/abodulla/sat/pull/45) are integrated on `dev-compined-workspaces`. [Phase 4 PR #44](https://github.com/abodulla/sat/pull/44) combines both with the plan service and server-side access checks.
 
 **Acceptance is 100% (10 of 10 engineering areas) when the [final validation checks for #44](https://github.com/abodulla/sat/pull/44/checks) are green.** Before that run succeeds, nine of ten areas are verified (90%). The final area requires the full five-role Chromium suite on the combined branch. Payment activation and deployment remain separate owner decisions.

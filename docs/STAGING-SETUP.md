@@ -1,6 +1,6 @@
 # SAT Studio staging
 
-Use a dedicated hosting project and stable HTTPS origin for `dev-v2-dashboard`. Select that branch of `abodulla/sat` as the source, and set `target` to `staging` when creating a Vercel Preview through the Deployment API. Keep its hostname, storage, and environment variables separate from the existing production project.
+Only with separate deployment approval, use a dedicated hosting project and stable HTTPS origin for `dev-compined-workspaces`. Select the reviewed commit from that branch of `abodulla/sat` as the source, and set `target` to `staging` when creating a Vercel Preview through the Deployment API. Keep its hostname, storage, and environment variables separate from the existing production project. This is the only authorized development and push branch; do not push or merge into another branch or enable automatic Git deployment. See [AGENTS.md](../AGENTS.md).
 
 ## Initial configuration
 

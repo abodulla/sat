@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 /** Exercise the real service worker, server draw and grading receipt. */
-export async function checkOffline({ page, go, mode }) {
+export async function checkOffline({ page, go, mode, theme }) {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const context = page.context();
   const setFromStorage = () =>
@@ -61,7 +61,8 @@ export async function checkOffline({ page, go, mode }) {
     "Problem Solving & Data Analysis",
   );
   await button("5 questions").click();
-  const timed = mode === "ai";
+  // Both modes run both themes. Exercise both clock settings in each mode.
+  const timed = theme === "dark";
   await button(timed ? "15 min" : "Untimed").click();
   const before = (await workspace()).practices.length;
   await button("Download for offline practice").click();
@@ -116,7 +117,11 @@ export async function checkOffline({ page, go, mode }) {
     await page.reload({ waitUntil: "domcontentloaded" });
     await button("Resume offline practice").click();
     await runner.locator("#practice-prompt").waitFor();
-    assert.equal((await setFromStorage()).session.start, draft.session.start);
+    await clock.waitFor();
+    const resumed = (await setFromStorage()).session;
+    assert.equal(resumed.start, draft.session.start);
+    assert.equal(resumed.timerMinutes, draft.session.timerMinutes);
+    assert.equal(resumed.id, id);
     assert.equal(
       await runner
         .locator(".practice-map [aria-current=step]")
@@ -182,6 +187,7 @@ export async function checkOffline({ page, go, mode }) {
   console.log(
     "PASS: S07/A09",
     mode,
+    timed ? "timed" : "untimed",
     "cross-section search, downloaded set, offline start, reload, answers, notes, timer and single-attempt double reconnect.",
   );
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-export async function checkReplay({ page, go, mode }) {
+export async function checkReplay({ page, go, mode, theme }) {
   const records = () =>
     page.evaluate(async () => {
       const response = await fetch("/api/workspace", { cache: "no-store" });
@@ -17,7 +17,8 @@ export async function checkReplay({ page, go, mode }) {
   await builder.locator("#practice-skill").selectOption("all");
   await button(builder, "All levels").click();
   await button(builder, "5 questions").click();
-  await button(builder, "Untimed").click();
+  const timed = theme === "light";
+  await button(builder, timed ? "15 min" : "Untimed").click();
   const dialog = async (popup) => {
     assert.match(
       popup.message(),
@@ -53,7 +54,33 @@ export async function checkReplay({ page, go, mode }) {
     await button(session, "Show second hint").click();
     await session.getByText(/Hint 2 ·/).waitFor();
     assert.equal(await session.getByLabel(/I used help/).isDisabled(), true);
+    const checkpoint = page.waitForResponse((response) => {
+      const request = response.request();
+      return new URL(response.url()).pathname === "/api/workspace" &&
+        request.method() === "PUT" && response.ok() &&
+        request.postDataJSON().data.activePractice?.index === 4;
+    });
     await button(session, "Question 5, unanswered").click();
+    const draft = (await checkpoint).request().postDataJSON().data.activePractice;
+    assert.equal(draft.timerMinutes, timed ? 15 : 0);
+    await go("practice");
+    const resumed = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return url.pathname === "/api/questions" && url.searchParams.get("view") === "resume";
+    });
+    await button(page, "Resume practice").click();
+    const { savedDraft } = await (await resumed).json();
+    assert.equal(savedDraft.id, draft.id);
+    assert.equal(savedDraft.start, draft.start);
+    assert.equal(savedDraft.timerMinutes, draft.timerMinutes);
+    assert.deepEqual(savedDraft.answers, draft.answers);
+    await page.getByRole("timer", { name: timed ? "Time remaining" : "Time elapsed" }).waitFor();
+    await button(session, "Question 1, answered").waitFor();
+    assert.equal(await button(session, "Question 5, unanswered").getAttribute("aria-current"), "step");
+    const grading = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/api/practice/grade" &&
+      response.request().method() === "POST",
+    );
     const saved = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === "/api/workspace" &&
@@ -64,8 +91,15 @@ export async function checkReplay({ page, go, mode }) {
     );
     await button(session, "Submit answers").click();
     await saved;
+    const receipt = await grading;
+    assert.equal(receipt.request().postDataJSON().sessionId, draft.id);
+    const retry = await page.request.fetch(receipt.request());
+    assert.ok(retry.ok(), "Retry the original submission");
+    assert.deepEqual(await retry.json(), await receipt.json());
     const current = await records();
     assert.equal(current.length, before.length + 1);
+    assert.equal(current.filter(row => row.id === draft.id).length, 1);
+    console.log("PASS: S07", mode, timed ? "timed" : "untimed", "saved practice resumed and retried with one result");
     const result = current.find(
       (item) => !before.some((row) => row.id === item.id),
     );

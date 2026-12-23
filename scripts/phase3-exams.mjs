@@ -100,6 +100,16 @@ export async function checkExams({ page, go, mode }) {
   );
   await button("Flag for review").click();
   await flagSave;
+  const daily = await page.context().newPage();
+  try {
+    await daily.goto("/?view=daily", { waitUntil: "domcontentloaded" });
+    const priority = daily.getByRole("region", { name: "Daily priority" });
+    await priority.getByRole("button", { name: "Phase three deadline" }).waitFor();
+    assert.equal((await priority.getByRole("button").first().innerText()).trim().toLowerCase(), "resume exam");
+    console.log("PASS: S02", mode, "unfinished exam ahead of an assignment and weak skills");
+  } finally {
+    await daily.close();
+  }
   const endpoint = "/api/exams/" + exam.id;
   await page.route(
     "**" + endpoint,

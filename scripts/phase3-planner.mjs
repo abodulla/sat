@@ -43,8 +43,23 @@ export async function checkPlanner({ page, go, mode, theme }) {
 
   await capture("daily");
   await go("plan");
+  async function followAlert(name, filter) {
+    await go("student-notifications");
+    const alert = page.getByRole("article").filter({ hasText: 'Next task: "' + name + '"' });
+    await alert.getByRole("button", { name: "View planner", exact: true }).click();
+    const checklist = page.getByRole("region", { name: "Study tasks", exact: true });
+    await checklist.locator("article:focus").getByText(name, { exact: true }).waitFor();
+    assert.equal(await checklist.getByLabel("Study task filter").inputValue(), filter);
+  }
   const title = "Recover missed reading " + mode;
   const form = page.locator("form").filter({ has: page.locator("#task-new") });
+  const undated = "Unscheduled practice " + mode;
+  await form.locator("#task-new").fill(undated);
+  await form.locator('input[placeholder="MM/DD/YYYY"]').fill("");
+  const pending = saved(rows => rows.some(t => t.title === undated && !t.scheduledFor));
+  await form.getByRole("button", { name: "Add study task" }).click();
+  await pending;
+  await followAlert(undated, "unscheduled");
   await form.locator("#task-new").fill(title);
   await form.getByRole("spinbutton", { name: /Minutes/ }).fill("1");
   await form.locator('input[placeholder="MM/DD/YYYY"]').fill("01/01/2024");
@@ -53,6 +68,7 @@ export async function checkPlanner({ page, go, mode, theme }) {
   );
   await form.getByRole("button", { name: "Add study task" }).click();
   await first;
+  await followAlert(title, "day");
 
   const panel = page.getByRole("region", { name: "Missed sessions" });
   await panel.getByRole("button", { name: "Preview recovery" }).click();
@@ -89,6 +105,8 @@ export async function checkPlanner({ page, go, mode, theme }) {
   assert.equal(after.length, 1);
   assert.equal(after[0].id, original.id);
   assert.equal(after[0].scheduledFor, alternative);
+  await followAlert(title, "day");
+  console.log("PASS: S18", mode, "unscheduled, overdue and rescheduled alerts focus the right task");
 
   await go("plan");
   const pickerPanel = page.locator("details").filter({

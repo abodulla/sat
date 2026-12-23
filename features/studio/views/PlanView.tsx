@@ -40,7 +40,7 @@ const filters: { id: TaskFilter; label: string }[] = [
 ];
 
 export function PlanView({
-  accountId, openLessonForMistake, addTask, navigate, focusPractice, data, taskText, taskCategory, showExamTask,
+  accountId, openLessonForMistake, addTask, navigate, focusPractice, data, taskText, taskCategory, showExamTask, alertTaskId,
   setTaskText, setTaskCategory, toggleTask, deleteTask, changeData,
   showToast, mode, cloudConflict, openClassroom, examHistoryLoading, examHistoryError,
 }: Pick<StudioViewProps,
@@ -48,12 +48,25 @@ export function PlanView({
   | "taskCategory" | "setTaskText" | "setTaskCategory" | "toggleTask"
   | "deleteTask" | "changeData" | "showToast" | "mode" | "cloudConflict"
   | "openClassroom" | "examHistoryLoading" | "examHistoryError"
-> & { showExamTask: boolean }) {
+> & { showExamTask: boolean; alertTaskId?: string }) {
   const coursework = useStudyCommitments(mode === "cloud", accountId);
   const today = localDateKey();
-  const [selectedDay, setSelectedDay] = useState(today);
-  const [filter, setFilter] = useState<TaskFilter>(showExamTask ? "unscheduled" : "day");
-  const [taskDate, setTaskDate] = useState(today);
+  // Resolve the alert against the account's current schedule only on entry.
+  const [target] = useState(() => alertTaskId
+    ? data.tasks.find(task => task.id === alertTaskId && !task.done)
+    : undefined);
+  const [selectedDay, setSelectedDay] = useState(target?.scheduledFor ?? today);
+  const [filter, setFilter] = useState<TaskFilter>(
+    (target ? !target.scheduledFor : showExamTask) ? "unscheduled" : "day",
+  );
+  const [taskDate, setTaskDate] = useState(selectedDay);
+  const targetRow = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = targetRow.current;
+    if (!row) return;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "center" });
+  }, []);
   const [taskMinutes, setTaskMinutes] = useState("20");
   const plannerRef = useRef<HTMLDivElement>(null);
   const checklistHeading = useRef<HTMLHeadingElement>(null);
@@ -211,7 +224,10 @@ export function PlanView({
               const assignment = task.generatedPlan?.kind === "assignment" ? task.generatedPlan : null;
               const roomId = assignment?.roomId;
               const late = !task.done && Boolean(task.scheduledFor && task.scheduledFor < today);
-              return <article key={task.id} className="analytics-topic" style={{ padding: 12, border: "1px solid var(--v2-border)", borderRadius: 11, background: "var(--v2-surface)" }}>
+              return <article key={task.id} className="analytics-topic"
+                ref={task.id === target?.id ? targetRow : undefined}
+                tabIndex={task.id === target?.id ? -1 : undefined}
+                style={{ padding: 12, border: "1px solid var(--v2-border)", borderRadius: 11, background: "var(--v2-surface)" }}>
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
                   <input type="checkbox" style={{ width: 17, height: 17, margin: "3px 0", flex: "none", accentColor: "var(--v2-accent)" }}
                     aria-label={task.done ? "Mark " + task.title + " incomplete" : "Complete " + task.title} checked={task.done} disabled={locked} onChange={event => toggleTask(task.id, event.target.checked)} />

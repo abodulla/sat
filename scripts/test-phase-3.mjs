@@ -40,7 +40,11 @@ async function checkPreferences({ page, go, mode }) {
   await go("student-notifications");
   await page.getByText(/Quiet study is on/).waitFor();
   assert.equal(await page.getByText(/Milestone reached/).count(), 0);
+  const deadline = page.getByRole("article").filter({ hasText: "Assignment: Phase three deadline" });
+  await deadline.getByRole("button", { name: "Start assignment" }).waitFor();
+  assert.match(await deadline.innerText(), /Due /);
   await panel.locator("summary").click();
+  assert.equal(await panel.getByLabel("Show study and answer streaks").isChecked(), false);
   const back = saved((p) => !p.quiet);
   await panel.getByLabel(/Quiet study/).uncheck();
   await back;
@@ -277,6 +281,20 @@ export async function testPhase3({
   console.log(
     "PASS: student-only Phase 3 operations denied for all four other roles.",
   );
+  const teacher = { user: "phase3-instructor", method: "POST" };
+  const room = await request("/api/classrooms", {
+    ...teacher, status: 201,
+    body: { action: "create", name: "Phase three reminders", description: "Isolated study fixture" },
+  });
+  await request(`/api/classrooms/${room.id}/assignments`, {
+    ...teacher, status: 201,
+    body: {
+      title: "Phase three deadline", description: "Study reminders acceptance check",
+      kind: "quiz", section: "math", difficulty: "all", count: 2, durationMinutes: 20,
+      dueAt: new Date(Date.now() + 12 * 3600000).toISOString(),
+      materialsDeclaration: "original", customQuestions: [], bankQuestionIds: [],
+    },
+  });
   const chromium =
     process.env.SAT_BROWSER_TESTS === "1"
       ? (await import("playwright")).chromium
@@ -292,6 +310,12 @@ export async function testPhase3({
       const user = "phase3-" + mode + "-" + theme;
       const expectedAccountId = await register(user);
       const actor = { user, expectedAccountId };
+      await request("/api/classrooms", {
+        ...actor, method: "POST", body: { action: "join", code: room.code },
+      });
+      await request(`/api/classrooms/${room.id}/members`, {
+        ...teacher, body: { action: "approve", studentId: expectedAccountId },
+      });
       const put = (url, body) =>
         request(url, { ...actor, method: "PUT", body });
       const path = "/api/account/workspace-experience";
@@ -327,7 +351,7 @@ export async function testPhase3({
         answers: {},
         questionIds: answers.map((row) => row.id),
       };
-      await put(workspace, { data: { ...data, practices: [record] } });
+      await put(workspace, { data: { ...data, tasks: [], practices: [record] } });
       assert.equal((await request(mini, actor)).previews.length, 1);
       await request(download, {
         ...actor,

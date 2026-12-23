@@ -100,8 +100,12 @@ export function WorkspacePageContent({
   // This template is keyed by account. Keep only the selection between pages.
   const [learnerId, setLearnerId] = useState("");
   const [showExamTask, setShowExamTask] = useState(false);
+  const [alertTaskId, setAlertTaskId] = useState<string>();
   useEffect(() => {
-    if (page !== "plan") setShowExamTask(false);
+    if (page !== "plan") {
+      setShowExamTask(false);
+      setAlertTaskId(undefined);
+    }
   }, [page]);
   const familyPages: Partial<Record<Page, ParentScreen>> = {
     dashboard: "overview",
@@ -355,6 +359,10 @@ export function WorkspacePageContent({
           data={data}
           changeData={controller.changeData}
           onNavigate={navigate}
+          openStudyTask={id => {
+            setAlertTaskId(id);
+            navigate("plan");
+          }}
           openClassroom={controller.openClassroom}
         />
       )}
@@ -374,7 +382,7 @@ export function WorkspacePageContent({
       {/* COMMON / STUDENT SHARED TOOLS */}
       {page === "add-test" && <AddTestView {...viewProps} />}
       {page === "history" && <HistoryView {...viewProps} />}
-      {page === "plan" && <PlanView {...viewProps} showExamTask={showExamTask} />}
+      {page === "plan" && <PlanView {...viewProps} showExamTask={showExamTask} alertTaskId={alertTaskId} />}
       {accountRole==="student" && accountId && !data.activeExam && !controller.practice.kind && !controller.logoutBusy &&
         ["practice","daily","plan","concepts","vocabulary","mistakes","question-bank"].includes(page) &&
         <FocusAudio key={"focus-audio:"+accountId} data={data} changeData={controller.changeData}/>}

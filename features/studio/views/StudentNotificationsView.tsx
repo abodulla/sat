@@ -27,6 +27,7 @@ type Props = {
   data: Data;
   changeData: (update:(previous:Data)=>Data)=>void;
   onNavigate: (page: Page) => void;
+  openStudyTask: (id: string) => void;
   openClassroom: (id: string, assignmentId?: string) => void;
 };
 
@@ -49,6 +50,7 @@ export function StudentNotificationsView({
   data,
   changeData,
   onNavigate,
+  openStudyTask,
   openClassroom,
 }: Props) {
   const [allItems, setItems] = useState<NotificationItem[]>([]);
@@ -124,7 +126,7 @@ export function StudentNotificationsView({
           description: `Next task: "${openTasks[0].title}". Continue with the next task in your study plan.`,
           date: "Study planner",
           actionLabel: "View planner",
-          onAction: () => onNavigate("plan"),
+          onAction: () => openStudyTask(openTasks[0].id),
         });
       }
 

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { requestAddress } from "@/lib/server/request-address";
 import { loggedInAccount } from "@/lib/cloud";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import { ExamCompletionUnavailableError } from "@/lib/server/exam-completion-store";
 import {
   getMockExam,
@@ -18,6 +18,8 @@ export async function GET(req: NextRequest, { params }: Context) {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to continue your SAT exam.", 401);
     if (user.role !== "student") return fail("Student access required.", 403);
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
     const address = requestAddress(req);
     if (await isMockExamRequestLimited(address, user.id))
       return fail("Too many exam requests. Please try again later.", 429);
@@ -36,6 +38,8 @@ export async function POST(req: NextRequest, { params }: Context) {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to continue your SAT exam.", 401);
     if (user.role !== "student") return fail("Student access required.", 403);
+    const conflict = accountContextConflict(req, user.id);
+    if (conflict) return conflict;
     const address = requestAddress(req);
     if (await isMockExamRequestLimited(address, user.id))
       return fail("Too many exam requests. Please try again later.", 429);

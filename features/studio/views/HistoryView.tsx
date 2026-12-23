@@ -193,11 +193,11 @@ export function HistoryView({
             <thead><tr><th>Date</th><th>Activity</th><th>Correct</th><th>Accuracy</th><th>Duration</th><th>Review</th></tr></thead>
             <tbody>{sessions.map(session => {
               const practice = session.source === "practice" ? practiceById.get(session.id) : undefined;
-              return <tr key={session.source + ":" + session.id}>
+              return <tr key={session.source + ":" + session.id} data-practice-id={practice?.id}>
                 <td>{displayDate(session.date)}</td><td><strong>{session.source === "sat-exam" ? "SAT exam" : practice?.kind === "diagnostic" ? "SAT diagnostic" : practice?.category ?? "Practice"}</strong></td>
                 <td>{session.correct} / {session.total}</td><td>{Math.round(100 * session.correct / session.total)}%</td><td>{formatMinutes(session.seconds)}</td>
                 <td>{session.source === "sat-exam" ? <button type="button" className="btn ghost small" onClick={() => navigate("exams")}>Exam history <ArrowRight size={14} /></button> :
-                  <button type="button" className="btn ghost small" disabled={!practice?.review?.length} onClick={() => { if (practice) openReview(practice); }}>Answers <ArrowRight size={14} /></button>}</td>
+                  <button type="button" className="btn ghost small" disabled={!practice?.review?.length} onClick={() => { if (practice) openReview(practice); }}>Answers &amp; replay <ArrowRight size={14} /></button>}</td>
               </tr>;
             })}</tbody>
           </table></div>}

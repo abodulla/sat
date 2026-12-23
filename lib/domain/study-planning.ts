@@ -172,7 +172,7 @@ function priorities(data: Data) {
     );
 }
 
-function eventReservation(item: StudyCommitment, day: string): number {
+export function eventReservation(item: StudyCommitment, day: string): number {
   if (item.source !== "event" || !item.startsAt || item.kind === "deadline")
     return 0;
   if (!item.endsAt) return commitmentDate(item) === day ? 30 : 0;

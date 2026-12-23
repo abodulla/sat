@@ -75,10 +75,9 @@ export function studentAnalytics(data:Pick<Data,"practices"|"mockExams">,range:A
   const priority=[...topics].filter(topic=>topic.total>=2&&topic.correct<topic.total)
     .sort((a,b)=>a.correct/a.total-b.correct/b.total||b.total-a.total||a.category.localeCompare(b.category)).slice(0,3);
   const selected=new Set(sessions.map(s=>s.source+":"+s.id));
-  const skills=analyzeSkillMastery([
-    ...data.practices.filter(p=>selected.has("practice:"+p.id)).flatMap(p=>p.review??[]),
-    ...(data.mockExams??[]).filter(e=>selected.has("sat-exam:"+e.id)).flatMap(e=>e.modules.flatMap(m=>m.review??[]))
-  ]).filter(s=>s.skill);
+  const skills=analyzeSkillMastery(
+    evidence.filter(item=>selected.has(item.source+":"+item.id)).flatMap(item=>item.review)
+  ).filter(s=>s.skill);
   return {sessions,overall,subjects,topics,skills,seconds,priority,
     unclassified:Math.max(0,overall.total-subjects.rw.total-subjects.math.total)};
 }

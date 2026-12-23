@@ -78,6 +78,8 @@ export interface PracticeRecord {
   questionIds: string[];
 }
 export interface StudyTask {
+  studyLink?: { kind: "lesson" | "revision"; id: string };
+  userScheduled?: true;
   id: string;
   title: string;
   category: string;

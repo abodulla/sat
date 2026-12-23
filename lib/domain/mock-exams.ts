@@ -1,3 +1,4 @@
+import { MINI_SIZE } from "./exam-types.ts";
 import { reviewSkill } from "./review-skill.ts";
 import type { Question, ReviewItem } from "./types.ts";
 import { parseMathResponse, type MathInputQuestion } from "./math-response.ts";
@@ -6,6 +7,7 @@ import type {
   MockExamResult,
   MockExamModuleResult,
   ExamFormat,
+  MiniExamFormat,
   PublishedSatAttempt,
 } from "./exam-types.ts";
 import { isSatFormModuleIndex, normalizePublishedSatAttempt } from "./published-sat-forms.ts";
@@ -54,6 +56,15 @@ export function breakCanResume(breakUntil: string, now = Date.now()) {
   return Number.isFinite(Date.parse(breakUntil)) && now >= Date.parse(breakUntil);
 }
 
+export function isMiniExam(format: unknown): format is MiniExamFormat {
+  return format === "mini-rw" || format === "mini-math";
+}
+
+export const MINI_EXAM_MODULES = {
+  "mini-rw": { title: "Reading & Writing · Mini exam", section: "rw", count: MINI_SIZE, durationSeconds: 420 },
+  "mini-math": { title: "Math · Mini exam", section: "math", count: MINI_SIZE, durationSeconds: 420 },
+} as const;
+
 export function examModules(format: ExamFormat = "compact", standaloneModule?: number, section?:"rw"|"math") {
   if(section!==undefined){
     if(format!=="sat-practice" || standaloneModule!==undefined || !["rw","math"].includes(section))throw Error("Invalid SAT section.");
@@ -63,6 +74,7 @@ export function examModules(format: ExamFormat = "compact", standaloneModule?: n
     if(format!=="sat-practice"||!isSatFormModuleIndex(standaloneModule))throw Error("Invalid standalone SAT module.");
     return [SAT_PRACTICE_MODULES[standaloneModule]];
   }
+  if (isMiniExam(format)) return [MINI_EXAM_MODULES[format]];
   return format === "sat-practice" || format === "sat-adaptive" ? SAT_PRACTICE_MODULES : MOCK_EXAM_MODULES;
 }
 
@@ -72,6 +84,7 @@ export function createExamQuestionSets(
   random = Math.random,
   format: ExamFormat = "compact",
 ): string[][] {
+  if (isMiniExam(format)) throw Error("Mini exams require a personalized practice set.");
   const pools = {
     rw: bank.filter((q) => q.section === "rw"),
     math: bank.filter((q) => q.section === "math"),
@@ -614,7 +627,7 @@ export function normalizeExamData(input: Record<string, unknown>): {
         )
           return [];
 
-        const format: ExamFormat = record.format === "sat-practice" || record.format === "adaptive-practice" || record.format === "sat-adaptive" ? record.format : "compact";
+        const format: ExamFormat = isMiniExam(record.format) || record.format === "sat-practice" || record.format === "adaptive-practice" || record.format === "sat-adaptive" ? record.format : "compact";
         const publishedForm=record.publishedForm===undefined?undefined:normalizePublishedSatAttempt(record.publishedForm);
         if(record.publishedForm!==undefined&&(!publishedForm||format!=="sat-practice"))return [];
         const definitions = examModules(format,publishedForm?.moduleIndex,publishedForm?.section);
@@ -631,6 +644,8 @@ export function normalizeExamData(input: Record<string, unknown>): {
           const review = raw.review.map(normalizeReview);
           if (review.some((q) => !q)) return [];
           const valid = review as ReviewItem[];
+          if (isMiniExam(format) && (new Set(valid.map(item => item.id)).size !== valid.length ||
+              valid.some(item => item.section !== definitions[index].section || item.answerType === "numeric"))) return [];
           modules.push({
             index,
             title: definitions[index].title,

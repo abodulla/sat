@@ -65,6 +65,7 @@ export type Page =
   | "methodology";
 export type SectionChoice = "rw" | "math" | "all";
 export type PracticeSetup = {
+  offline?: boolean;
   reflections?: import("@/lib/domain/practice-reflection").Reflections;
   id?: string;
   guesses?: string[];
@@ -84,6 +85,11 @@ export type PracticeSetup = {
   index: number;
   start: number;
 };
+/** Timed practice measures work until the original deadline, excluding reconnect and grading time. */
+export function practiceEnd(setup: Pick<PracticeSetup,"timerMinutes"|"start">, at:number) {
+  return setup.timerMinutes > 0 ? Math.min(at,setup.start+setup.timerMinutes*60000) : at;
+}
+
 export const startSetup = (): PracticeSetup => ({
   section: "rw",
   category: "all",

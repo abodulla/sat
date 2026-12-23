@@ -16,11 +16,12 @@ export type CompletedMistake = {
 
 export function completedMistakes(
   data: Pick<Data, "practices" | "mockExams">,
+  includeAssisted = false,
 ): CompletedMistake[] {
   const result: CompletedMistake[] = [];
   for (const session of completedLearningSessions(data)) {
     for (const review of session.review) {
-      if (!review.isCorrect || review.guessed===true || review.reviewRequested===true)
+      if (!review.isCorrect || review.guessed===true || review.reviewRequested===true || (includeAssisted && review.assisted))
         result.push({
           review,
           session: {id:session.id,date:session.date,source:session.source},
@@ -37,7 +38,9 @@ export function completedMistakes(
 /** Filters only the already-completed, learner-visible mistake feed. */
 export type MistakeSourceFilter = "all" | CompletedMistake["session"]["source"];
 export type MistakeSectionFilter = "all" | "rw" | "math";
+export type ReviewFilter = "all" | "incorrect" | "guessed" | "requested" | "assisted";
 export type MistakeNotebookFilters = {
+  kind?: ReviewFilter;
   category: string;
   section: MistakeSectionFilter;
   source: MistakeSourceFilter;
@@ -50,6 +53,11 @@ export function filterCompletedMistakes(
 ): CompletedMistake[] {
   const search = filters.query.trim().toLocaleLowerCase("en-US");
   return entries.filter(({ review, session }) =>
+    (!filters.kind || filters.kind === "all" ||
+      (filters.kind === "incorrect" && !review.isCorrect) ||
+      (filters.kind === "guessed" && review.guessed) ||
+      (filters.kind === "requested" && review.reviewRequested) ||
+      (filters.kind === "assisted" && review.assisted)) &&
     (filters.category === "all" || review.category === filters.category) &&
     (filters.section === "all" || review.section === filters.section) &&
     (filters.source === "all" || session.source === filters.source) &&

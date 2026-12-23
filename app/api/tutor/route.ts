@@ -1,3 +1,4 @@
+import { miniHolds } from "@/lib/server/active-mini-exams";
 import { claimGeneration, confirmActor, checkStudyWindow } from "@/lib/server/ai-requests";
 import {
   entitlementFailure,
@@ -69,6 +70,8 @@ export async function POST(req: NextRequest) {
 
     let savedReview: ReviewItem | undefined;
     if (input.questionId && learner) {
+      if ((await miniHolds.questions(learner.id)).has(input.questionId))
+        return fail("Finish your mini exam before asking about this question.", 409);
       // A saved review is the user's own already-visible snapshot, never an answer-key lookup.
       const workspace = await getWorkspace(learner.id);
       savedReview = findSavedTutorReview(workspace, input.questionId);

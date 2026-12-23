@@ -22,6 +22,9 @@ export type SkillMastery = {
 };
 export function analyzeSkillMastery(reviews: readonly MasteryReview[]): SkillMastery[] {
   const groups = new Map<string, { section: "rw" | "math"; category: string; skill?:string; attempted: number; correct: number }>();
+  // A repeated solution cannot turn a missed or assisted question into
+  // independent evidence, regardless of the order in which records arrive.
+  const distinct = new Map<string,boolean>();
   for (const review of reviews) {
     if (!review || (review.section !== "rw" && review.section !== "math") ||
       typeof review.category !== "string" || !review.category.trim() ||
@@ -30,8 +33,15 @@ export function analyzeSkillMastery(reviews: readonly MasteryReview[]): SkillMas
     const skill=reviewSkill(review);
     const key = JSON.stringify([review.section, category,skill]);
     const group = groups.get(key) ?? { section: review.section, category, ...(skill?{skill}:{}), attempted: 0, correct: 0 };
-    group.attempted += 1;
-    if (review.isCorrect && !review.guessed && !review.reviewRequested && !review.assisted) group.correct += 1;
+    if (typeof review.id !== "string" || !review.id.trim()) continue;
+    const id = JSON.stringify([key, review.id]);
+    const independent = review.isCorrect && !review.guessed && !review.reviewRequested && !review.assisted;
+    const prior = distinct.get(id);
+    if (prior === undefined) {
+      group.attempted++;
+      if (independent) group.correct++;
+    } else if (prior && !independent) group.correct--;
+    distinct.set(id, prior !== false && independent);
     groups.set(key, group);
   }
   return [...groups.values()].map(group => {

@@ -375,9 +375,9 @@ export function WorkspacePageContent({
       {page === "add-test" && <AddTestView {...viewProps} />}
       {page === "history" && <HistoryView {...viewProps} />}
       {page === "plan" && <PlanView {...viewProps} showExamTask={showExamTask} />}
-      {accountRole==="student" && accountId && !data.activeExam && !controller.practice.kind &&
+      {accountRole==="student" && accountId && !data.activeExam && !controller.practice.kind && !controller.logoutBusy &&
         ["practice","daily","plan","concepts","vocabulary","mistakes","question-bank"].includes(page) &&
-        <FocusAudio key={accountId} data={data} changeData={controller.changeData}/>}
+        <FocusAudio key={"focus-audio:"+accountId} data={data} changeData={controller.changeData}/>}
       {page === "practice" && <PracticeView {...viewProps} />}
       {page === "classrooms" && <ClassroomsView key={(accountId ?? "visitor") + ":" + controller.classroomsVisit} {...viewProps} {...bankSelection} onSelectRoom={onSelectRoom} onSignIn={onSignIn} />}
       {page === "mistakes" && <MistakesView {...viewProps} />}
@@ -403,6 +403,8 @@ export function WorkspacePageContent({
       {page === "settings" && <SettingsView {...viewProps} appearanceSettings={appearanceSettings} />}
       {page === "calendar" && (
         <CalendarPanel
+          accountId={accountId}
+          onOpenLesson={controller.openLessonForMistake}
           data={data}
           mode={mode}
           cloudConflict={controller.cloudConflict}
@@ -434,7 +436,7 @@ export function WorkspacePageContent({
         />
       )}
       {page === "concepts" && (
-        <ConceptLibraryPanel accountId={accountId}
+        <ConceptLibraryPanel accountId={accountId} cloudConflict={cloudConflict}
           askGeometry={prompt=>controller.openTutor("study",undefined,prompt)}
           initialFocus={controller.conceptFocus}
           data={data}
@@ -445,6 +447,7 @@ export function WorkspacePageContent({
       )}
       {page === "exams" && (
         <MockExamsPanel accountId={accountId}
+          onDiagnostic={data.activePractice?.kind === "diagnostic" ? () => navigate("practice") : controller.openDiagnostic}
           onBookmark={controller.saveBookmark}
           savedQuestionIds={data.bookmarks?.map(
             (bookmark) => bookmark.question.id,

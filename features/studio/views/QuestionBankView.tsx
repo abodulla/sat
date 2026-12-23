@@ -1,4 +1,5 @@
 "use client";
+import { showStreaks } from "@/lib/domain/study-options";
 
 import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import {
@@ -21,7 +22,7 @@ import { satSkills } from "@/lib/domain/sat-skills";
 import { BankQuestionDrill } from "./BankQuestionDrill";
 import { request } from "@/lib/client/api";
 import type { PublicQuestion } from "@/lib/questions";
-import { RW_CATEGORIES, MATH_CATEGORIES, type Data, type ReviewItem, type Section } from "@/lib/core";
+import { RW_CATEGORIES, MATH_CATEGORIES, type Data, type ReviewItem } from "@/lib/core";
 import type { Page, PracticeSetup } from "@/features/studio/model";
 
 const sections = [
@@ -31,6 +32,11 @@ const sections = [
     descriptions: ["Linear equations, inequalities, and systems", "Nonlinear equations and equivalent expressions", "Ratios, statistics, and probability", "Area, circles, triangles, and trigonometry"] },
 ] as const;
 
+const scopes = [...sections, {
+  id:"all", title:"All sections", domains:[...RW_CATEGORIES,...MATH_CATEGORIES],
+  icon:BookOpen, descriptions:sections.flatMap(item=>item.descriptions),
+}] as const;
+
 function readBankLocation(key:string) {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -39,9 +45,9 @@ function readBankLocation(key:string) {
     const value = jump
       ? {section:params.get("section"),category:params.get("category"),id,search:"#"+id}
       : JSON.parse(localStorage.getItem(key) ?? "null");
-    const section = sections.find(item => item.id === value?.section);
+    const section = scopes.find(item => item.id === value?.section);
     if (!section) return null;
-    const category = section.domains.find(item=>item===value.category) ?? null;
+    const category = value.category==="all" ? "all" : section.domains.find(item=>item===value.category) ?? null;
     const skill = category && satSkills(section.id,category).find(s=>s.id===value.skill)?.id || "all";
     return {section:section.id,category,skill,
       difficulty:["easy","medium","hard"].includes(value.difficulty) ? value.difficulty as PracticeSetup["difficulty"] : "all" as const,
@@ -80,9 +86,9 @@ export function QuestionBankView({
     for (const key of ["question","section","category"]) url.searchParams.delete(key);
     window.history.replaceState(window.history.state,"",url);
   },[]);
-  const [sectionFilter, setSectionFilter] = useState<Section | null>(saved?.section ?? null);
+  const [sectionFilter, setSectionFilter] = useState<PracticeSetup["section"] | null>(saved?.section ?? null);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(saved?.category ?? null);
-  const section = sections.find((item) => item.id === sectionFilter);
+  const section = scopes.find((item) => item.id === sectionFilter);
   const [difficultyFilter, setDifficultyFilter] = useState<PracticeSetup["difficulty"]>(saved?.difficulty ?? "all");
   const [searchQuery, setSearchQuery] = useState(saved?.search ?? "");
   const search = useDeferredValue(searchQuery);
@@ -195,7 +201,7 @@ export function QuestionBankView({
     setSearchQuery("");
   }
 
-  function openSection(next: Section | null) {
+  function openSection(next: PracticeSetup["section"] | null) {
     openDomain(null, true);
     setSectionFilter(next);
   }
@@ -206,6 +212,7 @@ export function QuestionBankView({
     setSearchQuery("");
   }
 
+  const topicLabel = categoryFilter==="all" ? "All topics" : categoryFilter;
   const attempted = data.practices.reduce((count, practice) => count + practice.total, 0);
   const correct = data.practices.reduce((count, practice) => count + practice.correct, 0);
   const hasFilters = difficultyFilter !== "all" || skillFilter !== "all" || searchQuery.trim() !== "";
@@ -216,17 +223,21 @@ export function QuestionBankView({
         <button type="button" onClick={() => openSection(null)}><ArrowLeft size={15} aria-hidden="true"/> Question Bank</button>
         <ChevronRight size={14} aria-hidden="true"/>
         {categoryFilter
-          ? <><button type="button" onClick={() => openDomain(null, true)}>{section.title}</button><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">{categoryFilter}</span></>
+          ? <><button type="button" onClick={() => openDomain(null, true)}>{section.title}</button><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">{topicLabel}</span></>
           : <span aria-current="page">{section.title}</span>}
       </nav>}
 
       <header className="bank-library__header">
         <div>
-          <h2 ref={locationHeading} tabIndex={-1}>{categoryFilter ?? section?.title ?? "Question Bank"}</h2>
-          <p>{data.studyOptions?.quiet ? "Choose a topic and check each answer for an explanation." : categoryFilter ? (searchQuery.trim() ? "Practice keeps your subject, topic, skill and difficulty selections. The search applies here." : "Check each answer to see the explanation. Skipping or revealing resets your streak.") : section ? "Choose a topic for a timed drill. See your best streak at the end." : "Choose a subject and topic to practice one question at a time."}</p>
+          <h2 ref={locationHeading} tabIndex={-1}>{topicLabel ?? section?.title ?? "Question Bank"}</h2>
+          <p>{!showStreaks(data.studyOptions) ? "Choose a topic and check each answer for an explanation." : categoryFilter ? (searchQuery.trim() ? "Practice keeps your subject, topic, skill and difficulty selections. The search applies here." : "Check each answer to see the explanation. Skipping or revealing resets your streak.") : section ? "Choose a topic to check answers here or set up timed practice." : "Search across both sections or choose a subject and topic."}</p>
         </div>
         <div className="bank-library__header-actions">
-          {!categoryFilter && <button type="button" className="btn secondary bank-library__saved-link" onClick={() => onNavigate("bookmarks")}><Bookmark size={16} aria-hidden="true"/> Saved Questions</button>}
+          {!categoryFilter && <button type="button" className="btn primary" onClick={()=>{
+            setSectionFilter(sectionFilter??"all");
+            openDomain("all",true);
+          }}><Search size={16} aria-hidden="true"/>{section?"Search all topics":"Search all questions"}</button>}
+          {(!categoryFilter || savedQuestionIds.length>0) && <button type="button" className="btn secondary bank-library__saved-link" onClick={() => onNavigate("bookmarks")}><Bookmark size={16} aria-hidden="true"/> Saved Questions</button>}
           {section && categoryFilter && <button type="button" className="btn primary" onClick={() => onFocusPractice(categoryFilter, 8, false, {
             section: section.id, difficulty: difficultyFilter, skill: skillFilter,
             practiceTotal: currentResults && !error ? practiceTotal : undefined,
@@ -272,7 +283,19 @@ export function QuestionBankView({
       ) : <>
         <details className="card bank-library__filters bank-library__filter-disclosure" open>
           <summary>Question filters <ChevronDown size={16} aria-hidden="true"/></summary>
-          <div className="bank-library__filter-top">
+          <div className="bank-library__field">
+            <label htmlFor="question-bank-section">Section</label>
+            <div className="bank-library__select">
+              <select id="question-bank-section" value={section.id} onChange={event=>{
+                setSectionFilter(event.target.value as PracticeSetup["section"]);
+                setCategoryFilter("all");
+                setSkillFilter("all");
+              }}>
+                {scopes.map(scope=><option key={scope.id} value={scope.id}>{scope.title}</option>)}
+              </select><ChevronDown size={15} aria-hidden="true"/>
+            </div>
+          </div>
+          <div className="bank-library__filter-top" style={{marginTop:12}}>
             <div className="bank-library__field">
               <label htmlFor="question-bank-search">Search question bank</label>
               <span className="bank-library__search">
@@ -285,7 +308,8 @@ export function QuestionBankView({
             <div className="bank-library__field">
               <label htmlFor="question-bank-topic">Topic</label>
               <div className="bank-library__select">
-                <select id="question-bank-topic" value={categoryFilter} onChange={event=>openDomain(event.target.value)}>
+                <select id="question-bank-topic" value={categoryFilter} onChange={event=>{setCategoryFilter(event.target.value);setSkillFilter("all");}}>
+                  <option value="all">All topics</option>
                   {section.domains.map(domain=><option key={domain} value={domain}>{domain}</option>)}
                 </select><ChevronDown size={15} aria-hidden="true"/>
               </div>
@@ -330,7 +354,7 @@ export function QuestionBankView({
           {hasFilters&&<button type="button" className="btn secondary small" onClick={resetFilters}>Reset filters</button>}
         </div>}
 
-        {visibleQuestions.length>0&&<BankQuestionDrill quiet={data.studyOptions?.quiet}
+        {visibleQuestions.length>0&&<BankQuestionDrill quiet={!showStreaks(data.studyOptions)}
           key={filterKey} accountId={accountId}
           initialIndex={position.current.key===filterKey ? position.current.index : 0} onPosition={remember}
           questions={visibleQuestions}

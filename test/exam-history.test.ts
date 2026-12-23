@@ -4,6 +4,7 @@ import type { KeyValueStore } from "../lib/server/storage/types.ts";
 import type { MockExamResult } from "../lib/domain/exam-types.ts";
 import type { Question } from "../lib/domain/types.ts";
 import { ExamHistoryStore } from "../lib/server/exam-history-store.ts";
+import { MiniExamHolds } from "../lib/server/mini-exam-holds.ts";
 import { ExamCompletionStore } from "../lib/server/exam-completion-store.ts";
 import { mergeExamHistory } from "../lib/domain/exam-history.ts";
 import {
@@ -411,4 +412,30 @@ test("uncommitted completion reservations never manufacture a result or erase co
     (await history.all("learner")).map((item) => item.id),
     [b.id],
   );
+});
+
+test("mini exam holds isolate simultaneous attempts and release only the completed one", async () => {
+  const db = memoryStore();
+  const holds = new MiniExamHolds(db.store);
+  const until = Date.now() + 630_000;
+  await Promise.all([
+    holds.update("learner", "a", { ids: ["q1", "q2"], until }),
+    holds.update("learner", "b", { ids: ["q3"], until }),
+  ]);
+  assert.deepEqual(await holds.questions("learner"), new Set(["q1", "q2", "q3"]));
+  assert.deepEqual(await holds.questions("other"), new Set());
+  await assert.rejects(
+    holds.update("learner", "race", { ids: ["q4", "q2"], until }),
+    /selection changed/,
+  );
+  await holds.update("learner", "a");
+  await holds.update("learner", "a");
+  assert.deepEqual(await holds.questions("learner"), new Set(["q3"]));
+  await holds.update("learner", "b");
+  assert.deepEqual(await holds.questions("learner"), new Set());
+  assert.ok(db.ttls.every(seconds => seconds && seconds > 0 && seconds <= 630));
+
+  // A failed release still expires, even if storage delays physical cleanup.
+  await holds.update("learner", "c", { ids: ["q5"], until: Date.now() - 1 });
+  assert.deepEqual(await holds.questions("learner"), new Set());
 });

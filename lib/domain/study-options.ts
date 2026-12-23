@@ -4,10 +4,12 @@ export const reminderLabels = {
   announcement: "Class announcements",
   message: "Messages",
   parent: "Family updates",
+  milestone: "Study milestones",
 };
 export type Reminder = keyof typeof reminderLabels;
 export type StudyOptions = {
   quiet?: boolean;
+  streaks?: boolean;
   hidden?: Reminder[];
   volume?: number;
   muted?: boolean;
@@ -17,6 +19,7 @@ export function studyOptions(value: unknown): StudyOptions {
   const { quiet, hidden, volume, muted } = value as StudyOptions;
   return {
     quiet: quiet === true,
+    ...((value as StudyOptions).streaks === false ? { streaks: false } : {}),
     muted: muted === true,
     volume:
       typeof volume === "number" &&
@@ -36,7 +39,10 @@ export function reminderEnabled(
   options: StudyOptions | undefined,
   type: Reminder | "assignment" | "exam",
 ) {
-  return (
-    type === "assignment" || type === "exam" || !options?.hidden?.includes(type)
-  );
+  if (type === "assignment" || type === "exam") return true;
+  return !options?.quiet && !options?.hidden?.includes(type);
+}
+
+export function showStreaks(options?: StudyOptions) {
+  return !options?.quiet && options?.streaks !== false;
 }

@@ -1,3 +1,4 @@
+import { firstExposureTimes } from "./learning-evidence.ts";
 import {SAT_SKILLS} from "./sat-skills.ts";
 import type { Data, Question } from "./types.ts";
 import { MATH_CATEGORIES, RW_CATEGORIES } from "./types.ts";
@@ -100,10 +101,10 @@ export function proposeAgentPractice(
     reason: "No specific weak skill has been recorded yet. The learner can first complete a short original practice session.",
   };
 
+  const excluded = new Set(firstExposureTimes(data).keys());
   for (const category of targetCategories) {
     const section: "rw" | "math" =
       (RW_CATEGORIES as readonly string[]).includes(category) ? "rw" : "math";
-    const excluded = new Set(recentPracticeExclusions(data, category));
     const cycle=masteryRecoveryCycles(data).find(item=>item.category===category && item.status!=="verified" && (!args.skill||item.skill===args.skill));
     const skill=cycle?.skill??SAT_SKILLS.find(s=>s.id===args.skill&&s.domain===category)?.id;
     const freshAvailable = freshPracticeCount(originalBank,category,section,skill,excluded,cycle);

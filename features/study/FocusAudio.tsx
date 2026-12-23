@@ -1,5 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import {
+  listenForSilence,
+  silenceOtherPlayers,
+} from "@/lib/client/focus-sound";
 import type { StudioViewProps } from "@/features/studio/useStudioController";
 import type { StudyOptions } from "@/lib/domain/study-options";
 
@@ -26,7 +30,16 @@ export function FocusAudio({
       void (node.context as AudioContext).close().catch(() => {});
     }
   };
-  useEffect(() => () => stop(), []);
+  useEffect(() => {
+    const unsubscribe = listenForSilence(() => {
+      stop();
+      setPlaying(false);
+    });
+    return () => {
+      unsubscribe();
+      stop();
+    };
+  }, []);
   useEffect(() => {
     const node = output.current;
     if (node)
@@ -37,9 +50,13 @@ export function FocusAudio({
       );
   }, [volume, muted]);
   async function play() {
+    if (output.current) return;
+    silenceOtherPlayers();
     setError("");
+    let current: AudioContext | undefined;
     try {
       const context = new AudioContext();
+      current = context;
       const gain = context.createGain();
       output.current = gain;
       gain.gain.value = muted ? 0 : volume / 500;
@@ -74,6 +91,7 @@ export function FocusAudio({
       setPlaying(true);
       await context.resume();
     } catch {
+      if (current && output.current?.context !== current) return;
       stop();
       setPlaying(false);
       setError(
@@ -82,7 +100,7 @@ export function FocusAudio({
     }
   }
   return (
-    <details className="card" style={{ marginBlock: "1rem" }}>
+    <details className="card focus-audio" style={{ marginBlock: "1rem" }}>
       <summary style={{ cursor: "pointer" }}>
         Focus audio ·{" "}
         {playing ? (muted || !volume ? "Muted" : "Playing") : "Off"}
@@ -116,6 +134,7 @@ export function FocusAudio({
         <label>
           Volume {volume}%{" "}
           <input
+            aria-label="Focus volume"
             type="range"
             min="0"
             max="100"

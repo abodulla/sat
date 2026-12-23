@@ -1,5 +1,7 @@
 "use client";
 
+import { ScheduleButton } from "./StudySchedule";
+import { localDateKey, setTaskCompletion } from "@/lib/domain/study";
 import { SaveToLibrary } from "@/features/library/SaveToLibrary";
 import { ContextCard } from "./VocabularyPanel";
 import { useContentExclusions } from "@/features/admin/useContentExclusions";
@@ -25,6 +27,7 @@ import type { PracticeSetup } from "@/features/studio/model";
 import type { Data } from "@/lib/domain/types";
 
 type Props = {
+  cloudConflict?: string | null;
   accountId: string | null;
   data: Data;
   onChange: (update: (previous: Data) => Data) => void;
@@ -123,7 +126,7 @@ function LessonCheck({
   </section>;
 }
 
-export function ConceptLibraryPanel({accountId,data,onChange,onToast,onFocus,initialFocus,askGeometry}:Props){
+export function ConceptLibraryPanel({cloudConflict,accountId,data,onChange,onToast,onFocus,initialFocus,askGeometry}:Props){
   const [section,setSection]=useState<"all"|"rw"|"math">("all");
   const [category,setCategory]=useState("all");
   const [status,setStatus]=useState<CompletionFilter>("all");
@@ -203,7 +206,14 @@ export function ConceptLibraryPanel({accountId,data,onChange,onToast,onFocus,ini
     requestAnimationFrame(()=>libraryHeading.current?.focus());
   }
   function recordResult(lesson:ConceptLesson,score:number){
-    onChange(previous=>({...previous,lessonResume:undefined,conceptProgress:updateConceptProgress(previous.conceptProgress??[],lesson.id,score)}));
+    const completed = new Date();
+    onChange(previous=>({
+      ...previous,lessonResume:undefined,
+      conceptProgress:updateConceptProgress(previous.conceptProgress??[],lesson.id,score),
+      tasks:score===2 ? previous.tasks.map(task=>
+        !task.done && task.studyLink?.kind==="lesson" && task.studyLink.id===lesson.id
+          ? setTaskCompletion(task,true,completed) : task) : previous.tasks,
+    }));
     onToast(score===2?"Lesson completed. Account save pending.":"Result recorded. Account save pending. Review the explanations and retry.");
   }
 
@@ -254,6 +264,7 @@ export function ConceptLibraryPanel({accountId,data,onChange,onToast,onFocus,ini
       <aside className="lesson-reader__aside">
         <section className="card lesson-reader__contents" aria-label="Lesson sections">
           <h3>In this lesson</h3>
+          <ScheduleButton day={localDateKey()} lesson={active} data={data} onChange={onChange} onToast={onToast} locked={Boolean(cloudConflict)} />
           <a href="#lesson-rule"><BookOpenCheck size={17} aria-hidden="true"/> How it works</a>
           <a href="#lesson-example"><Lightbulb size={17} aria-hidden="true"/> Worked example</a>
           <a href="#lesson-tips"><Target size={17} aria-hidden="true"/> What to remember</a>

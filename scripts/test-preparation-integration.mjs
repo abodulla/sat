@@ -50,6 +50,7 @@ export async function verifyPreparation({
     timerMinutes: 15,
     answers: { [ids[0]]: 1 },
     guesses: [ids[0]],
+    reflections: { [ids[0]]: {hint: 1, hintAt: [3]} },
   };
   const initial = await request("/api/workspace", other);
   const save = {
@@ -106,18 +107,44 @@ export async function verifyPreparation({
   );
   assert.equal(rollback.revision, device.revision);
 
+  await request("/api/workspace", {
+    ...save, status:409, body:{expectedRevision:rollback.revision,
+      data:{...device.data,activePractice:{...draft,reflections:{}}}},
+  });
+
   // Both devices finish the same draft. An in-flight conflict can be retried,
   // but cannot produce another receipt or silently replace a confirmed guess.
-  const gradeDraft = (user, status, guessed = true) =>
+  const reflections = {
+    [ids[0]]: {note: "My first approach", compare: [0, 2], hint: 2, hintAt: [3, 6], seconds: 9},
+  };
+  const gradeDraft = (user, status, guessed = true, notes = reflections) =>
     request("/api/practice/grade", { user, method:"POST", status,
-      expectedAccountId: peer.user.id, body:{sessionId:draft.id,
+      expectedAccountId: peer.user.id, body:{sessionId:draft.id,reflections:notes,
       answers:ids.map((id,i)=>({id,answer:i===0?1:-1,guessed:i===0&&guessed}))}});
   const simultaneous = await Promise.all(["peer","peer-device"].map(user=>gradeDraft(user,[200,409])));
   const confirmed = await gradeDraft("peer-device",200);
   assert.ok(simultaneous.some(r=>r.submittedAt === confirmed.submittedAt));
   assert.ok(simultaneous.every(r=>r.error || r.submittedAt === confirmed.submittedAt));
   assert.equal(confirmed.review[0].guessed,true);
+  assert.equal(confirmed.review[0].assisted,true, "The grade derives assistance from the hint history");
+  assert.deepEqual(confirmed.reflections,reflections);
+  assert.deepEqual(await gradeDraft("peer",200,true,{
+    [ids[0]]:{...reflections[ids[0]],note:"Newer retry",seconds:40},
+  }),confirmed,"A retry must return the saved reasoning and timing");
   await gradeDraft("peer",409,false);
+  await gradeDraft("peer-device",409,true,{});
+  await gradeDraft("peer",400,true,{foreign:{hint:1}});
+  const confirmedPractice={
+    ...confirmed, id:draft.id, date:new Date(confirmed.submittedAt).toISOString(),
+    section:draft.section, category:draft.category, questionIds:ids, answers:draft.answers, seconds:9,
+  };
+  const replaceConfirmation = row => request("/api/workspace", {
+    ...other,method:"PUT",status:409,
+    body:{expectedRevision:rollback.revision,data:{...device.data, practices:[row]}},
+  });
+  await replaceConfirmation({...confirmedPractice, reflections:{}});
+  await replaceConfirmation({...confirmedPractice, answers:{[ids[0]]:0}});
+  await replaceConfirmation({...confirmedPractice, questionIds:ids.slice().reverse()});
 
   const accounts = {};
   for(const [user,role] of [["guardian-1","parent"],["guardian-2","parent"],["sibling","student"],["instructor-applicant","student"]]){

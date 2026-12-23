@@ -2,6 +2,9 @@ import { suggestedSession } from "../academy.ts";
 import { masteryRecoveryCycles } from "./mastery-cycle.ts";
 import { localDateKey, studyPreferences } from "./study.ts";
 import type { StudyCommitment } from "./study-commitments.ts";
+import { smartRevision } from "./smart-revision.ts";
+import { studyBudget } from "./study-recovery.ts";
+import { SAT_SKILLS, type SatSkill } from "./sat-skills.ts";
 import type { Data } from "./types.ts";
 
 type Priority = {
@@ -10,6 +13,8 @@ type Priority = {
   action: "exams" | "practice" | "mistakes" | "plan" | "classroom" | "focus";
   commitment?: StudyCommitment;
   category?: string;
+  skill?: SatSkill;
+  lessonId?: string;
 };
 
 /** Clock is supplied by the caller so urgency and local study days agree. */
@@ -18,8 +23,8 @@ export function dailyPriority(
   commitments: StudyCommitment[],
   now: Date,
 ) {
-  const { weekdayMinutes, targetDate } = studyPreferences(data);
-  const minutes = weekdayMinutes[now.getDay()];
+  const { targetDate } = studyPreferences(data);
+  const [{ availability, free: minutes }] = studyBudget(data, commitments, now);
   const today = localDateKey(now);
   const horizon = new Date(now);
   horizon.setDate(horizon.getDate() + 7);
@@ -32,7 +37,9 @@ export function dailyPriority(
         (c.status === "open" || c.status === "scheduled"),
     )
     .sort((a, b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!));
-  const deadline = upcoming.find((c) => c.source === "assignment");
+  const deadline = upcoming.find(
+    (c) => c.source === "assignment" || c.kind === "deadline",
+  );
   const exam = upcoming.find(
     (c) => c.kind === "exam" && Date.parse(c.startsAt!) <= horizon.getTime(),
   );
@@ -76,60 +83,134 @@ export function dailyPriority(
         data.activePractice.questionIds.length +
         ".",
     });
+  if (exam && exam !== deadline) {
+    choices.push({
+      label: exam.title,
+      action: "classroom",
+      commitment: exam,
+      reason:
+        exam.roomName +
+        " · Exam " +
+        (exam.source === "assignment" ? "due " : "starts ") +
+        new Date(exam.startsAt!).toLocaleString("en-US", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }) +
+        ". Review the details before planning extra practice.",
+    });
+  }
   const task = data.tasks
     .filter((t) => !t.done && t.scheduledFor && t.scheduledFor <= today)
     .sort((a, b) => a.scheduledFor!.localeCompare(b.scheduledFor!))[0];
-  if (task)
+  if (task) {
+    const lessonId =
+      task.studyLink?.kind === "lesson" ? task.studyLink.id : undefined;
+    const skill =
+      task.studyLink?.kind === "revision"
+        ? SAT_SKILLS.find((s) => s.id === task.studyLink?.id)
+        : undefined;
     choices.push({
-      action: "plan",
+      action: skill && !data.activePractice ? "focus" : "plan",
+      lessonId,
+      skill: skill?.id,
+      category: skill?.domain,
       label: task.title,
       reason:
         task.scheduledFor === today
-          ? "You scheduled this task for today."
-          : "This study task is overdue.",
+          ? "You scheduled this task for today" +
+            (task.estimatedMinutes
+              ? " · " + task.estimatedMinutes + " min."
+              : ".")
+          : "This task is overdue. Preview catch-up dates in Study Planner.",
     });
-  if (!minutes)
+  }
+  if (!minutes && !task)
     choices.push({
       action: "plan",
       label: "Review your schedule",
-      reason: "You set today aside for rest. No extra practice is scheduled.",
+      reason: !availability
+        ? "You set today aside for rest. No extra practice is scheduled."
+        : targetDate === today
+          ? "Your target test is today. Review your schedule."
+          : "Your study time is already accounted for. Check your upcoming tasks.",
     });
-  const due = masteryRecoveryCycles(data).find(
-    (c) =>
-      c.status !== "verified" &&
-      (!c.checkAfter || Date.parse(c.checkAfter) <= now.getTime()),
+  const cycles = masteryRecoveryCycles(data);
+  const due = smartRevision(data, cycles, now.getTime()).find(
+    (item) =>
+      item.ready &&
+      !data.tasks.some(
+        (t) =>
+          !t.done &&
+          t.studyLink?.kind === "revision" &&
+          t.studyLink.id === item.id,
+      ),
   );
-  if (due)
+  if (minutes && due) {
+    const cycle = cycles.find(
+      (c) => c.skill === due.id && c.status !== "verified",
+    );
     choices.push({
-      action: "mistakes",
-      label: "Review " + due.category,
-      reason: due.checkAfter
-        ? "Your delayed independent check is due."
-        : "This skill still needs independent practice.",
+      action: cycle || data.activePractice ? "mistakes" : "focus",
+      category: due.domain,
+      skill: due.id,
+      label: "Review " + due.label,
+      reason:
+        due.reason +
+        " · " +
+        (cycle
+          ? "Check this skill with fresh questions after reviewing your mistakes."
+          : "Your last practice puts this skill back on today's review list."),
     });
-  if (assignment && !urgent) choices.push(assignment);
-  if (minutes) {
+  } else if (minutes) {
+    const legacy = cycles.find((c) => !c.skill && c.status !== "verified");
+    if (legacy)
+      choices.push({
+        action: "mistakes",
+        label: "Review " + legacy.category,
+        reason: "A missed question in this topic still needs review.",
+      });
+  }
+  if (
+    assignment &&
+    !urgent &&
+    Date.parse(deadline!.startsAt!) <= horizon.getTime()
+  )
+    choices.push(assignment);
+  if (minutes && !data.activePractice) {
     const { items, basis } = suggestedSession(data);
     const category = items[0].category;
-    choices.push({
-      action: "focus",
-      category,
-      label: "Practice " + category,
-      reason:
-        (exam
-          ? exam.title + " is coming up this week. "
-          : targetSoon
-            ? "Your target date is within a week. "
-            : "") +
-        (basis === "starter"
-          ? "Build a baseline. "
-          : basis === "mistakes"
-            ? "Revisit a missed topic. "
-            : "This is your lowest-accuracy topic. ") +
-        "Try a " +
-        Math.min(minutes, 20) +
-        "-minute session.",
-    });
+    const skill = cycles.find(
+      (c) => c.category === category && c.status !== "verified",
+    )?.skill;
+    if (!choices.some((c) => c.action === "focus" && c.category === category))
+      choices.push({
+        action: "focus",
+        category,
+        skill,
+        label:
+          "Practice " +
+          (SAT_SKILLS.find((s) => s.id === skill)?.label ?? category),
+        reason:
+          (exam
+            ? exam.title + " is coming up this week. "
+            : targetSoon
+              ? "Your target date is within a week. "
+              : "") +
+          (basis === "starter"
+            ? "Build a baseline. "
+            : basis === "mistakes"
+              ? "Revisit a missed topic. "
+              : "This is your lowest-accuracy topic. ") +
+          "Try a " +
+          Math.min(minutes, 20) +
+          "-minute session.",
+      });
   }
-  return { minutes, choices };
+  if (
+    assignment &&
+    !urgent &&
+    Date.parse(deadline!.startsAt!) > horizon.getTime()
+  )
+    choices.push(assignment);
+  return { minutes, availability, choices };
 }

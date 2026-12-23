@@ -1,4 +1,5 @@
 import type { Data, ReviewItem } from "./types.ts";
+import { completedMistakes } from "./completed-mistakes.ts";
 import {reviewSkill} from "./review-skill.ts";
 import { masteryRecoveryCycles } from "./mastery-cycle.ts";
 import { AGENT_CATEGORIES } from "./study-agent.ts";
@@ -6,18 +7,7 @@ import { MISTAKE_REASONS } from "./mistakes.ts";
 
 /** Uses only submitted practice and completed exams; excludes active exam state. */
 function completedMisses(data: Pick<Data,"practices"|"mockExams">) {
-  const misses: {date:string; review:ReviewItem}[] = [];
-  for (const practice of data.practices) {
-    for (const review of practice.review ?? [])
-      if (review && (!review.isCorrect || review.guessed===true)) misses.push({date:practice.date,review});
-  }
-  for (const exam of (data.mockExams ?? [])) {
-    for (const module of exam.modules)
-      for (const review of module.review)
-        if (review && (!review.isCorrect || review.guessed===true))
-          misses.push({date:exam.completedAt,review});
-  }
-  return misses.sort((a,b)=>b.date.localeCompare(a.date));
+  return completedMistakes(data, true).map(({review,session})=>({review,date:session.date}));
 }
 
 export function agentReviewedMistake(
@@ -42,6 +32,10 @@ export function agentReviewedMistake(
   return {
     found: true as const,
     questionId:id,
+    isCorrect:q.isCorrect,
+    guessed:Boolean(q.guessed),
+    reviewRequested:Boolean(q.reviewRequested),
+    assisted:Boolean(q.assisted),
     section:q.section,
     category:q.category,skill:reviewSkill(q),
     completedOn:found.date,
@@ -58,7 +52,9 @@ export function agentReviewedMistake(
     learnerReflection:cause,
     diagnosticGuidance:cause
       ? "The learner selected this reflection. Verify it in conversation; it is not a clinical or AI diagnosis."
-      : "The learner has not specified why they missed this. Ask one diagnostic question before attributing a misconception.",
+      : q.isCorrect
+        ? "The learner answered correctly. Ask what they would like to review."
+        : "The learner has not specified why they missed this. Ask one diagnostic question before attributing a misconception.",
     latestSkillRecovery:cycle
       ? {
           correctOnDistinctNewQuestions:cycle.newCorrect,
@@ -94,7 +90,7 @@ export function agentMasteryRecovery(
     })),
     totalTracked:filtered.length,
     needsNewPractice:filtered.filter(item=>item.status!=="verified").length,
-    methodology:"After a mistake or guess, answer five distinct new questions for the same skill correctly without assistance. Include an independent answer in a later session at least 48 hours after the first success. A later mistake resets that skill's progress. This is an educational rule, not official SAT scoring.",
+    methodology:"After a mistake, guess or review request, answer five distinct new questions for the same skill correctly without assistance. Include an independent answer in a later session at least 48 hours after the first success. A later mistake resets that skill's progress. This is an educational rule, not official SAT scoring.",
     noEvidence:filtered.length===0
       ? "No qualifying completed practice review exists for this selection. Do not invent mastery results."
       : null,
@@ -106,7 +102,7 @@ export function agentMistakeReflectionPatterns(data: Data, args: Record<string,u
   const category=typeof args.category==="string" ? args.category : undefined;
   if (category && !AGENT_CATEGORIES.some(item=>item===category))
     throw Error("Unknown SAT practice category.");
-  const misses=completedMisses(data).filter(item=>
+  const misses=completedMistakes(data).filter(item=>
     !category || category==="General" || item.review.category===category);
   const unique=new Map<string,ReviewItem>();
   for(const {review} of misses)

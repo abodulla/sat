@@ -1,6 +1,13 @@
+import { isAssisted, type Reflections } from "./domain/practice-reflection.ts";
 import type { Question, ReviewItem } from "./core";
 
-export type Submission = { reviewRequested?: boolean; assisted?:boolean; guessed?:boolean; id: string; answer: number };
+export type Submission = {
+  reviewRequested?: boolean;
+  assisted?: boolean;
+  guessed?: boolean;
+  id: string;
+  answer: number;
+};
 export type GradeResult = {
   correct: number;
   total: number;
@@ -10,6 +17,7 @@ export type GradeResult = {
 export function gradePractice(
   questionBank: Question[],
   answers: Submission[],
+  reflections?: Reflections,
 ): GradeResult {
   if (!Array.isArray(answers) || answers.length < 1 || answers.length > 27)
     throw Error("Submit 1–27 answers.");
@@ -27,13 +35,16 @@ export function gradePractice(
     seen.add(q.id);
     if (submitted.answer < -1 || submitted.answer >= q.options.length)
       throw Error("Invalid answer choice.");
+    const detail = reflections?.[q.id];
+    if (detail?.compare?.some((index) => index >= q.options.length))
+      throw Error("Invalid comparison choice.");
     const selected = submitted.answer;
     review.push({
       id: q.id,
       section: q.section,
       category: q.category,
-      ...(q.skill ? {skill:q.skill} : {}),
-      ...(submitted.assisted === true ? {assisted:true} : {}),
+      ...(q.skill ? { skill: q.skill } : {}),
+      ...(isAssisted(submitted, detail) ? { assisted: true } : {}),
       passage: q.passage,
       prompt: q.prompt,
       options: q.options,
@@ -41,8 +52,10 @@ export function gradePractice(
       correct: q.correct,
       explanation: q.explanation,
       isCorrect: selected === q.correct,
-      ...(submitted.reviewRequested === true ? {reviewRequested:true} : {}),
-      ...(submitted.guessed === true ? {guessed:true} : {}),
+      ...(submitted.reviewRequested === true || detail?.revisit
+        ? { reviewRequested: true }
+        : {}),
+      ...(submitted.guessed === true ? { guessed: true } : {}),
     });
   }
   const categoryStats: Record<string, { correct: number; total: number }> = {};

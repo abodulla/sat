@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Data } from "@/lib/core";
 import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
 import { examAnswerSaveConfirmed, findExamRecoveryCandidates, updateExamAnswerDraft, unansweredExamQuestionIndexes, timedExamSubmitRetryDelay, type ExamAnswerDraft, type ExamRecoveryCandidate } from "@/lib/domain/exam-answer-progress";
-import type { MockExamView, MockExamResult, PublishedSatAttempt } from "@/lib/domain/exam-types";
+import type { ExamFormat, MockExamView, MockExamResult, PublishedSatAttempt } from "@/lib/domain/exam-types";
 
 type Props = {
   accountId:string|null;
@@ -36,6 +36,8 @@ async function examRequest<T>(
   return result as T;
 }
 export function useMockExam({ accountId,data, onChange, onToast }: Props) {
+  const [reload, setReload] = useState(0);
+  const retryConnection = useCallback(() => setReload(value => value + 1), []);
   const [exam, setExam] = useState<MockExamView | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -65,7 +67,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
     timeoutSubmitted = useRef("");
   const active = data.activeExam;
   const receive = useCallback((response: MockExamView, preserveBrowserCopy = false) => {
-    if (!mounted.current) return;
+    if (!mounted.current || current.current.data.activeExam?.id !== response.id) return;
     offset.current = Date.parse(response.serverNow) - Date.now();
     setNow(Date.now() + offset.current);
     setExam(response);
@@ -135,9 +137,9 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
     let live = true;
     setBusy(true);
     setError("");
-    examRequest<MockExamView>(`/api/exams/${attemptId}`, attemptToken)
+    examRequest<MockExamView>(`/api/exams/${attemptId}`, attemptToken, undefined, accountId)
       .then((response) => {
-        if (!live) return;
+        if (!live || response.id !== attemptId || current.current.data.activeExam?.id !== attemptId) return;
         const local=current.current.data.activeExam;
         const candidates=local?.id===response.id && response.module &&
           (local.moduleIndex??0)===response.moduleIndex &&
@@ -161,7 +163,14 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
     return () => {
       live = false;
     };
-  }, [attemptId, attemptToken, receive]);
+  }, [attemptId, attemptToken, receive, reload, accountId]);
+  useEffect(() => {
+    // Losing the first GET must not force a learner to discard the attempt.
+    // An active module retries only its failed answers via the save queue below.
+    if (!attemptId || busy || !error || exam?.module || exam?.breakUntil) return;
+    window.addEventListener("online", retryConnection);
+    return () => window.removeEventListener("online", retryConnection);
+  }, [attemptId, busy, error, exam?.module, exam?.breakUntil, retryConnection]);
   useEffect(() => {
     if (!exam?.module?.deadline && !exam?.breakUntil) return;
     const tick=()=>setNow(Date.now()+offset.current);
@@ -180,7 +189,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
   const breakRemaining = exam?.breakUntil
     ? Math.max(0, Math.ceil((Date.parse(exam.breakUntil) - now) / 1000))
     : 0;
-  const start = async (format: "compact" | "sat-practice" | "adaptive-practice" | "sat-adaptive" = "compact",publishedForm?:PublishedSatAttempt) => {
+  const start = async (format: ExamFormat = "compact",publishedForm?:PublishedSatAttempt) => {
     if (!accountId || starting.current || active) return false;
     starting.current=true;
 
@@ -242,7 +251,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
         `/api/exams/${session.id}`,session.accessToken,{
           action:"save-one",moduleIndex,questionId:id,answer:value,
           expectedAnswer:confirmedAnswers.current[id]??null,
-        },
+        }, accountId,
       );
     });
     queue.current=next;
@@ -381,7 +390,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
                 ? answerDraft.current.answers
                 : current.current.data.activeExam?.answers ?? session.answers,
             ).map(([id, answer]) => ({ id, answer })),
-          },
+          }, accountId,
         );
         if(auto && response.module && response.moduleIndex===exam.moduleIndex){
           timeoutSubmitted.current="";
@@ -414,7 +423,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
         setBusy(false);
       }
     },
-    [exam, receive, recovery],
+    [accountId, exam, receive, recovery],
   );
   useEffect(() => {
     if (!attemptId || !exam?.module || remaining !== 0 || busy) return;
@@ -455,11 +464,11 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
             ...(hadSavedAnswer
               ? {expectedAnswer:exam.module.answers[item.questionId]}
               : {}),
-          },
+          }, accountId,
         );
       }
       const latest=await examRequest<MockExamView>(
-        `/api/exams/${session.id}`,session.accessToken,
+        `/api/exams/${session.id}`,session.accessToken,undefined,accountId,
       );
       if(latest.moduleIndex!==recovery.moduleIndex || !latest.module ||
         recovery.items.some(item=>latest.module?.answers[item.questionId]!==item.answer))
@@ -472,7 +481,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
       // the server. Refresh the preview without silently losing the local copy.
       try {
         const latest=await examRequest<MockExamView>(
-          `/api/exams/${session.id}`,session.accessToken,
+          `/api/exams/${session.id}`,session.accessToken,undefined,accountId,
         );
         const local=current.current.data.activeExam;
         const candidates=local?.id===latest.id && latest.module &&
@@ -501,7 +510,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
       // Always fetch the latest server view rather than committing a stale
       // GET response from the time the recovery prompt was first displayed.
       const latest=await examRequest<MockExamView>(
-        `/api/exams/${session.id}`,session.accessToken,
+        `/api/exams/${session.id}`,session.accessToken,undefined,accountId,
       );
       receive(latest);
     }catch(error){
@@ -518,7 +527,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
     try {
       const response = await examRequest<MockExamView>(
         `/api/exams/${session.id}`, session.accessToken,
-        { action: "resume", moduleIndex: exam.moduleIndex },
+        { action: "resume", moduleIndex: exam.moduleIndex }, accountId,
       );
       receive(response);
     } catch (error) {
@@ -539,7 +548,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
     setBusy(true);
     try {
       const saved=await examRequest<MockExamView>("/api/exams/"+active.id,active.accessToken,
-        {action:"mark-guess",moduleIndex:exam.moduleIndex,questionId:id,guessed});
+        {action:"mark-guess",moduleIndex:exam.moduleIndex,questionId:id,guessed},accountId);
       if(saved.moduleIndex!==exam.moduleIndex || !saved.module || Boolean(saved.module.guessedIds?.includes(id))!==guessed)
         throw Error("Guess marker could not be saved before the deadline.");
       setExam(previous=>previous?.id===saved.id && previous.module && previous.moduleIndex===saved.moduleIndex ?
@@ -565,6 +574,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
     });
   };
   const discard = () => {
+    if (busy || submitting.current) return;
     if (
       window.confirm(
         "Leave this mock exam? Its current attempt will no longer be shown in your workspace.",
@@ -580,7 +590,7 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
     }
   };
   return {
-    exam,
+    exam, retryConnection,
     busy,
     error,
     saveState,

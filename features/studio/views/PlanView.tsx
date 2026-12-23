@@ -11,6 +11,8 @@ import { ReadinessMapPanel } from "@/features/study/ReadinessMapPanel";
 import { AdaptiveStudyPlanPanel } from "@/features/study/AdaptiveStudyPlanPanel";
 import { CourseworkList } from "@/features/study/CourseworkList";
 import { useStudyCommitments } from "@/features/study/useStudyCommitments";
+import { StudySchedule, MissedSessions, StudyAction } from "@/features/study/StudySchedule";
+import { duplicateTask, insertStudyTask } from "@/lib/domain/study-recovery";
 import { useStudyCalendar } from "@/features/study/useStudyCalendar";
 import { commitmentDate, commitmentOccursOnDate } from "@/lib/domain/study-commitments";
 import { isDateKey, localDateKey, practiceMinutesOnDate, studyPreferences } from "@/lib/domain/study";
@@ -38,16 +40,16 @@ const filters: { id: TaskFilter; label: string }[] = [
 ];
 
 export function PlanView({
-  addTask, navigate, focusPractice, data, taskText, taskCategory, showExamTask,
+  accountId, openLessonForMistake, addTask, navigate, focusPractice, data, taskText, taskCategory, showExamTask,
   setTaskText, setTaskCategory, toggleTask, deleteTask, changeData,
   showToast, mode, cloudConflict, openClassroom, examHistoryLoading, examHistoryError,
 }: Pick<StudioViewProps,
-  | "addTask" | "navigate" | "focusPractice" | "data" | "taskText"
+  | "accountId" | "openLessonForMistake" | "addTask" | "navigate" | "focusPractice" | "data" | "taskText"
   | "taskCategory" | "setTaskText" | "setTaskCategory" | "toggleTask"
   | "deleteTask" | "changeData" | "showToast" | "mode" | "cloudConflict"
   | "openClassroom" | "examHistoryLoading" | "examHistoryError"
 > & { showExamTask: boolean }) {
-  const coursework = useStudyCommitments(mode === "cloud");
+  const coursework = useStudyCommitments(mode === "cloud", accountId);
   const today = localDateKey();
   const [selectedDay, setSelectedDay] = useState(today);
   const [filter, setFilter] = useState<TaskFilter>(showExamTask ? "unscheduled" : "day");
@@ -56,7 +58,7 @@ export function PlanView({
   const plannerRef = useRef<HTMLDivElement>(null);
   const checklistHeading = useRef<HTMLHeadingElement>(null);
   const focusChecklist = useRef(false);
-  const calendar = useStudyCalendar({ data, onChange: changeData, onToast: showToast, onFocus: focusPractice });
+  const calendar = useStudyCalendar({ data, onChange: changeData, onToast: showToast, onFocus: focusPractice }, coursework.items);
   const preferences = studyPreferences(data);
   const locked = Boolean(cloudConflict);
   const week = Array.from({ length: 7 }, (_, offset) => shiftDay(today, offset));
@@ -118,7 +120,8 @@ export function PlanView({
       ...(taskDate ? { scheduledFor: taskDate } : {}),
       ...(minutes !== undefined ? { estimatedMinutes: minutes } : {}),
     };
-    changeData(previous => previous.tasks.length >= 5000 ? previous : { ...previous, tasks: [task, ...previous.tasks] });
+    if (duplicateTask(data.tasks, task)) return showToast("This task is already on your checklist for that date.", true);
+    changeData(previous => insertStudyTask(previous, task));
     setTaskText("");
     if (taskDate) selectDay(taskDate);
     else setFilter("unscheduled");
@@ -173,6 +176,7 @@ export function PlanView({
       </details>
     </section>
 
+    <MissedSessions data={data} onChange={changeData} onToast={showToast} locked={locked} coursework={coursework} />
     <div className="student-planner-grid">
       <section className="card analytics-card planner-checklist" aria-label="Study tasks">
         <div className="analytics-card-heading">
@@ -200,6 +204,7 @@ export function PlanView({
           <p className="analytics-note">Leave the date blank to add an unscheduled checklist task.</p>
           <button type="submit" className="btn primary" disabled={locked}><Plus size={16} aria-hidden="true" /> Add study task</button>
         </form>
+        <StudySchedule accountId={accountId} day={selectedDay} data={data} onChange={changeData} onToast={showToast} locked={locked} />
         {visibleTasks.length === 0 ? <div className="analytics-chart-empty" style={{ minHeight: 120 }}><ListChecks size={27} aria-hidden="true" /><p>{filter === "day" ? "Nothing scheduled for this day. Add a task or build a study plan." : "No tasks in this view."}</p></div> :
           <div style={{ display: "grid", gap: 8 }}>
             {visibleTasks.map(task => {
@@ -222,11 +227,12 @@ export function PlanView({
                     Move to date
                     <DateInput aria-label={"Move " + task.title + " to date"} min="1900-01-01" max="2200-12-31" disabled={locked} value={task.scheduledFor ?? ""} onChange={date => calendar.rescheduleTask(task.id, date)} />
                   </label>
+                  {task.studyLink ? <StudyAction task={task} onOpenLesson={openLessonForMistake} onFocus={focusPractice} /> :
                   <button type="button" className="btn ghost small" onClick={() => roomId
                     ? openClassroom(roomId, assignment.assignmentId, "activities")
                     : focusPractice(task.category)}>
                     {roomId ? "Open assignment" : "Practice topic"} <ArrowRight size={14} aria-hidden="true" />
-                  </button>
+                  </button>}
                 </div>}
                 {task.done && roomId && <button type="button" className="btn ghost small" onClick={() => openClassroom(roomId, assignment.assignmentId, "activities")}>Open classroom activity <ArrowRight size={14} aria-hidden="true" /></button>}
               </article>;

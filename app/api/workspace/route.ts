@@ -1,3 +1,4 @@
+import { retainsPracticeHints } from "@/lib/domain/practice-reflection";
 import { verifyPracticeChanges } from "@/lib/server/practice-receipts";
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
@@ -47,11 +48,15 @@ export async function PUT(req: NextRequest) {
         if(!remaining) throw new ApplicationError("Duplicate practice session.",400);
         existing.set(p.id,remaining-1);
       }
+      const draft = current.activePractice;
+      if (draft && (!retainsPracticeHints(draft,next.activePractice) ||
+        !retainsPracticeHints(draft,next.practices.find(row=>row.id===draft.id))))
+        throw new ApplicationError("New hints were used on another device. Reload before continuing.",409);
       await verifyPracticeChanges(user.id,current.practices,next.practices);
       if (JSON.stringify(next.activePractice)!==JSON.stringify(current.activePractice) && next.activePractice)
         await requireFeature(user,"practice.sets");
       if (user.role !== "student") {
-        const learningKeys = ["geometry", "vocabulary", "conceptProgress", "lessonResume", "videoResume"] as const;
+        const learningKeys = ["practices", "tasks", "studyOptions", "mistakeReasons", "bookmarks", "activePractice", "geometry", "vocabulary", "conceptProgress", "lessonResume", "videoResume"] as const;
         if (learningKeys.some(key => JSON.stringify(current[key]) !== JSON.stringify(next[key])))
           throw new ApplicationError("Student study tools require a student account.", 403);
         return;

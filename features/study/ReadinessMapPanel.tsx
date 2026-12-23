@@ -5,6 +5,7 @@ import { skillLabel } from "@/lib/domain/review-skill";
 import { useMemo } from "react";
 import type { Data } from "@/lib/domain/types";
 import { RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/domain/types";
+import { completedLearningSessions } from "@/lib/domain/learning-evidence";
 import { analyzeSkillMastery } from "@/lib/domain/mastery";
 
 export function ReadinessMapPanel({
@@ -16,12 +17,7 @@ export function ReadinessMapPanel({
 }) {
   const skills = useMemo(
     () =>
-      analyzeSkillMastery([
-        ...data.practices.flatMap((practice) => practice.review ?? []),
-        ...(data.mockExams ?? []).flatMap((exam) =>
-          exam.modules.flatMap((module) => module.review),
-        ),
-      ]),
+      analyzeSkillMastery(completedLearningSessions(data).flatMap(session=>session.review)),
     [data.practices, data.mockExams],
   );
   const catalog = [
@@ -37,7 +33,7 @@ export function ReadinessMapPanel({
         <span className="tag">{proficient} / {SAT_SKILLS.length} PROFICIENT</span>
       </div>
       <p className="muted">
-        Each domain shows the skill that needs the most work based on reviewed practice and exam answers. These levels are study guidance.
+        Each domain shows the skill that needs the most work. Each question counts once. Guesses, help and review flags receive no independent credit.
       </p>
       <div className="academy-stack">
         {catalog.map(({ section, category }) => {

@@ -1,4 +1,5 @@
 "use client";
+import { OfflineSets } from "./OfflineSets";
 import { PracticeReflection } from "../PracticeReflection";
 import { PracticeCalculator } from "@/features/academy/GraphPanel";
 import "./practice-session.css";
@@ -23,6 +24,7 @@ export function PracticeView({
   beginPractice,
   goToQuestion,
   resumePractice,
+  offlinePractice,
   focusPractice,
   navigate,
   openDiagnostic,
@@ -42,12 +44,20 @@ export function PracticeView({
   | "beginPractice"
   | "goToQuestion"
   | "resumePractice"
+  | "offlinePractice"
   | "focusPractice"
   | "navigate"
   | "openDiagnostic"
   | "changeData"
   | "showToast"
 >) {
+  const expired=!!practice.questions && practice.timerMinutes>0 &&
+    (elapsed>=practice.timerMinutes*60 || Date.now()>=practice.start+practice.timerMinutes*60000);
+  const edit:typeof setPractice = update=>{
+    // A throttled timer in a background tab must not extend the answer window.
+    if(practiceBusy || (practice.timerMinutes && Date.now()>=practice.start+practice.timerMinutes*60000)) return;
+    setPractice(update);
+  };
   return review ? (
     <ReviewPanel
       record={review}
@@ -77,6 +87,7 @@ export function PracticeView({
         }
       />
       <div className="card practice-setup practice-session">
+        {practice.offline && <p role={offlinePractice.error?"alert":"status"}>{offlinePractice.error || "Offline set · saved on this device until submission and sync."}</p>}
         <div className="session-top" aria-live="polite" aria-atomic="true">
           <span className="question-count">
             QUESTION {practice.index + 1} OF {practice.questions.length}
@@ -101,15 +112,16 @@ export function PracticeView({
               aria-label={`Question ${i + 1}, ${practice.answers[q.id] === undefined ? "unanswered" : "answered"}`}
               aria-current={practice.index === i ? "step" : undefined}
               data-answered={practice.answers[q.id] !== undefined}
+              disabled={practiceBusy}
               onClick={() => goToQuestion(i)}
             >
               {i + 1}
             </button>
           ))}
         </div>
-        {practice.timerMinutes > 0 && elapsed >= practice.timerMinutes * 60 && (
-          <div className="notice">
-            Time is up. Submit your answers to complete this practice.
+        {expired && (
+          <div className="notice" role="status">
+            Time is up. Answers are locked. Submit your answers to complete this practice.
           </div>
         )}
         {practice.questions[practice.index].passage && (
@@ -126,10 +138,10 @@ export function PracticeView({
             <button
               key={`${practice.questions![practice.index].id}-${i}`}
               className={`option ${practice.answers[practice.questions![practice.index].id] === i ? "selected" : ""}`}
-              disabled={practiceBusy}
+              disabled={practiceBusy || expired}
               aria-pressed={practice.answers[practice.questions![practice.index].id] === i}
               onClick={() =>
-                setPractice((p) => ({
+                edit((p) => ({
                   ...p,
                   answers: { ...p.answers, [p.questions![p.index].id]: i },
                 }))
@@ -141,11 +153,11 @@ export function PracticeView({
           ))}
         </div>
         <label className="checkline">
-          <input type="checkbox" disabled={practiceBusy}
+          <input type="checkbox" disabled={practiceBusy || expired}
             checked={practice.guesses?.includes(practice.questions[practice.index].id) ?? false}
             onChange={event=>{
               const checked = event.target.checked;
-              setPractice(p=>{
+              edit(p=>{
                 const id=p.questions![p.index].id;
                 const guesses=(p.guesses??[]).filter(q=>q!==id);
                 return {...p,guesses:checked?[...guesses,id]:guesses};
@@ -153,22 +165,25 @@ export function PracticeView({
             }}/> I guessed · include in mistake review
         </label>
         <label className="checkline">
-          <input type="checkbox" disabled={practiceBusy || !!practice.reflections?.[practice.questions[practice.index].id]?.hint}
-            checked={practice.assisted?.includes(practice.questions[practice.index].id) ?? false}
+          <input type="checkbox" disabled={practiceBusy || expired || !!practice.reflections?.[practice.questions[practice.index].id]?.hint}
+            checked={Boolean(practice.assisted?.includes(practice.questions[practice.index].id)
+              || practice.reflections?.[practice.questions[practice.index].id]?.hint
+              || practice.reflections?.[practice.questions[practice.index].id]?.selfHelp)}
             onChange={event=>{
               const checked = event.target.checked;
-              setPractice(p=>{
+              edit(p=>{
                 const id=p.questions![p.index].id;
                 const assisted=(p.assisted??[]).filter(q=>q!==id);
-                return {...p,assisted:checked?[...assisted,id]:assisted};
+                return {...p,assisted:checked?[...assisted,id]:assisted,
+                  reflections:{...p.reflections,[id]:{...p.reflections?.[id],selfHelp:checked}}};
               });
             }}/> I used help · exclude from independent mastery
         </label>
-        <PracticeReflection practice={practice} setPractice={setPractice} busy={practiceBusy}/>
+        <PracticeReflection practice={practice} setPractice={edit} busy={practiceBusy || expired}/>
         <div className="practice-bottom">
           <button
             className="btn ghost"
-            disabled={practice.index === 0}
+            disabled={practiceBusy || practice.index === 0}
             onClick={() => goToQuestion(practice.index-1)}
           >
             <ChevronLeft size={15} /> Previous
@@ -178,7 +193,7 @@ export function PracticeView({
             answered
           </span>
           {practice.index === practice.questions.length - 1 ||
-          !!(practice.timerMinutes && elapsed >= practice.timerMinutes * 60) ? (
+          expired ? (
             <button
               className="btn primary"
               disabled={practiceBusy}
@@ -190,6 +205,7 @@ export function PracticeView({
           ) : (
             <button
               className="btn primary"
+              disabled={practiceBusy}
               onClick={() => goToQuestion(practice.index+1)}
             >
               Next <ChevronRight size={15} />
@@ -197,7 +213,8 @@ export function PracticeView({
           )}
         </div>
         <div style={{ textAlign: "center", marginTop: 18 }}>
-          <button
+          {practice.offline ? <button type="button" className="btn-link" disabled={practiceBusy || !!offlinePractice.error}
+            onClick={offlinePractice.pause}>Save and exit</button> : <button
             className="btn-link"
             disabled={practiceBusy}
             onClick={() => {
@@ -208,18 +225,20 @@ export function PracticeView({
             }}
           >
             End session
-          </button>
+          </button>}
         </div>
       </div>
     </>
   ) : (
     <>
+    <OfflineSets {...{offlinePractice,practiceBusy,data}}/>
     {data.activePractice && <section className="card">
       <h3>Unfinished {data.activePractice.kind==="diagnostic"?"diagnostic":"practice"}</h3>
       <p>Question {data.activePractice.index+1} of {data.activePractice.questionIds.length} · {Object.keys(data.activePractice.answers).length} answered</p>
       <button className="btn primary" disabled={practiceBusy} onClick={resumePractice}>Resume practice</button>
     </section>}
-    <PracticeSetBuilder
+    {offlinePractice.online && <PracticeSetBuilder
+      offlinePractice={offlinePractice}
       practice={practice}
       setPractice={setPractice}
       practiceBusy={practiceBusy}
@@ -227,7 +246,7 @@ export function PracticeView({
       openDiagnostic={openDiagnostic}
       changeData={changeData}
       showToast={showToast}
-    />
+    />}
     </>
   );
 }

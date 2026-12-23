@@ -1,3 +1,5 @@
+import { miniHolds } from "./active-mini-exams";
+import { miniExamQuestions } from "./mini-exams";
 import { catalogExclusions } from "./catalog-review";
 import "server-only";
 import { examChoices,examNumeric,sectionChoices,sectionNumeric } from "./exam-bank";
@@ -26,6 +28,7 @@ import {
   selectAdaptiveMixedMathQuestions,
   gradeExamModule,
   examModules,
+  isMiniExam,
   selectAdaptiveQuestions,
   validateExamAnswers,
   scheduledSatBreak,
@@ -48,7 +51,7 @@ interface ExamSession {
   ownerId?: string;
   format?: ExamFormat;
   publishedForm?: PublishedSatAttempt;
-  contentEdition?: "phase3" | "exam-v1" | "sections-v1";
+  contentEdition?: "mini-v1" | "phase3" | "exam-v1" | "sections-v1";
   /** Versioned opt-in: pre-upgrade sessions never gain a surprise break. */
   breakMode?: "sat-10m";
   mathInputMode?: "mixed-v1";
@@ -225,7 +228,7 @@ async function locked<T>(id: string, operation: () => Promise<T>): Promise<T> {
     if (pending.get(id) === next) pending.delete(id);
   }
 }
-export async function startMockExam(format: ExamFormat, ownerId: string, form?:CuratedSatForm, standaloneModule?:number,section?:"rw"|"math") {
+export async function startMockExam(format: ExamFormat, ownerId: string, form:CuratedSatForm|undefined, standaloneModule:number|undefined,section:"rw"|"math"|undefined, consumeMini:()=>Promise<unknown>) {
   const holds = await catalogExclusions();
   if (form && holds.has("exam:"+form.id)) throw Error("This form is under review. Choose another form.");
   const available=(q:{id:string})=>!holds.has("question:"+q.id);
@@ -237,12 +240,20 @@ export async function startMockExam(format: ExamFormat, ownerId: string, form?:C
   if((form&&format!=="sat-practice")||(standaloneModule!==undefined&&(!form||!isSatFormModuleIndex(standaloneModule))))
     throw Error("Invalid SAT form selection.");
   const publishedForm:PublishedSatAttempt|undefined=form?{form:publicSatForm(form),...(section?{section}:{}),...(standaloneModule!==undefined?{moduleIndex:standaloneModule}:{})}:undefined;
+  const mini = isMiniExam(format) ? await miniExamQuestions(ownerId, format, holds) : null;
+  if (mini) {
+    const [module] = examModules(format);
+    const eligible = new Set(activeQuestions.filter(q => q.section === module.section && available(q)).map(q => q.id));
+    if (mini.length !== 1 || mini[0].length !== module.count ||
+        new Set(mini[0]).size !== module.count || mini[0].some(id => !eligible.has(id)))
+      throw Error("Your mini exam is unavailable. Refresh your skill recommendations.");
+  }
   const now = new Date().toISOString(),
     accessToken = randomBytes(32).toString("hex");
   const session: ExamSession = {
     ownerId,
     format,
-    contentEdition: reserved?"sections-v1":"exam-v1",
+    contentEdition: mini ? "mini-v1" : reserved?"sections-v1":"exam-v1",
     ...(publishedForm?{publishedForm}:{}),
     ...((format === "sat-practice" || format === "sat-adaptive")&&standaloneModule===undefined && !section ? { breakMode: "sat-10m" as const } : {}),
     ...((format === "sat-practice" || format === "sat-adaptive") ? { mathInputMode: "mixed-v1" as const } : {}),
@@ -253,17 +264,38 @@ export async function startMockExam(format: ExamFormat, ownerId: string, form?:C
     moduleIndex: 0,
     moduleStartedAt: now,
     ...(withheld.length?{withheld}:{}),
-    questionSets: form
+    questionSets: mini ?? (form
       ? (section?form.questionSets.slice(section==="rw"?0:2,section==="rw"?2:4):standaloneModule===undefined?form.questionSets:[form.questionSets[standaloneModule]]).map(set=>[...set])
       : format === "sat-practice" || format === "sat-adaptive"
       ? createMixedExamQuestionSets(choices, numeric, Math.random, format)
-      : createExamQuestionSets(choices, Math.random, format),
+      : createExamQuestionSets(choices, Math.random, format)),
     answers: {},
     modules: [],
     result: null,
   };
-  await persist(session);
+  if (mini) {
+    // Reserve through the longest permitted duration, including a possible
+    // extension. Abandoned attempts age out without a browser callback.
+    const duration = examModules(format)[0].durationSeconds;
+    await miniHolds.update(ownerId, session.id, {
+      ids: mini[0], until: Date.parse(now) + duration * 1500,
+    });
+  }
+  try {
+    if (mini) await consumeMini();
+    await persist(session);
+  } catch (error) {
+    if (mini) await releaseMini(ownerId, session.id);
+    throw error;
+  }
   return { accessToken, exam: view(session) };
+}
+
+async function releaseMini(ownerId: string, id: string) {
+  // Cleanup is best effort. A transient error must not turn a confirmed
+  // submission into a failed submission. The hold also has a hard deadline.
+  try { await miniHolds.update(ownerId, id); }
+  catch { console.warn("Mini exam question release delayed."); }
 }
 export async function getMockExam(id: string, token: string, authenticatedUserId: string) {
   const session = await load(id, token, authenticatedUserId);
@@ -275,6 +307,7 @@ export async function getMockExam(id: string, token: string, authenticatedUserId
       await examCompletions.recoverOne(authenticatedUserId, session.id);
     } catch { throw new ExamCompletionUnavailableError(); }
   }
+  if (session.result && isMiniExam(session.format)) await releaseMini(authenticatedUserId, id);
   return view(session);
 }
 export async function updateMockExam(
@@ -483,5 +516,6 @@ export async function updateMockExam(
     try { await examCompletions.recoverOne(authenticatedUserId, id); }
     catch { throw new ExamCompletionUnavailableError(); }
   }
+  if (updated.result && isMiniExam(updated.format)) await releaseMini(authenticatedUserId, id);
   return updated;
 }

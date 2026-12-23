@@ -1,4 +1,35 @@
+import { isAssisted } from "./practice-reflection.ts";
 import type { Data, ReviewItem } from "./types.ts";
+
+export type StudyHistory = Pick<Data, "practices" | "mockExams" | "bookmarks">;
+
+/** A prior exposure can disqualify an item from a fresh check even if no
+ * answer was submitted. It must never create an error or a review task. */
+export function firstExposureTimes(data: StudyHistory) {
+  const first = new Map<string, number>();
+  function record(id: string, time: number) {
+    if (id && Number.isFinite(time) && time < (first.get(id) ?? Infinity))
+      first.set(id, time);
+  }
+  for (const attempt of data.practices) {
+    const time = Date.parse(attempt.date);
+    if (Array.isArray(attempt.questionIds))
+      for (const id of attempt.questionIds) record(id, time);
+    if (Array.isArray(attempt.review))
+      for (const row of attempt.review) record(row?.id, time);
+  }
+  for (const exam of data.mockExams ?? []) {
+    const time = Date.parse(exam.completedAt);
+    if (Array.isArray(exam.modules)) {
+      for (const part of exam.modules)
+        if (Array.isArray(part.review))
+          for (const row of part.review) record(row?.id, time);
+    }
+  }
+  for (const saved of data.bookmarks ?? [])
+    record(saved.question.id, Date.parse(saved.savedAt));
+  return first;
+}
 
 export type LearningCategoryStats = Record<
   string,
@@ -82,7 +113,17 @@ export function completedLearningSessions(
     )
       continue;
     practiceIds.add(practice.id);
-    const review = completedReviews(practice.review);
+    // Older saved records may preserve the request or hint in the replay
+    // only. Never mutate a receipt-backed review to reconcile these fields.
+    const review = completedReviews(practice.review).map((row) => {
+      const reflection = practice.reflections?.[row.id];
+      if (!reflection) return row;
+      return {
+        ...row,
+        ...(isAssisted(row, reflection) ? { assisted: true } : {}),
+        ...(reflection.revisit ? { reviewRequested: true } : {}),
+      };
+    });
     const categoryStats = new Map(Object.entries(reviewedStats(review)));
     // These aggregates include answers from older sessions without full review
     // snapshots. Use them instead of adding them to the same reviewed answers.

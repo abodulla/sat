@@ -1,13 +1,15 @@
+import { miniHolds } from "@/lib/server/active-mini-exams";
 import {
   entitlementFailure,
   requireFeature,
 } from "@/lib/server/entitlements/http";
 import { kvGet, kvSetNX, kvCompareAndSet } from "@/lib/server/storage";
-import {practiceReceiptKey} from "@/lib/server/practice-receipts";
-import {matchesDraw} from "@/lib/server/practice-draw";
+import { practiceReceiptKey } from "@/lib/server/practice-receipts";
+import { matchesDraw } from "@/lib/server/practice-draw";
 import { hashToken } from "@/lib/server/auth/credentials";
 import { NextRequest } from "next/server";
 import { studyQuestions, legacyQuestions } from "@/lib/questions";
+import { readReflections } from "@/lib/domain/practice-reflection";
 import { gradePractice } from "@/lib/scoring";
 import {
   accountContextConflict,
@@ -23,25 +25,58 @@ export async function POST(req: NextRequest) {
   try {
     const user = await loggedInAccount();
     if (!user) return fail("Sign in to grade practice.", 401);
+    if (user.role !== "student") return fail("Student access required.", 403);
     const stale = accountContextConflict(req, user.id);
     if (stale) return stale;
     const input = await body(req);
+    const held = await miniHolds.questions(user.id);
+    if (Array.isArray(input.answers) && input.answers.some(item => held.has(item?.id)))
+      return fail("Finish your mini exam before grading these questions.", 409);
+    const reflections = readReflections(
+      input.reflections,
+      Array.isArray(input.answers)
+        ? input.answers.map((answer) => answer?.id)
+        : [],
+    );
     const result = gradePractice(
       [...studyQuestions, ...legacyQuestions],
       input.answers as Parameters<typeof gradePractice>[1],
+      reflections,
     );
-    if(result.review.some(q=>q.id.startsWith("mastery-")) &&
-      !await matchesDraw(user.id,input.sessionId,result.review.map(q=>q.id)))return fail("Begin this independent check before grading.",403);
-    const submittedAt=Date.now();
+    if (
+      input.offline === true &&
+      !(await matchesDraw(
+        user.id,
+        input.sessionId,
+        result.review.map((q) => q.id),
+        false,
+        "offline",
+      ))
+    )
+      return fail(
+        "This offline set belongs to another account or has expired.",
+        403,
+      );
+    if (
+      result.review.some((q) => q.id.startsWith("mastery-")) &&
+      !(await matchesDraw(
+        user.id,
+        input.sessionId,
+        result.review.map((q) => q.id),
+      ))
+    )
+      return fail("Begin this independent check before grading.", 403);
+    const submittedAt = Date.now();
     if (input.sessionId !== undefined) {
       if (
         typeof input.sessionId !== "string" ||
         !/^[a-f0-9-]{36}$/i.test(input.sessionId)
       )
         return fail("Invalid session.", 400);
-      const key = practiceReceiptKey(user.id,input.sessionId);
+      const key = practiceReceiptKey(user.id, input.sessionId);
       const fingerprint = hashToken(JSON.stringify(result.review));
-      const pending = { fingerprint, ready: false,submittedAt };
+      // Keep the original notes and timing even if a retry happens minutes later.
+      const pending = { fingerprint, ready: false, submittedAt, reflections };
       if (!(await kvSetNX(key, pending, 90))) {
         const prior = await kvGet<typeof pending>(key);
         if (!prior?.ready || prior.fingerprint !== fingerprint)
@@ -50,7 +85,11 @@ export async function POST(req: NextRequest) {
             409,
           );
         await requireFeature(user, "practice.sets");
-        return json({...result,submittedAt:prior.submittedAt??submittedAt});
+        return json({
+          ...result,
+          reflections: prior.reflections,
+          submittedAt: prior.submittedAt ?? submittedAt,
+        });
       }
       try {
         await requireFeature(user, "practice.sets", true);
@@ -62,7 +101,7 @@ export async function POST(req: NextRequest) {
         !(await kvCompareAndSet(
           key,
           pending,
-          { fingerprint, ready: true, submittedAt },
+          { ...pending, ready: true },
           30 * 86400,
         ))
       )
@@ -76,7 +115,7 @@ export async function POST(req: NextRequest) {
         "Platform activity counter unavailable for practice grading.",
       );
     }
-    return json({...result,submittedAt});
+    return json({ ...result, reflections, submittedAt });
   } catch (e) {
     return (
       entitlementFailure(e) ??

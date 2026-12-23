@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import type { Data } from "@/lib/core";
+import type { Data, StudyTask } from "@/lib/core";
+import type { StudyCommitment } from "@/lib/domain/study-commitments";
+import {
+  duplicateTask,
+  insertStudyTask,
+  movedTask,
+  moveRestriction,
+} from "@/lib/domain/study-recovery";
 import {
   isDateKey,
   localDateKey,
@@ -17,7 +24,10 @@ export type StudyPanelProps = {
   onFocus: (category: string) => void;
 };
 
-export function useStudyCalendar({ data, onChange, onToast }: StudyPanelProps) {
+export function useStudyCalendar(
+  { data, onChange, onToast }: StudyPanelProps,
+  commitments: StudyCommitment[],
+) {
   const today = localDateKey();
   const [selectedDate, setSelectedDate] = useState(today);
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -40,21 +50,21 @@ export function useStudyCalendar({ data, onChange, onToast }: StudyPanelProps) {
       return onToast("Choose a valid study date.", true);
     if (!Number.isInteger(duration) || duration < 1 || duration > 240)
       return onToast("Choose a task length of 1–240 minutes.", true);
-    onChange((previous) => ({
-      ...previous,
-      tasks: [
-        ...previous.tasks,
-        {
-          id: crypto.randomUUID(),
-          title: clean,
-          category,
-          done: false,
-          createdAt: new Date().toISOString(),
-          scheduledFor: selectedDate,
-          estimatedMinutes: duration,
-        },
-      ],
-    }));
+    const task: StudyTask = {
+      id: crypto.randomUUID(),
+      title: clean,
+      category,
+      done: false,
+      createdAt: new Date().toISOString(),
+      scheduledFor: selectedDate,
+      estimatedMinutes: duration,
+    };
+    if (duplicateTask(data.tasks, task))
+      return onToast(
+        "This task is already on your checklist for this date.",
+        true,
+      );
+    onChange((previous) => insertStudyTask(previous, task));
     setTitle("");
     onToast("Study task scheduled. Account save pending.");
   }
@@ -79,16 +89,29 @@ export function useStudyCalendar({ data, onChange, onToast }: StudyPanelProps) {
   function rescheduleTask(id: string, date: string) {
     if (date && !isDateKey(date))
       return onToast("Choose a valid study date.", true);
+    const task = data.tasks.find((item) => item.id === id);
+    if (!task || task.done || task.scheduledFor === date) return;
+    const issue = moveRestriction(task, date, commitments, new Date());
+    if (issue) return onToast(issue, true);
+    if (
+      duplicateTask(
+        data.tasks.filter((t) => t.id !== id),
+        movedTask(task, date),
+      )
+    )
+      return onToast(
+        "This task is already on your checklist for that date.",
+        true,
+      );
     onChange((previous) => ({
       ...previous,
-      tasks: previous.tasks.map((task) => {
-        if (task.id !== id) return task;
-        const { scheduledFor: _previousDate, ...rest } = task;
-        const moved = { ...rest, ...(task.generatedPlan
-          ? { generatedPlan: { ...task.generatedPlan, userScheduled: true as const } } : {}) };
-        return date ? { ...moved, scheduledFor: date } : moved;
-      }),
+      tasks: previous.tasks.map((item) =>
+        item.id === id && !item.done && item.scheduledFor === task.scheduledFor
+          ? movedTask(item, date)
+          : item,
+      ),
     }));
+    onToast("Study task moved. Account save pending.");
   }
 
   function deleteTask(id: string) {

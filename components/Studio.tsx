@@ -22,6 +22,8 @@ import { useEffect, useRef, useState } from "react";
 import { defaultWorkspaceAppearance } from "@/lib/domain/workspace-appearance";
 import { DisplayControls, DisplayStatus } from "@/features/studio/appearance/DisplayControls";
 import { CaseDesk } from "@/features/help/CaseDesk";
+import { OfflinePractice } from "@/features/studio/OfflinePractice";
+import { offlineOwner } from "@/lib/client/offline-shell";
 import { useWorkspaceTheme } from "@/features/dashboard/hooks/useWorkspaceTheme";
 
 import { useStudioController } from "@/features/studio/useStudioController";
@@ -128,6 +130,10 @@ export default function Studio() {
   if (mode === "loading")
     return <PlatinumPageLoader message="Preparing your workspace…" />;
   if (mode === "unavailable") {
+    // An HTTP-cached entry document can load even when the session API
+    // cannot. Only the current tab's downloaded sets are available here.
+    if (location.search === "?view=practice" && offlineOwner())
+      return <main><OfflinePractice /></main>;
     return (
       <main className="studio-entry">
         <div className="studio-entry__card">

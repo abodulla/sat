@@ -182,8 +182,7 @@ export function agentProgressSnapshot(data: Data) {
     completedMockExams: data.mockExams?.length ?? 0,
     openTasks: data.tasks.filter(task => !task.done).length,
     skillAccuracy: skills,
-    exactSkills: analyzeSkillMastery([...data.practices.flatMap(p=>p.review??[]),
-      ...(data.mockExams??[]).flatMap(e=>e.modules.flatMap(m=>m.review??[]))]).filter(s=>s.skill),
+    exactSkills: analyzeSkillMastery(sessions.flatMap(session=>session.review)).filter(s=>s.skill),
     latestDiagnostic: diagnostic ? {
       completedAt: diagnostic.date,
       correct: diagnostic.correct,
@@ -212,11 +211,15 @@ export function agentMistakeReviews(data: Data, args: Record<string, unknown>) {
     if(unique.size>=limit)break;
   }
   return {
-    totalReviewedWrongAnswers: reviewed.length,
+    totalReviewedWrongAnswers: reviewed.filter(item=>!item.review.isCorrect).length,
     reviewed: [...unique.values()].map(({review:q,session})=>({
       id: q.id.slice(0,120),
       category: q.category.slice(0,100),
       source: session.source,
+      isCorrect: q.isCorrect,
+      guessed: Boolean(q.guessed),
+      assisted: Boolean(q.assisted),
+      reviewRequested: Boolean(q.reviewRequested),
       completedAt: session.date,
       question: q.prompt.slice(0,350),
       explanation: q.explanation.slice(0,650),

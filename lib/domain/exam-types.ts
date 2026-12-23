@@ -1,7 +1,9 @@
 import type { ReviewItem, Section } from "./types.ts";
 
 
-export type ExamFormat = "compact" | "sat-practice" | "adaptive-practice" | "sat-adaptive";
+export const MINI_SIZE = 5;
+export type MiniExamFormat = "mini-rw" | "mini-math";
+export type ExamFormat = MiniExamFormat | "compact" | "sat-practice" | "adaptive-practice" | "sat-adaptive";
 
 export interface PublishedSatForm {
   id: string;

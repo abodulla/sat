@@ -1,7 +1,7 @@
 import type { MockExamResult } from "./exam-types.ts";
 import type { ReviewItem, Section } from "./types.ts";
 
-export type ExamReviewFilter = "all" | "needs-review" | "unanswered";
+export type ExamReviewFilter = "all" | "needs-review" | "incorrect" | "unanswered" | "guessed";
 
 /** Keep question state consistent between the focus report and review screen. */
 export function isUnansweredExamReview(item: Pick<ReviewItem,"answerType"|"numericResponse"|"selected">):boolean {
@@ -18,6 +18,8 @@ export function filteredExamReview(
   return review.flatMap((question,index)=>
     filter==="all" ||
     (filter==="needs-review" && !question.isCorrect) ||
+    (filter==="incorrect" && !question.isCorrect && !isUnansweredExamReview(question)) ||
+    (filter==="guessed" && question.guessed === true) ||
     (filter==="unanswered" && isUnansweredExamReview(question))
       ? [{question,index}]:[]);
 }

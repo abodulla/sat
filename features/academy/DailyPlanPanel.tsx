@@ -4,10 +4,12 @@ import { suggestedSession } from "@/lib/academy";
 import type { Data } from "@/lib/core";
 export function DailyPlanPanel({
   data,
+  locked,
   onAddTask,
   onFocus,
 }: {
   data: Data;
+  locked?: boolean;
   onAddTask: (title: string, category: string) => void;
   onFocus: (category: string) => void;
 }) {
@@ -30,33 +32,42 @@ export function DailyPlanPanel({
           </h3>
         </div>
         <div className="academy-stack">
-          {plan.map((x, i) => (
-            <div className="academy-planner-item" key={x.title}>
-              <span className="academy-plan-number">0{i + 1}</span>
-              <div>
-                <strong>{x.title}</strong>
-                <p className="muted">
-                  {x.category} · {x.minutes} minutes
-                </p>
-              </div>
-              <div className="academy-actions">
-                <button
-                  className="btn ghost small"
-                  onClick={() => onAddTask(x.title, x.category)}
-                >
-                  Add to checklist
-                </button>
-                {x.action === "practice" && (
+          {plan.map((x, i) => {
+            const added = data.tasks.some(
+              (task) =>
+                task.title === x.title &&
+                task.category === x.category &&
+                !task.done,
+            );
+            return (
+              <div className="academy-planner-item" key={x.title}>
+                <span className="academy-plan-number">0{i + 1}</span>
+                <div>
+                  <strong>{x.title}</strong>
+                  <p className="muted">
+                    {x.category} · {x.minutes} minutes
+                  </p>
+                </div>
+                <div className="academy-actions">
                   <button
-                    className="btn primary small"
-                    onClick={() => onFocus(x.category)}
+                    className="btn ghost small"
+                    disabled={locked || added}
+                    onClick={() => onAddTask(x.title, x.category)}
                   >
-                    Practice
+                    {added ? "On checklist" : "Add to checklist"}
                   </button>
-                )}
+                  {x.action === "practice" && (
+                    <button
+                      className="btn primary small"
+                      onClick={() => onFocus(x.category)}
+                    >
+                      Practice
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </>

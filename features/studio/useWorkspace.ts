@@ -14,6 +14,9 @@ import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { AccountRole } from "@/lib/roles";
 import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
 import type { AccountSetup, SetupInput } from "@/lib/domain/account-setup";
+import { silenceOtherPlayers } from "@/lib/client/focus-sound";
+import { setOfflineOwner } from "@/lib/client/offline-shell";
+import { clearOfflinePractice } from "@/lib/client/offline-practice";
 import { clearDraft } from "./onboarding/registrationDraft";
 import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { FormEvent } from "react";
@@ -136,6 +139,8 @@ export function useWorkspace({
 
   function hydrateCloudAccount(user: SessionAccount, serverData: Data, revision: string | undefined, started: number) {
     clearDraft();
+    setOfflineOwner(user.role === "student" ? user.id : null);
+    clearOfflinePractice(user.role === "student" ? user.id : undefined);
     setStaffDeadline(user.staffExpiresAt===undefined?undefined:started+user.staffExpiresAt-(user.serverTime??Date.now()));
     setAccountSetup(user.setup);
     setGoogleLinked(Boolean(user.googleLinked));
@@ -210,6 +215,7 @@ export function useWorkspace({
           hydrateCloudAccount(result.user, result.data, result.revision, started);
           return;
         }
+        if (!result.user) { setOfflineOwner(null); clearOfflinePractice(); }
         setCloudEnabled(Boolean(result.cloudEnabled));
       } catch {
         if (live) setMode("unavailable");
@@ -277,7 +283,11 @@ export function useWorkspace({
       // An endpoint can reject one operation while the session is still valid.
       void req<{user:SessionAccount|null}>("/api/auth/me","GET",undefined,{timeoutMs:10000})
         .then(({user})=>{
-          if(accountId && cloudAccountId.current===accountId && (user?.id!==accountId||user.role!==accountRole)) setSessionExpired(true);
+          if(accountId && cloudAccountId.current===accountId && (user?.id!==accountId||user.role!==accountRole)) {
+            setOfflineOwner(null);
+            clearOfflinePractice(user?.role === "student" ? user.id : undefined);
+            setSessionExpired(true);
+          }
         }).catch(()=>{ /* Preserve the current page on a temporary outage. */ });
     };
     window.addEventListener("sat-session-expired", expired);
@@ -366,6 +376,7 @@ export function useWorkspace({
       }
       setAccountRole(result.user.role);
       setAccountName(result.user.name);
+      silenceOtherPlayers();
       onAccountReady(result.user.role);
       hydrateCloudAccount(result.user, result.data, result.revision, started);
       setAuthInput({name:"",email:"",password:""});
@@ -445,6 +456,8 @@ export function useWorkspace({
         setLogoutBusy(false);
       }
     }
+    setOfflineOwner(null);
+    clearOfflinePractice();
     setMode("auth");
     setSaving(false);
     revisionRef.current = null;
@@ -590,7 +603,7 @@ export function useWorkspace({
       );
       if (cloudAccountId.current !== accountId || result.user?.id !== accountId)
         throw new Error("Your account changed. Sign in again to edit this profile.");
-      if(result.user.role!==accountRole) {setSessionExpired(true);return;}
+      if(result.user.role!==accountRole) {setOfflineOwner(null); clearOfflinePractice(); setSessionExpired(true);return;}
       setAccountName(result.user.name);
       setProfileName(result.user.name);
       setProfileConflict(false);
@@ -642,7 +655,7 @@ export function useWorkspace({
       );
       if (cloudAccountId.current !== accountId || result.user?.id !== accountId)
         throw new Error("Your account changed. Sign in again to edit this profile.");
-      if(result.user.role!==accountRole) {setSessionExpired(true);return;}
+      if(result.user.role!==accountRole) {setOfflineOwner(null); clearOfflinePractice(); setSessionExpired(true);return;}
       setAccountName(result.user.name);
       setProfileName(result.user.name);
       if (studentWorkspace && result.user.role === "student") {
@@ -784,7 +797,10 @@ export function useWorkspace({
       }
     }
   };
+  const isPracticeSaved = useCallback((id: string) =>
+    confirmedCloudData.current?.practices.some(record => record.id === id) ?? false, []);
   return {
+    isPracticeSaved,
     mode,
     retrySessionLoad,
     googleEnabled, googleLinked, emailVerified, accountSetup, advanceAccountSetup, sessionExpired,

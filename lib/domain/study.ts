@@ -1,4 +1,6 @@
 import type { Bookmark, Data, ReviewItem, StudyTask, StudyPreferences } from "./types.ts";
+import { CONCEPT_LESSONS } from "./concepts.ts";
+import { SAT_SKILLS } from "./sat-skills.ts";
 import { parseMathResponse } from "./math-response.ts";
 
 export const DEFAULT_STUDY_GOAL = 30;
@@ -126,10 +128,10 @@ export function setTaskCompletion(
 
 export function normalizeTaskSchedule(
   raw: Record<string, unknown>,
-): Pick<StudyTask, "scheduledFor" | "estimatedMinutes" | "completedAt" | "generatedPlan"> {
+): Pick<StudyTask, "scheduledFor" | "estimatedMinutes" | "completedAt" | "generatedPlan" | "studyLink" | "userScheduled"> {
   const result: Pick<
     StudyTask,
-    "scheduledFor" | "estimatedMinutes" | "completedAt" | "generatedPlan"
+    "scheduledFor" | "estimatedMinutes" | "completedAt" | "generatedPlan" | "studyLink" | "userScheduled"
   > = {};
   if (isDateKey(raw.scheduledFor)) result.scheduledFor = raw.scheduledFor;
   if (
@@ -143,6 +145,15 @@ export function normalizeTaskSchedule(
     const date = new Date(raw.completedAt);
     if (Number.isFinite(date.getTime()))
       result.completedAt = date.toISOString();
+  }
+  if (raw.userScheduled === true) result.userScheduled = true;
+  const link = raw.studyLink;
+  if (link && typeof link === "object" && !Array.isArray(link)) {
+    const { kind, id } = link as Record<string, unknown>;
+    if (typeof id === "string" && (
+      (kind === "lesson" && CONCEPT_LESSONS.some(item => item.id === id)) ||
+      (kind === "revision" && SAT_SKILLS.some(item => item.id === id))
+    )) result.studyLink = { kind, id };
   }
   const generated = raw.generatedPlan;
   if (generated && typeof generated === "object" && !Array.isArray(generated)) {
@@ -160,6 +171,7 @@ export function normalizeTaskSchedule(
         };
     }
   }
+  if (result.generatedPlan) delete result.studyLink;
   return result;
 }
 

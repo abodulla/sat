@@ -5,6 +5,7 @@ import { loggedInAccount } from "@/lib/cloud";
 import { accountContextConflict,body, fail, json, sameOrigin } from "@/lib/http";
 import { startMockExam, isMockExamStartLimited } from "@/lib/server/mock-exams";
 import { findPublishedSatForm } from "@/lib/server/published-sat-forms";
+import { isMiniExam } from "@/lib/domain/mock-exams";
 import { isSatFormModuleIndex } from "@/lib/domain/published-sat-forms";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest) {
     if (user.role !== "student") return fail("Student access required.", 403);
     const input = await body(req);
     if (input.action !== "start") return fail("Unknown exam action.");
-    if (input.format !== undefined && input.format !== "compact" && input.format !== "sat-practice" && input.format !== "adaptive-practice" && input.format !== "sat-adaptive")
+    if (input.format !== undefined && !isMiniExam(input.format) && input.format !== "compact" && input.format !== "sat-practice" && input.format !== "adaptive-practice" && input.format !== "sat-adaptive")
       return fail("Unknown exam format.", 400);
     if(input.formId!==undefined&&(typeof input.formId!=="string"||input.format!=="sat-practice"))
       return fail("Invalid SAT form selection.",400);
@@ -36,8 +37,13 @@ export async function POST(req: NextRequest) {
       return fail("Mock exam start limit reached. Try again in an hour.", 429);
     const full = section===undefined && formModuleIndex === undefined &&
       (input.format === "sat-adaptive" || input.format === "sat-practice");
-    await requireFeature(user, full ? "exams.full" : "practice.sets", true);
-    const started=await startMockExam(input.format === "sat-practice" || input.format === "adaptive-practice" || input.format === "sat-adaptive" ? input.format : "compact", user.id,form,formModuleIndex,section);
+    const format = input.format ?? "compact";
+    const feature = full ? "exams.full" : "practice.sets";
+    // Check access first. A learner without enough evidence should never
+    // spend a limited practice attempt on an unavailable mini exam.
+    await requireFeature(user, feature, !isMiniExam(format));
+    const started = await startMockExam(format, user.id, form, formModuleIndex, section,
+      () => requireFeature(user, feature, true));
     return json({...started,exam:{...started.exam,canExtend:user.extendedPracticeTime===true}},201);
   } catch (error) {
     return entitlementFailure(error) ?? fail(

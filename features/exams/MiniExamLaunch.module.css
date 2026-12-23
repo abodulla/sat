@@ -1,0 +1,60 @@
+.mini {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.mini h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.mini svg {
+  color: var(--v2-accent);
+  flex: none;
+}
+.mini p,
+.mini small {
+  color: var(--v2-muted);
+  line-height: 1.6;
+  max-width: 80ch;
+}
+.options {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.options article {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--v2-subtle);
+  border-radius: 14px;
+}
+.options ul {
+  padding: 0;
+  margin: 0;
+  flex: 1;
+}
+.options li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  border-top: 1px solid var(--v2-border);
+  padding-block: 8px;
+  flex-wrap: wrap;
+}
+.options small {
+  display: block;
+}
+.options strong {
+  color: var(--v2-accent);
+  font-size: 13px;
+}
+.options button {
+  white-space: normal;
+  min-height: 44px;
+  height: auto;
+}

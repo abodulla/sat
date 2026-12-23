@@ -1,4 +1,5 @@
 "use client";
+import { showStreaks } from "@/lib/domain/study-options";
 
 import { fmt } from "@/lib/client/format";
 import { useLearningFeature } from "../useLearningFeature";
@@ -139,7 +140,7 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
           <button type="button" className="btn secondary analytics-wide" onClick={()=>navigate("mistakes")}>Open Mistake-to-Mastery <ArrowRight size={16}/></button>
         </section>
         <section className="card analytics-card" aria-label="Study consistency and achievements"><div className="analytics-card-heading"><span className="analytics-icon"><Flame size={21}/></span><div><h3>Study consistency</h3><p>All-time study activity</p></div></div>
-          {!data.studyOptions?.quiet && <div className="analytics-streak"><strong>{streak}</strong><span>day{streak===1?"":"s"} study streak</span></div>}
+          {showStreaks(data.studyOptions) && <div className="analytics-streak"><strong>{streak}</strong><span>day{streak===1?"":"s"} study streak</span></div>}
           <details className="analytics-achievements"><summary><Trophy size={17}/> Achievements <span>{badges.filter(b=>b.earned).length}/{badges.length}</span><ChevronDown size={15}/></summary><ul>{badges.map(b=><li key={b.label}><Trophy size={15} className={b.earned?"earned":""}/><div><strong>{b.label}</strong><small>{b.earned?"Earned":b.detail}</small></div></li>)}</ul></details>
         </section>
       </aside>

@@ -1,3 +1,5 @@
+import { firstExposureTimes } from "@/lib/domain/learning-evidence";
+import { withMiniHolds } from "@/lib/server/active-mini-exams";
 import { catalogExclusions } from "@/lib/server/catalog-review";
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
@@ -9,8 +11,21 @@ import { RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
 import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
 import { satSkills } from "@/lib/domain/sat-skills";
 import { loggedInAccount } from "@/lib/cloud";
-import { accountContextConflict, fail, json } from "@/lib/http";
+import { accountContextConflict, fail, json, sameOrigin } from "@/lib/http";
+export async function POST(req: NextRequest) {
+  if (!sameOrigin(req) || !req.headers.get("x-sat-account"))
+    return fail("Reopen your workspace to download practice.", 403);
+  if (req.nextUrl.searchParams.get("view") !== "offline" || req.nextUrl.searchParams.get("freshOnly") === "1")
+    return fail("Choose a regular practice set to download.");
+  return questionsForAccount(req);
+}
+
 export async function GET(req: NextRequest) {
+  if (req.nextUrl.searchParams.get("view") === "offline") return fail("Use POST to prepare a set.", 405);
+  return questionsForAccount(req);
+}
+
+async function questionsForAccount(req: NextRequest) {
   const view = req.nextUrl.searchParams.get("view");
   try {
     const account = await loggedInAccount();
@@ -18,7 +33,7 @@ export async function GET(req: NextRequest) {
     const stale = accountContextConflict(req, account.id);
     if (stale) return stale;
     await requireFeature(account, view === "bank" ? "questions.bank" : "practice.sets");
-    const holds=view==="resume"?new Set<string>():await catalogExclusions();
+    const holds=view==="resume"?new Set<string>():await withMiniHolds(account.id,await catalogExclusions());
     if(view==="resume" || req.nextUrl.searchParams.get("freshOnly")==="1") {
       if(view==="resume") {
         const {data}=await getWorkspaceVersioned(account.id);
@@ -34,38 +49,44 @@ export async function GET(req: NextRequest) {
         return json({questions,savedDraft:draft});
       }
       const data=await getWorkspace(account.id);
-      const seen=[
-        ...data.practices.flatMap(p=>[...(p.questionIds??[]),...(p.review??[]).map(q=>q.id)]),
-        ...(data.mockExams??[]).flatMap(exam=>exam.modules.flatMap(m=>m.review.map(q=>q.id))),
-      ];
+      const seen=Array.from(firstExposureTimes(data).keys());
       const skill=req.nextUrl.searchParams.get("skill");
       if (skill && skill!=="all" && !view) {
         const cycle=masteryRecoveryCycles(data).find(c=>c.skill===skill && c.status!=="verified");
         if(cycle && req.nextUrl.searchParams.get("category")===cycle.category &&
            req.nextUrl.searchParams.get("section")===cycle.section) {
+          await requireFeature(account, "mastery.recovery");
           const requested=Number(req.nextUrl.searchParams.get("count")??5);
           if(!Number.isInteger(requested)||requested<1||requested>27)return fail("Invalid question count.");
           const used=new Set([...seen,...(req.nextUrl.searchParams.get("exclude")??"").split(",")]);
           const delayed=!!cycle.checkAfter && Date.now()>=Date.parse(cycle.checkAfter);
           const available=recoveryPool(masteryQuestions,cycle).filter(q=>!used.has(q.id)&&!holds.has("question:"+q.id));
-          if(!available.length && cycle.checkAfter && !delayed)
+          if(cycle.newCorrect >= cycle.required && cycle.checkAfter && !delayed)
             return fail("Independent check opens 48 hours after the first correct answer.",409);
-          const draw=available.slice(0,Math.min(requested,Math.max(1,cycle.required-cycle.newCorrect)));
+          const count = Math.min(requested,Math.max(1,cycle.required-cycle.newCorrect));
+          // Mistakes and hints can use up the initial recovery items. Prefer
+          // unseen same-skill practice over unlocking the delayed reserve early.
+          const draw = available.slice(0,count).map(publicQuestion);
+          if (draw.length < count) {
+            draw.push(...selectQuestions(cycle.section, cycle.category, count - draw.length,
+              "all", used, true, skill, holds));
+          }
           const sessionId=req.nextUrl.searchParams.get("sessionId")??crypto.randomUUID();
           if(draw.length && !await matchesDraw(account.id,sessionId,draw.map(q=>q.id),true))
             return fail("This practice session is already assigned. Reload it before continuing.",409);
-          return json({sessionId,questions:draw.map(publicQuestion)});
+          return json({sessionId,questions:draw});
         }
       }
       return readQuestions(req, view, holds, seen);
     }
-    return readQuestions(req, view, holds);
+    if (view === "offline" && account.role !== "student") return fail("Student access required.", 403);
+    return await readQuestions(req, view, holds, [], account.id);
   } catch (error) {
     return entitlementFailure(error) ?? fail("Questions are temporarily unavailable.", 503);
   }
 }
 
-function readQuestions(req: NextRequest, view: string | null, holds:ReadonlySet<string>, seen:string[]=[]) {
+async function readQuestions(req: NextRequest, view: string | null, holds:ReadonlySet<string>, seen:string[]=[], owner?:string) {
   const section = req.nextUrl.searchParams.get("section") || "rw";
   const category = req.nextUrl.searchParams.get("category") || "all";
   const count = Number(req.nextUrl.searchParams.get("count") || 8);
@@ -102,8 +123,13 @@ function readQuestions(req: NextRequest, view: string | null, holds:ReadonlySet<
       return fail("Invalid question-bank search or page.");
     return json(listQuestions(section, category, difficulty, skill, search, offset, count, holds));
   }
-  return json({
-    questions: selectQuestions(section, category, count, difficulty,
-      excludedIds, freshOnly === "1", skill, holds),
-  });
+  const questions = selectQuestions(section, category, count, difficulty,
+    excludedIds, freshOnly === "1", skill, holds);
+  if (view === "offline" && owner && questions.length) {
+    const sessionId = crypto.randomUUID();
+    if (!await matchesDraw(owner, sessionId, questions.map(q=>q.id), true, "offline"))
+      return fail("Could not prepare practice. Try again.", 503);
+    return json({sessionId, questions});
+  }
+  return json({questions});
 }

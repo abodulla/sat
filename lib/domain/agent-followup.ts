@@ -1,3 +1,5 @@
+import { firstExposureTimes } from "./learning-evidence.ts";
+import { isAssisted } from "./practice-reflection.ts";
 import type { Data, Question } from "./types.ts";
 import { masteryRecoveryCycles } from "./mastery-cycle.ts";
 import { proposeAgentPractice, type AgentPracticeProposal } from "./agent-practice.ts";
@@ -50,6 +52,7 @@ export function coachFollowupReport(
   const [skill] = skills.size === 1 ? skills : [];
   const lookup = new Map(topics.filter(q => !skills.size || skills.has(q.skill)).map(q=>[q.id,q]));
   const seenBefore = new Set<string>(coached);
+  const seenAt = firstExposureTimes(data);
   const after: typeof data.practices = [];
   for (const practice of data.practices) {
     const when = Date.parse(practice.date);
@@ -70,16 +73,17 @@ export function coachFollowupReport(
       if (!original || original.section!==answer.section ||
           original.category!==answer.category ||
           seenBefore.has(answer.id) || scored.has(answer.id) ||
+          (seenAt.get(answer.id)??Infinity)<Date.parse(practice.date) ||
           !Number.isInteger(answer.selected) || answer.selected < -1 ||
           answer.selected >= original.options.length)
         continue;
-      if (answer.assisted) {
+      if (isAssisted(answer, practice.reflections?.[answer.id])) {
         seenBefore.add(answer.id);
         continue;
       }
       scored.add(answer.id);
       sessions.add(practice.id);
-      if (answer.selected===original.correct && !answer.assisted && !answer.guessed) freshCorrect++;
+      if (answer.selected===original.correct && !answer.guessed && !answer.reviewRequested && !practice.reflections?.[answer.id]?.revisit) freshCorrect++;
       else freshMistakes++;
     }
   }

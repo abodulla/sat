@@ -1,5 +1,6 @@
 "use client";
-import { SessionReplay } from "./PracticeReflection";
+import { CompareWithSolution } from "./ChoiceComparison";
+import { SessionReplay, ReflectionHistory } from "./PracticeReflection";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import {nextMissedPracticeFocus} from "@/lib/domain/practice-recovery-focus";
 import { diagnosticBreakdown } from "@/lib/domain/diagnostic";
@@ -82,8 +83,8 @@ export function ReviewPanel({
         {missedFocus && onPracticeMisses && (
           <div className="dash-focus" style={{marginTop:18}}>
             <strong>Turn your mistakes into a new practice session</strong>
-            <p className="muted">{missedFocus.missed} missed or guessed out of {missedFocus.attempted}
-              {" "}answered in {missedFocus.category}. A fresh question set helps you check your understanding, not memorize the same answers.</p>
+            <p className="muted">{missedFocus.missed} to review out of {missedFocus.attempted}
+              {" "}questions in {missedFocus.category}. A fresh question set helps you check your understanding, not memorize the same answers.</p>
             <button type="button" className="btn primary"
               onClick={()=>onPracticeMisses(missedFocus.category,missedFocus.skill,missedFocus.section)}>
               Practice this missed skill
@@ -162,6 +163,16 @@ export function ReviewPanel({
               </strong>
               <p style={{ marginTop: 6 }}>{q.explanation}</p>
             </div>
+            {q.answerType !== "numeric" && <CompareWithSolution
+              options={q.options} selected={q.selected} solution={q}
+              compare={record.reflections?.[q.id]?.compare}/>}
+            {(q.assisted || q.guessed || q.reviewRequested || record.reflections?.[q.id]?.note ||
+              record.reflections?.[q.id]?.compare) && (
+              <details className="choice-review">
+                <summary>Reasoning & help history</summary>
+                <ReflectionHistory q={q} detail={record.reflections?.[q.id]}/>
+              </details>
+            )}
           </div>
         ))}
       </section>

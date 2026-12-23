@@ -6,7 +6,12 @@ import type { PracticeRecord } from "../domain/types";
 
 export const practiceReceiptKey = (account: string, id: string) =>
   "practice-grade:" + account + ":" + id;
-type Receipt = { ready: boolean; fingerprint: string; submittedAt?: number };
+type Receipt = {
+  reflections?: PracticeRecord["reflections"];
+  ready: boolean;
+  fingerprint: string;
+  submittedAt?: number;
+};
 
 /** Personal imports can predate grading receipts. A grade still on file,
  * however, must never be backdated or have its guesses erased by a stale tab.
@@ -34,6 +39,15 @@ export async function verifyPracticeChanges(
           !Array.isArray(row.review) ||
           (receipt.submittedAt !== undefined &&
             Date.parse(row.date) !== receipt.submittedAt) ||
+          (receipt.reflections !== undefined &&
+            (JSON.stringify(receipt.reflections) !==
+              JSON.stringify(row.reflections) ||
+              row.questionIds.length !== row.review.length ||
+              row.review.some(
+                (item, index) =>
+                  item.id !== row.questionIds[index] ||
+                  (row.answers[item.id] ?? -1) !== item.selected,
+              ))) ||
           receipt.fingerprint !== hashToken(JSON.stringify(row.review)) ||
           row.correct !== row.review.filter((q) => q.isCorrect).length ||
           row.total !== row.review.length

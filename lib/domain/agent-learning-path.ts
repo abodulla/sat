@@ -1,7 +1,9 @@
-import type { Data, Question, Section } from "./types.ts";
+import { firstExposureTimes, type StudyHistory } from "./learning-evidence.ts";
+import { isAssisted } from "./practice-reflection.ts";
+import type { Question, Section } from "./types.ts";
 import { RW_CATEGORIES, MATH_CATEGORIES } from "./types.ts";
 import { masteryRecoveryCycles } from "./mastery-cycle.ts";
-import { freshPracticeCount, recentPracticeExclusions, validateAgentPracticeProposal, type AgentPracticeProposal } from "./agent-practice.ts";
+import { freshPracticeCount, validateAgentPracticeProposal, type AgentPracticeProposal } from "./agent-practice.ts";
 
 const CATEGORIES: readonly string[] = [...RW_CATEGORIES, ...MATH_CATEGORIES];
 
@@ -66,7 +68,7 @@ function stageFor(stat: Stat): LearningStage {
  * A five-new-question recovery rule is formative, not official SAT scoring.
  */
 export function buildAdaptiveLearningPath(
-  data: Pick<Data,"practices">,
+  data: StudyHistory,
   originalBank: readonly Question[],
   maxSteps = 4,
 ): AdaptiveLearningPath {
@@ -81,6 +83,7 @@ export function buildAdaptiveLearningPath(
     [...originals.values()].filter(q=>!q.retired).map(q=>q.category),
   );
 
+  const seenAt = firstExposureTimes(data);
   const stats = new Map<string,Stat>();
   const sorted = [...data.practices]
     .filter(p=>Number.isFinite(Date.parse(p.date)))
@@ -110,20 +113,25 @@ export function buildAdaptiveLearningPath(
       const firstAttempt=!stat.seen.has(original.id);
       stat.seen.add(original.id);
       const correct=review.selected===original.correct;
+      const reflection=practice.reflections?.[review.id];
+      const assisted=isAssisted(review,reflection);
+      const needsReview=review.guessed || review.reviewRequested || reflection?.revisit;
+      const exposed=(seenAt.get(original.id)??Infinity)<Date.parse(practice.date);
 
       // Deduplicate the original question for independent skill accuracy.
       if (firstAttempt) {
         stat.distinctAttempted++;
-        if (correct && !review.guessed && !review.assisted)stat.distinctCorrect++;
+        if (correct && !needsReview && !assisted && !exposed)stat.distinctCorrect++;
         else stat.distinctWrong++;
       }
       // A new mistake resets recovery even when the question was attempted
       // before; repeating a correct answer can never grow recovery.
-      if (!correct || review.guessed===true) {
+      if (!correct || needsReview) {
         stat.lastMissDate=practice.date;
         stat.newCorrectSinceLastMiss=0;
         stat.recoverSeen.clear();
-      } else if (!review.assisted && practice.kind!=="diagnostic" && stat.lastMissDate && firstAttempt &&
+      } else if (!assisted && !exposed && practice.kind!=="diagnostic" && stat.lastMissDate &&
+          Date.parse(practice.date)>Date.parse(stat.lastMissDate) && firstAttempt &&
           !stat.recoverSeen.has(original.id)) {
         stat.recoverSeen.add(original.id);
         stat.newCorrectSinceLastMiss++;
@@ -136,7 +144,7 @@ export function buildAdaptiveLearningPath(
     const section:Section =
       (RW_CATEGORIES as readonly string[]).includes(category)?"rw":"math";
     const stage=stageFor(stat);
-    const excluded=new Set(recentPracticeExclusions(data,category));
+    const excluded=new Set(seenAt.keys());
     const cycle = stat.skill ? cycles.find(c => c.skill === stat.skill) : undefined;
     const freshAvailable = freshPracticeCount([...originals.values()],category,section,stat.skill,excluded,cycle);
     const rationale=stage==="review-mistake"

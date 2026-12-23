@@ -16,7 +16,7 @@ import { testProfileIntegration } from "./test-profile-integration.mjs";
 // CI starts two processes against the same build. Each process owns its own
 // ports, Redis map, accounts, cookies, provider stubs and application server.
 const suite = process.argv[2] ?? "--all";
-assert.ok(["--all", "--core", "--phase-2"].includes(suite), "Unknown integration suite: " + suite);
+assert.ok(["--all", "--core", "--phase-2", "--phase-3"].includes(suite), "Unknown integration suite: " + suite);
 
 // Isolated Redis REST fixture. No production accounts or external services are used.
 const values = new Map();
@@ -3568,10 +3568,10 @@ async function runCore() {
   const examDevice=await request("/api/auth/login",{user:"exam-device",ip:"198.51.100.78",method:"POST",
     body:{email:"student@example.test",password:"student-test-password"}});
   assert.equal(examDevice.user.id,student.user.id);
-  const callStandalone=async(user,body,status=200)=>{
+  const callStandalone=async(user,body,status=200,expectedAccount=student.user.id)=>{
     const r=await fetch(base+"/api/exams/"+standalone.exam.id,{
       method:body?"POST":"GET",headers:{"content-type":"application/json","x-sat-request":"1",origin:base,
-        "x-exam-token":standalone.accessToken,cookie:cookieJars.get(user)},
+        "x-exam-token":standalone.accessToken,"x-sat-account":expectedAccount,cookie:cookieJars.get(user)},
       ...(body?{body:JSON.stringify({...body,moduleIndex:0})}:{})});
     assert.equal(r.status,status);
     return r.json();
@@ -3580,6 +3580,13 @@ async function runCore() {
     user:"admin",expectedAccountId:adminId,method:"POST",status,
     body:{email:target.email,targetAccountId:target.id,extendedPracticeTime:enabled,previousExtendedTime:previous},
   });
+  // Even with a valid owner cookie and exam token, an old tab must not
+  // resume or modify an attempt after the displayed account has changed.
+  await callStandalone("exam-device",undefined,409,adminId);
+  await callStandalone("exam-device",{action:"submit",answers:[]},409,adminId);
+  const untouched=await callStandalone("student");
+  assert.equal(untouched.result,null);
+  assert.equal(untouched.module.deadline,standalone.exam.module.deadline);
   assert.equal(standalone.exam.canExtend,false);
   await callStandalone("student",{action:"extend",approved:true},403);
   await request("/api/admin/users",{user:"student",method:"POST",status:403,
@@ -4379,7 +4386,7 @@ try {
     await delay(200);
   }
   assert.ok(ready, "Application startup timed out; run npm run build first.");
-  if (suite === "--phase-2") {
+  if (suite === "--phase-2" || suite === "--phase-3") {
     // The dedicated worker needs only the primary admin. testPhase2 creates
     // its own learners, teachers, reviewer, centers and classroom records.
     await request("/api/auth/login", {
@@ -4388,8 +4395,11 @@ try {
   } else {
     await runCore();
   }
-  if (suite !== "--core") {
+  if (suite === "--all" || suite === "--phase-2") {
     await (await import("./test-phase-2.mjs")).testPhase2({request,fileRequest,registerAccount,base,cookieJars,values,storagePrefix});
+  }
+  if (suite !== "--core") {
+    await (await import("./test-phase-3.mjs")).testPhase3({request,registerAccount,base,cookieJars});
   }
 } catch (error) {
   if (process.env.GITHUB_ACTIONS === "true" && error instanceof Error) {

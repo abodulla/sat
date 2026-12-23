@@ -1,0 +1,63 @@
+.choice-review {
+  margin-block: 0.75rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.choice-review > summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.choice-comparison-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+.choice-comparison-pair > div {
+  padding: 0.8rem;
+  color: var(--v2-foreground);
+  background: var(--v2-subtle);
+  border: 1px solid var(--v2-border);
+  border-radius: 0.6rem;
+  min-width: 0;
+}
+.choice-comparison-pair :is(label, strong) {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  min-height: 2.5rem;
+  font-weight: 650;
+}
+.choice-comparison-pair label select.input {
+  width: auto;
+  min-width: 4.5rem;
+}
+.choice-comparison-pair small {
+  font-weight: 650;
+}
+.choice-comparison-pair p {
+  margin-top: 0.5rem;
+  white-space: pre-wrap;
+}
+.session-replay .academy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.session-replay .academy-actions button {
+  min-width: 0;
+  white-space: normal;
+}
+.session-replay .replay-choices {
+  padding-left: 1.4rem;
+}
+.session-replay .replay-choices li {
+  margin-block: 0.5rem;
+}
+.session-replay .replay-choices strong {
+  margin-left: 0.6rem;
+}
+.session-replay .replay-note {
+  white-space: pre-wrap;
+}

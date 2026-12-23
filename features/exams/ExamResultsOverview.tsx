@@ -12,6 +12,8 @@ type Props={
 };
 function examLabel(format:MockExamResult["format"]){
   switch(format){
+    case "mini-rw":return "Reading & Writing mini exam";
+    case "mini-math":return "Math mini exam";
     case "sat-adaptive":return "Adaptive-difficulty SAT-length practice";
     case "sat-practice":return "SAT-length practice";
     case "adaptive-practice":return "Compact adaptive-difficulty practice";
@@ -35,7 +37,7 @@ export function ExamResultsOverview({result,onBack,onOpenStudentPage}:Props){
     <header className="exam-results-heading">
       <span><CheckCircle2 size={15}/> ASSESSMENT COMPLETE</span>
       <h2>Your exam results</h2>
-      <p>{result.publishedForm?result.publishedForm.form.title+(result.publishedForm.section?" · "+(result.publishedForm.section==="math"?"Math":"Reading & Writing"):result.publishedForm.moduleIndex!==undefined?" · "+result.modules[0]?.title:""):examLabel(result.format)} · {new Date(result.completedAt).toLocaleDateString("en-US")}. This result measures accuracy on SAT Studio practice questions, not an official or predicted SAT scaled score.</p>
+      <p>{result.publishedForm?result.publishedForm.form.title+(result.publishedForm.section?" · "+(result.publishedForm.section==="math"?"Math":"Reading & Writing"):result.publishedForm.moduleIndex!==undefined?" · "+result.modules[0]?.title:""):examLabel(result.format)} · {new Date(result.completedAt).toLocaleDateString("en-US")}. The percentages show how many questions you answered correctly in this attempt.</p>
     </header>
     <section className="exam-results-metrics" aria-label="Practice result summary">
       <div className="exam-results-metric">
@@ -46,7 +48,7 @@ export function ExamResultsOverview({result,onBack,onOpenStudentPage}:Props){
       <div className="exam-results-metric">
         <span><Target size={18}/> Practice accuracy</span>
         <strong>{accuracy}%</strong>
-        <p>Independent practice — not SAT scoring</p>
+        <p>SAT Studio practice</p>
       </div>
       <div className="exam-results-metric">
         <span><ChartNoAxesCombined size={18}/> To review</span>
@@ -73,13 +75,13 @@ export function ExamResultsOverview({result,onBack,onOpenStudentPage}:Props){
           </article>
         ))}
       </div>
-      <p className="muted">These are observed results from this attempt, not scaled SAT section scores.</p>
+      <p className="muted">Question difficulty and skill coverage vary between attempts. A short set can change sharply with one answer. SAT Studio does not use College Board’s scoring model, so these percentages cannot predict a scaled SAT score.</p>
     </section>
     <section className="exam-results-next" aria-label="Continue learning from your results">
       <div>
         <span>WHAT TO DO NEXT</span>
-        <h3>Start with the questions you missed.</h3>
-        <p>Use the review below to find unanswered or incorrect responses. Then revisit the relevant skill with a short, focused study session.</p>
+        <h3>{missed ? "Start with the questions you missed." : "Review what worked."}</h3>
+        <p>{missed ? "Choose a missed skill below to try fresh questions in Practice. Your original exam result stays unchanged." : "Check your reasoning against the explanations below and plan your next study session."}</p>
       </div>
       <div className="exam-results-next-actions">
         {onOpenStudentPage&&<>

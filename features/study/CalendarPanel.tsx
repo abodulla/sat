@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ArrowRight, CalendarDays, CalendarClock, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListChecks, Plus, Target, Trash2 } from "lucide-react";
 import type { StudyTask } from "@/lib/core";
 import { calendarDays, isDateKey, localDateKey, practiceMinutesByDate, shiftMonth, studyGoal, studyPreferences } from "@/lib/domain/study";
+import { StudySchedule, MissedSessions, StudyAction } from "./StudySchedule";
+import type { StudioViewProps } from "@/features/studio/useStudioController";
 import { useStudyCalendar, type StudyPanelProps } from "./useStudyCalendar";
 import { STUDY_TOPICS, type Mode } from "@/features/studio/model";
 import { useStudyCommitments } from "./useStudyCommitments";
@@ -28,7 +30,10 @@ const duration = (minutes: number) => minutes >= 60
 type View = "month" | "week";
 type EventKind = "task" | "classroom" | "practice" | "exam";
 type CalendarEvent = { key: string; title: string; kind: EventKind; done?: boolean };
-type CalendarProps = StudyPanelProps & {
+type CalendarProps = Omit<StudyPanelProps,"onFocus"> & {
+  onFocus: StudioViewProps["focusPractice"];
+  onOpenLesson: (id:string)=>void;
+  accountId: string | null;
   mode: Mode;
   onOpenClassroom: OpenStudyClassroom;
   onOpenPlanner: () => void;
@@ -43,8 +48,8 @@ const eventKinds: { id: EventKind; label: string }[] = [
 
 export function CalendarPanel(props: CalendarProps) {
   const { data, onFocus, mode, onOpenClassroom, onOpenPlanner, cloudConflict } = props;
-  const calendar = useStudyCalendar(props);
-  const coursework = useStudyCommitments(mode === "cloud");
+  const coursework = useStudyCommitments(mode === "cloud", props.accountId);
+  const calendar = useStudyCalendar(props, coursework.items);
   const { today, selectedDate, month } = calendar;
   const [view, setView] = useState<View>("month");
   const [adding, setAdding] = useState(false);
@@ -171,6 +176,7 @@ export function CalendarPanel(props: CalendarProps) {
     {cloudConflict && <p className={styles.notice} role="alert">Resolve the workspace sync conflict before editing calendar tasks or goals.</p>}
     {coursework.error && <p className={styles.notice} role="alert">{coursework.error} <button type="button" className="btn ghost small" disabled={coursework.loading} onClick={coursework.refresh}>Retry coursework</button></p>}
 
+    <MissedSessions data={data} onChange={props.onChange} onToast={props.onToast} locked={locked} coursework={coursework} />
     <div className={styles.layout}>
       <section className={`card analytics-card ${styles.mainCard}`} aria-label={view === "month" ? "Monthly study calendar" : "Weekly study calendar"}>
         <div className={styles.toolbar}>
@@ -238,6 +244,7 @@ export function CalendarPanel(props: CalendarProps) {
         {scheduledMinutes > availableMinutes && <p className={styles.notice}>Estimated unfinished task time exceeds your study availability. Consider rescheduling some tasks.</p>}
         <button type="button" className="btn ghost small" onClick={onOpenPlanner}>Edit study availability <ArrowRight size={14} aria-hidden="true" /></button>
 
+        <StudySchedule accountId={props.accountId} day={selectedDate} data={data} onChange={props.onChange} onToast={props.onToast} locked={locked} />
         {adding && <form id="calendar-task-form" className={styles.form} onSubmit={event => { event.preventDefault(); if (!locked) calendar.addTask(); }}>
           <strong>Schedule for {shortDay(selectedDate)}</strong>
           <label className="field"><span>Study task</span><input ref={taskTitle} required minLength={3} maxLength={120} disabled={locked} placeholder="e.g. Review linear equations" value={calendar.title} onChange={event => calendar.setTitle(event.target.value)} /></label>
@@ -267,7 +274,8 @@ export function CalendarPanel(props: CalendarProps) {
               </div>
               {!task.done && <div className={styles.taskActions}>
                 <label>Move to date<DateInput min="1900-01-01" max="2200-12-31" aria-label={"Date for " + task.title} value={task.scheduledFor ?? ""} disabled={locked} onChange={date => calendar.rescheduleTask(task.id, date)} /></label>
-                <button type="button" className="btn ghost small" onClick={() => roomId ? onOpenClassroom(roomId, assignment.assignmentId, "activities") : onFocus(task.category)}>{roomId ? "Open assignment" : "Practice topic"} <ArrowRight size={13} aria-hidden="true" /></button>
+                {task.studyLink ? <StudyAction task={task} onOpenLesson={props.onOpenLesson} onFocus={onFocus} /> :
+                <button type="button" className="btn ghost small" onClick={() => roomId ? onOpenClassroom(roomId, assignment.assignmentId, "activities") : onFocus(task.category)}>{roomId ? "Open assignment" : "Practice topic"} <ArrowRight size={13} aria-hidden="true" /></button>}
               </div>}
               {task.done && roomId && <button type="button" className="btn ghost small" onClick={() => onOpenClassroom(roomId, assignment.assignmentId, "activities")}>Open classroom activity <ArrowRight size={13} aria-hidden="true" /></button>}
             </article>;

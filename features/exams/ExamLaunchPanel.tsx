@@ -3,10 +3,11 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Calculator, Check, Clock3, Coffee, Flag, ListChecks, Play, ShieldCheck } from "lucide-react";
 import type { ExamFormat,PublishedSatAttempt } from "@/lib/domain/exam-types";
-import { examModules, SAT_BREAK_SECONDS } from "@/lib/domain/mock-exams";
+import { examModules, MINI_EXAM_MODULES, SAT_BREAK_SECONDS } from "@/lib/domain/mock-exams";
 
 type Props = { format: ExamFormat; publishedForm?:PublishedSatAttempt; busy: boolean; onStart: () => void; onCancel: () => void };
 const FORMAT_TITLES: Record<ExamFormat, string> = {
+  "mini-rw": MINI_EXAM_MODULES["mini-rw"].title, "mini-math": MINI_EXAM_MODULES["mini-math"].title,
   compact: "Compact mock", "sat-practice": "Full-length fixed practice",
   "adaptive-practice": "Compact adaptive practice", "sat-adaptive": "Full-length adaptive practice",
 };
@@ -48,7 +49,7 @@ export function ExamLaunchPanel({format,publishedForm,busy,onStart,onCancel}:Pro
         <section className="exam-launch-schedule" aria-labelledby="exam-launch-schedule-title">
           <h3 id="exam-launch-schedule-title">Exam sequence</h3>
           <ol>{modules.map((module,index)=><Fragment key={module.title}>
-            {fullLength&&index===2&&<li className="exam-readiness__break"><span className="exam-readiness__module-icon"><Coffee size={19} aria-hidden="true"/></span><div><strong>Scheduled break</strong><span>10 minutes · Math begins when you continue</span></div></li>}
+            {fullLength&&index===2&&<li className="exam-readiness__break"><span className="exam-readiness__module-icon"><Coffee size={19} aria-hidden="true"/></span><div><strong>Scheduled break</strong><span>{breakMinutes} minutes · Math begins when you continue</span></div></li>}
             <li><span className="exam-readiness__module-icon">{module.section==="rw"?<BookOpen size={19} aria-hidden="true"/>:<Calculator size={19} aria-hidden="true"/>}</span>
               <div><strong>{module.title}</strong><span>{module.count} questions · {module.durationSeconds/60} minutes</span></div>
             </li>
@@ -64,7 +65,8 @@ export function ExamLaunchPanel({format,publishedForm,busy,onStart,onCancel}:Pro
             <li>Each module is timed separately. The timer starts when the module begins and keeps running if you leave the view.</li>
             <li>Navigate freely within the current module. You cannot reopen a submitted module.</li>
             <li>Unanswered questions count as incorrect. Review your answers before submitting.</li>
-            <li>Answers save to the server as you work. Resolve any save warnings before leaving.</li>
+            <li>Check for “Saved” before leaving. After a connection loss, retry unconfirmed answers before time runs out.</li>
+            <li>If approved for extra time, choose “Extend practice time” in each module to add 50% before its deadline.</li>
           </ul>
         </section>
         <section className="exam-readiness__tools" aria-label="Available exam tools">
@@ -74,7 +76,7 @@ export function ExamLaunchPanel({format,publishedForm,busy,onStart,onCancel}:Pro
             ["Option eliminator","Cross out choices without changing your answer."],
             ["Highlights & notes","Mark text and make temporary notes in this module."],
             ["Line reader","Use an adjustable reading guide."],
-            ["Math tools","Use Desmos, the offline calculator or the formula reference during Math."],
+            ...(modules.some(item => item.section === "math") ? [["Math tools","Use Desmos, the offline calculator or the formula reference during Math."]] : []),
           ].map(([title,detail])=><div key={title}><strong>{title}</strong><p>{detail}</p></div>)}
         </section>
         <p className="muted">This independent simulator reports practice accuracy, not official SAT scaled scores.</p>

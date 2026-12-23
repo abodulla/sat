@@ -1,4 +1,5 @@
 "use client";
+import { CompareWithSolution } from "../ChoiceComparison";
 import { AnnotateQuestion, SaveToLibrary } from "@/features/library/SaveToLibrary";
 import { PracticeCalculator } from "@/features/academy/GraphPanel";
 
@@ -299,6 +300,7 @@ export function BankQuestionDrill({quiet,accountId,initialIndex,onPosition,quest
         <span className="bank-question__solution-answer"><CheckCircle2 size={15} aria-hidden="true"/><span>{`Answer ${String.fromCharCode(65+attempt.solution.correct)}`}</span></span>
       </div>
       <p>{attempt.solution.explanation}</p>
+      <CompareWithSolution key={id} options={q.options} selected={attempt.selected??undefined} solution={attempt.solution}/>
     </section>}
     {error&&<p className="bank-question__error" role="alert">{error}</p>}
     <footer className="bank-question__footer bank-drill__footer">

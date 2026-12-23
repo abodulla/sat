@@ -11,7 +11,10 @@ import {
   FileCheck2,
   HeartHandshake,
   MessageCircle,
+  Trophy,
 } from "lucide-react";
+import { determineBadges } from "@/lib/academy";
+import type { ConsentResponse } from "@/features/connections/types";
 import { reminderEnabled, reminderLabels, type Reminder } from "@/lib/domain/study-options";
 import type { Data } from "@/lib/core";
 import type { Page } from "@/features/studio/model";
@@ -29,7 +32,7 @@ type Props = {
 
 type NotificationItem = {
   id: string;
-  type: "exam" | "assignment" | "announcement" | "mistake" | "task" | "parent" | "message";
+  type: Reminder | "exam" | "assignment";
   title: string;
   description: string;
   date: string;
@@ -49,7 +52,13 @@ export function StudentNotificationsView({
   openClassroom,
 }: Props) {
   const [allItems, setItems] = useState<NotificationItem[]>([]);
-  const items=allItems.filter(item=>reminderEnabled(data.studyOptions,item.type));
+  const [retry, setRetry] = useState(0);
+  const items = allItems.filter(item => reminderEnabled(data.studyOptions, item.type))
+    .sort((a, b) => {
+      const priority = (type: NotificationItem["type"]) => type === "exam" ? 0 : type === "assignment" ? 1 : 2;
+      return priority(a.type) - priority(b.type) || (a.type === "assignment" && b.type === "assignment"
+        ? a.date.localeCompare(b.date) : 0);
+    });
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -77,6 +86,18 @@ export function StudentNotificationsView({
         });
       }
 
+      for (const badge of determineBadges(data).filter(badge => badge.earned)) {
+        list.push({
+          id: "milestone-" + badge.label.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          type: "milestone",
+          title: "Milestone reached · " + badge.label,
+          description: badge.detail,
+          date: "Study progress",
+          actionLabel: "View achievements",
+          onAction: () => onNavigate("insights"),
+        });
+      }
+
       const missedQuestions = completedMistakes(data);
       const missedCount = missedQuestions.length;
       if (missedCount > 0) {
@@ -84,21 +105,22 @@ export function StudentNotificationsView({
         list.push({
           id: `mistake-review-${missedCount}-${latest.session.source}-${Date.parse(latest.session.date)}`,
           type: "mistake",
-          title: `${missedCount} missed question${missedCount === 1 ? "" : "s"} to review`,
+          title: `${missedCount} question${missedCount === 1 ? "" : "s"} to review`,
           description:
-            "Review incorrect answers from completed practice and SAT exams, then choose a focused follow-up set.",
+            "Check mistakes, guesses and flagged questions from completed sessions.",
           date: latest.session.date,
           actionLabel: "Open Mistake-to-Mastery",
           onAction: () => onNavigate("mistakes"),
         });
       }
 
-      const openTasks = data.tasks.filter((task) => !task.done);
+      const openTasks = data.tasks.filter(task => !task.done && task.generatedPlan?.kind !== "assignment")
+        .sort((a, b) => (a.scheduledFor ?? "9999").localeCompare(b.scheduledFor ?? "9999"));
       if (openTasks.length > 0) {
         list.push({
           id: `open-tasks-${openTasks.length}-${openTasks[0].id}`,
           type: "task",
-          title: `${openTasks.length} Open study tasks`,
+          title: `${openTasks.length} open study task${openTasks.length === 1 ? "" : "s"}`,
           description: `Next task: "${openTasks[0].title}". Continue with the next task in your study plan.`,
           date: "Study planner",
           actionLabel: "View planner",
@@ -107,12 +129,26 @@ export function StudentNotificationsView({
       }
 
       try {
-        const [classroomResponse, notificationState] = await Promise.all([
+        const [classroomResponse, notificationState, family] = await Promise.all([
           dashboardJson<{ classrooms: RoomSummary[] }>("/api/classrooms", abort.signal, accountId),
-          dashboardJson<NotificationStateResponse>("/api/student/notifications", abort.signal, accountId),
+          dashboardJson<NotificationStateResponse>("/api/student/notifications", abort.signal, accountId).catch(() => null),
+          dashboardJson<ConsentResponse>("/api/consent-links?kind=parent", abort.signal, accountId).catch(() => null),
         ]);
         if (!live) return;
-        setReadIds(new Set(notificationState.readIds ?? []));
+        if (!notificationState || !family) setStateError("Some family or read updates could not be loaded.");
+        if (notificationState) setReadIds(new Set(notificationState.readIds ?? []));
+        for (const link of family?.links ?? []) {
+          if (link.status !== "pending") continue;
+          list.push({
+            id: "family-" + link.id,
+            type: "parent",
+            title: "Parent connection request",
+            description: "Review the request and decide what to share.",
+            date: link.requestedAt,
+            actionLabel: "Review request",
+            onAction: () => onNavigate("student-parent-access"),
+          });
+        }
 
         // The preview endpoint enforces approved membership server-side.
         // Do not gate actionable alerts on a potentially stale client summary
@@ -171,6 +207,9 @@ export function StudentNotificationsView({
           }),
         );
 
+        if (!live) return;
+        if (roomDetails.some((result, index) => !result && studentRooms[index].status === "approved"))
+          setStateError("Some class deadlines and announcements could not be loaded.");
         for (const result of roomDetails) {
           if (!result?.detail) continue;
           const { room, detail } = result;
@@ -225,7 +264,7 @@ export function StudentNotificationsView({
   // The controller supplies navigation callbacks as fresh functions on each
   // render. Reload only when the underlying workspace snapshot changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accountId, data]);
+  }, [accountId, data.practices, data.mockExams, data.tasks, data.tests, data.activeExam, retry]);
 
   const persistRead = async (ids: string[], action: "mark-read" | "mark-all-read") => {
     setSavingReadState(true);
@@ -272,6 +311,8 @@ export function StudentNotificationsView({
 
   const getIcon = (type: NotificationItem["type"]) => {
     switch (type) {
+      case "milestone":
+        return <Trophy size={18} />;
       case "exam":
         return <FileCheck2 size={18} style={{ color: "var(--v2-accent)" }} />;
       case "assignment":
@@ -323,7 +364,7 @@ export function StudentNotificationsView({
         <summary style={{cursor:"pointer"}}>Reminder preferences</summary>
         <p>Choose your in-app alerts. Class deadlines and unfinished exam reminders stay visible.</p>
         {(Object.keys(reminderLabels) as Reminder[]).map(id=><label className="checkline" key={id}>
-          <input type="checkbox" checked={reminderEnabled(data.studyOptions,id)} onChange={e=>{
+          <input type="checkbox" checked={!data.studyOptions?.hidden?.includes(id)} onChange={e=>{
             const enabled=e.target.checked;
             changeData(d=>{
               const hidden=(d.studyOptions?.hidden??[]).filter(x=>x!==id);
@@ -331,12 +372,17 @@ export function StudentNotificationsView({
             });
           }}/> {reminderLabels[id]}
         </label>)}
+        <label className="checkline"><input type="checkbox" checked={data.studyOptions?.streaks !== false} onChange={e=>{
+          const streaks=e.target.checked;
+          changeData(d=>({...d,studyOptions:{...d.studyOptions,streaks}}));
+        }}/> Show study and answer streaks</label>
         <label className="checkline"><input type="checkbox" checked={data.studyOptions?.quiet??false} onChange={e=>{
           const quiet=e.target.checked;
           changeData(d=>({...d,studyOptions:{...d.studyOptions,quiet}}));
-        }}/> Quiet study · hide streak prompts</label>
+        }}/> Quiet study · pause optional alerts and streaks</label>
       </details>
 
+      {data.studyOptions?.quiet && <p role="status">Quiet study is on. Classroom assignments and unfinished exams still appear here.</p>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
         <button
           type="button"
@@ -356,7 +402,7 @@ export function StudentNotificationsView({
 
       {stateError && (
         <p className="card role-operation-status" role="alert">
-          {stateError} Your current alerts are still available, but read status may not be synchronized.
+          {stateError} <button type="button" className="btn secondary small" onClick={() => setRetry(n => n + 1)}>Refresh alerts</button>
         </p>
       )}
 

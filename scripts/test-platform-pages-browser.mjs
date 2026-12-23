@@ -1057,11 +1057,6 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           await page.context().addCookies([{name,value,url:base,httpOnly:true,sameSite:"Lax"}]);
           await page.goto("/?view=question-bank",{waitUntil:"domcontentloaded"});
         };
-        await setSession(siblingCookie);
-        await main.locator(".bank-library__subject").first().waitFor();
-        assert.equal(await main.locator("[data-question-id]").count(),0);
-        await setSession(cookie);
-        await main.locator('[data-question-id="'+selected+'"]').waitFor();
         for(const variant of ["dynamic","ai"]){
           await switchStudentWorkspace(page,variant);
           await page.reload({waitUntil:"domcontentloaded"});
@@ -1070,6 +1065,22 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           assert.equal(await main.getByLabel("Skill",{exact:true}).inputValue(),"probability");
           assert.equal(await bankSearch.inputValue(),"exactly one is square");
         }
+        // Switching accounts clears private browser state, including search history.
+        const bankKey = await page.evaluate(()=>"sat-bank-v1:"+sessionStorage.getItem("sat-practice-tab-v1"));
+        assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).id,bankKey),selected);
+        await setSession(siblingCookie);
+        await main.locator(".bank-library__subject").first().waitFor();
+        assert.equal(await main.locator("[data-question-id]").count(),0);
+        assert.equal(await page.evaluate(key=>localStorage.getItem(key),bankKey),null);
+        await setSession(cookie);
+        await main.locator(".bank-library__subject").first().waitFor();
+        assert.equal(await main.locator("[data-question-id]").count(),0);
+        await main.getByRole("button",{name:/^Math /}).click();
+        await main.getByRole("button",{name:/^Problem Solving & Data Analysis /}).click();
+        await main.getByLabel("Difficulty").selectOption("hard");
+        await main.getByLabel("Skill",{exact:true}).selectOption("probability");
+        await bankSearch.fill("exactly one is square");
+        await main.locator('[data-question-id="'+selected+'"]').waitFor();
         const questionCard=main.locator("[data-question-id]");
         assert.equal(await questionCard.count(),1);
         assert.ok(await questionCard.evaluate(element=>element.classList.contains("bank-question--paper")));
@@ -1081,9 +1092,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await questionTimer.getByText(/^00:0[1-9]$|^00:[1-5][0-9]$|^0[1-9]:[0-5][0-9]$/).waitFor();
         await questionCard.locator(".bank-question__option").nth(1).click();
         await questionCard.getByRole("button",{name:"Check answer",exact:true}).press("Enter");
-        await questionCard.getByText(/Either tile can be square/).waitFor();
-        assert.equal(await questionCard.locator('[data-correct="true"]').count(),1);
         const solution=questionCard.getByRole("region",{name:"Solution and explanation"});
+        const rationale=solution.locator(":scope > p").filter({hasText:/Either tile can be square/});
+        await rationale.waitFor();
+        assert.equal(await questionCard.locator('[data-correct="true"]').count(),1);
         const correctLetter = await options.locator('[data-correct="true"] .bank-question__letter').innerText();
         assert.match(correctLetter, /^[A-D]$/);
         await solution.getByText("Answer " + correctLetter, { exact: true }).waitFor();
@@ -1095,7 +1107,12 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await page.waitForTimeout(1100);
         assert.equal(await questionTimer.innerText(),frozenTime,"Question timer stops after checking.");
         await questionCard.getByRole("button",{name:"Show explanation",exact:true}).click();
-        await questionCard.getByText(/Either tile can be square/).waitFor();
+        await rationale.waitFor();
+        await solution.getByText("Compare answer choices", { exact: true }).click();
+        const comparison=solution.getByRole("group",{name:"Compare answer choices"});
+        await comparison.getByText(/^Why B fits instead of A · Either tile can be square/).waitFor();
+        await comparison.getByLabel("Alternative").selectOption("2");
+        await comparison.getByText(/^Why B fits instead of C · Either tile can be square/).waitFor();
         await questionCard.getByRole("button",{name:"Save question",exact:true}).waitFor();
         assert.equal(await questionCard.getByRole("button",{name:"Save question",exact:true}).isEnabled(),true);
         await main

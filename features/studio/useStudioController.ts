@@ -17,6 +17,7 @@ import {
 } from "@/lib/core";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { silenceOtherPlayers } from "@/lib/client/focus-sound";
 import { usePracticeSession } from "./usePracticeSession";
 import { useWorkspace } from "./useWorkspace";
 import { mayOpenPage, workspacePageFromUrl } from "./navigation";
@@ -79,6 +80,7 @@ export function useStudioController(onSignedOut: () => void) {
     workspaceExperienceBusy,
     workspaceExperienceError,
     setWorkspaceExperience,
+    isPracticeSaved,
     data: workspaceData,
     setData,
     authMode,
@@ -146,11 +148,16 @@ export function useStudioController(onSignedOut: () => void) {
       mistakes:Object.fromEntries(RW_CATEGORIES.map(c=>[c,"0"]))});
     setToastMessage(null);
   },[accountId,accountRole,sessionExpired]);
+  const examActive = Boolean(workspaceData?.activeExam || (page === "exams" && accountRole === "student"));
+  useEffect(() => {
+    if (examActive || sessionExpired || logoutBusy) silenceOtherPlayers();
+  }, [examActive, sessionExpired, logoutBusy]);
   const history = useExamHistory(accountId, !sessionExpired && mode === "cloud" && accountRole === "student", workspaceData?.mockExams, historyRevision);
   const data = useMemo(() => workspaceData && history.records.length
     ? { ...workspaceData, mockExams: history.records } : workspaceData,
   [workspaceData, history.records]);
   const {
+    offlinePractice,
     practice,
     setPractice,
     elapsed,
@@ -166,6 +173,8 @@ export function useStudioController(onSignedOut: () => void) {
     clearPracticeAccount,
   } = usePracticeSession({
     changeData, showToast, data,
+    saving, isPracticeSaved,
+    syncBlocked: Boolean(cloudConflict || restoreBusy || sessionExpired || logoutBusy),
     studentId: !sessionExpired && accountRole === "student" ? accountId : null,
   });
   useEffect(() => {
@@ -507,6 +516,7 @@ export function useStudioController(onSignedOut: () => void) {
     deleteTask,
     review,
     setReview,
+    offlinePractice,
     practice,
     elapsed,
     practiceBusy,

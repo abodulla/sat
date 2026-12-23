@@ -119,8 +119,9 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
           "Every Help tile should display its icon on " + variant + " " + theme);
       }
       if (id === "practice" && viewport.width <= 360) {
-        const quickStart = main.getByRole("button", { name: /^Start [0-9]+ questions$/ });
+        const quickStart = main.getByRole("button", { name: "Start up to 8 questions", exact: true });
         await quickStart.waitFor();
+        assert.ok(await quickStart.isEnabled(), "The default mobile set must be ready to start");
         const top = await quickStart.evaluate(button => button.getBoundingClientRect().top + window.scrollY);
         assert.ok(top < viewport.height - 44, "Students can start a practice set from the first mobile screen");
       }

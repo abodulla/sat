@@ -704,10 +704,25 @@ async function run() {
           viewport: { width: 1365, height: 950 },
         });
         contexts.push(context);
-        await context.route("**/*", (route) => {
-          const url = new URL(route.request().url());
-          if (url.origin === base) return route.continue();
-          return route.abort(); // No external browser services are permitted.
+        const inspected = new WeakSet();
+        let offline = false;
+        await context.route("**/*", async (route) => {
+          const request = route.request();
+          const url = new URL(request.url());
+          if (url.origin !== base) return route.abort();
+          if (offline || url.pathname !== "/api/auth/me" || request.method() !== "GET")
+            return route.continue();
+          // An expired session can replace the document before Chromium keeps
+          // the response body. Inspect the real server bytes before forwarding
+          // them unchanged. Page-level outage fixtures are checked below.
+          const response = await route.fetch({ maxRedirects: 0 });
+          try {
+            assertSafeBody(await response.text(), "Browser session response");
+            inspected.add(request);
+          } catch {
+            browserIssues.push("session response credential check failed");
+          }
+          return route.fulfill({ response });
         });
         const page = await context.newPage();
         page.setDefaultTimeout(30000);
@@ -716,6 +731,7 @@ async function run() {
           observedRequestUrls.push(request.url()),
         );
         page.on("response", (response) => {
+          if (inspected.has(response.request())) return;
           if (!new URL(response.url()).pathname.startsWith("/api/auth/"))
             return;
           responseChecks.push(
@@ -730,7 +746,10 @@ async function run() {
               }),
           );
         });
-        return { page, context };
+        return { page, context, async setOffline(value) {
+          offline = value;
+          await context.setOffline(value);
+        } };
       };
       const snap = async (page, name, fullPage = true) => {
         if (!artifactDir) return;
@@ -1409,7 +1428,7 @@ async function run() {
       await draftSaved;
       const draft=(await readWork()).activePractice;
       assert.ok(dropped,"A failed practice save is automatically retried");
-      const {page:phone}=await openPage("ar-EG");
+      const {page:phone,setOffline}=await openPage("ar-EG");
       await phone.addInitScript(() => localStorage.setItem("sat:menus:language","ar"));
       await phone.setViewportSize({width:390,height:844});
       await phone.goto("/?entry=login",{waitUntil:"domcontentloaded"});
@@ -1497,14 +1516,14 @@ async function run() {
         await phone.locator(".practice-session button.option").first().waitFor();
         const pending=phone.waitForRequest(r=>new URL(r.url()).pathname==="/api/workspace"&&r.method()==="PUT"&&r.postDataJSON().data.activePractice?.index===1);
         await finishAuthChecks(phone);
-        await phone.context().setOffline(true);
+        await setOffline(true);
         await phone.locator(".practice-session button.option").nth(2).click();
         await phone.getByRole("checkbox",{name:/I guessed/}).check();
         await phoneButton("Next").click();
         const offline=(await pending).postDataJSON().data.activePractice;
         assert.equal(offline.answers[offline.questionIds[0]],2);
         const synced=phone.waitForResponse(r=>new URL(r.url()).pathname==="/api/workspace"&&r.request().method()==="PUT"&&r.ok()&&r.request().postDataJSON().data.activePractice?.index===1);
-        await phone.context().setOffline(false);
+        await setOffline(false);
         await synced;
         const cloud=(await readWork()).activePractice;
         assert.equal(cloud.start,offline.start);
@@ -1613,6 +1632,7 @@ async function run() {
       );
       await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
       await page.getByRole("heading",{name:"Your session expired"}).waitFor();
+      await finishAuthChecks(page);
       await page.getByRole("link",{name:"Sign in again"}).click();
       await page.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();
       assert.equal(await page.getByRole("button",{name:/(?:Sign in|Continue) with Google/i}).count(),0);

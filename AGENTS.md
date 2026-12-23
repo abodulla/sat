@@ -1,5 +1,12 @@
 # SAT Studio development
 
+## Start each session
+
+- Read [the project instructions](PROJECT-INSTRUCTIONS.md) and the sections linked there for the task. Use this checkout even when previous chats, attachments and local paths are unavailable. Check the current code before relying on a historical report.
+- Preserve the closed, invitation-only beta. Keep checkout and community access closed. Use isolated fixtures. Protect existing records, server-side authorization, consent, exam integrity and both workspace designs.
+- When the owner makes a lasting project decision in a chat, capture it in the project instructions or the relevant linked guide as part of the same batch. Update conflicting guidance. Keep branch and validation policy here. Summarize decisions without copying conversations, private addresses, credentials or personal data.
+- At handoff, identify the revision, work still local, checks actually run, remaining blockers and next actionable step. Never rely on chat history alone for a standing instruction.
+
 ## Branch safety
 
 - Start every SAT Studio task on `dev-compined-workspaces`. Check the repository and branch before editing, before committing and again before pushing. If a checkout is on a different branch or a detached HEAD, switch safely to the authorized branch first. Preserve pending edits.

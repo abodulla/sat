@@ -1,5 +1,7 @@
 # Local accounts, verification and recovery in VS Code
 
+For a fresh clone, follow [the project instructions](../PROJECT-INSTRUCTIONS.md). Use Node.js 22.18 or later. GitHub does not transfer local accounts, invitations or provider configuration.
+
 `npm run dev` enables a **real, persistent local development database**
 automatically when no external Redis or private Blob credentials are present.
 It stores local student accounts, hashed passwords, signed-in sessions, admin
@@ -17,9 +19,14 @@ npm run dev
 
 Open the loopback URL printed by Next.js, normally http://127.0.0.1:3000.
 The development command binds to this computer's loopback interface by default.
-Choose **Sign up** and create a **new test account**. Local accounts still require
-verification before sign-in; registration does not create a session or grant
-instructor or administrator access.
+Registration is invitation-only, including on loopback. For a manual test,
+open a valid private invitation from the same local store and use the invited
+email and role. Verify before signing in. Registration grants no staff access.
+
+If the local store is empty, use `npm run test:local-auth` for a complete
+isolated invitation, registration and recovery check. The runner creates
+its own disposable invitations and accounts. They will not be available
+in your dev server. Keep the invitation gate in place.
 
 When the app is running in development with its local file database and no
 Resend credentials, verification messages are saved to a **private local mail
@@ -130,14 +137,14 @@ Check http://127.0.0.1:3000/api/health. You should see
 
 ## Access the first Admin dashboard
 
-Public signup offers Student, Parent, Learning center and an Instructor request.
+Invited signup supports Student, Parent, Learning center and an Instructor request.
 An Instructor request starts with student access; it is submitted for review
 after verification and the first successful sign-in. Administrator access is
 never granted by public signup. The first trusted administrator is provisioned
 **locally by the machine owner**, not through the browser.
 
-1. Sign up for a new local SAT student account and complete verification (or use
-   an existing verified local student account).
+1. Use an existing verified local student account or complete verification
+   through an authorized local student invitation.
 2. In your VS Code terminal run this with the **same registered email**:
 
 ```powershell
@@ -147,7 +154,7 @@ npm run setup:local-admin -- --email=your-local-account@example.com
 3. Stop and restart the VS Code dev server (`Ctrl+C`, then `npm run dev`).
 4. Sign out and back in (or reload the page after the restart). Your existing
    account should open the **Admin Dashboard**.
-5. Create a **second student account** with a different email and sign into
+5. Use a **second verified local student account** with a different email and sign into
    the Admin Dashboard as the primary admin. Open **Manage accounts**, find
    that second registered email, select **Instructor**, and save.
 6. Alternatively, the second student can open **Settings → Request staff access**. The primary Admin sees it under **Manage accounts → Pending staff approvals** and can approve or decline.

@@ -1,5 +1,7 @@
 # SAT Studio Codex handoff
 
+**For a new session, start with [project instructions](../PROJECT-INSTRUCTIONS.md) and [AGENTS.md](../AGENTS.md).** The snapshot below predates the combined workspaces and invitation-only registration. Its next action, counts and verification results belong to that earlier revision.
+
 > **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
 
 6 December 2026 · Branch `dev-v2-dashboard`
